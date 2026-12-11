@@ -33,3 +33,12 @@ export const caseIdentifiers = (h: number, a: number, b: number): number[] => {
   }
   return [a, a];
 };
+declare const builder: {string(): {kind: string}};
+builder.string() satisfies {kind: string};
+declare function shell(parts: TemplateStringsArray, ...values: unknown[]): Promise<void>;
+export async function runAll(files: string[]): Promise<void> {
+  for (const file of files) {
+    await shell`run ${file}`;
+  }
+}
+builder.string() satisfies Outer.Inner.$Kind;

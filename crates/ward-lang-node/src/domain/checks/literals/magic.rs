@@ -33,7 +33,9 @@ pub struct MagicNumberFlags {
 /// radix of `parseInt` and the numbers that are JSX expressions are never reported. Property
 /// values and assignments to members are left alone unless `detect_objects` is set. The
 /// initializer of a declaration is left alone; with `enforce_const` only a number declared without
-/// `const` is reported, with its own message. The numbers 0, 1 and 2 are never reported.
+/// `const` is reported, with its own message. The numbers 0, 1 and 2 are never reported, and nor
+/// are the numbers inside the callbacks of a test framework (`it`, `test`, `describe`, ...), which
+/// are the data of the test.
 #[derive(Debug, Clone)]
 pub struct MagicNumberCheck {
     ignore: Vec<Decimal>,
@@ -75,6 +77,9 @@ impl MagicNumberCheck {
         let Some(value) = value(&leaf.kind, &text(leaf)) else {
             return;
         };
+        if roles.in_test_case(leaf) {
+            return;
+        }
         let usage = roles.usage(leaf);
         let signed = if usage.negative {
             value.negate()

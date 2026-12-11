@@ -3,34 +3,24 @@
 [[rules]]
 id = "ward:typescript/no-react-forward-ref"
 language = "TYPESCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "WARNING"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["singleExpression"]
-shape = [
-  "(singleExpression (singleExpression #forwardRef) arguments)",
-  "(singleExpression (singleExpression (singleExpression #React) '.' #forwardRef) arguments)",
-]
+check = "node-react-forward-ref"
 message = "pass ref as a prop instead of wrapping the component in forwardRef"
 '''
 
 [[rules]]
 id = "ward:javascript/no-react-forward-ref"
 language = "JAVASCRIPT"
-capability = "SYNTAX"
+capability = "SCOPES"
 severity = "WARNING"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["singleExpression"]
-shape = [
-  "(singleExpression (singleExpression #forwardRef) arguments)",
-  "(singleExpression (singleExpression (singleExpression #React) '.' #forwardRef) arguments)",
-]
+check = "node-react-forward-ref"
 message = "pass ref as a prop instead of wrapping the component in forwardRef"
 '''
 

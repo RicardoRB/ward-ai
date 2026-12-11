@@ -313,6 +313,9 @@ shape = [
   "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' (| #constructor 'constructor')) '.' #prototype) '.' _) '=' _)",
   "(singleExpression (singleExpression identifier '[' (expressionSequence (^ (singleExpression #req '.' #body|query|params))) ']') '=' _)",
 ]
+not-shape = [
+  "(singleExpression (singleExpression (| (singleExpression 'this') (singleExpression '(' (expressionSequence (singleExpression 'this' 'as' _)) ')')) '.' (| #__proto__ 'identifierName')) '=' _)",
+]
 message = "this write changes the prototype shared by every object; build objects with Object.create(null) or a Map"
 '''
 
@@ -330,6 +333,9 @@ shape = [
   "(singleExpression (^ (| #__proto__ StringLiteral/__proto__/)) '=' (! (singleExpression (| (objectLiteral '{' '}') (objectLiteral '{' (+ (| ',' (propertyAssignment _ ':' (| literal 'null' BooleanLiteral)))) '}')))))",
   "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' (| #constructor 'constructor')) '.' #prototype) '.' _) '=' _)",
   "(singleExpression (singleExpression identifier '[' (expressionSequence (^ (singleExpression #req '.' #body|query|params))) ']') '=' _)",
+]
+not-shape = [
+  "(singleExpression (singleExpression (| (singleExpression 'this') (singleExpression '(' (expressionSequence (singleExpression 'this' 'as' _)) ')')) '.' (| #__proto__ 'identifierName')) '=' _)",
 ]
 message = "this write changes the prototype shared by every object; build objects with Object.create(null) or a Map"
 '''

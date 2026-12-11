@@ -41,7 +41,8 @@ fn distance(root: &SyntaxNode, declaration: &Span, usage: &Span) -> Option<usize
         let from = index_holding(&siblings, declaration)?;
         let to = index_holding(&siblings, usage)?;
         if from != to {
-            return (to > from).then(|| to - from - 1);
+            // The parts of a loop are one statement: a header declaration is used by its own loop.
+            return (to > from && node.kind != "iterationStatement").then(|| to - from - 1);
         }
         node = siblings[from];
     }

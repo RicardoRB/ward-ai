@@ -5,3 +5,8 @@ interface Handler {
 interface Mapper<T> {
   (value: T): T;
 }
+namespace Local {
+  interface Callback {
+    (code: number): void;
+  }
+}

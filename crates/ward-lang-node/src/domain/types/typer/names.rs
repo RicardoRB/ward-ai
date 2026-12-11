@@ -68,7 +68,9 @@ impl<'t> Typer<'t> {
     /// The type of the parameter `node`.
     pub(crate) fn parameter(&self, node: &'t SyntaxNode) -> TsType {
         if let Some(annotation) = child(node, TYPE_ANNOTATION) {
-            return self.bind(&annotated(Some(annotation)));
+            let ty = self.bind(&annotated(Some(annotation)));
+            // an optional parameter may be left out, so it is also `undefined`
+            return if (node.kind == "optionalParameter" || has_token(node, "?")) && ty.is_known() { TsType::Union(vec![ty, TsType::named("undefined")]) } else { ty };
         }
         let values = children(node, SINGLE);
         if let (true, Some(last)) = (has_token(node, "="), values.last()) {

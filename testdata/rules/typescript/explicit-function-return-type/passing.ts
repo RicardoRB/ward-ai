@@ -10,3 +10,11 @@ class Box {
   field = 1;
 }
 const arrow = (x: number) => x;
+const table = {
+  load: async function loadNow(key: string) {
+    return key;
+  },
+  save: function saveNow(key: string) {
+    return key;
+  },
+};

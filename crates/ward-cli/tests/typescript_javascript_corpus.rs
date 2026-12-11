@@ -22,10 +22,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
-use ward_cli::application::analysis::DependencyAdapters;
-use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, bundled_toolkit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
+use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition, RulePreset};
+use ward_cli::application::analysis::{DependencyAdapters, TypeFactsAdapters};
+use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, NodeTypeFactsAdapters, bundled_toolkit};
 
 const SKIPPED_FOLDERS: [&str; 4] = ["target", "build", "dist", "mutants"];
 const SECURITY: &str = "security";
@@ -132,9 +132,18 @@ fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Ru
     let units = units(root, corpus.language);
     let toolkit = bundled_toolkit();
     let dependencies = NodeDependencyAdapters.for_project(root, &units);
-    let result = toolkit.engine.clone().with_dependencies(dependencies).run(&units, &toolkit.frontends, rules);
+    // The gate gives each frontend the native type facts of the project; without them every typed rule is unknown.
+    let typed = NodeTypeFactsAdapters.for_project(root);
+    let frontends: Vec<_> = toolkit
+        .frontends
+        .iter()
+        .map(|support| typed.iter().find(|(language, _)| *language == support.language()).map_or_else(|| support.clone(), |(_, facts)| support.clone().with_type_facts(facts.clone())))
+        .collect();
+    let result = toolkit.engine.clone().with_dependencies(dependencies).run(&units, &frontends, rules);
+    // The gate runs the rules that read the manifests of the project in a stage of their own.
+    let project = toolkit.engine.run_project_with_files(&units, &frontends, rules, &manifests(root));
     let prefix = |(rule, place): Place| (rule, format!("{name}/{place}"));
-    let (found, low) = found_places(result.findings());
+    let (found, low) = found_places(result.findings().iter().chain(&project));
     for error in result.execution_errors().iter().filter(|error| error.rule_id.is_none()) {
         eprintln!("NOT-ANALYSED {name}/{} | {}", error.path.as_deref().unwrap_or_default(), error.reason);
     }
@@ -161,11 +170,28 @@ fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Ru
         fs::write(path, text).expect("write the findings");
     }
     if std::env::var_os("WARD_CORPUS_RULE").is_some() {
-        for f in result.findings() {
-            eprintln!("FINDING {} | {name}/{}:{}:{} | {}", f.rule_id(), f.file().unwrap_or_default(), f.line().unwrap_or(0), f.column().unwrap_or(0), f.message());
+        for f in result.findings().iter().chain(&project) {
+            let low = if f.certainty() == Certainty::Low { " [low]" } else { "" };
+            eprintln!("FINDING {} | {name}/{}:{}:{} | {}{low}", f.rule_id(), f.file().unwrap_or_default(), f.line().unwrap_or(0), f.column().unwrap_or(0), f.message());
         }
     }
     Run { found: found.into_iter().map(prefix).collect(), low: low.into_iter().map(prefix).collect(), failed, files: units.len() }
+}
+
+/// The `package.json` files of a project, by path, without those of installed packages.
+fn manifests(root: &Path) -> ProjectFiles {
+    let mut files = Vec::new();
+    walk(root, &mut files);
+    let texts = files
+        .iter()
+        .filter(|path| path.file_name().is_some_and(|name| name == "package.json"))
+        .filter_map(|path| {
+            let relative = path.strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/");
+            (!relative.contains("node_modules")).then_some(())?;
+            Some((relative, fs::read_to_string(path).ok()?))
+        })
+        .collect();
+    ProjectFiles::new(texts)
 }
 
 fn benchmark(name: &str) -> String {

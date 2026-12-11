@@ -64,3 +64,23 @@ declare global {
   function helper(): void;
   export { helper };
 }
+
+type Wrap<A> = { inner: A };
+export interface Builder<Shape extends object, out Tag = unknown, in Sink = unknown> {
+  extend<U extends object>(shape: U): Builder<Shape & U>;
+  pick<M extends keyof Shape>(
+    mask: M & Record<Exclude<keyof M, keyof Shape>, never>
+  ): Builder<Pick<Shape, Extract<keyof Shape, keyof M>>>;
+  partial(): Builder<{
+    -readonly [k in keyof Shape]: k extends keyof Shape ? Wrap<Shape[k]> : Shape[k];
+  }>;
+}
+export function union<const T extends readonly string[]>(options: T, extra?: T): Wrap<T> {
+  return { inner: options };
+}
+export class Holder2<const Parts extends readonly unknown[]> {
+  constructor(readonly parts: Parts) {}
+}
+export function pair<in out A, const B extends A>(left: A, right: B): [A, B] {
+  return [left, right];
+}

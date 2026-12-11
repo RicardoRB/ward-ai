@@ -21,6 +21,8 @@ const FUNCTION: [&str; 5] = [
 const HEADER: [&str; 3] = ["callSignature", "formalParameterList", "arrowFunctionParameters"];
 const BODY: [&str; 2] = ["functionBody", "arrowFunctionBody"];
 const PARAMETER: [&str; 2] = ["parameter", "formalParameterArg"];
+/// Types, whose function types hold parameters that belong to no counted function.
+const TYPE: [&str; 2] = ["typeAnnotation", "typeParameters"];
 
 /// Statements and clauses that each add one decision point.
 const BRANCH: [&str; 4] = ["ifStatement", "iterationStatement", "caseClause", "catchProduction"];
@@ -311,7 +313,8 @@ fn count_parameters(node: &SyntaxNode) -> usize {
     if PARAMETER.contains(&node.kind.as_str()) {
         return 1;
     }
-    if BODY.contains(&node.kind.as_str()) || is_function(node) {
+    // A function type in the return type or a constraint has parameters of its own.
+    if BODY.contains(&node.kind.as_str()) || TYPE.contains(&node.kind.as_str()) || is_function(node) {
         return 0;
     }
     node.children.iter().map(count_parameters).sum()

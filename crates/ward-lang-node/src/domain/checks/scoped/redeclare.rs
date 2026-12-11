@@ -12,9 +12,10 @@ const INTERFACE: &str = "interfaceDeclaration";
 const NAMESPACE: &str = "namespaceDeclaration";
 const FUNCTION: &str = "functionDeclaration";
 const ENUM: &str = "enumDeclaration";
+const TYPE_ALIAS: &str = "typeAliasDeclaration";
 const NAMED: [&str; 6] = [
     INTERFACE,
-    "typeAliasDeclaration",
+    TYPE_ALIAS,
     ENUM,
     CLASS,
     NAMESPACE,
@@ -128,16 +129,14 @@ impl RedeclareCheck {
         }
     }
 
-    /// The declarations of one name that are reported: every one after the first, unless the
-    /// declarations merge, when the merge rules of typescript-eslint decide.
+    /// The declarations of one name that are reported: every one after the first that shares a
+    /// declaration space with an earlier one, unless the declarations merge, when the merge rules
+    /// of typescript-eslint decide.
     fn reported_of<'b>(
         &self,
         group: &[&'b Binding],
         kinds: &HashMap<usize, String>,
     ) -> Vec<&'b Binding> {
-        if !self.options.ignore_declaration_merge || group.len() <= 1 {
-            return group.iter().skip(1).copied().collect();
-        }
         let found: Vec<&str> = group
             .iter()
             .map(|binding| {
@@ -146,6 +145,21 @@ impl RedeclareCheck {
                     .map_or("", String::as_str)
             })
             .collect();
+        let candidates = if self.options.ignore_declaration_merge && group.len() > 1 {
+            self.merge_candidates(group, &found)
+        } else {
+            group.iter().skip(1).copied().collect()
+        };
+        candidates
+            .into_iter()
+            .filter(|binding| {
+                let at = group.iter().position(|other| std::ptr::eq(*other, *binding));
+                at.is_some_and(|at| (0..at).any(|before| shares_space(found[before], found[at])))
+            })
+            .collect()
+    }
+
+    fn merge_candidates<'b>(&self, group: &[&'b Binding], found: &[&str]) -> Vec<&'b Binding> {
         let merges = [
             ([CLASS, INTERFACE, NAMESPACE], CLASS),
             ([FUNCTION, NAMESPACE, NAMESPACE], FUNCTION),
@@ -156,9 +170,22 @@ impl RedeclareCheck {
             .find(|(allowed, _)| found.iter().all(|kind| allowed.contains(kind)))
             .map_or_else(
                 || group.iter().skip(1).copied().collect(),
-                |(_, kind)| only_when_repeated(group, &found, kind),
+                |(_, kind)| only_when_repeated(group, found, kind),
             )
     }
+}
+
+/// Whether two declarations of one name live in the same declaration space: a type alias or an
+/// interface only declares a type, a class or an enum both a type and a value, anything else
+/// (a variable, a function, a parameter) a value.
+fn shares_space(first: &str, second: &str) -> bool {
+    let spaces = |kind: &str| {
+        let types = kind == INTERFACE || kind == TYPE_ALIAS || kind == CLASS || kind == ENUM;
+        let values = kind != INTERFACE && kind != TYPE_ALIAS;
+        (types, values)
+    };
+    let (first, second) = (spaces(first), spaces(second));
+    (first.0 && second.0) || (first.1 && second.1)
 }
 
 /// The declarations of `kind` when there are several; a single one merges safely.
@@ -181,11 +208,7 @@ impl ViewedCheck for RedeclareCheck {
             .map(|binding| binding.name.as_str())
             .collect();
         let script = !is_module(root);
-        let kinds = if self.options.ignore_declaration_merge {
-            declaration_kinds(root)
-        } else {
-            HashMap::new()
-        };
+        let kinds = declaration_kinds(root);
         let mut matches = Vec::new();
         for scope in scopes.scopes() {
             if self.options.builtin_globals

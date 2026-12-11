@@ -6,3 +6,7 @@ function g(p) {
 var b = 1;
 var b;
 var Object = 1;
+type Twice = string;
+type Twice = number;
+const Pair = 1;
+class Pair {}

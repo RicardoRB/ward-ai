@@ -137,7 +137,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["RegularExpressionLiteral"]
 shape = [
-  "RegularExpressionLiteral/(?<!\\\\)\\[\\]/",
+  "RegularExpressionLiteral/^(?:[^\\\\\\[]|\\\\.|\\[(?:[^\\]\\\\]|\\\\.)+\\])*\\[\\]/",
 ]
 message = "empty character class in regular expression"
 '''
@@ -153,7 +153,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["RegularExpressionLiteral"]
 shape = [
-  "RegularExpressionLiteral/(?<!\\\\)\\[\\]/",
+  "RegularExpressionLiteral/^(?:[^\\\\\\[]|\\\\.|\\[(?:[^\\]\\\\]|\\\\.)+\\])*\\[\\]/",
 ]
 message = "empty character class in regular expression"
 '''
@@ -303,6 +303,12 @@ body = '''
 check = "forbidden-node"
 kinds = ["elementList"]
 parent-path = "arrayLiteral>singleExpression"
+not-parent-path = "arrayLiteral>singleExpression>arrayElement>elementList>arrayLiteral>variableDeclaration"
+every-ancestor-kinds = ["assignable", "bindingPattern"]
+every-ancestor-not-shape = [
+  "(assignable ..)",
+  "(bindingPattern ..)",
+]
 shape = [
   "(elementList ',' ..)",
   "(elementList .. ',' ',' ..)",
@@ -322,6 +328,12 @@ body = '''
 check = "forbidden-node"
 kinds = ["elementList"]
 parent-path = "arrayLiteral>singleExpression"
+not-parent-path = "arrayLiteral>singleExpression>arrayElement>elementList>arrayLiteral>variableDeclaration"
+every-ancestor-kinds = ["assignable", "bindingPattern"]
+every-ancestor-not-shape = [
+  "(assignable ..)",
+  "(bindingPattern ..)",
+]
 shape = [
   "(elementList ',' ..)",
   "(elementList .. ',' ',' ..)",
@@ -631,6 +643,9 @@ kinds = ["propertyAssignment"]
 shape = [
   "(propertyAssignment #then ':' _)",
 ]
+not-shape = [
+  "(propertyAssignment #then ':' (| objectLiteral arrayLiteral literal))",
+]
 message = "do not add a then property; it makes the object look like a thenable"
 '''
 
@@ -646,6 +661,9 @@ check = "forbidden-node"
 kinds = ["propertyAssignment"]
 shape = [
   "(propertyAssignment #then ':' _)",
+]
+not-shape = [
+  "(propertyAssignment #then ':' (| objectLiteral arrayLiteral literal))",
 ]
 message = "do not add a then property; it makes the object look like a thenable"
 '''
@@ -782,6 +800,9 @@ check = "forbidden-node"
 kinds = ["interfaceDeclaration"]
 shape = [
   "(interfaceDeclaration .. (objectType '{' '}') ..)",
+]
+not-shape = [
+  "(interfaceDeclaration .. (interfaceExtendsClause 'extends' (classOrInterfaceTypeList _ ',' ..)) ..)",
 ]
 message = "an empty interface is the same as {}; remove it or add members"
 '''
@@ -1252,11 +1273,7 @@ severity = "ERROR"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expressionStatement"]
-shape = [
-  "(expressionStatement (expressionSequence (singleExpression 'new' .. arguments)) ..)",
-]
+check = "node-no-unused-instantiation"
 message = "the new object is created and thrown away; assign it or call a function"
 '''
 
@@ -1268,11 +1285,7 @@ severity = "ERROR"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expressionStatement"]
-shape = [
-  "(expressionStatement (expressionSequence (singleExpression 'new' .. arguments)) ..)",
-]
+check = "node-no-unused-instantiation"
 message = "the new object is created and thrown away; assign it or call a function"
 '''
 

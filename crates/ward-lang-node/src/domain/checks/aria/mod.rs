@@ -6,6 +6,7 @@ mod autofill;
 mod condition;
 pub mod controls;
 pub mod elements;
+pub mod forward_ref;
 pub mod fragments;
 pub mod interactions;
 pub mod jsx;
@@ -20,6 +21,7 @@ pub use attributes::{
     VoidElementChildrenCheck,
 };
 pub use controls::{AutofocusCheck, BlankTargetCheck, ValidAutocompleteCheck};
+pub use forward_ref::ForwardRefCheck;
 pub use fragments::UselessFragmentsCheck;
 pub use interactions::{
     AriaHiddenOnFocusableCheck, InteractiveToNoninteractiveRoleCheck, NoRedundantRolesCheck,

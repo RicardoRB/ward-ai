@@ -25,3 +25,35 @@ export const handlers = {
   */
   serial: () => 1,
 };
+
+export interface Box {
+  /** The width. */
+  readonly width: number;
+  /** The height. */
+  readonly height?: number | undefined;
+}
+
+/** Declares the module shape. */
+declare module './shape' {
+  interface Shape {
+    extra: number;
+  }
+}
+
+/** @ts-ignore cast variance */
+export type Alias = number;
+
+export namespace Forms {
+  /** A method. */
+  type Method = 'get' | 'post' | 'dialog'
+  /** An encoding. */
+  type Encoding =
+    | 'application/one'
+    | 'text/plain'
+  export interface Props<Input = unknown> {
+    /** The version. */
+    readonly version: 1;
+    /** Inferred types. */
+    readonly types?: Kinds<Input> | undefined;
+  }
+}

@@ -4,6 +4,7 @@ pub mod binaries;
 pub mod catalog;
 pub mod dependencies;
 pub mod duplicates;
+pub mod framework;
 pub mod members;
 pub mod peers;
 pub mod unlisted;

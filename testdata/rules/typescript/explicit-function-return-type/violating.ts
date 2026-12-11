@@ -6,3 +6,6 @@ class Box {
     return x;
   }
 }
+async function loadAll(key: string) {
+  return key;
+}

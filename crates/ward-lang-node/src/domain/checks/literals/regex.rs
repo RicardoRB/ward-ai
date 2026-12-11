@@ -156,17 +156,17 @@ impl PreferRegexLiteralsCheck {
         if arguments.is_empty() || arguments.len() > 2 {
             return false;
         }
-        let first = first_token(arguments[0]);
+        let first = lone_token(arguments[0]);
         if first == STRING {
             return arguments
                 .iter()
-                .all(|argument| first_token(argument) == STRING);
+                .all(|argument| lone_token(argument) == STRING);
         }
         self.disallow_redundant_wrapping
             && first == REGEX_TOKEN
             && arguments
                 .get(1)
-                .is_none_or(|second| first_token(second) == STRING)
+                .is_none_or(|second| lone_token(second) == STRING)
     }
 }
 
@@ -191,12 +191,19 @@ fn arguments_of(call: &SyntaxNode) -> Vec<&SyntaxNode> {
     arguments
 }
 
-fn first_token(node: &SyntaxNode) -> &str {
-    let mut current = node;
-    while let Some(first) = current.children.first() {
-        current = first;
+/// The kind of the literal token that is the whole argument; empty when the argument is anything
+/// else, such as a concatenation that merely starts with a literal.
+fn lone_token(argument: &SyntaxNode) -> &str {
+    let Some(expression) = argument.children.iter().find(|c| c.kind == SINGLE) else {
+        return "";
+    };
+    match expression.children.as_slice() {
+        [literal] if literal.kind == LITERAL => match literal.children.as_slice() {
+            [token] => &token.kind,
+            _ => "",
+        },
+        _ => "",
     }
-    &current.kind
 }
 
 impl RuleCheck for PreferRegexLiteralsCheck {

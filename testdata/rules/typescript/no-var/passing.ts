@@ -5,3 +5,7 @@ for (let i = 0; i < limit; i += 1) {
 }
 const note = 'var is only text here';
 // var in a comment
+declare global {
+  var __wardProbeFlag: boolean | undefined;
+}
+export {};

@@ -13,6 +13,8 @@ kinds = ["emptyStatement_"]
 shape = [
   "(emptyStatement_ ';')",
 ]
+next-of = "statement"
+not-next-token = ["(", "[", "`", "+", "-", "<"]
 message = "remove the empty statement"
 '''
 
@@ -29,6 +31,8 @@ kinds = ["emptyStatement_"]
 shape = [
   "(emptyStatement_ ';')",
 ]
+next-of = "statement"
+not-next-token = ["(", "[", "`", "+", "-", "<"]
 message = "remove the empty statement"
 '''
 
@@ -78,7 +82,8 @@ check = "forbidden-node"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression '!' BooleanLiteral)",
-  "(singleExpression _ '&&'|'||' BooleanLiteral)",
+  "(singleExpression (singleExpression '!' _) '&&'|'||' BooleanLiteral)",
+  "(singleExpression (singleExpression _ '=='|'==='|'!='|'!=='|'<'|'>'|'<='|'>='|'instanceof'|'in' _) '&&'|'||' BooleanLiteral)",
   "(singleExpression BooleanLiteral '&&'|'||' _)",
 ]
 message = "drop the boolean literal from the expression"
@@ -96,7 +101,8 @@ check = "forbidden-node"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression '!' BooleanLiteral)",
-  "(singleExpression _ '&&'|'||' BooleanLiteral)",
+  "(singleExpression (singleExpression '!' _) '&&'|'||' BooleanLiteral)",
+  "(singleExpression (singleExpression _ '=='|'==='|'!='|'!=='|'<'|'>'|'<='|'>='|'instanceof'|'in' _) '&&'|'||' BooleanLiteral)",
   "(singleExpression BooleanLiteral '&&'|'||' _)",
 ]
 message = "drop the boolean literal from the expression"

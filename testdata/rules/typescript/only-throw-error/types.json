@@ -47,11 +47,44 @@
       "primitive": true
     }
   },
+  "2:7-2:20": {
+    "members": {
+      "ancestors": [],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Plain",
+      "primitive": false
+    }
+  },
   "31:7-31:20": {
     "type": {
       "args": [],
       "array": 0,
       "name": "Error",
+      "primitive": false
+    }
+  },
+  "33:7-33:27": {
+    "members": {
+      "ancestors": [
+        {
+          "args": [],
+          "array": 0,
+          "name": "Error",
+          "primitive": false
+        }
+      ],
+      "fields": [],
+      "methods": []
+    },
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "ChildFailure",
       "primitive": false
     }
   }

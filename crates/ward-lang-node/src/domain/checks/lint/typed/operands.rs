@@ -9,7 +9,7 @@ use crate::domain::checks::lint::text::{
     TYPED_DECLARATION_PARTS, children_of, has_token, is_token, last, nodes_of, text_of,
 };
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::{Certainty, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -78,52 +78,32 @@ impl RestrictOperandsCheck {
 }
 
 impl RestrictOperandsCheck {
-    /// The kind of an operand; a nullable union counts as its other members, and nullish still
-    /// follows the policy.
+    /// The kind of an operand. A union counts as the one kind its members share, a nullable union
+    /// as its other members with nullish still following the policy, and a union of several kinds
+    /// as an object, which no `+` accepts.
     fn operand_kind(&self, types: &UnitTypeFacts, node: &SyntaxNode) -> ValueKind {
-        type_of(types, node).map_or(ValueKind::Other, |ty| {
-            without_nullish(ty).map_or_else(
-                || value_kind(ty),
-                |kind| if self.policy.allow_nullish { kind } else { ValueKind::Nullish },
-            )
-        })
-    }
-}
-
-/// The kind of the members of a union that are neither `null` nor `undefined`, when the type is
-/// such a union with one kind left. A type that is no nullable union has none.
-fn without_nullish(ty: &TypeRef) -> Option<ValueKind> {
-    let parts = union_parts(&ty.name);
-    let kept: Vec<&str> = parts
-        .iter()
-        .copied()
-        .filter(|part| *part != "null" && *part != "undefined")
-        .collect();
-    if ty.array_depth > 0 || parts.len() < 2 || kept.len() == parts.len() {
-        return None;
-    }
-    let mut kinds: Vec<ValueKind> = Vec::new();
-    for part in kept {
-        let mut bare = TypeRef {
-            name: part.to_owned(),
-            arguments: Vec::new(),
-            array_depth: 0,
-            primitive: false,
+        let Some(ty) = type_of(types, node) else {
+            return ValueKind::Other;
         };
-        bare.primitive = is_primitive(&bare);
-        let kind = value_kind(&bare);
-        if !kinds.contains(&kind) {
-            kinds.push(kind);
+        let kinds: Vec<ValueKind> = member_kinds(ty).into_iter().map(|(_, kind)| kind).collect();
+        let nullable = kinds.len() > 1 && kinds.contains(&ValueKind::Nullish);
+        let mut rest: Vec<ValueKind> = Vec::new();
+        for kind in kinds.into_iter().filter(|kind| *kind != ValueKind::Nullish || !nullable) {
+            if !rest.contains(&kind) {
+                rest.push(kind);
+            }
+        }
+        match rest.as_slice() {
+            [_] if nullable && !self.policy.allow_nullish => ValueKind::Nullish,
+            [one] => *one,
+            // a union of several kinds is neither a number nor a string: an invalid operand
+            _ => ValueKind::Object,
         }
     }
-    match kinds.as_slice() {
-        [one] => Some(*one),
-        _ => None,
-    }
 }
 
-/// The members of a printed union, split at its top-level bars.
-fn union_parts(name: &str) -> Vec<&str> {
+/// The members of a printed type, split at their top-level `separator`.
+fn split_top(name: &str, separator: char) -> Vec<&str> {
     let mut parts = Vec::new();
     let mut depth: i32 = 0;
     let mut start = 0;
@@ -131,7 +111,7 @@ fn union_parts(name: &str) -> Vec<&str> {
         match c {
             '<' | '(' | '{' | '[' => depth += 1,
             '>' | ')' | '}' | ']' => depth -= 1,
-            '|' if depth == 0 => {
+            c if c == separator && depth == 0 => {
                 parts.push(name[start..at].trim());
                 start = at + 1;
             }
@@ -140,6 +120,64 @@ fn union_parts(name: &str) -> Vec<&str> {
     }
     parts.push(name[start..].trim());
     parts
+}
+
+/// The name and kind of each member of a type that is a union, or of the type alone.
+fn member_kinds(ty: &TypeRef) -> Vec<(String, ValueKind)> {
+    if ty.array_depth > 0 {
+        return vec![(ty.name.clone(), ValueKind::Array)];
+    }
+    let parts = split_top(&ty.name, '|');
+    if parts.len() == 1 && !is_composite(parts[0]) {
+        return vec![(ty.name.clone(), value_kind(ty))];
+    }
+    parts.into_iter().map(|part| (part.to_owned(), part_kind(part))).collect()
+}
+
+/// Whether a printed member is written with more than a name: `Readonly<T>`, an intersection, an
+/// array suffix or a qualified name such as an enum member.
+fn is_composite(part: &str) -> bool {
+    part.starts_with("Readonly<")
+        || split_top(part, '&').len() > 1
+        || part.ends_with("[]")
+        || is_qualified(part)
+}
+
+/// Whether the name is `Owner.member`, as the type of an enum member is written.
+fn is_qualified(part: &str) -> bool {
+    part.contains('.')
+        && part.chars().next().is_some_and(|first| first.is_alphabetic() || first == '_' || first == '$')
+        && part.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '$' | '.'))
+}
+
+/// The kind of one member of a union. `Readonly<T>` is `T`, an intersection with a primitive is
+/// that primitive, an enum member is not judged, and a member that is no primitive is an object.
+fn part_kind(part: &str) -> ValueKind {
+    if let Some(inner) = part.strip_prefix("Readonly<").and_then(|rest| rest.strip_suffix('>')) {
+        return part_kind(inner.trim());
+    }
+    let intersected = split_top(part, '&');
+    if intersected.len() > 1 {
+        return intersected
+            .into_iter()
+            .map(part_kind)
+            .find(|kind| matches!(kind, ValueKind::String | ValueKind::Number | ValueKind::Bigint | ValueKind::Boolean))
+            .unwrap_or(ValueKind::Object);
+    }
+    if part.ends_with("[]") {
+        return ValueKind::Array;
+    }
+    if is_qualified(part) {
+        return ValueKind::Other;
+    }
+    let mut bare = TypeRef {
+        name: part.to_owned(),
+        arguments: Vec::new(),
+        array_depth: 0,
+        primitive: false,
+    };
+    bare.primitive = is_primitive(&bare);
+    value_kind(&bare)
 }
 
 const fn is_object_kind(kind: ValueKind) -> bool {
@@ -221,20 +259,31 @@ impl RestrictTemplateCheck {
     }
 }
 
+impl RestrictTemplateCheck {
+    /// Whether a member of the type is neither an allowed type nor an allowed kind of value.
+    fn reports(&self, ty: &TypeRef) -> bool {
+        member_kinds(ty).into_iter().any(|(name, kind)| {
+            !self.policy.allowed_types.contains(&name) && !self.policy.allows(kind)
+        })
+    }
+}
+
 impl TypedFind for RestrictTemplateCheck {
     fn find(&self, root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+        // a tagged template hands its placeholders to the tag function, which formats them itself
+        let tagged: BTreeSet<Span> = nodes_of(root, EXPRESSION)
+            .into_iter()
+            .flat_map(|node| node.children.iter().filter(|child| child.kind == "templateStringLiteral"))
+            .flat_map(|literal| literal.children.iter().map(|atom| atom.span))
+            .collect();
         nodes_of(root, TEMPLATE)
             .into_iter()
+            .filter(|atom| !tagged.contains(&atom.span))
             .filter_map(|atom| match atom.children.as_slice() {
                 [open, value, _] if is_token(Some(open), "${") => Some(value),
                 _ => None,
             })
-            .filter(|value| {
-                type_of(types, value).is_some_and(|ty| {
-                    !self.policy.allowed_types.contains(&ty.name)
-                        && !self.policy.allows(value_kind(ty))
-                })
-            })
+            .filter(|value| type_of(types, value).is_some_and(|ty| self.reports(ty)))
             .map(|value| RuleMatch::at(value.span, self.message.clone()))
             .collect()
     }

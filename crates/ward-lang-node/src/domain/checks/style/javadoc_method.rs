@@ -87,6 +87,9 @@ impl<'t> Gathered<'t> {
     }
 }
 
+/// The parts of a function that hold the parameters of other functions: the body and the types.
+const NESTED: [&str; 4] = ["functionBody", "arrowFunctionBody", "typeAnnotation", "typeParameters"];
+
 fn parameter_names(node: &SyntaxNode, names: &mut Vec<String>) {
     if PARAMETERS.contains(&node.kind.as_str()) {
         if let Some(name) = first_identifier(node) {
@@ -94,7 +97,7 @@ fn parameter_names(node: &SyntaxNode, names: &mut Vec<String>) {
         }
         return;
     }
-    for child in &node.children {
+    for child in node.children.iter().filter(|child| !NESTED.contains(&child.kind.as_str())) {
         parameter_names(child, names);
     }
 }

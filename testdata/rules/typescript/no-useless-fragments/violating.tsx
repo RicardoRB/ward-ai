@@ -15,5 +15,7 @@ const z = <><><b /><i /></></>;
 const e1 = <div><Fragment><span /></Fragment></div>;
 const e2 = <div><React.Fragment><span /></React.Fragment></div>;
 const e3 = <div><F><span /></F></div>;
+const w1 = cond ? <><b /></> : <i />;
+const w2 = <div>{cond ? <><b /></> : null}</div>;
 import { Fragment, Fragment as F } from 'react';
 import * as React from 'react';

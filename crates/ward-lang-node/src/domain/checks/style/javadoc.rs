@@ -89,12 +89,13 @@ impl RuleCheck for JavadocAlignCheck {
 /// The kinds whose comments are never a declaration's javadoc.
 const BODIES: [&str; 3] = ["functionBody", "block", "statementList"];
 /// The kinds a javadoc may document.
-const DECLARATIONS: [&str; 13] = [
+const DECLARATIONS: [&str; 14] = [
     "classDeclaration",
     "functionDeclaration",
     "interfaceDeclaration",
     "typeAliasDeclaration",
     "enumDeclaration",
+    "namespaceDeclaration",
     "exportStatement",
     "variableStatement",
     "constructorDeclaration",
@@ -141,9 +142,24 @@ impl<'t> Positions<'t> {
             return;
         }
         let body = in_body || BODIES.contains(&node.kind.as_str());
+        let namespace = node.kind == "namespaceDeclaration";
         for child in &node.children {
-            self.collect(child, body);
+            // The statements of a namespace are declarations, so its list opens no body.
+            if namespace && child.kind == "statementList" {
+                for statement in &child.children {
+                    self.collect(statement, in_body);
+                }
+            } else {
+                self.collect(child, body);
+            }
         }
+    }
+
+    /// Whether no token comes before the comment: the description of the file, as `@module` has.
+    fn heads_file(&self, javadoc: &SyntaxNode) -> bool {
+        self.tokens
+            .first()
+            .is_none_or(|token| token.span.start_offset() >= javadoc.span.end_offset())
     }
 
     fn starts_declaration(&self, javadoc: &SyntaxNode) -> bool {
@@ -164,6 +180,15 @@ impl<'t> Positions<'t> {
     }
 }
 
+/// Whether the comment is a directive for a tool, such as `/** @jsxImportSource x */` or
+/// `/** @ts-ignore */`, which the tool needs in the form of a doc comment and which documents
+/// nothing.
+fn is_directive(comment: &str) -> bool {
+    let body = comment.trim_start_matches("/**").trim_start();
+    body.strip_prefix('@')
+        .is_some_and(|tag| tag.starts_with("jsx") || tag.starts_with("ts-"))
+}
+
 impl JavadocPositionCheck {
     /// The check with the message of each finding.
     #[must_use]
@@ -179,7 +204,11 @@ impl RuleCheck for JavadocPositionCheck {
         positions
             .javadocs
             .iter()
-            .filter(|(javadoc, in_body)| *in_body || !positions.starts_declaration(javadoc))
+            .filter(|(javadoc, in_body)| {
+                !is_directive(raw_text(javadoc))
+                    && (*in_body
+                        || !(positions.heads_file(javadoc) || positions.starts_declaration(javadoc)))
+            })
             .map(|(javadoc, _)| RuleMatch::at(javadoc.span, self.message.clone()))
             .collect()
     }

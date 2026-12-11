@@ -116,3 +116,9 @@ function wrap() {
     open(a: string | number) {}
   };
 }
+const Token = 1;
+type Token = number;
+export interface Shape { a: number }
+export const Shape = { a: 1 };
+export const INVALID: unique symbol = Symbol();
+export type INVALID = typeof INVALID;

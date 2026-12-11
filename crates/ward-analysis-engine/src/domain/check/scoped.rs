@@ -48,6 +48,22 @@ impl UnusedBindings {
                 .uses_of(binding)
                 .iter()
                 .all(|usage| usage.access == ReferenceAccess::Write)
+            && !Self::read_through_type(binding, scopes)
+    }
+
+    /// Whether a type of the same name and scope is read: `const x` and `type x` are one name, and
+    /// a use of it, as in `typeof x`, lands on the later declaration.
+    fn read_through_type(binding: &Binding, scopes: &UnitScopes) -> bool {
+        scopes.scopes()[binding.scope]
+            .bindings
+            .iter()
+            .filter(|other| other.kind == BindingKind::Type && other.name == binding.name)
+            .any(|other| {
+                scopes
+                    .uses_of(other)
+                    .iter()
+                    .any(|usage| usage.access != ReferenceAccess::Write)
+            })
     }
 
     /// The matches of each local binding `selected` accepts, in source order.

@@ -21,3 +21,12 @@ export const caseIdentifiers = (h: number, a: number, b: number): number[] => {
   }
   return [a, a];
 };
+export function guard(list: number[], target: {[key: string]: number}): void {
+  const key = 'a'
+  ;(target as {[key: string]: number})[key] = list.length
+  ;[list.length, 2].forEach(() => undefined)
+  if (list.length) {
+    list.pop()
+  }
+  ;(list as number[]).push(1)
+}

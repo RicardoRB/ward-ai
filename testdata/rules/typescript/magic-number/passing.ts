@@ -14,3 +14,11 @@ export default {
 };
 export const radix = parseInt(text, 10);
 export const hex = Number.parseInt(text, 16);
+test('answers with a status', () => {
+  expect(respond()).toBe(404);
+});
+describe('group', () => {
+  it('uses sample data', () => {
+    expect(wait(250)).toBe(1500);
+  });
+});

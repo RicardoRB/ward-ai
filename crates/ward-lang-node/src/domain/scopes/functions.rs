@@ -6,7 +6,7 @@ use super::walk::Walk;
 use crate::domain::syntax::{first_of, parts, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::scope::{BindingFlag, BindingKind, MODULE_ID, ScopeKind};
+use ward_analysis_api::domain::scope::{BindingFlag, BindingKind, ScopeKind};
 
 const DECLARATIONS: [&str; 2] = ["functionDeclaration", "generatorFunctionDeclaration"];
 const METHODS: [&str; 5] = [
@@ -118,7 +118,7 @@ impl Walk {
 
     fn declare_function_name(&mut self, name: &SyntaxNode) {
         let mut flags = BTreeSet::from([BindingFlag::Hoisted]);
-        if self.exporting && self.builder.current() == MODULE_ID {
+        if self.exporting && self.exports_from(self.builder.current()) {
             flags.insert(BindingFlag::Exported);
         }
         self.builder

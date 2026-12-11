@@ -9,7 +9,7 @@ use crate::domain::checks::modules::{
 use crate::domain::checks::statements::{
     ConfusingLabelsCheck, ConstructorReturnCheck, ElseAfterJumpCheck, ExtraLabelCheck,
     FinallyReturnCheck, IllegalTokenCheck, OneStatementPerLineCheck, UnexpectedMultilineCheck,
-    UnsafeFinallyCheck,
+    UnsafeFinallyCheck, UnusedInstantiationCheck,
 };
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
@@ -131,6 +131,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-one-statement-per-line".to_owned(),
             message_only(OneStatementPerLineCheck::new),
+        ),
+        (
+            "node-no-unused-instantiation".to_owned(),
+            message_only(UnusedInstantiationCheck::new),
         ),
         (
             "node-unsafe-finally".to_owned(),
