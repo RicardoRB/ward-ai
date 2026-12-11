@@ -9,3 +9,8 @@ def main():
     from json import dumps
 
     return dumps(x)
+
+
+if x:
+    print("branch")
+    import json

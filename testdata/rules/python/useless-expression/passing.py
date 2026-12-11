@@ -15,3 +15,8 @@ class Holder:
         self.value = None
 # 1
 _quoted = '1'
+
+
+def reads_property(self):
+    with self.assertRaises(AssertionError):
+        self.flip.down_duration

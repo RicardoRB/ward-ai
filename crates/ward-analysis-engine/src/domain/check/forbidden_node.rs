@@ -182,7 +182,15 @@ impl Condition {
         self.structure_ok(visit)
             && self.own_text_ok(visit)
             && self.surrounding_text_ok(visit)
-            && self.position.holds(visit)
+            && self.position.holds(visit, &self.bound_by_shape(visit))
+    }
+
+    /// The `$name` captures of the shape that matched the node, which the ancestor shapes repeat (#1031).
+    fn bound_by_shape(&self, visit: &Visit<'_>) -> Vec<(String, String)> {
+        if self.position.every_ancestor_shapes.is_empty() && self.position.every_ancestor_not_shapes.is_empty() {
+            return Vec::new();
+        }
+        self.shapes.iter().find_map(|shape| shape.bindings(visit.node)).unwrap_or_default()
     }
 
     fn structure_ok(&self, visit: &Visit<'_>) -> bool {
@@ -416,9 +424,9 @@ fn keyword_starts(pattern: &str, node: &SyntaxNode) -> bool {
 }
 
 impl Position {
-    pub(super) fn holds(&self, visit: &Visit<'_>) -> bool {
+    pub(super) fn holds(&self, visit: &Visit<'_>, bound: &[(String, String)]) -> bool {
         self.spaced_ok(visit.node)
-            && self.ancestors_ok(visit)
+            && self.ancestors_ok(visit, bound)
             && (self.last_in.is_empty() || self.is_last(visit))
             && (self.previous_of.is_empty() || self.previous_ok(visit))
     }
@@ -429,7 +437,7 @@ impl Position {
             .is_none_or(|p| p.is_match(&spaced_text(node)))
     }
 
-    fn ancestors_ok(&self, visit: &Visit<'_>) -> bool {
+    fn ancestors_ok(&self, visit: &Visit<'_>, bound: &[(String, String)]) -> bool {
         (0..visit.ancestors.len())
             .filter(|at| {
                 self.every_ancestor_kinds
@@ -437,7 +445,7 @@ impl Position {
             })
             .all(|at| {
                 self.ancestor_text_ok(&visit.ancestors, at)
-                    && self.ancestor_shape_ok(visit.ancestors[at])
+                    && self.ancestor_shape_ok(visit.ancestors[at], bound)
             })
     }
 
@@ -452,10 +460,10 @@ impl Position {
             })
     }
 
-    fn ancestor_shape_ok(&self, ancestor: &SyntaxNode) -> bool {
+    fn ancestor_shape_ok(&self, ancestor: &SyntaxNode, bound: &[(String, String)]) -> bool {
         (self.every_ancestor_shapes.is_empty()
-            || self.every_ancestor_shapes.iter().any(|s| s.matches(ancestor)))
-            && !self.every_ancestor_not_shapes.iter().any(|s| s.matches(ancestor))
+            || self.every_ancestor_shapes.iter().any(|s| s.matches_with(ancestor, bound)))
+            && !self.every_ancestor_not_shapes.iter().any(|s| s.matches_with(ancestor, bound))
     }
 
     fn is_last(&self, visit: &Visit<'_>) -> bool {

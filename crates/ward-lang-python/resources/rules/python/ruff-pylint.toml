@@ -480,6 +480,7 @@ shape = [
 ]
 not-shape = [
   "(^ (argument #encoding '=' _))",
+  "(^ (argument #mode '=' NAME))",
   "(^ STRING/^[\"'][rwax]?\\+?b/)",
   "(^ (arglist .. ',' (| NAME (argument !#mode '=' _)) ..))",
 ]

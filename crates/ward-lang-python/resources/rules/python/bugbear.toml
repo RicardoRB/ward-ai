@@ -380,6 +380,7 @@ not-shape = [
   "(expr_stmt '...')",
   "(expr_stmt STRING)",
   "(expr_stmt (atom STRING STRING*))",
+  "(expr_stmt (atom_expr _ (trailer '.' _) ..))",
 ]
 message = "useless expression; assign it or remove it"
 '''

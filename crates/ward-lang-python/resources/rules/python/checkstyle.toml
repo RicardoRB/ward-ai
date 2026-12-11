@@ -158,10 +158,7 @@ severity = "error"
 category = "naming"
 presets = ["standard", "strict"]
 body = '''
-check = "identifier-pattern"
-kinds = ["expr_stmt>'='", "expr_stmt>annassign"]
-inside = ["funcdef"]
-name = "NAME"
+check = "local-variable-name"
 pattern = "^_*[a-z][a-z0-9_]*$"
 message = "local variable name '{value}' must be snake_case"
 '''
@@ -262,8 +259,8 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "text-pattern"
-target = "lines"
-pattern = "^(?:[^'\"#]|'[^']*'|\"[^\"]*\")*[^\\s#'\"](?:[^'\"#]|'[^']*'|\"[^\"]*\")*#"
+target = "trailing-comments"
+pattern = "#"
 message = "trailing comment; put the comment on its own line"
 '''
 

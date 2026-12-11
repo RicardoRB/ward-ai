@@ -157,7 +157,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
 shape = [
-  "(atom_expr #super (trailer '(' (arglist NAME ',' #self|cls) ')') ..)",
+  "(atom_expr #super (trailer '(' (arglist $c ',' #self|cls) ')') ..)",
+]
+every-ancestor-kinds = ["classdef"]
+every-ancestor-shape = [
+  "(classdef 'class' $c ..)",
 ]
 message = "super() takes no arguments on Python 3"
 '''

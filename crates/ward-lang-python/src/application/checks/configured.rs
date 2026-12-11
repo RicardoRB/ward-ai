@@ -9,6 +9,7 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("statement-list".to_owned(), with_body(statement_list)),
+        ("local-variable-name".to_owned(), with_body(local_variable_name)),
         ("aliased-text".to_owned(), with_body(aliased_text)),
         ("loop-variable".to_owned(), with_body(loop_variable)),
         ("dunder-return".to_owned(), with_body(dunder_return)),
@@ -217,6 +218,11 @@ fn class_limit_factory() -> CheckFactory {
             .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))?;
         Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
     })
+}
+
+fn local_variable_name(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let pattern = JavaRegex::new(&body.required("pattern")?).map_err(|e| BodyError::Invalid(e.to_string()))?;
+    Ok(c::local_variable_name(pattern))
 }
 
 fn module_order(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {

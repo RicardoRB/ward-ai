@@ -20,3 +20,14 @@ def a(x):
 
 # try raise ValueError
 text = "try raise ValueError"
+
+
+def b(x):
+    try:
+        raise TransportError("x")
+    except ValidationError:
+        recover()
+    try:
+        raise KeyError("k")
+    except (ValueError, TypeError):
+        recover()
