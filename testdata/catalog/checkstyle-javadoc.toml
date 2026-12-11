@@ -147,14 +147,14 @@ checkstyle = ["JavadocThrowsOrder"]
 
 [[rule]]
 name = "javadoc-type"
-not-applicable = { python = "Javadoc tags and structure on a type declaration, which Python docstrings do not have" }
+not-applicable = { python = "Javadoc tags and structure on a type declaration, which Python docstrings do not have", swift = "Javadoc tags and structure of a type declaration; Swift documentation comments have their own rules" }
 category = "docs"
 presets = ["strict"]
 checkstyle = ["JavadocType"]
 
 [[rule]]
 name = "javadoc-variable"
-not-applicable = { python = "Javadoc comments on field declarations, which Python has no doc comment form for" }
+not-applicable = { python = "Javadoc comments on field declarations, which Python has no doc comment form for", swift = "Javadoc comments on field declarations; Swift documentation comments have their own rules" }
 category = "docs"
 presets = ["strict"]
 checkstyle = ["JavadocVariable"]

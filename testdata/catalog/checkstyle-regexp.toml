@@ -26,5 +26,5 @@ checkstyle = ["RegexpSingleline"]
 name = "regexp-singleline-java"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java-specific regexp check over Java source; the generic regexp-singleline covers Python" }
+not-applicable = { python = "Java-specific regexp check over Java source; the generic regexp-singleline covers Python", swift = "Java-specific regexp check over Java source; the generic regexp-singleline covers Swift" }
 checkstyle = ["RegexpSinglelineJava"]

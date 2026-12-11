@@ -11,7 +11,7 @@ blanket-disable-command = "implemented"
 block-based-kvo = "implemented"
 capture-variable = "implemented"
 class-delegate-protocol = "implemented"
-closure-body-length = { status = "planned", issue = "#298" }
+closure-body-length = "implemented"
 closure-parameter-position = "implemented"
 comma-inheritance = { status = "planned", issue = "#298" }
 comment-spacing = "implemented"
@@ -27,12 +27,12 @@ control-statement = "implemented"
 convenience-type = { status = "planned", issue = "#338" }
 deployment-target = "implemented"
 direct-return = { status = "planned", issue = "#298" }
-discarded-notification-center-observer = { status = "planned", issue = "#338" }
+discarded-notification-center-observer = "implemented"
 discouraged-assert = "implemented"
 discouraged-default-parameter = { status = "planned", issue = "#338" }
 discouraged-direct-init = "implemented"
 discouraged-none-name = "implemented"
-discouraged-object-literal = { status = "planned", issue = "#338" }
+discouraged-object-literal = "implemented"
 discouraged-optional-boolean = "implemented"
 discouraged-optional-collection = "implemented"
 duplicate-conditions = "implemented"
@@ -41,7 +41,7 @@ duplicate-imports = "implemented"
 duplicated-key-in-dictionary-literal = "implemented"
 dynamic-inline = "implemented"
 empty-collection-literal = "implemented"
-empty-count = { status = "planned", issue = "#338" }
+empty-count = "implemented"
 empty-enum-arguments = "implemented"
 empty-parameters = "implemented"
 empty-string = "implemented"
@@ -50,7 +50,7 @@ enum-case-associated-values-count = { status = "planned", issue = "#298" }
 expiring-todo = { status = "planned", issue = "#338" }
 explicit-acl = "implemented"
 explicit-enum-raw-value = "implemented"
-explicit-init = { status = "planned", issue = "#338" }
+explicit-init = "implemented"
 explicit-top-level-acl = "implemented"
 explicit-type-interface = "implemented"
 extension-access-modifier = { status = "planned", issue = "#338" }
@@ -66,7 +66,7 @@ flatmap-over-map-reduce = "implemented"
 for-where = "implemented"
 force-cast = "implemented"
 force-try = "implemented"
-force-unwrapping = { status = "planned", issue = "#338" }
+force-unwrapping = "implemented"
 function-default-parameter-at-end = { status = "planned", issue = "#338" }
 function-name-whitespace = "implemented"
 generic-type-name = "implemented"
@@ -74,7 +74,7 @@ ibinspectable-in-extension = "implemented"
 identical-operands = "implemented"
 implicit-getter = "implemented"
 implicit-optional-initialization = "implemented"
-implicitly-unwrapped-optional = { status = "planned", issue = "#338" }
+implicitly-unwrapped-optional = "implemented"
 inclusive-language = "implemented"
 incompatible-concurrency-annotation = { status = "planned", issue = "#338" }
 invalid-swiftlint-command = "implemented"
@@ -89,7 +89,7 @@ legacy-constructor = "implemented"
 legacy-hashing = "implemented"
 legacy-multiple = "implemented"
 legacy-nsgeometry-functions = "implemented"
-legacy-objc-type = { status = "planned", issue = "#338" }
+legacy-objc-type = "implemented"
 legacy-random = "implemented"
 legacy-swiftui-aspect-ratio = "implemented"
 legacy-uigraphics-function = "implemented"
@@ -101,7 +101,7 @@ multiline-call-arguments = { status = "planned", issue = "#338" }
 multiple-closures-with-trailing-closure = "implemented"
 nesting = "implemented"
 nimble-operator = "implemented"
-no-empty-block = { status = "planned", issue = "#338" }
+no-empty-block = "implemented"
 no-extension-access-modifier = "implemented"
 no-fallthrough-only = "implemented"
 no-grouping-extension = { status = "planned", issue = "#338" }
@@ -112,34 +112,34 @@ ns-number-init-as-function-reference = "implemented"
 nslocalizedstring-key = "implemented"
 nslocalizedstring-require-bundle = "implemented"
 nsobject-prefer-isequal = "implemented"
-number-separator = { status = "planned", issue = "#298" }
+number-separator = "implemented"
 object-literal = { status = "planned", issue = "#338" }
 one-declaration-per-file = { status = "planned", issue = "#338" }
 operator-usage-whitespace = { status = "planned", issue = "#298" }
 optional-data-string-conversion = "implemented"
 optional-enum-case-matching = { status = "planned", issue = "#298" }
 orphaned-doc-comment = "implemented"
-overridden-super-call = { status = "planned", issue = "#338" }
+overridden-super-call = "implemented"
 override-in-extension = "implemented"
 pattern-matching-keywords = "implemented"
 period-spacing = "implemented"
 prefer-asset-symbols = "implemented"
-prefer-condition-list = { status = "planned", issue = "#338" }
-prefer-key-path = { status = "planned", issue = "#338" }
+prefer-condition-list = "implemented"
+prefer-key-path = "implemented"
 prefer-nimble = "implemented"
 prefer-self-in-static-references = { status = "planned", issue = "#298" }
-prefer-self-type-over-type-of-self = { status = "planned", issue = "#298" }
+prefer-self-type-over-type-of-self = "implemented"
 prefer-type-checking = "implemented"
 prefer-zero-over-explicit-init = "implemented"
 prefixed-toplevel-constant = { status = "planned", issue = "#298" }
 private-action = "implemented"
-private-outlet = { status = "planned", issue = "#338" }
+private-outlet = "implemented"
 private-over-fileprivate = "implemented"
 private-subject = "implemented"
 private-swiftui-state = "implemented"
 private-unit-test = "implemented"
-prohibited-interface-builder = { status = "planned", issue = "#338" }
-prohibited-super-call = { status = "planned", issue = "#338" }
+prohibited-interface-builder = "implemented"
+prohibited-super-call = "implemented"
 protocol-property-accessors-order = "implemented"
 quick-discouraged-call = { status = "planned", issue = "#338" }
 quick-discouraged-focused-test = "implemented"
@@ -160,7 +160,7 @@ redundant-void-return = "implemented"
 required-deinit = { status = "planned", issue = "#338" }
 required-enum-case = { status = "planned", issue = "#338" }
 return-value-from-void-function = { status = "planned", issue = "#338" }
-self-binding = { status = "planned", issue = "#298" }
+self-binding = "implemented"
 self-in-property-initialization = "implemented"
 shorthand-argument = { status = "planned", issue = "#298" }
 shorthand-operator = "implemented"
@@ -189,7 +189,7 @@ unneeded-escaping = { status = "planned", issue = "#338" }
 unneeded-override = "implemented"
 unneeded-synthesized-initializer = "implemented"
 unneeded-throws-rethrows = "implemented"
-unowned-variable-capture = { status = "planned", issue = "#338" }
+unowned-variable-capture = "implemented"
 untyped-error-in-catch = "implemented"
 unused-closure-parameter = "implemented"
 unused-control-flow-label = "implemented"
@@ -204,5 +204,5 @@ vertical-parameter-alignment-on-call = { status = "planned", issue = "#298" }
 void-function-in-ternary = "implemented"
 void-return = "implemented"
 weak-delegate = "implemented"
-xct-specific-matcher = { status = "planned", issue = "#338" }
+xct-specific-matcher = "implemented"
 xctfail-message = "implemented"

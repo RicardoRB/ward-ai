@@ -22,7 +22,7 @@ checkstyle = ["DescendantToken"]
 name = "final-parameters"
 category = "style"
 presets = ["strict"]
-not-applicable = { kotlin = "Kotlin parameters are always read-only", python = "Java final parameters; Python has no final modifier" }
+not-applicable = { kotlin = "Kotlin parameters are always read-only", python = "Java final parameters; Python has no final modifier", swift = "Swift function parameters are constants; there is no final modifier to require" }
 pmd = ["MethodArgumentCouldBeFinal"]
 checkstyle = ["FinalParameters"]
 
