@@ -43,7 +43,11 @@ pub const PYTHON_RULE_FILES: &[(&str, &str)] = &[
     ("rules/python/python-typing.toml", include_str!("../../resources/rules/python/python-typing.toml")),
     ("rules/python/refurb-calls.toml", include_str!("../../resources/rules/python/refurb-calls.toml")),
     ("rules/python/refurb.toml", include_str!("../../resources/rules/python/refurb.toml")),
+    ("rules/python/ruff-comments.toml", include_str!("../../resources/rules/python/ruff-comments.toml")),
+    ("rules/python/ruff-django.toml", include_str!("../../resources/rules/python/ruff-django.toml")),
     ("rules/python/ruff-pylint.toml", include_str!("../../resources/rules/python/ruff-pylint.toml")),
+    ("rules/python/ruff-security-calls.toml", include_str!("../../resources/rules/python/ruff-security-calls.toml")),
+    ("rules/python/ruff-statements.toml", include_str!("../../resources/rules/python/ruff-statements.toml")),
     ("rules/python/security-taint.toml", include_str!("../../resources/rules/python/security-taint.toml")),
     ("rules/python/security.toml", include_str!("../../resources/rules/python/security.toml")),
 ];

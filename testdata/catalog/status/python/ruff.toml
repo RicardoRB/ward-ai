@@ -84,7 +84,7 @@ call-datetime-today = "implemented"
 call-datetime-utcfromtimestamp = "implemented"
 call-datetime-utcnow = "implemented"
 call-datetime-without-tzinfo = "implemented"
-call-with-shell-equals-true = { status = "planned", issue = "#334" }
+call-with-shell-equals-true = "implemented"
 camelcase-imported-as-acronym = { status = "planned", issue = "#297" }
 camelcase-imported-as-constant = "implemented"
 camelcase-imported-as-lowercase = "implemented"
@@ -124,14 +124,14 @@ deprecated-unittest-alias = "implemented"
 dict-get-with-none-default = "implemented"
 dict-iter-missing-items = "implemented"
 direct-logger-instantiation = "implemented"
-django-all-with-model-form = { status = "planned", issue = "#334" }
-django-exclude-with-model-form = { status = "planned", issue = "#334" }
-django-extra = { status = "planned", issue = "#334" }
-django-locals-in-render-function = { status = "planned", issue = "#334" }
-django-model-without-dunder-str = { status = "planned", issue = "#334" }
-django-non-leading-receiver-decorator = { status = "planned", issue = "#334" }
-django-nullable-model-string-field = { status = "planned", issue = "#334" }
-django-raw-sql = { status = "planned", issue = "#334" }
+django-all-with-model-form = "implemented"
+django-exclude-with-model-form = "implemented"
+django-extra = "implemented"
+django-locals-in-render-function = "implemented"
+django-model-without-dunder-str = "implemented"
+django-non-leading-receiver-decorator = "implemented"
+django-nullable-model-string-field = "implemented"
+django-raw-sql = "implemented"
 django-unordered-body-content-in-model = { status = "planned", issue = "#334" }
 doc-line-too-long = { status = "planned", issue = "#332" }
 docstring-extraneous-exception = { status = "planned", issue = "#297" }
@@ -154,7 +154,7 @@ duplicate-literal-member = { status = "planned", issue = "#334" }
 duplicate-try-block-exception = "implemented"
 duplicate-union-member = "implemented"
 duplicate-value = "implemented"
-empty-comment = { status = "planned", issue = "#334" }
+empty-comment = "implemented"
 empty-docstring = "implemented"
 empty-docstring-section = { status = "planned", issue = "#297" }
 empty-method-without-abstract-decorator = "implemented"
@@ -180,7 +180,7 @@ f-string-docstring = "implemented"
 f-string-in-exception = "implemented"
 f-string-in-get-text-func-call = { status = "planned", issue = "#334" }
 f-string-missing-placeholders = "implemented"
-f-string-number-format = { status = "planned", issue = "#334" }
+f-string-number-format = "implemented"
 f-string-percent-format = { status = "planned", issue = "#334" }
 fallible-context-manager = { status = "planned", issue = "#334" }
 falsy-dict-get-fallback = { status = "planned", issue = "#334" }
@@ -245,7 +245,7 @@ incorrect-dict-iterator = "implemented"
 incorrect-section-order = { status = "planned", issue = "#297" }
 incorrectly-parenthesized-tuple-in-subscript = { status = "planned", issue = "#334" }
 indented-form-feed = { status = "planned", issue = "#334" }
-int-on-sliced-str = { status = "planned", issue = "#334" }
+int-on-sliced-str = "implemented"
 invalid-all-format = "implemented"
 invalid-all-object = "implemented"
 invalid-assert-message-literal-argument = { status = "planned", issue = "#334" }
@@ -281,13 +281,13 @@ lazy-import-immediately-resolved = { status = "planned", issue = "#297" }
 lazy-import-mismatch = { status = "planned", issue = "#297" }
 legacy-form-pytest-raises = { status = "planned", issue = "#334" }
 legacy-type-comment = { status = "planned", issue = "#334" }
-line-contains-fixme = { status = "planned", issue = "#297" }
-line-contains-hack = { status = "planned", issue = "#297" }
-line-contains-xxx = { status = "planned", issue = "#297" }
-list-reverse-copy = { status = "planned", issue = "#334" }
+line-contains-fixme = "implemented"
+line-contains-hack = "implemented"
+line-contains-xxx = "implemented"
+list-reverse-copy = "implemented"
 literal-membership = { status = "planned", issue = "#334" }
 log-exception-outside-except-handler = { status = "planned", issue = "#334" }
-logging-config-insecure-listen = { status = "planned", issue = "#334" }
+logging-config-insecure-listen = "implemented"
 logging-eager-conversion = { status = "planned", issue = "#334" }
 logging-exc-info = "implemented"
 logging-extra-attr-clash = { status = "planned", issue = "#334" }
@@ -305,7 +305,7 @@ loop-variable-overrides-iterator = "implemented"
 lowercase-imported-as-non-lowercase = "implemented"
 lru-cache-with-maxsize-none = "implemented"
 lru-cache-without-parameters = "implemented"
-mako-templates = { status = "planned", issue = "#334" }
+mako-templates = "implemented"
 manual-dict-comprehension = { status = "planned", issue = "#334" }
 manual-list-comprehension = { status = "planned", issue = "#334" }
 manual-list-copy = { status = "planned", issue = "#334" }
@@ -394,7 +394,6 @@ nonlocal-without-binding = "implemented"
 noqa-comments = { status = "planned", issue = "#334" }
 not-in-test = "implemented"
 not-is-test = "implemented"
-numeric-literal-too-long = { status = "planned", issue = "#334" }
 numpy-deprecated-function = "implemented"
 numpy-deprecated-type-alias = "implemented"
 numpy-legacy-random = "implemented"
@@ -539,7 +538,7 @@ reimplemented-container-builtin = "implemented"
 reimplemented-operator = { status = "planned", issue = "#334" }
 reimplemented-starmap = { status = "planned", issue = "#334" }
 relative-imports = "implemented"
-repeated-append = { status = "planned", issue = "#334" }
+repeated-append = "implemented"
 repeated-global = "implemented"
 repeated-keyword-argument = { status = "planned", issue = "#332" }
 replace-stdout-stderr = "implemented"
@@ -549,7 +548,7 @@ request-with-no-cert-validation = { status = "planned", issue = "#334" }
 request-without-timeout = "implemented"
 return-in-generator = { status = "planned", issue = "#332" }
 return-in-init = "implemented"
-return-in-try-except-finally = { status = "planned", issue = "#334" }
+return-in-try-except-finally = "implemented"
 return-outside-function = "implemented"
 reuse-of-groupby-generator = "implemented"
 root-logger-call = "implemented"
@@ -564,11 +563,9 @@ self-or-cls-assignment = "implemented"
 set-attr-with-constant = "implemented"
 shallow-copy-environ = "implemented"
 shared-clock-mock = { status = "planned", issue = "#334" }
-shebang-leading-whitespace = { status = "planned", issue = "#334" }
-shebang-missing-executable-file = { status = "planned", issue = "#334" }
-shebang-missing-python = { status = "planned", issue = "#334" }
-shebang-not-executable = { status = "planned", issue = "#334" }
-shebang-not-first-line = { status = "planned", issue = "#334" }
+shebang-leading-whitespace = "implemented"
+shebang-missing-python = "implemented"
+shebang-not-first-line = "implemented"
 signature-in-docstring = "implemented"
 single-item-membership-test = "implemented"
 single-line-implicit-string-concatenation = "implemented"
@@ -578,19 +575,19 @@ six-py3 = "implemented"
 slice-copy = "implemented"
 slice-to-remove-prefix-or-suffix = { status = "planned", issue = "#334" }
 snake-case-type-alias = "implemented"
-snmp-insecure-version = { status = "planned", issue = "#334" }
-snmp-weak-cryptography = { status = "planned", issue = "#334" }
+snmp-insecure-version = "implemented"
+snmp-weak-cryptography = "implemented"
 sorted-min-max = "implemented"
 split-static-string = "implemented"
-ssh-no-host-key-verification = { status = "planned", issue = "#334" }
+ssh-no-host-key-verification = "implemented"
 ssl-insecure-version = { status = "planned", issue = "#334" }
 ssl-with-bad-defaults = { status = "planned", issue = "#334" }
 ssl-with-no-version = { status = "planned", issue = "#334" }
 star-arg-unpacking-after-keyword-arg = "implemented"
 starmap-zip = "implemented"
-start-process-with-a-shell = { status = "planned", issue = "#334" }
-start-process-with-no-shell = { status = "planned", issue = "#334" }
-start-process-with-partial-path = { status = "planned", issue = "#334" }
+start-process-with-a-shell = "implemented"
+start-process-with-no-shell = "implemented"
+start-process-with-partial-path = "implemented"
 static-join-to-f-string = { status = "planned", issue = "#334" }
 static-key-dict-comprehension = "implemented"
 stdlib-module-shadowing = { status = "planned", issue = "#334" }
@@ -600,7 +597,6 @@ string-dot-format-extra-positional-arguments = "implemented"
 string-dot-format-invalid-format = "implemented"
 string-dot-format-missing-arguments = "implemented"
 string-dot-format-mixing-automatic = "implemented"
-string-or-bytes-too-long = { status = "planned", issue = "#334" }
 strip-with-multi-characters = "implemented"
 subclass-builtin = "implemented"
 subprocess-popen-preexec-fn = "implemented"
@@ -616,7 +612,7 @@ superfluous-else-return = "implemented"
 suppressible-exception = "implemented"
 surrounding-whitespace = "implemented"
 suspicious-eval-usage = "implemented"
-suspicious-ftp-lib-usage = { status = "planned", issue = "#334" }
+suspicious-ftp-lib-usage = "implemented"
 suspicious-ftplib-import = "implemented"
 suspicious-httpoxy-import = "implemented"
 suspicious-insecure-cipher-mode-usage = { status = "planned", issue = "#334" }
@@ -635,18 +631,18 @@ suspicious-telnet-usage = "implemented"
 suspicious-telnetlib-import = "implemented"
 suspicious-unverified-context-usage = { status = "planned", issue = "#334" }
 suspicious-url-open-usage = { status = "planned", issue = "#334" }
-suspicious-xml-element-tree-usage = { status = "planned", issue = "#334" }
+suspicious-xml-element-tree-usage = "implemented"
 suspicious-xml-etree-import = "implemented"
-suspicious-xml-expat-builder-usage = { status = "planned", issue = "#334" }
+suspicious-xml-expat-builder-usage = "implemented"
 suspicious-xml-expat-import = "implemented"
-suspicious-xml-expat-reader-usage = { status = "planned", issue = "#334" }
-suspicious-xml-mini-dom-usage = { status = "planned", issue = "#334" }
+suspicious-xml-expat-reader-usage = "implemented"
+suspicious-xml-mini-dom-usage = "implemented"
 suspicious-xml-minidom-import = "implemented"
-suspicious-xml-pull-dom-usage = { status = "planned", issue = "#334" }
+suspicious-xml-pull-dom-usage = "implemented"
 suspicious-xml-pulldom-import = "implemented"
 suspicious-xml-sax-import = "implemented"
-suspicious-xml-sax-usage = { status = "planned", issue = "#334" }
-suspicious-xmlc-element-tree-usage = { status = "planned", issue = "#334" }
+suspicious-xml-sax-usage = "implemented"
+suspicious-xmlc-element-tree-usage = "implemented"
 suspicious-xmlrpc-import = "implemented"
 sys-exit-alias = "implemented"
 sys-version-cmp-str10 = "implemented"
@@ -673,12 +669,12 @@ too-many-statements-in-try-clause = { status = "planned", issue = "#334" }
 trio-sync-call = { status = "planned", issue = "#334" }
 triple-single-quotes = "implemented"
 true-false-comparison = "implemented"
-try-consider-else = { status = "planned", issue = "#334" }
+try-consider-else = "implemented"
 try-except-continue = "implemented"
 try-except-in-loop = "implemented"
 try-except-pass = "implemented"
 type-alias-without-annotation = { status = "planned", issue = "#334" }
-type-check-without-type-error = { status = "planned", issue = "#334" }
+type-check-without-type-error = "implemented"
 type-comparison = "implemented"
 type-none-comparison = "implemented"
 type-of-primitive = "implemented"
@@ -702,9 +698,9 @@ undocumented-public-init = "implemented"
 undocumented-warn = { status = "planned", issue = "#334" }
 unexpected-special-method-signature = "implemented"
 unintentional-type-annotation = "implemented"
-unix-command-wildcard-injection = { status = "planned", issue = "#334" }
+unix-command-wildcard-injection = "implemented"
 unmatched-suppression-comment = { status = "planned", issue = "#334" }
-unnecessary-assign = { status = "planned", issue = "#334" }
+unnecessary-assign = "implemented"
 unnecessary-assign-before-yield = { status = "planned", issue = "#334" }
 unnecessary-builtin-import = "implemented"
 unnecessary-call-around-sorted = "implemented"
@@ -786,14 +782,14 @@ useless-else-on-loop = "implemented"
 useless-exception-statement = "implemented"
 useless-expression = "implemented"
 useless-finally = { status = "planned", issue = "#334" }
-useless-if-else = { status = "planned", issue = "#334" }
+useless-if-else = "implemented"
 useless-import-alias = "implemented"
 useless-metaclass-type = "implemented"
 useless-object-inheritance = "implemented"
 useless-return = "implemented"
 useless-try-except = "implemented"
 useless-with-lock = "implemented"
-utf8-encoding-declaration = { status = "planned", issue = "#334" }
+utf8-encoding-declaration = "implemented"
 verbose-decimal-constructor = "implemented"
 verbose-log-message = { status = "planned", issue = "#334" }
 verbose-raise = "implemented"

@@ -1,0 +1,162 @@
+# Python rules over Django models, forms and queries, and the library idioms that need a Django
+# import in the file, so the same names in another framework do not report.
+
+[[rules]]
+id = "ward:python/django-extra"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #extra) (trailer '(' (arglist .. (argument #select|where|tables '=' _) ..) ')') ..)",
+  "(atom_expr .. (trailer '.' #extra) (trailer '(' (argument #select|where|tables '=' _) ')') ..)",
+]
+certainty = "low"
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #django)) (import_from 'from' (| #django (dotted_name #django '.' ..)) 'import' ..))))",
+]
+message = "QuerySet.extra() puts raw SQL into the query; build it with the ORM, or pass the values as params"
+'''
+
+[[rules]]
+id = "ward:python/django-raw-sql"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #RawSQL (trailer '(' ..) ..)",
+  "(atom_expr .. (trailer '.' #RawSQL) (trailer '(' ..) ..)",
+  "(atom_expr .. (trailer '.' #objects) (trailer '.' #raw) (trailer '(' ..) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #django)) (import_from 'from' (| #django (dotted_name #django '.' ..)) 'import' ..))))",
+]
+message = "raw SQL is run as written; pass the values as parameters and never build the query with string formatting"
+'''
+
+[[rules]]
+id = "ward:python/django-locals-in-render-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #render|render_to_response (trailer '(' (^ (atom_expr #locals (trailer '(' ')'))) ')') ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #django)) (import_from 'from' (| #django (dotted_name #django '.' ..)) 'import' ..))))",
+]
+message = "locals() passes every local variable to the template, including ones added later; pass an explicit context"
+'''
+
+[[rules]]
+id = "ward:python/django-all-with-model-form"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classdef"]
+shape = [
+  "(classdef 'class' _ '(' (^ #ModelForm) ')' ':' (block .. (classdef 'class' #Meta ':' (block .. (simple_stmts (expr_stmt #fields '=' STRING/^[\"']__all__[\"']$/) NEWLINE) ..)) ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #django)) (import_from 'from' (| #django (dotted_name #django '.' ..)) 'import' ..))))",
+]
+message = "fields = \"__all__\" exposes every model field in the form, including ones added later; list the fields"
+'''
+
+[[rules]]
+id = "ward:python/django-exclude-with-model-form"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classdef"]
+shape = [
+  "(classdef 'class' _ '(' (^ #ModelForm) ')' ':' (block .. (classdef 'class' #Meta ':' (block .. (simple_stmts (expr_stmt #exclude '=' _) NEWLINE) ..)) ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #django)) (import_from 'from' (| #django (dotted_name #django '.' ..)) 'import' ..))))",
+]
+message = "exclude lets every field added to the model later into the form; list the fields to include"
+'''
+
+[[rules]]
+id = "ward:python/django-model-without-dunder-str"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classdef"]
+shape = [
+  "(classdef 'class' _ '(' (atom_expr #models (trailer '.' #Model)) ')' ':' _)",
+]
+not-descendant-shape = [
+  "(funcdef 'def' #__str__ ..)",
+  "(expr_stmt #abstract '=' 'True')",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #django)) (import_from 'from' (| #django (dotted_name #django '.' ..)) 'import' ..))))",
+]
+message = "the model has no __str__, so its instances show as 'Model object (1)'; define __str__"
+'''
+
+[[rules]]
+id = "ward:python/django-nullable-model-string-field"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #models (trailer '.' #CharField|TextField|SlugField|EmailField|URLField) (trailer '(' (arglist .. (argument #null '=' 'True') ..) ')') ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #django)) (import_from 'from' (| #django (dotted_name #django '.' ..)) 'import' ..))))",
+]
+message = "a string field with null=True has two empty values, None and the empty string; drop null=True and use the empty string"
+'''
+
+[[rules]]
+id = "ward:python/django-non-leading-receiver-decorator"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorators"]
+shape = [
+  "(decorators (decorator '@' (! (| (atom_expr #receiver ..) (atom_expr .. (trailer '.' #receiver) ..))) NEWLINE) .. (decorator '@' (| (atom_expr #receiver (trailer '(' ..)) (atom_expr .. (trailer '.' #receiver) (trailer '(' ..))) NEWLINE) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #django)) (import_from 'from' (| #django (dotted_name #django '.' ..)) 'import' ..))))",
+]
+message = "the receiver decorator is not the first decorator, so decorators above it do not wrap the registered function; put receiver first"
+'''

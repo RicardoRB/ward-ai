@@ -106,3 +106,17 @@ rules = [
   "PYI052",
   "PYI066",
 ]
+
+[[group]]
+reason = "applies to stub files (.pyi) only, and Ward analyses .py source files"
+rules = [
+  "PYI053",
+  "PYI054",
+]
+
+[[group]]
+reason = "reads the executable permission bit of the file, which Ward's analysis of the source text does not see"
+rules = [
+  "EXE001",
+  "EXE002",
+]
