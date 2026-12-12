@@ -211,30 +211,42 @@ fn run_all(chosen: &[Target], base: &Path, args: &InitArgs, service: &InitServic
         Ok(plans) => plans,
         Err(message) => return fail(err, &message),
     };
-    let conflict = plans.iter().flatten().any(|change| change.action == FileAction::Conflict);
-    if args.dry_run || conflict || review {
-        emit(out, &multi_plan_text(&chosen_projects(chosen), &plans, base));
-    }
-    if args.dry_run {
-        return OK;
-    }
-    if conflict {
-        return fail(err, "Cannot initialize: the selected changes conflict with user-owned content. No files were changed.");
+    if let Some(exit) = preview(chosen, &plans, base, (args.dry_run, review), out, err) {
+        return exit;
     }
     let replacements = match all_replacements(chosen, service) {
         Ok(replacements) => replacements,
         Err(message) => return fail(err, &message),
     };
     let replace = args.yes || args.replace_scripts || !replacements.is_empty() && confirm_replacements(&replacements, console, out);
-    match review.then(|| wizard.review(out)) {
-        Some(Ok(false)) => {
-            emit(out, "No changes made.\n");
-            return OK;
-        }
-        Some(Err(message)) => return fail(err, &message),
-        _ => {}
+    if let Some(exit) = review_exit(review.then(|| wizard.review(out)), out, err) {
+        return exit;
     }
     initialize_all(chosen, base, replace, approved, (service, console), out, err)
+}
+
+/// Prints the plan for `--dry-run`, a conflict or a review; the exit code when that ends the run.
+fn preview(chosen: &[Target], plans: &[Vec<PlannedFileChange>], base: &Path, (dry_run, review): (bool, bool), out: &mut dyn Write, err: &mut dyn Write) -> Option<i32> {
+    let conflict = plans.iter().flatten().any(|change| change.action == FileAction::Conflict);
+    if dry_run || conflict || review {
+        emit(out, &multi_plan_text(&chosen_projects(chosen), plans, base));
+    }
+    if dry_run {
+        return Some(OK);
+    }
+    conflict.then(|| fail(err, "Cannot initialize: the selected changes conflict with user-owned content. No files were changed."))
+}
+
+/// The exit code when the review ends the run: declined, or failed.
+fn review_exit(review: Option<Result<bool, String>>, out: &mut dyn Write, err: &mut dyn Write) -> Option<i32> {
+    match review {
+        Some(Ok(false)) => {
+            emit(out, "No changes made.\n");
+            Some(OK)
+        }
+        Some(Err(message)) => Some(fail(err, &message)),
+        _ => None,
+    }
 }
 
 fn plan_all(chosen: &[Target], service: &InitService, approved: bool) -> Result<Vec<Vec<PlannedFileChange>>, String> {
