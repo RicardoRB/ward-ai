@@ -53,7 +53,7 @@ string-literal-equality = "not-applicable"
 super-clone = "not-applicable"
 super-finalize = "not-applicable"
 text-block-google-style-formatting = "not-applicable"
-unnecessary-null-check-with-instance-of = { status = "planned", issue = "#298" }
+unnecessary-null-check-with-instance-of = "implemented"
 unnecessary-parentheses = "implemented"
 unnecessary-permits-clause = "not-applicable"
 unnecessary-semicolon-after-outer-type-declaration = "not-applicable"

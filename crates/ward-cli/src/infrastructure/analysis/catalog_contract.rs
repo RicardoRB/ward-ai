@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 74] = [
+const OPT_IN_ONLY: [&str; 79] = [
     // explicit-function-return-type, in the strict preset, already reports an exported function without a return type
     "ward:typescript/explicit-module-boundary-types",
     // the same file shape as no-empty-source, which the strict preset enables
@@ -46,6 +46,12 @@ const OPT_IN_ONLY: [&str; 74] = [
     // the formatter puts every annotation on its own line
     "ward:java/annotation-on-same-line",
     "ward:kotlin/annotation-on-same-line",
+    "ward:swift/annotation-on-same-line",
+    // each of these asks for the opposite of a rule the strict preset of Swift enables, or in part of it (rule-conflicts.txt)
+    "ward:swift/attributes",
+    "ward:swift/contrasted-opening-brace",
+    "ward:swift/extension-access-modifier",
+    "ward:swift/object-literal",
     // declaring a variable near its use is the usual style, and PMD's quickstart omits it
     "ward:java/local-variable-declaration-should-be-at-start-of-block",
     // redundant-modifier reports the modifiers these two rules demand

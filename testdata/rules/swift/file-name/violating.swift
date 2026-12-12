@@ -1,0 +1,3 @@
+struct Panel {}
+
+extension Panel {}
