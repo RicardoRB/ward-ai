@@ -468,12 +468,6 @@ name = "zip-without-explicit-strict"
 ruff = ["B905"]
 
 [[rule]]
-name = "loop-iterator-mutation"
-presets = ["strict"]
-category = "correctness"
-ruff = ["B909"]
-
-[[rule]]
 name = "batched-without-explicit-strict"
 ruff = ["B911"]
 

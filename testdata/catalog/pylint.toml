@@ -647,6 +647,7 @@ name = "modified-iterating-list"
 presets = ["standard", "strict"]
 category = "correctness"
 pylint = ["modified-iterating-list"]
+ruff = ["B909"]
 
 [[rule]]
 name = "multiple-class-sub-patterns"

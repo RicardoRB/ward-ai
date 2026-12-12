@@ -8,7 +8,7 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{Visit, leaves, text};
 
 /// The name a statement `name = value` assigns, when it is the only target.
-fn assigned_name(statement: &SyntaxNode) -> Option<String> {
+pub(super) fn assigned_name(statement: &SyntaxNode) -> Option<String> {
     let [target, equals, _] = statement.children.as_slice() else { return None };
     (statement.kind == "expr_stmt" && is_token(equals, "=")).then(|| bare_name(target))?
 }
@@ -21,7 +21,7 @@ fn returned_name(statement: &SyntaxNode) -> Option<String> {
 
 /// Whether the function around the block declares `name` global or nonlocal, so the assignment
 /// is a side effect and not a temporary.
-fn declared_outside(visit: &Visit<'_>, name: &str) -> bool {
+pub(super) fn declared_outside(visit: &Visit<'_>, name: &str) -> bool {
     visit.ancestors.iter().rev().find(|a| a.kind == "funcdef").is_none_or(|function| {
         of_kinds(function, &["global_stmt", "nonlocal_stmt"])
             .iter()
