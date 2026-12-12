@@ -11,3 +11,4 @@ ward:python/multi-line-summary-first-line | ward:python/multi-line-summary-secon
 ward:kotlin/array-trailing-comma | ward:kotlin/no-array-trailing-comma | one requires the trailing comma, the other forbids it
 ward:kotlin/annotation-location | ward:kotlin/annotation-on-same-line | one asks for annotations on their own line, the other for the line of the declaration
 ward:kotlin/import-order | ward:kotlin/custom-import-order | one sorts every import by character, the other puts java, javax and kotlin after the others
+ward:rust/semicolon-inside-block | ward:rust/semicolon-outside-block | one asks for the semicolon inside the block, the other for it outside

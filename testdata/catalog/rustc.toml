@@ -89,6 +89,7 @@ name = "rust-unconditional-recursion"
 category = "correctness"
 ids = { rust = "ward:rust/unconditional-recursion" }
 rustc = ["unconditional-recursion"]
+clippy = ["clippy::unconditional-recursion"]
 
 [[rule]]
 name = "rust-unreachable-code"
