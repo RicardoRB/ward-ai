@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 
 /// The finders of this family, by check name.
-const FINDERS: [(&str, StyleFind); 31] = [
+const FINDERS: [(&str, StyleFind); 33] = [
     ("kotlin-boolean-complexity", style::boolean_complexity),
     ("kotlin-constructor-grouping", style::constructor_grouping),
     ("kotlin-equals-on-signature-line", style::equals_on_signature_line),
@@ -13,8 +13,10 @@ const FINDERS: [(&str, StyleFind); 31] = [
     ("kotlin-kdoc-atclause-order", style::kdoc_atclause_order),
     ("kotlin-kdoc-deprecated-tag", style::kdoc_deprecated_tag),
     ("kotlin-kdoc-end-delimiter", style::kdoc_end_delimiter),
+    ("kotlin-kdoc-end-of-sentence", style::kdoc_end_of_sentence),
     ("kotlin-kdoc-error-in-throws", style::kdoc_error_in_throws),
     ("kotlin-kdoc-illegal-tag", style::kdoc_illegal_tag),
+    ("kotlin-kdoc-references-private-property", style::kdoc_references_private_property),
     ("kotlin-kdoc-throws-order", style::kdoc_throws_order),
     ("kotlin-kdoc-method", style::kdoc_method),
     ("kotlin-kdoc-on-private-function", style::kdoc_on_private_function),

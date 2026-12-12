@@ -107,3 +107,27 @@ body = '''
 check = "kotlin-kdoc-error-in-throws"
 message = "the throws tag names {value}, an Error that callers are not expected to handle; remove the tag"
 '''
+
+[[rules]]
+id = "ward:kotlin/end-of-sentence-format"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-end-of-sentence"
+message = "the first sentence of this KDoc comment does not end with a full stop, question mark or exclamation mark"
+'''
+
+[[rules]]
+id = "ward:kotlin/k-doc-references-non-public-property"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-references-private-property"
+message = "the KDoc comment of this class refers to the private property '{value}'; clients should not read implementation details"
+'''
