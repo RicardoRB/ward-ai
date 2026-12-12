@@ -1,16 +1,16 @@
 # Status of the checkstyle-javadoc rows in javascript: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
 atclause-order = "implemented"
-illegal-block-tag = { status = "planned", issue = "#296" }
-inappropriate-javadoc-block-tags-on-field = { status = "planned", issue = "#296" }
+illegal-block-tag = "implemented"
+inappropriate-javadoc-block-tags-on-field = "implemented"
 inappropriate-javadoc-block-tags-on-package = "not-applicable"
-inappropriate-javadoc-block-tags-on-type = { status = "planned", issue = "#296" }
+inappropriate-javadoc-block-tags-on-type = "not-applicable"
 invalid-javadoc-position = "implemented"
 javadoc-block-tag-location = "implemented"
 javadoc-content-location = "implemented"
-javadoc-end-comment-delimiter = { status = "planned", issue = "#296" }
+javadoc-end-comment-delimiter = "implemented"
 javadoc-leading-asterisk-align = "implemented"
-javadoc-link-first-occurrence = { status = "planned", issue = "#296" }
+javadoc-link-first-occurrence = "implemented"
 javadoc-link-well-known-api = "not-applicable"
 javadoc-method = "implemented"
 javadoc-missing-leading-asterisk = "implemented"
@@ -21,11 +21,11 @@ javadoc-paragraph = "implemented"
 javadoc-param-order = "implemented"
 javadoc-regexp = "not-applicable"
 javadoc-see-tag-order = { status = "planned", issue = "#296" }
-javadoc-tag-continuation-indentation = { status = "planned", issue = "#296" }
-javadoc-throws-order = { status = "planned", issue = "#296" }
-javadoc-type = { status = "planned", issue = "#296" }
-javadoc-variable = { status = "planned", issue = "#296" }
-missing-javadoc-method = { status = "planned", issue = "#296" }
+javadoc-tag-continuation-indentation = "implemented"
+javadoc-throws-order = "implemented"
+javadoc-type = "not-applicable"
+javadoc-variable = "implemented"
+missing-javadoc-method = "implemented"
 missing-javadoc-package = "not-applicable"
 missing-javadoc-type = "implemented"
 non-empty-atclause-description = "implemented"

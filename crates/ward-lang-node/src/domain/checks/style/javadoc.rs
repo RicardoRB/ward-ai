@@ -285,7 +285,7 @@ fn collect_types<'t>(
     }
 }
 
-fn leaf_text(leaf: &SyntaxNode) -> String {
+pub(super) fn leaf_text(leaf: &SyntaxNode) -> String {
     if leaf.kind == COMMENT {
         raw_text(leaf).to_owned()
     } else {
@@ -293,7 +293,7 @@ fn leaf_text(leaf: &SyntaxNode) -> String {
     }
 }
 
-fn keywords_start(leaves: &[&SyntaxNode], position: usize) -> usize {
+pub(super) fn keywords_start(leaves: &[&SyntaxNode], position: usize) -> usize {
     let mut start = position;
     while start > 0 && KEYWORDS.contains(&leaf_text(leaves[start - 1]).as_str()) {
         start -= 1;
@@ -309,11 +309,11 @@ fn documented(leaves: &[&SyntaxNode], position: usize) -> bool {
     before > 0 && is_javadoc(leaves[before - 1])
 }
 
-fn is_line_comment(leaf: &SyntaxNode) -> bool {
+pub(super) fn is_line_comment(leaf: &SyntaxNode) -> bool {
     leaf.kind == COMMENT && raw_text(leaf).starts_with("//")
 }
 
-fn exported(leaves: &[&SyntaxNode], position: usize) -> bool {
+pub(super) fn exported(leaves: &[&SyntaxNode], position: usize) -> bool {
     (keywords_start(leaves, position)..position).any(|index| leaf_text(leaves[index]) == "export")
 }
 
