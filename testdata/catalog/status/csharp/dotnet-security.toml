@@ -1,6 +1,14 @@
 # Status of the dotnet-security rows in csharp: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
+hard-coded-certificate = "implemented"
+hard-coded-encryption-key = "implemented"
+header-checking-disabled = "implemented"
 insecure-xml-processing = { status = "planned", issue = "#678" }
+request-validation-disabled = "implemented"
+schannel-strong-crypto-disabled = "implemented"
 tainted-data-sinks = { status = "planned", issue = "#678" }
 tls-and-crypto-misuse = { status = "planned", issue = "#678" }
 unsafe-deserialization-and-trust = { status = "planned", issue = "#678" }
+weak-pbkdf2-hash = "implemented"
+weak-pbkdf2-iterations = "implemented"
+xslt-script-enabled = "implemented"

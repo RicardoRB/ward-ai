@@ -35,7 +35,10 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 156] = [
+const OPT_IN_ONLY: [&str; 158] = [
+    // empty-string-comparison reports the comparisons with "" that string-empty-literal, in the strict preset, also reports; null-guard-throw-helper needs .NET 6 or later
+    "ward:csharp/empty-string-comparison",
+    "ward:csharp/null-guard-throw-helper",
     // incorrect-blank-line-before-class asks for the blank line that blank-line-before-class, in the strict preset, forbids
     "ward:python/incorrect-blank-line-before-class",
     // restriction and heuristic rules that report idiomatic code or decide from a variable name alone

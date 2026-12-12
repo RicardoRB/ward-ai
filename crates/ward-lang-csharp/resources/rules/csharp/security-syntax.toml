@@ -702,3 +702,144 @@ shape = [
 ]
 message = "this check of the token is off, so a token for another audience, from another issuer or past its end is accepted; set it to true"
 '''
+
+[[rules]]
+id = "ward:csharp/schannel-strong-crypto-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression #AppContext '.' #SetSwitch) '(' (argument_list (argument String_Literal/^\"Switch\\.System\\.Net\\.DontEnableSchUseStrongCrypto\"$/) ',' (argument 'true')) ')')",
+]
+message = "the switch weakens the cryptography of outgoing TLS connections; remove the call or set the switch to false"
+'''
+
+[[rules]]
+id = "ward:csharp/request-validation-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attribute"]
+shape = [
+  "(attribute (attribute_name #ValidateInput) (attribute_arguments '(' (attribute_argument 'false') ')'))",
+]
+message = "ValidateInput(false) turns off request validation, which blocks script injection in request data"
+'''
+
+[[rules]]
+id = "ward:csharp/header-checking-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (primary_expression _ '.' #EnableHeaderChecking) (assignment_operator '=') 'false')",
+]
+message = "EnableHeaderChecking = false lets line breaks into response headers; keep it true"
+'''
+
+[[rules]]
+id = "ward:csharp/weak-pbkdf2-hash"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["object_creation_expression"]
+shape = [
+  "(object_creation_expression 'new' (type_ #Rfc2898DeriveBytes) '(' (argument_list ..) ')')",
+]
+not-shape = [
+  "(^ (primary_expression #HashAlgorithmName '.' #SHA256|SHA384|SHA512|SHA3_256|SHA3_384|SHA3_512))",
+]
+high-shape = [
+  "(object_creation_expression 'new' (type_ #Rfc2898DeriveBytes) '(' (argument_list .. (argument (primary_expression #HashAlgorithmName '.' #SHA1|MD5))) ')')",
+]
+message = "the key derivation uses SHA-1 or MD5, or leaves the hash to its SHA-1 default; pass HashAlgorithmName.SHA256 or stronger"
+'''
+
+[[rules]]
+id = "ward:csharp/weak-pbkdf2-iterations"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression", "expression"]
+shape = [
+  "(object_creation_expression 'new' (type_ #Rfc2898DeriveBytes) '(' (argument_list (argument _) ',' (argument _)) ')')",
+  "(object_creation_expression 'new' (type_ #Rfc2898DeriveBytes) '(' (argument_list (argument _) ',' (argument _) ',' (argument Integer_Literal/^[0-9]{1,5}$/) ..) ')')",
+  "(expression (primary_expression _ '.' #IterationCount) (assignment_operator '=') Integer_Literal/^[0-9]{1,5}$/)",
+]
+message = "the key derivation runs fewer than 100000 iterations, which makes password guessing cheap; raise the iteration count"
+'''
+
+[[rules]]
+id = "ward:csharp/hard-coded-encryption-key"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "primary_expression", "object_creation_expression"]
+shape = [
+  "(expression (primary_expression _ '.' #Key) (assignment_operator '=') (| (array_creation_expression 'new' .. (array_initializer ..)) (primary_expression (primary_expression #Convert '.' #FromBase64String) '(' (argument_list (argument String_Literal)) ')') (primary_expression (primary_expression (primary_expression #Encoding '.' _) '.' #GetBytes) '(' (argument_list (argument String_Literal)) ')')))",
+  "(primary_expression (primary_expression _ '.' #CreateEncryptor|CreateDecryptor) '(' (argument_list (argument (| (array_creation_expression 'new' .. (array_initializer ..)) (primary_expression (primary_expression #Convert '.' #FromBase64String) '(' (argument_list (argument String_Literal)) ')') (primary_expression (primary_expression (primary_expression #Encoding '.' _) '.' #GetBytes) '(' (argument_list (argument String_Literal)) ')'))) ..) ')')",
+  "(object_creation_expression 'new' (type_ #AesGcm|AesCcm) '(' (argument_list (argument (| (array_creation_expression 'new' .. (array_initializer ..)) (primary_expression (primary_expression #Convert '.' #FromBase64String) '(' (argument_list (argument String_Literal)) ')') (primary_expression (primary_expression (primary_expression #Encoding '.' _) '.' #GetBytes) '(' (argument_list (argument String_Literal)) ')'))) ..) ')')",
+]
+message = "the encryption key is written into the source; load it from a key store or the environment"
+'''
+
+[[rules]]
+id = "ward:csharp/hard-coded-certificate"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression"]
+shape = [
+  "(object_creation_expression 'new' (type_ #X509Certificate|X509Certificate2) '(' (argument_list (argument (| (array_creation_expression 'new' .. (array_initializer ..)) (primary_expression (primary_expression #Convert '.' #FromBase64String) '(' (argument_list (argument String_Literal)) ')') (primary_expression (primary_expression (primary_expression #Encoding '.' _) '.' #GetBytes) '(' (argument_list (argument String_Literal)) ')'))) ..) ')')",
+]
+message = "the certificate data is written into the source; load it from a certificate store or a protected file"
+'''
+
+[[rules]]
+id = "ward:csharp/xslt-script-enabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression", "object_creation_expression", "expression"]
+shape = [
+  "(primary_expression #XsltSettings '.' #TrustedXslt)",
+  "(object_creation_expression 'new' (type_ #XsltSettings) '(' (argument_list (argument 'true') ',' (argument 'true')) ')')",
+  "(expression (primary_expression _ '.' #EnableScript) (assignment_operator '=') 'true')",
+]
+message = "the XSLT settings allow stylesheet scripts and document loading, which run attacker-controlled code"
+'''
