@@ -188,7 +188,7 @@ order:
      the gates as above.
    - `crap` is opt-in: no preset selects it. Offer it when the user wants functions that are both
      complex and untested to fail. It needs the coverage gate (`coverage` for Maven and Gradle, the
-     test gate for Node, `pytest` for Python); init fails with exit code 2 and writes no file
+     test gate for Node, `pytest` for Python, `coverage` for Cargo and .NET); init fails with exit code 2 and writes no file
      without it, so add it with `--gate crap` next to that gate. The `coverage` setup that every
      toolchain gets already makes the tool write the report `crap` reads, so `crap` adds no
      report-writing of its own. It is not offered for Swift, Android or Angular

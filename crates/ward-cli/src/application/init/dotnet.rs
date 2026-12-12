@@ -5,6 +5,7 @@ use crate::domain::init::{GateOption, Preset};
 const STANDARD: [&str; 3] = ["dotnet-build", "dotnet-test", "coverage"];
 const STRICT: [&str; 4] = ["dotnet-build", "dotnet-test", "coverage", "stryker-net"];
 const COVERAGE_DIRECTORY: &str = ".ward/reports/dotnet";
+pub const REPORT: &str = ".ward/reports/dotnet/*/coverage.cobertura.xml";
 const STANDARD_COVERAGE: u32 = 80;
 const STRICT_COVERAGE: u32 = 85;
 const STRICT_BRANCHES: u32 = 75;
@@ -38,7 +39,7 @@ impl DotnetTools {
         if self.strict() {
             coverage.push(("minimum-branches".to_owned(), STRICT_BRANCHES.to_string()));
         }
-        coverage.push(("report".to_owned(), format!("{COVERAGE_DIRECTORY}/*/coverage.cobertura.xml")));
+        coverage.push(("report".to_owned(), REPORT.to_owned()));
         let mutation = if self.strict() { vec![("minimum".to_owned(), STRICT_MUTATION.to_string())] } else { Vec::new() };
         vec![
             self.option("dotnet-build", self.with_strict_flags(&["dotnet", "build"]), Vec::new()),
