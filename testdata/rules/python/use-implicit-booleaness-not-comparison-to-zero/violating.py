@@ -3,3 +3,5 @@ def check(count, total):
         return 1
     if 0 != total:
         return 2
+def last(query):
+    return Model.query.count() == 0

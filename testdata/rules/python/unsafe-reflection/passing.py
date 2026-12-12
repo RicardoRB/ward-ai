@@ -26,3 +26,19 @@ def fixed():
 
 # getattr(Service(), request.args["m"])
 NOTE = "getattr(Service(), request.args['m'])"
+
+
+@app.route("/fallback")
+def fallback():
+    name = request.args.get("method", "status")
+    if name not in ("status", "state"):
+        name = "status"
+    return getattr(Service(), name)()
+
+
+@app.route("/mapped")
+def mapped():
+    name = request.args.get("field")
+    if Service.__mapper__.has_property(name):
+        return getattr(Service, name)()
+    return "unknown"

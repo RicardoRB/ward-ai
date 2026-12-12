@@ -65,6 +65,33 @@ pub fn membership_past(
     }
 }
 
+/// The name a `name not in <fixed collection>` branch that only falls back to a fixed value makes
+/// sure is fixed, afterwards: it is in the collection, or the branch gave it the fixed value.
+#[must_use]
+pub fn membership_fallback(
+    condition: &SyntaxNode,
+    branch: &SyntaxNode,
+    fixed: &HashSet<String>,
+    bound: &HashSet<String>,
+) -> Option<String> {
+    let name = membership_test(&words(condition), true, fixed)?;
+    let statements = leaves(branch);
+    (!statements.is_empty() && statements.iter().all(|leaf| sets_fixed(leaf, &name, bound))).then_some(name)
+}
+
+/// The name that a `<model>.__mapper__.has_property(name)` condition tells is a mapped property,
+/// which no dunder or method of the model is, inside the branch.
+#[must_use]
+pub fn mapped_property_inside(condition: &SyntaxNode) -> Option<String> {
+    let all = words(condition);
+    if all.iter().any(|word| word == "not" || word == "or") {
+        return None;
+    }
+    let call = all.len().checked_sub(4).filter(|&at| all[at] == "has_property" && all[at + 1] == "(")?;
+    let name = &all[call + 2];
+    (all[call + 3] == ")" && call > 0 && all[call - 1] == "." && is_identifier(name)).then(|| name.clone())
+}
+
 fn membership_test(all: &[String], negated: bool, fixed: &HashSet<String>) -> Option<String> {
     let operator = if negated { 3 } else { 2 };
     if all.len() <= operator

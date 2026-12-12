@@ -227,14 +227,20 @@ pub fn manual_list_copy(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
 /// A loop that appends a changed or filtered item to a list.
 #[must_use]
 pub fn manual_list_comprehension(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
-    let filtered = loops_calling(root, &["append"], true).into_iter().map(|(node, _)| node.span);
-    let changed = simple_loops(root).into_iter().filter_map(|l| {
-        let call = method_call(l.statement)?;
-        let [argument] = call.arguments.as_slice() else { return None };
-        let keyword = argument.kind == "argument" && argument.children.len() == 3;
-        (call.method == "append" && !keyword && !l.conditional && text(argument) != l.names.join(",")).then_some(l.node.span)
-    });
-    filtered.chain(changed).map(Hit::at).collect()
+    simple_loops(root)
+        .into_iter()
+        .filter_map(|l| {
+            let call = method_call(l.statement)?;
+            // `groups[key].append(item)` fills one list of many; a comprehension cannot write it.
+            let into_item = call.receiver.iter().any(|part| text(part).starts_with('['));
+            let [argument] = call.arguments.as_slice() else { return None };
+            let keyword = argument.kind == "argument" && argument.children.len() == 3;
+            let own = text(argument) == l.names.join(",");
+            let wanted = if l.conditional { l.names.len() == 1 && own && receiver_text(&call) != l.names[0] } else { !keyword && !own };
+            (call.method == "append" && !into_item && wanted).then_some(l.node.span)
+        })
+        .map(Hit::at)
+        .collect()
 }
 
 /// A loop that stores each item under a key in a dictionary.
@@ -604,7 +610,9 @@ pub fn multi_line_implicit_string_concatenation(root: &SyntaxNode, unit: &Source
         .filter(|visit| {
             visit.node.children.windows(2).any(|pair| {
                 let strings = pair.iter().all(|c| c.kind == "STRING");
-                let between = unit.text().get(pair[0].span.end_offset()..pair[1].span.start_offset());
+                // Spans count code points; the text is sliced in bytes.
+                let (first, second) = (pair[0].span.byte_range(unit.text()), pair[1].span.byte_range(unit.text()));
+                let between = first.zip(second).and_then(|(first, second)| unit.text().get(first.end..second.start));
                 strings && between.is_some_and(|gap| gap.contains('\\'))
             })
         })
@@ -795,7 +803,8 @@ fn before_docstrings(root: &SyntaxNode, unit: &SourceUnit, kind: &str) -> Vec<Hi
 /// still in the body of the scope.
 fn blank_lines_after<'a>(string: &SyntaxNode, lines: &[&'a str]) -> Option<(usize, &'a str)> {
     let body = indentation(line_text(lines, string.span.start_line()));
-    let mut number = string.span.end_line() + 1;
+    // The span of a multi-line string token ends on its first line, so the last line is counted from the text.
+    let mut number = string.span.start_line() + text(string).matches('\n').count() + 1;
     let mut blank = 0;
     while number <= lines.len() && line_text(lines, number).trim().is_empty() {
         blank += 1;
