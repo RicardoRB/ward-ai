@@ -31,12 +31,6 @@ category = "correctness"
 errorprone = ["AlmostJavadoc"]
 
 [[rule]]
-name = "already-checked"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["AlreadyChecked"]
-
-[[rule]]
 name = "always-throws"
 presets = ["standard", "strict"]
 category = "correctness"
@@ -881,7 +875,6 @@ errorprone = ["FloggerLogWithCause"]
 
 [[rule]]
 name = "flogger-message-format"
-presets = ["strict"]
 category = "correctness"
 errorprone = ["FloggerMessageFormat"]
 
@@ -1097,12 +1090,6 @@ name = "immutable-annotation-checker"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["ImmutableAnnotationChecker"]
-
-[[rule]]
-name = "immutable-enum-checker"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ImmutableEnumChecker"]
 
 [[rule]]
 name = "immutable-member-collection"
@@ -2056,7 +2043,6 @@ errorprone = ["OptionalMapUnusedValue"]
 
 [[rule]]
 name = "optional-not-present"
-presets = ["strict"]
 category = "correctness"
 errorprone = ["OptionalNotPresent"]
 

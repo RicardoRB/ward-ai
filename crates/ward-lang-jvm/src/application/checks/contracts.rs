@@ -2,11 +2,11 @@
 //! assertions of a test and on values a contract fixes.
 use super::typed::{Plain, plain};
 use crate::domain::checks::support::TypedCheck;
-use crate::domain::checks::{class_contracts, nullness_markers, return_contracts, test_assertions, typed_arguments, var_declarations};
+use crate::domain::checks::{canonical_duration, class_contracts, package_location, nullness_markers, return_contracts, test_assertions, typed_arguments, var_declarations};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 
-const PLAIN: [Plain; 17] = [
+const PLAIN: [Plain; 19] = [
     ("nullable-constructor", nullness_markers::nullable_constructor),
     ("nullable-primitive-array", nullness_markers::nullable_primitive_array),
     ("return-missing-nullable", nullness_markers::return_missing_nullable),
@@ -24,6 +24,8 @@ const PLAIN: [Plain; 17] = [
     ("self-always-returns-this", return_contracts::self_always_returns_this),
     ("cache-loader-null", return_contracts::cache_loader_null),
     ("var-with-primitive", var_declarations::var_with_primitive),
+    ("canonical-duration", canonical_duration::canonical_duration),
+    ("package-location", package_location::package_location),
 ];
 
 fn typed(find: fn() -> crate::domain::checks::support::TypedFind) -> CheckFactory {
