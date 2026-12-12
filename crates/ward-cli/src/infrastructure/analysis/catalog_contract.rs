@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 138] = [
+const OPT_IN_ONLY: [&str; 139] = [
     // unused-argument, in the standard and strict presets, already reports every unused argument of a function, method or lambda
     "ward:python/unused-function-argument",
     "ward:python/unused-method-argument",
@@ -113,6 +113,8 @@ const OPT_IN_ONLY: [&str; 138] = [
     "ward:rust/non-ascii-literal",
     "ward:rust/str-to-string",
     "ward:rust/empty-drop",
+    // cipher block chaining is idiomatic when the message is authenticated apart from the cipher, which the shape cannot see
+    "ward:rust/unauthenticated-cbc",
     "ward:rust/impl-trait-in-params",
     "ward:rust/error-impl-error",
     "ward:rust/big-endian-bytes",
