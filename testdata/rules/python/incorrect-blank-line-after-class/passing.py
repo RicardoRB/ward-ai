@@ -17,3 +17,13 @@ class Empty:
 # class Quoted:
 #     """inside a comment"""
 #     value = 1
+
+
+class Wide:
+    """
+    A box with a long description.
+
+    More text.
+    """
+
+    value = 1

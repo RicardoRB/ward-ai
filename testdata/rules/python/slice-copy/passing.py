@@ -5,3 +5,7 @@ def duplicate(items):
     return items.copy()
     # items[:]
     _text = "items[:]"
+def clear(items):
+    items[:] = []
+    items[:] = list(items)
+    del items[:]

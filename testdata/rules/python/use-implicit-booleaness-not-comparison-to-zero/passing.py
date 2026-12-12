@@ -11,3 +11,7 @@ def check(count, total, ratio):
         return 5
     # if count == 0:
     _text = "count == 0"
+def order(Model, query):
+    first = Model.position == 0
+    second = 0 != Model.position
+    return query.filter(Model.count == 0)
