@@ -1,17 +1,37 @@
 # Status of the dotnet-analyzers rows in csharp: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
+abstract-class-public-constructor = "implemented"
+constant-array-argument = "implemented"
+empty-finalizer-body = "implemented"
+empty-string-comparison = "implemented"
+field-initialized-to-default = "implemented"
 general-exception-catch = "implemented"
 identifier-underscore = "implemented"
+json-serializer-options-allocation = "implemented"
+literal-argument-name = "implemented"
 method-complexity = "implemented"
 mutable-static-field-visible = "implemented"
+nan-equality-comparison = "implemented"
+null-guard-throw-helper = "implemented"
+redundant-length-argument = "implemented"
 reserved-exception-type = "implemented"
+rethrow-caught-variable = "implemented"
+self-assigned-member = "implemented"
+stackalloc-in-loop = "implemented"
+static-readonly-constant-field = "implemented"
+thread-static-initializer = "implemented"
+thread-static-instance-field = "implemented"
+throw-in-finally = "implemented"
 type-aware-design = { status = "planned", issue = "#677" }
 type-aware-documentation = { status = "planned", issue = "#677" }
 type-aware-globalization = { status = "planned", issue = "#677" }
-type-aware-interoperability = { status = "planned", issue = "#677" }
 type-aware-maintainability = { status = "planned", issue = "#677" }
 type-aware-naming = { status = "planned", issue = "#677" }
 type-aware-performance = { status = "planned", issue = "#677" }
 type-aware-reliability = { status = "planned", issue = "#677" }
 type-aware-usage = { status = "planned", issue = "#677" }
+unsealed-public-attribute = "implemented"
+virtual-event-field = "implemented"
 visible-instance-field = "implemented"
+visible-platform-invoke = "implemented"
+zero-length-array-allocation = "implemented"

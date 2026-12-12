@@ -1,0 +1,156 @@
+# C# rules for the Roslyn code-style rules (IDE) that the syntax tree decides: simpler conditional,
+# negation, interpolation, null-check and assignment forms. Written from scratch from the .NET
+# documentation of each rule; each one matches nodes and tokens, so the same characters in a string
+# literal or a comment never report.
+
+[[rules]]
+id = "ward:csharp/conditional-boolean-literals"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["conditional_expression"]
+shape = [
+  "(conditional_expression _ '?' 'true' ':' 'false')",
+  "(conditional_expression _ '?' 'false' ':' 'true')",
+]
+message = "the conditional expression only yields a boolean literal; use the condition itself or its negation"
+'''
+
+[[rules]]
+id = "ward:csharp/negated-pattern-check"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["unary_expression"]
+shape = [
+  "(unary_expression (logical_negation_operator '!') (parenthesized_expression '(' (operator_expression _ 'is' _) ')'))",
+]
+message = "use the 'is not' pattern instead of negating an 'is' check"
+'''
+
+[[rules]]
+id = "ward:csharp/interpolation-to-string"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["regular_interpolation"]
+shape = [
+  "(regular_interpolation (primary_expression (primary_expression _ '.' #ToString) '(' ')'))",
+]
+message = "an interpolation already calls ToString; drop the explicit call"
+'''
+
+[[rules]]
+id = "ward:csharp/utf8-string-literal"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (primary_expression #Encoding '.' #UTF8) '.' #GetBytes) '(' (argument_list (argument String_Literal)) ')')",
+]
+message = "use a UTF-8 string literal (\"text\"u8) instead of encoding a literal at run time"
+'''
+
+[[rules]]
+id = "ward:csharp/null-coalescing-expression"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["conditional_expression"]
+shape = [
+  "(conditional_expression (operator_expression $a '==' 'null') '?' _ ':' $a)",
+  "(conditional_expression (operator_expression $a '!=' 'null') '?' $a ':' _)",
+]
+message = "use the null-coalescing operator (??) instead of testing the value against null"
+'''
+
+[[rules]]
+id = "ward:csharp/null-propagation"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["conditional_expression"]
+shape = [
+  "(conditional_expression (operator_expression $a '!=' 'null') '?' (primary_expression $a '.' _) ':' 'null')",
+  "(conditional_expression (operator_expression $a '!=' 'null') '?' (primary_expression (primary_expression $a '.' _) '(' .. ')') ':' 'null')",
+  "(conditional_expression (operator_expression $a '==' 'null') '?' 'null' ':' (primary_expression $a '.' _))",
+  "(conditional_expression (operator_expression $a '==' 'null') '?' 'null' ':' (primary_expression (primary_expression $a '.' _) '(' .. ')'))",
+]
+message = "use null propagation (?.) instead of testing the value against null"
+'''
+
+[[rules]]
+id = "ward:csharp/compound-assignment"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $a (assignment_operator '=') (shift_expression $a '+'|'-'|'*'|'/'|'%'|'<<'|'>>' _))",
+  "(expression $a (assignment_operator '=') (operator_expression $a '&'|'|'|'^'|'??' _))",
+]
+message = "use the compound assignment operator instead of repeating the target"
+'''
+
+[[rules]]
+id = "ward:csharp/target-typed-new"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["local_variable_declaration", "field_declaration"]
+shape = [
+  "(local_variable_declaration (local_variable_type $t) (local_variable_declarator _ '=' (local_variable_initializer (object_creation_expression 'new' $t '(' .. ')' ..))))",
+  "(field_declaration $t (variable_declarators (variable_declarator _ '=' (variable_initializer (object_creation_expression 'new' $t '(' .. ')' ..)))) ';')",
+]
+message = "the type is written twice; use new() with the declared type"
+'''
+
+[[rules]]
+id = "ward:csharp/simple-using-statement"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["using_statement"]
+shape = [
+  "(using_statement 'using' '(' (non_ref_local_variable_declaration ..) ')' (block ..))",
+]
+last-in = "statement"
+message = "use a using declaration instead of a using block that ends the scope"
+'''

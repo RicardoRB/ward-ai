@@ -1,0 +1,384 @@
+# C# rules for the .NET code-quality analyzers (CA) that the syntax tree decides: array and field
+# initializers, finalizers, rethrow, nameof, string and NaN comparisons, attributes on fields, P/Invoke
+# visibility and a few call shapes. Written from scratch from the .NET documentation of each rule; each
+# one matches nodes and tokens, so the same characters in a string literal or a comment never report.
+
+[[rules]]
+id = "ward:csharp/zero-length-array-allocation"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["array_creation_expression"]
+shape = [
+  "(array_creation_expression 'new' .. '[' (expression_list Integer_Literal/^0$/) ']')",
+  "(array_creation_expression 'new' .. (array_initializer '{' '}'))",
+]
+message = "a zero-length array allocation creates a new object each time; use Array.Empty<T>()"
+'''
+
+[[rules]]
+id = "ward:csharp/field-initialized-to-default"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["field_declaration"]
+shape = [
+  "(field_declaration (type_ 'int'|'long'|'short'|'byte'|'sbyte'|'uint'|'ulong'|'ushort'|'float'|'double'|'decimal') (variable_declarators .. (variable_declarator _ '=' (variable_initializer Integer_Literal/^0$/)) ..) ';')",
+  "(field_declaration (type_ 'float'|'double'|'decimal') (variable_declarators .. (variable_declarator _ '=' (variable_initializer Real_Literal/^0(\\.0+)?[fFdDmM]?$|^\\.0+[fFdDmM]?$/)) ..) ';')",
+  "(field_declaration (type_ 'bool') (variable_declarators .. (variable_declarator _ '=' (variable_initializer 'false')) ..) ';')",
+  "(field_declaration _ (variable_declarators .. (variable_declarator _ '=' (variable_initializer 'null')) ..) ';')",
+]
+message = "the field is initialized to its default value; remove the initializer"
+'''
+
+[[rules]]
+id = "ward:csharp/empty-finalizer-body"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["finalizer_declaration"]
+shape = [
+  "(finalizer_declaration '~' _ '(' ')' (method_body (block '{' '}')))",
+]
+message = "the finalizer is empty; remove it, because it only slows down garbage collection"
+'''
+
+[[rules]]
+id = "ward:csharp/rethrow-caught-variable"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["specific_catch_clause"]
+shape = [
+  "(& (specific_catch_clause 'catch' (exception_specifier '(' _ $e ')') _) (^ (operator_expression 'throw' $e)))",
+]
+message = "'throw {value}' resets the stack trace of the caught exception; use 'throw;' to keep it"
+'''
+
+[[rules]]
+id = "ward:csharp/literal-argument-name"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression"]
+shape = [
+  "(object_creation_expression 'new' (type_ #ArgumentNullException|ArgumentOutOfRangeException) '(' (argument_list (argument String_Literal/^\"[A-Za-z_][A-Za-z0-9_]*\"$/) ..) ')')",
+  "(object_creation_expression 'new' (type_ #ArgumentException) '(' (argument_list (argument _) ',' (argument String_Literal/^\"[A-Za-z_][A-Za-z0-9_]*\"$/) ..) ')')",
+]
+message = "name the parameter with nameof instead of a string literal, so a rename keeps the argument name in step"
+'''
+
+[[rules]]
+id = "ward:csharp/empty-string-comparison"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression _ '=='|'!=' String_Literal/^\"\"$/)",
+  "(operator_expression String_Literal/^\"\"$/ '=='|'!=' _)",
+  "(operator_expression _ '=='|'!=' (primary_expression (| 'string' #String) '.' #Empty))",
+  "(operator_expression (primary_expression (| 'string' #String) '.' #Empty) '=='|'!=' _)",
+]
+message = "compare the length or call string.IsNullOrEmpty instead of comparing with the empty string"
+'''
+
+[[rules]]
+id = "ward:csharp/self-assigned-member"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(& (expression $a (assignment_operator '=') $a) (expression (primary_expression _ '.' _) _ _))",
+]
+message = "the member is assigned to itself; the statement has no effect"
+'''
+
+[[rules]]
+id = "ward:csharp/static-readonly-constant-field"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration .. (modifier 'static') .. (modifier 'readonly') .. (member_body (field_declaration (type_ 'int'|'long'|'short'|'byte'|'sbyte'|'uint'|'ulong'|'ushort'|'float'|'double'|'decimal'|'bool'|'char'|'string') (variable_declarators (variable_declarator _ '=' (variable_initializer Integer_Literal|Real_Literal|String_Literal|Character_Literal|'true'|'false'))) ';')))",
+  "(member_declaration .. (modifier 'readonly') .. (modifier 'static') .. (member_body (field_declaration (type_ 'int'|'long'|'short'|'byte'|'sbyte'|'uint'|'ulong'|'ushort'|'float'|'double'|'decimal'|'bool'|'char'|'string') (variable_declarators (variable_declarator _ '=' (variable_initializer Integer_Literal|Real_Literal|String_Literal|Character_Literal|'true'|'false'))) ';')))",
+]
+message = "a static readonly field with a literal value should be a const"
+'''
+
+[[rules]]
+id = "ward:csharp/constant-array-argument"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["argument"]
+shape = [
+  "(argument (array_creation_expression 'new' .. (array_initializer '{' (variable_initializer_list (variable_initializer Integer_Literal|Real_Literal|String_Literal|Character_Literal|'true'|'false') (| ',' (variable_initializer Integer_Literal|Real_Literal|String_Literal|Character_Literal|'true'|'false'))*) '}')))",
+]
+message = "the array of constants is allocated on every call; store it in a static readonly field"
+'''
+
+[[rules]]
+id = "ward:csharp/nan-equality-comparison"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression _ '=='|'!=' (primary_expression (| 'double' 'float' #Double #Single) '.' #NaN))",
+  "(operator_expression (primary_expression (| 'double' 'float' #Double #Single) '.' #NaN) '=='|'!=' _)",
+]
+message = "no value equals NaN, not even NaN; test with IsNaN"
+'''
+
+[[rules]]
+id = "ward:csharp/json-serializer-options-allocation"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(& (primary_expression (primary_expression #JsonSerializer '.' #Serialize|Deserialize|SerializeAsync|DeserializeAsync|SerializeToUtf8Bytes|SerializeToElement|SerializeToDocument|SerializeToNode) '(' (argument_list ..) ')') (^ (| (object_creation_expression 'new' (type_ #JsonSerializerOptions) ..) (array_creation_expression 'new' (type_ #JsonSerializerOptions) ..))))",
+  "(& (primary_expression (primary_expression #JsonSerializer '.' #Serialize|Deserialize|SerializeAsync|DeserializeAsync|SerializeToUtf8Bytes|SerializeToElement|SerializeToDocument|SerializeToNode type_argument_list) '(' (argument_list ..) ')') (^ (| (object_creation_expression 'new' (type_ #JsonSerializerOptions) ..) (array_creation_expression 'new' (type_ #JsonSerializerOptions) ..))))",
+]
+message = "a new JsonSerializerOptions on each call rebuilds the serializer metadata; cache one instance in a static field"
+'''
+
+[[rules]]
+id = "ward:csharp/stackalloc-in-loop"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["stackalloc_expression", "implicit_stackalloc_expression"]
+ancestor-kinds = ["for_statement", "foreach_statement", "while_statement", "do_statement", "method_declaration", "constructor_declaration", "lambda_expression", "anonymous_method_expression", "local_function_statement", "accessor_declaration", "finalizer_declaration", "operator_declaration"]
+ancestor-shape = [
+  "(for_statement ..)",
+  "(foreach_statement ..)",
+  "(while_statement ..)",
+  "(do_statement ..)",
+]
+message = "stackalloc in a loop grows the stack on each pass and can overflow it; allocate before the loop"
+'''
+
+[[rules]]
+id = "ward:csharp/thread-static-initializer"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration (attributes (attribute_section '[' (attribute_list .. (attribute (attribute_name #ThreadStatic)) ..) ']')) .. (member_body (field_declaration _ (variable_declarators .. (variable_declarator _ '=' _) ..) ';')))",
+]
+message = "the initializer of a [ThreadStatic] field runs on one thread only; other threads see the default value"
+'''
+
+[[rules]]
+id = "ward:csharp/thread-static-instance-field"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration (attributes (attribute_section '[' (attribute_list .. (attribute (attribute_name #ThreadStatic)) ..) ']')) .. (member_body field_declaration))",
+]
+not-shape = [
+  "(member_declaration .. (modifier 'static') ..)",
+]
+message = "[ThreadStatic] has no effect on an instance field; make the field static"
+'''
+
+[[rules]]
+id = "ward:csharp/throw-in-finally"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "error-handling"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["throw_statement", "operator_expression"]
+shape = [
+  "(throw_statement 'throw' ';')",
+  "(operator_expression 'throw' _)",
+]
+ancestor-kinds = ["finally_clause", "method_declaration", "constructor_declaration", "lambda_expression", "anonymous_method_expression", "local_function_statement", "accessor_declaration"]
+ancestor-shape = [
+  "(finally_clause ..)",
+]
+message = "an exception thrown from a finally block hides the exception that is already in flight"
+'''
+
+[[rules]]
+id = "ward:csharp/unsealed-public-attribute"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_declaration"]
+shape = [
+  "(type_declaration .. (modifier 'public') .. (type_declaration_body (class_declaration 'class' _ (class_base ':' (base_type #Attribute) ..) ..)))",
+]
+not-shape = [
+  "(type_declaration .. (modifier 'sealed'|'abstract') ..)",
+]
+message = "seal the public attribute class, or make it abstract, so attribute lookups stay fast"
+'''
+
+[[rules]]
+id = "ward:csharp/virtual-event-field"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration .. (modifier 'virtual') .. (member_body (event_declaration 'event' _ (variable_declarators ..) ';')))",
+]
+message = "a virtual field-like event is shared by overrides in ways that surprise callers; make it non-virtual"
+'''
+
+[[rules]]
+id = "ward:csharp/visible-platform-invoke"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(& (member_declaration (attributes ..) .. (modifier 'public'|'protected') .. (member_body method_declaration)) (^ (attribute (attribute_name #DllImport) ..)))",
+]
+not-shape = [
+  "(member_declaration .. (modifier 'private'|'internal') ..)",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
+every-ancestor-kinds = ["member_declaration", "type_declaration"]
+message = "the platform invoke method is visible outside the assembly; make it private or internal and wrap it"
+'''
+
+[[rules]]
+id = "ward:csharp/abstract-class-public-constructor"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration .. (modifier 'public') .. (member_body constructor_declaration))",
+]
+ancestor-kinds = ["type_declaration", "member_declaration"]
+ancestor-shape = [
+  "(type_declaration .. (modifier 'abstract') ..)",
+  "(member_declaration .. (modifier 'abstract') ..)",
+]
+message = "only a derived class can call this constructor of an abstract class; make it protected"
+'''
+
+[[rules]]
+id = "ward:csharp/redundant-length-argument"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression $x '.' #Substring|Slice) '(' (argument_list (argument $n) ',' (argument (shift_expression (primary_expression $x '.' #Length) '-' $n))) ')')",
+]
+message = "the length runs to the end of the value; drop the length argument"
+'''
+
+[[rules]]
+id = "ward:csharp/null-guard-throw-helper"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' (boolean_expression (operator_expression $x '==' 'null')) ')' (embedded_statement (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #ArgumentNullException) '(' (argument_list (argument (primary_expression 'nameof' '(' (argument_list $x) ')'))) ')')) ';')))",
+  "(if_statement 'if' '(' (boolean_expression (operator_expression $x '==' 'null')) ')' (embedded_statement (block '{' (statement_list (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #ArgumentNullException) '(' (argument_list (argument (primary_expression 'nameof' '(' (argument_list $x) ')'))) ')')) ';')) '}')))",
+]
+message = "use ArgumentNullException.ThrowIfNull instead of the null check and throw"
+'''

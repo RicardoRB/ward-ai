@@ -211,6 +211,7 @@ name = "access-modifier-declared"
 presets = ["strict"]
 category = "style"
 stylecop = ["SA1400"]
+dotnet-code-style = ["IDE0040"]
 
 [[rule]]
 name = "suppression-justification"
