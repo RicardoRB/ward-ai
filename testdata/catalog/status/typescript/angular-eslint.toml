@@ -3,7 +3,7 @@
 component-class-suffix = "implemented"
 component-max-inline-declarations = { status = "planned", issue = "#328" }
 component-selector = { status = "planned", issue = "#328" }
-computed-must-return = { status = "planned", issue = "#328" }
+computed-must-return = "implemented"
 consistent-component-styles = { status = "planned", issue = "#328" }
 contextual-decorator = { status = "planned", issue = "#328" }
 contextual-lifecycle = "implemented"
@@ -33,7 +33,7 @@ pipe-prefix = { status = "planned", issue = "#328" }
 prefer-host-metadata-property = "implemented"
 prefer-inject = "implemented"
 prefer-on-push-component-change-detection = "implemented"
-prefer-output-emitter-ref = { status = "planned", issue = "#328" }
+prefer-output-emitter-ref = "implemented"
 prefer-output-readonly = "implemented"
 prefer-service-decorator = { status = "planned", issue = "#328" }
 prefer-signal-model = { status = "planned", issue = "#328" }

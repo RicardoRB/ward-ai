@@ -84,7 +84,7 @@ no-multiline-string = "implemented"
 no-negation-in-equality-check = "implemented"
 no-nested-component-definitions = { status = "planned", issue = "#329" }
 no-nested-promises = "implemented"
-no-next-async-client-component = { status = "planned", issue = "#329" }
+no-next-async-client-component = "implemented"
 no-nodejs-modules = "implemented"
 no-non-scalable-viewport = "implemented"
 no-noninteractive-element-interactions = "implemented"
@@ -110,14 +110,14 @@ no-qwik-use-visible-task = "implemented"
 no-re-export-all = "implemented"
 no-react-forward-ref = "implemented"
 no-react-native-deep-imports = "implemented"
-no-react-native-literal-colors = { status = "planned", issue = "#329" }
+no-react-native-literal-colors = "implemented"
 no-react-native-raw-text = "implemented"
 no-react-object-type-as-default-prop = { status = "planned", issue = "#329" }
 no-react-prop-assignments = { status = "planned", issue = "#329" }
 no-react-specific-props = "implemented"
 no-react-string-refs = "implemented"
 no-redundant-alt = "implemented"
-no-redundant-default-export = { status = "planned", issue = "#329" }
+no-redundant-default-export = "implemented"
 no-redundant-roles = "implemented"
 no-render-return-value = "implemented"
 no-restricted-elements = { status = "planned", issue = "#329" }
@@ -163,11 +163,11 @@ no-useless-switch-case = "implemented"
 no-useless-undefined = "implemented"
 no-void-elements-with-children = "implemented"
 no-void-type-return = "implemented"
-no-vue-arrow-func-in-watch = { status = "planned", issue = "#329" }
-no-vue-data-object-declaration = { status = "planned", issue = "#329" }
-no-vue-deprecated-scoped-slots = { status = "planned", issue = "#329" }
+no-vue-arrow-func-in-watch = "implemented"
+no-vue-data-object-declaration = "implemented"
+no-vue-deprecated-scoped-slots = "implemented"
 no-vue-duplicate-keys = { status = "planned", issue = "#329" }
-no-vue-import-compiler-macros = { status = "planned", issue = "#329" }
+no-vue-import-compiler-macros = "implemented"
 no-vue-options-api = { status = "planned", issue = "#296" }
 no-vue-ref-as-operand = { status = "planned", issue = "#329" }
 no-vue-reserved-keys = { status = "planned", issue = "#329" }
@@ -234,14 +234,14 @@ use-number-namespace = "implemented"
 use-number-to-fixed-digits-argument = "implemented"
 use-numeric-separators = "implemented"
 use-playwright-valid-describe-callback = "implemented"
-use-qwik-classlist = { status = "planned", issue = "#329" }
+use-qwik-classlist = "implemented"
 use-qwik-loader-location = { status = "planned", issue = "#329" }
 use-qwik-method-usage = { status = "planned", issue = "#329" }
 use-qwik-valid-lexical-scope = { status = "planned", issue = "#329" }
-use-react-async-server-function = { status = "planned", issue = "#329" }
+use-react-async-server-function = "implemented"
 use-react-compiler = { status = "planned", issue = "#329" }
 use-react-function-component-definition = { status = "planned", issue = "#329" }
-use-react-function-components = { status = "planned", issue = "#296" }
+use-react-function-components = "implemented"
 use-react-naming-convention = { status = "planned", issue = "#329" }
 use-react-native-platform-components = { status = "planned", issue = "#329" }
 use-regexp-test = "implemented"
@@ -251,17 +251,17 @@ use-shorthand-function-type = "implemented"
 use-simple-number-keys = "implemented"
 use-simplified-logic-expression = { status = "planned", issue = "#329" }
 use-single-js-doc-asterisk = "implemented"
-use-solid-for-component = { status = "planned", issue = "#329" }
+use-solid-for-component = "implemented"
 use-sorted-classes = { status = "planned", issue = "#329" }
-use-static-response-methods = { status = "planned", issue = "#329" }
+use-static-response-methods = "implemented"
 use-svelte-kit-rune-imports = { status = "planned", issue = "#329" }
 use-tailwind-shorthand-classes = { status = "planned", issue = "#329" }
-use-test-hooks-in-order = { status = "planned", issue = "#329" }
-use-test-hooks-on-top = { status = "planned", issue = "#329" }
+use-test-hooks-in-order = "implemented"
+use-test-hooks-on-top = "implemented"
 use-throw-new-error = "implemented"
 use-top-level-regex = "implemented"
 use-trim-start-end = "implemented"
-use-unique-element-ids = { status = "planned", issue = "#329" }
+use-unique-element-ids = "implemented"
 use-valid-anchor = "implemented"
 use-valid-aria-props = "implemented"
 use-valid-aria-role = "implemented"
@@ -269,10 +269,10 @@ use-valid-aria-values = "implemented"
 use-valid-autocomplete = "implemented"
 use-valid-for-direction = "implemented"
 use-valid-lang = "implemented"
-use-valid-test-title = { status = "planned", issue = "#329" }
+use-valid-test-title = "implemented"
 use-vue-base-import = { status = "planned", issue = "#329" }
 use-vue-consistent-define-props-declaration = { status = "planned", issue = "#329" }
 use-vue-define-macros-order = { status = "planned", issue = "#296" }
 use-vue-multi-word-component-names = { status = "planned", issue = "#296" }
-use-vue-next-tick-promise = { status = "planned", issue = "#329" }
+use-vue-next-tick-promise = "implemented"
 use-while = "implemented"

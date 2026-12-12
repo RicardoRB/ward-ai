@@ -23,7 +23,7 @@ id-length = "implemented"
 init-declarations = "implemented"
 logical-assignment-operators = "implemented"
 max-classes-per-file = "implemented"
-max-nested-callbacks = { status = "planned", issue = "#296" }
+max-nested-callbacks = "implemented"
 new-cap = "implemented"
 no-alert = "implemented"
 no-array-constructor = "implemented"
