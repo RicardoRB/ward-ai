@@ -1,0 +1,299 @@
+# Rules of epic #1092 (batch 13) for TypeScript and JavaScript: imports, shadowed names, nested blocks and Angular.
+
+[[rules]]
+id = "ward:typescript/unused-imports"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-unused-imports"
+message = "{value} is imported but nothing in the file reads it"
+'''
+
+[[rules]]
+id = "ward:javascript/unused-imports"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-unused-imports"
+message = "{value} is imported but nothing in the file reads it"
+'''
+
+[[rules]]
+id = "ward:typescript/no-shadow"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-shadow"
+message = "{value} hides a name declared in an enclosing scope; rename one of them"
+'''
+
+[[rules]]
+id = "ward:javascript/no-shadow"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-shadow"
+message = "{value} hides a name declared in an enclosing scope; rename one of them"
+'''
+
+[[rules]]
+id = "ward:typescript/avoid-nested-blocks"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "NOTE"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+parent = ["statementList", "sourceElement"]
+not-parent-path = "statementList>caseClause|defaultClause"
+shape = [
+  "(statement block)",
+]
+message = "a block that stands alone nests the code; move the code out of the braces or give the block a construct"
+'''
+
+[[rules]]
+id = "ward:javascript/avoid-nested-blocks"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "NOTE"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+parent = ["statementList", "sourceElement"]
+not-parent-path = "statementList>caseClause|defaultClause"
+shape = [
+  "(statement block)",
+]
+message = "a block that stands alone nests the code; move the code out of the braces or give the block a construct"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-string-starts-ends-with"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "NOTE"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (literal RegularExpressionLiteral/^\\/\\^[A-Za-z0-9_-]+\\/$/) '.' #test) arguments)",
+  "(singleExpression (singleExpression (literal RegularExpressionLiteral/^\\/[A-Za-z0-9_-]+\\$\\/$/) '.' #test) arguments)",
+]
+message = "the regular expression only checks how the text starts or ends; call startsWith or endsWith"
+'''
+
+[[rules]]
+id = "ward:javascript/prefer-string-starts-ends-with"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "NOTE"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (literal RegularExpressionLiteral/^\\/\\^[A-Za-z0-9_-]+\\/$/) '.' #test) arguments)",
+  "(singleExpression (singleExpression (literal RegularExpressionLiteral/^\\/[A-Za-z0-9_-]+\\$\\/$/) '.' #test) arguments)",
+]
+message = "the regular expression only checks how the text starts or ends; call startsWith or endsWith"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unmodified-loop-condition"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-unmodified-loop-condition"
+message = "nothing in the loop changes this variable of its condition, so the loop never ends or never runs again"
+'''
+
+[[rules]]
+id = "ward:javascript/no-unmodified-loop-condition"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-unmodified-loop-condition"
+message = "nothing in the loop changes this variable of its condition, so the loop never ends or never runs again"
+'''
+
+[[rules]]
+id = "ward:typescript/sort-lifecycle-methods"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "node-sort-lifecycle-methods"
+message = "this lifecycle method stands before one that Angular calls earlier; declare the hooks in the order Angular calls them"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-signal-model"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "node-prefer-signal-model"
+message = "this input and its Change output are one two-way binding; declare it once with model()"
+'''
+
+[[rules]]
+id = "ward:typescript/component-max-inline-declarations"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "node-component-max-inline-declarations"
+message = "the inline declaration of the component is long; move it to its own file"
+'''
+
+[[rules]]
+id = "ward:typescript/no-implicit-take-until-destroyed"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "node-no-implicit-take-until-destroyed"
+message = "takeUntilDestroyed() reads the injection context, which a method does not have; pass the DestroyRef"
+'''
+
+[[rules]]
+id = "ward:typescript/require-localize-metadata"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "node-require-localize-metadata"
+message = "the $localize message has no metadata; start it with a description between colons so translators know where it is used"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-return-this-type"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-prefer-return-this-type"
+message = "the method returns this but declares its class as the return type; declare this so a subclass keeps its own type"
+'''
+
+[[rules]]
+id = "ward:typescript/unified-signatures"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-unified-signatures"
+message = "this overload and the one before it differ in one parameter; write one signature with a union type or an optional parameter"
+'''
+
+[[rules]]
+id = "ward:typescript/javadoc-param-order"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-javadoc-param-order"
+message = "the @param tags name the parameters in another order than the signature does"
+'''
+
+[[rules]]
+id = "ward:javascript/javadoc-param-order"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-javadoc-param-order"
+message = "the @param tags name the parameters in another order than the signature does"
+'''
+
+[[rules]]
+id = "ward:typescript/use-consistent-test-it"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "NOTE"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "node-use-consistent-test-it"
+message = "declare the test with {value}: test outside a suite, it inside describe"
+'''
+
+[[rules]]
+id = "ward:javascript/use-consistent-test-it"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "NOTE"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "node-use-consistent-test-it"
+message = "declare the test with {value}: test outside a suite, it inside describe"
+'''
+
+[[rules]]
+id = "ward:typescript/block-scoped-var"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-block-scoped-var"
+message = "{value} is declared with var inside a block but used outside of it; declare it where it is used or use let"
+'''
+
+[[rules]]
+id = "ward:javascript/block-scoped-var"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-block-scoped-var"
+message = "{value} is declared with var inside a block but used outside of it; declare it where it is used or use let"
+'''

@@ -33,7 +33,7 @@ no-for-in-array = "implemented"
 no-generated-empty-object-type = { status = "planned", issue = "#327" }
 no-import-type-side-effects = "implemented"
 no-inferrable-types = "implemented"
-no-magic-numbers = { status = "planned", issue = "#296" }
+no-magic-numbers = "not-applicable"
 no-meaningless-void-operator = { status = "planned", issue = "#327" }
 no-misused-new = "implemented"
 no-misused-promises = "implemented"
@@ -86,8 +86,8 @@ prefer-readonly = { status = "planned", issue = "#296" }
 prefer-readonly-parameter-types = { status = "planned", issue = "#327" }
 prefer-reduce-type-parameter = "implemented"
 prefer-regexp-exec = "implemented"
-prefer-return-this-type = { status = "planned", issue = "#327" }
-prefer-string-starts-ends-with = { status = "planned", issue = "#327" }
+prefer-return-this-type = "implemented"
+prefer-string-starts-ends-with = "implemented"
 promise-function-async = { status = "planned", issue = "#327" }
 related-getter-setter-pairs = { status = "planned", issue = "#327" }
 require-array-sort-compare = "implemented"
@@ -99,5 +99,5 @@ strict-void-return = { status = "planned", issue = "#327" }
 switch-exhaustiveness-check = { status = "planned", issue = "#327" }
 triple-slash-reference = "implemented"
 unbound-method = "implemented"
-unified-signatures = { status = "planned", issue = "#296" }
+unified-signatures = "implemented"
 use-unknown-in-catch-callback-variable = "implemented"

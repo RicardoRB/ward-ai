@@ -2,7 +2,7 @@
 
 accessor-pairs = "implemented"
 array-callback-return = "implemented"
-block-scoped-var = { status = "planned", issue = "#296" }
+block-scoped-var = "implemented"
 capitalized-comments = "implemented"
 class-methods-use-this = "implemented"
 consistent-return = "implemented"
@@ -114,7 +114,7 @@ no-undef-init = "implemented"
 no-undefined = "implemented"
 no-underscore-dangle = "implemented"
 no-unexpected-multiline = "implemented"
-no-unmodified-loop-condition = { status = "planned", issue = "#326" }
+no-unmodified-loop-condition = "implemented"
 no-unneeded-ternary = "implemented"
 no-unreachable = "implemented"
 no-unreachable-loop = "implemented"

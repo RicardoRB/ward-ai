@@ -4,7 +4,8 @@ mod decorated;
 
 use crate::domain::checks::style::{
     ArrowCallbackCheck, CommentTextCheck, ConfusingVoidTypeCheck, ImplicitAnyLetCheck,
-    JavadocAlignCheck, JavadocMethodCheck, JavadocPositionCheck, MemberPropertyCheck,
+    JavadocAlignCheck, JavadocMethodCheck, JavadocParamOrderCheck, JavadocPositionCheck,
+    MemberPropertyCheck,
     MisleadingInstantiatorCheck, MissingJavadocTypeCheck, ShellOptionCheck, VoidTypeReturnCheck,
 };
 use std::collections::BTreeMap;
@@ -74,6 +75,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-javadoc-position".to_owned(),
             CheckFactory::new(javadoc_position),
+        ),
+        (
+            "node-javadoc-param-order".to_owned(),
+            message_only(JavadocParamOrderCheck::new),
         ),
         (
             "node-javadoc-method".to_owned(),

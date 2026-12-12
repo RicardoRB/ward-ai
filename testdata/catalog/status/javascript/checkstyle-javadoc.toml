@@ -18,8 +18,8 @@ javadoc-missing-whitespace-after-asterisk = "implemented"
 javadoc-no-error-in-throws-tag = "not-applicable"
 javadoc-package = "not-applicable"
 javadoc-paragraph = "implemented"
-javadoc-param-order = { status = "planned", issue = "#296" }
-javadoc-regexp = { status = "planned", issue = "#296" }
+javadoc-param-order = "implemented"
+javadoc-regexp = "not-applicable"
 javadoc-see-tag-order = { status = "planned", issue = "#296" }
 javadoc-tag-continuation-indentation = { status = "planned", issue = "#296" }
 javadoc-throws-order = { status = "planned", issue = "#296" }
@@ -34,4 +34,4 @@ prefer-literal-javadoc-inline-tag = "not-applicable"
 require-empty-line-before-block-tag-group = "implemented"
 single-line-javadoc = "implemented"
 summary-javadoc = "implemented"
-write-tag = { status = "planned", issue = "#296" }
+write-tag = "not-applicable"
