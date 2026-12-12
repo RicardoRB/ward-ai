@@ -19,7 +19,7 @@ csrf-protection-disabled = { status = "planned", issue = "#1088" }
 debuggable-application = "not-applicable"
 django-insecure-settings = "not-applicable"
 dom-xss = "implemented"
-dsa-signature-algorithm = { status = "planned", issue = "#1085" }
+dsa-signature-algorithm = "implemented"
 ecb-mode = "implemented"
 environment-injection = { status = "planned", issue = "#1088" }
 exported-content-provider = "not-applicable"
@@ -49,7 +49,7 @@ path-injection = { status = "planned", issue = "#1088" }
 permissive-cors = "implemented"
 prototype-pollution = "implemented"
 regex-injection = "implemented"
-rsa-without-padding = { status = "planned", issue = "#1088" }
+rsa-without-padding = "implemented"
 script-injection = "implemented"
 server-side-request-forgery = "implemented"
 session-attribute-injection = { status = "planned", issue = "#1088" }
@@ -79,7 +79,7 @@ weak-hash = "implemented"
 weak-key-size = "implemented"
 weak-password-hash = { status = "planned", issue = "#1088" }
 weak-random = "not-applicable"
-weak-tls-protocol = { status = "planned", issue = "#1088" }
+weak-tls-protocol = "implemented"
 wildcard-post-message = "implemented"
 xml-external-entities = "implemented"
 xpath-injection = { status = "planned", issue = "#1088" }

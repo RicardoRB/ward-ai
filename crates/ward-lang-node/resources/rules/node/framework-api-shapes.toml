@@ -1,0 +1,242 @@
+# Rules about Qwik, Solid, React and web API shapes of the catalog rows of #1088. Each runs on the shared syntax tree.
+
+[[rules]]
+id = "ward:typescript/use-qwik-classlist"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^classlist$/ ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.(@builder.io\\/qwik|@qwik.dev\\/core)(\\/.*)?.$/)))",
+]
+message = "Qwik reads the class attribute with an object; classlist is not supported, so write class={{ ... }}"
+'''
+
+[[rules]]
+id = "ward:javascript/use-qwik-classlist"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^classlist$/ ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.(@builder.io\\/qwik|@qwik.dev\\/core)(\\/.*)?.$/)))",
+]
+message = "Qwik reads the class attribute with an object; classlist is not supported, so write class={{ ... }}"
+'''
+
+[[rules]]
+id = "ward:typescript/use-solid-for-component"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxExpressionContainer"]
+shape = [
+  "(jsxExpressionContainer '{' (singleExpression (singleExpression _ '.' (identifierName #map)) (arguments ..)) '}')",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.solid-js(\\/.*)?.$/)))",
+]
+message = "Solid re-creates every node when a list is mapped in JSX; use the For component, which keeps the nodes it already made"
+'''
+
+[[rules]]
+id = "ward:javascript/use-solid-for-component"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxExpressionContainer"]
+shape = [
+  "(jsxExpressionContainer '{' (singleExpression (singleExpression _ '.' (identifierName #map)) (arguments ..)) '}')",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.solid-js(\\/.*)?.$/)))",
+]
+message = "Solid re-creates every node when a list is mapped in JSX; use the For component, which keeps the nodes it already made"
+'''
+
+[[rules]]
+id = "ward:typescript/use-unique-element-ids"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^id$/ '=' (jsxAttributeValue JsxStringLiteral))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.react(\\/.*)?.$/)))",
+]
+message = "a fixed id repeats when the component renders twice and breaks label and aria links; build it with useId"
+'''
+
+[[rules]]
+id = "ward:javascript/use-unique-element-ids"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^id$/ '=' (jsxAttributeValue JsxStringLiteral))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.react(\\/.*)?.$/)))",
+]
+message = "a fixed id repeats when the component renders twice and breaks label and aria links; build it with useId"
+'''
+
+[[rules]]
+id = "ward:typescript/use-static-response-methods"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' #Response (arguments '(' (argumentList (argument (singleExpression (singleExpression #JSON '.' #stringify) (arguments ..))) ..) ')'))",
+]
+message = "Response.json builds the body and sets the content type; use it instead of new Response(JSON.stringify(...))"
+'''
+
+[[rules]]
+id = "ward:javascript/use-static-response-methods"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' #Response (arguments '(' (argument (singleExpression (singleExpression #JSON '.' #stringify) (arguments ..))) ..))",
+]
+message = "Response.json builds the body and sets the content type; use it instead of new Response(JSON.stringify(...))"
+'''
+
+[[rules]]
+id = "ward:typescript/no-react-native-literal-colors"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName Identifier/^(color|[a-z]+Color)$/) ':' (singleExpression (literal StringLiteral)))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.react-native.$/)))",
+]
+message = "a color written in a style is fixed; take it from a theme constant so one change updates every screen"
+'''
+
+[[rules]]
+id = "ward:javascript/no-react-native-literal-colors"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName Identifier/^(color|[a-z]+Color)$/) ':' (singleExpression (literal StringLiteral)))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.react-native.$/)))",
+]
+message = "a color written in a style is fixed; take it from a theme constant so one change updates every screen"
+'''
+
+[[rules]]
+id = "ward:typescript/use-react-function-components"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = [
+  "(classDeclaration 'class' _ (classHeritage (classExtendsClause 'extends' (typeReference (typeName (^ #Component|PureComponent)) ..) ..)) ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.react(\\/.*)?.$/)))",
+]
+message = "a class component is the older form; write a function component with hooks"
+'''
+
+[[rules]]
+id = "ward:javascript/use-react-function-components"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = [
+  "(classDeclaration 'class' _ (classTail 'extends' (| #Component|PureComponent (singleExpression #React '.' #Component|PureComponent)) ..) ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.react(\\/.*)?.$/)))",
+]
+message = "a class component is the older form; write a function component with hooks"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-output-emitter-ref"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classElement"]
+shape = [
+  "(& (classElement (decoratorList .. (decorator '@' (decoratorCallExpression (decoratorMemberExpression #Output) ..)) ..) ..) (^ (singleExpression 'new' #EventEmitter ..)))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.@angular./)))",
+]
+message = "an output built with new EventEmitter is the legacy form; declare it with the output() function, which returns an OutputEmitterRef"
+'''

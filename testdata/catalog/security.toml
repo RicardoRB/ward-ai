@@ -269,7 +269,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "rsa-without-padding"
 cwe = ["CWE-780", "CWE-327"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Cipher.html", "https://cwe.mitre.org/data/definitions/780.html", "https://cwe.mitre.org/data/definitions/327.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.rsaencryptionpadding", "https://developer.apple.com/documentation/security"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Cipher.html", "https://cwe.mitre.org/data/definitions/780.html", "https://cwe.mitre.org/data/definitions/327.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.rsaencryptionpadding", "https://developer.apple.com/documentation/security", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptopublicencryptkey-buffer"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -447,7 +447,7 @@ not-applicable = { java = "the insecure-random row covers it", kotlin = "the ins
 name = "weak-tls-protocol"
 cwe = ["CWE-327", "CWE-326"]
 dotnet-analyzers = ["CA5364", "CA5397"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/net/ssl/SSLContext.html", "https://docs.oracle.com/en/java/javase/21/docs/specs/security/standard-names.html#sslcontext-algorithms", "https://cwe.mitre.org/data/definitions/327.html", "https://cwe.mitre.org/data/definitions/326.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.authentication.sslprotocols", "https://learn.microsoft.com/en-us/dotnet/api/system.net.securityprotocoltype", "https://developer.apple.com/documentation/foundation/urlsessionconfiguration"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/net/ssl/SSLContext.html", "https://docs.oracle.com/en/java/javase/21/docs/specs/security/standard-names.html#sslcontext-algorithms", "https://cwe.mitre.org/data/definitions/327.html", "https://cwe.mitre.org/data/definitions/326.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.authentication.sslprotocols", "https://learn.microsoft.com/en-us/dotnet/api/system.net.securityprotocoltype", "https://developer.apple.com/documentation/foundation/urlsessionconfiguration", "https://nodejs.org/docs/latest-v22.x/api/tls.html#tlscreatesecurecontextoptions"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 [[rule]]
 name = "wildcard-post-message"
@@ -472,7 +472,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "dsa-signature-algorithm"
 dotnet-analyzers = ["CA5384"]
 cwe = ["CWE-327"]
-sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5384", "https://cwe.mitre.org/data/definitions/327.html"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5384", "https://cwe.mitre.org/data/definitions/327.html", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptogeneratekeypairsynctype-options"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]

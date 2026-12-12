@@ -33,7 +33,7 @@ pipe-prefix = { status = "planned", issue = "#328" }
 prefer-host-metadata-property = "implemented"
 prefer-inject = "implemented"
 prefer-on-push-component-change-detection = "implemented"
-prefer-output-emitter-ref = { status = "planned", issue = "#328" }
+prefer-output-emitter-ref = "implemented"
 prefer-output-readonly = "implemented"
 prefer-service-decorator = { status = "planned", issue = "#328" }
 prefer-signal-model = { status = "planned", issue = "#328" }
