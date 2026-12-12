@@ -3466,12 +3466,6 @@ category = "style"
 clippy = ["clippy::unchecked-time-subtraction"]
 
 [[rule]]
-name = "unconditional-recursion"
-category = "correctness"
-ids = { rust = "ward:rust/clippy-unconditional-recursion" }
-clippy = ["clippy::unconditional-recursion"]
-
-[[rule]]
 name = "undocumented-unsafe-blocks"
 category = "style"
 clippy = ["clippy::undocumented-unsafe-blocks"]

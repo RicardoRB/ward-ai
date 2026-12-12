@@ -1,0 +1,96 @@
+# Rust rules about the macros that format and assert, decided by the shape of the arguments the macro call holds.
+# The arguments of a macro are parsed as expressions, so a shape sees them and never the characters of a string literal.
+
+[[rules]]
+id = "ward:rust/manual-assert-eq"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocationSemi", "macroInvocation"]
+shape = [
+  "(macroInvocationSemi #assert|debug_assert '!' '(' (expression _ (comparisonOperator '==') _) (| ')' ',') ..)",
+  "(macroInvocation #assert|debug_assert '!' (delimTokenTree '(' (expression _ (comparisonOperator '==') _) (| ')' ',') ..))",
+  "(macroInvocationSemi #assert|debug_assert '!' '(' (expression _ (comparisonOperator '!=') _) (| ')' ',') ..)",
+  "(macroInvocation #assert|debug_assert '!' (delimTokenTree '(' (expression _ (comparisonOperator '!=') _) (| ')' ',') ..))",
+]
+message = "the assertion holds a comparison; use assert_eq or assert_ne so a failure prints both values"
+'''
+
+[[rules]]
+id = "ward:rust/format-in-format-args"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocationSemi", "macroInvocation"]
+shape = [
+  "(macroInvocationSemi #format|print|println|eprint|eprintln|write|writeln|panic|format_args '!' '(' .. (expression (macroInvocation #format '!' ..)) (| ',' ')') ..)",
+  "(macroInvocation #format|print|println|eprint|eprintln|write|writeln|panic|format_args '!' (delimTokenTree '(' .. (expression (macroInvocation #format '!' ..)) (| ',' ')') ..))",
+]
+message = "an inner format builds a string only for the outer macro to format it again; pass the inner arguments to the outer macro"
+'''
+
+[[rules]]
+id = "ward:rust/useless-borrows-in-formatting"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocationSemi", "macroInvocation"]
+shape = [
+  "(macroInvocationSemi #format|print|println|eprint|eprintln|write|writeln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL)) .. (expression '&' @chain) (| ',' ')') ..)",
+  "(macroInvocation #format|print|println|eprint|eprintln|write|writeln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL)) .. (expression '&' @chain) (| ',' ')') ..))",
+]
+certainty = "low"
+message = "the macro already borrows its arguments; pass the value without the leading ampersand"
+'''
+
+[[rules]]
+id = "ward:rust/uninlined-format-args"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocationSemi", "macroInvocation"]
+shape = [
+  "(macroInvocationSemi #format|print|println|eprint|eprintln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..)",
+  "(macroInvocation #format|print|println|eprint|eprintln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..))",
+  "(macroInvocationSemi #write|writeln '!' '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..)",
+  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..))",
+  "(macroInvocationSemi #format|print|println|eprint|eprintln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..)",
+  "(macroInvocation #format|print|println|eprint|eprintln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..))",
+  "(macroInvocationSemi #write|writeln '!' '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..)",
+  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..))",
+  "(macroInvocationSemi #format|print|println|eprint|eprintln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..)",
+  "(macroInvocation #format|print|println|eprint|eprintln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..))",
+  "(macroInvocationSemi #write|writeln '!' '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..)",
+  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..))",
+  "(macroInvocationSemi #format|print|println|eprint|eprintln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..)",
+  "(macroInvocation #format|print|println|eprint|eprintln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..))",
+  "(macroInvocationSemi #write|writeln '!' '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..)",
+  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..))",
+  "(macroInvocationSemi #format|print|println|eprint|eprintln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..)",
+  "(macroInvocation #format|print|println|eprint|eprintln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..))",
+  "(macroInvocationSemi #write|writeln '!' '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..)",
+  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ')' ..))",
+  "(macroInvocationSemi #format|print|println|eprint|eprintln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..)",
+  "(macroInvocation #format|print|println|eprint|eprintln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..))",
+  "(macroInvocationSemi #write|writeln '!' '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..)",
+  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/\\{(?::[^{}]*)?\\}/)) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' (expression NON_KEYWORD_IDENTIFIER) ',' ')' ..))",
+]
+certainty = "low"
+message = "the argument is a plain name that can sit inside the format string; write it between the braces"
+'''
