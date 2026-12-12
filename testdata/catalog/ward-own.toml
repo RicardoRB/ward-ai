@@ -37,6 +37,7 @@ dotnet-analyzers = ["CA3006"]
 sources = ["https://developer.apple.com/documentation/foundation/process", "https://developer.apple.com/documentation/foundation/process/arguments", "https://developer.apple.com/documentation/foundation/process/executableurl", "https://developer.apple.com/documentation/foundation/urlcomponents/queryitems", "https://developer.apple.com/documentation/swift/int/init(_:)-1fq7x", "https://docs.vapor.codes/basics/routing/", "https://cwe.mitre.org/data/definitions/78.html", "https://cwe.mitre.org/data/definitions/88.html", "https://doc.rust-lang.org/std/process/struct.Command.html", "https://doc.rust-lang.org/std/process/struct.Command.html#method.arg", "https://doc.rust-lang.org/std/env/fn.args.html", "https://doc.rust-lang.org/std/env/fn.var.html", "https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.process.start", "https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.processstartinfo", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httprequest.query"]
 [[rule]]
 name = "path-traversal"
+ruff = ["S202"]
 ids = { java = "ward:java/path-injection", kotlin = "ward:kotlin/path-injection" }
 spotbugs = ["PT_ABSOLUTE_PATH_TRAVERSAL", "PT_RELATIVE_PATH_TRAVERSAL"]
 cwe = ["CWE-22"]
