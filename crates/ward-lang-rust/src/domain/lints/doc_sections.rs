@@ -225,3 +225,89 @@ fn doc_runs<'a>(siblings: &[&'a SyntaxNode]) -> Vec<Vec<&'a SyntaxNode>> {
     }
     runs
 }
+
+/// The longest first paragraph, in characters, that a doc comment may have when other paragraphs follow it.
+const LONGEST_FIRST_PARAGRAPH: usize = 200;
+
+/// Doc comments whose first paragraph is long and followed by more paragraphs, so the summary is not a short line.
+pub(super) fn too_long_first_doc_paragraph(root: &SyntaxNode) -> Vec<Found> {
+    let mut found = Vec::new();
+    visit_siblings(root, &mut |siblings| {
+        for run in doc_runs(siblings).iter().filter(|run| is_doc(run[0])) {
+            let lines = run_lines(run);
+            let paragraphs = paragraphs(&lines);
+            let long = paragraphs.first().is_some_and(|first| first.chars().count() > LONGEST_FIRST_PARAGRAPH);
+            if long && paragraphs.len() > 1 && !lines.first().is_some_and(|l| l.starts_with("```")) {
+                found.push(Found::sure(run[0].span));
+            }
+        }
+    });
+    found
+}
+
+/// The lines of a run of doc comments; a comment with no text, `///` alone, is an empty line.
+fn run_lines(run: &[&SyntaxNode]) -> Vec<String> {
+    run.iter()
+        .flat_map(|comment| {
+            let lines = doc_lines(comment);
+            if lines.is_empty() { vec![String::new()] } else { lines }
+        })
+        .collect()
+}
+
+/// The blocks of text that blank lines separate, each as one line.
+fn paragraphs(lines: &[String]) -> Vec<String> {
+    let mut paragraphs: Vec<String> = Vec::new();
+    let mut open = false;
+    for line in lines {
+        if line.is_empty() {
+            open = false;
+        } else if open {
+            if let Some(last) = paragraphs.last_mut() {
+                last.push(' ');
+                last.push_str(line);
+            }
+        } else {
+            paragraphs.push(line.clone());
+            open = true;
+        }
+    }
+    paragraphs
+}
+
+/// Doc comments with a paragraph of plain text whose last character is not a sentence end.
+pub(super) fn doc_paragraphs_missing_punctuation(root: &SyntaxNode) -> Vec<Found> {
+    let mut found = Vec::new();
+    visit_siblings(root, &mut |siblings| {
+        for run in doc_runs(siblings).iter().filter(|run| is_doc(run[0])) {
+            let lines = run_lines(run);
+            if prose_paragraphs(&lines).iter().any(|p| !p.ends_with(['.', '!', '?', ':', '…'])) {
+                found.push(Found::sure(run[0].span));
+            }
+        }
+    });
+    found
+}
+
+/// The paragraphs of plain text: lists, headings, tables, quotes, links and fenced code are left out.
+fn prose_paragraphs(lines: &[String]) -> Vec<String> {
+    let mut fenced = false;
+    let mut kept: Vec<String> = Vec::new();
+    for line in lines {
+        if line.starts_with("```") || line.starts_with("~~~") {
+            fenced = !fenced;
+            kept.push(String::new());
+        } else if fenced || !is_plain(line) {
+            kept.push(String::new());
+        } else {
+            kept.push(line.clone());
+        }
+    }
+    paragraphs(&kept)
+}
+
+fn is_plain(line: &str) -> bool {
+    let marked = line.starts_with(['#', '-', '*', '+', '|', '>', '<', '[', '`']);
+    let numbered = line.split_once('.').is_some_and(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
+    !marked && !numbered && !line.starts_with("    ")
+}
