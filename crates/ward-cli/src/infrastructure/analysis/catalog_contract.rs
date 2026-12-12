@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 111] = [
+const OPT_IN_ONLY: [&str; 125] = [
     // array-trailing-comma requires the comma that no-array-trailing-comma, in the strict preset, forbids
     "ward:typescript/array-trailing-comma",
     "ward:javascript/array-trailing-comma",
@@ -182,6 +182,21 @@ const OPT_IN_ONLY: [&str; 111] = [
     "ward:rust/missing-panics-doc",
     "ward:rust/unnecessary-safety-doc",
     "ward:rust/many-single-char-names",
+    // pedantic, restriction and style rules about casts, literals, naming, docs and bounds, which most Rust code does not follow
+    "ward:rust/tuple-array-conversions",
+    "ward:rust/ptr-cast-constness",
+    "ward:rust/same-length-and-capacity",
+    "ward:rust/default-numeric-fallback",
+    "ward:rust/checked-conversions",
+    "ward:rust/implicit-return",
+    "ward:rust/missing-docs-in-private-items",
+    "ward:rust/copy-iterator",
+    "ward:rust/inconsistent-struct-constructor",
+    "ward:rust/struct-field-names",
+    "ward:rust/enum-variant-names",
+    "ward:rust/module-name-repetitions",
+    "ward:rust/inline-trait-bounds",
+    "ward:rust/single-option-map",
 ];
 
 const SECURITY_PAGE: &str = "security";

@@ -10,6 +10,7 @@ mod impls;
 mod labels;
 mod names;
 mod recursion;
+mod structs;
 mod unsafe_blocks;
 
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
@@ -184,4 +185,54 @@ pub fn empty_line_after_outer_attr(message: String) -> Box<dyn RuleCheck> {
 /// A run of doc comment lines that holds no text.
 pub fn empty_docs(message: String) -> Box<dyn RuleCheck> {
     boxed(message, doc_sections::empty_docs)
+}
+
+/// A function whose only generic parameter is a lifetime that the elision rules would supply.
+pub fn needless_lifetimes(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, generics::needless_lifetimes)
+}
+
+/// A `Copy` type that implements `Iterator`.
+pub fn copy_iterator(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, derives::copy_iterator)
+}
+
+/// A type that derives `Deserialize` and has an unsafe method or block in an impl.
+pub fn unsafe_derive_deserialize(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, derives::unsafe_derive_deserialize)
+}
+
+/// A struct literal of bare field names in another order than the definition.
+pub fn inconsistent_struct_constructor(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, structs::inconsistent_struct_constructor)
+}
+
+/// `Name::default()` for a unit struct that derives `Default`.
+pub fn default_constructed_unit_structs(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, structs::default_constructed_unit_structs)
+}
+
+/// An `unsafe impl Send` for a struct that holds a field that is not `Send`.
+pub fn non_send_fields_in_send_ty(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, structs::non_send_fields_in_send_ty)
+}
+
+/// A getter that returns another field than the one its name says.
+pub fn misnamed_getters(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, structs::misnamed_getters)
+}
+
+/// A struct whose field names repeat a word or the struct name.
+pub fn struct_field_names(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, structs::struct_field_names)
+}
+
+/// An enum whose variant names repeat a word or the enum name.
+pub fn enum_variant_names(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, structs::enum_variant_names)
+}
+
+/// A public item named after the inline module it sits in.
+pub fn module_name_repetitions(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, structs::module_name_repetitions)
 }
