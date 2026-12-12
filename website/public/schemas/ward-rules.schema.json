@@ -40301,6 +40301,25 @@
         }
       }
     },
+    "ward:kotlin/annotated-declaration-visibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/annotation-location": {
       "type": "object",
       "additionalProperties": false,
@@ -40682,6 +40701,52 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:kotlin/class-data-abstraction-coupling": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ward:kotlin/class-fan-out-complexity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -41077,6 +41142,52 @@
         }
       }
     },
+    "ward:kotlin/could-be-sequence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "ward:kotlin/coupling-between-objects": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "ward:kotlin/covariant-equals": {
       "type": "object",
       "additionalProperties": false,
@@ -41263,6 +41374,25 @@
         }
       }
     },
+    "ward:kotlin/dont-downcast-collection-types": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/double-mutability-for-collection": {
       "type": "object",
       "additionalProperties": false,
@@ -41283,6 +41413,25 @@
       }
     },
     "ward:kotlin/double-negative-lambda": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/dsa-signature-algorithm": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -42007,6 +42156,56 @@
           ]
         },
         "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/forbidden-annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/forbidden-method-call": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "names": {
           "type": "array",
           "items": {
             "type": "string"
@@ -42830,6 +43029,25 @@
         }
       }
     },
+    "ward:kotlin/javadoc-end-comment-delimiter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/javadoc-leading-asterisk-align": {
       "type": "object",
       "additionalProperties": false,
@@ -42906,6 +43124,25 @@
         }
       }
     },
+    "ward:kotlin/javadoc-no-error-in-throws-tag": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/javadoc-paragraph": {
       "type": "object",
       "additionalProperties": false,
@@ -42964,6 +43201,25 @@
         "offset": {
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "ward:kotlin/javadoc-throws-order": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -43804,6 +44060,52 @@
         }
       }
     },
+    "ward:kotlin/n-path-complexity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ward:kotlin/named-arguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "ward:kotlin/need-braces": {
       "type": "object",
       "additionalProperties": false,
@@ -44225,6 +44527,32 @@
         }
       }
     },
+    "ward:kotlin/nosql-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:kotlin/not-implemented-declaration": {
       "type": "object",
       "additionalProperties": false,
@@ -44618,6 +44946,25 @@
         "pattern": {
           "type": "string",
           "description": "A regular expression."
+        }
+      }
+    },
+    "ward:kotlin/property-used-before-declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -45505,6 +45852,32 @@
         }
       }
     },
+    "ward:kotlin/template-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:kotlin/throwing-exception-from-finally": {
       "type": "object",
       "additionalProperties": false,
@@ -45979,6 +46352,25 @@
         }
       }
     },
+    "ward:kotlin/unnecessary-inner-class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/unnecessary-let": {
       "type": "object",
       "additionalProperties": false,
@@ -46189,6 +46581,25 @@
       }
     },
     "ward:kotlin/unsafe-deserialization-settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/unsafe-framework-trust": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -46818,6 +47229,25 @@
       }
     },
     "ward:kotlin/variable-max-length": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/variable-min-length": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -99532,6 +99962,7 @@
               "kotlin.abbreviation-as-word-in-name",
               "kotlin.abstract-class-name",
               "kotlin.also-could-be-apply",
+              "kotlin.annotated-declaration-visibility",
               "kotlin.annotation-location",
               "kotlin.annotation-on-same-line",
               "kotlin.annotation-use-style",
@@ -99552,6 +99983,8 @@
               "kotlin.cdk-public-bucket",
               "kotlin.cdk-unencrypted-storage",
               "kotlin.cdk-wildcard-iam-policy",
+              "kotlin.class-data-abstraction-coupling",
+              "kotlin.class-fan-out-complexity",
               "kotlin.class-ordering",
               "kotlin.class-type-parameter-name",
               "kotlin.cleartext-transport",
@@ -99571,6 +100004,8 @@
               "kotlin.cookie-missing-http-only",
               "kotlin.cookie-missing-same-site",
               "kotlin.cookie-missing-secure",
+              "kotlin.could-be-sequence",
+              "kotlin.coupling-between-objects",
               "kotlin.covariant-equals",
               "kotlin.cross-site-scripting",
               "kotlin.csrf-protection-disabled",
@@ -99580,8 +100015,10 @@
               "kotlin.data-class-should-be-immutable",
               "kotlin.deprecated-block-tag",
               "kotlin.destructuring-declaration-with-too-many-entries",
+              "kotlin.dont-downcast-collection-types",
               "kotlin.double-mutability-for-collection",
               "kotlin.double-negative-lambda",
+              "kotlin.dsa-signature-algorithm",
               "kotlin.duplicate-code",
               "kotlin.ecb-mode",
               "kotlin.empty-catch-block",
@@ -99617,6 +100054,8 @@
               "kotlin.file-length",
               "kotlin.filename",
               "kotlin.for-each-on-range",
+              "kotlin.forbidden-annotation",
+              "kotlin.forbidden-method-call",
               "kotlin.forbidden-void",
               "kotlin.function-expression-body",
               "kotlin.function-length",
@@ -99658,13 +100097,16 @@
               "kotlin.iterator-not-throwing-no-such-element-exception",
               "kotlin.javadoc-block-tag-location",
               "kotlin.javadoc-content-location",
+              "kotlin.javadoc-end-comment-delimiter",
               "kotlin.javadoc-leading-asterisk-align",
               "kotlin.javadoc-method",
               "kotlin.javadoc-missing-leading-asterisk",
               "kotlin.javadoc-missing-whitespace-after-asterisk",
+              "kotlin.javadoc-no-error-in-throws-tag",
               "kotlin.javadoc-paragraph",
               "kotlin.javadoc-param-order",
               "kotlin.javadoc-tag-continuation-indentation",
+              "kotlin.javadoc-throws-order",
               "kotlin.javadoc-type",
               "kotlin.javadoc-variable",
               "kotlin.jndi-injection",
@@ -99703,6 +100145,8 @@
               "kotlin.multiple-string-literals",
               "kotlin.multiple-variable-declarations",
               "kotlin.mutable-exception",
+              "kotlin.n-path-complexity",
+              "kotlin.named-arguments",
               "kotlin.need-braces",
               "kotlin.nested-classes-visibility",
               "kotlin.nested-for-depth",
@@ -99724,6 +100168,7 @@
               "kotlin.no-unit-return",
               "kotlin.non-boolean-property-prefixed-with-is",
               "kotlin.non-empty-atclause-description",
+              "kotlin.nosql-injection",
               "kotlin.not-implemented-declaration",
               "kotlin.nullable-boolean-check",
               "kotlin.numerical-prefixes-infixes-suffixes-character-case",
@@ -99743,6 +100188,7 @@
               "kotlin.prefer-to-over-pair-syntax",
               "kotlin.print-stack-trace",
               "kotlin.property-name",
+              "kotlin.property-used-before-declaration",
               "kotlin.protected-member-in-final-class",
               "kotlin.redundant-explicit-type",
               "kotlin.redundant-higher-order-map-usage",
@@ -99786,6 +100232,7 @@
               "kotlin.suspend-fun-with-flow-return-type",
               "kotlin.swallowed-exception",
               "kotlin.template-autoescape-disabled",
+              "kotlin.template-injection",
               "kotlin.throwing-exception-from-finally",
               "kotlin.throwing-exception-in-main",
               "kotlin.throwing-exceptions-without-message-or-cause",
@@ -99809,6 +100256,7 @@
               "kotlin.unnecessary-filter",
               "kotlin.unnecessary-fully-qualified-type",
               "kotlin.unnecessary-inheritance",
+              "kotlin.unnecessary-inner-class",
               "kotlin.unnecessary-let",
               "kotlin.unnecessary-not-null-operator",
               "kotlin.unnecessary-null-check-with-instance-of",
@@ -99821,6 +100269,7 @@
               "kotlin.unsafe-call-on-nullable-type",
               "kotlin.unsafe-cast",
               "kotlin.unsafe-deserialization-settings",
+              "kotlin.unsafe-framework-trust",
               "kotlin.unsafe-reflection",
               "kotlin.until-instead-of-range-to",
               "kotlin.untrusted-deserialization",
@@ -99853,6 +100302,7 @@
               "kotlin.var-could-be-val",
               "kotlin.variable-declaration-usage-distance",
               "kotlin.variable-max-length",
+              "kotlin.variable-min-length",
               "kotlin.weak-argon2-parameters",
               "kotlin.weak-cipher",
               "kotlin.weak-gcm-tag-length",
@@ -104477,6 +104927,7 @@
               "kotlin.abbreviation-as-word-in-name",
               "kotlin.abstract-class-name",
               "kotlin.also-could-be-apply",
+              "kotlin.annotated-declaration-visibility",
               "kotlin.annotation-location",
               "kotlin.annotation-on-same-line",
               "kotlin.annotation-use-style",
@@ -104497,6 +104948,8 @@
               "kotlin.cdk-public-bucket",
               "kotlin.cdk-unencrypted-storage",
               "kotlin.cdk-wildcard-iam-policy",
+              "kotlin.class-data-abstraction-coupling",
+              "kotlin.class-fan-out-complexity",
               "kotlin.class-ordering",
               "kotlin.class-type-parameter-name",
               "kotlin.cleartext-transport",
@@ -104516,6 +104969,8 @@
               "kotlin.cookie-missing-http-only",
               "kotlin.cookie-missing-same-site",
               "kotlin.cookie-missing-secure",
+              "kotlin.could-be-sequence",
+              "kotlin.coupling-between-objects",
               "kotlin.covariant-equals",
               "kotlin.cross-site-scripting",
               "kotlin.csrf-protection-disabled",
@@ -104525,8 +104980,10 @@
               "kotlin.data-class-should-be-immutable",
               "kotlin.deprecated-block-tag",
               "kotlin.destructuring-declaration-with-too-many-entries",
+              "kotlin.dont-downcast-collection-types",
               "kotlin.double-mutability-for-collection",
               "kotlin.double-negative-lambda",
+              "kotlin.dsa-signature-algorithm",
               "kotlin.duplicate-code",
               "kotlin.ecb-mode",
               "kotlin.empty-catch-block",
@@ -104562,6 +105019,8 @@
               "kotlin.file-length",
               "kotlin.filename",
               "kotlin.for-each-on-range",
+              "kotlin.forbidden-annotation",
+              "kotlin.forbidden-method-call",
               "kotlin.forbidden-void",
               "kotlin.function-expression-body",
               "kotlin.function-length",
@@ -104603,13 +105062,16 @@
               "kotlin.iterator-not-throwing-no-such-element-exception",
               "kotlin.javadoc-block-tag-location",
               "kotlin.javadoc-content-location",
+              "kotlin.javadoc-end-comment-delimiter",
               "kotlin.javadoc-leading-asterisk-align",
               "kotlin.javadoc-method",
               "kotlin.javadoc-missing-leading-asterisk",
               "kotlin.javadoc-missing-whitespace-after-asterisk",
+              "kotlin.javadoc-no-error-in-throws-tag",
               "kotlin.javadoc-paragraph",
               "kotlin.javadoc-param-order",
               "kotlin.javadoc-tag-continuation-indentation",
+              "kotlin.javadoc-throws-order",
               "kotlin.javadoc-type",
               "kotlin.javadoc-variable",
               "kotlin.jndi-injection",
@@ -104648,6 +105110,8 @@
               "kotlin.multiple-string-literals",
               "kotlin.multiple-variable-declarations",
               "kotlin.mutable-exception",
+              "kotlin.n-path-complexity",
+              "kotlin.named-arguments",
               "kotlin.need-braces",
               "kotlin.nested-classes-visibility",
               "kotlin.nested-for-depth",
@@ -104669,6 +105133,7 @@
               "kotlin.no-unit-return",
               "kotlin.non-boolean-property-prefixed-with-is",
               "kotlin.non-empty-atclause-description",
+              "kotlin.nosql-injection",
               "kotlin.not-implemented-declaration",
               "kotlin.nullable-boolean-check",
               "kotlin.numerical-prefixes-infixes-suffixes-character-case",
@@ -104688,6 +105153,7 @@
               "kotlin.prefer-to-over-pair-syntax",
               "kotlin.print-stack-trace",
               "kotlin.property-name",
+              "kotlin.property-used-before-declaration",
               "kotlin.protected-member-in-final-class",
               "kotlin.redundant-explicit-type",
               "kotlin.redundant-higher-order-map-usage",
@@ -104731,6 +105197,7 @@
               "kotlin.suspend-fun-with-flow-return-type",
               "kotlin.swallowed-exception",
               "kotlin.template-autoescape-disabled",
+              "kotlin.template-injection",
               "kotlin.throwing-exception-from-finally",
               "kotlin.throwing-exception-in-main",
               "kotlin.throwing-exceptions-without-message-or-cause",
@@ -104754,6 +105221,7 @@
               "kotlin.unnecessary-filter",
               "kotlin.unnecessary-fully-qualified-type",
               "kotlin.unnecessary-inheritance",
+              "kotlin.unnecessary-inner-class",
               "kotlin.unnecessary-let",
               "kotlin.unnecessary-not-null-operator",
               "kotlin.unnecessary-null-check-with-instance-of",
@@ -104766,6 +105234,7 @@
               "kotlin.unsafe-call-on-nullable-type",
               "kotlin.unsafe-cast",
               "kotlin.unsafe-deserialization-settings",
+              "kotlin.unsafe-framework-trust",
               "kotlin.unsafe-reflection",
               "kotlin.until-instead-of-range-to",
               "kotlin.untrusted-deserialization",
@@ -104798,6 +105267,7 @@
               "kotlin.var-could-be-val",
               "kotlin.variable-declaration-usage-distance",
               "kotlin.variable-max-length",
+              "kotlin.variable-min-length",
               "kotlin.weak-argon2-parameters",
               "kotlin.weak-cipher",
               "kotlin.weak-gcm-tag-length",
@@ -113531,6 +114001,9 @@
             "also-could-be-apply": {
               "$ref": "#/$defs/ward:kotlin~1also-could-be-apply"
             },
+            "annotated-declaration-visibility": {
+              "$ref": "#/$defs/ward:kotlin~1annotated-declaration-visibility"
+            },
             "annotation-location": {
               "$ref": "#/$defs/ward:kotlin~1annotation-location"
             },
@@ -113591,6 +114064,12 @@
             "cdk-wildcard-iam-policy": {
               "$ref": "#/$defs/ward:kotlin~1cdk-wildcard-iam-policy"
             },
+            "class-data-abstraction-coupling": {
+              "$ref": "#/$defs/ward:kotlin~1class-data-abstraction-coupling"
+            },
+            "class-fan-out-complexity": {
+              "$ref": "#/$defs/ward:kotlin~1class-fan-out-complexity"
+            },
             "class-ordering": {
               "$ref": "#/$defs/ward:kotlin~1class-ordering"
             },
@@ -113648,6 +114127,12 @@
             "cookie-missing-secure": {
               "$ref": "#/$defs/ward:kotlin~1cookie-missing-secure"
             },
+            "could-be-sequence": {
+              "$ref": "#/$defs/ward:kotlin~1could-be-sequence"
+            },
+            "coupling-between-objects": {
+              "$ref": "#/$defs/ward:kotlin~1coupling-between-objects"
+            },
             "covariant-equals": {
               "$ref": "#/$defs/ward:kotlin~1covariant-equals"
             },
@@ -113675,11 +114160,17 @@
             "destructuring-declaration-with-too-many-entries": {
               "$ref": "#/$defs/ward:kotlin~1destructuring-declaration-with-too-many-entries"
             },
+            "dont-downcast-collection-types": {
+              "$ref": "#/$defs/ward:kotlin~1dont-downcast-collection-types"
+            },
             "double-mutability-for-collection": {
               "$ref": "#/$defs/ward:kotlin~1double-mutability-for-collection"
             },
             "double-negative-lambda": {
               "$ref": "#/$defs/ward:kotlin~1double-negative-lambda"
+            },
+            "dsa-signature-algorithm": {
+              "$ref": "#/$defs/ward:kotlin~1dsa-signature-algorithm"
             },
             "duplicate-code": {
               "$ref": "#/$defs/ward:kotlin~1duplicate-code"
@@ -113785,6 +114276,12 @@
             },
             "for-each-on-range": {
               "$ref": "#/$defs/ward:kotlin~1for-each-on-range"
+            },
+            "forbidden-annotation": {
+              "$ref": "#/$defs/ward:kotlin~1forbidden-annotation"
+            },
+            "forbidden-method-call": {
+              "$ref": "#/$defs/ward:kotlin~1forbidden-method-call"
             },
             "forbidden-void": {
               "$ref": "#/$defs/ward:kotlin~1forbidden-void"
@@ -113909,6 +114406,9 @@
             "javadoc-content-location": {
               "$ref": "#/$defs/ward:kotlin~1javadoc-content-location"
             },
+            "javadoc-end-comment-delimiter": {
+              "$ref": "#/$defs/ward:kotlin~1javadoc-end-comment-delimiter"
+            },
             "javadoc-leading-asterisk-align": {
               "$ref": "#/$defs/ward:kotlin~1javadoc-leading-asterisk-align"
             },
@@ -113921,6 +114421,9 @@
             "javadoc-missing-whitespace-after-asterisk": {
               "$ref": "#/$defs/ward:kotlin~1javadoc-missing-whitespace-after-asterisk"
             },
+            "javadoc-no-error-in-throws-tag": {
+              "$ref": "#/$defs/ward:kotlin~1javadoc-no-error-in-throws-tag"
+            },
             "javadoc-paragraph": {
               "$ref": "#/$defs/ward:kotlin~1javadoc-paragraph"
             },
@@ -113929,6 +114432,9 @@
             },
             "javadoc-tag-continuation-indentation": {
               "$ref": "#/$defs/ward:kotlin~1javadoc-tag-continuation-indentation"
+            },
+            "javadoc-throws-order": {
+              "$ref": "#/$defs/ward:kotlin~1javadoc-throws-order"
             },
             "javadoc-type": {
               "$ref": "#/$defs/ward:kotlin~1javadoc-type"
@@ -114044,6 +114550,12 @@
             "mutable-exception": {
               "$ref": "#/$defs/ward:kotlin~1mutable-exception"
             },
+            "n-path-complexity": {
+              "$ref": "#/$defs/ward:kotlin~1n-path-complexity"
+            },
+            "named-arguments": {
+              "$ref": "#/$defs/ward:kotlin~1named-arguments"
+            },
             "need-braces": {
               "$ref": "#/$defs/ward:kotlin~1need-braces"
             },
@@ -114107,6 +114619,9 @@
             "non-empty-atclause-description": {
               "$ref": "#/$defs/ward:kotlin~1non-empty-atclause-description"
             },
+            "nosql-injection": {
+              "$ref": "#/$defs/ward:kotlin~1nosql-injection"
+            },
             "not-implemented-declaration": {
               "$ref": "#/$defs/ward:kotlin~1not-implemented-declaration"
             },
@@ -114163,6 +114678,9 @@
             },
             "property-name": {
               "$ref": "#/$defs/ward:kotlin~1property-name"
+            },
+            "property-used-before-declaration": {
+              "$ref": "#/$defs/ward:kotlin~1property-used-before-declaration"
             },
             "protected-member-in-final-class": {
               "$ref": "#/$defs/ward:kotlin~1protected-member-in-final-class"
@@ -114293,6 +114811,9 @@
             "template-autoescape-disabled": {
               "$ref": "#/$defs/ward:kotlin~1template-autoescape-disabled"
             },
+            "template-injection": {
+              "$ref": "#/$defs/ward:kotlin~1template-injection"
+            },
             "throwing-exception-from-finally": {
               "$ref": "#/$defs/ward:kotlin~1throwing-exception-from-finally"
             },
@@ -114362,6 +114883,9 @@
             "unnecessary-inheritance": {
               "$ref": "#/$defs/ward:kotlin~1unnecessary-inheritance"
             },
+            "unnecessary-inner-class": {
+              "$ref": "#/$defs/ward:kotlin~1unnecessary-inner-class"
+            },
             "unnecessary-let": {
               "$ref": "#/$defs/ward:kotlin~1unnecessary-let"
             },
@@ -114397,6 +114921,9 @@
             },
             "unsafe-deserialization-settings": {
               "$ref": "#/$defs/ward:kotlin~1unsafe-deserialization-settings"
+            },
+            "unsafe-framework-trust": {
+              "$ref": "#/$defs/ward:kotlin~1unsafe-framework-trust"
             },
             "unsafe-reflection": {
               "$ref": "#/$defs/ward:kotlin~1unsafe-reflection"
@@ -114493,6 +115020,9 @@
             },
             "variable-max-length": {
               "$ref": "#/$defs/ward:kotlin~1variable-max-length"
+            },
+            "variable-min-length": {
+              "$ref": "#/$defs/ward:kotlin~1variable-min-length"
             },
             "weak-argon2-parameters": {
               "$ref": "#/$defs/ward:kotlin~1weak-argon2-parameters"
