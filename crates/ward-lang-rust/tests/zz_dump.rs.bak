@@ -1,0 +1,29 @@
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_frontend::infrastructure::rust::RustFrontend;
+
+fn dump(n: &SyntaxNode, d: usize, lines: &[&str], out: &mut String) {
+    let s = n.span;
+    let text = if n.children.is_empty() && s.start_line() == s.end_line() {
+        let l = lines.get(s.start_line() as usize).copied().unwrap_or("");
+        let chars: Vec<char> = l.chars().collect();
+        let a = (s.start_column() as usize).min(chars.len());
+        let b = (s.end_column() as usize).min(chars.len());
+        let a = a.saturating_sub(0);
+        format!(" `{}`", chars[a.min(b)..b].iter().collect::<String>())
+    } else { String::new() };
+    out.push_str(&format!("{}{}{}\n", "  ".repeat(d), n.kind, text));
+    for c in &n.children { dump(c, d + 1, lines, out); }
+}
+
+#[test]
+fn zz_dump() {
+    let Ok(path) = std::env::var("ZZ_FILE") else { return };
+    let text = std::fs::read_to_string(path).unwrap();
+    let unit = SourceUnit::new("a.rs", AnalysisLanguage::Rust, &text).unwrap();
+    let parsed = RustFrontend.parse(&unit);
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out = String::new();
+    dump(&parsed.tree, 0, &lines, &mut out);
+    std::fs::write(std::env::var("ZZ_OUT").unwrap(), out).unwrap();
+}

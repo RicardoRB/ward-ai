@@ -1,0 +1,367 @@
+# Rust rules decided by the shape of the syntax tree: guards kept across an await, reads into empty vectors, indexes past a
+# literal array, loops that pair characters with byte offsets and process handles that are never waited on. A rule that
+# decides from a method or path name the shape cannot resolve reports with low certainty.
+
+[[rules]]
+id = "ward:rust/infallible-try-from"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["traitImpl"]
+shape = [
+  "(& (traitImpl 'impl' .. (typePath .. (typePathSegment #TryFrom ..)) 'for' ..) (^ (typeAlias 'type' #Error '=' (type_ (^ #Infallible)) ';')))",
+]
+message = "the conversion cannot fail, since its error type is Infallible; implement From, and TryFrom comes with it"
+'''
+
+[[rules]]
+id = "ward:rust/read-zero-byte-vec"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) '=' (expression (pathInExpression #Vec '::' #new) '(' ')') ';') (^ (expression _ '.' #read|read_exact|read_to_end '(' (callParams (expression '&' 'mut' $v)) ')')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) '=' (expression (pathInExpression #Vec '::' #with_capacity) '(' (callParams ..) ')') ';') (^ (expression _ '.' #read|read_exact|read_to_end '(' (callParams (expression '&' 'mut' $v)) ')')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) '=' (expression (macroInvocation (simplePath (simplePathSegment #vec)) '!' (delimTokenTree '[' ']'))) ';') (^ (expression _ '.' #read|read_exact|read_to_end '(' (callParams (expression '&' 'mut' $v)) ')')) ..)",
+]
+certainty = "low"
+message = "the vector is empty, so the read fills no bytes; give it a length first, for instance with vec![0; n] or resize"
+'''
+
+[[rules]]
+id = "ward:rust/read-line-without-trim"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (^ (expression _ '.' #read_line '(' (callParams (expression '&' 'mut' $s)) ')')) (^ (expression $s '.' (| #parse (pathExprSegment #parse ..)) '(' ')')) ..)",
+]
+certainty = "low"
+message = "read_line keeps the newline at the end of the text, so parsing it fails; call trim on the text first"
+'''
+
+[[rules]]
+id = "ward:rust/slow-vector-initialization"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) '=' (expression (pathInExpression #Vec '::' #with_capacity) '(' (callParams $n@chain) ')') ';') (expressionStatement (expression $v '.' #resize '(' (callParams $n ',' (expression INTEGER_LITERAL/^0(_?[iu](8|16|32|64|128|size))?$/)) ')') ';') ..)",
+]
+certainty = "low"
+message = "the vector reserves room and then fills it item by item; build it with vec![0; n], which asks the allocator for zeroed memory"
+'''
+
+[[rules]]
+id = "ward:rust/useless-let-if-seq"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $x@chain) ..) (expressionWithBlock (ifExpression 'if' _ (blockExpression '{' (statements (expressionStatement (expression $x '=' _) ';')) '}'))) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $x@chain) ..) (expressionWithBlock (ifExpression 'if' _ (blockExpression '{' (statements (expressionStatement (expression $x '=' _) ';')) '}') 'else' (blockExpression '{' (statements (expressionStatement (expression $x '=' _) ';')) '}'))) ..)",
+]
+message = "the variable is declared and then set by a plain if; bind it to the if expression instead"
+'''
+[[rules]]
+id = "ward:rust/await-holding-lock"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' (identifierPattern ..) '=' (| (expression _ '.' #lock|read|write '(' ')') (expression (expression _ '.' #lock|read|write '(' ')') '.' #unwrap|expect '(' ..) (expression (expression _ '.' #lock|read|write '(' ')') '?')) ';') .. (^ (expression _ '.' 'await')) ..)",
+]
+not-shape = [
+  "(statements .. (^ (expression (pathInExpression #drop) '(' ..)) ..)",
+]
+certainty = "low"
+message = "the guard of the lock is still alive at the await below, so the task keeps the lock while it is suspended and another task that needs it can wait for ever; end the guard's scope or drop it before the await"
+'''
+
+[[rules]]
+id = "ward:rust/await-holding-refcell-ref"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' (identifierPattern ..) '=' (| (expression _ '.' #borrow|borrow_mut '(' ')') (expression (expression _ '.' #borrow|borrow_mut '(' ')') '.' #unwrap|expect '(' ..) (expression (expression _ '.' #borrow|borrow_mut '(' ')') '?')) ';') .. (^ (expression _ '.' 'await')) ..)",
+]
+not-shape = [
+  "(statements .. (^ (expression (pathInExpression #drop) '(' ..)) ..)",
+]
+certainty = "low"
+message = "the borrow of the RefCell is still alive at the await below, so another borrow while the task is suspended panics; end the borrow's scope or drop it before the await"
+'''
+
+[[rules]]
+id = "ward:rust/zombie-processes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+shape = [
+  "(& (letStatement 'let' (identifierPattern $c@chain) '=' _ ';') (^ #Command) (^ (expression _ '.' #spawn '(' ')')))",
+  "(& (letStatement 'let' (identifierPattern 'mut' $c@chain) '=' _ ';') (^ #Command) (^ (expression _ '.' #spawn '(' ')')))",
+]
+not-scope-shape = [
+  "(^ (expression $c '.' #wait|try_wait|wait_with_output ..))",
+  "(^ (callParams .. $c ..))",
+  "(^ (expression 'return' $c))",
+  "(^ (statements .. $c))",
+]
+certainty = "low"
+message = "the child process is started and never waited for, so it stays in the process table after it exits; call wait, or wait_with_output, on the handle"
+'''
+
+[[rules]]
+id = "ward:rust/out-of-bounds-indexing"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "statements"]
+shape = [
+  "(expression (expression '[' (arrayElements _) ']') '[' (expression INTEGER_LITERAL/^([1-9]|[1-9][0-9]+)(_?(usize|u8|u16|u32|u64|i32|i64))?$/) ']')",
+  "(expression (expression '[' (arrayElements _ ',' _) ']') '[' (expression INTEGER_LITERAL/^([2-9]|[1-9][0-9]+)(_?(usize|u8|u16|u32|u64|i32|i64))?$/) ']')",
+  "(expression (expression '[' (arrayElements _ ',' _ ',' _) ']') '[' (expression INTEGER_LITERAL/^([3-9]|[1-9][0-9]+)(_?(usize|u8|u16|u32|u64|i32|i64))?$/) ']')",
+  "(expression (expression '[' (arrayElements _ ',' _ ',' _ ',' _) ']') '[' (expression INTEGER_LITERAL/^([4-9]|[1-9][0-9]+)(_?(usize|u8|u16|u32|u64|i32|i64))?$/) ']')",
+  "(expression (expression '[' (arrayElements _ ',' _ ',' _ ',' _ ',' _) ']') '[' (expression INTEGER_LITERAL/^([5-9]|[1-9][0-9]+)(_?(usize|u8|u16|u32|u64|i32|i64))?$/) ']')",
+  "(expression (expression '[' (arrayElements _ ',' _ ',' _ ',' _ ',' _ ',' _) ']') '[' (expression INTEGER_LITERAL/^([6-9]|[1-9][0-9]+)(_?(usize|u8|u16|u32|u64|i32|i64))?$/) ']')",
+  "(statements .. (letStatement 'let' (identifierPattern $a@chain) '=' (expression '[' (arrayElements _) ']') ';') .. (^ (expression $a '[' (expression INTEGER_LITERAL/^([1-9]|[1-9][0-9]+)(_?(usize|u8|u16|u32|u64|i32|i64))?$/) ']')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern $a@chain) '=' (expression '[' (arrayElements _ ',' _) ']') ';') .. (^ (expression $a '[' (expression INTEGER_LITERAL/^([2-9]|[1-9][0-9]+)(_?(usize|u8|u16|u32|u64|i32|i64))?$/) ']')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern $a@chain) '=' (expression '[' (arrayElements _ ',' _ ',' _) ']') ';') .. (^ (expression $a '[' (expression INTEGER_LITERAL/^([3-9]|[1-9][0-9]+)(_?(usize|u8|u16|u32|u64|i32|i64))?$/) ']')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern $a@chain) '=' (expression '[' (arrayElements _ ',' _ ',' _ ',' _) ']') ';') .. (^ (expression $a '[' (expression INTEGER_LITERAL/^([4-9]|[1-9][0-9]+)(_?(usize|u8|u16|u32|u64|i32|i64))?$/) ']')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern $a@chain) '=' (expression '[' (arrayElements _ ',' _ ',' _ ',' _ ',' _) ']') ';') .. (^ (expression $a '[' (expression INTEGER_LITERAL/^([5-9]|[1-9][0-9]+)(_?(usize|u8|u16|u32|u64|i32|i64))?$/) ']')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern $a@chain) '=' (expression '[' (arrayElements _ ',' _ ',' _ ',' _ ',' _ ',' _) ']') ';') .. (^ (expression $a '[' (expression INTEGER_LITERAL/^([6-9]|[1-9][0-9]+)(_?(usize|u8|u16|u32|u64|i32|i64))?$/) ']')) ..)",
+]
+message = "the index is past the end of the array, so the program panics when it runs this line; use an index below the length"
+'''
+
+[[rules]]
+id = "ward:rust/must-use-candidate"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["item", "associatedItem"]
+shape = [
+  "(item .. (visItem (visibility 'pub') (function_ _ 'fn' _ '(' .. ')' (functionReturnType ..) ..)))",
+  "(associatedItem .. (visibility 'pub') (function_ _ 'fn' _ '(' .. ')' (functionReturnType ..) ..))",
+]
+not-shape = [
+  "(item .. (outerAttribute '#' '[' (attr #must_use ..) ']') ..)",
+  "(associatedItem .. (outerAttribute '#' '[' (attr #must_use ..) ']') ..)",
+  "(item .. (outerAttribute '#' '[' (attr #test|no_mangle|proc_macro|proc_macro_derive|proc_macro_attribute ..) ']') ..)",
+  "(^ (referenceType '&' 'mut' ..))",
+  "(^ (shorthandSelf .. 'mut' ..))",
+  "(^ (functionReturnType '->' (type_ (^ #Result|Future|Self))))",
+  "(^ (functionReturnType '->' (type_ (^ 'impl'))))",
+]
+every-ancestor-kinds = ["traitImpl"]
+every-ancestor-not-shape = [
+  "(traitImpl ..)",
+]
+message = "the function returns a value that the caller can drop without notice, and it changes nothing else; mark it must_use"
+'''
+
+[[rules]]
+id = "ward:rust/inverted-saturating-sub"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression $a@chain (comparisonOperator '>'|'>=') $b@chain) (blockExpression '{' (statements (expression $b '.' #saturating_sub '(' (callParams $a) ')')) '}') ..)",
+  "(ifExpression 'if' (expression $a@chain (comparisonOperator '<'|'<=') $b@chain) (blockExpression '{' (statements (expression $a '.' #saturating_sub '(' (callParams $b) ')')) '}') ..)",
+]
+certainty = "low"
+message = "the condition says the first value is the larger one, and the call takes it away from the smaller one, so the result is always zero; swap the operands of the subtraction"
+'''
+
+[[rules]]
+id = "ward:rust/return-and-then"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_"]
+shape = [
+  "(function_ .. (functionReturnType '->' (type_ (typePath (typePathSegment #Option|Result ..)))) (blockExpression '{' (statements .. (expression (expression ..) '.' #and_then '(' (callParams (expression (closureExpression '|' (closureParameters (closureParam _)) '|' _))) ')')) '}'))",
+]
+certainty = "low"
+message = "the function ends with and_then on an Option or a Result; bind the value with the question mark operator and write the closure body after it"
+'''
+
+[[rules]]
+id = "ward:rust/char-indices-as-byte-indices"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iteratorLoopExpression"]
+shape = [
+  "(iteratorLoopExpression 'for' (tuplePattern '(' (tuplePatternItems (identifierPattern $i@chain) ',' _) ')') 'in' (expression (expression $s@chain '.' #chars '(' ')') '.' #enumerate '(' ')') (blockExpression '{' (statements .. (^ (expression $s '[' (expression .. (^ $i@chain) ..) ']')) ..) '}'))",
+  "(iteratorLoopExpression 'for' (tuplePattern '(' (tuplePatternItems (identifierPattern $i@chain) ',' _) ')') 'in' (expression (expression $s@chain '.' #chars '(' ')') '.' #enumerate '(' ')') (blockExpression '{' (statements .. (^ (expression $s '.' #split_at|get|is_char_boundary|split_at_checked '(' (callParams (expression .. (^ $i@chain) ..) ..) ')')) ..) '}'))",
+]
+certainty = "low"
+message = "the counter of enumerate counts characters, but the text is indexed by bytes, so the slice is wrong for any character wider than one byte; take the offsets from char_indices"
+'''
+
+[[rules]]
+id = "ward:rust/cloned-ref-to-slice-refs"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '&' (expression '[' (arrayElements (expression $x@chain '.' #clone '(' ')')) ']'))",
+]
+certainty = "low"
+message = "the value is cloned only to be borrowed as a slice of one item; borrow it with std::slice::from_ref and skip the clone"
+'''
+
+[[rules]]
+id = "ward:rust/arithmetic-side-effects"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '+'|'-'|'*'|'/'|'%'|'<<'|'>>'|'+='|'-='|'*='|'/='|'%='|'<<='|'>>=' _)",
+]
+not-shape = [
+  "(expression INTEGER_LITERAL '+'|'-'|'*'|'/'|'%'|'<<'|'>>' INTEGER_LITERAL)",
+]
+certainty = "low"
+message = "the operation can overflow or divide by zero, and a release build wraps the result silently; use checked, saturating or wrapping arithmetic, or show that the values stay in range"
+'''
+
+[[rules]]
+id = "ward:rust/not-unsafe-ptr-arg-deref"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (visItem (visibility 'pub') (function_ (functionQualifiers ..) 'fn' _ '(' (functionParameters .. (functionParam (functionParamPattern (pattern (identifierPattern $p@chain)) ':' (type_ (rawPointerType ..)))) ..) ')' .. (blockExpression '{' (statements .. (^ (expression '*' $p)) ..) '}'))))",
+]
+not-shape = [
+  "(item .. (visItem (visibility 'pub') (function_ (functionQualifiers .. 'unsafe' ..) ..)))",
+]
+message = "the public function is safe to call but dereferences a raw pointer that its caller gives it, so a bad pointer is undefined behavior; mark the function unsafe, or take a reference"
+'''
+
+[[rules]]
+id = "ward:rust/literal-string-with-formatting-args"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["literalExpression"]
+shape = [
+  "(literalExpression STRING_LITERAL/\\{[a-z_][a-z_0-9]*(:[^}]*)?\\}/)",
+]
+every-ancestor-kinds = ["macroInvocation", "macroInvocationSemi", "outerAttribute", "innerAttribute"]
+every-ancestor-not-shape = [
+  "(macroInvocation ..)",
+  "(macroInvocationSemi ..)",
+  "(outerAttribute ..)",
+  "(innerAttribute ..)",
+]
+certainty = "low"
+message = "the text names a format argument in braces, but it is not the format string of a macro, so the braces stay as they are; pass it to format! or remove the braces"
+'''
+
+[[rules]]
+id = "ward:rust/unused-peekable"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+shape = [
+  "(& (letStatement 'let' (identifierPattern $p@chain) '=' _ ';') (^ (expression _ '.' #peekable '(' ')')))",
+  "(& (letStatement 'let' (identifierPattern 'mut' $p@chain) '=' _ ';') (^ (expression _ '.' #peekable '(' ')')))",
+]
+not-scope-shape = [
+  "(^ (expression $p '.' #peek|peek_mut|next_if|next_if_eq ..))",
+  "(^ (callParams .. $p ..))",
+  "(^ (structExprField $p))",
+  "(^ (expression 'return' $p))",
+  "(^ (statements .. $p))",
+]
+certainty = "low"
+message = "the iterator is made peekable, but the code never peeks at it; drop the call to peekable"
+'''

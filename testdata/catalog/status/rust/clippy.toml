@@ -9,7 +9,7 @@ almost-complete-range = "implemented"
 almost-swapped = "implemented"
 approx-constant = "implemented"
 arc-with-non-send-sync = "implemented"
-arithmetic-side-effects = { status = "planned", issue = "#681" }
+arithmetic-side-effects = "implemented"
 as-conversions = "implemented"
 as-pointer-underscore = "implemented"
 as-ptr-cast-mut = "implemented"
@@ -21,8 +21,8 @@ assign-op-pattern = "implemented"
 assigning-clones = "implemented"
 async-yields-async = { status = "planned", issue = "#681" }
 await-holding-invalid-type = { status = "planned", issue = "#681" }
-await-holding-lock = { status = "planned", issue = "#681" }
-await-holding-refcell-ref = { status = "planned", issue = "#681" }
+await-holding-lock = "implemented"
+await-holding-refcell-ref = "implemented"
 bad-bit-mask = { status = "planned", issue = "#681" }
 big-endian-bytes = "implemented"
 bind-instead-of-map = "implemented"
@@ -59,7 +59,7 @@ cast-sign-loss = "implemented"
 cast-slice-different-sizes = { status = "planned", issue = "#681" }
 cast-slice-from-raw-parts = { status = "planned", issue = "#681" }
 cfg-not-test = "implemented"
-char-indices-as-byte-indices = { status = "planned", issue = "#681" }
+char-indices-as-byte-indices = "implemented"
 char-lit-as-u8 = "implemented"
 chars-last-cmp = "implemented"
 chars-next-cmp = "implemented"
@@ -69,7 +69,7 @@ clear-with-drain = "implemented"
 clone-on-copy = { status = "planned", issue = "#681" }
 clone-on-ref-ptr = { status = "planned", issue = "#681" }
 cloned-instead-of-copied = { status = "planned", issue = "#681" }
-cloned-ref-to-slice-refs = { status = "planned", issue = "#681" }
+cloned-ref-to-slice-refs = "implemented"
 cmp-null = "implemented"
 cmp-owned = "implemented"
 coerce-container-to-any = { status = "planned", issue = "#681" }
@@ -220,7 +220,7 @@ ineffective-bit-mask = { status = "planned", issue = "#681" }
 ineffective-open-options = "implemented"
 inefficient-to-string = { status = "planned", issue = "#681" }
 infallible-destructuring-match = "implemented"
-infallible-try-from = { status = "planned", issue = "#681" }
+infallible-try-from = "implemented"
 infinite-iter = "implemented"
 infinite-loop = "implemented"
 inherent-to-string = "implemented"
@@ -240,7 +240,7 @@ into-iter-on-ref = "implemented"
 into-iter-without-iter = { status = "planned", issue = "#681" }
 invalid-regex = { status = "planned", issue = "#681" }
 invalid-upcast-comparisons = { status = "planned", issue = "#681" }
-inverted-saturating-sub = { status = "planned", issue = "#681" }
+inverted-saturating-sub = "implemented"
 invisible-characters = "implemented"
 io-other-error = "implemented"
 ip-constant = "implemented"
@@ -289,7 +289,7 @@ let-unit-value = "implemented"
 let-with-type-underscore = "implemented"
 lines-filter-map-ok = "implemented"
 linkedlist = "implemented"
-literal-string-with-formatting-args = { status = "planned", issue = "#681" }
+literal-string-with-formatting-args = "implemented"
 little-endian-bytes = "implemented"
 lossy-float-literal = { status = "planned", issue = "#682" }
 macro-metavars-in-unsafe = { status = "planned", issue = "#681" }
@@ -419,7 +419,7 @@ multiple-bound-locations = "implemented"
 multiple-crate-versions = { status = "planned", issue = "#683" }
 multiple-inherent-impl = "implemented"
 multiple-unsafe-ops-per-block = { status = "planned", issue = "#682" }
-must-use-candidate = { status = "planned", issue = "#681" }
+must-use-candidate = "implemented"
 must-use-unit = "implemented"
 mut-from-ref = "implemented"
 mut-mut = "implemented"
@@ -485,7 +485,7 @@ nonminimal-bool = "implemented"
 nonnull-unchecked-on-box-ptr = { status = "planned", issue = "#681" }
 nonsensical-open-options = "implemented"
 nonstandard-macro-braces = { status = "planned", issue = "#681" }
-not-unsafe-ptr-arg-deref = { status = "planned", issue = "#681" }
+not-unsafe-ptr-arg-deref = "implemented"
 obfuscated-if-else = "implemented"
 octal-escapes = "implemented"
 ok-expect = "implemented"
@@ -502,7 +502,7 @@ option-option = "implemented"
 option-zip-none = "implemented"
 or-fun-call = "implemented"
 or-then-unwrap = "implemented"
-out-of-bounds-indexing = { status = "planned", issue = "#681" }
+out-of-bounds-indexing = "implemented"
 overly-complex-bool-expr = "implemented"
 owned-cow = "implemented"
 panic = "implemented"
@@ -547,8 +547,8 @@ range-zip-with-len = "implemented"
 rc-buffer = "implemented"
 rc-clone-in-vec-init = "implemented"
 rc-mutex = "implemented"
-read-line-without-trim = { status = "planned", issue = "#681" }
-read-zero-byte-vec = { status = "planned", issue = "#681" }
+read-line-without-trim = "implemented"
+read-zero-byte-vec = "implemented"
 readonly-write-lock = { status = "planned", issue = "#681" }
 recursive-format-impl = "implemented"
 redundant-allocation = "implemented"
@@ -588,7 +588,7 @@ rest-pattern-accessible-field = { status = "planned", issue = "#681" }
 result-filter-map = "implemented"
 result-large-err = { status = "planned", issue = "#681" }
 result-unit-err = "implemented"
-return-and-then = { status = "planned", issue = "#681" }
+return-and-then = "implemented"
 return-self-not-must-use = "implemented"
 reversed-empty-ranges = "implemented"
 rust-cognitive-complexity = "implemented"
@@ -640,7 +640,7 @@ size-of-in-element-count = "implemented"
 size-of-ref = "implemented"
 skip-while-next = "implemented"
 sliced-string-as-bytes = "implemented"
-slow-vector-initialization = { status = "planned", issue = "#681" }
+slow-vector-initialization = "implemented"
 some-filter = "implemented"
 stable-sort-primitive = { status = "planned", issue = "#681" }
 std-instead-of-alloc = "implemented"
@@ -758,7 +758,7 @@ unused-async-trait-impl = { status = "planned", issue = "#681" }
 unused-enumerate-index = "implemented"
 unused-format-specs = { status = "planned", issue = "#681" }
 unused-io-amount = "implemented"
-unused-peekable = { status = "planned", issue = "#681" }
+unused-peekable = "implemented"
 unused-result-ok = "implemented"
 unused-rounding = "implemented"
 unused-self = "implemented"
@@ -779,7 +779,7 @@ useless-borrows-in-formatting = "implemented"
 useless-concat = "implemented"
 useless-conversion = "implemented"
 useless-format = "implemented"
-useless-let-if-seq = { status = "planned", issue = "#681" }
+useless-let-if-seq = "implemented"
 useless-nonzero-new-unchecked = "implemented"
 useless-transmute = "implemented"
 useless-vec = "implemented"
@@ -809,5 +809,5 @@ zero-prefixed-literal = "implemented"
 zero-ptr = "implemented"
 zero-repeat-side-effects = "implemented"
 zero-sized-map-values = "implemented"
-zombie-processes = { status = "planned", issue = "#681" }
+zombie-processes = "implemented"
 zst-offset = { status = "planned", issue = "#681" }

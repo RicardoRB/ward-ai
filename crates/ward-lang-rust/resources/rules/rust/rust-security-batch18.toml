@@ -1,0 +1,103 @@
+# Security rules for Rust written for Ward from the documentation of the reqwest, lettre and argon2 crates on docs.rs
+# and the MITRE CWE entries named in the catalog rows. The rules read variable and method names, so each reports low
+# certainty.
+
+[[rules]]
+id = "ward:rust/hard-coded-password"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement", "constantItem", "staticItem", "structExprField"]
+shape = [
+  "(letStatement 'let' (identifierPattern .. NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(password|passwd|pwd)$/) .. '=' (expression STRING_LITERAL/^\"[^\"]+\"$/) ';')",
+  "(constantItem 'const' NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(password|passwd|pwd)$/ ':' _ '=' (expression STRING_LITERAL/^\"[^\"]+\"$/) ';')",
+  "(staticItem 'static' .. NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(password|passwd|pwd)$/ ':' _ '=' (expression STRING_LITERAL/^\"[^\"]+\"$/) ';')",
+  "(structExprField NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(password|passwd|pwd)$/ ':' (expression STRING_LITERAL/^\"[^\"]+\"$/))",
+  "(letStatement 'let' (identifierPattern .. NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(password|passwd|pwd)$/) .. '=' (expression (expression STRING_LITERAL/^\"[^\"]+\"$/) '.' #to_string|to_owned|into '(' ')') ';')",
+  "(constantItem 'const' NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(password|passwd|pwd)$/ ':' _ '=' (expression (expression STRING_LITERAL/^\"[^\"]+\"$/) '.' #to_string|to_owned|into '(' ')') ';')",
+  "(staticItem 'static' .. NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(password|passwd|pwd)$/ ':' _ '=' (expression (expression STRING_LITERAL/^\"[^\"]+\"$/) '.' #to_string|to_owned|into '(' ')') ';')",
+  "(structExprField NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(password|passwd|pwd)$/ ':' (expression (expression STRING_LITERAL/^\"[^\"]+\"$/) '.' #to_string|to_owned|into '(' ')'))",
+  "(letStatement 'let' (identifierPattern .. NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(password|passwd|pwd)$/) .. '=' (expression (pathInExpression #String '::' #from) '(' (callParams (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')') ';')",
+  "(constantItem 'const' NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(password|passwd|pwd)$/ ':' _ '=' (expression (pathInExpression #String '::' #from) '(' (callParams (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')') ';')",
+  "(staticItem 'static' .. NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(password|passwd|pwd)$/ ':' _ '=' (expression (pathInExpression #String '::' #from) '(' (callParams (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')') ';')",
+  "(structExprField NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(password|passwd|pwd)$/ ':' (expression (pathInExpression #String '::' #from) '(' (callParams (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')'))",
+]
+certainty = "low"
+message = "the password is written in the source, so everyone who can read the code or the binary has it; read it from the environment or a secret store"
+'''
+
+[[rules]]
+id = "ward:rust/hard-coded-secret"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement", "constantItem", "staticItem", "structExprField"]
+shape = [
+  "(letStatement 'let' (identifierPattern .. NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(secret|secret_key|api_key|apikey|private_key|auth_token|access_key)$/) .. '=' (expression STRING_LITERAL/^\"[^\"]+\"$/) ';')",
+  "(constantItem 'const' NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(secret|secret_key|api_key|apikey|private_key|auth_token|access_key)$/ ':' _ '=' (expression STRING_LITERAL/^\"[^\"]+\"$/) ';')",
+  "(staticItem 'static' .. NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(secret|secret_key|api_key|apikey|private_key|auth_token|access_key)$/ ':' _ '=' (expression STRING_LITERAL/^\"[^\"]+\"$/) ';')",
+  "(structExprField NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(secret|secret_key|api_key|apikey|private_key|auth_token|access_key)$/ ':' (expression STRING_LITERAL/^\"[^\"]+\"$/))",
+  "(letStatement 'let' (identifierPattern .. NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(secret|secret_key|api_key|apikey|private_key|auth_token|access_key)$/) .. '=' (expression (expression STRING_LITERAL/^\"[^\"]+\"$/) '.' #to_string|to_owned|into '(' ')') ';')",
+  "(constantItem 'const' NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(secret|secret_key|api_key|apikey|private_key|auth_token|access_key)$/ ':' _ '=' (expression (expression STRING_LITERAL/^\"[^\"]+\"$/) '.' #to_string|to_owned|into '(' ')') ';')",
+  "(staticItem 'static' .. NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(secret|secret_key|api_key|apikey|private_key|auth_token|access_key)$/ ':' _ '=' (expression (expression STRING_LITERAL/^\"[^\"]+\"$/) '.' #to_string|to_owned|into '(' ')') ';')",
+  "(structExprField NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(secret|secret_key|api_key|apikey|private_key|auth_token|access_key)$/ ':' (expression (expression STRING_LITERAL/^\"[^\"]+\"$/) '.' #to_string|to_owned|into '(' ')'))",
+  "(letStatement 'let' (identifierPattern .. NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(secret|secret_key|api_key|apikey|private_key|auth_token|access_key)$/) .. '=' (expression (pathInExpression #String '::' #from) '(' (callParams (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')') ';')",
+  "(constantItem 'const' NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(secret|secret_key|api_key|apikey|private_key|auth_token|access_key)$/ ':' _ '=' (expression (pathInExpression #String '::' #from) '(' (callParams (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')') ';')",
+  "(staticItem 'static' .. NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(secret|secret_key|api_key|apikey|private_key|auth_token|access_key)$/ ':' _ '=' (expression (pathInExpression #String '::' #from) '(' (callParams (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')') ';')",
+  "(structExprField NON_KEYWORD_IDENTIFIER/(?i)^(.*_)?(secret|secret_key|api_key|apikey|private_key|auth_token|access_key)$/ ':' (expression (pathInExpression #String '::' #from) '(' (callParams (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')'))",
+]
+certainty = "low"
+message = "the secret is written in the source, so everyone who can read the code or the binary has it; read it from the environment or a secret store"
+'''
+
+[[rules]]
+id = "ward:rust/hard-coded-credential"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #bearer_auth '(' (callParams (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')')",
+  "(expression _ '.' #basic_auth '(' (callParams _ ',' (expression (pathInExpression #Some) '(' (callParams (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')')) ')')",
+  "(expression (pathInExpression .. #Credentials '::' #new) '(' (callParams _ ',' (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')')",
+  "(expression _ '.' #bearer_auth '(' (callParams (expression (expression STRING_LITERAL/^\"[^\"]+\"$/) '.' #to_string|to_owned|into '(' ')')) ')')",
+  "(expression _ '.' #basic_auth '(' (callParams _ ',' (expression (pathInExpression #Some) '(' (callParams (expression (expression STRING_LITERAL/^\"[^\"]+\"$/) '.' #to_string|to_owned|into '(' ')')) ')')) ')')",
+  "(expression (pathInExpression .. #Credentials '::' #new) '(' (callParams _ ',' (expression (expression STRING_LITERAL/^\"[^\"]+\"$/) '.' #to_string|to_owned|into '(' ')')) ')')",
+  "(expression _ '.' #bearer_auth '(' (callParams (expression (pathInExpression #String '::' #from) '(' (callParams (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')')) ')')",
+  "(expression _ '.' #basic_auth '(' (callParams _ ',' (expression (pathInExpression #Some) '(' (callParams (expression (pathInExpression #String '::' #from) '(' (callParams (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')')) ')')) ')')",
+  "(expression (pathInExpression .. #Credentials '::' #new) '(' (callParams _ ',' (expression (pathInExpression #String '::' #from) '(' (callParams (expression STRING_LITERAL/^\"[^\"]+\"$/)) ')')) ')')",
+]
+certainty = "low"
+message = "the call is given a password or token written in the source, so everyone who can read the code or the binary can sign in; read it from the environment or a secret store"
+'''
+
+[[rules]]
+id = "ward:rust/weak-argon2-parameters"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #Params '::' #new) '(' (callParams (expression INTEGER_LITERAL/^([0-9]{1,4}|1[0-8][0-9]{3}|19[0-3][0-9]{2}|194[0-4][0-9]|1945[0-5])(_?u32)?$/) ',' ..) ')')",
+  "(expression _ '.' #m_cost '(' (callParams (expression INTEGER_LITERAL/^([0-9]{1,4}|1[0-8][0-9]{3}|19[0-3][0-9]{2}|194[0-4][0-9]|1945[0-5])(_?u32)?$/)) ')')",
+]
+certainty = "low"
+message = "the memory cost is below 19456 KiB, so a stolen hash is cheap to guess on a GPU; raise it to at least 19456 with a time cost of 2"
+'''
+

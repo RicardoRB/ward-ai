@@ -10,7 +10,7 @@ not-applicable = { java = "an Android manifest setting, and the language has no 
 name = "argument-injection"
 cwe = ["CWE-88"]
 sources = ["https://cwe.mitre.org/data/definitions/88.html", "https://docs.python.org/3/library/subprocess.html#frequently-used-arguments", "https://docs.python.org/3/library/subprocess.html#popen-constructor", "https://docs.python.org/3/library/asyncio-subprocess.html#asyncio.create_subprocess_exec", "https://nodejs.org/api/child_process.html"]
-not-applicable = { swift = "the command-injection rule reports tainted data in the arguments of a process as well as in its executable", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the command-injection rule reports tainted data in the arguments of a process as well as in its file name", kotlin = "the command-injection rule reports tainted data in the arguments of a process as well as in its executable" }
+not-applicable = { rust = "the command-injection rule reports untrusted data in the arguments of a process as well as in its program", swift = "the command-injection rule reports tainted data in the arguments of a process as well as in its executable", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the command-injection rule reports tainted data in the arguments of a process as well as in its file name", kotlin = "the command-injection rule reports tainted data in the arguments of a process as well as in its executable" }
 
 [[rule]]
 name = "cdk-open-security-group"
@@ -106,7 +106,7 @@ not-applicable = { java = "the Django settings module exists only in Python", ko
 name = "dom-xss"
 cwe = ["CWE-79"]
 sources = ["https://developer.mozilla.org/en-US/docs/Web/API/Element/innerHTML#security_considerations", "https://developer.mozilla.org/en-US/docs/Web/API/Document/write", "https://cwe.mitre.org/data/definitions/79.html"]
-not-applicable = { swift = "Swift has no browser DOM API; the script-injection rule covers a script built for evaluateJavaScript", kotlin = "Ward analyses Kotlin on the JVM, which has no browser DOM API", java = "the language has no browser DOM API", python = "the language has no browser DOM API", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the language has no browser DOM API" }
+not-applicable = { rust = "the language has no browser DOM API", swift = "Swift has no browser DOM API; the script-injection rule covers a script built for evaluateJavaScript", kotlin = "Ward analyses Kotlin on the JVM, which has no browser DOM API", java = "the language has no browser DOM API", python = "the language has no browser DOM API", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the language has no browser DOM API" }
 
 [[rule]]
 name = "ecb-mode"
@@ -159,7 +159,7 @@ not-applicable = { java = "the Flask configuration exists only in Python", kotli
 [[rule]]
 name = "hard-coded-credential"
 cwe = ["CWE-798"]
-sources = ["https://developer.apple.com/documentation/security/keychain-services", "https://cwe.mitre.org/data/definitions/798.html", "https://learn.microsoft.com/en-us/dotnet/api/system.net.networkcredential", "https://github.com/aws/aws-sdk-js-v3/blob/main/packages/credential-providers/README.md", "https://12factor.net/config", "https://github.com/motdotla/dotenv"]
+sources = ["https://developer.apple.com/documentation/security/keychain-services", "https://cwe.mitre.org/data/definitions/798.html", "https://learn.microsoft.com/en-us/dotnet/api/system.net.networkcredential", "https://github.com/aws/aws-sdk-js-v3/blob/main/packages/credential-providers/README.md", "https://12factor.net/config", "https://github.com/motdotla/dotenv", "https://docs.rs/reqwest/latest/reqwest/struct.RequestBuilder.html", "https://docs.rs/lettre/latest/lettre/transport/smtp/authentication/struct.Credentials.html"]
 
 [[rule]]
 name = "hard-coded-password"
@@ -267,7 +267,7 @@ not-applicable = { java = "prototype pollution needs JavaScript prototype object
 name = "regex-injection"
 cwe = ["CWE-1333", "CWE-400"]
 dotnet-analyzers = ["CA3012"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html#matches(java.lang.String)", "https://cwe.mitre.org/data/definitions/1333.html", "https://cwe.mitre.org/data/definitions/400.html", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/RegExp", "https://nodejs.org/en/learn/getting-started/security-best-practices#denial-of-service-of-the-server-cwe-400", "https://learn.microsoft.com/en-us/dotnet/api/system.text.regularexpressions.regex", "https://developer.apple.com/documentation/foundation/nsregularexpression", "https://docs.python.org/3/library/re.html"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html#matches(java.lang.String)", "https://cwe.mitre.org/data/definitions/1333.html", "https://cwe.mitre.org/data/definitions/400.html", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/RegExp", "https://nodejs.org/en/learn/getting-started/security-best-practices#denial-of-service-of-the-server-cwe-400", "https://learn.microsoft.com/en-us/dotnet/api/system.text.regularexpressions.regex", "https://developer.apple.com/documentation/foundation/nsregularexpression", "https://docs.python.org/3/library/re.html", "https://docs.rs/regex/latest/regex/struct.Regex.html", "https://docs.rs/regex/latest/regex/struct.RegexBuilder.html", "https://docs.rs/regex/latest/regex/fn.escape.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 [[rule]]
 name = "rsa-without-padding"
@@ -284,14 +284,14 @@ not-applicable = { python = "the code-injection row covers it", csharp = "the co
 [[rule]]
 name = "server-side-request-forgery"
 cwe = ["CWE-918"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/URL.html", "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html", "https://cwe.mitre.org/data/definitions/918.html", "https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch", "https://axios-http.com/docs/req_config", "https://nodejs.org/docs/latest-v22.x/api/http.html#httprequesturl-options-callback", "https://requests.readthedocs.io/en/latest/api/#requests.request", "https://docs.python.org/3/library/urllib.request.html#urllib.request.urlopen", "https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient", "https://developer.apple.com/documentation/foundation/urlsession", "https://docs.vapor.codes/basics/client/"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/URL.html", "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html", "https://cwe.mitre.org/data/definitions/918.html", "https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch", "https://axios-http.com/docs/req_config", "https://nodejs.org/docs/latest-v22.x/api/http.html#httprequesturl-options-callback", "https://requests.readthedocs.io/en/latest/api/#requests.request", "https://docs.python.org/3/library/urllib.request.html#urllib.request.urlopen", "https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient", "https://developer.apple.com/documentation/foundation/urlsession", "https://docs.vapor.codes/basics/client/", "https://docs.rs/reqwest/latest/reqwest/fn.get.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "session-attribute-injection"
 cwe = ["CWE-501"]
 sources = ["https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/httpsession", "https://cwe.mitre.org/data/definitions/501.html", "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/app-state"]
-not-applicable = { swift = "Apple platforms and the Swift server frameworks have no servlet-style session object with named attributes that a request can write", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+not-applicable = { rust = "the language has no servlet session API that stores request values by name", swift = "Apple platforms and the Swift server frameworks have no servlet-style session object with named attributes that a request can write", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "shell-option"
@@ -355,7 +355,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "unfinished-aead"
 cwe = ["CWE-353"]
 sources = ["https://nodejs.org/docs/latest-v22.x/api/crypto.html#deciphersetauthtagbuffer-encoding", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#decipherfinaloutputencoding", "https://cwe.mitre.org/data/definitions/353.html"]
-not-applicable = { swift = "the CryptoKit AEAD API seals and opens in one call and has no unfinished state", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "AesGcm and AesCcm decrypt and check the tag in one call and have no unfinished state", kotlin = "the JCE Cipher in GCM or CCM mode keeps every decrypted byte until doFinal has checked the tag, so no unauthenticated plaintext leaves update and there is no unfinished state to report" }
+not-applicable = { rust = "the AEAD crates decrypt and check the tag in one call, so there is no separate final step to forget", swift = "the CryptoKit AEAD API seals and opens in one call and has no unfinished state", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "AesGcm and AesCcm decrypt and check the tag in one call and have no unfinished state", kotlin = "the JCE Cipher in GCM or CCM mode keeps every decrypted byte until doFinal has checked the tag, so no unauthenticated plaintext leaves update and there is no unfinished state to report" }
 
 [[rule]]
 name = "unsafe-deserialization-settings"
@@ -391,7 +391,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "untrusted-redirect"
 cwe = ["CWE-601"]
 dotnet-analyzers = ["CA3007"]
-sources = ["https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/httpservletresponse#sendRedirect(java.lang.String)", "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/view/RedirectView.html", "https://cwe.mitre.org/data/definitions/601.html", "https://expressjs.com/en/5x/api.html#res.redirect", "https://developer.mozilla.org/en-US/docs/Web/API/Location", "https://flask.palletsprojects.com/en/stable/api/#flask.redirect", "https://docs.djangoproject.com/en/5.1/ref/request-response/#django.http.HttpResponseRedirect", "https://learn.microsoft.com/en-us/aspnet/core/security/preventing-open-redirects", "https://docs.vapor.codes/basics/routing/", "https://developer.apple.com/documentation/webkit/wkwebview"]
+sources = ["https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/httpservletresponse#sendRedirect(java.lang.String)", "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/view/RedirectView.html", "https://cwe.mitre.org/data/definitions/601.html", "https://expressjs.com/en/5x/api.html#res.redirect", "https://developer.mozilla.org/en-US/docs/Web/API/Location", "https://flask.palletsprojects.com/en/stable/api/#flask.redirect", "https://docs.djangoproject.com/en/5.1/ref/request-response/#django.http.HttpResponseRedirect", "https://learn.microsoft.com/en-us/aspnet/core/security/preventing-open-redirects", "https://docs.vapor.codes/basics/routing/", "https://developer.apple.com/documentation/webkit/wkwebview", "https://docs.rs/axum/latest/axum/response/struct.Redirect.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 [[rule]]
 name = "untrusted-request-url"
@@ -408,7 +408,7 @@ not-applicable = { java = "UserDefaults is an Apple API and the language has no 
 [[rule]]
 name = "weak-argon2-parameters"
 cwe = ["CWE-916"]
-sources = ["https://www.rfc-editor.org/rfc/rfc9106.html#name-parameter-choice", "https://github.com/ranisalt/node-argon2/wiki/Options", "https://cwe.mitre.org/data/definitions/916.html", "https://github.com/kmaragon/Konscious.Security.Cryptography", "https://argon2-cffi.readthedocs.io/en/stable/parameters.html"]
+sources = ["https://www.rfc-editor.org/rfc/rfc9106.html#name-parameter-choice", "https://github.com/ranisalt/node-argon2/wiki/Options", "https://cwe.mitre.org/data/definitions/916.html", "https://github.com/kmaragon/Konscious.Security.Cryptography", "https://argon2-cffi.readthedocs.io/en/stable/parameters.html", "https://docs.rs/argon2/latest/argon2/struct.Params.html"]
 not-applicable = { swift = "Apple frameworks ship no Argon2 and the Swift packages that wrap it take no cost parameters in a documented shared shape", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -462,7 +462,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "wildcard-post-message"
 cwe = ["CWE-345", "CWE-346"]
 sources = ["https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage#security_concerns", "https://cwe.mitre.org/data/definitions/345.html", "https://cwe.mitre.org/data/definitions/346.html"]
-not-applicable = { kotlin = "Ward analyses Kotlin on the JVM, which has no browser postMessage API", java = "window.postMessage is a browser API and the language has no equivalent", python = "window.postMessage is a browser API and the language has no equivalent", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the language has no browser postMessage API", swift = "postMessage is a browser API; Swift code reaches it only through script text" }
+not-applicable = { rust = "the language has no browser postMessage API", kotlin = "Ward analyses Kotlin on the JVM, which has no browser postMessage API", java = "window.postMessage is a browser API and the language has no equivalent", python = "window.postMessage is a browser API and the language has no equivalent", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the language has no browser postMessage API", swift = "postMessage is a browser API; Swift code reaches it only through script text" }
 
 [[rule]]
 name = "xml-external-entities"
