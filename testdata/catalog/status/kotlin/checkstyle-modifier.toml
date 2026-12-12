@@ -1,6 +1,6 @@
 # Status of the checkstyle-modifier rows in kotlin: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-annotated-declaration-visibility = { status = "planned", issue = "#294" }
+annotated-declaration-visibility = "implemented"
 class-member-implied-modifier = "not-applicable"
 interface-member-implied-modifier = "not-applicable"
 modifier-order = "implemented"

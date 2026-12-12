@@ -26,7 +26,7 @@ checkstyle = ["EmptyCatchBlock"]
 # Swift (#596): the `else` of a multi-line `guard` has no brace before it.
 [[rule]]
 name = "google-right-curly"
-not-applicable = { python = "Python blocks are indentation-based, so there are no braces to place" }
+not-applicable = { python = "Python blocks are indentation-based, so there are no braces to place", kotlin = "the right-curly row covers the same placement of else, catch and finally after the closing brace" }
 checkstyle = ["GoogleRightCurly"]
 
 [[rule]]

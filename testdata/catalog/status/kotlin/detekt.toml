@@ -1,6 +1,5 @@
 # Status of the detekt rows in kotlin: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-absent-or-wrong-file-license = { status = "planned", issue = "#1089" }
 also-could-be-apply = "implemented"
 array-primitive = "implemented"
 avoid-referential-equality = "implemented"
@@ -16,13 +15,13 @@ comment-over-private-property = "implemented"
 complex-condition = "implemented"
 complex-interface = "implemented"
 constructor-parameter-naming = "implemented"
-could-be-sequence = { status = "planned", issue = "#324" }
+could-be-sequence = "implemented"
 data-class-contains-functions = "implemented"
 data-class-should-be-immutable = "implemented"
 deprecated-block-tag = "implemented"
 deprecation = { status = "planned", issue = "#324" }
 destructuring-declaration-with-too-many-entries = "implemented"
-dont-downcast-collection-types = { status = "planned", issue = "#324" }
+dont-downcast-collection-types = "implemented"
 double-mutability-for-collection = "implemented"
 double-negative-lambda = "implemented"
 else-case-instead-of-exhaustive-when = { status = "planned", issue = "#324" }
@@ -50,9 +49,8 @@ explicit-collection-element-access-method = "implemented"
 explicit-garbage-collection-call = "implemented"
 explicit-it-lambda-parameter = "implemented"
 for-each-on-range = "implemented"
-forbidden-annotation = { status = "planned", issue = "#294" }
-forbidden-class-name = { status = "planned", issue = "#1089" }
-forbidden-method-call = { status = "planned", issue = "#294" }
+forbidden-annotation = "implemented"
+forbidden-method-call = "implemented"
 forbidden-void = "implemented"
 function-max-length = "implemented"
 function-min-length = "implemented"
@@ -83,7 +81,7 @@ method-overloading = "implemented"
 missing-package-declaration = "implemented"
 multiline-lambda-it-parameter = "implemented"
 multiline-raw-string-indentation = { status = "planned", issue = "#294" }
-named-arguments = { status = "planned", issue = "#294" }
+named-arguments = "implemented"
 nested-classes-visibility = "implemented"
 nested-scope-functions = "implemented"
 no-name-shadowing = "implemented"
@@ -101,7 +99,7 @@ optional-unit = "implemented"
 outdated-documentation = "implemented"
 prefer-to-over-pair-syntax = "implemented"
 print-stack-trace = "implemented"
-property-used-before-declaration = { status = "planned", issue = "#324" }
+property-used-before-declaration = "implemented"
 redundant-explicit-type = "implemented"
 redundant-higher-order-map-usage = "implemented"
 redundant-suspend-modifier = "implemented"
@@ -136,7 +134,7 @@ unnecessary-backticks = "implemented"
 unnecessary-braces-around-trailing-lambda = "implemented"
 unnecessary-filter = "implemented"
 unnecessary-inheritance = "implemented"
-unnecessary-inner-class = { status = "planned", issue = "#294" }
+unnecessary-inner-class = "implemented"
 unnecessary-let = "implemented"
 unnecessary-not-null-check = { status = "planned", issue = "#324" }
 unnecessary-not-null-operator = "implemented"
@@ -170,5 +168,5 @@ useless-call-on-not-null = "implemented"
 useless-postfix-expression = "implemented"
 utility-class-with-public-constructor = "implemented"
 variable-max-length = "implemented"
-variable-min-length = { status = "planned", issue = "#294" }
+variable-min-length = "implemented"
 wrong-equals-type-parameter = "implemented"

@@ -121,3 +121,19 @@ shape = [
 ]
 message = "this key or signing secret is a string literal in the source; read it from the environment or a secret store"
 '''
+
+[[rules]]
+id = "ward:kotlin/unsafe-framework-trust"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = ["(postfixUnaryExpression #raw (postfixUnaryOperation (callSuffix (valueArguments '(' (valueArgument _) ..))))"]
+not-shape = ["(postfixUnaryExpression #raw (postfixUnaryOperation (callSuffix (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText) '\"')) RPAREN))))"]
+not-root-shape = ["(! (^ (importHeader 'import' (identifier .. #kotlinx ..) ..)))"]
+message = "raw writes its argument into the page as HTML without escaping it; write the text with + so the library escapes it, or sanitize the markup first"
+'''

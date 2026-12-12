@@ -45,6 +45,20 @@ message = "the variable name is longer than 64 characters; shorten it"
 '''
 
 [[rules]]
+id = "ward:kotlin/variable-min-length"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyDeclaration"]
+shape = ["(propertyDeclaration .. (variableDeclaration (simpleIdentifier Identifier/^[A-Za-z]$/) ..) ..)"]
+message = "the property name is a single character; give it a name that says what it holds"
+'''
+
+[[rules]]
 id = "ward:kotlin/unnecessary-braces-around-trailing-lambda"
 language = "kotlin"
 capability = "SYNTAX"
