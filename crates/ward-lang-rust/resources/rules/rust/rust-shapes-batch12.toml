@@ -1,0 +1,456 @@
+# Rust rules decided by the shape of the syntax tree: bounds, operators, arrays, match arms, closures and if chains.
+# A rule that decides from a method or path name the shape cannot resolve reports with low certainty.
+
+[[rules]]
+id = "ward:rust/type-repetition-in-bounds"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["whereClause"]
+shape = [
+  "(whereClause 'where' .. (whereClauseItem (typeBoundWhereClauseItem $t@chain ':' ..)) .. (whereClauseItem (typeBoundWhereClauseItem $t ':' ..)) ..)",
+]
+message = "the where clause bounds the same type twice; join the bounds with a plus in one item"
+'''
+
+[[rules]]
+id = "ward:rust/trait-duplication-in-bounds"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeParamBounds"]
+shape = [
+  "(typeParamBounds .. (typeParamBound $b@chain) .. (typeParamBound $b) ..)",
+]
+message = "the same trait is named twice in the bounds; name it once"
+'''
+
+[[rules]]
+id = "ward:rust/default-trait-access"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression #Default '::' #default) '(' ')')",
+]
+certainty = "low"
+message = "the call goes through the Default trait; call default on the type, which names it"
+'''
+
+[[rules]]
+id = "ward:rust/modulo-arithmetic"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '%' _)",
+  "(expression _ (compoundAssignOperator '%=') _)",
+]
+not-shape = [
+  "(expression (| INTEGER_LITERAL FLOAT_LITERAL) '%' (| INTEGER_LITERAL FLOAT_LITERAL))",
+]
+certainty = "low"
+message = "the remainder takes the sign of the dividend and panics on a zero divisor; use rem_euclid, checked_rem or a wrapping form"
+'''
+
+[[rules]]
+id = "ward:rust/large-stack-arrays"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+shape = [
+  "(letStatement .. '=' (expression '[' (arrayElements _ ';' (expression INTEGER_LITERAL/^([1-9][0-9]{6,}|[1-9][0-9]{0,2}(_[0-9]{3}){2,})(_?usize)?$/)) ']') ..)",
+]
+not-shape = [
+  "(letStatement .. '=' (expression '[' (arrayElements (expression '(' ')') ';' _) ']') ..)",
+]
+message = "the local array holds over a million elements, which sit on the stack; use a Vec or a Box"
+'''
+
+[[rules]]
+id = "ward:rust/uninit-vec"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (statement (letStatement 'let' _ '=' (expression (expression (pathInExpression #Vec '::' #with_capacity)) '(' ..) ';')) (statement (expressionStatement (expressionWithBlock (unsafeBlockExpression 'unsafe' (blockExpression '{' (statements (statement (expressionStatement (expression _ '.' #set_len '(' ..) ..))) ..))))) ..)",
+]
+certainty = "low"
+message = "the length is set on a vector that was only allocated, so it holds uninitialized elements; write the elements or resize"
+'''
+
+[[rules]]
+id = "ward:rust/useless-vec"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '&' (expression (macroInvocation #vec '!' (delimTokenTree '[' ..))))",
+  "(expression (expression (macroInvocation #vec '!' (delimTokenTree '[' ..))) '.' #iter|len|is_empty|first|last|contains '(' ..)",
+]
+certainty = "low"
+message = "the vector is built only to be borrowed or read; use an array, which needs no allocation"
+'''
+
+[[rules]]
+id = "ward:rust/wildcard-enum-match-arm"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["matchArms"]
+shape = [
+  "(matchArms .. (pathPattern (pathInExpression _ '::' ..)) '=>' .. (wildcardPattern ..) '=>' ..)",
+  "(matchArms .. (tupleStructPattern (pathInExpression _ '::' ..) ..) '=>' .. (wildcardPattern ..) '=>' ..)",
+]
+certainty = "low"
+message = "the wildcard arm takes every variant added later; name the variants"
+'''
+
+[[rules]]
+id = "ward:rust/unit-return-expecting-ord"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #sort_by_key|sort_unstable_by_key|sort_by_cached_key|max_by_key|min_by_key '(' (callParams (closureExpression '|' .. '|' (expression (blockExpression '{' (statements .. (statement _)) '}')))) ')')",
+  "(expression _ '.' #sort_by_key|sort_unstable_by_key|sort_by_cached_key|max_by_key|min_by_key '(' (callParams (closureExpression '|' .. '|' (expression (blockExpression '{' '}')))) ')')",
+]
+certainty = "low"
+message = "the closure ends with a semicolon, so the key is the unit value and the ordering is meaningless; return the key"
+'''
+
+[[rules]]
+id = "ward:rust/same-functions-in-if-condition"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression $f@chain '(' ')') _ 'else' (| (ifExpression 'if' (expression $f '(' ')') _ ..) (ifExpression 'if' _ _ 'else' (| (ifExpression 'if' (expression $f '(' ')') _ ..) (ifExpression 'if' _ _ 'else' (ifExpression 'if' (expression $f '(' ')') _ ..))))))",
+]
+message = "an earlier branch of this if chain calls the same function with no arguments; call it once before the chain"
+'''
+
+[[rules]]
+id = "ward:rust/option-if-let-else"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression 'let' (tupleStructPattern #Some '(' _ ')') '=' _) (blockExpression ..) 'else' (blockExpression ..))",
+]
+not-shape = [
+  "(^ 'return'|'break'|'continue'|'?'|'await')",
+]
+not-parent-shape = [
+  "(ifExpression ..)",
+]
+message = "the if let on an Option with an else branch can be map_or or map_or_else; use them when both branches are plain expressions"
+'''
+
+[[rules]]
+id = "ward:rust/useless-attribute"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (outerAttribute '#' '[' (attr #allow|warn|deny|forbid|expect (attrInput (delimTokenTree '(' ..))) ']') .. (visItem (useDeclaration ..)))",
+]
+not-shape = [
+  "(^ #unused|unused_imports|deprecated|unreachable_pub|ambiguous_glob_reexports|hidden_glob_reexports|redundant_pub_crate|wildcard_imports|enum_glob_use|macro_use_imports|unsafe_removed_from_name|pub_use|absolute_paths|single_component_path_imports|module_name_repetitions|unused_qualifications)",
+]
+message = "the lint attribute sits on a use declaration, where only import-related lints take effect; move it to the item it is meant for"
+'''
+
+[[rules]]
+id = "ward:rust/shadow-reuse"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+shape = [
+  "(letStatement 'let' $x@chain '=' (expression $x '.' _ ..) ';')",
+  "(letStatement 'let' $x@chain '=' (expression _ '(' (callParams $x ..) ')') ';')",
+  "(letStatement 'let' $x@chain '=' (expression $x '?') ';')",
+  "(letStatement 'let' $x@chain '=' (expression $x (| 'as' '+' '-' '*' '/') ..) ';')",
+]
+message = "the binding shadows a variable and builds its value from it; give the new value its own name"
+'''
+
+[[rules]]
+id = "ward:rust/tests-outside-test-module"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (outerAttribute '#' '[' (attr #test) ']') .. (visItem (function_ ..)))",
+]
+every-ancestor-kinds = ["item"]
+every-ancestor-not-shape = [
+  "(item .. (outerAttribute '#' '[' (attr #cfg (attrInput (delimTokenTree '(' #test ')'))) ']') .. (visItem (module ..)))",
+]
+message = "the test function sits outside a module marked cfg(test); move it into one so it is not compiled into the library"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-closure-for-method-calls"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["closureExpression"]
+shape = [
+  "(closureExpression '|' (closureParameters $p@chain) '|' (expression $p '.' _ '(' ')'))",
+]
+certainty = "low"
+message = "the closure only calls a method on its argument; pass the method path instead"
+'''
+
+[[rules]]
+id = "ward:rust/wrong-transmute"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathExprSegment"]
+shape = [
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes (| #f32 #f64 #char #bool) ',' (rawPointerType ..)) '>'))",
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes (rawPointerType ..) ',' (| #f32 #f64 #char #bool)) '>'))",
+]
+certainty = "low"
+message = "a float, char or bool is transmuted to or from a pointer, which has no valid meaning on any architecture"
+'''
+
+[[rules]]
+id = "ward:rust/transmutes-expressible-as-ptr-casts"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathExprSegment"]
+shape = [
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes (| #usize #isize) ',' (rawPointerType ..)) '>'))",
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes (rawPointerType ..) ',' (| #usize #isize)) '>'))",
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes (referenceType ..) ',' (rawPointerType ..)) '>'))",
+]
+certainty = "low"
+message = "the transmute only changes between a pointer and an address or a reference and a pointer; use an as cast"
+'''
+
+[[rules]]
+id = "ward:rust/useless-transmute"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathExprSegment"]
+shape = [
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes $t@chain ',' $t) '>'))",
+]
+certainty = "low"
+message = "the transmute names the same type on both sides, so it changes nothing; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/unused-async"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_"]
+shape = [
+  "(function_ (functionQualifiers .. 'async' ..) ..)",
+]
+not-shape = [
+  "(^ 'await')",
+  "(^ #join|try_join|select|select_biased)",
+]
+every-ancestor-kinds = ["traitImpl", "trait_"]
+every-ancestor-not-shape = [
+  "(traitImpl ..)",
+  "(trait_ ..)",
+]
+certainty = "low"
+message = "the async function never awaits, so it only wraps its result in a future; make it a plain function"
+'''
+
+[[rules]]
+id = "ward:rust/unused-self"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["blockExpression"]
+parent-shape = [
+  "(function_ .. (| (selfParam ..) (functionParameters (selfParam ..) ..)) .. (blockExpression ..))",
+]
+not-shape = [
+  "(^ 'self')",
+  "(^ #todo|unimplemented|unreachable|panic)",
+]
+every-ancestor-kinds = ["traitImpl", "trait_"]
+every-ancestor-not-shape = [
+  "(traitImpl ..)",
+  "(trait_ ..)",
+]
+certainty = "low"
+message = "the method never uses self; make it an associated function or a free function"
+'''
+
+[[rules]]
+id = "ward:rust/manual-filter"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression (| (ifExpression 'if' _ (blockExpression '{' (expression #Some '(' $v ')') '}') 'else' (blockExpression '{' #None '}')) (ifExpression 'if' _ (blockExpression '{' #None '}') 'else' (blockExpression '{' (expression #Some '(' $v ')') '}'))) ',') (matchArm #None) '=>' #None) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression (| (ifExpression 'if' _ (blockExpression '{' (expression #Some '(' $v ')') '}') 'else' (blockExpression '{' #None '}')) (ifExpression 'if' _ (blockExpression '{' #None '}') 'else' (blockExpression '{' (expression #Some '(' $v ')') '}'))) ',') (matchArm #None) '=>' #None ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (| (ifExpression 'if' _ (blockExpression '{' (expression #Some '(' $v ')') '}') 'else' (blockExpression '{' #None '}')) (ifExpression 'if' _ (blockExpression '{' #None '}') 'else' (blockExpression '{' (expression #Some '(' $v ')') '}'))) (matchArm #None) '=>' #None) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (| (ifExpression 'if' _ (blockExpression '{' (expression #Some '(' $v ')') '}') 'else' (blockExpression '{' #None '}')) (ifExpression 'if' _ (blockExpression '{' #None '}') 'else' (blockExpression '{' (expression #Some '(' $v ')') '}'))) (matchArm #None) '=>' #None ',') '}')",
+]
+message = "the match keeps the value only when a condition holds; call filter on the option"
+'''
+
+[[rules]]
+id = "ward:rust/manual-find"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements (iteratorLoopExpression 'for' $x@chain 'in' _ (blockExpression '{' (ifExpression 'if' _ (blockExpression '{' (expressionStatement (expression 'return' (expression #Some '(' $x ')')) ';') '}')) '}')) #None)",
+  "(statements (iteratorLoopExpression 'for' $x@chain 'in' _ (blockExpression '{' (ifExpression 'if' _ (blockExpression '{' (expression 'return' (expression #Some '(' $x ')')) '}')) '}')) #None)",
+]
+message = "the loop returns the first item that passes a test and ends with None; call find on the iterator"
+'''
+
+[[rules]]
+id = "ward:rust/match-as-ref"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms (matchArm #None) '=>' (matchArmExpression #None ',') (tupleStructPattern #Some '(' (identifierPattern 'ref' $v@chain) ')') '=>' (expression #Some '(' $v ')') ..) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (matchArm #None) '=>' (matchArmExpression #None ',') (tupleStructPattern #Some '(' (identifierPattern 'ref' 'mut' $v@chain) ')') '=>' (expression #Some '(' $v ')') ..) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' (identifierPattern 'ref' $v@chain) ')') '=>' (matchArmExpression (expression #Some '(' $v ')') ',') (matchArm #None) '=>' #None ..) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' (identifierPattern 'ref' 'mut' $v@chain) ')') '=>' (matchArmExpression (expression #Some '(' $v ')') ',') (matchArm #None) '=>' #None ..) '}')",
+]
+message = "the match only turns an option into an option of a reference; call as_ref or as_mut"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-pub-crate"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["visItem"]
+shape = [
+  "(visItem (visibility 'pub' '(' 'crate' ')') ..)",
+]
+ancestor-kinds = ["visItem"]
+ancestor-shape = [
+  "(visItem (module ..))",
+]
+message = "the item is pub(crate) inside a private module, which already limits it; write pub"
+'''

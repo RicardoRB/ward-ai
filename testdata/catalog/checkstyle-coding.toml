@@ -88,10 +88,13 @@ checkstyle = ["ExplicitInitialization"]
 
 [[rule]]
 name = "expression-over-block-lambda"
+ids = { typescript = "ward:typescript/arrow-body-style", javascript = "ward:javascript/arrow-body-style" }
 category = "style"
 presets = ["strict"]
 not-applicable = { python = "Java block lambdas; Python lambdas are expressions only" }
 checkstyle = ["ExpressionOverBlockLambda"]
+eslint = ["arrow-body-style"]
+biome = ["useConsistentArrowReturn"]
 
 [[rule]]
 name = "fall-through"

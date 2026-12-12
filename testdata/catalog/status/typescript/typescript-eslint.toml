@@ -75,7 +75,7 @@ only-throw-error = "implemented"
 parameter-properties = "implemented"
 prefer-as-const = "implemented"
 prefer-enum-initializers = "implemented"
-prefer-for-of = { status = "planned", issue = "#296" }
+prefer-for-of = "implemented"
 prefer-function-type = "implemented"
 prefer-includes = "implemented"
 prefer-literal-enum-member = "implemented"

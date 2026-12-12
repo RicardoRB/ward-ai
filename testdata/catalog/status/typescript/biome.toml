@@ -31,7 +31,7 @@ no-delete = "implemented"
 no-deprecated-imports = { status = "planned", issue = "#329" }
 no-distracting-elements = "implemented"
 no-document-cookie = "implemented"
-no-document-import-in-page = { status = "planned", issue = "#329" }
+no-document-import-in-page = "implemented"
 no-done-callback = "implemented"
 no-drizzle-delete-without-where = "implemented"
 no-drizzle-update-without-where = "implemented"
@@ -123,7 +123,7 @@ no-render-return-value = "implemented"
 no-restricted-elements = { status = "planned", issue = "#329" }
 no-restricted-imports = { status = "planned", issue = "#296" }
 no-return-in-finally = "implemented"
-no-self-import = { status = "planned", issue = "#329" }
+no-self-import = "implemented"
 no-shadow = { status = "planned", issue = "#329" }
 no-shouty-constants = "implemented"
 no-skipped-tests = "implemented"

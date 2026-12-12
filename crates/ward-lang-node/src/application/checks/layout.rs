@@ -1,0 +1,46 @@
+//! The factories of the layout and ordering checks.
+
+use crate::domain::checks::layout::{
+    self, Finder, SpanCheck,
+};
+use crate::domain::checks::ordering::{self, BooleanComplexityCheck};
+use std::collections::BTreeMap;
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
+
+/// The checks that report the spans a finder returns, by name.
+const FINDERS: [(&str, Finder); 13] = [
+    ("node-newline-at-end-of-file", layout::newline_at_end_of_file),
+    ("node-line-ending", layout::line_ending),
+    ("node-trailing-comment", layout::trailing_comment),
+    ("node-array-trailing-comma", layout::array_trailing_comma),
+    ("node-no-self-import", layout::self_import),
+    ("node-modified-control-variable", ordering::modified_control_variable),
+    ("node-prefer-for-of", ordering::prefer_for_of),
+    ("node-fall-through", ordering::fall_through),
+    ("node-sort-keys", ordering::sort_keys),
+    ("node-sort-vars", ordering::sort_vars),
+    ("node-declaration-order", ordering::declaration_order),
+    ("node-inner-assignment", ordering::inner_assignment),
+    ("node-no-document-import-in-page", layout::document_import_outside_document),
+];
+
+fn finder(find: Finder) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        Ok(BuiltCheck::Unit(Box::new(SpanCheck::new(find, body.required("message")?))))
+    })
+}
+
+fn boolean_complexity(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(BooleanComplexityCheck::new(
+        body.integer("max")?,
+        body.required("message")?,
+    ))))
+}
+
+/// The checks of this family by name.
+pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
+    let mut all: BTreeMap<String, CheckFactory> =
+        FINDERS.iter().map(|(name, find)| ((*name).to_owned(), finder(*find))).collect();
+    all.insert("node-boolean-expression-complexity".to_owned(), CheckFactory::new(boolean_complexity));
+    all
+}
