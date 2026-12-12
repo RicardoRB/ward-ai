@@ -1,0 +1,421 @@
+# Rust rules decided by the shape of the syntax tree (size_of_val of a reference, file types, path extensions, literals,
+# casts of functions) and checks that read the literals of ranges.
+# A rule that decides from a method or path name the shape cannot resolve reports with low certainty.
+
+[[rules]]
+id = "ward:rust/size-of-ref"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #size_of_val) '(' (callParams (expression '&' (expression '&' ..))) ')')",
+  "(expression (pathInExpression .. #size_of_val) '(' (callParams (expression '&&' ..)) ')')",
+]
+certainty = "low"
+message = "size_of_val is given a reference to a reference, so it measures the pointer and not the value; pass the value itself"
+'''
+
+[[rules]]
+id = "ward:rust/filetype-is-file"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '!' (expression (expression _ '.' #file_type '(' ')') '.' #is_file '(' ')'))",
+]
+certainty = "low"
+message = "the negation of is_file is also true for a symbolic link, a directory and a device; test is_dir or is_symlink for the case that is meant"
+'''
+
+[[rules]]
+id = "ward:rust/path-ends-with-ext"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (pathInExpression .. #Path '::' #new) '(' ..) '.' #ends_with '(' (callParams (expression (literalExpression STRING_LITERAL/^\"\\.[A-Za-z0-9]+\"$/))) ')')",
+  "(expression (expression (pathInExpression .. #PathBuf '::' #from) '(' ..) '.' #ends_with '(' (callParams (expression (literalExpression STRING_LITERAL/^\"\\.[A-Za-z0-9]+\"$/))) ')')",
+]
+message = "Path::ends_with compares whole path components, so a string that starts with a dot never matches an extension; call extension and compare it"
+'''
+
+[[rules]]
+id = "ward:rust/decimal-literal-representation"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["literalExpression"]
+shape = [
+  "(literalExpression INTEGER_LITERAL/^(?:65535|65536|16777215|16777216|2147483647|2147483648|4294967295|4294967296|9223372036854775807|9223372036854775808|18446744073709551615)(?:_?[iu](?:8|16|32|64|128|size))?$/)",
+]
+message = "the decimal literal is a limit that reads better in hexadecimal; write it with the 0x prefix"
+'''
+
+[[rules]]
+id = "ward:rust/integer-division-remainder-used"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '/'|'%' _)",
+  "(expression _ (compoundAssignOperator '/='|'%=') _)",
+]
+not-shape = [
+  "(expression (| FLOAT_LITERAL) ..)",
+  "(expression _ _ (| FLOAT_LITERAL))",
+  "(expression (literalExpression FLOAT_LITERAL) ..)",
+  "(expression _ _ (expression (literalExpression FLOAT_LITERAL)))",
+]
+certainty = "low"
+message = "the operator divides or takes a remainder, which is slow or unavailable on some targets for integers; use a shift, a mask or a checked operation where the value allows"
+'''
+
+[[rules]]
+id = "ward:rust/eager-transmute"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #then_some '(' (callParams (expression (pathInExpression .. (| #transmute (pathExprSegment #transmute ..))) '(' ..)) ')')",
+  "(expression _ '.' #then_some '(' (callParams (expression (unsafeBlockExpression 'unsafe' (blockExpression '{' (statements (expression (pathInExpression .. (| #transmute (pathExprSegment #transmute ..))) '(' ..)) '}')))) ')')",
+]
+certainty = "low"
+message = "then_some builds its argument before the condition is tested, so transmute runs on a value the condition rejects; call then with a closure"
+'''
+
+[[rules]]
+id = "ward:rust/infinite-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["infiniteLoopExpression"]
+shape = [
+  "(infiniteLoopExpression 'loop' _)",
+]
+not-descendant-shape = [
+  "(expression 'break' ..)",
+  "'break'",
+  "(expression 'return' ..)",
+  "'return'",
+  "(expression _ '?')",
+  "(macroInvocation #panic|unreachable|todo|unimplemented '!' ..)",
+  "(pathInExpression .. #exit)",
+]
+ancestor-kinds = ["function_"]
+not-ancestor-shape = [
+  "(function_ .. (functionReturnType '->' (type_ (neverType ..))) ..)",
+]
+certainty = "low"
+message = "the loop has no break, return or exit and its function does not return the never type, so the function never returns; return the never type or add a way out"
+'''
+
+[[rules]]
+id = "ward:rust/float-cmp-const"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ (comparisonOperator '=='|'!=') (expression (pathInExpression .. #f32|f64 '::' #MAX|MIN|EPSILON|MIN_POSITIVE)))",
+  "(expression (expression (pathInExpression .. #f32|f64 '::' #MAX|MIN|EPSILON|MIN_POSITIVE)) (comparisonOperator '=='|'!=') _)",
+  "(expression _ (comparisonOperator '=='|'!=') (expression (pathInExpression .. #consts '::' #PI|E|TAU|LN_2|LN_10|SQRT_2|FRAC_PI_2|FRAC_PI_3|FRAC_PI_4|FRAC_PI_6)))",
+  "(expression (expression (pathInExpression .. #consts '::' #PI|E|TAU|LN_2|LN_10|SQRT_2|FRAC_PI_2|FRAC_PI_3|FRAC_PI_4|FRAC_PI_6)) (comparisonOperator '=='|'!=') _)",
+]
+message = "a float is compared for equality with a constant that rounding errors rarely reproduce; compare the difference with a tolerance"
+'''
+
+[[rules]]
+id = "ward:rust/fn-to-numeric-cast"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. '::' (pathExprSegment (pathIdentSegment (identifier NON_KEYWORD_IDENTIFIER/^[a-z_]/)))) 'as' (typePathSegment #u64|u128|i64|i128|isize))",
+]
+not-shape = [
+  "(expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64 '::' ..) 'as' _)",
+]
+certainty = "low"
+message = "the address of a function is cast to an integer other than usize; cast to a function pointer first, and to usize when the address is needed"
+'''
+
+[[rules]]
+id = "ward:rust/fn-to-numeric-cast-with-truncation"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. '::' (pathExprSegment (pathIdentSegment (identifier NON_KEYWORD_IDENTIFIER/^[a-z_]/)))) 'as' (typePathSegment #u8|u16|u32|i8|i16|i32))",
+]
+not-shape = [
+  "(expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64 '::' ..) 'as' _)",
+]
+certainty = "low"
+message = "the address of a function is cast to an integer narrower than a pointer, which cuts the address off; cast to usize"
+'''
+
+[[rules]]
+id = "ward:rust/fn-to-numeric-cast-any"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. '::' (pathExprSegment (pathIdentSegment (identifier NON_KEYWORD_IDENTIFIER/^[a-z_]/)))) 'as' (typePathSegment #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize))",
+]
+not-shape = [
+  "(expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64 '::' ..) 'as' _)",
+]
+certainty = "low"
+message = "the address of a function is cast straight to an integer; cast to a function pointer first so the intent shows"
+'''
+
+[[rules]]
+id = "ward:rust/reversed-empty-ranges"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-reversed-empty-ranges"
+message = "the start of the range is greater than its end, so the range is empty; swap the bounds or iterate in reverse"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-unwrap"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression $x@chain '.' #is_some|is_ok '(' ')') (blockExpression '{' (statements .. (statement (letStatement 'let' .. '=' (expression $x '.' #unwrap|expect '(' ..) ';')) ..) '}') ..)",
+  "(ifExpression 'if' (expression $x@chain '.' #is_some|is_ok '(' ')') (blockExpression '{' (statements .. (statement (expressionStatement (expression $x '.' #unwrap|expect '(' ..) ';')) ..) '}') ..)",
+  "(ifExpression 'if' (expression $x@chain '.' #is_some|is_ok '(' ')') (blockExpression '{' (statements .. (expression $x '.' #unwrap|expect '(' ..) ..) '}') ..)",
+  "(ifExpression 'if' (expression $x@chain '.' #is_some|is_ok '(' ')') (blockExpression '{' (statements .. (statement (letStatement 'let' .. '=' (expression (expression $x '.' #unwrap|expect '(' ..) '.' ..) ';')) ..) '}') ..)",
+]
+certainty = "low"
+message = "the value is tested with is_some or is_ok and then unwrapped again; bind it with if let, or match on it"
+'''
+
+[[rules]]
+id = "ward:rust/panicking-unwrap"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression $x@chain '.' #is_none|is_err '(' ')') (blockExpression '{' (statements .. (statement (letStatement 'let' .. '=' (expression $x '.' #unwrap|expect '(' ..) ';')) ..) '}') ..)",
+  "(ifExpression 'if' (expression $x@chain '.' #is_none|is_err '(' ')') (blockExpression '{' (statements .. (statement (expressionStatement (expression $x '.' #unwrap|expect '(' ..) ';')) ..) '}') ..)",
+  "(ifExpression 'if' (expression $x@chain '.' #is_none|is_err '(' ')') (blockExpression '{' (statements .. (expression $x '.' #unwrap|expect '(' ..) ..) '}') ..)",
+  "(ifExpression 'if' (expression $x@chain '.' #is_none|is_err '(' ')') (blockExpression '{' (statements .. (statement (letStatement 'let' .. '=' (expression (expression $x '.' #unwrap|expect '(' ..) '.' ..) ';')) ..) '}') ..)",
+]
+certainty = "low"
+message = "the branch runs when the value is None or an error, and unwraps it, so it always panics; bind the other case, or handle the failure"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-min-or-max"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #min|max '(' (callParams (expression (pathInExpression .. #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize '::' #MAX|MIN))) ')')",
+]
+message = "the argument is the largest or smallest value of the integer type, so min or max always returns that argument or the receiver; drop the call, or write the value"
+'''
+
+[[rules]]
+id = "ward:rust/iter-not-returning-iterator"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_"]
+shape = [
+  "(function_ .. 'fn' #iter|iter_mut '(' (functionParameters (selfParam ..)) ')' (functionReturnType '->' (type_ (typePathSegment #Vec|String|Option|Result|HashMap|HashSet|BTreeMap|BTreeSet|bool|usize|isize|u8|u16|u32|u64|i8|i16|i32|i64|f32|f64 ..))) ..)",
+  "(function_ .. 'fn' #iter|iter_mut '(' (functionParameters (selfParam ..)) ')' (functionReturnType '->' (type_ (referenceType ..))) ..)",
+  "(function_ .. 'fn' #iter|iter_mut '(' (functionParameters (selfParam ..)) ')' (blockExpression ..))",
+]
+message = "the method is named iter but returns a value that is not an iterator; rename it, or return an iterator"
+'''
+
+[[rules]]
+id = "ward:rust/doc-nested-refdefs"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comment"]
+shape = [
+  "comment/^\\/\\/[\\/!][ \\t]*(?:[-*+]|[0-9]+[.)]|>)[ \\t]+\\[[^\\]]+\\]:[ \\t]*[^ \\t]/",
+]
+certainty = "low"
+message = "a link reference definition at the start of a list item or a quote is read as text, not as a definition; move it out to its own line"
+'''
+
+[[rules]]
+id = "ward:rust/unicode-not-nfc"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["literalExpression"]
+shape = [
+  "(literalExpression STRING_LITERAL/[AEIOUaeiou][\\u0300\\u0301\\u0302\\u0308]|[Nn]\\u0303|[Cc]\\u0327/)",
+]
+message = "the string writes a letter and its accent as two code points, though one precomposed code point exists; write the composed letter so equal text compares equal"
+'''
+
+[[rules]]
+id = "ward:rust/duplicate-mod"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-duplicate-mod"
+message = "the file is loaded by an earlier module with the same path attribute, so its items are compiled twice as two different modules; load it once and reuse the module"
+'''
+
+[[rules]]
+id = "ward:rust/manual-range-patterns"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-manual-range-patterns"
+message = "the alternatives are consecutive integers; write them as one range pattern"
+'''
+
+[[rules]]
+id = "ward:rust/weak-hash"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #md5 '::' #compute) '(' ..)",
+  "(expression (pathInExpression .. #Md5|Sha1 '::' #new|digest|default|new_with_prefix) '(' ..)",
+  "(expression (pathInExpression .. #MessageDigest '::' #md5|sha1) '(' ..)",
+]
+certainty = "low"
+message = "the hash function is broken for collisions, so two inputs can be made to share a digest; use SHA-256 or SHA-3, and a password hash for passwords"
+'''
+
+[[rules]]
+id = "ward:rust/weak-cipher"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #Des '::' #new|new_from_slice) '(' ..)",
+  "(expression (pathInExpression .. #Cipher '::' #des_cbc|des_ede3_cbc|rc4|rc2_cbc|rc2_40_cbc|bf_cbc|bf_cfb64|bf_ofb) '(' ')')",
+]
+certainty = "low"
+message = "the cipher has a short key or known attacks, so the data it protects can be recovered; use AES-GCM or ChaCha20-Poly1305"
+'''
+
+[[rules]]
+id = "ward:rust/ecb-mode"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "typePath"]
+shape = [
+  "(expression (pathInExpression #ecb '::' ..) '(' ..)",
+  "(expression (pathInExpression .. #Cipher '::' (pathExprSegment (pathIdentSegment (identifier NON_KEYWORD_IDENTIFIER/_ecb$/)))) '(' ')')",
+  "(typePath (typePathSegment #ecb) '::' ..)",
+]
+certainty = "low"
+message = "the electronic codebook mode encrypts equal blocks to equal blocks, so patterns in the data show in the output; use an authenticated mode such as GCM"
+'''

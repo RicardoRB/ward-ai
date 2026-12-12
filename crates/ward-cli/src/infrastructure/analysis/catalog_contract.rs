@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 132] = [
+const OPT_IN_ONLY: [&str; 138] = [
     // unused-argument, in the standard and strict presets, already reports every unused argument of a function, method or lambda
     "ward:python/unused-function-argument",
     "ward:python/unused-method-argument",
@@ -206,6 +206,13 @@ const OPT_IN_ONLY: [&str; 132] = [
     "ward:rust/module-name-repetitions",
     "ward:rust/inline-trait-bounds",
     "ward:rust/single-option-map",
+    // restriction and pedantic rules about literals, division, loops, casts of functions and Unicode forms, which most Rust code does not follow
+    "ward:rust/decimal-literal-representation",
+    "ward:rust/integer-division-remainder-used",
+    "ward:rust/infinite-loop",
+    "ward:rust/float-cmp-const",
+    "ward:rust/fn-to-numeric-cast-any",
+    "ward:rust/unicode-not-nfc",
 ];
 
 const SECURITY_PAGE: &str = "security";
