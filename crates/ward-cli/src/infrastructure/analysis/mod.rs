@@ -35,6 +35,7 @@ mod architecture_file;
 mod rule_files;
 mod sources;
 mod swift;
+mod rust_functions;
 mod swift_functions;
 mod unavailable;
 mod vulnerability_databases;

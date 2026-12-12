@@ -1,4 +1,4 @@
-//! The `coverage` and `crap` gates over the file system and the Python, Java, Kotlin and Swift
+//! The `coverage` and `crap` gates over the file system and the Python, Java, Kotlin, Swift and Rust
 //! frontends.
 
 use crate::application::analysis::SourceUnits;
@@ -10,7 +10,7 @@ use crate::domain::minified;
 use crate::domain::process::CommandExecutor;
 use crate::domain::project::{BuildTool, Project};
 use crate::infrastructure::analysis::core_gates::into_result;
-use crate::infrastructure::analysis::{java_functions, kotlin_functions, swift_functions};
+use crate::infrastructure::analysis::{java_functions, kotlin_functions, rust_functions, swift_functions};
 use crate::infrastructure::analysis::minimum_gates::{self, CoverageMinimumGate};
 use crate::infrastructure::analysis::xcode_test_gate::XcodeTestGate;
 use crate::infrastructure::analysis::mutation_gates::{self, MutationScoreGate};
@@ -22,6 +22,7 @@ use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_frontend::infrastructure::python::PythonFrontend;
+use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_frontend::infrastructure::swift::SwiftFrontend;
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::domain::structural::complexities;
@@ -61,7 +62,7 @@ impl CoverageFiles for FileSystemCoverage {
     }
 }
 
-/// The Python, Java, Kotlin, Swift, TypeScript and JavaScript files of the project, and their
+/// The Python, Java, Kotlin, Swift, Rust, TypeScript and JavaScript files of the project, and their
 /// functions.
 pub struct ProjectSources {
     units: Rc<dyn SourceUnits>,
@@ -69,7 +70,7 @@ pub struct ProjectSources {
 
 impl SourceListing for ProjectSources {
     fn sources(&self, root: &Path) -> Vec<SourceFile> {
-        let languages = [AnalysisLanguage::Python, AnalysisLanguage::Java, AnalysisLanguage::Kotlin, AnalysisLanguage::Swift, AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
+        let languages = [AnalysisLanguage::Python, AnalysisLanguage::Java, AnalysisLanguage::Kotlin, AnalysisLanguage::Swift, AnalysisLanguage::Rust, AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
         let units = self.units.read(root, &languages).unwrap_or_default();
         units.iter().filter(|unit| !minified_script(unit)).map(|unit| SourceFile { path: unit.path().to_owned(), text: unit.text().to_owned() }).collect()
     }
@@ -91,6 +92,8 @@ impl FunctionMeasures for ProjectSources {
             (AnalysisLanguage::Kotlin, &KotlinFrontend)
         } else if file.path.ends_with(".swift") {
             (AnalysisLanguage::Swift, &SwiftFrontend)
+        } else if file.path.ends_with(".rs") {
+            (AnalysisLanguage::Rust, &RustFrontend)
         } else if [".ts", ".tsx"].iter().any(|suffix| file.path.ends_with(suffix)) {
             (AnalysisLanguage::TypeScript, &TypeScriptFrontend)
         } else if [".js", ".jsx", ".mjs", ".cjs"].iter().any(|suffix| file.path.ends_with(suffix)) {
@@ -108,6 +111,7 @@ impl FunctionMeasures for ProjectSources {
             AnalysisLanguage::Java => java_functions::measure(&parsed.tree, &mut found),
             AnalysisLanguage::Kotlin => kotlin_functions::measure(&parsed.tree, &mut found),
             AnalysisLanguage::Swift => swift_functions::measure(&parsed.tree, &mut found),
+            AnalysisLanguage::Rust => rust_functions::measure(&parsed.tree, &mut found),
             AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript => node_functions(&parsed.tree, &mut found),
             _ => measure(&parsed.tree, &mut found),
         }
@@ -278,7 +282,7 @@ mod tests {
         let found = sources().functions(&file).expect("parses").expect("python");
         let summary: Vec<(u32, u32)> = found.iter().map(|function| (function.start_line, function.complexity)).collect();
         assert_eq!(summary, [(1, 8), (10, 1), (11, 2)]);
-        assert_eq!(sources().functions(&SourceFile { path: "a.rs".to_owned(), text: String::new() }), Ok(None));
+        assert_eq!(sources().functions(&SourceFile { path: "a.txt".to_owned(), text: String::new() }), Ok(None));
         assert!(sources().functions(&SourceFile { path: "b.py".to_owned(), text: "def (".to_owned() }).is_err());
     }
 
@@ -359,6 +363,23 @@ mod tests {
         crap.coverage.crap_max = Some(5);
         let scored = gates().create(&crap, &[]).execute(&project);
         assert_eq!((scored.status, scored.summary.as_deref()), (GateStatus::Failed, Some("1 function(s) scored, 1 above 5")));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_crap_gate_scores_rust_functions_and_closures_from_the_same_lcov_report() {
+        let (project, dir) = project("rust");
+        let text = "fn risky(a: i32) -> i32 {\n    let f = |x: i32| x + 1;\n    if a > 0 && a < 9 { return f(1); }\n    2\n}\n\nfn plain() -> i32 {\n    1\n}\n";
+        assert!(std::fs::write(dir.join("a.rs"), text).is_ok());
+        std::thread::sleep(Duration::from_millis(1100));
+        assert!(std::fs::write(dir.join("coverage.lcov"), "SF:a.rs\nDA:2,0\nDA:3,0\nDA:4,0\nDA:8,1\nend_of_record\n").is_ok());
+        let mut crap = GateConfiguration { gate_type: "crap".to_owned(), ..GateConfiguration::simple("crap", true, &[]) };
+        crap.coverage.crap_max = Some(5);
+        let scored = gates().create(&crap, &[]).execute(&project);
+        // risky: complexity 3, no covered line (3 * 3 + 3 = 12); line 2 belongs to the closure (score 2), and plain is covered.
+        assert_eq!((scored.status, scored.summary.as_deref()), (GateStatus::Failed, Some("3 function(s) scored, 1 above 5")));
+        let found: Vec<_> = scored.findings.items().iter().map(|finding| (finding.file.as_deref(), finding.line, finding.message.as_str())).collect();
+        assert_eq!(found, [(Some("a.rs"), Some(1), "CRAP score 12 is above 5 (complexity 3, coverage 0%)")]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
