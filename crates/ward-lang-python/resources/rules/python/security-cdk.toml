@@ -1,0 +1,96 @@
+# Python rules over AWS CDK constructs written in Python: public buckets, storage created unencrypted, a security group open to every address and an IAM statement for every action on every resource.
+# Each is gated by an import of aws_cdk.
+
+[[rules]]
+id = "ward:python/cdk-public-bucket"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Bucket (trailer '(' (^ (argument #public_read_access '=' 'True')) ..) ..)",
+  "(atom_expr .. (trailer '.' #Bucket) (trailer '(' (^ (argument #public_read_access '=' 'True')) ..) ..)",
+  "(atom_expr #Bucket (trailer '(' (^ (argument #access_control '=' (atom_expr .. (trailer '.' #PUBLIC_READ|PUBLIC_READ_WRITE)))) ..) ..)",
+  "(atom_expr .. (trailer '.' #Bucket) (trailer '(' (^ (argument #access_control '=' (atom_expr .. (trailer '.' #PUBLIC_READ|PUBLIC_READ_WRITE)))) ..) ..)",
+  "(atom_expr #BlockPublicAccess (trailer '(' (^ (argument #block_public_acls|block_public_policy|ignore_public_acls|restrict_public_buckets '=' 'False')) ..) ..)",
+  "(atom_expr .. (trailer '.' #BlockPublicAccess) (trailer '(' (^ (argument #block_public_acls|block_public_policy|ignore_public_acls|restrict_public_buckets '=' 'False')) ..) ..)",
+  "(atom_expr .. (trailer '.' #grant_public_access) (trailer '(' ..) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #aws_cdk)) (import_from 'from' (| #aws_cdk (dotted_name #aws_cdk '.' ..)) 'import' ..))))",
+]
+message = "this bucket is open to anyone on the internet; keep public access blocked and grant access to named principals"
+'''
+
+[[rules]]
+id = "ward:python/cdk-unencrypted-storage"
+language = "python"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Volume (trailer '(' (^ (argument #encrypted '=' 'False')) ..) ..)",
+  "(atom_expr .. (trailer '.' #Volume) (trailer '(' (^ (argument #encrypted '=' 'False')) ..) ..)",
+  "(atom_expr #DatabaseInstance (trailer '(' (^ (argument #storage_encrypted '=' 'False')) ..) ..)",
+  "(atom_expr .. (trailer '.' #DatabaseInstance) (trailer '(' (^ (argument #storage_encrypted '=' 'False')) ..) ..)",
+  "(atom_expr #Bucket (trailer '(' (^ (argument #encryption '=' (atom_expr .. (trailer '.' #UNENCRYPTED)))) ..) ..)",
+  "(atom_expr .. (trailer '.' #Bucket) (trailer '(' (^ (argument #encryption '=' (atom_expr .. (trailer '.' #UNENCRYPTED)))) ..) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #aws_cdk)) (import_from 'from' (| #aws_cdk (dotted_name #aws_cdk '.' ..)) 'import' ..))))",
+]
+message = "this storage is created with encryption switched off; leave encryption on or name a KMS key"
+'''
+
+[[rules]]
+id = "ward:python/cdk-open-security-group"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #add_ingress_rule) (trailer '(' (arglist (atom_expr #Peer (trailer '.' #any_ipv4) (trailer '(' ')')) ..) ')') ..)",
+  "(atom_expr .. (trailer '.' #add_ingress_rule) (trailer '(' (arglist (atom_expr .. (trailer '.' #Peer) (trailer '.' #any_ipv4) (trailer '(' ')')) ..) ')') ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #aws_cdk)) (import_from 'from' (| #aws_cdk (dotted_name #aws_cdk '.' ..)) 'import' ..))))",
+]
+message = "this rule lets the whole internet connect; limit the source to a known address range or security group"
+'''
+
+[[rules]]
+id = "ward:python/cdk-wildcard-iam-policy"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #PolicyStatement (trailer '(' (arglist .. (argument #actions '=' (^ STRING/^[rRuU]?[\"']\\*[\"']$/)) .. (argument #resources '=' (^ STRING/^[rRuU]?[\"']\\*[\"']$/)) ..) ..) ..)",
+  "(atom_expr .. (trailer '.' #PolicyStatement) (trailer '(' (arglist .. (argument #actions '=' (^ STRING/^[rRuU]?[\"']\\*[\"']$/)) .. (argument #resources '=' (^ STRING/^[rRuU]?[\"']\\*[\"']$/)) ..) ..) ..)",
+  "(atom_expr #PolicyStatement (trailer '(' (arglist .. (argument #resources '=' (^ STRING/^[rRuU]?[\"']\\*[\"']$/)) .. (argument #actions '=' (^ STRING/^[rRuU]?[\"']\\*[\"']$/)) ..) ..) ..)",
+  "(atom_expr .. (trailer '.' #PolicyStatement) (trailer '(' (arglist .. (argument #resources '=' (^ STRING/^[rRuU]?[\"']\\*[\"']$/)) .. (argument #actions '=' (^ STRING/^[rRuU]?[\"']\\*[\"']$/)) ..) ..) ..)",
+]
+not-shape = [
+  "(^ (argument #effect '=' _))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #aws_cdk)) (import_from 'from' (| #aws_cdk (dotted_name #aws_cdk '.' ..)) 'import' ..))))",
+]
+message = "this statement allows every action on every resource; list the actions and resources it needs"
+'''

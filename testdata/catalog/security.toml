@@ -15,25 +15,25 @@ not-applicable = { swift = "the command-injection rule reports tainted data in t
 [[rule]]
 name = "cdk-open-security-group"
 cwe = ["CWE-284"]
-sources = ["https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_ec2.SecurityGroup.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_ec2.Peer.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_ec2.Connections.html", "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html", "https://cwe.mitre.org/data/definitions/284.html", "https://docs.aws.amazon.com/cdk/api/v2/dotnet/api/Amazon.CDK.AWS.EC2.SecurityGroup.html"]
+sources = ["https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_ec2.SecurityGroup.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_ec2.Peer.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_ec2.Connections.html", "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html", "https://cwe.mitre.org/data/definitions/284.html", "https://docs.aws.amazon.com/cdk/api/v2/dotnet/api/Amazon.CDK.AWS.EC2.SecurityGroup.html", "https://docs.aws.amazon.com/cdk/api/v2/python/aws_cdk.aws_ec2/SecurityGroup.html"]
 not-applicable = { swift = "the AWS CDK has no binding for this language", rust = "the AWS CDK has no binding for this language", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "cdk-public-bucket"
 cwe = ["CWE-732"]
-sources = ["https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_s3.Bucket.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_s3.BlockPublicAccess.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_s3.BucketAccessControl.html", "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html", "https://cwe.mitre.org/data/definitions/732.html", "https://docs.aws.amazon.com/cdk/api/v2/dotnet/api/Amazon.CDK.AWS.S3.BucketProps.html"]
+sources = ["https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_s3.Bucket.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_s3.BlockPublicAccess.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_s3.BucketAccessControl.html", "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html", "https://cwe.mitre.org/data/definitions/732.html", "https://docs.aws.amazon.com/cdk/api/v2/dotnet/api/Amazon.CDK.AWS.S3.BucketProps.html", "https://docs.aws.amazon.com/cdk/api/v2/python/aws_cdk.aws_s3/Bucket.html", "https://docs.aws.amazon.com/cdk/api/v2/python/aws_cdk.aws_s3/BlockPublicAccess.html"]
 not-applicable = { swift = "the AWS CDK has no binding for this language", rust = "the AWS CDK has no binding for this language", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "cdk-unencrypted-storage"
 cwe = ["CWE-311"]
-sources = ["https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_s3.BucketEncryption.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_sqs.QueueEncryption.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_ec2.VolumeProps.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_rds.DatabaseInstanceProps.html", "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html", "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html", "https://cwe.mitre.org/data/definitions/311.html", "https://docs.aws.amazon.com/cdk/api/v2/dotnet/api/Amazon.CDK.AWS.S3.BucketEncryption.html"]
+sources = ["https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_s3.BucketEncryption.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_sqs.QueueEncryption.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_ec2.VolumeProps.html", "https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_rds.DatabaseInstanceProps.html", "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html", "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html", "https://cwe.mitre.org/data/definitions/311.html", "https://docs.aws.amazon.com/cdk/api/v2/dotnet/api/Amazon.CDK.AWS.S3.BucketEncryption.html", "https://docs.aws.amazon.com/cdk/api/v2/python/aws_cdk.aws_s3/Bucket.html", "https://docs.aws.amazon.com/cdk/api/v2/python/aws_cdk.aws_ec2/Volume.html", "https://docs.aws.amazon.com/cdk/api/v2/python/aws_cdk.aws_rds/DatabaseInstance.html"]
 not-applicable = { swift = "the AWS CDK has no binding for this language", rust = "the AWS CDK has no binding for this language", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "cdk-wildcard-iam-policy"
 cwe = ["CWE-269"]
-sources = ["https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_iam.PolicyStatement.html", "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html#grant-least-privilege", "https://cwe.mitre.org/data/definitions/269.html", "https://docs.aws.amazon.com/cdk/api/v2/dotnet/api/Amazon.CDK.AWS.IAM.PolicyStatementProps.html"]
+sources = ["https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_iam.PolicyStatement.html", "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html#grant-least-privilege", "https://cwe.mitre.org/data/definitions/269.html", "https://docs.aws.amazon.com/cdk/api/v2/dotnet/api/Amazon.CDK.AWS.IAM.PolicyStatementProps.html", "https://docs.aws.amazon.com/cdk/api/v2/python/aws_cdk.aws_iam/PolicyStatement.html"]
 not-applicable = { swift = "the AWS CDK has no binding for this language", rust = "the AWS CDK has no binding for this language", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -56,7 +56,7 @@ not-applicable = { java = "the script-injection row covers script engine evaluat
 [[rule]]
 name = "constant-gcm-nonce"
 cwe = ["CWE-323"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/GCMParameterSpec.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Cipher.html", "https://cwe.mitre.org/data/definitions/323.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.aesgcm.encrypt", "https://developer.apple.com/documentation/cryptokit", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptocreatecipherivalgorithm-key-iv-options"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/GCMParameterSpec.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Cipher.html", "https://cwe.mitre.org/data/definitions/323.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.aesgcm.encrypt", "https://developer.apple.com/documentation/cryptokit", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptocreatecipherivalgorithm-key-iv-options", "https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/", "https://cryptography.io/en/latest/hazmat/primitives/aead/", "https://www.pycryptodome.org/src/cipher/modern"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -68,25 +68,25 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "cookie-missing-http-only"
 cwe = ["CWE-1004"]
-sources = ["https://expressjs.com/en/5x/api.html#res.cookie", "https://cwe.mitre.org/data/definitions/1004.html", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions", "https://docs.vapor.codes/"]
+sources = ["https://expressjs.com/en/5x/api.html#res.cookie", "https://cwe.mitre.org/data/definitions/1004.html", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions", "https://docs.vapor.codes/", "https://docs.djangoproject.com/en/stable/ref/request-response/", "https://www.starlette.dev/responses/", "https://werkzeug.palletsprojects.com/en/stable/wrappers/"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "cookie-missing-same-site"
 cwe = ["CWE-1275"]
-sources = ["https://expressjs.com/en/5x/api.html#res.cookie", "https://github.com/expressjs/session#cookiesamesite", "https://cwe.mitre.org/data/definitions/1275.html", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions", "https://developer.apple.com/documentation/foundation/httpcookie", "https://docs.vapor.codes/"]
+sources = ["https://expressjs.com/en/5x/api.html#res.cookie", "https://github.com/expressjs/session#cookiesamesite", "https://cwe.mitre.org/data/definitions/1275.html", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions", "https://developer.apple.com/documentation/foundation/httpcookie", "https://docs.vapor.codes/", "https://docs.djangoproject.com/en/stable/ref/request-response/", "https://werkzeug.palletsprojects.com/en/stable/wrappers/"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "cookie-missing-secure"
 cwe = ["CWE-614"]
-sources = ["https://expressjs.com/en/5x/api.html#res.cookie", "https://github.com/expressjs/session#cookiesecure", "https://github.com/expressjs/cookie-session#cookie-options", "https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/cookie", "https://cwe.mitre.org/data/definitions/614.html", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions", "https://developer.apple.com/documentation/foundation/httpcookie", "https://docs.vapor.codes/"]
+sources = ["https://expressjs.com/en/5x/api.html#res.cookie", "https://github.com/expressjs/session#cookiesecure", "https://github.com/expressjs/cookie-session#cookie-options", "https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/cookie", "https://cwe.mitre.org/data/definitions/614.html", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions", "https://developer.apple.com/documentation/foundation/httpcookie", "https://docs.vapor.codes/", "https://docs.djangoproject.com/en/stable/ref/request-response/", "https://www.starlette.dev/responses/", "https://werkzeug.palletsprojects.com/en/stable/wrappers/"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "csrf-protection-disabled"
 cwe = ["CWE-352"]
-sources = ["https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html", "https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/config/annotation/web/builders/HttpSecurity.html", "https://cwe.mitre.org/data/definitions/352.html", "https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery", "https://github.com/expressjs/csurf", "https://github.com/krakenjs/lusca", "https://github.com/fastify/csrf-protection"]
+sources = ["https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html", "https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/config/annotation/web/builders/HttpSecurity.html", "https://cwe.mitre.org/data/definitions/352.html", "https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery", "https://github.com/expressjs/csurf", "https://github.com/krakenjs/lusca", "https://github.com/fastify/csrf-protection", "https://docs.djangoproject.com/en/stable/howto/csrf/", "https://flask-wtf.readthedocs.io/en/1.2.x/csrf/"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", swift = "The Swift server frameworks do not ship a CSRF filter that a setting turns off" }
 
 [[rule]]
@@ -118,7 +118,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "environment-injection"
 cwe = ["CWE-15", "CWE-454"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ProcessBuilder.html#environment()", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Runtime.html", "https://cwe.mitre.org/data/definitions/15.html", "https://cwe.mitre.org/data/definitions/454.html", "https://learn.microsoft.com/en-us/dotnet/api/system.environment.setenvironmentvariable", "https://developer.apple.com/documentation/foundation/process"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ProcessBuilder.html#environment()", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Runtime.html", "https://cwe.mitre.org/data/definitions/15.html", "https://cwe.mitre.org/data/definitions/454.html", "https://learn.microsoft.com/en-us/dotnet/api/system.environment.setenvironmentvariable", "https://developer.apple.com/documentation/foundation/process", "https://docs.python.org/3/library/os.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -203,6 +203,8 @@ not-applicable = { android = "the android analysis reads manifests and resources
 
 [[rule]]
 name = "insecure-random"
+ids = { python = "ward:python/suspicious-non-cryptographic-random-usage" }
+ruff = ["S311"]
 cwe = ["CWE-330", "CWE-338"]
 dotnet-analyzers = ["CA5394"]
 sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Random.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/SecureRandom.html", "https://cwe.mitre.org/data/definitions/330.html", "https://cwe.mitre.org/data/definitions/338.html", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/random", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptorandombytessize-callback", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.randomnumbergenerator"]
@@ -216,19 +218,19 @@ not-applicable = { typescript = "JNDI is a JVM API and the language has no equiv
 [[rule]]
 name = "jwt-without-verification"
 cwe = ["CWE-347"]
-sources = ["https://javadoc.io/doc/io.jsonwebtoken/jjwt-api/latest/io/jsonwebtoken/JwtParser.html", "https://javadoc.io/doc/com.auth0/java-jwt/latest/com/auth0/jwt/JWT.html", "https://cwe.mitre.org/data/definitions/347.html", "https://github.com/auth0/node-jsonwebtoken#jwtverifytoken-secretorpublickey-options-callback", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.identitymodel.tokens.tokenvalidationparameters", "https://docs.vapor.codes/security/jwt/", "https://github.com/vapor/jwt-kit/blob/main/Sources/JWTKit/JWTKeyCollection.swift", "https://github.com/vapor/jwt-kit/blob/main/Sources/JWTKit/None/JWTKeyCollection+UnsecuredNone.swift"]
+sources = ["https://javadoc.io/doc/io.jsonwebtoken/jjwt-api/latest/io/jsonwebtoken/JwtParser.html", "https://javadoc.io/doc/com.auth0/java-jwt/latest/com/auth0/jwt/JWT.html", "https://cwe.mitre.org/data/definitions/347.html", "https://github.com/auth0/node-jsonwebtoken#jwtverifytoken-secretorpublickey-options-callback", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.identitymodel.tokens.tokenvalidationparameters", "https://docs.vapor.codes/security/jwt/", "https://github.com/vapor/jwt-kit/blob/main/Sources/JWTKit/JWTKeyCollection.swift", "https://github.com/vapor/jwt-kit/blob/main/Sources/JWTKit/None/JWTKeyCollection+UnsecuredNone.swift", "https://pyjwt.readthedocs.io/en/stable/api.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "ldap-injection"
 cwe = ["CWE-90"]
 dotnet-analyzers = ["CA3005"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.naming/javax/naming/directory/DirContext.html", "https://docs.spring.io/spring-ldap/docs/current/apidocs/org/springframework/ldap/core/LdapTemplate.html", "https://cwe.mitre.org/data/definitions/90.html", "https://learn.microsoft.com/en-us/dotnet/api/system.directoryservices.directorysearcher.filter"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.naming/javax/naming/directory/DirContext.html", "https://docs.spring.io/spring-ldap/docs/current/apidocs/org/springframework/ldap/core/LdapTemplate.html", "https://cwe.mitre.org/data/definitions/90.html", "https://learn.microsoft.com/en-us/dotnet/api/system.directoryservices.directorysearcher.filter", "https://ldap3.readthedocs.io/en/latest/searches.html"]
 not-applicable = { swift = "Foundation has no LDAP client, so no filter text is built by Swift code on Apple platforms", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 [[rule]]
 name = "log-forging"
 cwe = ["CWE-117"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.logging/java/util/logging/Logger.html", "https://www.slf4j.org/apidocs/org/slf4j/Logger.html", "https://cwe.mitre.org/data/definitions/117.html", "https://github.com/winstonjs/winston#logging", "https://getpino.io/#/docs/api", "https://learn.microsoft.com/en-us/dotnet/core/extensions/logging", "https://developer.apple.com/documentation/os/logger", "https://docs.vapor.codes/basics/logging/"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.logging/java/util/logging/Logger.html", "https://www.slf4j.org/apidocs/org/slf4j/Logger.html", "https://cwe.mitre.org/data/definitions/117.html", "https://github.com/winstonjs/winston#logging", "https://getpino.io/#/docs/api", "https://learn.microsoft.com/en-us/dotnet/core/extensions/logging", "https://developer.apple.com/documentation/os/logger", "https://docs.vapor.codes/basics/logging/", "https://docs.python.org/3/library/logging.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -240,7 +242,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "nosql-injection"
 cwe = ["CWE-943"]
-sources = ["https://www.mongodb.com/docs/manual/reference/operator/query/", "https://mongoosejs.com/docs/api/model.html", "https://cwe.mitre.org/data/definitions/943.html", "https://www.mongodb.com/docs/drivers/csharp/current/", "https://www.mongodb.com/docs/drivers/java/sync/current/", "https://www.mongodb.com/docs/manual/reference/operator/query/where/"]
+sources = ["https://www.mongodb.com/docs/manual/reference/operator/query/", "https://mongoosejs.com/docs/api/model.html", "https://cwe.mitre.org/data/definitions/943.html", "https://www.mongodb.com/docs/drivers/csharp/current/", "https://www.mongodb.com/docs/drivers/java/sync/current/", "https://www.mongodb.com/docs/manual/reference/operator/query/where/", "https://pymongo.readthedocs.io/en/stable/api/pymongo/collection.html"]
 not-applicable = { swift = "Apple platforms ship no NoSQL query API, and the Swift drivers build queries from typed documents rather than from query text", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -252,7 +254,7 @@ not-applicable = { java = "the path-traversal row of ward-own covers it", kotlin
 [[rule]]
 name = "permissive-cors"
 cwe = ["CWE-942"]
-sources = ["https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/config/annotation/CorsRegistration.html", "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/cors/CorsConfiguration.html", "https://cwe.mitre.org/data/definitions/942.html", "https://github.com/expressjs/cors#configuration-options", "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS", "https://learn.microsoft.com/en-us/aspnet/core/security/cors", "https://docs.vapor.codes/"]
+sources = ["https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/config/annotation/CorsRegistration.html", "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/cors/CorsConfiguration.html", "https://cwe.mitre.org/data/definitions/942.html", "https://github.com/expressjs/cors#configuration-options", "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS", "https://learn.microsoft.com/en-us/aspnet/core/security/cors", "https://docs.vapor.codes/", "https://flask-cors.readthedocs.io/en/latest/configuration.html", "https://www.starlette.dev/middleware/"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -265,7 +267,7 @@ not-applicable = { java = "prototype pollution needs JavaScript prototype object
 name = "regex-injection"
 cwe = ["CWE-1333", "CWE-400"]
 dotnet-analyzers = ["CA3012"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html#matches(java.lang.String)", "https://cwe.mitre.org/data/definitions/1333.html", "https://cwe.mitre.org/data/definitions/400.html", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/RegExp", "https://nodejs.org/en/learn/getting-started/security-best-practices#denial-of-service-of-the-server-cwe-400", "https://learn.microsoft.com/en-us/dotnet/api/system.text.regularexpressions.regex", "https://developer.apple.com/documentation/foundation/nsregularexpression"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html#matches(java.lang.String)", "https://cwe.mitre.org/data/definitions/1333.html", "https://cwe.mitre.org/data/definitions/400.html", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/RegExp", "https://nodejs.org/en/learn/getting-started/security-best-practices#denial-of-service-of-the-server-cwe-400", "https://learn.microsoft.com/en-us/dotnet/api/system.text.regularexpressions.regex", "https://developer.apple.com/documentation/foundation/nsregularexpression", "https://docs.python.org/3/library/re.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 [[rule]]
 name = "rsa-without-padding"
@@ -295,7 +297,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "shell-option"
 cwe = ["CWE-78"]
 sources = ["https://nodejs.org/docs/latest-v22.x/api/child_process.html#child_processspawncommand-args-options", "https://cwe.mitre.org/data/definitions/78.html", "https://developer.apple.com/documentation/foundation/process"]
-not-applicable = { java = "the JVM process API has no shell option", kotlin = "the JVM process API has no shell option", rust = "std::process::Command has no shell option", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "UseShellExecute opens a document through the operating system association and does not interpret shell syntax; the command-injection rule covers tainted program names" }
+not-applicable = { python = "subprocess calls with shell=True are reported by the call-with-shell-equals-true and subprocess-popen-with-shell-equals-true rules", java = "the JVM process API has no shell option", kotlin = "the JVM process API has no shell option", rust = "std::process::Command has no shell option", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "UseShellExecute opens a document through the operating system association and does not interpret shell syntax; the command-injection rule covers tainted program names" }
 
 [[rule]]
 name = "sql-built-from-parameter"
@@ -313,7 +315,7 @@ ruff = ["S608"]
 [[rule]]
 name = "static-iv"
 cwe = ["CWE-329", "CWE-1204"]
-sources = ["https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptocreatecipherivalgorithm-key-iv-options", "https://cwe.mitre.org/data/definitions/329.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/IvParameterSpec.html", "https://cwe.mitre.org/data/definitions/1204.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.symmetricalgorithm.iv", "https://developer.apple.com/documentation/security"]
+sources = ["https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptocreatecipherivalgorithm-key-iv-options", "https://cwe.mitre.org/data/definitions/329.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/IvParameterSpec.html", "https://cwe.mitre.org/data/definitions/1204.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.symmetricalgorithm.iv", "https://developer.apple.com/documentation/security", "https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/", "https://www.pycryptodome.org/src/cipher/classic"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -365,18 +367,18 @@ not-applicable = { typescript = "the untrusted-deserialization row covers it", j
 name = "unsafe-framework-trust"
 cwe = ["CWE-79"]
 sources = ["https://angular.dev/api/platform-browser/DomSanitizer", "https://angular.dev/best-practices/security#trusting-safe-values", "https://cwe.mitre.org/data/definitions/79.html", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.rendering.ihtmlhelper.raw", "https://kotlin.github.io/kotlinx.html/"]
-not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", swift = "No Swift framework offers a sanitizer bypass comparable to the web framework trust methods" }
+not-applicable = { python = "the unsafe-markup-use rule covers Markup and the suspicious-mark-safe-usage rule covers mark_safe", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", swift = "No Swift framework offers a sanitizer bypass comparable to the web framework trust methods" }
 
 [[rule]]
 name = "unsafe-public-function"
 cwe = ["CWE-676"]
 sources = ["https://doc.rust-lang.org/reference/unsafe-keyword.html", "https://doc.rust-lang.org/reference/unsafety.html", "https://doc.rust-lang.org/nomicon/safe-unsafe-meaning.html", "https://cwe.mitre.org/data/definitions/676.html", "https://developer.apple.com/documentation/swift/unsafebitcast(_:to:)", "https://developer.apple.com/documentation/swift/unmanaged", "https://developer.apple.com/documentation/swift/array/withunsafebytes(_:)"]
-not-applicable = { java = "the language has no unsafe keyword or unchecked-memory construct", kotlin = "the language has no unsafe keyword or unchecked-memory construct", typescript = "the language has no unsafe keyword or unchecked-memory construct", javascript = "the language has no unsafe keyword or unchecked-memory construct", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "C# requires the unsafe modifier on a method that uses unchecked memory, so such code is never hidden behind a safe-looking public function" }
+not-applicable = { python = "Python has no unsafe keyword or unchecked-memory construct that a public function could hide", java = "the language has no unsafe keyword or unchecked-memory construct", kotlin = "the language has no unsafe keyword or unchecked-memory construct", typescript = "the language has no unsafe keyword or unchecked-memory construct", javascript = "the language has no unsafe keyword or unchecked-memory construct", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "C# requires the unsafe modifier on a method that uses unchecked memory, so such code is never hidden behind a safe-looking public function" }
 
 [[rule]]
 name = "unsafe-reflection"
 cwe = ["CWE-470"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html#forName(java.lang.String)", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ClassLoader.html", "https://cwe.mitre.org/data/definitions/470.html", "https://learn.microsoft.com/en-us/dotnet/api/system.type.gettype", "https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assembly.load", "https://developer.apple.com/documentation/foundation/nsclassfromstring(_:)", "https://developer.apple.com/documentation/foundation/nsselectorfromstring(_:)"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html#forName(java.lang.String)", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ClassLoader.html", "https://cwe.mitre.org/data/definitions/470.html", "https://learn.microsoft.com/en-us/dotnet/api/system.type.gettype", "https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assembly.load", "https://developer.apple.com/documentation/foundation/nsclassfromstring(_:)", "https://developer.apple.com/documentation/foundation/nsselectorfromstring(_:)", "https://docs.python.org/3/library/functions.html"]
 not-applicable = { rust = "Rust has no runtime reflection by name", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -406,7 +408,7 @@ not-applicable = { java = "UserDefaults is an Apple API and the language has no 
 [[rule]]
 name = "weak-argon2-parameters"
 cwe = ["CWE-916"]
-sources = ["https://www.rfc-editor.org/rfc/rfc9106.html#name-parameter-choice", "https://github.com/ranisalt/node-argon2/wiki/Options", "https://cwe.mitre.org/data/definitions/916.html", "https://github.com/kmaragon/Konscious.Security.Cryptography"]
+sources = ["https://www.rfc-editor.org/rfc/rfc9106.html#name-parameter-choice", "https://github.com/ranisalt/node-argon2/wiki/Options", "https://cwe.mitre.org/data/definitions/916.html", "https://github.com/kmaragon/Konscious.Security.Cryptography", "https://argon2-cffi.readthedocs.io/en/stable/parameters.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -419,11 +421,13 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "weak-gcm-tag-length"
 cwe = ["CWE-328", "CWE-353"]
-sources = ["https://nodejs.org/docs/latest-v22.x/api/crypto.html#ccm-mode", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptocreatedecipherivalgorithm-key-iv-options", "https://cwe.mitre.org/data/definitions/353.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.aesgcm"]
+sources = ["https://nodejs.org/docs/latest-v22.x/api/crypto.html#ccm-mode", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptocreatedecipherivalgorithm-key-iv-options", "https://cwe.mitre.org/data/definitions/353.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.aesgcm", "https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/", "https://www.pycryptodome.org/src/cipher/modern"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", swift = "CryptoKit always produces a full 16-byte AES-GCM tag and the API takes no tag length" }
 
 [[rule]]
 name = "weak-hash"
+ids = { python = "ward:python/hashlib-insecure-hash-function" }
+ruff = ["S324"]
 cwe = ["CWE-328", "CWE-327"]
 sources = ["https://docs.oracle.com/en/java/javase/21/docs/specs/security/standard-names.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/MessageDigest.html", "https://commons.apache.org/proper/commons-codec/apidocs/org/apache/commons/codec/digest/DigestUtils.html", "https://cwe.mitre.org/data/definitions/328.html", "https://cwe.mitre.org/data/definitions/327.html", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptocreatehashalgorithm-options", "https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest", "https://developer.apple.com/documentation/cryptokit/insecure", "https://developer.apple.com/documentation/cryptokit/sha256", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5350", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5351", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.sha256", "https://docs.rs/md5/latest/md5/fn.compute.html", "https://docs.rs/md-5/latest/md5/struct.Md5.html", "https://docs.rs/sha1/latest/sha1/", "https://docs.rs/openssl/latest/openssl/hash/struct.MessageDigest.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
@@ -470,14 +474,14 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "xpath-injection"
 cwe = ["CWE-643"]
 dotnet-analyzers = ["CA3008"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.xml/javax/xml/xpath/XPath.html", "https://dom4j.github.io/javadoc/2.1.4/org/dom4j/Node.html", "https://cwe.mitre.org/data/definitions/643.html", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlnode.selectnodes", "https://developer.apple.com/documentation/foundation/xmlnode"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.xml/javax/xml/xpath/XPath.html", "https://dom4j.github.io/javadoc/2.1.4/org/dom4j/Node.html", "https://cwe.mitre.org/data/definitions/643.html", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlnode.selectnodes", "https://developer.apple.com/documentation/foundation/xmlnode", "https://lxml.de/xpathxslt.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "dsa-signature-algorithm"
 dotnet-analyzers = ["CA5384"]
 cwe = ["CWE-327"]
-sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5384", "https://cwe.mitre.org/data/definitions/327.html", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptogeneratekeypairsynctype-options", "https://docs.oracle.com/en/java/javase/21/docs/specs/security/standard-names.html"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5384", "https://cwe.mitre.org/data/definitions/327.html", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptogeneratekeypairsynctype-options", "https://docs.oracle.com/en/java/javase/21/docs/specs/security/standard-names.html", "https://cryptography.io/en/latest/hazmat/primitives/asymmetric/dsa/"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", swift = "Apple's Security and CryptoKit frameworks offer no DSA signature algorithm, so there is no call to report" }
 
 [[rule]]
