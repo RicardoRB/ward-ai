@@ -6,4 +6,4 @@ class-fan-out-complexity = "not-applicable"
 coupling-between-objects = "not-applicable"
 cyclomatic-complexity = "implemented"
 java-ncss = "not-applicable"
-n-path-complexity = { status = "planned", issue = "#297" }
+n-path-complexity = "implemented"

@@ -598,12 +598,6 @@ category = "correctness"
 pylint = ["misplaced-format-function"]
 
 [[rule]]
-name = "invalid-name"
-presets = ["standard", "strict"]
-category = "style"
-pylint = ["invalid-name"]
-
-[[rule]]
 name = "missing-class-docstring"
 presets = ["standard", "strict"]
 category = "style"

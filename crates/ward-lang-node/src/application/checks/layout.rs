@@ -1,18 +1,20 @@
 //! The factories of the layout and ordering checks.
 
 use crate::domain::checks::braces;
+use crate::domain::checks::file_names;
 use crate::domain::checks::import_order;
 use crate::domain::checks::readonly_members;
 use crate::domain::checks::recursion;
 use crate::domain::checks::layout::{
     self, Finder, SpanCheck,
 };
+use crate::domain::checks::npath::NPathCheck;
 use crate::domain::checks::ordering::{self, BooleanComplexityCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 
 /// The checks that report the spans a finder returns, by name.
-const FINDERS: [(&str, Finder); 21] = [
+const FINDERS: [(&str, Finder); 22] = [
     ("node-newline-at-end-of-file", layout::newline_at_end_of_file),
     ("node-line-ending", layout::line_ending),
     ("node-trailing-comment", layout::trailing_comment),
@@ -34,6 +36,7 @@ const FINDERS: [(&str, Finder); 21] = [
     ("node-right-curly", braces::right_curly),
     ("node-decorator-shares-line", braces::decorator_shares_line),
     ("node-decorator-alone-on-line", braces::decorator_alone_on_line),
+    ("node-filenaming-convention", file_names::filenaming_convention),
 ];
 
 fn finder(find: Finder) -> CheckFactory {
@@ -49,10 +52,15 @@ fn boolean_complexity(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     ))))
 }
 
+fn npath(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(NPathCheck::new(body.integer("max")?, body.required("message")?))))
+}
+
 /// The checks of this family by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     let mut all: BTreeMap<String, CheckFactory> =
         FINDERS.iter().map(|(name, find)| ((*name).to_owned(), finder(*find))).collect();
     all.insert("node-boolean-expression-complexity".to_owned(), CheckFactory::new(boolean_complexity));
+    all.insert("node-npath".to_owned(), CheckFactory::new(npath));
     all
 }

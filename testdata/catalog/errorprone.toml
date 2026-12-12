@@ -101,12 +101,6 @@ name = "arrays-as-list-primitive-array"
 errorprone = ["ArraysAsListPrimitiveArray"]
 
 [[rule]]
-name = "assert-equals-argument-order-checker"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["AssertEqualsArgumentOrderChecker"]
-
-[[rule]]
 name = "assert-false"
 category = "correctness"
 errorprone = ["AssertFalse"]

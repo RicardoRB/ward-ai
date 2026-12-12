@@ -200,3 +200,9 @@ reason = "heuristic of the optional extension that needs the inferred types of t
 rules = [
   "consider-using-namedtuple-or-dataclass",
 ]
+
+[[group]]
+reason = "the naming rules type-name, method-name, member-name, parameter-name, local-variable-name and constant-name report each kind of name in the naming category; this check is style, and Ward does not report one finding under two categories"
+rules = [
+  "invalid-name",
+]

@@ -31,6 +31,7 @@ pub const PYTHON_RULE_FILES: &[(&str, &str)] = &[
     ("rules/python/pylint.toml", include_str!("../../resources/rules/python/pylint.toml")),
     ("rules/python/python-batch15.toml", include_str!("../../resources/rules/python/python-batch15.toml")),
     ("rules/python/python-batch16.toml", include_str!("../../resources/rules/python/python-batch16.toml")),
+    ("rules/python/python-batch17.toml", include_str!("../../resources/rules/python/python-batch17.toml")),
     ("rules/python/python-calls.toml", include_str!("../../resources/rules/python/python-calls.toml")),
     ("rules/python/python-docstring-forms.toml", include_str!("../../resources/rules/python/python-docstring-forms.toml")),
     ("rules/python/python-docstring-sections.toml", include_str!("../../resources/rules/python/python-docstring-sections.toml")),

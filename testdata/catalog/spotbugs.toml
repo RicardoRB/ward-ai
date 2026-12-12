@@ -2154,12 +2154,6 @@ category = "style"
 spotbugs = ["USM_USELESS_ABSTRACT_METHOD"]
 
 [[rule]]
-name = "usm-useless-subclass-method"
-presets = ["strict"]
-category = "style"
-spotbugs = ["USM_USELESS_SUBCLASS_METHOD"]
-
-[[rule]]
 name = "uuf-unused-field"
 category = "performance"
 spotbugs = ["UUF_UNUSED_FIELD"]

@@ -19,7 +19,6 @@ array-hash-code = "implemented"
 array-record-component = "implemented"
 array-to-string = "implemented"
 arrays-as-list-primitive-array = "implemented"
-assert-equals-argument-order-checker = { status = "planned", issue = "#319" }
 assert-false = "implemented"
 assert-same-incompatible = { status = "planned", issue = "#319" }
 assert-throws-block-to-expression = "implemented"

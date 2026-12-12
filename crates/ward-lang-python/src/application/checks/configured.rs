@@ -73,6 +73,8 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("python-banned-import-alias".to_owned(), with_body(banned_import_alias)),
         ("python-banned-module-level-import".to_owned(), with_body(banned_module_level_import)),
         ("python-missing-required-import".to_owned(), with_body(missing_required_import)),
+        ("python-npath".to_owned(), with_limit("max", c::npath)),
+        ("python-method-count".to_owned(), with_limit("max-total", c::method_count)),
         (
             "too-many-public-methods".to_owned(),
             with_limit("max-public-methods", c::too_many_public_methods),

@@ -89,13 +89,6 @@ typescript-eslint = ["method-signature-style"]
 biome = ["useConsistentMethodSignatures"]
 
 [[rule]]
-name = "naming-convention"
-presets = ["strict"]
-category = "style"
-typescript-eslint = ["naming-convention"]
-biome = ["useNamingConvention"]
-
-[[rule]]
 name = "no-array-delete"
 typescript-eslint = ["no-array-delete"]
 

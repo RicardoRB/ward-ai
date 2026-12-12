@@ -1,0 +1,40 @@
+# The response lines of http.server handlers, which write the text they are given as it is: the name and value of
+# send_header and the message of send_response. The request of such a handler is self.path and self.headers.
+
+[[sources]]
+kind = "member"
+name = "path"
+qualifier = "self"
+
+[[sources]]
+kind = "member"
+name = "headers"
+qualifier = "self"
+
+[[sinks]]
+kind = "call"
+name = "send_header"
+qualifier = "self"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "send_response"
+qualifier = "self"
+arguments = [1]
+
+[[sanitizers]]
+kind = "call"
+name = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "quote"
+
+[[sanitizers]]
+kind = "call"
+name = "urlencode"

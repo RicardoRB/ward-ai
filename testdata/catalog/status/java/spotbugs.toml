@@ -457,7 +457,6 @@ urf-unread-public-or-protected-field = "implemented"
 usbc-unsafe-synchronization-with-backing-collection = { status = "planned", issue = "#932" }
 usc-potential-security-check-based-on-untrusted-source = "implemented"
 usm-useless-abstract-method = { status = "planned", issue = "#316" }
-usm-useless-subclass-method = { status = "planned", issue = "#316" }
 uso-unsafe-method-synchronization = { status = "planned", issue = "#932" }
 uso-unsafe-object-synchronization = { status = "planned", issue = "#932" }
 uuf-unused-field = "implemented"
