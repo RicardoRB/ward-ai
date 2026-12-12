@@ -77,6 +77,12 @@ pub(super) fn nested(root: &Path, dir: &Path) -> bool {
         .any(|current| current.file_name().is_some_and(|name| name == BUILD_SRC) || SETTINGS.iter().any(|file| current.join(file).is_file()))
 }
 
+/// The root and every module below it with its own build script, without buildSrc and nested builds.
+pub fn declared_modules(root: &Path) -> Vec<PathBuf> {
+    let below = super::walk::directories_below(root, super::walk::MAX_SEARCH_DEPTH).into_iter().filter(|dir| dir != root && !nested(root, dir) && has_build(dir));
+    std::iter::once(root.to_path_buf()).chain(below).collect()
+}
+
 /// Whether a build script is in `dir`.
 pub fn has_build(dir: &Path) -> bool {
     BUILD_FILES.iter().any(|file| dir.join(file).is_file())

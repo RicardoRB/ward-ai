@@ -40,6 +40,21 @@ pub fn modules(dir: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+/// The root and every module below it, recursively, that has a `pom.xml`.
+pub fn declared_modules(root: &Path) -> Vec<PathBuf> {
+    let mut found = vec![root.to_path_buf()];
+    let mut pending = vec![root.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        for module in modules(&dir).into_iter().filter(|module| module.join(POM).is_file()) {
+            if !found.contains(&module) {
+                found.push(module.clone());
+                pending.push(module);
+            }
+        }
+    }
+    found
+}
+
 /// The trimmed text of every element called `name` below `element`, optionally only those whose
 /// parent is called `parent`.
 fn descendants(element: &Element, name: &str, parent: Option<&str>) -> Vec<String> {

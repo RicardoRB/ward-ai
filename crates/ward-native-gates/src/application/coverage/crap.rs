@@ -49,7 +49,7 @@ impl CrapGate<'_> {
     fn run(&self, root: &Path) -> Result<GateOutcome, String> {
         let search = ReportSearch { root, paths: &self.settings.reports, conventional: self.settings.conventional.as_ref().map(String::as_str).map_err(String::as_str), first: CRAP_FIRST };
         let hits = search.parse(self.files, &search.locate(self.files)?)?;
-        let units = self.sources.sources(root);
+        let units = self.in_members(root, self.sources.sources(root));
         let paths: BTreeSet<String> = units.iter().map(|unit| unit.path.clone()).collect();
         let matching = CoverageMatching::of(root, &hits, &paths);
         if matching.lines.is_empty() {
@@ -66,6 +66,14 @@ impl CrapGate<'_> {
         }
         findings.sort_by(|left, right| (&left.file, left.line, left.column).cmp(&(&right.file, right.line, right.column)));
         Ok(self.result(findings, scored))
+    }
+
+    /// The files inside the declared members: a file the report does not name still counts, one
+    /// outside every member (a fixture, a spike) does not.
+    fn in_members(&self, root: &Path, units: Vec<SourceFile>) -> Vec<SourceFile> {
+        let Some(members) = self.sources.members(root) else { return units };
+        log::debug!("event=crap-members gate={} members={}", self.name, members.len());
+        units.into_iter().filter(|unit| members.iter().any(|member| root.join(&unit.path).starts_with(member))).collect()
     }
 
     fn functions(&self, unit: &SourceFile, named: bool) -> Result<Vec<Function>, String> {
