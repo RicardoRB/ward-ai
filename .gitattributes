@@ -12,3 +12,5 @@ crates/ward-frontend/tests/fixtures/python/layout-crlf.py -text
 # The line-ending rule reads the carriage returns of its violating fixture.
 testdata/rules/swift/line-ending/violating.swift -text
 testdata/rules/kotlin/line-ending/violating.kt -text
+testdata/rules/typescript/line-ending/violating.ts -text
+testdata/rules/javascript/line-ending/violating.js -text

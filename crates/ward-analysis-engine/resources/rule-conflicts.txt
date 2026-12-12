@@ -17,3 +17,5 @@ ward:swift/extension-access-modifier | ward:swift/no-extension-access-modifier |
 ward:swift/contrasted-opening-brace | ward:swift/left-curly | one asks for the opening brace on a line of its own, the other on the line of the declaration
 ward:swift/object-literal | ward:swift/discouraged-object-literal | one asks for an object literal, the other forbids it
 ward:rust/semicolon-inside-block | ward:rust/semicolon-outside-block | one asks for the semicolon inside the block, the other for it outside
+ward:typescript/array-trailing-comma | ward:typescript/no-array-trailing-comma | one requires the trailing comma, the other forbids it
+ward:javascript/array-trailing-comma | ward:javascript/no-array-trailing-comma | one requires the trailing comma, the other forbids it

@@ -1,0 +1,367 @@
+# Rules of epic #1092 (batch 12) that read the layout of a file or the order of its statements and members, for TypeScript and JavaScript.
+
+[[rules]]
+id = "ward:typescript/newline-at-end-of-file"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-newline-at-end-of-file"
+message = "the file does not end with a line ending"
+'''
+
+[[rules]]
+id = "ward:javascript/newline-at-end-of-file"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-newline-at-end-of-file"
+message = "the file does not end with a line ending"
+'''
+
+[[rules]]
+id = "ward:typescript/line-ending"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-line-ending"
+message = "the file uses carriage return and line feed to end lines; end them with a line feed"
+'''
+
+[[rules]]
+id = "ward:javascript/line-ending"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-line-ending"
+message = "the file uses carriage return and line feed to end lines; end them with a line feed"
+'''
+
+[[rules]]
+id = "ward:typescript/trailing-comment"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-trailing-comment"
+message = "the comment follows code on its line; put it on its own line"
+'''
+
+[[rules]]
+id = "ward:javascript/trailing-comment"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-trailing-comment"
+message = "the comment follows code on its line; put it on its own line"
+'''
+
+[[rules]]
+id = "ward:typescript/array-trailing-comma"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+body = '''
+check = "node-array-trailing-comma"
+message = "the last element of a multi-line array is not followed by a comma"
+'''
+
+[[rules]]
+id = "ward:javascript/array-trailing-comma"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+body = '''
+check = "node-array-trailing-comma"
+message = "the last element of a multi-line array is not followed by a comma"
+'''
+
+[[rules]]
+id = "ward:typescript/no-self-import"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "node-no-self-import"
+message = "the module imports itself"
+'''
+
+[[rules]]
+id = "ward:javascript/no-self-import"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "node-no-self-import"
+message = "the module imports itself"
+'''
+
+[[rules]]
+id = "ward:typescript/modified-control-variable"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-modified-control-variable"
+message = "do not change the variable of the for loop inside its body"
+'''
+
+[[rules]]
+id = "ward:javascript/modified-control-variable"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-modified-control-variable"
+message = "do not change the variable of the for loop inside its body"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-for-of"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-prefer-for-of"
+message = "the index is only used to read the elements; loop over them with for-of"
+'''
+
+[[rules]]
+id = "ward:typescript/fall-through"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "node-fall-through"
+message = "this case runs on from the case above; end that one with break, return or throw, or say so in a comment"
+'''
+
+[[rules]]
+id = "ward:javascript/fall-through"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "node-fall-through"
+message = "this case runs on from the case above; end that one with break, return or throw, or say so in a comment"
+'''
+
+[[rules]]
+id = "ward:typescript/sort-keys"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-sort-keys"
+message = "the key sorts before the key above it; keep the keys in ascending order"
+'''
+
+[[rules]]
+id = "ward:javascript/sort-keys"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-sort-keys"
+message = "the key sorts before the key above it; keep the keys in ascending order"
+'''
+
+[[rules]]
+id = "ward:typescript/sort-vars"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-sort-vars"
+message = "the variable sorts before the one above it in this declaration; declare them in ascending order"
+'''
+
+[[rules]]
+id = "ward:javascript/sort-vars"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-sort-vars"
+message = "the variable sorts before the one above it in this declaration; declare them in ascending order"
+'''
+
+[[rules]]
+id = "ward:typescript/declaration-order"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-declaration-order"
+message = "declare static fields, then instance fields, then the constructor, then methods"
+'''
+
+[[rules]]
+id = "ward:javascript/declaration-order"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-declaration-order"
+message = "declare static fields, then instance fields, then the constructor, then methods"
+'''
+
+[[rules]]
+id = "ward:typescript/inner-assignment"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+body = '''
+check = "node-inner-assignment"
+message = "do not assign inside another expression; assign in a statement of its own"
+'''
+
+[[rules]]
+id = "ward:javascript/inner-assignment"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+body = '''
+check = "node-inner-assignment"
+message = "do not assign inside another expression; assign in a statement of its own"
+'''
+
+[[rules]]
+id = "ward:typescript/no-document-import-in-page"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-document-import-in-page"
+message = "next/document is for the custom document file only; do not import it here"
+'''
+
+[[rules]]
+id = "ward:javascript/no-document-import-in-page"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-document-import-in-page"
+message = "next/document is for the custom document file only; do not import it here"
+'''
+
+[[rules]]
+id = "ward:typescript/boolean-expression-complexity"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "node-boolean-expression-complexity"
+max = 3
+message = "boolean expression has {value} logical operators; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:javascript/boolean-expression-complexity"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "node-boolean-expression-complexity"
+max = 3
+message = "boolean expression has {value} logical operators; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:typescript/visibility-modifier"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyMemberDeclaration", "formalParameterArg"]
+shape = [
+  "(propertyMemberDeclaration (propertyMemberBase ..) propertyName ..)",
+  "(formalParameterArg (accessibilityModifier (| 'public' 'protected')) ..)",
+]
+not-shape = [
+  "(propertyMemberDeclaration .. callSignature ..)",
+  "(propertyMemberDeclaration (propertyMemberBase .. (accessibilityModifier 'private') ..) ..)",
+  "(propertyMemberDeclaration (propertyMemberBase .. 'static' .. 'readonly' ..) ..)",
+  "(propertyMemberDeclaration (propertyMemberBase .. 'readonly' .. 'static' ..) ..)",
+]
+not-parent-shape = ["(classElement decoratorList ..)"]
+message = "keep the field private and reach it through a method or accessor"
+'''
+
+[[rules]]
+id = "ward:javascript/visibility-modifier"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["fieldDefinition"]
+shape = [
+  "(fieldDefinition (classElementName propertyName) ..)",
+  "(fieldDefinition (classElementName propertyName))",
+]
+not-parent-shape = ["(classElement identifier fieldDefinition)"]
+message = "keep the field private with a # name and reach it through a method or accessor"
+'''

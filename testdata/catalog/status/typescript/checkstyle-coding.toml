@@ -1,19 +1,19 @@
 # Status of the checkstyle-coding rows in typescript: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-array-trailing-comma = { status = "planned", issue = "#296" }
+array-trailing-comma = "implemented"
 avoid-inline-conditionals = "implemented"
 avoid-no-argument-super-constructor-call = "not-applicable"
 constructors-declaration-grouping = "implemented"
 covariant-equals = "not-applicable"
-declaration-order = { status = "planned", issue = "#296" }
+declaration-order = "implemented"
 default-comes-last = "implemented"
 empty-statement = "implemented"
 equals-avoid-null = "not-applicable"
 equals-hash-code = "not-applicable"
 exception-throw-should-use-context = "not-applicable"
 explicit-initialization = "not-applicable"
-expression-over-block-lambda = { status = "planned", issue = "#296" }
-fall-through = { status = "planned", issue = "#296" }
+expression-over-block-lambda = "implemented"
+fall-through = "implemented"
 final-local-variable = "implemented"
 final-pattern-variable = "not-applicable"
 hidden-field = "implemented"
@@ -24,12 +24,12 @@ illegal-throws = "not-applicable"
 illegal-token = "not-applicable"
 illegal-token-text = "implemented"
 illegal-type = "not-applicable"
-inner-assignment = { status = "planned", issue = "#296" }
+inner-assignment = "implemented"
 magic-number = "implemented"
 missing-ctor = "not-applicable"
 missing-null-case-in-switch = "not-applicable"
 missing-switch-default = "implemented"
-modified-control-variable = { status = "planned", issue = "#296" }
+modified-control-variable = "implemented"
 multiple-string-literals = "implemented"
 multiple-variable-declarations = "implemented"
 nested-for-depth = "implemented"

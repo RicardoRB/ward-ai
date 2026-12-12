@@ -14,13 +14,6 @@ eslint = ["array-callback-return"]
 biome = ["useIterableCallbackReturn"]
 
 [[rule]]
-name = "arrow-body-style"
-presets = ["strict"]
-category = "style"
-eslint = ["arrow-body-style"]
-biome = ["useConsistentArrowReturn"]
-
-[[rule]]
 name = "block-scoped-var"
 presets = ["strict"]
 category = "style"

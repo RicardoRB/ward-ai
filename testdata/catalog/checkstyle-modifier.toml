@@ -2,7 +2,7 @@
 
 [[rule]]
 name = "annotated-declaration-visibility"
-not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "The row checks the Java VisibleForTesting annotation; Swift has no annotation that marks a declaration as visible for tests only" }
+not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "The row checks the Java VisibleForTesting annotation; Swift has no annotation that marks a declaration as visible for tests only", typescript = "The row checks the Java VisibleForTesting annotation; TypeScript has no decorator that marks a declaration as visible for tests only", javascript = "The row checks the Java VisibleForTesting annotation; JavaScript has no annotation that marks a declaration as visible for tests only" }
 checkstyle = ["AnnotatedDeclarationVisibility"]
 
 [[rule]]
@@ -26,7 +26,7 @@ swiftlint = ["modifier_order"]
 
 [[rule]]
 name = "redundant-modifier"
-not-applicable = { python = "Java declaration modifiers; Python has no modifier keywords" }
+not-applicable = { python = "Java declaration modifiers; Python has no modifier keywords", typescript = "TypeScript has no modifier that the language implies; an explicit public is a style choice that explicit-member-accessibility covers", javascript = "JavaScript declarations have no modifier keyword that the language implies" }
 detekt = ["RedundantVisibilityModifierRule"]
 pmd = ["UnnecessaryModifier"]
 checkstyle = ["RedundantModifier"]
