@@ -159,3 +159,82 @@ pub fn shebang_missing_python(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> 
 pub fn shebang_not_first_line(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
     comments(root, unit).iter().filter(|c| c.line > 1 && c.column == 1 && c.text.starts_with("#!")).map(Comment::hit).collect()
 }
+
+/// The parts of a comment that starts with the tag TODO, in any case.
+struct Todo<'a> {
+    tag: &'a str,
+    has_author: bool,
+    colon: bool,
+    /// What follows the colon, or what follows the tag and the author when there is no colon.
+    after: &'a str,
+}
+
+fn todo_of(comment: &Comment) -> Option<Todo<'_>> {
+    let body = comment.body();
+    let tag = body.get(..4).filter(|tag| tag.eq_ignore_ascii_case("todo"))?;
+    let mut rest = &body[4..];
+    if rest.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
+        return None;
+    }
+    let has_author = rest.starts_with('(') && rest.contains(')');
+    if has_author {
+        rest = &rest[rest.find(')')? + 1..];
+    }
+    let colon = rest.starts_with(':');
+    Some(Todo { tag, has_author, colon, after: rest.strip_prefix(':').unwrap_or(rest) })
+}
+
+fn todo_hits(root: &SyntaxNode, unit: &SourceUnit, wrong: impl Fn(&Todo<'_>) -> bool) -> Vec<Hit> {
+    comments(root, unit).iter().filter(|c| todo_of(c).is_some_and(|todo| wrong(&todo))).map(Comment::hit).collect()
+}
+
+/// A TODO comment whose tag is not written in capitals.
+#[must_use]
+pub fn invalid_todo_capitalization(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    todo_hits(root, unit, |todo| todo.tag != "TODO")
+}
+
+/// A TODO comment without the name of its author in parentheses.
+#[must_use]
+pub fn missing_todo_author(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    todo_hits(root, unit, |todo| !todo.has_author)
+}
+
+/// A TODO comment without the colon after the tag or the author.
+#[must_use]
+pub fn missing_todo_colon(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    todo_hits(root, unit, |todo| !todo.colon)
+}
+
+/// A TODO comment that says nothing after the tag.
+#[must_use]
+pub fn missing_todo_description(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    todo_hits(root, unit, |todo| todo.after.trim().is_empty())
+}
+
+/// A TODO comment whose colon is followed by a character that is not a blank.
+#[must_use]
+pub fn missing_space_after_todo_colon(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    todo_hits(root, unit, |todo| todo.colon && todo.after.starts_with(|c: char| !c.is_whitespace()))
+}
+
+/// Whether `text` holds the word copyright followed by a year, as `Copyright (c) 2026`.
+fn has_notice(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    lower.match_indices("copyright").any(|(at, word)| {
+        let rest = lower[at + word.len()..].trim_start();
+        let rest = rest.strip_prefix("(c)").map_or(rest, str::trim_start);
+        rest.get(..4).is_some_and(|year| year.bytes().all(|b| b.is_ascii_digit()))
+    })
+}
+
+/// A file that has code and holds no copyright notice with a year in a comment among its first
+/// 4096 bytes.
+#[must_use]
+pub fn missing_copyright_notice(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    let code = !root.children.is_empty() && !unit.text().trim().is_empty();
+    let noticed = comments(root, unit).iter().any(|c| c.offset < 4096 && has_notice(&c.text));
+    let first = unit.text().lines().next().unwrap_or_default();
+    let span = Span::new(1, 1, 1, first.chars().count() + 1, 0, first.len()).unwrap_or(Span::NOWHERE);
+    if code && !noticed { vec![Hit::at(span)] } else { Vec::new() }
+}

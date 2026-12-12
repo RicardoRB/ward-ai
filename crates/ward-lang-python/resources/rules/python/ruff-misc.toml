@@ -1,0 +1,442 @@
+# Python rules over single statements and calls: removed names, wrong or legacy spellings, imports
+# that shadow built-ins, and parameters or return values that carry no annotation. A rule that
+# names a module or a library function only reports in a file that imports the module; a rule
+# that can only go by the spelling of a built-in reports with low certainty.
+
+[[rules]]
+id = "ward:python/deprecated-abc-decorator"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = [
+  "(decorator '@' (| #abstractproperty|abstractclassmethod|abstractstaticmethod (atom_expr #abc (trailer '.' #abstractproperty|abstractclassmethod|abstractstaticmethod))) NEWLINE)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #abc)) (import_from 'from' #abc 'import' ..))))",
+]
+message = "this abc decorator is deprecated; stack abstractmethod with property, classmethod or staticmethod"
+'''
+
+[[rules]]
+id = "ward:python/uncapitalized-environment-variables"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #os (trailer '.' #environ) (trailer '[' STRING/^[\"'](?![A-Za-z0-9_]*_proxy[\"'])[A-Za-z0-9_]*[a-z][A-Za-z0-9_]*[\"']$/ ']'))",
+  "(atom_expr #os (trailer '.' #environ) (trailer '.' #get) (trailer '(' (| STRING/^[\"'](?![A-Za-z0-9_]*_proxy[\"'])[A-Za-z0-9_]*[a-z][A-Za-z0-9_]*[\"']$/ (arglist STRING/^[\"'](?![A-Za-z0-9_]*_proxy[\"'])[A-Za-z0-9_]*[a-z][A-Za-z0-9_]*[\"']$/ ',' ..)) ')'))",
+  "(atom_expr #os (trailer '.' #getenv) (trailer '(' (| STRING/^[\"'](?![A-Za-z0-9_]*_proxy[\"'])[A-Za-z0-9_]*[a-z][A-Za-z0-9_]*[\"']$/ (arglist STRING/^[\"'](?![A-Za-z0-9_]*_proxy[\"'])[A-Za-z0-9_]*[a-z][A-Za-z0-9_]*[\"']$/ ',' ..)) ')'))",
+]
+not-root-shape = [
+  "(! (^ (import_name 'import' (^ #os))))",
+]
+message = "the name of the environment variable has lowercase letters; environment variable names are written in capitals"
+'''
+
+[[rules]]
+id = "ward:python/unsupported-method-call-on-all"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #__all__ (trailer '.' #insert|pop|clear|sort|reverse|copy|count|index|update|add|discard) (trailer '(' ..) ..)",
+]
+message = "tools that read __all__ understand only append, extend and remove calls on it; this call changes it in a way they do not follow"
+'''
+
+[[rules]]
+id = "ward:python/useless-finally"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["try_stmt"]
+shape = [
+  "(try_stmt .. 'finally' ':' (| (block NEWLINE INDENT (simple_stmts 'pass' NEWLINE) DEDENT) (block (simple_stmts 'pass' NEWLINE))))",
+]
+message = "the finally block holds only pass; drop it, or add the cleanup it is meant to run"
+'''
+
+[[rules]]
+id = "ward:python/post-init-default"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorated"]
+shape = [
+  "(decorated (| (decorator '@' (| #dataclass (atom_expr #dataclass ..) (atom_expr #dataclasses (trailer '.' #dataclass) ..)) NEWLINE) (decorators .. (decorator '@' (| #dataclass (atom_expr #dataclass ..) (atom_expr #dataclasses (trailer '.' #dataclass) ..)) NEWLINE) ..)) (classdef .. (block .. (funcdef 'def' #__post_init__ (parameters '(' (typedargslist .. '=' _ ..) ..) ..) ..)))",
+]
+message = "the dataclass calls __post_init__ with the init-only fields it declares, so a default on a parameter of __post_init__ is never used; give the default on the InitVar field"
+'''
+
+[[rules]]
+id = "ward:python/redundant-bool-literal"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Literal (trailer '[' (subscriptlist 'True' ',' 'False') ']'))",
+  "(atom_expr #Literal (trailer '[' (subscriptlist 'False' ',' 'True') ']'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing|typing_extensions)) (import_from 'from' (| #typing|typing_extensions (dotted_name #typing|typing_extensions '.' ..)) 'import' ..))))",
+]
+message = "a Literal of True and False allows every bool; write bool"
+'''
+
+[[rules]]
+id = "ward:python/legacy-form-pytest-raises"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #pytest (trailer '.' #raises|warns) (trailer '(' (arglist _ ',' (! (argument _ '=' _)) ..) ')') ..)",
+]
+not-root-shape = [
+  "(! (^ (import_name 'import' (^ #pytest))))",
+]
+message = "the call passes the code to run as an argument; use the context manager form (with pytest.raises(...):)"
+'''
+
+[[rules]]
+id = "ward:python/pytest-incorrect-pytest-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (dotted_as_name #pytest 'as' _))",
+  "(import_name 'import' (dotted_as_names .. (dotted_as_name #pytest 'as' _) ..))",
+  "(import_from 'from' #pytest 'import' ..)",
+]
+message = "import pytest as a whole and reach its members as pytest.name"
+'''
+
+[[rules]]
+id = "ward:python/f-string-percent-format"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr"]
+shape = [
+  "(expr STRING/^(?i:[rbu]*f[rbu]*)[\"']/ '%' _)",
+]
+message = "the f-string is formatted again with %; the placeholders are filled twice, so use one of the two"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-regular-expression"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #re (trailer '.' #search|split) (trailer '(' (arglist STRING/^[rR]?(?:\"[A-Za-z0-9_ ,:;=@#%&-]+\"|'[A-Za-z0-9_ ,:;=@#%&-]+')$/ ',' _) ')'))",
+  "(atom_expr #re (trailer '.' #sub) (trailer '(' (arglist STRING/^[rR]?(?:\"[A-Za-z0-9_ ,:;=@#%&-]+\"|'[A-Za-z0-9_ ,:;=@#%&-]+')$/ ',' _ ',' _) ')'))",
+]
+not-root-shape = [
+  "(! (^ (import_name 'import' (^ #re))))",
+]
+message = "the pattern has no regular expression syntax; use the in operator, str.split or str.replace"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-round"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #round (trailer '(' (| NUMBER/^\\d+$/ (atom_expr #len (trailer '(' _ ')'))) ')'))",
+  "(atom_expr #round (trailer '(' (arglist (| NUMBER/^\\d+$/ (atom_expr #len (trailer '(' _ ')'))) ',' 'None') ')'))",
+]
+certainty = "low"
+message = "round() of a whole number returns the number; drop the call"
+'''
+
+[[rules]]
+id = "ward:python/slice-to-remove-prefix-or-suffix"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_stmt"]
+shape = [
+  "(if_stmt 'if' (atom_expr $s@chain (trailer '.' #startswith) (trailer '(' $p ')')) ':' (| (block NEWLINE INDENT (simple_stmts (expr_stmt $s@chain '=' (atom_expr $s@chain (trailer '[' (subscript_ (atom_expr #len (trailer '(' $p ')')) ':') ']'))) NEWLINE) DEDENT) (block (simple_stmts (expr_stmt $s@chain '=' (atom_expr $s@chain (trailer '[' (subscript_ (atom_expr #len (trailer '(' $p ')')) ':') ']'))) NEWLINE))))",
+  "(if_stmt 'if' (atom_expr $a (trailer '.' $b) (trailer '.' #startswith) (trailer '(' $p ')')) ':' (| (block NEWLINE INDENT (simple_stmts (expr_stmt (atom_expr $a (trailer '.' $b)) '=' (atom_expr $a (trailer '.' $b) (trailer '[' (subscript_ (atom_expr #len (trailer '(' $p ')')) ':') ']'))) NEWLINE) DEDENT) (block (simple_stmts (expr_stmt (atom_expr $a (trailer '.' $b)) '=' (atom_expr $a (trailer '.' $b) (trailer '[' (subscript_ (atom_expr #len (trailer '(' $p ')')) ':') ']'))) NEWLINE))))",
+]
+certainty = "low"
+message = "the prefix is cut off with a slice after startswith(); str.removeprefix() does both"
+'''
+
+[[rules]]
+id = "ward:python/numpy2-deprecation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #np|numpy (trailer '.' #float_|complex_|NaN|Inf|Infinity|PINF|NINF|PZERO|NZERO|infty|cumproduct|product|sometrue|alltrue|asfarray|find_common_type|round_|longfloat|singlecomplex|cfloat|longcomplex|clongfloat|string_|unicode_|issubclass_|safe_eval|recfromcsv|recfromtxt|set_string_function|source|lookfor|who) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #numpy)) (import_from 'from' (| #numpy (dotted_name #numpy '.' ..)) 'import' ..))))",
+]
+message = "NumPy 2 removed this name from the main namespace; use the name its release notes give instead"
+'''
+
+[[rules]]
+id = "ward:python/builtin-import-shadowing"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_from", "import_name"]
+shape = [
+  "(import_from 'from' _ 'import' NAME/^(abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip)$/)",
+  "(import_from 'from' _ 'import' (import_as_names .. NAME/^(abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip)$/ ..))",
+  "(import_from 'from' _ 'import' '(' (import_as_names .. NAME/^(abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip)$/ ..) ')')",
+  "(import_from 'from' _ 'import' (import_as_name _ 'as' NAME/^(abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip)$/))",
+  "(import_from 'from' _ 'import' (import_as_names .. (import_as_name _ 'as' NAME/^(abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip)$/) ..))",
+  "(import_from 'from' _ 'import' '(' (import_as_names .. (import_as_name _ 'as' NAME/^(abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip)$/) ..) ')')",
+  "(import_name 'import' (dotted_as_name _ 'as' NAME/^(abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip)$/))",
+]
+not-shape = [
+  "(import_from 'from' #builtins|__future__ ..)",
+]
+message = "the import binds a name that is also a built-in; the built-in cannot be reached in this module after it"
+'''
+
+[[rules]]
+id = "ward:python/builtin-lambda-argument-shadowing"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["lambdef"]
+shape = [
+  "(lambdef 'lambda' NAME/^(abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip)$/ ':' ..)",
+  "(lambdef 'lambda' (varargslist .. NAME/^(abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip)$/ ..) ':' ..)",
+]
+message = "the parameter of the lambda has the name of a built-in and hides it in the lambda body"
+'''
+
+[[rules]]
+id = "ward:python/unconventional-import-alias"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name"]
+shape = [
+  "(import_name 'import' (dotted_as_name (dotted_name #numpy) 'as' NAME/^(?!np$)/))",
+  "(import_name 'import' (dotted_as_name (dotted_name #pandas) 'as' NAME/^(?!pd$)/))",
+  "(import_name 'import' (dotted_as_name (dotted_name #matplotlib '.' #pyplot) 'as' NAME/^(?!plt$)/))",
+  "(import_name 'import' (dotted_as_name (dotted_name #seaborn) 'as' NAME/^(?!sns$)/))",
+  "(import_name 'import' (dotted_as_name (dotted_name #tensorflow) 'as' NAME/^(?!tf$)/))",
+  "(import_name 'import' (dotted_as_name (dotted_name #polars) 'as' NAME/^(?!pl$)/))",
+  "(import_name 'import' (dotted_as_name (dotted_name #pyarrow) 'as' NAME/^(?!pa$)/))",
+  "(import_name 'import' (dotted_as_name (dotted_name #altair) 'as' NAME/^(?!alt$)/))",
+  "(import_name 'import' (dotted_as_name (dotted_name #tkinter) 'as' NAME/^(?!tk$)/))",
+  "(import_name 'import' (dotted_as_name (dotted_name #plotly '.' #express) 'as' NAME/^(?!px$)/))",
+]
+message = "the alias of this widely used package differs from the one its users expect; use the conventional alias"
+'''
+
+[[rules]]
+id = "ward:python/missing-return-type-class-method"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorated"]
+shape = [
+  "(decorated (| (decorator '@' #classmethod NEWLINE) (decorators .. (decorator '@' #classmethod NEWLINE) ..)) (funcdef 'def' _ (parameters ..) ':' ..))",
+]
+message = "the class method has no return annotation"
+'''
+
+[[rules]]
+id = "ward:python/missing-return-type-static-method"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorated"]
+shape = [
+  "(decorated (| (decorator '@' #staticmethod NEWLINE) (decorators .. (decorator '@' #staticmethod NEWLINE) ..)) (funcdef 'def' _ (parameters ..) ':' ..))",
+]
+message = "the static method has no return annotation"
+'''
+
+[[rules]]
+id = "ward:python/missing-return-type-special-method"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["funcdef"]
+shape = [
+  "(funcdef 'def' NAME/^__(?!init__$)\\w+__$/ (parameters ..) ':' ..)",
+]
+message = "the special method has no return annotation"
+'''
+
+[[rules]]
+id = "ward:python/missing-return-type-private-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["funcdef"]
+shape = [
+  "(funcdef 'def' NAME/^_(?!_.*__$)/ (parameters ..) ':' ..)",
+]
+message = "the private function has no return annotation"
+'''
+
+[[rules]]
+id = "ward:python/missing-return-type-undocumented-public-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["funcdef"]
+shape = [
+  "(funcdef 'def' NAME/^[^_]/ (parameters ..) ':' ..)",
+]
+not-parent-shape = [
+  "(decorated (| (decorator '@' #classmethod|staticmethod NEWLINE) (decorators .. (decorator '@' #classmethod|staticmethod NEWLINE) ..)) ..)",
+]
+message = "the public function has no return annotation"
+'''
+
+[[rules]]
+id = "ward:python/missing-type-function-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["tfpdef"]
+shape = [
+  "(tfpdef NAME/^(?!self$|cls$)/)",
+]
+previous-of = "tfpdef"
+not-previous-shape = [
+  "(^ (| '*' '**'))",
+]
+message = "the parameter has no type annotation"
+'''
+
+[[rules]]
+id = "ward:python/missing-type-args"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typedargslist"]
+shape = [
+  "(typedargslist .. '*' (tfpdef NAME) ..)",
+]
+message = "the *args parameter has no type annotation"
+'''
+
+[[rules]]
+id = "ward:python/missing-type-kwargs"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typedargslist"]
+shape = [
+  "(typedargslist .. '**' (tfpdef NAME) ..)",
+]
+message = "the **kwargs parameter has no type annotation"
+'''
