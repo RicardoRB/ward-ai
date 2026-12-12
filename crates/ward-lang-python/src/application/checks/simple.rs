@@ -169,6 +169,16 @@ const CHECKS: &[(&str, Find)] = &[
     ("self-or-cls-assignment", c::self_or_cls_assignment),
     ("implicit-optional", c::implicit_optional),
     ("property-without-return", c::property_without_return),
+    ("unnecessary-assign", c::unnecessary_assign),
+    ("repeated-append", c::repeated_append),
+    ("fixme-comment", c::fixme_comment),
+    ("hack-comment", c::hack_comment),
+    ("xxx-comment", c::xxx_comment),
+    ("empty-comment", c::empty_comment),
+    ("utf8-encoding-declaration", c::utf8_encoding_declaration),
+    ("shebang-leading-whitespace", c::shebang_leading_whitespace),
+    ("shebang-missing-python", c::shebang_missing_python),
+    ("shebang-not-first-line", c::shebang_not_first_line),
 ];
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {

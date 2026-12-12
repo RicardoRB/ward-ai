@@ -1052,18 +1052,6 @@ category = "style"
 ruff = ["ERA001"]
 
 [[rule]]
-name = "shebang-not-executable"
-presets = ["strict"]
-category = "correctness"
-ruff = ["EXE001"]
-
-[[rule]]
-name = "shebang-missing-executable-file"
-presets = ["strict"]
-category = "correctness"
-ruff = ["EXE002"]
-
-[[rule]]
 name = "shebang-missing-python"
 presets = ["strict"]
 category = "correctness"
@@ -2953,18 +2941,6 @@ name = "redundant-literal-union"
 presets = ["strict"]
 category = "correctness"
 ruff = ["PYI051"]
-
-[[rule]]
-name = "string-or-bytes-too-long"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI053"]
-
-[[rule]]
-name = "numeric-literal-too-long"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI054"]
 
 [[rule]]
 name = "unnecessary-type-union"
