@@ -3564,12 +3564,6 @@ name = "flask-debug-true"
 ruff = ["S201"]
 
 [[rule]]
-name = "tarfile-unsafe-members"
-presets = ["strict"]
-category = "security"
-ruff = ["S202"]
-
-[[rule]]
 name = "suspicious-pickle-usage"
 ruff = ["S301"]
 
@@ -3580,18 +3574,6 @@ ruff = ["S302"]
 [[rule]]
 name = "suspicious-insecure-hash-usage"
 ruff = ["S303"]
-
-[[rule]]
-name = "suspicious-insecure-cipher-usage"
-presets = ["strict"]
-category = "security"
-ruff = ["S304"]
-
-[[rule]]
-name = "suspicious-insecure-cipher-mode-usage"
-presets = ["strict"]
-category = "security"
-ruff = ["S305"]
 
 [[rule]]
 name = "suspicious-mktemp-usage"
@@ -3675,12 +3657,6 @@ category = "security"
 ruff = ["S321"]
 
 [[rule]]
-name = "suspicious-unverified-context-usage"
-presets = ["strict"]
-category = "security"
-ruff = ["S323"]
-
-[[rule]]
 name = "hashlib-insecure-hash-function"
 ruff = ["S324"]
 
@@ -3761,36 +3737,6 @@ name = "suspicious-pyghmi-import"
 presets = ["strict"]
 category = "security"
 ruff = ["S415"]
-
-[[rule]]
-name = "request-with-no-cert-validation"
-presets = ["strict"]
-category = "security"
-ruff = ["S501"]
-
-[[rule]]
-name = "ssl-insecure-version"
-presets = ["strict"]
-category = "security"
-ruff = ["S502"]
-
-[[rule]]
-name = "ssl-with-bad-defaults"
-presets = ["strict"]
-category = "security"
-ruff = ["S503"]
-
-[[rule]]
-name = "ssl-with-no-version"
-presets = ["strict"]
-category = "security"
-ruff = ["S504"]
-
-[[rule]]
-name = "weak-cryptographic-key"
-presets = ["strict"]
-category = "security"
-ruff = ["S505"]
 
 [[rule]]
 name = "unsafe-yaml-load"

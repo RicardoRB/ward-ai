@@ -20,7 +20,7 @@ debuggable-application = "not-applicable"
 django-insecure-settings = "implemented"
 dom-xss = "not-applicable"
 dsa-signature-algorithm = { status = "planned", issue = "#1085" }
-ecb-mode = { status = "planned", issue = "#1086" }
+ecb-mode = "implemented"
 environment-injection = { status = "planned", issue = "#1086" }
 exported-content-provider = "not-applicable"
 exported-receiver = "not-applicable"
@@ -34,7 +34,7 @@ hard-coded-security-protocol = "not-applicable"
 hard-coded-ssl-protocols = "not-applicable"
 header-injection = { status = "planned", issue = "#1086" }
 header-splitting = "not-applicable"
-hostname-verification-disabled = { status = "planned", issue = "#1086" }
+hostname-verification-disabled = "implemented"
 identity-cipher = "not-applicable"
 insecure-cookie = { status = "planned", issue = "#1086" }
 insecure-random = { status = "planned", issue = "#1086" }
@@ -59,7 +59,7 @@ sql-string-formatting = "implemented"
 static-iv = { status = "planned", issue = "#1086" }
 template-autoescape-disabled = "implemented"
 template-injection = "implemented"
-tls-verification-disabled = { status = "planned", issue = "#1086" }
+tls-verification-disabled = "implemented"
 token-validation-disabled = "not-applicable"
 trust-all-certificates = "not-applicable"
 unauthenticated-cbc = { status = "planned", issue = "#1086" }
@@ -73,13 +73,13 @@ untrusted-redirect = "implemented"
 untrusted-request-url = "implemented"
 userdefaults-secret = "not-applicable"
 weak-argon2-parameters = { status = "planned", issue = "#1086" }
-weak-cipher = { status = "planned", issue = "#1086" }
+weak-cipher = "implemented"
 weak-gcm-tag-length = { status = "planned", issue = "#1086" }
 weak-hash = { status = "planned", issue = "#1086" }
-weak-key-size = { status = "planned", issue = "#1086" }
+weak-key-size = "implemented"
 weak-password-hash = "implemented"
 weak-random = "not-applicable"
-weak-tls-protocol = { status = "planned", issue = "#1086" }
+weak-tls-protocol = "implemented"
 wildcard-post-message = "not-applicable"
 xml-external-entities = "implemented"
 xpath-injection = { status = "planned", issue = "#1086" }
