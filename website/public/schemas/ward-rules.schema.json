@@ -50861,6 +50861,63 @@
         }
       }
     },
+    "ward:python/blank-line-after-function": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/blank-line-before-class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/blank-line-before-function": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/blanket-noqa": {
       "type": "object",
       "additionalProperties": false,
@@ -54903,6 +54960,25 @@
       }
     },
     "ward:python/inconsistent-return-statements": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/incorrect-blank-line-after-class": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -60378,6 +60454,25 @@
         }
       }
     },
+    "ward:python/pytest-erroneous-use-fixtures-on-fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/pytest-extraneous-scope-function": {
       "type": "object",
       "additionalProperties": false,
@@ -60511,6 +60606,63 @@
         }
       }
     },
+    "ward:python/pytest-parameter-with-default-argument": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/pytest-parametrize-names-wrong-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/pytest-parametrize-values-wrong-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/pytest-patch-with-lambda": {
       "type": "object",
       "additionalProperties": false,
@@ -60625,7 +60777,45 @@
         }
       }
     },
+    "ward:python/pytest-unnecessary-asyncio-mark-on-fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/pytest-use-fixtures-without-parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/pytest-useless-yield-fixture": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -105599,6 +105789,9 @@
               "python.bidirectional-unicode",
               "python.binary-op-exception",
               "python.bit-count",
+              "python.blank-line-after-function",
+              "python.blank-line-before-class",
+              "python.blank-line-before-function",
               "python.blanket-noqa",
               "python.blanket-type-ignore",
               "python.blocking-http-call-httpx-in-async-function",
@@ -105810,6 +106003,7 @@
               "python.in-empty-collection",
               "python.inconsistent-mro",
               "python.inconsistent-return-statements",
+              "python.incorrect-blank-line-after-class",
               "python.incorrect-dict-iterator",
               "python.inherit-non-class",
               "python.init-is-generator",
@@ -106096,6 +106290,7 @@
               "python.pytest-composite-assertion",
               "python.pytest-deprecated-yield-fixture",
               "python.pytest-duplicate-parametrize-test-cases",
+              "python.pytest-erroneous-use-fixtures-on-fixture",
               "python.pytest-extraneous-scope-function",
               "python.pytest-fail-without-message",
               "python.pytest-fixture-finalizer-callback",
@@ -106103,13 +106298,18 @@
               "python.pytest-fixture-positional-args",
               "python.pytest-incorrect-mark-parentheses-style",
               "python.pytest-incorrect-pytest-import",
+              "python.pytest-parameter-with-default-argument",
+              "python.pytest-parametrize-names-wrong-type",
+              "python.pytest-parametrize-values-wrong-type",
               "python.pytest-patch-with-lambda",
               "python.pytest-raises-too-broad",
               "python.pytest-raises-with-multiple-statements",
               "python.pytest-raises-without-exception",
               "python.pytest-unittest-assertion",
               "python.pytest-unittest-raises-assertion",
+              "python.pytest-unnecessary-asyncio-mark-on-fixture",
               "python.pytest-use-fixtures-without-parameters",
+              "python.pytest-useless-yield-fixture",
               "python.pytest-warns-too-broad",
               "python.pytest-warns-with-multiple-statements",
               "python.pytest-warns-without-warning",
@@ -110831,6 +111031,9 @@
               "python.bidirectional-unicode",
               "python.binary-op-exception",
               "python.bit-count",
+              "python.blank-line-after-function",
+              "python.blank-line-before-class",
+              "python.blank-line-before-function",
               "python.blanket-noqa",
               "python.blanket-type-ignore",
               "python.blocking-http-call-httpx-in-async-function",
@@ -111042,6 +111245,7 @@
               "python.in-empty-collection",
               "python.inconsistent-mro",
               "python.inconsistent-return-statements",
+              "python.incorrect-blank-line-after-class",
               "python.incorrect-dict-iterator",
               "python.inherit-non-class",
               "python.init-is-generator",
@@ -111328,6 +111532,7 @@
               "python.pytest-composite-assertion",
               "python.pytest-deprecated-yield-fixture",
               "python.pytest-duplicate-parametrize-test-cases",
+              "python.pytest-erroneous-use-fixtures-on-fixture",
               "python.pytest-extraneous-scope-function",
               "python.pytest-fail-without-message",
               "python.pytest-fixture-finalizer-callback",
@@ -111335,13 +111540,18 @@
               "python.pytest-fixture-positional-args",
               "python.pytest-incorrect-mark-parentheses-style",
               "python.pytest-incorrect-pytest-import",
+              "python.pytest-parameter-with-default-argument",
+              "python.pytest-parametrize-names-wrong-type",
+              "python.pytest-parametrize-values-wrong-type",
               "python.pytest-patch-with-lambda",
               "python.pytest-raises-too-broad",
               "python.pytest-raises-with-multiple-statements",
               "python.pytest-raises-without-exception",
               "python.pytest-unittest-assertion",
               "python.pytest-unittest-raises-assertion",
+              "python.pytest-unnecessary-asyncio-mark-on-fixture",
               "python.pytest-use-fixtures-without-parameters",
+              "python.pytest-useless-yield-fixture",
               "python.pytest-warns-too-broad",
               "python.pytest-warns-with-multiple-statements",
               "python.pytest-warns-without-warning",
@@ -121240,6 +121450,15 @@
             "bit-count": {
               "$ref": "#/$defs/ward:python~1bit-count"
             },
+            "blank-line-after-function": {
+              "$ref": "#/$defs/ward:python~1blank-line-after-function"
+            },
+            "blank-line-before-class": {
+              "$ref": "#/$defs/ward:python~1blank-line-before-class"
+            },
+            "blank-line-before-function": {
+              "$ref": "#/$defs/ward:python~1blank-line-before-function"
+            },
             "blanket-noqa": {
               "$ref": "#/$defs/ward:python~1blanket-noqa"
             },
@@ -121872,6 +122091,9 @@
             },
             "inconsistent-return-statements": {
               "$ref": "#/$defs/ward:python~1inconsistent-return-statements"
+            },
+            "incorrect-blank-line-after-class": {
+              "$ref": "#/$defs/ward:python~1incorrect-blank-line-after-class"
             },
             "incorrect-dict-iterator": {
               "$ref": "#/$defs/ward:python~1incorrect-dict-iterator"
@@ -122731,6 +122953,9 @@
             "pytest-duplicate-parametrize-test-cases": {
               "$ref": "#/$defs/ward:python~1pytest-duplicate-parametrize-test-cases"
             },
+            "pytest-erroneous-use-fixtures-on-fixture": {
+              "$ref": "#/$defs/ward:python~1pytest-erroneous-use-fixtures-on-fixture"
+            },
             "pytest-extraneous-scope-function": {
               "$ref": "#/$defs/ward:python~1pytest-extraneous-scope-function"
             },
@@ -122752,6 +122977,15 @@
             "pytest-incorrect-pytest-import": {
               "$ref": "#/$defs/ward:python~1pytest-incorrect-pytest-import"
             },
+            "pytest-parameter-with-default-argument": {
+              "$ref": "#/$defs/ward:python~1pytest-parameter-with-default-argument"
+            },
+            "pytest-parametrize-names-wrong-type": {
+              "$ref": "#/$defs/ward:python~1pytest-parametrize-names-wrong-type"
+            },
+            "pytest-parametrize-values-wrong-type": {
+              "$ref": "#/$defs/ward:python~1pytest-parametrize-values-wrong-type"
+            },
             "pytest-patch-with-lambda": {
               "$ref": "#/$defs/ward:python~1pytest-patch-with-lambda"
             },
@@ -122770,8 +123004,14 @@
             "pytest-unittest-raises-assertion": {
               "$ref": "#/$defs/ward:python~1pytest-unittest-raises-assertion"
             },
+            "pytest-unnecessary-asyncio-mark-on-fixture": {
+              "$ref": "#/$defs/ward:python~1pytest-unnecessary-asyncio-mark-on-fixture"
+            },
             "pytest-use-fixtures-without-parameters": {
               "$ref": "#/$defs/ward:python~1pytest-use-fixtures-without-parameters"
+            },
+            "pytest-useless-yield-fixture": {
+              "$ref": "#/$defs/ward:python~1pytest-useless-yield-fixture"
             },
             "pytest-warns-too-broad": {
               "$ref": "#/$defs/ward:python~1pytest-warns-too-broad"
