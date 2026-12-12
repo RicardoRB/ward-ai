@@ -184,6 +184,9 @@ pub fn docstring_check(problem: &str) -> Option<FindBoxed> {
     if let Some(found) = super::docstring_form::form_check(problem) {
         return Some(found);
     }
+    if let Some(found) = super::docstring_sections::section_check(problem) {
+        return Some(found);
+    }
     let problem = problem.to_owned();
     [
         "missing-module",

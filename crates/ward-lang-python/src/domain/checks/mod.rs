@@ -30,6 +30,7 @@ mod class_rules;
 mod django_settings;
 mod docstring;
 mod docstring_form;
+mod docstring_sections;
 mod dunder;
 mod exceptions;
 mod format_index;
