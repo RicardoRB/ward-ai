@@ -1,0 +1,266 @@
+# Messages and arguments of log calls on the logging module and on objects named logger or log: a line break in the value writes a log line that never happened.
+
+[[sinks]]
+kind = "call"
+name = "debug"
+receiver = "logging"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "debug"
+qualifier = "*logger"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "debug"
+qualifier = "*log"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "debug"
+qualifier = "*LOGGER"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "debug"
+qualifier = "*LOG"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "info"
+receiver = "logging"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "info"
+qualifier = "*logger"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "info"
+qualifier = "*log"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "info"
+qualifier = "*LOGGER"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "info"
+qualifier = "*LOG"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "warning"
+receiver = "logging"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "warning"
+qualifier = "*logger"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "warning"
+qualifier = "*log"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "warning"
+qualifier = "*LOGGER"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "warning"
+qualifier = "*LOG"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "warn"
+receiver = "logging"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "warn"
+qualifier = "*logger"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "warn"
+qualifier = "*log"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "warn"
+qualifier = "*LOGGER"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "warn"
+qualifier = "*LOG"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "error"
+receiver = "logging"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "error"
+qualifier = "*logger"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "error"
+qualifier = "*log"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "error"
+qualifier = "*LOGGER"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "error"
+qualifier = "*LOG"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "critical"
+receiver = "logging"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "critical"
+qualifier = "*logger"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "critical"
+qualifier = "*log"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "critical"
+qualifier = "*LOGGER"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "critical"
+qualifier = "*LOG"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "exception"
+receiver = "logging"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "exception"
+qualifier = "*logger"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "exception"
+qualifier = "*log"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "exception"
+qualifier = "*LOGGER"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "exception"
+qualifier = "*LOG"
+arguments = [0, 1, 2, 3]
+
+[[sinks]]
+kind = "call"
+name = "log"
+receiver = "logging"
+arguments = [1, 2, 3, 4]
+
+[[sinks]]
+kind = "call"
+name = "log"
+qualifier = "*logger"
+arguments = [1, 2, 3, 4]
+
+[[sinks]]
+kind = "call"
+name = "log"
+qualifier = "*log"
+arguments = [1, 2, 3, 4]
+
+[[sinks]]
+kind = "call"
+name = "log"
+qualifier = "*LOGGER"
+arguments = [1, 2, 3, 4]
+
+[[sinks]]
+kind = "call"
+name = "log"
+qualifier = "*LOG"
+arguments = [1, 2, 3, 4]
+
+[[sanitizers]]
+kind = "call"
+name = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "bool"
+
+[[sanitizers]]
+kind = "call"
+name = "repr"
+
+[[sanitizers]]
+kind = "call"
+name = "ascii"
+
+[[sanitizers]]
+kind = "call"
+name = "dumps"
+receiver = "json"
