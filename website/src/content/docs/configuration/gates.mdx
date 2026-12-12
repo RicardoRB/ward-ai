@@ -663,7 +663,8 @@ test check wrote, so declare it after that check: checks run in the order `ward.
 - **Complexity** is the value that Ward's complexity rule of the language computes for the function:
   `ward:java/cyclomatic-complexity`, `ward:kotlin/cyclomatic-complexity`,
   `ward:typescript/complexity`, `ward:javascript/complexity`, `ward:python/complexity` and
-  `ward:swift/complexity`. It does not matter whether the rule is selected in `ward-rules.toml` or
+  `ward:swift/complexity`, and for C# `ward:csharp/method-complexity`, which it applies to methods,
+  constructors, accessors, operators, local functions and lambdas. It does not matter whether the rule is selected in `ward-rules.toml` or
   what limit it has.
 - **Coverage** of a function is its covered lines over its coverable lines, from the first to the
   last line of its declaration. A line counts only for the innermost function that contains it, so a
