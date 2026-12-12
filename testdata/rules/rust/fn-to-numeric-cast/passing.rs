@@ -9,6 +9,7 @@ pub enum Kind {
 }
 
 pub fn address() -> (usize, u64, u64, u8) {
+    let _ = (u32::max as u64, f64::max as u64);
     let text = "Table::handler as u64";
     // Table::handler as u64
     let _ = text;

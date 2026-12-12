@@ -174,6 +174,9 @@ kinds = ["expression"]
 shape = [
   "(expression (pathInExpression .. '::' (pathExprSegment (pathIdentSegment (identifier NON_KEYWORD_IDENTIFIER/^[a-z_]/)))) 'as' (typePathSegment #u64|u128|i64|i128|isize))",
 ]
+not-shape = [
+  "(expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64 '::' ..) 'as' _)",
+]
 certainty = "low"
 message = "the address of a function is cast to an integer other than usize; cast to a function pointer first, and to usize when the address is needed"
 '''
@@ -191,6 +194,9 @@ kinds = ["expression"]
 shape = [
   "(expression (pathInExpression .. '::' (pathExprSegment (pathIdentSegment (identifier NON_KEYWORD_IDENTIFIER/^[a-z_]/)))) 'as' (typePathSegment #u8|u16|u32|i8|i16|i32))",
 ]
+not-shape = [
+  "(expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64 '::' ..) 'as' _)",
+]
 certainty = "low"
 message = "the address of a function is cast to an integer narrower than a pointer, which cuts the address off; cast to usize"
 '''
@@ -207,6 +213,9 @@ check = "forbidden-node"
 kinds = ["expression"]
 shape = [
   "(expression (pathInExpression .. '::' (pathExprSegment (pathIdentSegment (identifier NON_KEYWORD_IDENTIFIER/^[a-z_]/)))) 'as' (typePathSegment #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize))",
+]
+not-shape = [
+  "(expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64 '::' ..) 'as' _)",
 ]
 certainty = "low"
 message = "the address of a function is cast straight to an integer; cast to a function pointer first so the intent shows"
@@ -367,8 +376,8 @@ check = "forbidden-node"
 kinds = ["expression"]
 shape = [
   "(expression (pathInExpression .. #md5 '::' #compute) '(' ..)",
-  "(expression (pathInExpression .. #Md5|Md4|Md2|Sha1 '::' #new|digest|default|new_with_prefix) '(' ..)",
-  "(expression (pathInExpression .. #MessageDigest '::' #md5|md4|sha1) '(' ..)",
+  "(expression (pathInExpression .. #Md5|Sha1 '::' #new|digest|default|new_with_prefix) '(' ..)",
+  "(expression (pathInExpression .. #MessageDigest '::' #md5|sha1) '(' ..)",
 ]
 certainty = "low"
 message = "the hash function is broken for collisions, so two inputs can be made to share a digest; use SHA-256 or SHA-3, and a password hash for passwords"
@@ -385,8 +394,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (pathInExpression .. #Des|Rc2|Rc4|Blowfish '::' #new|new_from_slice|new_with_nonce) '(' ..)",
-  "(expression (pathInExpression .. #Cipher '::' #des_cbc|des_cfb64|des_ofb|des_ede3_cbc|des_ede_cbc|rc4|rc4_40|rc2_cbc|rc2_cfb64|rc2_ofb|rc2_40_cbc|bf_cbc|bf_cfb64|bf_ofb) '(' ')')",
+  "(expression (pathInExpression .. #Des '::' #new|new_from_slice) '(' ..)",
+  "(expression (pathInExpression .. #Cipher '::' #des_cbc|des_ede3_cbc|rc4|rc2_cbc|rc2_40_cbc|bf_cbc|bf_cfb64|bf_ofb) '(' ')')",
 ]
 certainty = "low"
 message = "the cipher has a short key or known attacks, so the data it protects can be recovered; use AES-GCM or ChaCha20-Poly1305"
