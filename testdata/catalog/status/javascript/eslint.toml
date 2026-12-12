@@ -64,7 +64,7 @@ no-extra-label = "implemented"
 no-func-assign = "implemented"
 no-global-assign = "implemented"
 no-implicit-coercion = "implemented"
-no-implicit-globals = { status = "planned", issue = "#326" }
+no-implicit-globals = "implemented"
 no-implied-eval = "implemented"
 no-import-assign = "implemented"
 no-inner-declarations = "implemented"

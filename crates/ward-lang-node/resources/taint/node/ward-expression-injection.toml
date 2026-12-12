@@ -1,0 +1,39 @@
+# Written for Ward from the documentation named in the catalog row of the rule; sources: taint/node/sources.toml.
+# Expression sinks: the text that an expression engine parses and runs.
+
+[[sinks]]
+kind = "call"
+name = "evaluate"
+qualifier = "math"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "parse"
+qualifier = "math"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "compile"
+qualifier = "math"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "eval"
+qualifier = "jexl"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "evalSync"
+qualifier = "jexl"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "compile"
+qualifier = "jexl"
+arguments = [0]
+

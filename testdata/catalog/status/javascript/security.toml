@@ -1,11 +1,11 @@
 # Status of the security rows in javascript: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
 allow-backup = "not-applicable"
-argument-injection = { status = "planned", issue = "#1088" }
-cdk-open-security-group = { status = "planned", issue = "#1088" }
-cdk-public-bucket = { status = "planned", issue = "#1088" }
-cdk-unencrypted-storage = { status = "planned", issue = "#1088" }
-cdk-wildcard-iam-policy = { status = "planned", issue = "#1088" }
+argument-injection = "implemented"
+cdk-open-security-group = "implemented"
+cdk-public-bucket = "implemented"
+cdk-unencrypted-storage = "implemented"
+cdk-wildcard-iam-policy = "implemented"
 certificate-revocation-check-disabled = "not-applicable"
 cleartext-transport = "implemented"
 cleartext-url = "implemented"
@@ -25,7 +25,7 @@ environment-injection = { status = "planned", issue = "#1088" }
 exported-content-provider = "not-applicable"
 exported-receiver = "not-applicable"
 exported-service = "not-applicable"
-expression-injection = { status = "planned", issue = "#1088" }
+expression-injection = "implemented"
 flask-insecure-config = "not-applicable"
 hard-coded-credential = "implemented"
 hard-coded-password = "implemented"
@@ -40,12 +40,12 @@ insecure-cookie = "implemented"
 insecure-random = "implemented"
 jndi-injection = "not-applicable"
 jwt-without-verification = "implemented"
-ldap-injection = { status = "planned", issue = "#1088" }
+ldap-injection = "implemented"
 log-forging = "implemented"
 missing-frame-protection = "implemented"
 nosql-injection = "implemented"
 obsolete-key-derivation = "not-applicable"
-path-injection = { status = "planned", issue = "#1088" }
+path-injection = "not-applicable"
 permissive-cors = "implemented"
 prototype-pollution = "implemented"
 regex-injection = "implemented"
@@ -67,7 +67,7 @@ unfinished-aead = "implemented"
 unsafe-deserialization-settings = "not-applicable"
 unsafe-framework-trust = "implemented"
 unsafe-public-function = "not-applicable"
-unsafe-reflection = { status = "planned", issue = "#1088" }
+unsafe-reflection = "implemented"
 untrusted-deserialization = "implemented"
 untrusted-redirect = "implemented"
 untrusted-request-url = "not-applicable"
@@ -82,4 +82,4 @@ weak-random = "not-applicable"
 weak-tls-protocol = "implemented"
 wildcard-post-message = "implemented"
 xml-external-entities = "implemented"
-xpath-injection = { status = "planned", issue = "#1088" }
+xpath-injection = "implemented"
