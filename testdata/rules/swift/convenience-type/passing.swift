@@ -16,3 +16,7 @@ struct Empty {}
 
 // struct Constants { static let a = 1 } in a comment
 let note = "struct Constants { static let a = 1 }"
+
+actor Registry {
+    static let shared = Registry()
+}

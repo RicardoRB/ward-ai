@@ -21,4 +21,4 @@ references
   21:13 Text read -> unresolved open
   21:18 order read -> class variable order @4:9
   22:13 TextField read -> unresolved open
-  22:37 $text read -> unresolved open
+  22:37 text read -> class variable text @3:24

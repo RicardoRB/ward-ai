@@ -40,7 +40,9 @@ fn is_unused<'a>(text: &impl Fn(usize) -> &'a str, len: usize, set: usize) -> bo
     if close == open + 1 && is_override(text, set) {
         return false;
     }
-    (open + 1..close).all(|k| text(k) != name)
+    // A setter that only traps (`set { fatalError("Unavailable") }`) has no value to use.
+    let traps = matches!(text(open + 1), "fatalError" | "preconditionFailure") && text(open + 2) == "(";
+    !traps && (open + 1..close).all(|k| text(k) != name)
 }
 
 fn matching_close<'a>(text: &impl Fn(usize) -> &'a str, len: usize, open: usize) -> Option<usize> {

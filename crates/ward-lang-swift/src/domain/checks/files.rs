@@ -180,6 +180,8 @@ pub fn convenience_type(root: &SyntaxNode) -> Vec<Span> {
         .iter()
         .flat_map(|kind| std::iter::once(root).filter(move |node| node.kind == *kind).chain(descendants(root, kind)))
         .filter(|declaration| child(declaration, "type_inheritance_clause").is_none())
+        // An actor cannot be a caseless enum.
+        .filter(|declaration| !declaration.children.iter().any(|part| part.kind == "'actor'"))
         .filter(|declaration| only_static_members(declaration))
         .map(|declaration| declaration.span)
         .collect()
