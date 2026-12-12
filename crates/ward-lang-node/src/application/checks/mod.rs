@@ -3,6 +3,7 @@
 mod aria;
 mod eslint;
 mod flow;
+mod layout;
 mod lint;
 mod literals;
 mod project;
@@ -34,6 +35,7 @@ impl CheckProvider for NodeCheckProvider {
         all.extend(literals::checks());
         all.extend(scoped::checks());
         all.extend(style::checks());
+        all.extend(layout::checks());
         all
     }
 }

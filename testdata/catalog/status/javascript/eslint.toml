@@ -2,7 +2,6 @@
 
 accessor-pairs = "implemented"
 array-callback-return = "implemented"
-arrow-body-style = "implemented"
 block-scoped-var = { status = "planned", issue = "#296" }
 capitalized-comments = "implemented"
 class-methods-use-this = "implemented"
@@ -158,8 +157,8 @@ require-atomic-updates = { status = "planned", issue = "#326" }
 require-await = "implemented"
 require-unicode-regexp = "implemented"
 require-yield = "implemented"
-sort-keys = { status = "planned", issue = "#296" }
-sort-vars = { status = "planned", issue = "#296" }
+sort-keys = "implemented"
+sort-vars = "implemented"
 strict = "implemented"
 symbol-description = "implemented"
 use-isnan = "implemented"

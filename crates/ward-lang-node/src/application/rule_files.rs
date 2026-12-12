@@ -33,6 +33,7 @@ pub const NODE_RULE_FILES: &[(&str, &str)] = &[
     ("rules/node/framework-shapes.toml", include_str!("../../resources/rules/node/framework-shapes.toml")),
     ("rules/node/idioms.toml", include_str!("../../resources/rules/node/idioms.toml")),
     ("rules/node/jsx-style.toml", include_str!("../../resources/rules/node/jsx-style.toml")),
+    ("rules/node/layout-order.toml", include_str!("../../resources/rules/node/layout-order.toml")),
     ("rules/node/metrics.toml", include_str!("../../resources/rules/node/metrics.toml")),
     ("rules/node/misc.toml", include_str!("../../resources/rules/node/misc.toml")),
     ("rules/node/module-shapes.toml", include_str!("../../resources/rules/node/module-shapes.toml")),

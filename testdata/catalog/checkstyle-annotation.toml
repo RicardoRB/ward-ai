@@ -22,7 +22,7 @@ checkstyle = ["MissingDeprecated"]
 
 [[rule]]
 name = "missing-override"
-not-applicable = { kotlin = "Kotlin requires the override keyword and rejects an override without it at compile time", python = "Java @Override annotation; Python has no override keyword", swift = "the Swift compiler rejects an overriding member without the override keyword" }
+not-applicable = { typescript = "The TypeScript compiler reports a member that overrides a base member without the override keyword when noImplicitOverride is on, and the keyword is a modifier, not an annotation", javascript = "JavaScript has no override keyword or annotation to require", kotlin = "Kotlin requires the override keyword and rejects an override without it at compile time", python = "Java @Override annotation; Python has no override keyword", swift = "the Swift compiler rejects an overriding member without the override keyword" }
 pmd = ["MissingOverride"]
 checkstyle = ["MissingOverride"]
 errorprone = ["MissingOverride"]
