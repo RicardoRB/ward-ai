@@ -1,0 +1,378 @@
+# Python rules of the sixteenth batch: the version-bound rewrites that a file proves for itself (a
+# file that uses a 3.12 or 3.13 feature already needs that version), the type-parameter names, the
+# layout and path rules, the Unicode lookalikes, and the import rules that a project configures.
+
+[[rules]]
+id = "ward:python/private-type-parameter"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeparam"]
+shape = [
+  "(typeparam (name NAME/^_[A-Za-z]/) ..)",
+]
+message = "a type parameter whose name starts with an underscore; a type parameter belongs to its class, function or alias alone, so it needs no private prefix"
+'''
+
+[[rules]]
+id = "ward:python/non-pep695-type-alias"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt NAME (annassign ':' (| #TypeAlias (atom_expr #typing|typing_extensions (trailer '.' #TypeAlias))) '=' _))",
+]
+not-root-shape = [
+  "(! (^ (| (type_stmt ..) (typeparams ..) (import_from 'from' #typing 'import' (^ (name #override|TypeAliasType))))))",
+]
+message = "a type alias written as a TypeAlias annotation in a file that already needs Python 3.12; use the type statement"
+'''
+
+[[rules]]
+id = "ward:python/non-pep695-generic-class"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classdef"]
+shape = [
+  "(classdef .. (arglist .. (argument (| (atom_expr #Generic|Protocol (trailer '[' ..)) (atom_expr #typing (trailer '.' #Generic|Protocol) (trailer '[' ..)))) ..) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (type_stmt ..) (typeparams ..) (import_from 'from' #typing 'import' (^ (name #override|TypeAliasType))))))",
+]
+message = "a generic class declared through a Generic or Protocol base in a file that already needs Python 3.12; declare its type parameters after the class name"
+'''
+
+[[rules]]
+id = "ward:python/non-pep646-unpack"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Unpack (trailer '[' ..))",
+]
+previous-of = "tfpdef"
+not-previous-shape = [
+  "'**'",
+]
+not-root-shape = [
+  "(! (^ (import_from 'from' #typing 'import' (^ (name #Unpack)))))",
+]
+message = "Unpack[...] imported from typing, so the file needs Python 3.11 already; write the star form *Ts"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-default-type-args"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Generator (trailer '[' (subscriptlist _ ',' 'None' ',' 'None') ']'))",
+  "(atom_expr #AsyncGenerator (trailer '[' (subscriptlist _ ',' 'None') ']'))",
+]
+not-root-shape = [
+  "(! (^ (import_from 'from' #typing 'import' (^ (name #ReadOnly|TypeIs|NoDefault|get_protocol_members|is_protocol)))))",
+  "(! (^ (import_from 'from' (| #typing (dotted_name #collections '.' #abc)) 'import' (^ (name #Generator|AsyncGenerator)))))",
+]
+message = "the last type arguments are the defaults, and the file already needs Python 3.13; leave them out"
+'''
+
+[[rules]]
+id = "ward:python/pytest-raises-ambiguous-pattern"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #pytest (trailer '.' #raises|warns) (trailer '(' (arglist .. (argument (| #match 'match') '=' STRING/^[\"'][^\\\\^$\"']*[.?+*()\\[\\]{}|][^\\\\^$\"']*[\"']$/) ..) ')'))",
+  "(atom_expr #raises|warns (trailer '(' (arglist .. (argument (| #match 'match') '=' STRING/^[\"'][^\\\\^$\"']*[.?+*()\\[\\]{}|][^\\\\^$\"']*[\"']$/) ..) ')'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pytest)) (import_from 'from' #pytest 'import' ..))))",
+]
+message = "the match pattern is a regular expression, and this text holds regular-expression characters that may be meant literally; escape it with re.escape, or write a raw string if it is a pattern"
+'''
+
+[[rules]]
+id = "ward:python/indented-form-feed"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-indented-form-feed"
+message = "a form feed after blanks on its line; a form feed belongs at the start of its line, where it only breaks the page"
+'''
+
+[[rules]]
+id = "ward:python/line-ending"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-line-ending"
+message = "the file ends lines with a carriage return and a line feed; end them with a line feed"
+'''
+
+[[rules]]
+id = "ward:python/newline-at-end-of-file"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-newline-at-end-of-file"
+message = "the file does not end with a line ending"
+'''
+
+[[rules]]
+id = "ward:python/ambiguous-unicode-character-string"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-ambiguous-character-in-string"
+message = "the string holds {value}, a character that looks like a Latin letter or cannot be seen; write the letter you mean, or an escape"
+'''
+
+[[rules]]
+id = "ward:python/ambiguous-unicode-character-docstring"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-ambiguous-character-in-docstring"
+message = "the docstring holds {value}, a character that looks like a Latin letter or cannot be seen; write the letter you mean"
+'''
+
+[[rules]]
+id = "ward:python/ambiguous-unicode-character-comment"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-ambiguous-character-in-comment"
+message = "the comment holds {value}, a character that looks like a Latin letter or cannot be seen; write the letter you mean"
+'''
+
+[[rules]]
+id = "ward:python/invalid-module-name"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-invalid-module-name"
+certainty = "low"
+message = "the module file name is not lower-case words joined with underscores, so it cannot be imported by name or breaks PEP 8"
+'''
+
+[[rules]]
+id = "ward:python/stdlib-module-shadowing"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-stdlib-module-shadowing"
+certainty = "low"
+message = "a module at the top of the project has the name of a standard-library module and hides it for the scripts run from this folder; rename it"
+'''
+
+[[rules]]
+id = "ward:python/non-empty-init-module"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-non-empty-init-module"
+message = "an __init__ module that does more than import and name its exports; move the code to a module of its own"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-parentheses"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-unnecessary-parentheses"
+message = "parentheses around the whole condition or value; remove them"
+'''
+
+[[rules]]
+id = "ward:python/method-receiver-default"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-method-receiver-default"
+message = "the first parameter of a method is the receiver and is always passed; remove its default value"
+'''
+
+[[rules]]
+id = "ward:python/non-imperative-mood"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-non-imperative-mood"
+message = "the summary starts with '{value}'; write the first line of a docstring in the imperative mood"
+'''
+
+[[rules]]
+id = "ward:python/blank-lines-between-header-and-content"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-blank-before-content"
+message = "a blank line separates the section header from its content; start the content on the next line"
+'''
+
+[[rules]]
+id = "ward:python/doc-line-too-long"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.max-doc-length = { type = "integer", min = 1 }
+body = '''
+check = "python-doc-line-too-long"
+max-doc-length = 88
+message = "documentation line is longer than {max} characters"
+'''
+
+[[rules]]
+id = "ward:python/illegal-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = []
+options.modules = { type = "string-list" }
+body = '''
+check = "python-illegal-import"
+modules = []
+message = "import of '{value}', a module this project lists as illegal"
+'''
+
+[[rules]]
+id = "ward:python/banned-import-from"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = []
+options.modules = { type = "string-list" }
+body = '''
+check = "python-banned-import-from"
+modules = []
+message = "from-import out of '{value}'; import the module and use its qualified names"
+'''
+
+[[rules]]
+id = "ward:python/banned-import-alias"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = []
+options.aliases = { type = "string-list" }
+body = '''
+check = "python-banned-import-alias"
+aliases = []
+message = "the import uses the banned alias '{value}'; list entries read module=alias"
+'''
+
+[[rules]]
+id = "ward:python/banned-module-level-imports"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = []
+options.modules = { type = "string-list" }
+body = '''
+check = "python-banned-module-level-import"
+modules = []
+message = "import of '{value}' when the file loads; import it inside the function that needs it"
+'''
+
+[[rules]]
+id = "ward:python/missing-required-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = []
+options.imports = { type = "string-list" }
+body = '''
+check = "python-missing-required-import"
+imports = []
+message = "the file lacks the required import '{value}'"
+'''
+
+[[rules]]
+id = "ward:python/banned-api"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = []
+options.callees = { type = "string-list" }
+body = '''
+check = "call-to"
+callees = []
+message = "this call is on the list of banned APIs of the project"
+'''

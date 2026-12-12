@@ -1,0 +1,277 @@
+//! Rules read from the text of a file, its comments and its path: line endings, form feeds, the
+//! lookalike characters of strings, docstrings and comments, over-long documentation lines, and
+//! the names a module file may carry.
+use super::batch15::body;
+use super::docstring::docstrings;
+use super::file_comments::comments;
+use super::helpers::unwrap_any;
+use super::stdlib::is_standard;
+use super::support::{FindBoxed, Hit};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_engine::domain::check::{leaves, text};
+
+fn span_of(unit: &SourceUnit, from: usize, to: usize) -> Option<Span> {
+    Span::from_byte_range(unit.text(), from..to).ok()
+}
+
+/// The first character of the file, or the empty start of an empty file.
+fn file_start(unit: &SourceUnit) -> Hit {
+    let first = unit.text().chars().next().map_or(0, char::len_utf8);
+    Hit::at(span_of(unit, 0, first).unwrap_or(Span::NOWHERE))
+}
+
+/// Where the token starts in the bytes of the file; a span counts code points.
+fn byte_start(unit: &SourceUnit, span: Span) -> Option<usize> {
+    span.byte_range(unit.text()).map(|range| range.start)
+}
+
+fn string_ranges(root: &SyntaxNode, unit: &SourceUnit) -> Vec<(usize, usize)> {
+    leaves(root)
+        .into_iter()
+        .filter(|leaf| leaf.kind == "STRING")
+        .filter_map(|leaf| leaf.span.byte_range(unit.text()).map(|range| (range.start, range.end)))
+        .collect()
+}
+
+// ---- layout of the text ----
+
+/// A form feed that follows blanks on its line, where it makes the indentation unclear.
+#[must_use]
+pub fn indented_form_feed(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    let source = unit.text();
+    let strings = string_ranges(root, unit);
+    source
+        .match_indices('\u{c}')
+        .filter(|(at, _)| {
+            let before = &source[source[..*at].rfind('\n').map_or(0, |n| n + 1)..*at];
+            !before.is_empty()
+                && before.chars().all(|c| c == ' ' || c == '\t')
+                && !strings.iter().any(|(from, to)| (*from..*to).contains(at))
+        })
+        .filter_map(|(at, _)| span_of(unit, at, at + 1))
+        .map(Hit::at)
+        .collect()
+}
+
+/// The first line that ends with a carriage return and a line feed.
+#[must_use]
+pub fn line_ending(_root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    unit.text()
+        .find("\r\n")
+        .and_then(|at| span_of(unit, at, at + 1))
+        .map(Hit::at)
+        .into_iter()
+        .collect()
+}
+
+/// A file whose last line has no line ending.
+#[must_use]
+pub fn newline_at_end_of_file(_root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    let source = unit.text();
+    let Some(last) = source.chars().next_back().filter(|c| *c != '\n' && *c != '\r') else {
+        return Vec::new();
+    };
+    span_of(unit, source.len() - last.len_utf8(), source.len()).map(Hit::at).into_iter().collect()
+}
+
+// ---- lookalike characters ----
+
+/// Letters of other scripts that look like a Latin letter.
+const LOOKALIKES: &str = "аеорсухіјѕАВЕКМНОРСТХІЈЅΑΒΕΖΗΙΚΜΝΟΡΤΥΧον";
+
+fn invisible(c: char) -> bool {
+    matches!(c, '\u{200b}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+}
+
+/// The byte offsets of the lookalike letters that stand in a word with a Latin letter, and of the
+/// invisible characters.
+fn ambiguous_offsets(words: &str) -> Vec<usize> {
+    let mut found = Vec::new();
+    let mut word: Vec<(usize, char)> = Vec::new();
+    for (at, c) in words.char_indices().chain(std::iter::once((words.len(), ' '))) {
+        if c.is_alphanumeric() {
+            word.push((at, c));
+            continue;
+        }
+        if invisible(c) {
+            found.push(at);
+        }
+        if word.iter().any(|(_, w)| w.is_ascii_alphabetic()) {
+            found.extend(word.iter().filter(|(_, w)| LOOKALIKES.contains(*w)).map(|(i, _)| *i));
+        }
+        word.clear();
+    }
+    found.sort_unstable();
+    found
+}
+
+fn ambiguous_in(unit: &SourceUnit, start: usize, token: &str) -> Vec<Hit> {
+    ambiguous_offsets(token)
+        .into_iter()
+        .filter_map(|at| {
+            let c = token[at..].chars().next()?;
+            let span = span_of(unit, start + at, start + at + c.len_utf8())?;
+            Some(Hit::with(span, format!("U+{:04X}", c as u32)))
+        })
+        .collect()
+}
+
+fn docstring_starts(root: &SyntaxNode) -> Vec<usize> {
+    docstrings(root).into_iter().map(|leaf| leaf.span.start_offset()).collect()
+}
+
+/// A lookalike character in a string that is not a docstring.
+#[must_use]
+pub fn ambiguous_character_in_string(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    let docs = docstring_starts(root);
+    leaves(root)
+        .into_iter()
+        .filter(|leaf| leaf.kind == "STRING" && !docs.contains(&leaf.span.start_offset()))
+        .filter_map(|leaf| Some(ambiguous_in(unit, byte_start(unit, leaf.span)?, &text(leaf))))
+        .flatten()
+        .collect()
+}
+
+/// A lookalike character in a docstring.
+#[must_use]
+pub fn ambiguous_character_in_docstring(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    docstrings(root)
+        .into_iter()
+        .filter_map(|leaf| Some(ambiguous_in(unit, byte_start(unit, leaf.span)?, &text(leaf))))
+        .flatten()
+        .collect()
+}
+
+/// A lookalike character in a comment.
+#[must_use]
+pub fn ambiguous_character_in_comment(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    comments(root, unit).iter().flat_map(|comment| ambiguous_in(unit, comment.offset, &comment.text)).collect()
+}
+
+// ---- documentation lines that are too long ----
+
+/// The span from the character `from` of a line to its end, when the line has that many.
+fn rest_of_line(unit: &SourceUnit, line_start: usize, line: &str, from: usize) -> Option<Span> {
+    let skipped = line.char_indices().nth(from).map(|(at, _)| at)?;
+    span_of(unit, line_start + skipped, line_start + line.trim_end_matches('\r').len())
+}
+
+fn has_blank(content: &str) -> bool {
+    content.trim().contains(char::is_whitespace)
+}
+
+fn long_docstring_lines(unit: &SourceUnit, leaf: &SyntaxNode, max: usize) -> Vec<Hit> {
+    let token = text(leaf);
+    let Some(mut offset) = byte_start(unit, leaf.span) else { return Vec::new() };
+    let mut found = Vec::new();
+    for (index, line) in token.split('\n').enumerate() {
+        let indent = if index == 0 { leaf.span.start_column() - 1 } else { 0 };
+        let shown = line.trim_end_matches('\r');
+        if indent + shown.chars().count() > max
+            && has_blank(shown)
+            && let Some(span) = rest_of_line(unit, offset, line, max.saturating_sub(indent))
+        {
+            found.push(Hit::at(span));
+        }
+        offset += line.len() + 1;
+    }
+    found
+}
+
+/// A docstring or comment line longer than `max` characters, except a line of one word such as a
+/// link.
+pub fn doc_line_too_long(max: usize) -> FindBoxed {
+    Box::new(move |root, unit| {
+        let mut found: Vec<Hit> =
+            docstrings(root).into_iter().flat_map(|leaf| long_docstring_lines(unit, leaf, max)).collect();
+        for comment in comments(root, unit) {
+            let indent = comment.column - 1;
+            if indent + comment.text.chars().count() > max
+                && has_blank(comment.text.trim_start_matches('#'))
+                && let Some(span) = rest_of_line(unit, comment.offset, &comment.text, max.saturating_sub(indent))
+            {
+                found.push(Hit::at(span));
+            }
+        }
+        found
+    })
+}
+
+// ---- what the path of a file says ----
+
+/// The file name of the unit and the module name it makes, for a `.py` file.
+fn module_file(unit: &SourceUnit) -> Option<(&str, &str)> {
+    let name = unit.path().rsplit('/').next()?;
+    Some((name, name.strip_suffix(".py")?))
+}
+
+fn snake_case(stem: &str) -> bool {
+    let mut chars = stem.chars();
+    chars.next().is_some_and(|c| c.is_ascii_lowercase() || c == '_')
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+
+/// A module file whose name is not lower-case words joined with underscores, so that `import`
+/// cannot name it or PEP 8 would not.
+#[must_use]
+pub fn invalid_module_name(_root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    let Some((_, stem)) = module_file(unit) else { return Vec::new() };
+    let named_by_the_language = stem.starts_with("__") && stem.ends_with("__");
+    // a script that starts with a shebang line is run by its path, never imported
+    if named_by_the_language || snake_case(stem) || unit.text().starts_with("#!") {
+        return Vec::new();
+    }
+    vec![file_start(unit)]
+}
+
+/// A module file at the top of the project that has the name of a standard-library module.
+// shortcut: only a file with no folder in its path, since a package can name a submodule like a
+// standard module through absolute imports; upgrade with the folders the project puts on its path.
+#[must_use]
+pub fn stdlib_module_shadowing(_root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    match module_file(unit) {
+        Some((name, stem)) if name == unit.path() && !stem.starts_with("__") && is_standard(stem) => {
+            vec![file_start(unit)]
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn is_init_file(unit: &SourceUnit) -> bool {
+    module_file(unit).is_some_and(|(_, stem)| stem == "__init__")
+}
+
+fn dunder_or_docstring(statement: &SyntaxNode) -> bool {
+    let first = leaves(statement).first().map(|leaf| text(leaf)).unwrap_or_default();
+    let lone = unwrap_any(statement);
+    (first.len() > 4 && first.starts_with("__") && first.ends_with("__"))
+        || lone.kind == "STRING"
+        || text(lone) == "..."
+}
+
+/// Whether a statement of an `__init__.py` only imports, names the exports or guards those.
+fn init_statement(statement: &SyntaxNode) -> bool {
+    match statement.kind.as_str() {
+        "import_stmt" | "pass_stmt" => true,
+        "expr_stmt" => dunder_or_docstring(statement),
+        "if_stmt" | "try_stmt" => statement
+            .children
+            .iter()
+            .filter(|child| child.kind == "block")
+            .all(|block| body(block).into_iter().all(init_statement)),
+        "funcdef" => statement
+            .children
+            .iter()
+            .any(|child| child.kind == "name" && matches!(text(child).as_str(), "__getattr__" | "__dir__")),
+        _ => false,
+    }
+}
+
+/// A statement of an `__init__.py` that does more than import and name the exports.
+#[must_use]
+pub fn non_empty_init_module(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    if !is_init_file(unit) {
+        return Vec::new();
+    }
+    body(root).into_iter().filter(|statement| !init_statement(statement)).map(|s| Hit::at(s.span)).collect()
+}

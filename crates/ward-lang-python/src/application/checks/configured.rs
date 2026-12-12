@@ -65,6 +65,15 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             with_limit("max-positional-arguments", c::positional_parameter_count),
         ),
         (
+            "python-doc-line-too-long".to_owned(),
+            with_limit("max-doc-length", c::doc_line_too_long),
+        ),
+        ("python-illegal-import".to_owned(), with_body(illegal_import)),
+        ("python-banned-import-from".to_owned(), with_body(banned_import_from)),
+        ("python-banned-import-alias".to_owned(), with_body(banned_import_alias)),
+        ("python-banned-module-level-import".to_owned(), with_body(banned_module_level_import)),
+        ("python-missing-required-import".to_owned(), with_body(missing_required_import)),
+        (
             "too-many-public-methods".to_owned(),
             with_limit("max-public-methods", c::too_many_public_methods),
         ),
@@ -329,4 +338,24 @@ fn call_to(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
         as_statement: body.boolean_or("as-statement", false)?,
         in_class_base: body.string("in-class-base")?,
     }))
+}
+
+fn illegal_import(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::illegal_import(body.string_list("modules")?))
+}
+
+fn banned_import_from(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::banned_import_from(body.string_list("modules")?))
+}
+
+fn banned_import_alias(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::banned_import_alias(body.string_list("aliases")?))
+}
+
+fn banned_module_level_import(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::banned_module_level_import(body.string_list("modules")?))
+}
+
+fn missing_required_import(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::missing_required_import(body.string_list("imports")?))
 }
