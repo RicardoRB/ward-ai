@@ -18,6 +18,7 @@ name = "arrow-body-style"
 presets = ["strict"]
 category = "style"
 eslint = ["arrow-body-style"]
+biome = ["useConsistentArrowReturn"]
 
 [[rule]]
 name = "block-scoped-var"
@@ -806,6 +807,7 @@ name = "object-shorthand"
 presets = ["strict"]
 category = "style"
 eslint = ["object-shorthand"]
+biome = ["useConsistentObjectDefinitions"]
 
 # ESLint `one-var` with its default `always` asks for ONE declaration per scope (combine); with `never` it
 # forbids several declarators in a statement, which is `multiple-variable-declarations` (a different rule).
