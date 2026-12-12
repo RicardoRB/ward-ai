@@ -18,3 +18,11 @@ class Box:
 items = []
 # class Box: items = []
 _text = "class Box: items = []"
+
+
+import typing as t
+
+
+class Registry:
+    decorators: t.ClassVar[list[int]] = []
+    options: t.ClassVar[dict[str, int]] = {}

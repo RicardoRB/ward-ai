@@ -179,8 +179,15 @@ fn long_docstring_lines(unit: &SourceUnit, leaf: &SyntaxNode, max: usize) -> Vec
     found
 }
 
+/// A comment that a tool reads (`# type: ignore[code]`, `# noqa`, `# pragma: no cover`): its length is
+/// the tool's, not the author's.
+fn pragma(comment: &str) -> bool {
+    let body = comment.trim_start_matches('#').trim_start();
+    ["type:", "noqa", "pyright:", "pylint:", "mypy:", "pragma:", "ruff:", "fmt:", "isort:"].iter().any(|tool| body.starts_with(tool))
+}
+
 /// A docstring or comment line longer than `max` characters, except a line of one word such as a
-/// link.
+/// link and a comment that a tool reads.
 pub fn doc_line_too_long(max: usize) -> FindBoxed {
     Box::new(move |root, unit| {
         let mut found: Vec<Hit> =
@@ -189,6 +196,7 @@ pub fn doc_line_too_long(max: usize) -> FindBoxed {
             let indent = comment.column - 1;
             if indent + comment.text.chars().count() > max
                 && has_blank(comment.text.trim_start_matches('#'))
+                && !pragma(&comment.text)
                 && let Some(span) = rest_of_line(unit, comment.offset, &comment.text, max.saturating_sub(indent))
             {
                 found.push(Hit::at(span));

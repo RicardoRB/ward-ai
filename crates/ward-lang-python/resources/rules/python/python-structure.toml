@@ -120,6 +120,10 @@ kinds = ["with_stmt"]
 shape = [
   "(with_stmt 'with' .. ':' (block NEWLINE INDENT (with_stmt ..) DEDENT))",
 ]
+# An async with and a with cannot be one statement: the async marks the whole statement.
+not-parent-shape = [
+  "(async_stmt ..)",
+]
 message = "the with statement only holds another with statement; join them into one with statement"
 '''
 
@@ -409,7 +413,7 @@ shape = [
 inside = ["classdef"]
 not-inside = ["funcdef"]
 not-shape = [
-  "(expr_stmt _ (annassign ':' (| #ClassVar (atom_expr #ClassVar ..) (atom_expr #typing (trailer '.' #ClassVar) ..)) ..))",
+  "(expr_stmt _ (annassign ':' (| #ClassVar (atom_expr #ClassVar ..) (atom_expr _ (trailer '.' #ClassVar) ..)) ..))",
 ]
 message = "the class attribute is a mutable value shared by every instance; build it in __init__ or annotate it with ClassVar"
 '''
