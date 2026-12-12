@@ -1,0 +1,6 @@
+fn encode(value: u32) -> [u8; 4] {
+	value.to_ne_bytes()
+}
+fn decode(bytes: [u8; 4]) -> u32 {
+	u32::from_ne_bytes(bytes)
+}
