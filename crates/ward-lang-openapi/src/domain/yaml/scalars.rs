@@ -216,3 +216,18 @@ impl Parser {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{hex_digits, simple_escape};
+
+    #[test]
+    fn a_double_quoted_escape_names_its_character_and_a_hex_escape_its_digit_count() {
+        let named: Vec<Option<char>> = "ntrbf0aev/\"\\ N_LPz".chars().map(simple_escape).collect();
+        let expected = ['\n', '\t', '\r', '\u{8}', '\u{c}', '\0', '\u{7}', '\u{1b}', '\u{b}', '/', '"', '\\', ' ', '\u{85}', '\u{a0}', '\u{2028}', '\u{2029}'].map(Some);
+        assert_eq!(named[..17], expected);
+        assert_eq!(named[17], None);
+        assert_eq!(simple_escape('\t'), Some('\t'));
+        assert_eq!(['x', 'u', 'U', 'q'].map(hex_digits), [Some(2), Some(4), Some(8), None]);
+    }
+}

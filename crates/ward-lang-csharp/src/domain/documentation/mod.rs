@@ -50,44 +50,46 @@ fn undocumented(name: &str) -> Option<fn(&Decl) -> bool> {
     Some(rule)
 }
 
+type DocumentedRule = fn(&Decl, &Doc) -> bool;
+
 /// The rules that read a declaration and the documentation before it.
-fn documented(name: &str) -> Option<fn(&Decl, &Doc) -> bool> {
-    let rule: fn(&Decl, &Doc) -> bool = match name {
-        "documentation-valid-xml" => rules::invalid_xml,
-        "documentation-summary-required" => rules::summary_missing,
-        "documentation-summary-text-required" => rules::summary_empty,
-        "documentation-default-summary" => rules::summary_is_default,
-        "parameter-documentation-required" => rules::parameter_undocumented,
-        "parameter-documentation-order" => rules::parameter_mismatched,
-        "parameter-documentation-name-required" => rules::parameter_name_missing,
-        "parameter-documentation-text-required" => rules::parameter_text_missing,
-        "return-documentation-required" => rules::return_undocumented,
-        "return-documentation-text-required" => rules::return_text_missing,
-        "void-return-documented" => rules::void_return_documented,
-        "type-parameter-documentation-required" => rules::type_parameter_undocumented,
-        "type-parameter-documentation-order" => rules::type_parameter_mismatched,
-        "type-parameter-documentation-name-required" => rules::type_parameter_name_missing,
-        "type-parameter-documentation-text-required" => rules::type_parameter_text_missing,
-        "property-summary-accessors" => rules::property_summary_mismatched,
-        "property-summary-restricted-accessor" => rules::property_summary_names_private_accessor,
-        "copied-parameter-documentation" => rules::copied_parameter_text,
-        "documentation-text-not-empty" => rules::empty_text,
-        "documentation-text-period-end" => rules::text_without_period,
-        "constructor-summary-standard-text" => rules::constructor_summary_unusual,
-        "destructor-summary-standard-text" => rules::finalizer_summary_unusual,
-        "include-documentation-attributes" => rules::include_incomplete,
-        "inheritdoc-without-inheritance" => rules::inheritdoc_without_base,
-        "placeholder-documentation-element" => rules::placeholder_used,
-        "property-value-documentation-required" => rules::property_value_missing,
-        "property-value-text-required" => rules::property_value_empty,
-        "documentation-text-capital-start" => rules::text_starts_lower_case,
-        "documentation-text-whitespace" => rules::text_is_one_word,
-        "documentation-text-letter-share" => rules::text_mostly_not_letters,
-        "documentation-text-minimum-length" => rules::text_too_short,
-        "cref-generic-braces" => rules::cref_uses_angle_brackets,
-        _ => return None,
-    };
-    Some(rule)
+const DOCUMENTED: &[(&str, DocumentedRule)] = &[
+    ("documentation-valid-xml", rules::invalid_xml),
+    ("documentation-summary-required", rules::summary_missing),
+    ("documentation-summary-text-required", rules::summary_empty),
+    ("documentation-default-summary", rules::summary_is_default),
+    ("parameter-documentation-required", rules::parameter_undocumented),
+    ("parameter-documentation-order", rules::parameter_mismatched),
+    ("parameter-documentation-name-required", rules::parameter_name_missing),
+    ("parameter-documentation-text-required", rules::parameter_text_missing),
+    ("return-documentation-required", rules::return_undocumented),
+    ("return-documentation-text-required", rules::return_text_missing),
+    ("void-return-documented", rules::void_return_documented),
+    ("type-parameter-documentation-required", rules::type_parameter_undocumented),
+    ("type-parameter-documentation-order", rules::type_parameter_mismatched),
+    ("type-parameter-documentation-name-required", rules::type_parameter_name_missing),
+    ("type-parameter-documentation-text-required", rules::type_parameter_text_missing),
+    ("property-summary-accessors", rules::property_summary_mismatched),
+    ("property-summary-restricted-accessor", rules::property_summary_names_private_accessor),
+    ("copied-parameter-documentation", rules::copied_parameter_text),
+    ("documentation-text-not-empty", rules::empty_text),
+    ("documentation-text-period-end", rules::text_without_period),
+    ("constructor-summary-standard-text", rules::constructor_summary_unusual),
+    ("destructor-summary-standard-text", rules::finalizer_summary_unusual),
+    ("include-documentation-attributes", rules::include_incomplete),
+    ("inheritdoc-without-inheritance", rules::inheritdoc_without_base),
+    ("placeholder-documentation-element", rules::placeholder_used),
+    ("property-value-documentation-required", rules::property_value_missing),
+    ("property-value-text-required", rules::property_value_empty),
+    ("documentation-text-capital-start", rules::text_starts_lower_case),
+    ("documentation-text-whitespace", rules::text_is_one_word),
+    ("documentation-text-letter-share", rules::text_mostly_not_letters),
+    ("documentation-text-minimum-length", rules::text_too_short),
+    ("cref-generic-braces", rules::cref_uses_angle_brackets),
+];
+
+fn documented(name: &str) -> Option<DocumentedRule> {
+    DOCUMENTED.iter().find(|(rule, _)| *rule == name).map(|(_, check)| *check)
 }
 
 /// The rules about where documentation and declarations sit in the file.

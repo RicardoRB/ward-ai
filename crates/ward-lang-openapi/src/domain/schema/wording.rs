@@ -118,3 +118,24 @@ pub(super) fn name(instance_path: &str, property_path: &[String]) -> Option<Stri
 fn clean(message: &str) -> String {
     message.replace(['\'', '"'], "\"").replace("NOT", "not")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::document::parse_doc_node;
+
+    #[test]
+    fn a_value_is_named_by_its_kind_and_a_missing_one_is_undefined() {
+        let document = parse_doc_node("a.json", r#"{"s": "x", "n": 1, "b": true, "o": {}}"#).expect("document");
+        let named: Vec<String> = ["s", "n", "b", "o"].iter().map(|key| capitalized(document.get(key))).collect();
+        assert_eq!(named, ["String", "Number", "Boolean", "Object"]);
+        assert_eq!(capitalized(None), "Undefined");
+    }
+
+    #[test]
+    fn a_name_is_the_last_segment_of_the_instance_path_or_of_the_property_path() {
+        assert_eq!(name("/a/b", &[]).as_deref(), Some("b"));
+        assert_eq!(name("", &["x".to_owned(), "y".to_owned()]).as_deref(), Some("y"));
+        assert_eq!(name("", &[]), None);
+    }
+}
