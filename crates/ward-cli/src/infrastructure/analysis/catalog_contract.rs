@@ -35,7 +35,10 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 160] = [
+const OPT_IN_ONLY: [&str; 162] = [
+    // use-tailwind-shorthand-classes suggests the size- class, which needs Tailwind 3.4 or later
+    "ward:typescript/use-tailwind-shorthand-classes",
+    "ward:javascript/use-tailwind-shorthand-classes",
     // use-simplified-logic-expression reports literal operands that simplify-boolean-expression, in the strict preset, already reports
     "ward:typescript/use-simplified-logic-expression",
     "ward:javascript/use-simplified-logic-expression",
