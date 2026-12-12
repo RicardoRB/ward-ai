@@ -29,7 +29,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression _ '.' #and_then '(' (callParams (expression (closureExpression '|' (closureParameters (closureParam $a@chain)) '|' (expression _ '.' #map '(' (callParams (expression (closureExpression '|' (closureParameters (closureParam $b@chain)) '|' (expression '(' (tupleElements (expression $a) ',' (expression $b)) ')')))) ')')))) ')')",
+  "(expression _ '.' #and_then '(' (callParams (expression (closureExpression '|' (closureParameters (closureParam $a@chain)) '|' (expression @chain '.' #map '(' (callParams (expression (closureExpression '|' (closureParameters (closureParam $b@chain)) '|' (expression '(' (tupleElements (expression $a) ',' (expression $b)) ')')))) ')')))) ')')",
 ]
 certainty = "low"
 message = "and_then followed by map builds a pair of the two values; call zip on the first option"
@@ -83,8 +83,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (expression _ '.' (pathExprSegment #collect '::' (genericArgs '<' (genericArgsTypes (type_ (^ (typePathSegment #Vec|VecDeque|LinkedList|HashSet|BTreeSet|BinaryHeap|HashMap|BTreeMap ..))) ..) '>')) '(' ')') '.' #len|is_empty '(' ')')",
-  "(expression (expression _ '.' (pathExprSegment #collect '::' (genericArgs '<' (genericArgsTypes (type_ (^ (typePathSegment #Vec|VecDeque|LinkedList|HashSet|BTreeSet|BinaryHeap|HashMap|BTreeMap ..))) ..) '>')) '(' ')') '.' #contains|contains_key '(' (callParams ..) ')')",
+  "(expression (expression _ '.' (pathExprSegment #collect '::' (genericArgs '<' (genericArgsTypes (type_ (^ (typePathSegment #Vec|VecDeque|LinkedList|BinaryHeap ..))) ..) '>')) '(' ')') '.' #len '(' ')')",
+  "(expression (expression _ '.' (pathExprSegment #collect '::' (genericArgs '<' (genericArgsTypes (type_ (^ (typePathSegment #Vec|VecDeque|LinkedList|BinaryHeap|HashSet|BTreeSet|HashMap|BTreeMap ..))) ..) '>')) '(' ')') '.' #is_empty '(' ')')",
+  "(expression (expression _ '.' (pathExprSegment #collect '::' (genericArgs '<' (genericArgsTypes (type_ (^ (typePathSegment #Vec|VecDeque|LinkedList|BinaryHeap|HashSet|BTreeSet ..))) ..) '>')) '(' ')') '.' #contains '(' (callParams ..) ')')",
+  "(expression (expression _ '.' (pathExprSegment #collect '::' (genericArgs '<' (genericArgsTypes (type_ (^ (typePathSegment #HashMap|BTreeMap ..))) ..) '>')) '(' ')') '.' #contains_key '(' (callParams ..) ')')",
 ]
 message = "the items are collected into a collection only to be counted or searched; use the iterator itself"
 '''

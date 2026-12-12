@@ -6,3 +6,6 @@ fn count(values: &[u32]) -> usize {
     let _ = (all, kept, note);
     values.iter().count()
 }
+fn distinct(values: &[u32]) -> usize {
+    values.iter().collect::<std::collections::BTreeSet<_>>().len()
+}

@@ -48,8 +48,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["macroInvocationSemi", "macroInvocation"]
 shape = [
-  "(macroInvocationSemi #format|print|println|eprint|eprintln|write|writeln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL)) .. (expression '&' (expression ..)) (| ',' ')') ..)",
-  "(macroInvocation #format|print|println|eprint|eprintln|write|writeln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL)) .. (expression '&' (expression ..)) (| ',' ')') ..))",
+  "(macroInvocationSemi #format|print|println|eprint|eprintln|write|writeln|panic|format_args '!' '(' (expression (literalExpression STRING_LITERAL)) .. (expression '&' @chain) (| ',' ')') ..)",
+  "(macroInvocation #format|print|println|eprint|eprintln|write|writeln|panic|format_args '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL)) .. (expression '&' @chain) (| ',' ')') ..))",
 ]
 certainty = "low"
 message = "the macro already borrows its arguments; pass the value without the leading ampersand"
