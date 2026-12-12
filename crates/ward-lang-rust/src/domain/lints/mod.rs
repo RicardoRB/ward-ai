@@ -2,18 +2,24 @@
 //! file. Each one is a function of the syntax tree that lists the places to report.
 mod arms;
 mod bindings;
+mod branches;
 mod derives;
+mod doc_lists;
 mod doc_sections;
 mod docs;
 mod format_args;
 mod generics;
 mod impls;
 mod labels;
+mod masks;
 mod modules;
 mod names;
 mod numbers;
+mod operands;
 mod ranges;
 mod recursion;
+mod redundant_comparisons;
+mod spacing;
 mod structs;
 mod unsafe_blocks;
 
@@ -279,4 +285,64 @@ pub fn too_long_first_doc_paragraph(message: String) -> Box<dyn RuleCheck> {
 /// A doc comment with a paragraph of text that does not end like a sentence.
 pub fn doc_paragraphs_missing_punctuation(message: String) -> Box<dyn RuleCheck> {
     boxed(message, doc_sections::doc_paragraphs_missing_punctuation)
+}
+
+/// A comparison of a masked or or-ed value with a literal that the mask settles.
+pub fn bad_bit_mask(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, masks::bad_bit_mask)
+}
+
+/// A comparison of an or-ed value with a bound that the or-ed bits never move.
+pub fn ineffective_bit_mask(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, masks::ineffective_bit_mask)
+}
+
+/// A chain of `&&` or `||` with two bounds on one operand, of which one decides the other.
+pub fn redundant_comparisons(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, redundant_comparisons::redundant_comparisons)
+}
+
+/// An `if` and its `else` that begin or end with the same call statement.
+pub fn branches_sharing_code(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, branches::branches_sharing_code)
+}
+
+/// A `match` arm of literals or ranges that covers a value an earlier arm covers.
+pub fn match_overlapping_arm(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, arms::match_overlapping_arm)
+}
+
+/// An `if` statement followed on the same line by another `if`.
+pub fn possible_missing_else(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, spacing::possible_missing_else)
+}
+
+/// An `else` parted by a line break from the `if` after it.
+pub fn suspicious_else_formatting(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, spacing::suspicious_else_formatting)
+}
+
+/// An assignment written like `a =- b`.
+pub fn suspicious_assignment_formatting(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, spacing::suspicious_assignment_formatting)
+}
+
+/// A binary operator written against a spaced unary one.
+pub fn suspicious_unary_op_formatting(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, spacing::suspicious_unary_op_formatting)
+}
+
+/// A `SAFETY:` comment above code that holds nothing unsafe.
+pub fn unnecessary_safety_comment(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, unsafe_blocks::unnecessary_safety_comment)
+}
+
+/// A doc line that continues a list item with less indentation than the item text.
+pub fn doc_lazy_continuation(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_lists::doc_lazy_continuation)
+}
+
+/// A doc line that continues a list item with more indentation than the item text.
+pub fn doc_overindented_list_items(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_lists::doc_overindented_list_items)
 }

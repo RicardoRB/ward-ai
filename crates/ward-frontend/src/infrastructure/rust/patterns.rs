@@ -109,9 +109,11 @@ impl B<'_, '_> {
             "captured_pattern" => {
                 let kids = named(n);
                 let mut out = self.identifier_pattern(kids[0]);
-                if let Some(rest) = kids.get(1) {
+                // `_` is an unnamed child, so `name @ _` has no second named child.
+                let rest = kids.get(1).copied().or_else(|| ch(n).into_iter().find(|c| c.kind() == "_"));
+                if let Some(rest) = rest {
                     out.extend(self.toks(kids[0].end_byte(), rest.start_byte()));
-                    out.push(self.pattern(*rest));
+                    out.push(self.pattern(rest));
                 }
                 out
             }

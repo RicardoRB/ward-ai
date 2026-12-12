@@ -1,0 +1,458 @@
+# Rust rules decided by the shape of the syntax tree, batch 20: nested async blocks, raw slice casts, transmutes between
+# pointers and between collections, constants with interior mutability, impls that pair up or clash inside one file,
+# iterator chains, macro bodies and nested pattern tests. A rule that decides from a method or type name the shape cannot
+# resolve reports with low certainty.
+
+[[rules]]
+id = "ward:rust/async-yields-async"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["asyncBlockExpression"]
+shape = [
+  "(asyncBlockExpression 'async' .. (blockExpression '{' (statements .. (asyncBlockExpression ..)) '}'))",
+]
+message = "the async block ends in another async block, so awaiting it yields a future instead of a value; await the inner block or write its body in the outer one"
+'''
+
+[[rules]]
+id = "ward:rust/cast-slice-from-raw-parts"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (pathInExpression .. #slice '::' #from_raw_parts|from_raw_parts_mut) '(' (callParams ..) ')') 'as' (rawPointerType '*' _ (sliceType ..)))",
+]
+message = "the slice is built as a reference and cast to a raw slice pointer, which asserts the validity of the reference; call std::ptr::slice_from_raw_parts or slice_from_raw_parts_mut"
+'''
+
+[[rules]]
+id = "ward:rust/crosspointer-transmute"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathExprSegment"]
+shape = [
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes (typePathSegment $t@chain) ',' (rawPointerType '*' _ (typePathSegment $t))) '>'))",
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes (typePathSegment $t@chain) ',' (referenceType '&' .. (typePathSegment $t))) '>'))",
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes (rawPointerType '*' _ (typePathSegment $t@chain)) ',' (typePathSegment $t)) '>'))",
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes (referenceType '&' .. (typePathSegment $t@chain)) ',' (typePathSegment $t)) '>'))",
+]
+message = "the transmute turns a value into a pointer or reference to its own type, or back, which reads the value as an address; take the address with & or a cast, or read the pointer with *"
+'''
+
+[[rules]]
+id = "ward:rust/unsound-collection-transmute"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathExprSegment"]
+shape = [
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes (typePathSegment #Vec|VecDeque|HashMap|HashSet|BTreeMap|BTreeSet|BinaryHeap ..) ',' (typePathSegment #Vec|VecDeque|HashMap|HashSet|BTreeMap|BTreeSet|BinaryHeap ..)) '>'))",
+]
+message = "the transmute turns one collection type into another, but the layout of the standard collections is not fixed, so the result can be unsound; rebuild the collection from its parts or convert the items"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-pattern"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["identifierPattern"]
+shape = [
+  "(identifierPattern .. '@' '_')",
+]
+message = "name @ _ binds the name to a value that the wildcard accepts anyway; write the name alone"
+'''
+
+[[rules]]
+id = "ward:rust/borrow-interior-mutable-const"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '&' $c@chain)",
+  "(expression '&' 'mut' $c@chain)",
+  "(expression $c@chain '.' #set|get|replace|take|swap|borrow|borrow_mut|try_borrow|try_borrow_mut|lock|try_lock|read|write|store|load|fetch_add|fetch_sub|fetch_and|fetch_or|fetch_xor|fetch_max|fetch_min|compare_exchange|get_or_init '(' ..)",
+]
+scope-shape = [
+  "(^ (constantItem 'const' $c ':' (typePathSegment #Cell|RefCell|Mutex|RwLock|OnceCell|OnceLock|AtomicBool|AtomicUsize|AtomicIsize|AtomicU8|AtomicU16|AtomicU32|AtomicU64|AtomicI8|AtomicI16|AtomicI32|AtomicI64 ..) ..))",
+]
+message = "the constant has interior mutability and every use of its name is a fresh copy, so a change made through the borrow is lost; use a static, or keep the value in a variable"
+'''
+
+[[rules]]
+id = "ward:rust/impl-hash-borrow-with-str-and-bytes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["traitImpl"]
+shape = [
+  "(traitImpl 'impl' .. (| (typePathSegment #Borrow (genericArgs '<' (genericArgsTypes (typePathSegment #str)) '>')) (typePath .. (typePathSegment #Borrow (genericArgs '<' (genericArgsTypes (typePathSegment #str)) '>')))) 'for' (typePathSegment $t@chain ..) '{' ..)",
+]
+scope-shape = [
+  "(^ (traitImpl 'impl' .. (| (typePathSegment #Borrow (genericArgs '<' (genericArgsTypes (sliceType '[' (typePathSegment #u8) ']')) '>')) (typePath .. (typePathSegment #Borrow (genericArgs '<' (genericArgsTypes (sliceType '[' (typePathSegment #u8) ']')) '>')))) 'for' (typePathSegment $t ..) '{' ..))",
+]
+certainty = "low"
+message = "the type is borrowed both as str and as bytes, and the two borrows hash alike only for some types, so a hashed collection can miss its keys; keep one of the borrows"
+'''
+
+[[rules]]
+id = "ward:rust/inherent-to-string-shadow-display"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["inherentImpl"]
+shape = [
+  "(inherentImpl 'impl' .. (typePathSegment $t@chain ..) '{' .. (associatedItem .. (function_ .. 'fn' #to_string '(' (functionParameters (selfParam (shorthandSelf '&' 'self'))) ')' ..)) .. '}')",
+]
+scope-shape = [
+  "(^ (traitImpl 'impl' .. (| (typePathSegment #Display) (typePath .. (typePathSegment #Display))) 'for' (typePathSegment $t ..) '{' ..))",
+]
+message = "the type implements Display and also has its own to_string, which hides the one that Display provides; remove the method or make it agree with Display"
+'''
+
+[[rules]]
+id = "ward:rust/into-iter-without-iter"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["traitImpl"]
+shape = [
+  "(traitImpl 'impl' .. (| (typePathSegment #IntoIterator) (typePath .. (typePathSegment #IntoIterator))) 'for' (referenceType '&' .. (typePathSegment $t@chain ..)) '{' ..)",
+]
+not-scope-shape = [
+  "(^ (inherentImpl 'impl' .. (typePathSegment $t ..) '{' .. (associatedItem .. (function_ .. 'fn' #iter|iter_mut ..)) .. '}'))",
+]
+certainty = "low"
+message = "the type is iterated through a reference but has no iter method, which callers look for; add iter and iter_mut next to the impl"
+'''
+
+[[rules]]
+id = "ward:rust/iter-without-into-iter"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["inherentImpl"]
+shape = [
+  "(inherentImpl 'impl' .. (typePathSegment $t@chain ..) '{' .. (associatedItem (visibility 'pub' ..) (function_ .. 'fn' #iter '(' (functionParameters (selfParam (shorthandSelf '&' 'self'))) ')' ..)) .. '}')",
+]
+not-scope-shape = [
+  "(^ (traitImpl 'impl' .. (| (typePathSegment #IntoIterator) (typePath .. (typePathSegment #IntoIterator))) 'for' (referenceType '&' .. (typePathSegment $t ..)) '{' ..))",
+]
+certainty = "low"
+message = "the type has a public iter method but cannot be used in a for loop through a reference; implement IntoIterator for &Type"
+'''
+
+[[rules]]
+id = "ward:rust/iter-with-drain"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["iteratorLoopExpression"]
+shape = [
+  "(iteratorLoopExpression 'for' _ 'in' (expression _ '.' #drain '(' (callParams '..') ')') ..)",
+]
+certainty = "low"
+message = "the loop drains the whole collection only to visit its items; iterate by value with into_iter when the collection is not used afterwards"
+'''
+
+[[rules]]
+id = "ward:rust/macro-metavars-in-unsafe"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["delimTokenTree"]
+shape = [
+  "(delimTokenTree .. (tokenTree .. 'unsafe') (tokenTree (delimTokenTree '{' .. (^ (tokenTree .. '$' _ ..)) .. '}')) ..)",
+]
+certainty = "low"
+message = "the macro puts a metavariable inside an unsafe block, so the caller's expression runs as unsafe code without writing unsafe; bind it to a variable before the block"
+'''
+
+[[rules]]
+id = "ward:rust/manual-filter-map"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #filter '(' (callParams (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' (expression $x '.' #is_some|is_ok '(' ')'))) ')') '.' #map '(' (callParams (closureExpression '|' (closureParameters (closureParam $y@chain)) '|' (expression $y '.' #unwrap '(' ')'))) ')')",
+]
+certainty = "low"
+message = "the chain tests each item and then unwraps the kept ones; call filter_map with the conversion, or flatten"
+'''
+
+[[rules]]
+id = "ward:rust/missing-asserts-for-indexing"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["function_"]
+shape = [
+  "(& (function_ ..) (^ (expression $v@chain '[' INTEGER_LITERAL/^0$/ ']')) (^ (expression $v '[' INTEGER_LITERAL/^1$/ ']')) (^ (expression $v '[' INTEGER_LITERAL/^2$/ ']')))",
+]
+not-descendant-shape = [
+  "(macroInvocation #assert|assert_eq|assert_ne|debug_assert|debug_assert_eq|debug_assert_ne|matches ..)",
+  "(macroInvocationSemi #assert|assert_eq|assert_ne|debug_assert|debug_assert_eq|debug_assert_ne|matches ..)",
+  "(expression _ '.' #len|is_empty|get|first|split_at|split_first|chunks|windows '(' ..)",
+]
+certainty = "low"
+message = "the function indexes the same slice at positions 0, 1 and 2 without checking its length, so each index can panic separately; assert the length once before the first index"
+'''
+
+[[rules]]
+id = "ward:rust/missing-const-for-thread-local"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #thread_local '!' .. (tokenTree .. '=' #Cell|RefCell|Vec|String|AtomicBool|AtomicUsize|AtomicIsize|AtomicU32|AtomicU64|AtomicI32|AtomicI64 '::' #new) ..)",
+  "(macroInvocationSemi #thread_local '!' .. (tokenTree .. '=' INTEGER_LITERAL ';' ..) ..)",
+]
+certainty = "low"
+message = "the initial value of the thread-local is built when each thread first reads it; wrap it in a const block so it is built at compile time and read without a check"
+'''
+
+[[rules]]
+id = "ward:rust/same-name-method"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["inherentImpl"]
+shape = [
+  "(inherentImpl 'impl' .. (typePathSegment $t@chain ..) '{' .. (associatedItem .. (function_ .. 'fn' $m@chain ..)) .. '}')",
+]
+scope-shape = [
+  "(^ (traitImpl 'impl' .. 'for' (typePathSegment $t ..) '{' .. (associatedItem .. (function_ .. 'fn' $m ..)) .. '}'))",
+]
+message = "the type has a method with the name of a method that one of its trait impls defines, so a call picks the inherent one and the trait method is easy to miss; give the methods different names"
+'''
+
+[[rules]]
+id = "ward:rust/collapsible-match"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression 'let' (tupleStructPattern _ '(' $v@chain ')') '=' _) (blockExpression '{' (statements (ifExpression 'if' (expression 'let' _ '=' $v) (blockExpression ..))) '}'))",
+]
+certainty = "low"
+message = "the body only tests the value that the pattern bound, so the two tests are one; put the inner pattern inside the outer one"
+'''
+
+[[rules]]
+id = "ward:rust/bad-bit-mask"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-bad-bit-mask"
+message = "the mask leaves a value that the comparison can never accept or never refuse, so the result is the same whatever the other operand holds; compare the masked value with a value the mask can produce"
+'''
+
+[[rules]]
+id = "ward:rust/ineffective-bit-mask"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-ineffective-bit-mask"
+message = "the or-ed bits lie below the bound, so they cannot change the outcome of the comparison; compare the value without the mask"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-comparisons"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-redundant-comparisons"
+message = "the comparison bounds the operand on the same side as an earlier one in the chain, so one of the two decides the other; keep the tighter bound and drop the other"
+'''
+
+[[rules]]
+id = "ward:rust/branches-sharing-code"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-branches-sharing-code"
+message = "both branches of the if start or end with the same statement; move it before or after the if so it is written once"
+'''
+
+[[rules]]
+id = "ward:rust/match-overlapping-arm"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-match-overlapping-arm"
+message = "the arm covers a value that an earlier arm already covers, so part of it can never match; narrow the ranges so they do not overlap"
+'''
+
+[[rules]]
+id = "ward:rust/possible-missing-else"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-possible-missing-else"
+message = "an if statement follows the end of another one on the same line, which reads like a missing else; write else or put the second if on its own line"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-else-formatting"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-suspicious-else-formatting"
+message = "a line break separates the else from the if after it, so the two look like unrelated statements; write else if on one line"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-assignment-formatting"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-suspicious-assignment-formatting"
+message = "the assignment touches a spaced unary operator, so it reads like a compound assignment such as -=; write the compound operator, or add a space after the equals sign"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-unary-op-formatting"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-suspicious-unary-op-formatting"
+message = "the binary operator touches a spaced unary operator, so the two read like one operator; put a space between them or remove the space after the unary one"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-safety-comment"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unnecessary-safety-comment"
+message = "the SAFETY comment stands above code that has nothing unsafe in it; remove the comment or put it on the unsafe block it explains"
+'''
+
+[[rules]]
+id = "ward:rust/doc-lazy-continuation"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc-lazy-continuation"
+message = "the line continues a list item but starts left of the item text, so the markdown joins it to the item by accident; indent it to the text of the item"
+'''
+
+[[rules]]
+id = "ward:rust/doc-overindented-list-items"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc-overindented-list-items"
+message = "the line continues a list item but starts right of the item text; indent it to the text of the item and no further"
+'''

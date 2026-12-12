@@ -34,7 +34,7 @@ pub(super) fn literal(node: &SyntaxNode) -> Option<u128> {
     integer(&text(node))
 }
 
-fn integer(source: &str) -> Option<u128> {
+pub(super) fn integer(source: &str) -> Option<u128> {
     let written = source.replace('_', "");
     let (radix, digits) = match written.get(..2) {
         Some("0x") => (16, &written[2..]),
