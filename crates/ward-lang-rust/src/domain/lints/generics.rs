@@ -122,3 +122,36 @@ pub(super) fn duplicate_underscore_argument(root: &SyntaxNode) -> Vec<Found> {
     }
     found
 }
+
+/// A function whose only generic parameter is a lifetime that one reference parameter and the returned type name:
+/// the elision rules give the output that lifetime, so the parameter can go.
+pub(super) fn needless_lifetimes(root: &SyntaxNode) -> Vec<Found> {
+    owned(root, &["function_"])
+        .into_iter()
+        .filter_map(|(function, _)| needless_lifetime(function))
+        .collect()
+}
+
+fn needless_lifetime(function: &SyntaxNode) -> Option<Found> {
+    let generics = child(function, "genericParams")?;
+    let mut declared = children(generics, "genericParam");
+    let only = declared.next().filter(|_| declared.next().is_none())?;
+    let spelled = text(leaf(child(only, "lifetimeParam")?, LIFETIME)?);
+    let inputs = child(function, "functionParameters")?;
+    let output = child(function, "functionReturnType")?;
+    let named = |node: &SyntaxNode, wanted: usize| count_tokens(node, LIFETIME, &spelled) == wanted;
+    let elidable = child(function, "whereClause").is_none()
+        && named(function, 3)
+        && named(inputs, 1)
+        && named(output, 1)
+        && count_tokens(inputs, "'&'", "&") == 1
+        && on_reference(inputs, &spelled);
+    elidable.then(|| Found::sure(only.span))
+}
+
+/// Whether `lifetime` is written on a reference of `node`, as in `&'a str`, not inside a path such as `Parser<'a>`.
+fn on_reference(node: &SyntaxNode, lifetime: &str) -> bool {
+    let borrowed = matches!(node.kind.as_str(), "referenceType" | "shorthandSelf")
+        && child(node, "lifetime").is_some_and(|l| text(l) == lifetime);
+    borrowed || node.children.iter().any(|c| on_reference(c, lifetime))
+}

@@ -19,3 +19,4 @@ ward:swift/object-literal | ward:swift/discouraged-object-literal | one asks for
 ward:rust/semicolon-inside-block | ward:rust/semicolon-outside-block | one asks for the semicolon inside the block, the other for it outside
 ward:typescript/array-trailing-comma | ward:typescript/no-array-trailing-comma | one requires the trailing comma, the other forbids it
 ward:javascript/array-trailing-comma | ward:javascript/no-array-trailing-comma | one requires the trailing comma, the other forbids it
+ward:rust/implicit-return | ward:rust/needless-return | one asks for an explicit return at the end of a function, the other forbids it
