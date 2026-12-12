@@ -2,12 +2,12 @@
 
 abbreviation-as-word-in-name = "implemented"
 abstract-class-name = { status = "planned", issue = "#297" }
-catch-parameter-name = { status = "planned", issue = "#297" }
+catch-parameter-name = "implemented"
 class-type-parameter-name = "not-applicable"
 constant-name = "implemented"
 google-method-name = "not-applicable"
 google-non-constant-field-name = "not-applicable"
-illegal-identifier-name = { status = "planned", issue = "#297" }
+illegal-identifier-name = "not-applicable"
 interface-type-parameter-name = "not-applicable"
 lambda-parameter-name = "implemented"
 local-final-variable-name = "not-applicable"
