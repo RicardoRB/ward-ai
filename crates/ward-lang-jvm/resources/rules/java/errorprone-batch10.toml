@@ -373,6 +373,8 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
+# every Locale constructor is reported, also one whose arguments are safe constants
+certainty = "low"
 ancestor-kinds = ["compilationunit"]
 ancestor-shape = [
   "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #java '.' #util '.' #Locale ..) ..) ..)",
