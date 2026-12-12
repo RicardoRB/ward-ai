@@ -1,0 +1,54 @@
+{
+  "5:12-5:38": {
+    "call": {
+      "declaring": {
+        "name": "org.joda.time.Duration"
+      },
+      "name": "withMillis",
+      "params": [
+        {
+          "name": "long",
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "org.joda.time.Duration"
+      }
+    }
+  },
+  "10:12-10:34": {
+    "call": {
+      "declaring": {
+        "name": "org.joda.time.Duration"
+      },
+      "name": "millis",
+      "params": [
+        {
+          "name": "long",
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "org.joda.time.Duration"
+      },
+      "static": true
+    }
+  },
+  "14:12-14:34": {
+    "call": {
+      "declaring": {
+        "name": "org.joda.time.DateTime"
+      },
+      "name": "withMillis",
+      "params": [
+        {
+          "name": "long",
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "org.joda.time.DateTime"
+      }
+    }
+  }
+}

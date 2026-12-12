@@ -68,3 +68,63 @@ shape = [
 ]
 message = "tools read a nullness annotation on a type parameter declaration differently; put the nullness in the bound, such as T extends @Nullable Object"
 '''
+
+[[rules]]
+id = "ward:java/equals-missing-nullable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "equals-missing-nullable"
+message = "equals takes any value, null included, but its parameter carries no nullable annotation while the file marks nullness elsewhere"
+'''
+
+[[rules]]
+id = "ward:java/parameter-missing-nullable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "parameter-missing-nullable"
+message = "this parameter is compared with null but carries no nullable annotation, while the file marks nullness elsewhere"
+'''
+
+[[rules]]
+id = "ward:java/field-missing-nullable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "field-missing-nullable"
+message = "this field is set to null but carries no nullable annotation, while the file marks nullness elsewhere"
+'''
+
+[[rules]]
+id = "ward:java/void-missing-nullable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "void-missing-nullable"
+message = "the only value of Void is null, but this method carries no nullable annotation, while the file marks nullness elsewhere"
+'''
+
+[[rules]]
+id = "ward:java/returns-null-collection"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "returns-null-collection"
+message = "a method that returns a collection should return an empty one, not null; if null is meant, mark the method nullable"
+'''

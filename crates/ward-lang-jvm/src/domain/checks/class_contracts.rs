@@ -7,7 +7,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
 /// The simple name of the class a class declaration extends.
-fn superclass(class: &SyntaxNode) -> Option<String> {
+pub(super) fn superclass(class: &SyntaxNode) -> Option<String> {
     let at = class.children.iter().position(|c| c.kind == "'extends'")?;
     let ty = class.children.get(at + 1).filter(|c| c.kind == "typeType")?;
     let written = type_text(ty);
