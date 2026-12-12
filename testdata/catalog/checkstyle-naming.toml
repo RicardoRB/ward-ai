@@ -40,7 +40,7 @@ checkstyle = ["GoogleNonConstantFieldName"]
 
 [[rule]]
 name = "illegal-identifier-name"
-not-applicable = { kotlin = "the reserved words of the Java rule are plain names in Kotlin, and the compiler rejects the keywords of Kotlin", swift = "Swift identifiers cannot contain $, and the compiler already rejects reserved words as names", typescript = "the contextual keywords of Java it forbids are ordinary names here, and the parser rejects the reserved words of the language as names", javascript = "the contextual keywords of Java it forbids are ordinary names here, and the parser rejects the reserved words of the language as names" }
+not-applicable = { kotlin = "the reserved words of the Java rule are plain names in Kotlin, and the compiler rejects the keywords of Kotlin", swift = "Swift identifiers cannot contain $, and the compiler already rejects reserved words as names", typescript = "the contextual keywords of Java it forbids are ordinary names here, and the parser rejects the reserved words of the language as names", javascript = "the contextual keywords of Java it forbids are ordinary names here, and the parser rejects the reserved words of the language as names", python = "the contextual keywords of Java it forbids are ordinary names here, and the parser rejects the reserved words of the language as names" }
 checkstyle = ["IllegalIdentifierName"]
 
 [[rule]]

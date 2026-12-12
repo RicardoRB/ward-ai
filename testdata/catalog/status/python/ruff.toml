@@ -1,6 +1,6 @@
 # Status of the ruff rows in python: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 abstract-base-class-without-abstract-method = "implemented"
-access-annotations-from-class-dict = { status = "planned", issue = "#334" }
+access-annotations-from-class-dict = "implemented"
 airflow-dag-no-schedule-argument = { status = "planned", issue = "#334" }
 airflow-task-branch-as-short-circuit = { status = "planned", issue = "#334" }
 airflow-task-implicit-multiple-outputs = { status = "planned", issue = "#334" }
@@ -51,9 +51,9 @@ batched-without-explicit-strict = "implemented"
 bidirectional-unicode = "implemented"
 binary-op-exception = "implemented"
 bit-count = "implemented"
-blank-line-after-function = { status = "planned", issue = "#297" }
-blank-line-before-class = { status = "planned", issue = "#297" }
-blank-line-before-function = { status = "planned", issue = "#297" }
+blank-line-after-function = "implemented"
+blank-line-before-class = "implemented"
+blank-line-before-function = "implemented"
 blank-lines-between-header-and-content = { status = "planned", issue = "#297" }
 blanket-noqa = "implemented"
 blanket-type-ignore = "implemented"
@@ -103,8 +103,8 @@ comparison-with-itself = "implemented"
 constant-imported-as-non-constant = "implemented"
 context-manager-iterator = { status = "planned", issue = "#334" }
 continue-outside-loop = "implemented"
-convert-named-tuple-functional-to-class = { status = "planned", issue = "#334" }
-convert-typed-dict-functional-to-class = { status = "planned", issue = "#334" }
+convert-named-tuple-functional-to-class = "implemented"
+convert-typed-dict-functional-to-class = "implemented"
 create-subprocess-in-async-function = "implemented"
 custom-type-var-for-self = { status = "planned", issue = "#334" }
 dataclass-enum = "implemented"
@@ -160,14 +160,14 @@ empty-docstring-section = { status = "planned", issue = "#297" }
 empty-method-without-abstract-decorator = "implemented"
 empty-type-checking-block = "implemented"
 enumerate-for-loop = { status = "planned", issue = "#334" }
-error-instead-of-exception = { status = "planned", issue = "#334" }
+error-instead-of-exception = "implemented"
 escape-sequence-in-docstring = "implemented"
-exc-info-outside-except-handler = { status = "planned", issue = "#334" }
+exc-info-outside-except-handler = "implemented"
 except-with-empty-tuple = "implemented"
 except-with-non-exception-classes = "implemented"
 exception-without-exc-info = "implemented"
 exec-builtin = "implemented"
-explicit-f-string-type-conversion = { status = "planned", issue = "#334" }
+explicit-f-string-type-conversion = "implemented"
 explicit-string-concatenation = "implemented"
 expr-and-false = "implemented"
 expr-and-not-expr = "implemented"
@@ -190,8 +190,8 @@ fast-api-unused-path-parameter = { status = "planned", issue = "#334" }
 first-word-uncapitalized = "implemented"
 flask-debug-true = "implemented"
 float-equality-comparison = "implemented"
-for-loop-set-mutations = { status = "planned", issue = "#334" }
-for-loop-writes = { status = "planned", issue = "#334" }
+for-loop-set-mutations = "implemented"
+for-loop-writes = "implemented"
 format-in-get-text-func-call = "implemented"
 format-literals = "implemented"
 forward-annotation-syntax-error = "implemented"
@@ -231,14 +231,14 @@ implicit-cwd = "implemented"
 implicit-namespace-package = { status = "planned", issue = "#334" }
 implicit-optional = "implemented"
 implicit-return = { status = "planned", issue = "#334" }
-implicit-return-value = { status = "planned", issue = "#334" }
+implicit-return-value = "implemented"
 implicit-string-concatenation-in-collection-literal = "implemented"
-import-private-name = { status = "planned", issue = "#334" }
+import-private-name = "implemented"
 import-self = "implemented"
 import-shadowed-by-loop-var = "implemented"
 in-dict-keys = "implemented"
 in-empty-collection = "implemented"
-incorrect-blank-line-after-class = { status = "planned", issue = "#297" }
+incorrect-blank-line-after-class = "implemented"
 incorrect-blank-line-before-class = { status = "planned", issue = "#297" }
 incorrect-decorator-order = { status = "planned", issue = "#334" }
 incorrect-dict-iterator = "implemented"
@@ -260,7 +260,7 @@ invalid-escape-sequence = "implemented"
 invalid-first-argument-name-for-method = "implemented"
 invalid-formatter-suppression-comment = { status = "planned", issue = "#334" }
 invalid-get-logger-argument = "implemented"
-invalid-index-type = { status = "planned", issue = "#334" }
+invalid-index-type = "implemented"
 invalid-mock-access = { status = "planned", issue = "#334" }
 invalid-module-name = { status = "planned", issue = "#297" }
 invalid-pathlib-with-suffix = "implemented"
@@ -269,7 +269,6 @@ invalid-pyproject-toml = { status = "planned", issue = "#334" }
 invalid-rule-code = { status = "planned", issue = "#334" }
 invalid-suppression-comment = { status = "planned", issue = "#334" }
 invalid-todo-capitalization = "implemented"
-invalid-todo-tag = { status = "planned", issue = "#297" }
 is-literal = "implemented"
 isinstance-type-none = "implemented"
 iter-method-return-iterable = "implemented"
@@ -286,11 +285,11 @@ line-contains-hack = "implemented"
 line-contains-xxx = "implemented"
 list-reverse-copy = "implemented"
 literal-membership = "implemented"
-log-exception-outside-except-handler = { status = "planned", issue = "#334" }
+log-exception-outside-except-handler = "implemented"
 logging-config-insecure-listen = "implemented"
-logging-eager-conversion = { status = "planned", issue = "#334" }
+logging-eager-conversion = "implemented"
 logging-exc-info = "implemented"
-logging-extra-attr-clash = { status = "planned", issue = "#334" }
+logging-extra-attr-clash = "implemented"
 logging-f-string = "implemented"
 logging-percent-format = "implemented"
 logging-redundant-exc-info = "implemented"
@@ -306,9 +305,9 @@ lowercase-imported-as-non-lowercase = "implemented"
 lru-cache-with-maxsize-none = "implemented"
 lru-cache-without-parameters = "implemented"
 mako-templates = "implemented"
-manual-dict-comprehension = { status = "planned", issue = "#334" }
-manual-list-comprehension = { status = "planned", issue = "#334" }
-manual-list-copy = { status = "planned", issue = "#334" }
+manual-dict-comprehension = "implemented"
+manual-list-comprehension = "implemented"
+manual-list-copy = "implemented"
 map-int-version-parsing = "implemented"
 map-without-explicit-strict = "implemented"
 math-constant = "implemented"
@@ -343,7 +342,7 @@ mixed-case-variable-in-class-scope = "implemented"
 mixed-case-variable-in-global-scope = "implemented"
 modified-iterating-set = "implemented"
 module-import-not-at-top-of-file = "implemented"
-multi-line-implicit-string-concatenation = { status = "planned", issue = "#334" }
+multi-line-implicit-string-concatenation = "implemented"
 multi-line-summary-first-line = "implemented"
 multi-line-summary-second-line = "implemented"
 multi-value-repeated-key-literal = "implemented"
@@ -386,7 +385,7 @@ non-pep646-unpack = { status = "planned", issue = "#334" }
 non-pep695-generic-class = { status = "planned", issue = "#334" }
 non-pep695-generic-function = { status = "planned", issue = "#334" }
 non-pep695-type-alias = { status = "planned", issue = "#334" }
-non-self-return-type = { status = "planned", issue = "#334" }
+non-self-return-type = "implemented"
 non-unique-enums = "implemented"
 none-comparison = "implemented"
 none-not-at-end-of-union = "implemented"
@@ -450,7 +449,7 @@ pandas-use-of-dot-values = "implemented"
 pandas-use-of-inplace-argument = "implemented"
 pandas-use-of-pd-merge = "implemented"
 paramiko-call = "implemented"
-parenthesize-chained-operators = { status = "planned", issue = "#334" }
+parenthesize-chained-operators = "implemented"
 path-constructor-current-directory = "implemented"
 pep484-style-positional-only-parameter = "implemented"
 percent-format-expected-mapping = "implemented"
@@ -479,7 +478,7 @@ pytest-assert-in-except = "implemented"
 pytest-composite-assertion = "implemented"
 pytest-deprecated-yield-fixture = "implemented"
 pytest-duplicate-parametrize-test-cases = "implemented"
-pytest-erroneous-use-fixtures-on-fixture = { status = "planned", issue = "#334" }
+pytest-erroneous-use-fixtures-on-fixture = "implemented"
 pytest-extraneous-scope-function = "implemented"
 pytest-fail-without-message = "implemented"
 pytest-fixture-autouse = { status = "planned", issue = "#334" }
@@ -489,9 +488,9 @@ pytest-fixture-param-without-value = { status = "planned", issue = "#334" }
 pytest-fixture-positional-args = "implemented"
 pytest-incorrect-mark-parentheses-style = "implemented"
 pytest-incorrect-pytest-import = "implemented"
-pytest-parameter-with-default-argument = { status = "planned", issue = "#334" }
-pytest-parametrize-names-wrong-type = { status = "planned", issue = "#334" }
-pytest-parametrize-values-wrong-type = { status = "planned", issue = "#334" }
+pytest-parameter-with-default-argument = "implemented"
+pytest-parametrize-names-wrong-type = "implemented"
+pytest-parametrize-values-wrong-type = "implemented"
 pytest-patch-with-lambda = "implemented"
 pytest-raises-ambiguous-pattern = { status = "planned", issue = "#334" }
 pytest-raises-too-broad = "implemented"
@@ -499,9 +498,9 @@ pytest-raises-with-multiple-statements = "implemented"
 pytest-raises-without-exception = "implemented"
 pytest-unittest-assertion = "implemented"
 pytest-unittest-raises-assertion = "implemented"
-pytest-unnecessary-asyncio-mark-on-fixture = { status = "planned", issue = "#334" }
+pytest-unnecessary-asyncio-mark-on-fixture = "implemented"
 pytest-use-fixtures-without-parameters = "implemented"
-pytest-useless-yield-fixture = { status = "planned", issue = "#334" }
+pytest-useless-yield-fixture = "implemented"
 pytest-warns-too-broad = "implemented"
 pytest-warns-with-multiple-statements = "implemented"
 pytest-warns-without-warning = "implemented"
@@ -533,15 +532,15 @@ redundant-numeric-union = "implemented"
 redundant-open-modes = "implemented"
 redundant-tuple-in-exception-handler = "implemented"
 regex-flag-alias = "implemented"
-reimplemented-builtin = { status = "planned", issue = "#334" }
+reimplemented-builtin = "implemented"
 reimplemented-container-builtin = "implemented"
-reimplemented-operator = { status = "planned", issue = "#334" }
+reimplemented-operator = "implemented"
 reimplemented-starmap = { status = "planned", issue = "#334" }
 relative-imports = "implemented"
 repeated-append = "implemented"
 repeated-global = "implemented"
 replace-stdout-stderr = "implemented"
-replace-str-enum = { status = "planned", issue = "#334" }
+replace-str-enum = "implemented"
 replace-universal-newlines = "implemented"
 request-without-timeout = "implemented"
 return-in-generator = "implemented"
@@ -555,7 +554,7 @@ rule-codes-in-suppression-comments = { status = "planned", issue = "#334" }
 run-process-in-async-function = "implemented"
 runtime-cast-value = "implemented"
 runtime-import-in-type-checking-block = { status = "planned", issue = "#334" }
-runtime-string-union = { status = "planned", issue = "#334" }
+runtime-string-union = "implemented"
 self-assigning-variable = "implemented"
 self-or-cls-assignment = "implemented"
 set-attr-with-constant = "implemented"
@@ -686,7 +685,7 @@ under-indentation = "implemented"
 undocumented-magic-method = "implemented"
 undocumented-param = "implemented"
 undocumented-public-init = "implemented"
-undocumented-warn = { status = "planned", issue = "#334" }
+undocumented-warn = "implemented"
 unexpected-special-method-signature = "implemented"
 unintentional-type-annotation = "implemented"
 unix-command-wildcard-injection = "implemented"
@@ -719,7 +718,7 @@ unnecessary-if = { status = "planned", issue = "#334" }
 unnecessary-iterable-allocation-for-first-element = "implemented"
 unnecessary-key-check = "implemented"
 unnecessary-list-call = "implemented"
-unnecessary-list-cast = { status = "planned", issue = "#334" }
+unnecessary-list-cast = "implemented"
 unnecessary-list-comprehension-dict = "implemented"
 unnecessary-list-comprehension-set = "implemented"
 unnecessary-list-index-lookup = "implemented"
@@ -736,7 +735,7 @@ unnecessary-paren-on-raise-exception = "implemented"
 unnecessary-range-start = "implemented"
 unnecessary-regular-expression = "implemented"
 unnecessary-regular-expression-compile = { status = "planned", issue = "#334" }
-unnecessary-return-none = { status = "planned", issue = "#334" }
+unnecessary-return-none = "implemented"
 unnecessary-round = "implemented"
 unnecessary-spread = "implemented"
 unnecessary-subscript-reversal = "implemented"
@@ -782,7 +781,7 @@ useless-try-except = "implemented"
 useless-with-lock = "implemented"
 utf8-encoding-declaration = "implemented"
 verbose-decimal-constructor = "implemented"
-verbose-log-message = { status = "planned", issue = "#334" }
+verbose-log-message = "implemented"
 verbose-raise = "implemented"
 wait-for-process-in-async-function = "implemented"
 while-one = "implemented"
