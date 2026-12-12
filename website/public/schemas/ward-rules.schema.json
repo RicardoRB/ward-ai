@@ -92737,6 +92737,25 @@
         }
       }
     },
+    "ward:typescript/no-extraneous-class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-flat-map-identity": {
       "type": "object",
       "additionalProperties": false,
@@ -105537,6 +105556,7 @@
               "typescript.no-extra-boolean-cast",
               "typescript.no-extra-label",
               "typescript.no-extra-non-null-assertion",
+              "typescript.no-extraneous-class",
               "typescript.no-flat-map-identity",
               "typescript.no-floating-promises",
               "typescript.no-focused-tests",
@@ -110654,6 +110674,7 @@
               "typescript.no-extra-boolean-cast",
               "typescript.no-extra-label",
               "typescript.no-extra-non-null-assertion",
+              "typescript.no-extraneous-class",
               "typescript.no-flat-map-identity",
               "typescript.no-floating-promises",
               "typescript.no-focused-tests",
@@ -125241,6 +125262,9 @@
             },
             "no-extra-non-null-assertion": {
               "$ref": "#/$defs/ward:typescript~1no-extra-non-null-assertion"
+            },
+            "no-extraneous-class": {
+              "$ref": "#/$defs/ward:typescript~1no-extraneous-class"
             },
             "no-flat-map-identity": {
               "$ref": "#/$defs/ward:typescript~1no-flat-map-identity"

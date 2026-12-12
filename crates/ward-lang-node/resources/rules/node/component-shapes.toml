@@ -348,19 +348,3 @@ not-shape = [
 ]
 message = "this class is empty or holds only static members, so it works as a namespace; use module-level functions and constants"
 '''
-
-[[rules]]
-id = "ward:javascript/no-extraneous-class"
-language = "JAVASCRIPT"
-capability = "SYNTAX"
-severity = "WARNING"
-category = "style"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["classDeclaration"]
-shape = [
-  "(classDeclaration 'class' .. (classTail '{' '}'))",
-]
-message = "this class is empty or holds only static members, so it works as a namespace; use module-level functions and constants"
-'''
