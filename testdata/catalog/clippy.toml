@@ -3391,11 +3391,6 @@ category = "complexity"
 clippy = ["clippy::transmute-int-to-non-zero"]
 
 [[rule]]
-name = "transmute-null-to-fn"
-category = "correctness"
-clippy = ["clippy::transmute-null-to-fn"]
-
-[[rule]]
 name = "transmute-ptr-to-ptr"
 category = "style"
 clippy = ["clippy::transmute-ptr-to-ptr"]
@@ -3418,7 +3413,7 @@ clippy = ["clippy::transmutes-expressible-as-ptr-casts"]
 [[rule]]
 name = "transmuting-null"
 category = "correctness"
-clippy = ["clippy::transmuting-null"]
+clippy = ["clippy::transmuting-null", "clippy::transmute-null-to-fn"]
 
 [[rule]]
 name = "trim-split-whitespace"
@@ -3618,7 +3613,7 @@ clippy = ["clippy::unnecessary-operation"]
 [[rule]]
 name = "unnecessary-option-map-or-else"
 category = "correctness"
-clippy = ["clippy::unnecessary-option-map-or-else"]
+clippy = ["clippy::unnecessary-option-map-or-else", "clippy::unnecessary-result-map-or-else"]
 
 [[rule]]
 name = "unnecessary-owned-empty-strings"
@@ -3629,11 +3624,6 @@ clippy = ["clippy::unnecessary-owned-empty-strings"]
 name = "unnecessary-rest-pattern"
 category = "style"
 clippy = ["clippy::unnecessary-rest-pattern"]
-
-[[rule]]
-name = "unnecessary-result-map-or-else"
-category = "correctness"
-clippy = ["clippy::unnecessary-result-map-or-else"]
 
 [[rule]]
 name = "unnecessary-safety-comment"

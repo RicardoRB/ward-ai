@@ -93,6 +93,7 @@ ward:javascript/no-global-eval | ward:javascript/no-eval
 ward:javascript/no-new-native-nonconstructor | ward:javascript/no-invalid-builtin-instantiation
 ward:javascript/no-regex-spaces | ward:javascript/no-adjacent-spaces-in-regex
 ward:javascript/use-valid-for-direction | ward:javascript/for-direction
+ward:kotlin/coupling-between-objects | ward:kotlin/class-fan-out-complexity
 ward:kotlin/enum-naming | ward:kotlin/enum-entry-name-case
 ward:kotlin/one-statement-per-line | ward:kotlin/multiple-variable-declarations
 ward:python/missing-javadoc-method | ward:python/missing-function-docstring

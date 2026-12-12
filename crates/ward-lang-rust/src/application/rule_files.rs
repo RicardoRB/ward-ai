@@ -21,11 +21,13 @@ pub const RUST_RULE_FILES: &[(&str, &str)] = &[
     ("rules/rust/rust-language-shapes.toml", include_str!("../../resources/rules/rust/rust-language-shapes.toml")),
     ("rules/rust/rust-scope-lints.toml", include_str!("../../resources/rules/rust/rust-scope-lints.toml")),
     ("rules/rust/rust-shapes-calls.toml", include_str!("../../resources/rules/rust/rust-shapes-calls.toml")),
+    ("rules/rust/rust-shapes-chains.toml", include_str!("../../resources/rules/rust/rust-shapes-chains.toml")),
     ("rules/rust/rust-shapes-expressions.toml", include_str!("../../resources/rules/rust/rust-shapes-expressions.toml")),
     ("rules/rust/rust-shapes-methods.toml", include_str!("../../resources/rules/rust/rust-shapes-methods.toml")),
     ("rules/rust/rust-shapes-more.toml", include_str!("../../resources/rules/rust/rust-shapes-more.toml")),
     ("rules/rust/rust-shapes-paths.toml", include_str!("../../resources/rules/rust/rust-shapes-paths.toml")),
     ("rules/rust/rust-shapes-signatures.toml", include_str!("../../resources/rules/rust/rust-shapes-signatures.toml")),
+    ("rules/rust/rust-shapes-structure.toml", include_str!("../../resources/rules/rust/rust-shapes-structure.toml")),
     ("rules/rust/rustc.toml", include_str!("../../resources/rules/rust/rustc.toml")),
     ("rules/rust/security.toml", include_str!("../../resources/rules/rust/security.toml")),
 ];

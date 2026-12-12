@@ -241,3 +241,58 @@ pub fn kdoc_type_param(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> 
     }
     matches
 }
+
+const THROWS: [&str; 2] = ["@throws", "@exception"];
+
+/// Each KDoc comment whose closing delimiter has more than one asterisk, as `**/`.
+#[must_use]
+pub fn kdoc_end_delimiter(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
+    KotlinDocs::new(root)
+        .kdocs()
+        .into_iter()
+        .filter(|kdoc| text_of(kdoc).ends_with("**/"))
+        .map(|kdoc| RuleMatch::at(kdoc.span, message))
+        .collect()
+}
+
+/// Each `@throws` or `@exception` tag whose type sorts before the one of the tag above it.
+#[must_use]
+pub fn kdoc_throws_order(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
+    let mut matches = Vec::new();
+    for kdoc in KotlinDocs::new(root).kdocs() {
+        let mut previous = String::new();
+        for tag in tags_of(kdoc).into_iter().filter(|t| THROWS.contains(&t.name.as_str())) {
+            let name = first_word(&tag.description);
+            if name.is_empty() {
+                continue;
+            }
+            if name.to_lowercase() < previous {
+                matches.push(RuleMatch::at(tag.span, with_value(message, name)));
+            }
+            previous = name.to_lowercase();
+        }
+    }
+    matches
+}
+
+/// Each `@throws` or `@exception` tag of a function that names an `Error` type the function does not
+/// throw itself.
+#[must_use]
+pub fn kdoc_error_in_throws(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
+    let docs = KotlinDocs::new(root);
+    let mut matches = Vec::new();
+    for visit in visits_of(root, FUNCTION) {
+        let Some(kdoc) = docs.documenting(visit.node) else {
+            continue;
+        };
+        let body = ward_analysis_engine::domain::check::text(visit.node);
+        for tag in tags_of(kdoc).into_iter().filter(|t| THROWS.contains(&t.name.as_str())) {
+            let name = first_word(&tag.description);
+            let simple = name.rsplit('.').next().unwrap_or(name);
+            if simple.ends_with("Error") && !body.contains(&format!("throw{simple}(")) {
+                matches.push(RuleMatch::at(tag.span, with_value(message, name)));
+            }
+        }
+    }
+    matches
+}

@@ -1,0 +1,142 @@
+# Rust rules for iterator and method chains, decided by the shape of the syntax tree alone.
+# A rule whose method name is also valid on a type other than the one it is written for reports with low certainty.
+
+[[rules]]
+id = "ward:rust/into-iter-on-ref"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' (expression '&' ..) ')') '.' #into_iter '(' ')')",
+]
+certainty = "low"
+message = "into_iter is called on a reference you wrote out; call iter or iter_mut so the borrow is plain to the reader"
+'''
+
+[[rules]]
+id = "ward:rust/naive-bytecount"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression _ '.' #bytes '(' ')') '.' #filter '(' (callParams (expression (closureExpression '|' (closureParameters ..) '|' (expression _ (comparisonOperator '==') _)))) ')') '.' #count '(' ')')",
+]
+certainty = "low"
+message = "the bytes are counted one comparison at a time; a byte-counting routine does it faster"
+'''
+
+[[rules]]
+id = "ward:rust/double-ended-iterator-last"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #iter|iter_mut|chars|bytes|char_indices|lines|keys|values '(' ')') '.' #last '(' ')')",
+]
+certainty = "low"
+message = "last walks the whole iterator although it can start from the back; call next_back"
+'''
+
+[[rules]]
+id = "ward:rust/map-collect-result-unit"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #map '(' (callParams _) ')') '.' (pathExprSegment #collect '::' (genericArgs '<' (genericArgsTypes (type_ (typeNoBounds (traitObjectTypeOneBound (traitBound (typePath (typePathSegment #Result (genericArgs '<' (genericArgsTypes (type_ (typeNoBounds (tupleType '(' ')'))) ..) '>'))))))) ..) '>')) '(' ')')",
+]
+certainty = "low"
+message = "the items are mapped and collected into a unit result; use try_for_each"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-map"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #map '(' (callParams (expression (closureExpression ..))) ')') '.' #count '(' ')')",
+]
+certainty = "low"
+message = "map is lazy and count only counts the items; use filter to count some, or for_each to run the closure"
+'''
+
+[[rules]]
+id = "ward:rust/filter-map-bool-then"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #filter_map '(' (callParams (expression (closureExpression '|' (closureParameters ..) '|' (expression _ '.' #then|then_some '(' (callParams ..) ')')))) ')')",
+]
+certainty = "low"
+message = "the closure turns a condition into an Option only for filter_map to drop it; call filter and then map"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-option-map-or-else"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #map_or_else '(' (callParams _ ',' (expression (closureExpression '|' (closureParameters (closureParam $a@chain)) '|' (expression $a)))) ')')",
+]
+certainty = "low"
+message = "the second closure returns its argument unchanged; call unwrap_or_else with the first closure"
+'''
+
+[[rules]]
+id = "ward:rust/regex-creation-in-loops"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression #Regex|RegexBuilder|RegexSet '::' #new) '(' .. ')')",
+]
+ancestor-kinds = ["loopExpression"]
+ancestor-shape = [
+  "(loopExpression ..)",
+]
+certainty = "low"
+message = "the regular expression is compiled again on every pass of the loop; build it once before the loop"
+'''

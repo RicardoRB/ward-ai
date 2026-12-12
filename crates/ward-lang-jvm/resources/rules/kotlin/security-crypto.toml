@@ -178,3 +178,20 @@ shape = [
 ]
 message = "a GCM tag shorter than 96 bits makes forgery of the message practical; use 128 bits"
 '''
+
+[[rules]]
+id = "ward:kotlin/dsa-signature-algorithm"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #Signature|KeyPairGenerator|KeyFactory|AlgorithmParameterGenerator|AlgorithmParameters (postfixUnaryOperation '.' (postfixUnaryExpression #getInstance (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^(?i:(?:[A-Za-z0-9-]+with)?DSA(?:inP1363Format)?)$/) '\"')) ..) ..)))",
+]
+not-root-shape = ["(! (^ (importHeader 'import' (identifier .. #security|Signature|KeyPairGenerator|KeyFactory ..) ..)))"]
+message = "DSA signatures are deprecated for new use and fail on a repeated or biased nonce; use ECDSA or Ed25519, or RSA with at least 2048 bits"
+'''

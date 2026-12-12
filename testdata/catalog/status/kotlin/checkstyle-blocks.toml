@@ -3,7 +3,7 @@
 avoid-nested-blocks = "not-applicable"
 empty-block = "not-applicable"
 empty-catch-block = "implemented"
-google-right-curly = { status = "planned", issue = "#294" }
+google-right-curly = "not-applicable"
 left-curly = "implemented"
 need-braces = "implemented"
 right-curly = "implemented"

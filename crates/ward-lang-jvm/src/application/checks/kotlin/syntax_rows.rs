@@ -8,7 +8,7 @@ use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactor
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 /// The finders of this family, by check name.
-const FINDERS: [(&str, Find); 33] = [
+const FINDERS: [(&str, Find); 44] = [
     ("kotlin-annotation-location", rows::annotation_location),
     ("kotlin-annotation-on-same-line", rows::annotation_on_same_line),
     ("kotlin-array-trailing-comma", rows::array_trailing_comma),
@@ -42,6 +42,17 @@ const FINDERS: [(&str, Find); 33] = [
     ("kotlin-simplify-boolean-return", rows::simplify_boolean_return),
     ("kotlin-string-literal-equality", rows::string_literal_equality),
     ("kotlin-trailing-comment", rows::trailing_comment),
+    ("kotlin-class-data-abstraction-coupling", rows::class_data_abstraction_coupling),
+    ("kotlin-class-fan-out", rows::class_fan_out_complexity),
+    ("kotlin-could-be-sequence", rows::could_be_sequence),
+    ("kotlin-coupling-between-objects", rows::coupling_between_objects),
+    ("kotlin-dont-downcast-collection-types", rows::dont_downcast_collection_types),
+    ("kotlin-forbidden-annotation", rows::forbidden_annotation),
+    ("kotlin-forbidden-method-call", rows::forbidden_method_call),
+    ("kotlin-n-path", rows::n_path_complexity),
+    ("kotlin-named-arguments", rows::named_arguments),
+    ("kotlin-property-used-before-declaration", rows::property_used_before_declaration),
+    ("kotlin-unnecessary-inner-class", rows::unnecessary_inner_class),
 ];
 
 fn build(body: &RuleBody, find: Find) -> Result<BuiltCheck, BodyError> {
@@ -56,6 +67,7 @@ fn build(body: &RuleBody, find: Find) -> Result<BuiltCheck, BodyError> {
         message: body.required("message")?,
         max: body.integer_or("max", 0)?,
         pattern,
+        names: body.optional_strings("names")?,
     };
     Ok(BuiltCheck::Unit(Box::new(SyntaxRowCheck::new(options, find))))
 }

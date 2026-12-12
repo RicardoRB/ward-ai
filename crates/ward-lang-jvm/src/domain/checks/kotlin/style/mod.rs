@@ -16,7 +16,7 @@ pub use docs::{
 pub use kdoc_tags::{
     kdoc_atclause_order, kdoc_deprecated_tag, kdoc_illegal_tag, kdoc_on_private_function,
     kdoc_on_private_property, kdoc_outdated_param, kdoc_param_order, kdoc_tags_on_property,
-    kdoc_tags_on_type, kdoc_type_param,
+    kdoc_tags_on_type, kdoc_type_param, kdoc_end_delimiter, kdoc_error_in_throws, kdoc_throws_order,
 };
 pub use lines::{equals_on_signature_line, left_curly, package_spacing, right_curly};
 pub use layout::{multiple_declarations, one_statement_per_line, usage_distance};

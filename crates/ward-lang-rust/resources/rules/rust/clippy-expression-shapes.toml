@@ -963,3 +963,25 @@ shape = [
 ]
 message = "the borrow is cast to a raw pointer, which creates a reference first; write &raw const or &raw mut"
 '''
+
+[[rules]]
+id = "ward:rust/inline-asm-x86-intel-syntax"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #asm|global_asm|naked_asm '!' ..)",
+  "(macroInvocation #asm|global_asm|naked_asm '!' ..)",
+]
+not-shape = [
+  "(& (macroInvocationSemi ..) (^ #att_syntax))",
+  "(& (macroInvocation ..) (^ #att_syntax))",
+]
+certainty = "low"
+message = "the assembly is written in Intel syntax, which is the default; write it in AT&T syntax"
+'''

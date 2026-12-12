@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 72] = [
+const OPT_IN_ONLY: [&str; 74] = [
     // explicit-function-return-type, in the strict preset, already reports an exported function without a return type
     "ward:typescript/explicit-module-boundary-types",
     // the same file shape as no-empty-source, which the strict preset enables
@@ -132,6 +132,9 @@ const OPT_IN_ONLY: [&str; 72] = [
     "ward:rust/pathbuf-init-then-push",
     "ward:rust/imprecise-flops",
     "ward:rust/equatable-if-let",
+    // restriction rules about indexing and the assembly syntax, which most code uses freely
+    "ward:rust/indexing-slicing",
+    "ward:rust/inline-asm-x86-intel-syntax",
 ];
 
 const SECURITY_PAGE: &str = "security";

@@ -1,0 +1,69 @@
+# Kotlin rules on calls, casts and annotations that name what they forbid or warn about.
+
+[[rules]]
+id = "ward:kotlin/forbidden-annotation"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.names = { type = "string-list" }
+body = '''
+check = "kotlin-forbidden-annotation"
+names = ["java.lang.Deprecated", "java.lang.FunctionalInterface", "java.lang.Override"]
+message = "the annotation {value} has a Kotlin counterpart or a modifier that replaces it"
+'''
+
+[[rules]]
+id = "ward:kotlin/forbidden-method-call"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.names = { type = "string-list" }
+body = '''
+check = "kotlin-forbidden-method-call"
+names = ["print", "println"]
+message = "the call of {value} writes to the standard output; use a logger instead"
+'''
+
+[[rules]]
+id = "ward:kotlin/dont-downcast-collection-types"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "kotlin-dont-downcast-collection-types"
+message = "the cast to {value} makes a read-only collection mutable and may change a collection its owner shares; copy it with toMutableList, toMutableSet or toMutableMap"
+'''
+
+[[rules]]
+id = "ward:kotlin/could-be-sequence"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "kotlin-could-be-sequence"
+max = 2
+message = "{value} operations in a row each build a collection; call asSequence() first so they run in one pass"
+'''
+
+[[rules]]
+id = "ward:kotlin/named-arguments"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "kotlin-named-arguments"
+max = 3
+message = "the call passes {value} arguments without names; name them so the call reads without the declaration"
+'''

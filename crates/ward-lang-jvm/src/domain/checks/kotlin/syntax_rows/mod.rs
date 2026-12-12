@@ -5,16 +5,24 @@ mod annotations;
 mod arrays;
 mod chains;
 mod classes;
+mod collections;
+mod coupling;
 mod expressions;
+mod forbidden;
 mod imports;
 mod lambdas;
 mod layout;
 mod members;
 mod names;
+mod properties;
 
 pub use annotations::{annotation_location, annotation_on_same_line};
 pub use arrays::array_trailing_comma;
 pub use chains::{cascading_call_wrapping, max_chained_calls_on_same_line, replace_safe_call_chain_with_run};
+pub use collections::{could_be_sequence, dont_downcast_collection_types, named_arguments};
+pub use coupling::{class_data_abstraction_coupling, class_fan_out_complexity, coupling_between_objects, n_path_complexity};
+pub use forbidden::{forbidden_annotation, forbidden_method_call};
+pub use properties::{property_used_before_declaration, unnecessary_inner_class};
 pub use classes::{class_ordering, complex_interface, method_overloading, use_data_class};
 pub use imports::{custom_import_order, import_order, unnecessary_fully_qualified_type};
 pub use lambdas::{braces_on_when_statements, multiline_lambda_it_parameter};
@@ -28,8 +36,9 @@ pub use members::{
 };
 pub use names::{abbreviation_as_word_in_name, modifier_order, parameter_name, redundant_import};
 
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{RuleCheck, leaf_text, leaves, text};
+use ward_analysis_engine::domain::check::{RuleCheck, leaf_text, leaves, text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -41,6 +50,8 @@ pub struct Options {
     pub max: usize,
     /// The pattern a name must match, for a naming rule.
     pub pattern: Option<JavaRegex>,
+    /// The names a rule forbids or counts out, as its body lists them.
+    pub names: BTreeSet<String>,
 }
 
 impl Options {
@@ -157,5 +168,22 @@ pub(crate) fn member_functions(body: &SyntaxNode) -> Vec<&SyntaxNode> {
         .iter()
         .filter(|member| member.kind == "classMemberDeclaration")
         .filter_map(|member| child(member, "functionDeclaration"))
+        .collect()
+}
+
+/// The imports of a file as written, `a.b.C` for each, aliased ones included.
+pub(crate) fn imported(root: &SyntaxNode) -> Vec<String> {
+    visits(root, &|kind| kind == "importHeader")
+        .into_iter()
+        .filter_map(|visit| child(visit.node, "identifier").map(text))
+        .collect()
+}
+
+/// The names the file declares with one of `kinds`: functions, classes, objects or type aliases.
+pub(crate) fn declared(root: &SyntaxNode, kinds: &[&str]) -> BTreeSet<String> {
+    visits(root, &|kind| kinds.contains(&kind))
+        .into_iter()
+        .filter_map(|visit| child(visit.node, "identifier").or_else(|| child(visit.node, "simpleIdentifier")))
+        .map(text)
         .collect()
 }

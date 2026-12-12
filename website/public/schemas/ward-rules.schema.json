@@ -40617,6 +40617,25 @@
         }
       }
     },
+    "ward:kotlin/annotated-declaration-visibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/annotation-location": {
       "type": "object",
       "additionalProperties": false,
@@ -40998,6 +41017,52 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:kotlin/class-data-abstraction-coupling": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ward:kotlin/class-fan-out-complexity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -41393,6 +41458,52 @@
         }
       }
     },
+    "ward:kotlin/could-be-sequence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "ward:kotlin/coupling-between-objects": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "ward:kotlin/covariant-equals": {
       "type": "object",
       "additionalProperties": false,
@@ -41579,6 +41690,25 @@
         }
       }
     },
+    "ward:kotlin/dont-downcast-collection-types": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/double-mutability-for-collection": {
       "type": "object",
       "additionalProperties": false,
@@ -41599,6 +41729,25 @@
       }
     },
     "ward:kotlin/double-negative-lambda": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/dsa-signature-algorithm": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -42323,6 +42472,56 @@
           ]
         },
         "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/forbidden-annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/forbidden-method-call": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "names": {
           "type": "array",
           "items": {
             "type": "string"
@@ -43146,6 +43345,25 @@
         }
       }
     },
+    "ward:kotlin/javadoc-end-comment-delimiter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/javadoc-leading-asterisk-align": {
       "type": "object",
       "additionalProperties": false,
@@ -43222,6 +43440,25 @@
         }
       }
     },
+    "ward:kotlin/javadoc-no-error-in-throws-tag": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/javadoc-paragraph": {
       "type": "object",
       "additionalProperties": false,
@@ -43280,6 +43517,25 @@
         "offset": {
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "ward:kotlin/javadoc-throws-order": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -44120,6 +44376,52 @@
         }
       }
     },
+    "ward:kotlin/n-path-complexity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ward:kotlin/named-arguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "ward:kotlin/need-braces": {
       "type": "object",
       "additionalProperties": false,
@@ -44541,6 +44843,32 @@
         }
       }
     },
+    "ward:kotlin/nosql-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:kotlin/not-implemented-declaration": {
       "type": "object",
       "additionalProperties": false,
@@ -44934,6 +45262,25 @@
         "pattern": {
           "type": "string",
           "description": "A regular expression."
+        }
+      }
+    },
+    "ward:kotlin/property-used-before-declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -45821,6 +46168,32 @@
         }
       }
     },
+    "ward:kotlin/template-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:kotlin/throwing-exception-from-finally": {
       "type": "object",
       "additionalProperties": false,
@@ -46295,6 +46668,25 @@
         }
       }
     },
+    "ward:kotlin/unnecessary-inner-class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/unnecessary-let": {
       "type": "object",
       "additionalProperties": false,
@@ -46505,6 +46897,25 @@
       }
     },
     "ward:kotlin/unsafe-deserialization-settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/unsafe-framework-trust": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -47134,6 +47545,25 @@
       }
     },
     "ward:kotlin/variable-max-length": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/variable-min-length": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -52059,6 +52489,25 @@
         }
       }
     },
+    "ward:python/ecb-mode": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/empty-catch-block": {
       "type": "object",
       "additionalProperties": false,
@@ -53101,6 +53550,25 @@
       }
     },
     "ward:python/hidden-field": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/hostname-verification-disabled": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -61485,6 +61953,25 @@
         }
       }
     },
+    "ward:python/tls-verification-disabled": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/todo-comment": {
       "type": "object",
       "additionalProperties": false,
@@ -64419,7 +64906,64 @@
         }
       }
     },
+    "ward:python/weak-cipher": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/weak-key-size": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/weak-password-hash": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/weak-tls-protocol": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -65927,6 +66471,25 @@
         }
       }
     },
+    "ward:rust/double-ended-iterator-last": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/double-must-use": {
       "type": "object",
       "additionalProperties": false,
@@ -66611,6 +67174,25 @@
         }
       }
     },
+    "ward:rust/filter-map-bool-then": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/filter-map-identity": {
       "type": "object",
       "additionalProperties": false,
@@ -67143,6 +67725,25 @@
         }
       }
     },
+    "ward:rust/indexing-slicing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/ineffective-open-options": {
       "type": "object",
       "additionalProperties": false,
@@ -67257,6 +67858,25 @@
         }
       }
     },
+    "ward:rust/inline-asm-x86-intel-syntax": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/inline-fn-without-body": {
       "type": "object",
       "additionalProperties": false,
@@ -67315,6 +67935,25 @@
       }
     },
     "ward:rust/int-plus-one": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/into-iter-on-ref": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -68986,6 +69625,25 @@
         }
       }
     },
+    "ward:rust/map-collect-result-unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/map-err-ignore": {
       "type": "object",
       "additionalProperties": false,
@@ -69518,6 +70176,25 @@
         }
       }
     },
+    "ward:rust/multiple-bound-locations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/multiple-inherent-impl": {
       "type": "object",
       "additionalProperties": false,
@@ -69614,6 +70291,25 @@
       }
     },
     "ward:rust/mutex-integer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/naive-bytecount": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -71779,6 +72475,25 @@
         }
       }
     },
+    "ward:rust/regex-creation-in-loops": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/repeat-once": {
       "type": "object",
       "additionalProperties": false,
@@ -72584,6 +73299,25 @@
         }
       }
     },
+    "ward:rust/struct-excessive-bools": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/suspicious-command-arg-space": {
       "type": "object",
       "additionalProperties": false,
@@ -72604,6 +73338,25 @@
       }
     },
     "ward:rust/suspicious-doc-comments": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/suspicious-map": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -73029,6 +73782,44 @@
         }
       }
     },
+    "ward:rust/transmute-ptr-to-ptr": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/transmute-ptr-to-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/transmuting-null": {
       "type": "object",
       "additionalProperties": false,
@@ -73295,6 +74086,25 @@
         }
       }
     },
+    "ward:rust/unnecessary-cast": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/unnecessary-filter-map": {
       "type": "object",
       "additionalProperties": false,
@@ -73485,6 +74295,25 @@
         }
       }
     },
+    "ward:rust/unnecessary-option-map-or-else": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/unnecessary-owned-empty-strings": {
       "type": "object",
       "additionalProperties": false,
@@ -73505,6 +74334,25 @@
       }
     },
     "ward:rust/unnecessary-self-imports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/unnecessary-semicolon": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -74303,6 +75151,25 @@
       }
     },
     "ward:rust/vec-resize-to-zero": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/verbose-bit-mask": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -100218,6 +101085,7 @@
               "kotlin.abbreviation-as-word-in-name",
               "kotlin.abstract-class-name",
               "kotlin.also-could-be-apply",
+              "kotlin.annotated-declaration-visibility",
               "kotlin.annotation-location",
               "kotlin.annotation-on-same-line",
               "kotlin.annotation-use-style",
@@ -100238,6 +101106,8 @@
               "kotlin.cdk-public-bucket",
               "kotlin.cdk-unencrypted-storage",
               "kotlin.cdk-wildcard-iam-policy",
+              "kotlin.class-data-abstraction-coupling",
+              "kotlin.class-fan-out-complexity",
               "kotlin.class-ordering",
               "kotlin.class-type-parameter-name",
               "kotlin.cleartext-transport",
@@ -100257,6 +101127,8 @@
               "kotlin.cookie-missing-http-only",
               "kotlin.cookie-missing-same-site",
               "kotlin.cookie-missing-secure",
+              "kotlin.could-be-sequence",
+              "kotlin.coupling-between-objects",
               "kotlin.covariant-equals",
               "kotlin.cross-site-scripting",
               "kotlin.csrf-protection-disabled",
@@ -100266,8 +101138,10 @@
               "kotlin.data-class-should-be-immutable",
               "kotlin.deprecated-block-tag",
               "kotlin.destructuring-declaration-with-too-many-entries",
+              "kotlin.dont-downcast-collection-types",
               "kotlin.double-mutability-for-collection",
               "kotlin.double-negative-lambda",
+              "kotlin.dsa-signature-algorithm",
               "kotlin.duplicate-code",
               "kotlin.ecb-mode",
               "kotlin.empty-catch-block",
@@ -100303,6 +101177,8 @@
               "kotlin.file-length",
               "kotlin.filename",
               "kotlin.for-each-on-range",
+              "kotlin.forbidden-annotation",
+              "kotlin.forbidden-method-call",
               "kotlin.forbidden-void",
               "kotlin.function-expression-body",
               "kotlin.function-length",
@@ -100344,13 +101220,16 @@
               "kotlin.iterator-not-throwing-no-such-element-exception",
               "kotlin.javadoc-block-tag-location",
               "kotlin.javadoc-content-location",
+              "kotlin.javadoc-end-comment-delimiter",
               "kotlin.javadoc-leading-asterisk-align",
               "kotlin.javadoc-method",
               "kotlin.javadoc-missing-leading-asterisk",
               "kotlin.javadoc-missing-whitespace-after-asterisk",
+              "kotlin.javadoc-no-error-in-throws-tag",
               "kotlin.javadoc-paragraph",
               "kotlin.javadoc-param-order",
               "kotlin.javadoc-tag-continuation-indentation",
+              "kotlin.javadoc-throws-order",
               "kotlin.javadoc-type",
               "kotlin.javadoc-variable",
               "kotlin.jndi-injection",
@@ -100389,6 +101268,8 @@
               "kotlin.multiple-string-literals",
               "kotlin.multiple-variable-declarations",
               "kotlin.mutable-exception",
+              "kotlin.n-path-complexity",
+              "kotlin.named-arguments",
               "kotlin.need-braces",
               "kotlin.nested-classes-visibility",
               "kotlin.nested-for-depth",
@@ -100410,6 +101291,7 @@
               "kotlin.no-unit-return",
               "kotlin.non-boolean-property-prefixed-with-is",
               "kotlin.non-empty-atclause-description",
+              "kotlin.nosql-injection",
               "kotlin.not-implemented-declaration",
               "kotlin.nullable-boolean-check",
               "kotlin.numerical-prefixes-infixes-suffixes-character-case",
@@ -100429,6 +101311,7 @@
               "kotlin.prefer-to-over-pair-syntax",
               "kotlin.print-stack-trace",
               "kotlin.property-name",
+              "kotlin.property-used-before-declaration",
               "kotlin.protected-member-in-final-class",
               "kotlin.redundant-explicit-type",
               "kotlin.redundant-higher-order-map-usage",
@@ -100472,6 +101355,7 @@
               "kotlin.suspend-fun-with-flow-return-type",
               "kotlin.swallowed-exception",
               "kotlin.template-autoescape-disabled",
+              "kotlin.template-injection",
               "kotlin.throwing-exception-from-finally",
               "kotlin.throwing-exception-in-main",
               "kotlin.throwing-exceptions-without-message-or-cause",
@@ -100495,6 +101379,7 @@
               "kotlin.unnecessary-filter",
               "kotlin.unnecessary-fully-qualified-type",
               "kotlin.unnecessary-inheritance",
+              "kotlin.unnecessary-inner-class",
               "kotlin.unnecessary-let",
               "kotlin.unnecessary-not-null-operator",
               "kotlin.unnecessary-null-check-with-instance-of",
@@ -100507,6 +101392,7 @@
               "kotlin.unsafe-call-on-nullable-type",
               "kotlin.unsafe-cast",
               "kotlin.unsafe-deserialization-settings",
+              "kotlin.unsafe-framework-trust",
               "kotlin.unsafe-reflection",
               "kotlin.until-instead-of-range-to",
               "kotlin.untrusted-deserialization",
@@ -100539,6 +101425,7 @@
               "kotlin.var-could-be-val",
               "kotlin.variable-declaration-usage-distance",
               "kotlin.variable-max-length",
+              "kotlin.variable-min-length",
               "kotlin.weak-argon2-parameters",
               "kotlin.weak-cipher",
               "kotlin.weak-gcm-tag-length",
@@ -100794,6 +101681,7 @@
               "python.duplicate-try-block-exception",
               "python.duplicate-union-member",
               "python.duplicate-value",
+              "python.ecb-mode",
               "python.empty-catch-block",
               "python.empty-comment",
               "python.empty-docstring",
@@ -100849,6 +101737,7 @@
               "python.hashlib-insecure-hash-function",
               "python.hex-literal-case",
               "python.hidden-field",
+              "python.hostname-verification-disabled",
               "python.if-exp-instead-of-or-operator",
               "python.if-expr-min-max",
               "python.if-expr-with-false-true",
@@ -101287,6 +102176,7 @@
               "python.t-suffixed-type-alias",
               "python.template-autoescape-disabled",
               "python.template-injection",
+              "python.tls-verification-disabled",
               "python.todo-comment",
               "python.too-few-public-methods",
               "python.too-many-ancestors",
@@ -101438,7 +102328,10 @@
               "python.verbose-decimal-constructor",
               "python.verbose-raise",
               "python.wait-for-process-in-async-function",
+              "python.weak-cipher",
+              "python.weak-key-size",
               "python.weak-password-hash",
+              "python.weak-tls-protocol",
               "python.while-one",
               "python.while-used",
               "python.write-whole-file",
@@ -101517,6 +102410,7 @@
               "rust.doc-include-without-cfg",
               "rust.doc-link-with-quotes",
               "rust.double-comparisons",
+              "rust.double-ended-iterator-last",
               "rust.double-must-use",
               "rust.double-negations",
               "rust.double-parens",
@@ -101553,6 +102447,7 @@
               "rust.extra-unused-type-parameters",
               "rust.field-reassign-with-default",
               "rust.field-scoped-visibility-modifiers",
+              "rust.filter-map-bool-then",
               "rust.filter-map-identity",
               "rust.filter-map-next",
               "rust.filter-next",
@@ -101581,16 +102476,19 @@
               "rust.implicit-saturating-sub",
               "rust.imprecise-flops",
               "rust.inconsistent-digit-grouping",
+              "rust.indexing-slicing",
               "rust.ineffective-open-options",
               "rust.infinite-iter",
               "rust.inherent-to-string",
               "rust.init-numbered-fields",
               "rust.inline-always",
               "rust.inline-asm-x86-att-syntax",
+              "rust.inline-asm-x86-intel-syntax",
               "rust.inline-fn-without-body",
               "rust.inline-modules",
               "rust.inspect-for-each",
               "rust.int-plus-one",
+              "rust.into-iter-on-ref",
               "rust.invisible-characters",
               "rust.io-other-error",
               "rust.ip-constant",
@@ -101678,6 +102576,7 @@
               "rust.manual-while-let-some",
               "rust.map-all-any-identity",
               "rust.map-clone",
+              "rust.map-collect-result-unit",
               "rust.map-err-ignore",
               "rust.map-flatten",
               "rust.map-identity",
@@ -101706,12 +102605,14 @@
               "rust.module-inception",
               "rust.modulo-one",
               "rust.multi-assignments",
+              "rust.multiple-bound-locations",
               "rust.multiple-inherent-impl",
               "rust.must-use-unit",
               "rust.mut-from-ref",
               "rust.mut-mut",
               "rust.mutex-atomic",
               "rust.mutex-integer",
+              "rust.naive-bytecount",
               "rust.named-arguments-used-positionally",
               "rust.needless-arbitrary-self-type",
               "rust.needless-as-bytes",
@@ -101824,6 +102725,7 @@
               "rust.ref-option",
               "rust.ref-option-ref",
               "rust.ref-patterns",
+              "rust.regex-creation-in-loops",
               "rust.repeat-once",
               "rust.repeat-vec-with-capacity",
               "rust.repeated-reprs",
@@ -101866,8 +102768,10 @@
               "rust.string-lit-as-bytes",
               "rust.string-lit-chars-any",
               "rust.strlen-on-c-strings",
+              "rust.struct-excessive-bools",
               "rust.suspicious-command-arg-space",
               "rust.suspicious-doc-comments",
+              "rust.suspicious-map",
               "rust.suspicious-open-options",
               "rust.suspicious-splitn",
               "rust.suspicious-xor-used-as-pow",
@@ -101889,6 +102793,8 @@
               "rust.transmute-bytes-to-str",
               "rust.transmute-int-to-bool",
               "rust.transmute-int-to-non-zero",
+              "rust.transmute-ptr-to-ptr",
+              "rust.transmute-ptr-to-ref",
               "rust.transmuting-null",
               "rust.trim-split-whitespace",
               "rust.trivial-regex",
@@ -101903,6 +102809,7 @@
               "rust.unit-cmp",
               "rust.unit-hash",
               "rust.unnecessary-box-returns",
+              "rust.unnecessary-cast",
               "rust.unnecessary-filter-map",
               "rust.unnecessary-find-map",
               "rust.unnecessary-first-then-check",
@@ -101913,8 +102820,10 @@
               "rust.unnecessary-literal-unwrap",
               "rust.unnecessary-map-on-constructor",
               "rust.unnecessary-map-or",
+              "rust.unnecessary-option-map-or-else",
               "rust.unnecessary-owned-empty-strings",
               "rust.unnecessary-self-imports",
+              "rust.unnecessary-semicolon",
               "rust.unnecessary-sort-by",
               "rust.unnecessary-struct-initialization",
               "rust.unneeded-field-pattern",
@@ -101957,6 +102866,7 @@
               "rust.vec-box",
               "rust.vec-init-then-push",
               "rust.vec-resize-to-zero",
+              "rust.verbose-bit-mask",
               "rust.verbose-file-reads",
               "rust.waker-clone-wake",
               "rust.while-float",
@@ -105197,6 +106107,7 @@
               "kotlin.abbreviation-as-word-in-name",
               "kotlin.abstract-class-name",
               "kotlin.also-could-be-apply",
+              "kotlin.annotated-declaration-visibility",
               "kotlin.annotation-location",
               "kotlin.annotation-on-same-line",
               "kotlin.annotation-use-style",
@@ -105217,6 +106128,8 @@
               "kotlin.cdk-public-bucket",
               "kotlin.cdk-unencrypted-storage",
               "kotlin.cdk-wildcard-iam-policy",
+              "kotlin.class-data-abstraction-coupling",
+              "kotlin.class-fan-out-complexity",
               "kotlin.class-ordering",
               "kotlin.class-type-parameter-name",
               "kotlin.cleartext-transport",
@@ -105236,6 +106149,8 @@
               "kotlin.cookie-missing-http-only",
               "kotlin.cookie-missing-same-site",
               "kotlin.cookie-missing-secure",
+              "kotlin.could-be-sequence",
+              "kotlin.coupling-between-objects",
               "kotlin.covariant-equals",
               "kotlin.cross-site-scripting",
               "kotlin.csrf-protection-disabled",
@@ -105245,8 +106160,10 @@
               "kotlin.data-class-should-be-immutable",
               "kotlin.deprecated-block-tag",
               "kotlin.destructuring-declaration-with-too-many-entries",
+              "kotlin.dont-downcast-collection-types",
               "kotlin.double-mutability-for-collection",
               "kotlin.double-negative-lambda",
+              "kotlin.dsa-signature-algorithm",
               "kotlin.duplicate-code",
               "kotlin.ecb-mode",
               "kotlin.empty-catch-block",
@@ -105282,6 +106199,8 @@
               "kotlin.file-length",
               "kotlin.filename",
               "kotlin.for-each-on-range",
+              "kotlin.forbidden-annotation",
+              "kotlin.forbidden-method-call",
               "kotlin.forbidden-void",
               "kotlin.function-expression-body",
               "kotlin.function-length",
@@ -105323,13 +106242,16 @@
               "kotlin.iterator-not-throwing-no-such-element-exception",
               "kotlin.javadoc-block-tag-location",
               "kotlin.javadoc-content-location",
+              "kotlin.javadoc-end-comment-delimiter",
               "kotlin.javadoc-leading-asterisk-align",
               "kotlin.javadoc-method",
               "kotlin.javadoc-missing-leading-asterisk",
               "kotlin.javadoc-missing-whitespace-after-asterisk",
+              "kotlin.javadoc-no-error-in-throws-tag",
               "kotlin.javadoc-paragraph",
               "kotlin.javadoc-param-order",
               "kotlin.javadoc-tag-continuation-indentation",
+              "kotlin.javadoc-throws-order",
               "kotlin.javadoc-type",
               "kotlin.javadoc-variable",
               "kotlin.jndi-injection",
@@ -105368,6 +106290,8 @@
               "kotlin.multiple-string-literals",
               "kotlin.multiple-variable-declarations",
               "kotlin.mutable-exception",
+              "kotlin.n-path-complexity",
+              "kotlin.named-arguments",
               "kotlin.need-braces",
               "kotlin.nested-classes-visibility",
               "kotlin.nested-for-depth",
@@ -105389,6 +106313,7 @@
               "kotlin.no-unit-return",
               "kotlin.non-boolean-property-prefixed-with-is",
               "kotlin.non-empty-atclause-description",
+              "kotlin.nosql-injection",
               "kotlin.not-implemented-declaration",
               "kotlin.nullable-boolean-check",
               "kotlin.numerical-prefixes-infixes-suffixes-character-case",
@@ -105408,6 +106333,7 @@
               "kotlin.prefer-to-over-pair-syntax",
               "kotlin.print-stack-trace",
               "kotlin.property-name",
+              "kotlin.property-used-before-declaration",
               "kotlin.protected-member-in-final-class",
               "kotlin.redundant-explicit-type",
               "kotlin.redundant-higher-order-map-usage",
@@ -105451,6 +106377,7 @@
               "kotlin.suspend-fun-with-flow-return-type",
               "kotlin.swallowed-exception",
               "kotlin.template-autoescape-disabled",
+              "kotlin.template-injection",
               "kotlin.throwing-exception-from-finally",
               "kotlin.throwing-exception-in-main",
               "kotlin.throwing-exceptions-without-message-or-cause",
@@ -105474,6 +106401,7 @@
               "kotlin.unnecessary-filter",
               "kotlin.unnecessary-fully-qualified-type",
               "kotlin.unnecessary-inheritance",
+              "kotlin.unnecessary-inner-class",
               "kotlin.unnecessary-let",
               "kotlin.unnecessary-not-null-operator",
               "kotlin.unnecessary-null-check-with-instance-of",
@@ -105486,6 +106414,7 @@
               "kotlin.unsafe-call-on-nullable-type",
               "kotlin.unsafe-cast",
               "kotlin.unsafe-deserialization-settings",
+              "kotlin.unsafe-framework-trust",
               "kotlin.unsafe-reflection",
               "kotlin.until-instead-of-range-to",
               "kotlin.untrusted-deserialization",
@@ -105518,6 +106447,7 @@
               "kotlin.var-could-be-val",
               "kotlin.variable-declaration-usage-distance",
               "kotlin.variable-max-length",
+              "kotlin.variable-min-length",
               "kotlin.weak-argon2-parameters",
               "kotlin.weak-cipher",
               "kotlin.weak-gcm-tag-length",
@@ -105773,6 +106703,7 @@
               "python.duplicate-try-block-exception",
               "python.duplicate-union-member",
               "python.duplicate-value",
+              "python.ecb-mode",
               "python.empty-catch-block",
               "python.empty-comment",
               "python.empty-docstring",
@@ -105828,6 +106759,7 @@
               "python.hashlib-insecure-hash-function",
               "python.hex-literal-case",
               "python.hidden-field",
+              "python.hostname-verification-disabled",
               "python.if-exp-instead-of-or-operator",
               "python.if-expr-min-max",
               "python.if-expr-with-false-true",
@@ -106266,6 +107198,7 @@
               "python.t-suffixed-type-alias",
               "python.template-autoescape-disabled",
               "python.template-injection",
+              "python.tls-verification-disabled",
               "python.todo-comment",
               "python.too-few-public-methods",
               "python.too-many-ancestors",
@@ -106417,7 +107350,10 @@
               "python.verbose-decimal-constructor",
               "python.verbose-raise",
               "python.wait-for-process-in-async-function",
+              "python.weak-cipher",
+              "python.weak-key-size",
               "python.weak-password-hash",
+              "python.weak-tls-protocol",
               "python.while-one",
               "python.while-used",
               "python.write-whole-file",
@@ -106496,6 +107432,7 @@
               "rust.doc-include-without-cfg",
               "rust.doc-link-with-quotes",
               "rust.double-comparisons",
+              "rust.double-ended-iterator-last",
               "rust.double-must-use",
               "rust.double-negations",
               "rust.double-parens",
@@ -106532,6 +107469,7 @@
               "rust.extra-unused-type-parameters",
               "rust.field-reassign-with-default",
               "rust.field-scoped-visibility-modifiers",
+              "rust.filter-map-bool-then",
               "rust.filter-map-identity",
               "rust.filter-map-next",
               "rust.filter-next",
@@ -106560,16 +107498,19 @@
               "rust.implicit-saturating-sub",
               "rust.imprecise-flops",
               "rust.inconsistent-digit-grouping",
+              "rust.indexing-slicing",
               "rust.ineffective-open-options",
               "rust.infinite-iter",
               "rust.inherent-to-string",
               "rust.init-numbered-fields",
               "rust.inline-always",
               "rust.inline-asm-x86-att-syntax",
+              "rust.inline-asm-x86-intel-syntax",
               "rust.inline-fn-without-body",
               "rust.inline-modules",
               "rust.inspect-for-each",
               "rust.int-plus-one",
+              "rust.into-iter-on-ref",
               "rust.invisible-characters",
               "rust.io-other-error",
               "rust.ip-constant",
@@ -106657,6 +107598,7 @@
               "rust.manual-while-let-some",
               "rust.map-all-any-identity",
               "rust.map-clone",
+              "rust.map-collect-result-unit",
               "rust.map-err-ignore",
               "rust.map-flatten",
               "rust.map-identity",
@@ -106685,12 +107627,14 @@
               "rust.module-inception",
               "rust.modulo-one",
               "rust.multi-assignments",
+              "rust.multiple-bound-locations",
               "rust.multiple-inherent-impl",
               "rust.must-use-unit",
               "rust.mut-from-ref",
               "rust.mut-mut",
               "rust.mutex-atomic",
               "rust.mutex-integer",
+              "rust.naive-bytecount",
               "rust.named-arguments-used-positionally",
               "rust.needless-arbitrary-self-type",
               "rust.needless-as-bytes",
@@ -106803,6 +107747,7 @@
               "rust.ref-option",
               "rust.ref-option-ref",
               "rust.ref-patterns",
+              "rust.regex-creation-in-loops",
               "rust.repeat-once",
               "rust.repeat-vec-with-capacity",
               "rust.repeated-reprs",
@@ -106845,8 +107790,10 @@
               "rust.string-lit-as-bytes",
               "rust.string-lit-chars-any",
               "rust.strlen-on-c-strings",
+              "rust.struct-excessive-bools",
               "rust.suspicious-command-arg-space",
               "rust.suspicious-doc-comments",
+              "rust.suspicious-map",
               "rust.suspicious-open-options",
               "rust.suspicious-splitn",
               "rust.suspicious-xor-used-as-pow",
@@ -106868,6 +107815,8 @@
               "rust.transmute-bytes-to-str",
               "rust.transmute-int-to-bool",
               "rust.transmute-int-to-non-zero",
+              "rust.transmute-ptr-to-ptr",
+              "rust.transmute-ptr-to-ref",
               "rust.transmuting-null",
               "rust.trim-split-whitespace",
               "rust.trivial-regex",
@@ -106882,6 +107831,7 @@
               "rust.unit-cmp",
               "rust.unit-hash",
               "rust.unnecessary-box-returns",
+              "rust.unnecessary-cast",
               "rust.unnecessary-filter-map",
               "rust.unnecessary-find-map",
               "rust.unnecessary-first-then-check",
@@ -106892,8 +107842,10 @@
               "rust.unnecessary-literal-unwrap",
               "rust.unnecessary-map-on-constructor",
               "rust.unnecessary-map-or",
+              "rust.unnecessary-option-map-or-else",
               "rust.unnecessary-owned-empty-strings",
               "rust.unnecessary-self-imports",
+              "rust.unnecessary-semicolon",
               "rust.unnecessary-sort-by",
               "rust.unnecessary-struct-initialization",
               "rust.unneeded-field-pattern",
@@ -106936,6 +107888,7 @@
               "rust.vec-box",
               "rust.vec-init-then-push",
               "rust.vec-resize-to-zero",
+              "rust.verbose-bit-mask",
               "rust.verbose-file-reads",
               "rust.waker-clone-wake",
               "rust.while-float",
@@ -114317,6 +115270,9 @@
             "also-could-be-apply": {
               "$ref": "#/$defs/ward:kotlin~1also-could-be-apply"
             },
+            "annotated-declaration-visibility": {
+              "$ref": "#/$defs/ward:kotlin~1annotated-declaration-visibility"
+            },
             "annotation-location": {
               "$ref": "#/$defs/ward:kotlin~1annotation-location"
             },
@@ -114377,6 +115333,12 @@
             "cdk-wildcard-iam-policy": {
               "$ref": "#/$defs/ward:kotlin~1cdk-wildcard-iam-policy"
             },
+            "class-data-abstraction-coupling": {
+              "$ref": "#/$defs/ward:kotlin~1class-data-abstraction-coupling"
+            },
+            "class-fan-out-complexity": {
+              "$ref": "#/$defs/ward:kotlin~1class-fan-out-complexity"
+            },
             "class-ordering": {
               "$ref": "#/$defs/ward:kotlin~1class-ordering"
             },
@@ -114434,6 +115396,12 @@
             "cookie-missing-secure": {
               "$ref": "#/$defs/ward:kotlin~1cookie-missing-secure"
             },
+            "could-be-sequence": {
+              "$ref": "#/$defs/ward:kotlin~1could-be-sequence"
+            },
+            "coupling-between-objects": {
+              "$ref": "#/$defs/ward:kotlin~1coupling-between-objects"
+            },
             "covariant-equals": {
               "$ref": "#/$defs/ward:kotlin~1covariant-equals"
             },
@@ -114461,11 +115429,17 @@
             "destructuring-declaration-with-too-many-entries": {
               "$ref": "#/$defs/ward:kotlin~1destructuring-declaration-with-too-many-entries"
             },
+            "dont-downcast-collection-types": {
+              "$ref": "#/$defs/ward:kotlin~1dont-downcast-collection-types"
+            },
             "double-mutability-for-collection": {
               "$ref": "#/$defs/ward:kotlin~1double-mutability-for-collection"
             },
             "double-negative-lambda": {
               "$ref": "#/$defs/ward:kotlin~1double-negative-lambda"
+            },
+            "dsa-signature-algorithm": {
+              "$ref": "#/$defs/ward:kotlin~1dsa-signature-algorithm"
             },
             "duplicate-code": {
               "$ref": "#/$defs/ward:kotlin~1duplicate-code"
@@ -114571,6 +115545,12 @@
             },
             "for-each-on-range": {
               "$ref": "#/$defs/ward:kotlin~1for-each-on-range"
+            },
+            "forbidden-annotation": {
+              "$ref": "#/$defs/ward:kotlin~1forbidden-annotation"
+            },
+            "forbidden-method-call": {
+              "$ref": "#/$defs/ward:kotlin~1forbidden-method-call"
             },
             "forbidden-void": {
               "$ref": "#/$defs/ward:kotlin~1forbidden-void"
@@ -114695,6 +115675,9 @@
             "javadoc-content-location": {
               "$ref": "#/$defs/ward:kotlin~1javadoc-content-location"
             },
+            "javadoc-end-comment-delimiter": {
+              "$ref": "#/$defs/ward:kotlin~1javadoc-end-comment-delimiter"
+            },
             "javadoc-leading-asterisk-align": {
               "$ref": "#/$defs/ward:kotlin~1javadoc-leading-asterisk-align"
             },
@@ -114707,6 +115690,9 @@
             "javadoc-missing-whitespace-after-asterisk": {
               "$ref": "#/$defs/ward:kotlin~1javadoc-missing-whitespace-after-asterisk"
             },
+            "javadoc-no-error-in-throws-tag": {
+              "$ref": "#/$defs/ward:kotlin~1javadoc-no-error-in-throws-tag"
+            },
             "javadoc-paragraph": {
               "$ref": "#/$defs/ward:kotlin~1javadoc-paragraph"
             },
@@ -114715,6 +115701,9 @@
             },
             "javadoc-tag-continuation-indentation": {
               "$ref": "#/$defs/ward:kotlin~1javadoc-tag-continuation-indentation"
+            },
+            "javadoc-throws-order": {
+              "$ref": "#/$defs/ward:kotlin~1javadoc-throws-order"
             },
             "javadoc-type": {
               "$ref": "#/$defs/ward:kotlin~1javadoc-type"
@@ -114830,6 +115819,12 @@
             "mutable-exception": {
               "$ref": "#/$defs/ward:kotlin~1mutable-exception"
             },
+            "n-path-complexity": {
+              "$ref": "#/$defs/ward:kotlin~1n-path-complexity"
+            },
+            "named-arguments": {
+              "$ref": "#/$defs/ward:kotlin~1named-arguments"
+            },
             "need-braces": {
               "$ref": "#/$defs/ward:kotlin~1need-braces"
             },
@@ -114893,6 +115888,9 @@
             "non-empty-atclause-description": {
               "$ref": "#/$defs/ward:kotlin~1non-empty-atclause-description"
             },
+            "nosql-injection": {
+              "$ref": "#/$defs/ward:kotlin~1nosql-injection"
+            },
             "not-implemented-declaration": {
               "$ref": "#/$defs/ward:kotlin~1not-implemented-declaration"
             },
@@ -114949,6 +115947,9 @@
             },
             "property-name": {
               "$ref": "#/$defs/ward:kotlin~1property-name"
+            },
+            "property-used-before-declaration": {
+              "$ref": "#/$defs/ward:kotlin~1property-used-before-declaration"
             },
             "protected-member-in-final-class": {
               "$ref": "#/$defs/ward:kotlin~1protected-member-in-final-class"
@@ -115079,6 +116080,9 @@
             "template-autoescape-disabled": {
               "$ref": "#/$defs/ward:kotlin~1template-autoescape-disabled"
             },
+            "template-injection": {
+              "$ref": "#/$defs/ward:kotlin~1template-injection"
+            },
             "throwing-exception-from-finally": {
               "$ref": "#/$defs/ward:kotlin~1throwing-exception-from-finally"
             },
@@ -115148,6 +116152,9 @@
             "unnecessary-inheritance": {
               "$ref": "#/$defs/ward:kotlin~1unnecessary-inheritance"
             },
+            "unnecessary-inner-class": {
+              "$ref": "#/$defs/ward:kotlin~1unnecessary-inner-class"
+            },
             "unnecessary-let": {
               "$ref": "#/$defs/ward:kotlin~1unnecessary-let"
             },
@@ -115183,6 +116190,9 @@
             },
             "unsafe-deserialization-settings": {
               "$ref": "#/$defs/ward:kotlin~1unsafe-deserialization-settings"
+            },
+            "unsafe-framework-trust": {
+              "$ref": "#/$defs/ward:kotlin~1unsafe-framework-trust"
             },
             "unsafe-reflection": {
               "$ref": "#/$defs/ward:kotlin~1unsafe-reflection"
@@ -115279,6 +116289,9 @@
             },
             "variable-max-length": {
               "$ref": "#/$defs/ward:kotlin~1variable-max-length"
+            },
+            "variable-min-length": {
+              "$ref": "#/$defs/ward:kotlin~1variable-min-length"
             },
             "weak-argon2-parameters": {
               "$ref": "#/$defs/ward:kotlin~1weak-argon2-parameters"
@@ -116057,6 +117070,9 @@
             "duplicate-value": {
               "$ref": "#/$defs/ward:python~1duplicate-value"
             },
+            "ecb-mode": {
+              "$ref": "#/$defs/ward:python~1ecb-mode"
+            },
             "empty-catch-block": {
               "$ref": "#/$defs/ward:python~1empty-catch-block"
             },
@@ -116221,6 +117237,9 @@
             },
             "hidden-field": {
               "$ref": "#/$defs/ward:python~1hidden-field"
+            },
+            "hostname-verification-disabled": {
+              "$ref": "#/$defs/ward:python~1hostname-verification-disabled"
             },
             "if-exp-instead-of-or-operator": {
               "$ref": "#/$defs/ward:python~1if-exp-instead-of-or-operator"
@@ -117536,6 +118555,9 @@
             "template-injection": {
               "$ref": "#/$defs/ward:python~1template-injection"
             },
+            "tls-verification-disabled": {
+              "$ref": "#/$defs/ward:python~1tls-verification-disabled"
+            },
             "todo-comment": {
               "$ref": "#/$defs/ward:python~1todo-comment"
             },
@@ -117989,8 +119011,17 @@
             "wait-for-process-in-async-function": {
               "$ref": "#/$defs/ward:python~1wait-for-process-in-async-function"
             },
+            "weak-cipher": {
+              "$ref": "#/$defs/ward:python~1weak-cipher"
+            },
+            "weak-key-size": {
+              "$ref": "#/$defs/ward:python~1weak-key-size"
+            },
             "weak-password-hash": {
               "$ref": "#/$defs/ward:python~1weak-password-hash"
+            },
+            "weak-tls-protocol": {
+              "$ref": "#/$defs/ward:python~1weak-tls-protocol"
             },
             "while-one": {
               "$ref": "#/$defs/ward:python~1while-one"
@@ -118232,6 +119263,9 @@
             "double-comparisons": {
               "$ref": "#/$defs/ward:rust~1double-comparisons"
             },
+            "double-ended-iterator-last": {
+              "$ref": "#/$defs/ward:rust~1double-ended-iterator-last"
+            },
             "double-must-use": {
               "$ref": "#/$defs/ward:rust~1double-must-use"
             },
@@ -118340,6 +119374,9 @@
             "field-scoped-visibility-modifiers": {
               "$ref": "#/$defs/ward:rust~1field-scoped-visibility-modifiers"
             },
+            "filter-map-bool-then": {
+              "$ref": "#/$defs/ward:rust~1filter-map-bool-then"
+            },
             "filter-map-identity": {
               "$ref": "#/$defs/ward:rust~1filter-map-identity"
             },
@@ -118424,6 +119461,9 @@
             "inconsistent-digit-grouping": {
               "$ref": "#/$defs/ward:rust~1inconsistent-digit-grouping"
             },
+            "indexing-slicing": {
+              "$ref": "#/$defs/ward:rust~1indexing-slicing"
+            },
             "ineffective-open-options": {
               "$ref": "#/$defs/ward:rust~1ineffective-open-options"
             },
@@ -118442,6 +119482,9 @@
             "inline-asm-x86-att-syntax": {
               "$ref": "#/$defs/ward:rust~1inline-asm-x86-att-syntax"
             },
+            "inline-asm-x86-intel-syntax": {
+              "$ref": "#/$defs/ward:rust~1inline-asm-x86-intel-syntax"
+            },
             "inline-fn-without-body": {
               "$ref": "#/$defs/ward:rust~1inline-fn-without-body"
             },
@@ -118453,6 +119496,9 @@
             },
             "int-plus-one": {
               "$ref": "#/$defs/ward:rust~1int-plus-one"
+            },
+            "into-iter-on-ref": {
+              "$ref": "#/$defs/ward:rust~1into-iter-on-ref"
             },
             "invisible-characters": {
               "$ref": "#/$defs/ward:rust~1invisible-characters"
@@ -118715,6 +119761,9 @@
             "map-clone": {
               "$ref": "#/$defs/ward:rust~1map-clone"
             },
+            "map-collect-result-unit": {
+              "$ref": "#/$defs/ward:rust~1map-collect-result-unit"
+            },
             "map-err-ignore": {
               "$ref": "#/$defs/ward:rust~1map-err-ignore"
             },
@@ -118799,6 +119848,9 @@
             "multi-assignments": {
               "$ref": "#/$defs/ward:rust~1multi-assignments"
             },
+            "multiple-bound-locations": {
+              "$ref": "#/$defs/ward:rust~1multiple-bound-locations"
+            },
             "multiple-inherent-impl": {
               "$ref": "#/$defs/ward:rust~1multiple-inherent-impl"
             },
@@ -118816,6 +119868,9 @@
             },
             "mutex-integer": {
               "$ref": "#/$defs/ward:rust~1mutex-integer"
+            },
+            "naive-bytecount": {
+              "$ref": "#/$defs/ward:rust~1naive-bytecount"
             },
             "named-arguments-used-positionally": {
               "$ref": "#/$defs/ward:rust~1named-arguments-used-positionally"
@@ -119153,6 +120208,9 @@
             "ref-patterns": {
               "$ref": "#/$defs/ward:rust~1ref-patterns"
             },
+            "regex-creation-in-loops": {
+              "$ref": "#/$defs/ward:rust~1regex-creation-in-loops"
+            },
             "repeat-once": {
               "$ref": "#/$defs/ward:rust~1repeat-once"
             },
@@ -119279,11 +120337,17 @@
             "strlen-on-c-strings": {
               "$ref": "#/$defs/ward:rust~1strlen-on-c-strings"
             },
+            "struct-excessive-bools": {
+              "$ref": "#/$defs/ward:rust~1struct-excessive-bools"
+            },
             "suspicious-command-arg-space": {
               "$ref": "#/$defs/ward:rust~1suspicious-command-arg-space"
             },
             "suspicious-doc-comments": {
               "$ref": "#/$defs/ward:rust~1suspicious-doc-comments"
+            },
+            "suspicious-map": {
+              "$ref": "#/$defs/ward:rust~1suspicious-map"
             },
             "suspicious-open-options": {
               "$ref": "#/$defs/ward:rust~1suspicious-open-options"
@@ -119348,6 +120412,12 @@
             "transmute-int-to-non-zero": {
               "$ref": "#/$defs/ward:rust~1transmute-int-to-non-zero"
             },
+            "transmute-ptr-to-ptr": {
+              "$ref": "#/$defs/ward:rust~1transmute-ptr-to-ptr"
+            },
+            "transmute-ptr-to-ref": {
+              "$ref": "#/$defs/ward:rust~1transmute-ptr-to-ref"
+            },
             "transmuting-null": {
               "$ref": "#/$defs/ward:rust~1transmuting-null"
             },
@@ -119390,6 +120460,9 @@
             "unnecessary-box-returns": {
               "$ref": "#/$defs/ward:rust~1unnecessary-box-returns"
             },
+            "unnecessary-cast": {
+              "$ref": "#/$defs/ward:rust~1unnecessary-cast"
+            },
             "unnecessary-filter-map": {
               "$ref": "#/$defs/ward:rust~1unnecessary-filter-map"
             },
@@ -119420,11 +120493,17 @@
             "unnecessary-map-or": {
               "$ref": "#/$defs/ward:rust~1unnecessary-map-or"
             },
+            "unnecessary-option-map-or-else": {
+              "$ref": "#/$defs/ward:rust~1unnecessary-option-map-or-else"
+            },
             "unnecessary-owned-empty-strings": {
               "$ref": "#/$defs/ward:rust~1unnecessary-owned-empty-strings"
             },
             "unnecessary-self-imports": {
               "$ref": "#/$defs/ward:rust~1unnecessary-self-imports"
+            },
+            "unnecessary-semicolon": {
+              "$ref": "#/$defs/ward:rust~1unnecessary-semicolon"
             },
             "unnecessary-sort-by": {
               "$ref": "#/$defs/ward:rust~1unnecessary-sort-by"
@@ -119551,6 +120630,9 @@
             },
             "vec-resize-to-zero": {
               "$ref": "#/$defs/ward:rust~1vec-resize-to-zero"
+            },
+            "verbose-bit-mask": {
+              "$ref": "#/$defs/ward:rust~1verbose-bit-mask"
             },
             "verbose-file-reads": {
               "$ref": "#/$defs/ward:rust~1verbose-file-reads"

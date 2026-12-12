@@ -1,0 +1,56 @@
+# Coupling and path-count rules for Kotlin classes and functions. The limits are the ones of the Java rules.
+
+[[rules]]
+id = "ward:kotlin/class-fan-out-complexity"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "kotlin-class-fan-out"
+max = 20
+message = "class depends on {value} types; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:kotlin/class-data-abstraction-coupling"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "kotlin-class-data-abstraction-coupling"
+max = 7
+message = "class instantiates {value} types; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:kotlin/coupling-between-objects"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "kotlin-coupling-between-objects"
+max = 20
+message = "class is coupled to {value} types through its declarations; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:kotlin/n-path-complexity"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "kotlin-n-path"
+max = 200
+message = "NPath complexity is {value}; the limit is {max}"
+'''
