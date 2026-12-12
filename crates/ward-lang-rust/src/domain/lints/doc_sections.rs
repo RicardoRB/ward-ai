@@ -140,7 +140,7 @@ fn docs_before(before: &[SyntaxNode]) -> Vec<String> {
     run.filter(|c| is_doc(c)).flat_map(doc_lines).collect()
 }
 
-fn is_doc(node: &SyntaxNode) -> bool {
+pub(super) fn is_doc(node: &SyntaxNode) -> bool {
     if node.kind != "comment" {
         return false;
     }
@@ -206,14 +206,14 @@ fn method_call(node: &SyntaxNode) -> bool {
 }
 
 /// Calls `visit` with the children of every node, in source order.
-fn visit_siblings<'a>(node: &'a SyntaxNode, visit: &mut impl FnMut(&[&'a SyntaxNode])) {
+pub(super) fn visit_siblings<'a>(node: &'a SyntaxNode, visit: &mut impl FnMut(&[&'a SyntaxNode])) {
     let all: Vec<&SyntaxNode> = node.children.iter().collect();
     visit(&all);
     node.children.iter().for_each(|c| visit_siblings(c, visit));
 }
 
 /// The runs of doc comments on consecutive lines.
-fn doc_runs<'a>(siblings: &[&'a SyntaxNode]) -> Vec<Vec<&'a SyntaxNode>> {
+pub(super) fn doc_runs<'a>(siblings: &[&'a SyntaxNode]) -> Vec<Vec<&'a SyntaxNode>> {
     let mut runs: Vec<Vec<&SyntaxNode>> = Vec::new();
     for comment in siblings.iter().copied().filter(|c| is_doc(c) || is_inner_doc(c)) {
         match runs.last_mut() {

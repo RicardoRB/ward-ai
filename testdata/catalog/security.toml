@@ -39,7 +39,7 @@ not-applicable = { swift = "the AWS CDK has no binding for this language", rust 
 [[rule]]
 name = "cleartext-transport"
 cwe = ["CWE-319"]
-sources = ["https://developer.android.com/privacy-and-security/security-config", "https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/URL.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/URI.html", "https://cwe.mitre.org/data/definitions/319.html", "https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch", "https://nodejs.org/docs/latest-v22.x/api/http.html", "https://learn.microsoft.com/en-us/dotnet/api/system.net.mail.smtpclient.enablessl", "https://developer.apple.com/documentation/network/nwconnection"]
+sources = ["https://developer.android.com/privacy-and-security/security-config", "https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/URL.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/URI.html", "https://cwe.mitre.org/data/definitions/319.html", "https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch", "https://nodejs.org/docs/latest-v22.x/api/http.html", "https://learn.microsoft.com/en-us/dotnet/api/system.net.mail.smtpclient.enablessl", "https://developer.apple.com/documentation/network/nwconnection", "https://docs.rs/lettre/latest/lettre/transport/smtp/struct.SmtpTransport.html"]
 android-lint = ["InsecureBaseConfiguration"]
 
 [[rule]]
@@ -238,7 +238,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "missing-frame-protection"
 cwe = ["CWE-1021"]
 sources = ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors", "https://helmetjs.github.io/", "https://cwe.mitre.org/data/definitions/1021.html", "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/"]
-not-applicable = { swift = "Swift apps on Apple platforms do not serve framed pages, and a server-side Swift framework sets its response headers in middleware wired outside any one file, so a missing header cannot be decided from a file", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+not-applicable = { rust = "a Rust server sets its response headers in middleware that is wired outside any one file, so a missing header cannot be decided from a file", swift = "Swift apps on Apple platforms do not serve framed pages, and a server-side Swift framework sets its response headers in middleware wired outside any one file, so a missing header cannot be decided from a file", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "nosql-injection"
@@ -303,7 +303,7 @@ not-applicable = { python = "subprocess calls with shell=True are reported by th
 [[rule]]
 name = "sql-built-from-parameter"
 cwe = ["CWE-89"]
-sources = ["https://peps.python.org/pep-0249/#paramstyle", "https://docs.python.org/3/library/sqlite3.html#sqlite3-placeholders", "https://cwe.mitre.org/data/definitions/89.html", "https://bandit.readthedocs.io/en/latest/plugins/b608_hardcoded_sql_expressions.html", "https://learn.microsoft.com/en-us/dotnet/api/system.data.sqlclient.sqlcommand.commandtext"]
+sources = ["https://peps.python.org/pep-0249/#paramstyle", "https://docs.python.org/3/library/sqlite3.html#sqlite3-placeholders", "https://cwe.mitre.org/data/definitions/89.html", "https://bandit.readthedocs.io/en/latest/plugins/b608_hardcoded_sql_expressions.html", "https://learn.microsoft.com/en-us/dotnet/api/system.data.sqlclient.sqlcommand.commandtext", "https://docs.rs/sqlx/latest/sqlx/fn.query.html", "https://docs.rs/rusqlite/latest/rusqlite/struct.Connection.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -316,7 +316,7 @@ ruff = ["S608"]
 [[rule]]
 name = "static-iv"
 cwe = ["CWE-329", "CWE-1204"]
-sources = ["https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptocreatecipherivalgorithm-key-iv-options", "https://cwe.mitre.org/data/definitions/329.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/IvParameterSpec.html", "https://cwe.mitre.org/data/definitions/1204.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.symmetricalgorithm.iv", "https://developer.apple.com/documentation/security", "https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/", "https://www.pycryptodome.org/src/cipher/classic"]
+sources = ["https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptocreatecipherivalgorithm-key-iv-options", "https://cwe.mitre.org/data/definitions/329.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/IvParameterSpec.html", "https://cwe.mitre.org/data/definitions/1204.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.symmetricalgorithm.iv", "https://developer.apple.com/documentation/security", "https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/", "https://www.pycryptodome.org/src/cipher/classic", "https://docs.rs/cipher/latest/cipher/trait.KeyIvInit.html", "https://docs.rs/cbc/latest/cbc/"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -329,7 +329,7 @@ ruff = ["S701"]
 [[rule]]
 name = "template-injection"
 cwe = ["CWE-1336", "CWE-94"]
-sources = ["https://ejs.co/#docs", "https://pugjs.org/api/reference.html", "https://handlebarsjs.com/api-reference/compilation.html", "https://mozilla.github.io/nunjucks/api.html", "https://cwe.mitre.org/data/definitions/1336.html", "https://cwe.mitre.org/data/definitions/94.html", "https://flask.palletsprojects.com/en/stable/api/#flask.render_template_string", "https://jinja.palletsprojects.com/en/stable/api/#jinja2.Template", "https://github.com/scriban/scriban", "https://github.com/Handlebars-Net/Handlebars.Net", "https://www.thymeleaf.org/doc/tutorials/3.1/usingthymeleaf.html", "https://velocity.apache.org/engine/2.3/developer-guide.html", "https://freemarker.apache.org/docs/api/freemarker/template/Template.html", "https://pebbletemplates.io/"]
+sources = ["https://ejs.co/#docs", "https://pugjs.org/api/reference.html", "https://handlebarsjs.com/api-reference/compilation.html", "https://mozilla.github.io/nunjucks/api.html", "https://cwe.mitre.org/data/definitions/1336.html", "https://cwe.mitre.org/data/definitions/94.html", "https://flask.palletsprojects.com/en/stable/api/#flask.render_template_string", "https://jinja.palletsprojects.com/en/stable/api/#jinja2.Template", "https://github.com/scriban/scriban", "https://github.com/Handlebars-Net/Handlebars.Net", "https://www.thymeleaf.org/doc/tutorials/3.1/usingthymeleaf.html", "https://velocity.apache.org/engine/2.3/developer-guide.html", "https://freemarker.apache.org/docs/api/freemarker/template/Template.html", "https://pebbletemplates.io/", "https://docs.rs/tera/latest/tera/struct.Tera.html", "https://docs.rs/handlebars/latest/handlebars/struct.Handlebars.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -443,7 +443,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "weak-password-hash"
 cwe = ["CWE-916", "CWE-328"]
-sources = ["https://docs.python.org/3/library/hashlib.html#key-derivation", "https://docs.djangoproject.com/en/5.1/topics/auth/passwords/#included-hashers", "https://cwe.mitre.org/data/definitions/916.html", "https://cwe.mitre.org/data/definitions/328.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.rfc2898derivebytes", "https://developer.apple.com/documentation/security", "https://nodejs.org/api/crypto.html#cryptocreatehashalgorithm-options", "https://nodejs.org/api/crypto.html#cryptopbkdf2syncpassword-salt-iterations-keylen-digest"]
+sources = ["https://docs.python.org/3/library/hashlib.html#key-derivation", "https://docs.djangoproject.com/en/5.1/topics/auth/passwords/#included-hashers", "https://cwe.mitre.org/data/definitions/916.html", "https://cwe.mitre.org/data/definitions/328.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.rfc2898derivebytes", "https://developer.apple.com/documentation/security", "https://nodejs.org/api/crypto.html#cryptocreatehashalgorithm-options", "https://nodejs.org/api/crypto.html#cryptopbkdf2syncpassword-salt-iterations-keylen-digest", "https://docs.rs/sha2/latest/sha2/"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
