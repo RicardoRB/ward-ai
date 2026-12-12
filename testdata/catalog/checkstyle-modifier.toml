@@ -2,7 +2,7 @@
 
 [[rule]]
 name = "annotated-declaration-visibility"
-not-applicable = { python = "Java-only construct with no counterpart in this language" }
+not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "The row checks the Java VisibleForTesting annotation; Swift has no annotation that marks a declaration as visible for tests only" }
 checkstyle = ["AnnotatedDeclarationVisibility"]
 
 [[rule]]

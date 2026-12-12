@@ -473,7 +473,7 @@ name = "dsa-signature-algorithm"
 dotnet-analyzers = ["CA5384"]
 cwe = ["CWE-327"]
 sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5384", "https://cwe.mitre.org/data/definitions/327.html", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptogeneratekeypairsynctype-options", "https://docs.oracle.com/en/java/javase/21/docs/specs/security/standard-names.html"]
-not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", swift = "Apple's Security and CryptoKit frameworks offer no DSA signature algorithm, so there is no call to report" }
 
 [[rule]]
 name = "obsolete-key-derivation"

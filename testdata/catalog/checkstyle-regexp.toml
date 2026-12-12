@@ -2,21 +2,21 @@
 
 [[rule]]
 name = "regexp"
-not-applicable = { kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code" }
+not-applicable = { kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code", swift = "The row reports text that a project lists in its own configuration and has no list that applies to Swift code" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["Regexp"]
 
 [[rule]]
 name = "regexp-multiline"
-not-applicable = { kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code" }
+not-applicable = { kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code", swift = "The row reports text that a project lists in its own configuration and has no list that applies to Swift code" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["RegexpMultiline"]
 
 [[rule]]
 name = "regexp-on-filename"
-not-applicable = { kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code" }
+not-applicable = { kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code", swift = "The row reports text that a project lists in its own configuration and has no list that applies to Swift code" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["RegexpOnFilename"]

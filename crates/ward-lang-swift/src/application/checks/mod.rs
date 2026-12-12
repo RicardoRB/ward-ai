@@ -4,6 +4,7 @@ pub mod taint;
 use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::{contents, documentation, redundant};
 use crate::domain::checks::sources;
+use crate::domain::checks::{attribute_lines, braces, shorthand};
 use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, ValueCheck, ValueFind};
 use crate::domain::checks::types::{self, FinalTestCase};
 use crate::domain::checks::expressions::{self, WeakRandom};
@@ -97,6 +98,15 @@ const FINDERS: &[(&str, Find)] = &[
         "swift-vertical-parameter-alignment-on-call",
         files::vertical_parameter_alignment_on_call,
     ),
+    ("swift-annotation-on-same-line", attribute_lines::annotation_on_same_line),
+    ("swift-attributes", attribute_lines::attributes),
+    ("swift-contrasted-opening-brace", braces::contrasted_opening_brace),
+    ("swift-extension-access-modifier", access::extension_access_modifier),
+    ("swift-shorthand-argument", shorthand::shorthand_argument),
+    (
+        "swift-unnecessary-nil-check-with-type-test",
+        conditions::unnecessary_nil_check_with_type_test,
+    ),
 ];
 
 /// The checks that need the file as well as its tree.
@@ -104,6 +114,7 @@ const UNIT_FINDERS: &[(&str, UnitFind)] = &[
     ("swift-newline-at-end-of-file", sources::newline_at_end_of_file),
     ("swift-line-ending", sources::line_ending),
     ("swift-file-name-no-space", sources::file_name_no_space),
+    ("swift-file-name", sources::file_name),
 ];
 
 /// The finders whose message names a value, with the placeholder that stands for it.

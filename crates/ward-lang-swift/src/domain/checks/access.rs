@@ -1,5 +1,5 @@
 //! Checks of access levels and of the blank line between variables and other declarations.
-use super::trees::{descendants, leaves, token};
+use super::trees::{child, children, descendants, leaves, token};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const SINGLE: &[&str] = &[
@@ -121,6 +121,34 @@ fn keyword(node: &SyntaxNode) -> Option<&SyntaxNode> {
             ) && !OPAQUE.contains(&child.kind.as_str())
         })
         .find_map(keyword)
+}
+
+/// `swift-extension-access-modifier`: an extension with no access level whose members all carry the
+/// same explicit one, so the level belongs on the extension.
+#[must_use]
+pub fn extension_access_modifier(root: &SyntaxNode) -> Vec<Span> {
+    descendants(root, "extension_declaration")
+        .into_iter()
+        .filter(|extension| access_modifiers(extension).is_empty() && shared_member_level(extension).is_some())
+        .map(|extension| extension.span)
+        .collect()
+}
+
+fn shared_member_level(extension: &SyntaxNode) -> Option<&str> {
+    let mut shared: Option<&str> = None;
+    for member in children(child(extension, "extension_body")?, "extension_member") {
+        let declaration = child(member, "declaration")?.children.first()?;
+        let level = access_modifiers(declaration)
+            .into_iter()
+            .find(|modifier| modifier.children.len() == 1)
+            .and_then(|modifier| leaves(modifier).first().copied())
+            .and_then(token)?;
+        if shared.is_some_and(|seen| seen != level) {
+            return None;
+        }
+        shared = Some(level);
+    }
+    shared
 }
 
 const BODIES: &[&str] = &[

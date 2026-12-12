@@ -315,12 +315,6 @@ category = "style"
 swiftlint = ["fatal_error_message"]
 
 [[rule]]
-name = "file-header"
-presets = ["strict"]
-category = "style"
-swiftlint = ["file_header"]
-
-[[rule]]
 name = "file-name"
 presets = ["strict"]
 category = "style"
@@ -879,12 +873,6 @@ name = "required-deinit"
 presets = ["strict"]
 category = "correctness"
 swiftlint = ["required_deinit"]
-
-[[rule]]
-name = "required-enum-case"
-presets = ["strict"]
-category = "correctness"
-swiftlint = ["required_enum_case"]
 
 [[rule]]
 name = "return-value-from-void-function"

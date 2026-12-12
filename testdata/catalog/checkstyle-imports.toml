@@ -45,12 +45,13 @@ detekt = ["ForbiddenImport"]
 
 [[rule]]
 name = "import-control"
-not-applicable = { kotlin = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Kotlin code" }
+not-applicable = { kotlin = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Kotlin code", swift = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Swift code" }
 ids = { java = "ward:java/import-control" }
 checkstyle = ["ImportControl"]
 
 [[rule]]
 name = "import-order"
+not-applicable = { swift = "The custom-import-order row covers the order of Swift imports, which have no groups to arrange" }
 ids = { java = "ward:java/import-order" }
 checkstyle = ["ImportOrder"]
 
@@ -74,7 +75,7 @@ checkstyle = ["RedundantImport"]
 
 [[rule]]
 name = "unnecessary-fully-qualified-type"
-not-applicable = { python = "Java-only construct with no counterpart in this language", typescript = "a type is written by its imported or declared name; there is no package-qualified type name beside an import to shorten", javascript = "a type is written by its imported or declared name; there is no package-qualified type name beside an import to shorten" }
+not-applicable = { python = "Java-only construct with no counterpart in this language", typescript = "a type is written by its imported or declared name; there is no package-qualified type name beside an import to shorten", javascript = "a type is written by its imported or declared name; there is no package-qualified type name beside an import to shorten", swift = "A module-qualified name is how Swift resolves a clash between two modules, and no qualification is known to be unnecessary without the types of the project" }
 ids = { java = "ward:java/unnecessary-fully-qualified-type" }
 checkstyle = ["UnnecessaryFullyQualifiedType"]
 errorprone = ["UnnecessarilyFullyQualified"]

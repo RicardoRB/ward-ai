@@ -2,6 +2,8 @@
 pub mod access;
 pub mod accessors;
 pub mod asynchrony;
+pub mod attribute_lines;
+pub mod braces;
 pub mod comments;
 pub mod conditions;
 pub mod contents;
@@ -14,6 +16,7 @@ pub mod layout;
 pub mod magic;
 pub mod members;
 pub mod redundant;
+pub mod shorthand;
 pub mod scoped;
 pub mod sequences;
 pub mod sources;
