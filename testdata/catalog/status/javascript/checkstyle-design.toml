@@ -1,6 +1,6 @@
 # Status of the checkstyle-design rows in javascript: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-design-for-extension = { status = "planned", issue = "#296" }
+design-for-extension = "not-applicable"
 final-class = "not-applicable"
 hide-utility-class-constructor = "not-applicable"
 inner-type-last = "not-applicable"

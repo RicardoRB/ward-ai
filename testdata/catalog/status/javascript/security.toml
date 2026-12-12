@@ -10,7 +10,7 @@ certificate-revocation-check-disabled = "not-applicable"
 cleartext-transport = "implemented"
 cleartext-url = { status = "planned", issue = "#1088" }
 code-injection = "not-applicable"
-constant-gcm-nonce = { status = "planned", issue = "#1088" }
+constant-gcm-nonce = "implemented"
 cookie-broad-scope = "implemented"
 cookie-missing-http-only = "implemented"
 cookie-missing-same-site = "implemented"
@@ -34,7 +34,7 @@ hard-coded-security-protocol = "not-applicable"
 hard-coded-ssl-protocols = "not-applicable"
 header-injection = "implemented"
 header-splitting = "not-applicable"
-hostname-verification-disabled = { status = "planned", issue = "#1088" }
+hostname-verification-disabled = "implemented"
 identity-cipher = "not-applicable"
 insecure-cookie = "implemented"
 insecure-random = "implemented"
@@ -57,7 +57,7 @@ shell-option = "implemented"
 sql-built-from-parameter = { status = "planned", issue = "#1088" }
 sql-string-formatting = { status = "planned", issue = "#1088" }
 static-iv = "implemented"
-template-autoescape-disabled = { status = "planned", issue = "#1088" }
+template-autoescape-disabled = "implemented"
 template-injection = "implemented"
 tls-verification-disabled = "implemented"
 token-validation-disabled = "not-applicable"

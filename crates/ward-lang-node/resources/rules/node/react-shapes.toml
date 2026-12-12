@@ -163,3 +163,115 @@ shape = [
 ]
 message = "the viewport meta tag must not stop users from zooming"
 '''
+
+[[rules]]
+id = "ward:typescript/no-react-prop-assignments"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression #props) '.' _) '=' _)",
+  "(singleExpression (singleExpression (singleExpression #props) '.' _) assignmentOperator _)",
+  "(singleExpression (singleExpression (singleExpression #props) '.' _) '++'|'--')",
+  "(singleExpression '++'|'--' (singleExpression (singleExpression #props) '.' _))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(react|preact)(\\/.*)?.$/)))"]
+message = "props belong to the parent and are read only; copy the value into state or a local variable before changing it"
+'''
+
+[[rules]]
+id = "ward:javascript/no-react-prop-assignments"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression #props) '.' _) '=' _)",
+  "(singleExpression (singleExpression (singleExpression #props) '.' _) assignmentOperator _)",
+  "(singleExpression (singleExpression (singleExpression #props) '.' _) '++'|'--')",
+  "(singleExpression '++'|'--' (singleExpression (singleExpression #props) '.' _))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(react|preact)(\\/.*)?.$/)))"]
+message = "props belong to the parent and are read only; copy the value into state or a local variable before changing it"
+'''
+
+[[rules]]
+id = "ward:typescript/use-hook-at-top-level"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "iterationStatement"]
+shape = [
+  "(ifStatement .. ')' (statement (^ (singleExpression (singleExpression Identifier/^use[A-Z]\\w*$/) arguments))) ..)",
+  "(ifStatement .. 'else' (statement (^ (singleExpression (singleExpression Identifier/^use[A-Z]\\w*$/) arguments))))",
+  "(iterationStatement .. (statement (^ (singleExpression (singleExpression Identifier/^use[A-Z]\\w*$/) arguments))) ..)",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.react(\\/.*)?.$/)))"]
+message = "a hook is called inside a condition or a loop, so the order of hooks can change between renders; call it at the top level of the component"
+'''
+
+[[rules]]
+id = "ward:javascript/use-hook-at-top-level"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "iterationStatement"]
+shape = [
+  "(ifStatement .. ')' (statement (^ (singleExpression (singleExpression Identifier/^use[A-Z]\\w*$/) arguments))) ..)",
+  "(ifStatement .. 'else' (statement (^ (singleExpression (singleExpression Identifier/^use[A-Z]\\w*$/) arguments))))",
+  "(iterationStatement .. (statement (^ (singleExpression (singleExpression Identifier/^use[A-Z]\\w*$/) arguments))) ..)",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.react(\\/.*)?.$/)))"]
+message = "a hook is called inside a condition or a loop, so the order of hooks can change between renders; call it at the top level of the component"
+'''
+
+[[rules]]
+id = "ward:typescript/no-invalid-file-input-accept"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxSelfClosingElement", "jsxOpeningElement"]
+shape = [
+  "(& jsxSelfClosingElement (^ (jsxAttribute #type '=' (jsxAttributeValue JsxStringLiteral/^[\"']file[\"']$/))) (^ (jsxAttribute #accept '=' (jsxAttributeValue JsxStringLiteral/^(?![\"']\\s*(?:\\.[A-Za-z0-9]+|[A-Za-z0-9.+-]+\\/(?:\\*|[A-Za-z0-9.+-]+))(?:\\s*,\\s*(?:\\.[A-Za-z0-9]+|[A-Za-z0-9.+-]+\\/(?:\\*|[A-Za-z0-9.+-]+)))*\\s*[\"']$)/))))",
+  "(& jsxOpeningElement (^ (jsxAttribute #type '=' (jsxAttributeValue JsxStringLiteral/^[\"']file[\"']$/))) (^ (jsxAttribute #accept '=' (jsxAttributeValue JsxStringLiteral/^(?![\"']\\s*(?:\\.[A-Za-z0-9]+|[A-Za-z0-9.+-]+\\/(?:\\*|[A-Za-z0-9.+-]+))(?:\\s*,\\s*(?:\\.[A-Za-z0-9]+|[A-Za-z0-9.+-]+\\/(?:\\*|[A-Za-z0-9.+-]+)))*\\s*[\"']$)/))))",
+]
+message = "the accept list of a file input holds an entry that is neither a file extension like .png nor a media type like image/png; fix the list or the browser ignores it"
+'''
+
+[[rules]]
+id = "ward:javascript/no-invalid-file-input-accept"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxSelfClosingElement", "jsxOpeningElement"]
+shape = [
+  "(& jsxSelfClosingElement (^ (jsxAttribute #type '=' (jsxAttributeValue JsxStringLiteral/^[\"']file[\"']$/))) (^ (jsxAttribute #accept '=' (jsxAttributeValue JsxStringLiteral/^(?![\"']\\s*(?:\\.[A-Za-z0-9]+|[A-Za-z0-9.+-]+\\/(?:\\*|[A-Za-z0-9.+-]+))(?:\\s*,\\s*(?:\\.[A-Za-z0-9]+|[A-Za-z0-9.+-]+\\/(?:\\*|[A-Za-z0-9.+-]+)))*\\s*[\"']$)/))))",
+  "(& jsxOpeningElement (^ (jsxAttribute #type '=' (jsxAttributeValue JsxStringLiteral/^[\"']file[\"']$/))) (^ (jsxAttribute #accept '=' (jsxAttributeValue JsxStringLiteral/^(?![\"']\\s*(?:\\.[A-Za-z0-9]+|[A-Za-z0-9.+-]+\\/(?:\\*|[A-Za-z0-9.+-]+))(?:\\s*,\\s*(?:\\.[A-Za-z0-9]+|[A-Za-z0-9.+-]+\\/(?:\\*|[A-Za-z0-9.+-]+)))*\\s*[\"']$)/))))",
+]
+message = "the accept list of a file input holds an entry that is neither a file extension like .png nor a media type like image/png; fix the list or the browser ignores it"
+'''
