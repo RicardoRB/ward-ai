@@ -52173,6 +52173,25 @@
         }
       }
     },
+    "ward:python/ecb-mode": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/empty-catch-block": {
       "type": "object",
       "additionalProperties": false,
@@ -53215,6 +53234,25 @@
       }
     },
     "ward:python/hidden-field": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/hostname-verification-disabled": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -61599,6 +61637,25 @@
         }
       }
     },
+    "ward:python/tls-verification-disabled": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/todo-comment": {
       "type": "object",
       "additionalProperties": false,
@@ -64533,7 +64590,64 @@
         }
       }
     },
+    "ward:python/weak-cipher": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/weak-key-size": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/weak-password-hash": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/weak-tls-protocol": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -100881,6 +100995,7 @@
               "python.duplicate-try-block-exception",
               "python.duplicate-union-member",
               "python.duplicate-value",
+              "python.ecb-mode",
               "python.empty-catch-block",
               "python.empty-comment",
               "python.empty-docstring",
@@ -100936,6 +101051,7 @@
               "python.hashlib-insecure-hash-function",
               "python.hex-literal-case",
               "python.hidden-field",
+              "python.hostname-verification-disabled",
               "python.if-exp-instead-of-or-operator",
               "python.if-expr-min-max",
               "python.if-expr-with-false-true",
@@ -101374,6 +101490,7 @@
               "python.t-suffixed-type-alias",
               "python.template-autoescape-disabled",
               "python.template-injection",
+              "python.tls-verification-disabled",
               "python.todo-comment",
               "python.too-few-public-methods",
               "python.too-many-ancestors",
@@ -101525,7 +101642,10 @@
               "python.verbose-decimal-constructor",
               "python.verbose-raise",
               "python.wait-for-process-in-async-function",
+              "python.weak-cipher",
+              "python.weak-key-size",
               "python.weak-password-hash",
+              "python.weak-tls-protocol",
               "python.while-one",
               "python.while-used",
               "python.write-whole-file",
@@ -105863,6 +105983,7 @@
               "python.duplicate-try-block-exception",
               "python.duplicate-union-member",
               "python.duplicate-value",
+              "python.ecb-mode",
               "python.empty-catch-block",
               "python.empty-comment",
               "python.empty-docstring",
@@ -105918,6 +106039,7 @@
               "python.hashlib-insecure-hash-function",
               "python.hex-literal-case",
               "python.hidden-field",
+              "python.hostname-verification-disabled",
               "python.if-exp-instead-of-or-operator",
               "python.if-expr-min-max",
               "python.if-expr-with-false-true",
@@ -106356,6 +106478,7 @@
               "python.t-suffixed-type-alias",
               "python.template-autoescape-disabled",
               "python.template-injection",
+              "python.tls-verification-disabled",
               "python.todo-comment",
               "python.too-few-public-methods",
               "python.too-many-ancestors",
@@ -106507,7 +106630,10 @@
               "python.verbose-decimal-constructor",
               "python.verbose-raise",
               "python.wait-for-process-in-async-function",
+              "python.weak-cipher",
+              "python.weak-key-size",
               "python.weak-password-hash",
+              "python.weak-tls-protocol",
               "python.while-one",
               "python.while-used",
               "python.write-whole-file",
@@ -116158,6 +116284,9 @@
             "duplicate-value": {
               "$ref": "#/$defs/ward:python~1duplicate-value"
             },
+            "ecb-mode": {
+              "$ref": "#/$defs/ward:python~1ecb-mode"
+            },
             "empty-catch-block": {
               "$ref": "#/$defs/ward:python~1empty-catch-block"
             },
@@ -116322,6 +116451,9 @@
             },
             "hidden-field": {
               "$ref": "#/$defs/ward:python~1hidden-field"
+            },
+            "hostname-verification-disabled": {
+              "$ref": "#/$defs/ward:python~1hostname-verification-disabled"
             },
             "if-exp-instead-of-or-operator": {
               "$ref": "#/$defs/ward:python~1if-exp-instead-of-or-operator"
@@ -117637,6 +117769,9 @@
             "template-injection": {
               "$ref": "#/$defs/ward:python~1template-injection"
             },
+            "tls-verification-disabled": {
+              "$ref": "#/$defs/ward:python~1tls-verification-disabled"
+            },
             "todo-comment": {
               "$ref": "#/$defs/ward:python~1todo-comment"
             },
@@ -118090,8 +118225,17 @@
             "wait-for-process-in-async-function": {
               "$ref": "#/$defs/ward:python~1wait-for-process-in-async-function"
             },
+            "weak-cipher": {
+              "$ref": "#/$defs/ward:python~1weak-cipher"
+            },
+            "weak-key-size": {
+              "$ref": "#/$defs/ward:python~1weak-key-size"
+            },
             "weak-password-hash": {
               "$ref": "#/$defs/ward:python~1weak-password-hash"
+            },
+            "weak-tls-protocol": {
+              "$ref": "#/$defs/ward:python~1weak-tls-protocol"
             },
             "while-one": {
               "$ref": "#/$defs/ward:python~1while-one"
