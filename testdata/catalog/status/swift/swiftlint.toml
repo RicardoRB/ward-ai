@@ -126,7 +126,7 @@ prefer-asset-symbols = "implemented"
 prefer-condition-list = "implemented"
 prefer-key-path = "implemented"
 prefer-nimble = "implemented"
-prefer-self-in-static-references = { status = "planned", issue = "#298" }
+prefer-self-in-static-references = "implemented"
 prefer-self-type-over-type-of-self = "implemented"
 prefer-type-checking = "implemented"
 prefer-zero-over-explicit-init = "implemented"

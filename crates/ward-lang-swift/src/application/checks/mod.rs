@@ -4,7 +4,7 @@ pub mod taint;
 use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::{contents, documentation, redundant};
 use crate::domain::checks::sources;
-use crate::domain::checks::{attribute_lines, braces, shorthand};
+use crate::domain::checks::{attribute_lines, braces, npath, self_references, shorthand};
 use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, ValueCheck, ValueFind};
 use crate::domain::checks::types::{self, FinalTestCase};
 use crate::domain::checks::expressions::{self, WeakRandom};
@@ -104,6 +104,10 @@ const FINDERS: &[(&str, Find)] = &[
     ("swift-extension-access-modifier", access::extension_access_modifier),
     ("swift-shorthand-argument", shorthand::shorthand_argument),
     (
+        "swift-prefer-self-in-static-references",
+        self_references::prefer_self_in_static_references,
+    ),
+    (
         "swift-unnecessary-nil-check-with-type-test",
         conditions::unnecessary_nil_check_with_type_test,
     ),
@@ -123,6 +127,7 @@ const VALUE_FINDERS: &[(&str, &str, ValueFind)] = &[
     ("swift-import-sort", "{value}", documentation::import_sort),
     ("swift-javadoc-method", "{value}", documentation::javadoc_method),
     ("swift-type-contents-order", "{kind}", contents::type_contents_order),
+    ("swift-n-path-complexity", "{value}", npath::n_path_complexity),
 ];
 
 /// `swift-unused-definition` reads every file's summary in the whole-run symbols pass, so over one

@@ -119,3 +119,27 @@ not-root-shape = [
 ]
 message = "write the color or the image as an object literal, so the editor shows it"
 '''
+
+[[rules]]
+id = "ward:swift/n-path-complexity"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "swift-n-path-complexity"
+message = "NPath complexity is {value}; the limit is 200"
+'''
+
+[[rules]]
+id = "ward:swift/prefer-self-in-static-references"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-prefer-self-in-static-references"
+message = "use Self instead of the name of the type inside its own body"
+'''
