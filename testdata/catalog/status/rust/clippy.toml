@@ -18,7 +18,7 @@ assert-is-empty = { status = "planned", issue = "#681" }
 assertions-on-constants = "implemented"
 assertions-on-result-states = "implemented"
 assign-op-pattern = "implemented"
-assigning-clones = { status = "planned", issue = "#681" }
+assigning-clones = "implemented"
 async-yields-async = { status = "planned", issue = "#681" }
 await-holding-invalid-type = { status = "planned", issue = "#681" }
 await-holding-lock = { status = "planned", issue = "#681" }
@@ -65,7 +65,7 @@ chars-last-cmp = "implemented"
 chars-next-cmp = "implemented"
 checked-conversions = { status = "planned", issue = "#681" }
 chunks-exact-to-as-chunks = { status = "planned", issue = "#681" }
-clear-with-drain = { status = "planned", issue = "#681" }
+clear-with-drain = "implemented"
 clone-on-copy = { status = "planned", issue = "#681" }
 clone-on-ref-ptr = { status = "planned", issue = "#681" }
 cloned-instead-of-copied = { status = "planned", issue = "#681" }
@@ -119,7 +119,7 @@ double-comparisons = "implemented"
 double-ended-iterator-last = { status = "planned", issue = "#681" }
 double-must-use = { status = "planned", issue = "#681" }
 double-parens = "implemented"
-drain-collect = { status = "planned", issue = "#681" }
+drain-collect = "implemented"
 drop-non-drop = { status = "planned", issue = "#681" }
 duplicate-mod = { status = "planned", issue = "#681" }
 duplicate-underscore-argument = "implemented"
@@ -148,14 +148,14 @@ error-impl-error = "implemented"
 excessive-nesting = { status = "planned", issue = "#682" }
 excessive-precision = { status = "planned", issue = "#681" }
 exhaustive-enums = "implemented"
-exhaustive-structs = { status = "planned", issue = "#681" }
+exhaustive-structs = "implemented"
 exit = "implemented"
 expect-fun-call = "implemented"
 expect-used = "implemented"
 expl-impl-clone-on-copy = { status = "planned", issue = "#681" }
 explicit-auto-deref = { status = "planned", issue = "#681" }
 explicit-counter-loop = { status = "planned", issue = "#682" }
-explicit-deref-methods = { status = "planned", issue = "#681" }
+explicit-deref-methods = "implemented"
 explicit-into-iter-loop = "implemented"
 explicit-iter-loop = "implemented"
 explicit-write = "implemented"
@@ -164,7 +164,7 @@ extra-unused-lifetimes = "implemented"
 extra-unused-type-parameters = "implemented"
 fallible-impl-from = { status = "planned", issue = "#682" }
 field-reassign-with-default = { status = "planned", issue = "#681" }
-field-scoped-visibility-modifiers = { status = "planned", issue = "#681" }
+field-scoped-visibility-modifiers = "implemented"
 filetype-is-file = { status = "planned", issue = "#681" }
 filter-map-bool-then = { status = "planned", issue = "#681" }
 filter-map-identity = "implemented"
@@ -183,7 +183,7 @@ fn-to-numeric-cast-with-truncation = { status = "planned", issue = "#681" }
 for-kv-map = "implemented"
 for-unbounded-range = { status = "planned", issue = "#682" }
 forget-non-drop = { status = "planned", issue = "#681" }
-format-collect = { status = "planned", issue = "#681" }
+format-collect = "implemented"
 format-in-format-args = { status = "planned", issue = "#681" }
 format-push-string = "implemented"
 four-forward-slashes = "implemented"
@@ -217,7 +217,7 @@ inconsistent-struct-constructor = { status = "planned", issue = "#681" }
 index-refutable-slice = { status = "planned", issue = "#681" }
 indexing-slicing = { status = "planned", issue = "#682" }
 ineffective-bit-mask = { status = "planned", issue = "#681" }
-ineffective-open-options = { status = "planned", issue = "#681" }
+ineffective-open-options = "implemented"
 inefficient-to-string = { status = "planned", issue = "#681" }
 infallible-destructuring-match = { status = "planned", issue = "#681" }
 infallible-try-from = { status = "planned", issue = "#681" }
@@ -337,7 +337,7 @@ manual-ok-err = "implemented"
 manual-ok-or = "implemented"
 manual-option-as-slice = { status = "planned", issue = "#681" }
 manual-option-zip = { status = "planned", issue = "#682" }
-manual-pattern-char-comparison = { status = "planned", issue = "#682" }
+manual-pattern-char-comparison = "implemented"
 manual-pop-if = { status = "planned", issue = "#682" }
 manual-range-contains = "implemented"
 manual-range-patterns = { status = "planned", issue = "#682" }
@@ -377,7 +377,7 @@ match-ref-pats = { status = "planned", issue = "#682" }
 match-result-ok = "implemented"
 match-same-arms = { status = "planned", issue = "#681" }
 match-single-binding = "implemented"
-match-str-case-mismatch = { status = "planned", issue = "#681" }
+match-str-case-mismatch = "implemented"
 match-wild-err-arm = "implemented"
 match-wildcard-for-single-variants = { status = "planned", issue = "#682" }
 maybe-infinite-iter = { status = "planned", issue = "#681" }
@@ -469,7 +469,7 @@ negative-feature-names = { status = "planned", issue = "#683" }
 never-loop = "implemented"
 new-ret-no-self = { status = "planned", issue = "#681" }
 new-without-default = { status = "planned", issue = "#681" }
-no-effect = { status = "planned", issue = "#681" }
+no-effect = "implemented"
 no-effect-replace = "implemented"
 no-effect-underscore-binding = { status = "planned", issue = "#681" }
 no-mangle-with-rust-abi = "implemented"
@@ -497,7 +497,7 @@ option-env-unwrap = "implemented"
 option-filter-map = "implemented"
 option-if-let-else = { status = "planned", issue = "#681" }
 option-map-or-none = "implemented"
-option-map-unit-fn = { status = "planned", issue = "#681" }
+option-map-unit-fn = "implemented"
 option-option = "implemented"
 option-zip-none = "implemented"
 or-fun-call = "implemented"
@@ -506,10 +506,10 @@ out-of-bounds-indexing = { status = "planned", issue = "#681" }
 overly-complex-bool-expr = "implemented"
 owned-cow = "implemented"
 panic = "implemented"
-panic-in-result-fn = { status = "planned", issue = "#681" }
+panic-in-result-fn = "implemented"
 panicking-overflow-checks = { status = "planned", issue = "#681" }
 panicking-unwrap = { status = "planned", issue = "#681" }
-partial-pub-fields = { status = "planned", issue = "#681" }
+partial-pub-fields = "implemented"
 partialeq-ne-impl = "implemented"
 partialeq-to-none = "implemented"
 path-buf-push-overwrite = "implemented"
@@ -565,7 +565,7 @@ redundant-feature-names = { status = "planned", issue = "#683" }
 redundant-field-names = "implemented"
 redundant-guards = { status = "planned", issue = "#682" }
 redundant-iter-cloned = { status = "planned", issue = "#681" }
-redundant-locals = { status = "planned", issue = "#681" }
+redundant-locals = "implemented"
 redundant-pattern = { status = "planned", issue = "#682" }
 redundant-pattern-matching = "implemented"
 redundant-pub-crate = { status = "planned", issue = "#681" }
@@ -573,7 +573,7 @@ redundant-static-lifetimes = "implemented"
 redundant-test-prefix = "implemented"
 redundant-type-annotations = { status = "planned", issue = "#681" }
 ref-binding-to-reference = { status = "planned", issue = "#681" }
-ref-option = { status = "planned", issue = "#681" }
+ref-option = "implemented"
 ref-option-ref = "implemented"
 ref-patterns = "implemented"
 regex-creation-in-loops = { status = "planned", issue = "#681" }
@@ -587,7 +587,6 @@ rest-pat-in-fully-bound-structs = { status = "planned", issue = "#681" }
 rest-pattern-accessible-field = { status = "planned", issue = "#681" }
 result-filter-map = "implemented"
 result-large-err = { status = "planned", issue = "#681" }
-result-map-unit-fn = { status = "planned", issue = "#681" }
 result-unit-err = "implemented"
 return-and-then = { status = "planned", issue = "#681" }
 return-self-not-must-use = { status = "planned", issue = "#681" }
@@ -666,7 +665,7 @@ suspicious-doc-comments = "implemented"
 suspicious-else-formatting = { status = "planned", issue = "#682" }
 suspicious-map = { status = "planned", issue = "#681" }
 suspicious-op-assign-impl = { status = "planned", issue = "#681" }
-suspicious-open-options = { status = "planned", issue = "#681" }
+suspicious-open-options = "implemented"
 suspicious-operation-groupings = { status = "planned", issue = "#681" }
 suspicious-splitn = "implemented"
 suspicious-to-owned = { status = "planned", issue = "#681" }
@@ -705,7 +704,7 @@ tuple-array-conversions = { status = "planned", issue = "#682" }
 type-complexity = { status = "planned", issue = "#682" }
 type-id-on-box = { status = "planned", issue = "#681" }
 type-repetition-in-bounds = { status = "planned", issue = "#681" }
-unbuffered-bytes = { status = "planned", issue = "#681" }
+unbuffered-bytes = "implemented"
 unchecked-time-subtraction = { status = "planned", issue = "#681" }
 unconditional-recursion = { status = "planned", issue = "#681" }
 undocumented-unsafe-blocks = "implemented"
@@ -725,8 +724,8 @@ unnecessary-fallible-conversions = { status = "planned", issue = "#681" }
 unnecessary-filter-map = "implemented"
 unnecessary-find-map = "implemented"
 unnecessary-first-then-check = "implemented"
-unnecessary-fold = { status = "planned", issue = "#681" }
-unnecessary-get-then-check = { status = "planned", issue = "#681" }
+unnecessary-fold = "implemented"
+unnecessary-get-then-check = "implemented"
 unnecessary-join = "implemented"
 unnecessary-lazy-evaluations = "implemented"
 unnecessary-literal-bound = { status = "planned", issue = "#681" }
@@ -744,7 +743,7 @@ unnecessary-safety-comment = { status = "planned", issue = "#681" }
 unnecessary-safety-doc = { status = "planned", issue = "#681" }
 unnecessary-self-imports = "implemented"
 unnecessary-sort-by = "implemented"
-unnecessary-struct-initialization = { status = "planned", issue = "#681" }
+unnecessary-struct-initialization = "implemented"
 unnecessary-to-owned = { status = "planned", issue = "#681" }
 unnecessary-trailing-comma = { status = "planned", issue = "#682" }
 unnecessary-unwrap = { status = "planned", issue = "#681" }
@@ -762,7 +761,7 @@ unsound-collection-transmute = { status = "planned", issue = "#681" }
 unused-async-trait-impl = { status = "planned", issue = "#681" }
 unused-enumerate-index = "implemented"
 unused-format-specs = { status = "planned", issue = "#681" }
-unused-io-amount = { status = "planned", issue = "#681" }
+unused-io-amount = "implemented"
 unused-peekable = { status = "planned", issue = "#681" }
 unused-result-ok = "implemented"
 unused-rounding = "implemented"
@@ -770,7 +769,7 @@ unused-self = { status = "planned", issue = "#681" }
 unused-trait-names = { status = "planned", issue = "#681" }
 unused-unit = "implemented"
 unusual-byte-groupings = "implemented"
-unwrap-in-result = { status = "planned", issue = "#681" }
+unwrap-in-result = "implemented"
 unwrap-or-default = "implemented"
 unwrap-used = "implemented"
 upper-case-acronyms = "implemented"
@@ -792,10 +791,10 @@ vec-box = "implemented"
 vec-init-then-push = { status = "planned", issue = "#681" }
 vec-resize-to-zero = "implemented"
 verbose-bit-mask = { status = "planned", issue = "#681" }
-verbose-file-reads = { status = "planned", issue = "#681" }
+verbose-file-reads = "implemented"
 volatile-composites = { status = "planned", issue = "#681" }
 waker-clone-wake = "implemented"
-while-float = { status = "planned", issue = "#681" }
+while-float = "implemented"
 while-immutable-condition = { status = "planned", issue = "#681" }
 while-let-loop = "implemented"
 while-let-on-iterator = "implemented"
@@ -804,7 +803,7 @@ wildcard-enum-match-arm = { status = "planned", issue = "#682" }
 wildcard-imports = "implemented"
 wildcard-in-or-patterns = "implemented"
 with-capacity-zero = "implemented"
-write-literal = { status = "planned", issue = "#681" }
+write-literal = "implemented"
 write-with-newline = "implemented"
 writeln-empty-string = "implemented"
 wrong-self-convention = { status = "planned", issue = "#681" }
