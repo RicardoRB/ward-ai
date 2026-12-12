@@ -31320,6 +31320,32 @@
         }
       }
     },
+    "ward:javascript/argument-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:javascript/array-callback-return": {
       "type": "object",
       "additionalProperties": false,
@@ -31486,6 +31512,82 @@
       }
     },
     "ward:javascript/catch-parameter-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/cdk-open-security-group": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/cdk-public-bucket": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/cdk-unencrypted-storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/cdk-wildcard-iam-policy": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -32066,6 +32168,32 @@
         "max": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "ward:javascript/expression-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -33181,6 +33309,32 @@
         "max": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "ward:javascript/ldap-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -35644,6 +35798,25 @@
       }
     },
     "ward:javascript/no-implicit-coercion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/no-implicit-globals": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -40288,6 +40461,32 @@
         }
       }
     },
+    "ward:javascript/unsafe-reflection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:javascript/untrusted-deserialization": {
       "type": "object",
       "additionalProperties": false,
@@ -42127,6 +42326,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:javascript/xpath-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -94901,6 +95126,32 @@
         }
       }
     },
+    "ward:typescript/argument-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:typescript/array-callback-return": {
       "type": "object",
       "additionalProperties": false,
@@ -96147,6 +96398,32 @@
         }
       }
     },
+    "ward:typescript/expression-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:typescript/fall-through": {
       "type": "object",
       "additionalProperties": false,
@@ -97373,6 +97650,32 @@
         "max": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "ward:typescript/ldap-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -100364,6 +100667,25 @@
       }
     },
     "ward:typescript/no-implicit-coercion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-implicit-globals": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -106424,6 +106746,32 @@
         }
       }
     },
+    "ward:typescript/unsafe-reflection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:typescript/untrusted-deserialization": {
       "type": "object",
       "additionalProperties": false,
@@ -108418,6 +108766,32 @@
         }
       }
     },
+    "ward:typescript/xpath-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:typescript/xss": {
       "type": "object",
       "additionalProperties": false,
@@ -110117,6 +110491,7 @@
               "javascript.accessor-pairs",
               "javascript.annotation-location",
               "javascript.annotation-on-same-line",
+              "javascript.argument-injection",
               "javascript.array-callback-return",
               "javascript.array-trailing-comma",
               "javascript.arrow-body-style",
@@ -110126,6 +110501,10 @@
               "javascript.boolean-expression-complexity",
               "javascript.capitalized-comments",
               "javascript.catch-parameter-name",
+              "javascript.cdk-open-security-group",
+              "javascript.cdk-public-bucket",
+              "javascript.cdk-unencrypted-storage",
+              "javascript.cdk-wildcard-iam-policy",
               "javascript.class-methods-use-this",
               "javascript.cleartext-transport",
               "javascript.cleartext-url",
@@ -110154,6 +110533,7 @@
               "javascript.empty-statement",
               "javascript.eqeqeq",
               "javascript.executable-statement-count",
+              "javascript.expression-injection",
               "javascript.fall-through",
               "javascript.file-length",
               "javascript.for-direction",
@@ -110210,6 +110590,7 @@
               "javascript.knip-unlisted",
               "javascript.knip-unresolved",
               "javascript.lambda-body-length",
+              "javascript.ldap-injection",
               "javascript.left-curly",
               "javascript.line-ending",
               "javascript.line-length",
@@ -110336,6 +110717,7 @@
               "javascript.no-img-element",
               "javascript.no-implicit-boolean",
               "javascript.no-implicit-coercion",
+              "javascript.no-implicit-globals",
               "javascript.no-implied-eval",
               "javascript.no-import-assign",
               "javascript.no-import-cycles",
@@ -110570,6 +110952,7 @@
               "javascript.unnecessary-null-check-with-instance-of",
               "javascript.unnecessary-parentheses",
               "javascript.unsafe-framework-trust",
+              "javascript.unsafe-reflection",
               "javascript.untrusted-deserialization",
               "javascript.untrusted-redirect",
               "javascript.unused-assignment",
@@ -110666,6 +111049,7 @@
               "javascript.weak-tls-protocol",
               "javascript.wildcard-post-message",
               "javascript.xml-external-entities",
+              "javascript.xpath-injection",
               "javascript.xss",
               "javascript.yoda",
               "kotlin.abbreviation-as-word-in-name",
@@ -113354,6 +113738,7 @@
               "typescript.adjacent-overload-signatures",
               "typescript.annotation-location",
               "typescript.annotation-on-same-line",
+              "typescript.argument-injection",
               "typescript.array-callback-return",
               "typescript.array-trailing-comma",
               "typescript.arrow-body-style",
@@ -113416,6 +113801,7 @@
               "typescript.explicit-function-return-type",
               "typescript.explicit-member-accessibility",
               "typescript.explicit-module-boundary-types",
+              "typescript.expression-injection",
               "typescript.fall-through",
               "typescript.file-length",
               "typescript.for-direction",
@@ -113478,6 +113864,7 @@
               "typescript.knip-unlisted",
               "typescript.knip-unresolved",
               "typescript.lambda-body-length",
+              "typescript.ldap-injection",
               "typescript.left-curly",
               "typescript.line-ending",
               "typescript.line-length",
@@ -113631,6 +114018,7 @@
               "typescript.no-implicit-any-let",
               "typescript.no-implicit-boolean",
               "typescript.no-implicit-coercion",
+              "typescript.no-implicit-globals",
               "typescript.no-implicit-take-until-destroyed",
               "typescript.no-implied-eval",
               "typescript.no-import-assign",
@@ -113934,6 +114322,7 @@
               "typescript.unnecessary-null-check-with-instance-of",
               "typescript.unnecessary-parentheses",
               "typescript.unsafe-framework-trust",
+              "typescript.unsafe-reflection",
               "typescript.untrusted-deserialization",
               "typescript.untrusted-redirect",
               "typescript.unused-assignment",
@@ -114038,6 +114427,7 @@
               "typescript.weak-tls-protocol",
               "typescript.wildcard-post-message",
               "typescript.xml-external-entities",
+              "typescript.xpath-injection",
               "typescript.xss",
               "typescript.yoda"
             ]
@@ -115635,6 +116025,7 @@
               "javascript.accessor-pairs",
               "javascript.annotation-location",
               "javascript.annotation-on-same-line",
+              "javascript.argument-injection",
               "javascript.array-callback-return",
               "javascript.array-trailing-comma",
               "javascript.arrow-body-style",
@@ -115644,6 +116035,10 @@
               "javascript.boolean-expression-complexity",
               "javascript.capitalized-comments",
               "javascript.catch-parameter-name",
+              "javascript.cdk-open-security-group",
+              "javascript.cdk-public-bucket",
+              "javascript.cdk-unencrypted-storage",
+              "javascript.cdk-wildcard-iam-policy",
               "javascript.class-methods-use-this",
               "javascript.cleartext-transport",
               "javascript.cleartext-url",
@@ -115672,6 +116067,7 @@
               "javascript.empty-statement",
               "javascript.eqeqeq",
               "javascript.executable-statement-count",
+              "javascript.expression-injection",
               "javascript.fall-through",
               "javascript.file-length",
               "javascript.for-direction",
@@ -115728,6 +116124,7 @@
               "javascript.knip-unlisted",
               "javascript.knip-unresolved",
               "javascript.lambda-body-length",
+              "javascript.ldap-injection",
               "javascript.left-curly",
               "javascript.line-ending",
               "javascript.line-length",
@@ -115854,6 +116251,7 @@
               "javascript.no-img-element",
               "javascript.no-implicit-boolean",
               "javascript.no-implicit-coercion",
+              "javascript.no-implicit-globals",
               "javascript.no-implied-eval",
               "javascript.no-import-assign",
               "javascript.no-import-cycles",
@@ -116088,6 +116486,7 @@
               "javascript.unnecessary-null-check-with-instance-of",
               "javascript.unnecessary-parentheses",
               "javascript.unsafe-framework-trust",
+              "javascript.unsafe-reflection",
               "javascript.untrusted-deserialization",
               "javascript.untrusted-redirect",
               "javascript.unused-assignment",
@@ -116184,6 +116583,7 @@
               "javascript.weak-tls-protocol",
               "javascript.wildcard-post-message",
               "javascript.xml-external-entities",
+              "javascript.xpath-injection",
               "javascript.xss",
               "javascript.yoda",
               "kotlin.abbreviation-as-word-in-name",
@@ -118872,6 +119272,7 @@
               "typescript.adjacent-overload-signatures",
               "typescript.annotation-location",
               "typescript.annotation-on-same-line",
+              "typescript.argument-injection",
               "typescript.array-callback-return",
               "typescript.array-trailing-comma",
               "typescript.arrow-body-style",
@@ -118934,6 +119335,7 @@
               "typescript.explicit-function-return-type",
               "typescript.explicit-member-accessibility",
               "typescript.explicit-module-boundary-types",
+              "typescript.expression-injection",
               "typescript.fall-through",
               "typescript.file-length",
               "typescript.for-direction",
@@ -118996,6 +119398,7 @@
               "typescript.knip-unlisted",
               "typescript.knip-unresolved",
               "typescript.lambda-body-length",
+              "typescript.ldap-injection",
               "typescript.left-curly",
               "typescript.line-ending",
               "typescript.line-length",
@@ -119149,6 +119552,7 @@
               "typescript.no-implicit-any-let",
               "typescript.no-implicit-boolean",
               "typescript.no-implicit-coercion",
+              "typescript.no-implicit-globals",
               "typescript.no-implicit-take-until-destroyed",
               "typescript.no-implied-eval",
               "typescript.no-import-assign",
@@ -119452,6 +119856,7 @@
               "typescript.unnecessary-null-check-with-instance-of",
               "typescript.unnecessary-parentheses",
               "typescript.unsafe-framework-trust",
+              "typescript.unsafe-reflection",
               "typescript.untrusted-deserialization",
               "typescript.untrusted-redirect",
               "typescript.unused-assignment",
@@ -119556,6 +119961,7 @@
               "typescript.weak-tls-protocol",
               "typescript.wildcard-post-message",
               "typescript.xml-external-entities",
+              "typescript.xpath-injection",
               "typescript.xss",
               "typescript.yoda"
             ]
@@ -124350,6 +124756,9 @@
             "annotation-on-same-line": {
               "$ref": "#/$defs/ward:javascript~1annotation-on-same-line"
             },
+            "argument-injection": {
+              "$ref": "#/$defs/ward:javascript~1argument-injection"
+            },
             "array-callback-return": {
               "$ref": "#/$defs/ward:javascript~1array-callback-return"
             },
@@ -124376,6 +124785,18 @@
             },
             "catch-parameter-name": {
               "$ref": "#/$defs/ward:javascript~1catch-parameter-name"
+            },
+            "cdk-open-security-group": {
+              "$ref": "#/$defs/ward:javascript~1cdk-open-security-group"
+            },
+            "cdk-public-bucket": {
+              "$ref": "#/$defs/ward:javascript~1cdk-public-bucket"
+            },
+            "cdk-unencrypted-storage": {
+              "$ref": "#/$defs/ward:javascript~1cdk-unencrypted-storage"
+            },
+            "cdk-wildcard-iam-policy": {
+              "$ref": "#/$defs/ward:javascript~1cdk-wildcard-iam-policy"
             },
             "class-methods-use-this": {
               "$ref": "#/$defs/ward:javascript~1class-methods-use-this"
@@ -124460,6 +124881,9 @@
             },
             "executable-statement-count": {
               "$ref": "#/$defs/ward:javascript~1executable-statement-count"
+            },
+            "expression-injection": {
+              "$ref": "#/$defs/ward:javascript~1expression-injection"
             },
             "fall-through": {
               "$ref": "#/$defs/ward:javascript~1fall-through"
@@ -124628,6 +125052,9 @@
             },
             "lambda-body-length": {
               "$ref": "#/$defs/ward:javascript~1lambda-body-length"
+            },
+            "ldap-injection": {
+              "$ref": "#/$defs/ward:javascript~1ldap-injection"
             },
             "left-curly": {
               "$ref": "#/$defs/ward:javascript~1left-curly"
@@ -125006,6 +125433,9 @@
             },
             "no-implicit-coercion": {
               "$ref": "#/$defs/ward:javascript~1no-implicit-coercion"
+            },
+            "no-implicit-globals": {
+              "$ref": "#/$defs/ward:javascript~1no-implicit-globals"
             },
             "no-implied-eval": {
               "$ref": "#/$defs/ward:javascript~1no-implied-eval"
@@ -125709,6 +126139,9 @@
             "unsafe-framework-trust": {
               "$ref": "#/$defs/ward:javascript~1unsafe-framework-trust"
             },
+            "unsafe-reflection": {
+              "$ref": "#/$defs/ward:javascript~1unsafe-reflection"
+            },
             "untrusted-deserialization": {
               "$ref": "#/$defs/ward:javascript~1untrusted-deserialization"
             },
@@ -125996,6 +126429,9 @@
             },
             "xml-external-entities": {
               "$ref": "#/$defs/ward:javascript~1xml-external-entities"
+            },
+            "xpath-injection": {
+              "$ref": "#/$defs/ward:javascript~1xpath-injection"
             },
             "xss": {
               "$ref": "#/$defs/ward:javascript~1xss"
@@ -134103,6 +134539,9 @@
             "annotation-on-same-line": {
               "$ref": "#/$defs/ward:typescript~1annotation-on-same-line"
             },
+            "argument-injection": {
+              "$ref": "#/$defs/ward:typescript~1argument-injection"
+            },
             "array-callback-return": {
               "$ref": "#/$defs/ward:typescript~1array-callback-return"
             },
@@ -134289,6 +134728,9 @@
             "explicit-module-boundary-types": {
               "$ref": "#/$defs/ward:typescript~1explicit-module-boundary-types"
             },
+            "expression-injection": {
+              "$ref": "#/$defs/ward:typescript~1expression-injection"
+            },
             "fall-through": {
               "$ref": "#/$defs/ward:typescript~1fall-through"
             },
@@ -134474,6 +134916,9 @@
             },
             "lambda-body-length": {
               "$ref": "#/$defs/ward:typescript~1lambda-body-length"
+            },
+            "ldap-injection": {
+              "$ref": "#/$defs/ward:typescript~1ldap-injection"
             },
             "left-curly": {
               "$ref": "#/$defs/ward:typescript~1left-curly"
@@ -134933,6 +135378,9 @@
             },
             "no-implicit-coercion": {
               "$ref": "#/$defs/ward:typescript~1no-implicit-coercion"
+            },
+            "no-implicit-globals": {
+              "$ref": "#/$defs/ward:typescript~1no-implicit-globals"
             },
             "no-implicit-take-until-destroyed": {
               "$ref": "#/$defs/ward:typescript~1no-implicit-take-until-destroyed"
@@ -135843,6 +136291,9 @@
             "unsafe-framework-trust": {
               "$ref": "#/$defs/ward:typescript~1unsafe-framework-trust"
             },
+            "unsafe-reflection": {
+              "$ref": "#/$defs/ward:typescript~1unsafe-reflection"
+            },
             "untrusted-deserialization": {
               "$ref": "#/$defs/ward:typescript~1untrusted-deserialization"
             },
@@ -136154,6 +136605,9 @@
             },
             "xml-external-entities": {
               "$ref": "#/$defs/ward:typescript~1xml-external-entities"
+            },
+            "xpath-injection": {
+              "$ref": "#/$defs/ward:typescript~1xpath-injection"
             },
             "xss": {
               "$ref": "#/$defs/ward:typescript~1xss"
