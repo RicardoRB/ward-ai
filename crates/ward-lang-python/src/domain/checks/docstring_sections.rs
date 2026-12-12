@@ -189,6 +189,19 @@ fn underline_after_name(parsed: &Parsed) -> Vec<Place> {
     parsed.sections.iter().filter(|s| s.gap).map(at_header).collect()
 }
 
+fn blank_before_content(parsed: &Parsed) -> Vec<Place> {
+    parsed
+        .sections
+        .iter()
+        .filter(|s| {
+            let from = s.underline.unwrap_or(s.line) + 1;
+            parsed.lines.get(from).is_some_and(|line| is_blank(line))
+                && parsed.lines[from..s.end.min(parsed.lines.len())].iter().any(|line| !is_blank(line))
+        })
+        .map(at_header)
+        .collect()
+}
+
 fn mismatched_underline(parsed: &Parsed) -> Vec<Place> {
     parsed
         .sections
@@ -283,6 +296,7 @@ fn layout(problem: &str) -> Option<Layout> {
         "section-underline-missing" => dashed_underline,
         "section-underline-gap" => underline_after_name,
         "section-underline-length" => mismatched_underline,
+        "section-blank-before-content" => blank_before_content,
         "section-no-blank-after" => no_blank_after,
         "section-no-blank-before" => no_blank_before,
         "section-no-blank-after-last" => no_blank_after_last,

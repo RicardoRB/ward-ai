@@ -2812,12 +2812,6 @@ category = "style"
 ruff = ["PTH211"]
 
 [[rule]]
-name = "unprefixed-type-param"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI001"]
-
-[[rule]]
 name = "duplicate-union-member"
 presets = ["strict"]
 category = "correctness"
@@ -3489,18 +3483,6 @@ name = "rule-codes-in-suppression-comments"
 presets = ["strict"]
 category = "correctness"
 ruff = ["RUF106"]
-
-[[rule]]
-name = "invalid-pyproject-toml"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF200"]
-
-[[rule]]
-name = "rule-codes-in-selectors"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF201"]
 
 [[rule]]
 name = "assert"

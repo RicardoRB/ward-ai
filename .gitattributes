@@ -14,3 +14,4 @@ testdata/rules/swift/line-ending/violating.swift -text
 testdata/rules/kotlin/line-ending/violating.kt -text
 testdata/rules/typescript/line-ending/violating.ts -text
 testdata/rules/javascript/line-ending/violating.js -text
+testdata/rules/python/line-ending/violating.py -text

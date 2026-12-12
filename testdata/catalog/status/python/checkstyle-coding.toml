@@ -55,7 +55,7 @@ super-clone = "not-applicable"
 super-finalize = "not-applicable"
 text-block-google-style-formatting = "not-applicable"
 unnecessary-null-check-with-instance-of = "not-applicable"
-unnecessary-parentheses = { status = "planned", issue = "#297" }
+unnecessary-parentheses = "implemented"
 unnecessary-permits-clause = "not-applicable"
 unnecessary-semicolon-after-outer-type-declaration = "not-applicable"
 unnecessary-semicolon-after-type-member-declaration = "not-applicable"
