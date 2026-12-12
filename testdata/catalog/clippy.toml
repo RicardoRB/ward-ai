@@ -85,7 +85,7 @@ clippy = ["clippy::assertions-on-result-states"]
 [[rule]]
 name = "assign-op-pattern"
 category = "style"
-clippy = ["clippy::assign-op-pattern"]
+clippy = ["clippy::assign-op-pattern", "clippy::string-add-assign"]
 
 [[rule]]
 name = "assigning-clones"
@@ -3187,11 +3187,6 @@ clippy = ["clippy::str-to-string"]
 name = "string-add"
 category = "style"
 clippy = ["clippy::string-add"]
-
-[[rule]]
-name = "string-add-assign"
-category = "style"
-clippy = ["clippy::string-add-assign"]
 
 [[rule]]
 name = "string-extend-chars"
