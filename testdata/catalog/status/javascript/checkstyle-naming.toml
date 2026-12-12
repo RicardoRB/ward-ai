@@ -7,7 +7,7 @@ class-type-parameter-name = "not-applicable"
 constant-name = "not-applicable"
 google-method-name = "implemented"
 google-non-constant-field-name = "implemented"
-illegal-identifier-name = { status = "planned", issue = "#296" }
+illegal-identifier-name = "not-applicable"
 interface-type-parameter-name = "not-applicable"
 lambda-parameter-name = "not-applicable"
 local-final-variable-name = "implemented"

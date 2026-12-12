@@ -1,0 +1,487 @@
+# Rules about test suites, Playwright, Drizzle and other small shapes of the catalog rows of #1088. Each rule runs on the shared syntax tree.
+
+[[rules]]
+id = "ward:typescript/no-duplicate-test-hooks"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElements"]
+certainty = "low"
+shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression $h#beforeEach|afterEach|beforeAll|afterAll) arguments)) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression $h#beforeEach|afterEach|beforeAll|afterAll) arguments)) ..) ..)",
+]
+high-shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression $h#beforeEach|afterEach|beforeAll|afterAll) (arguments '(' (argumentList (argument (singleExpression anonymousFunction)) ..) ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression $h#beforeEach|afterEach|beforeAll|afterAll) (arguments '(' (argumentList (argument (singleExpression anonymousFunction)) ..) ')'))) ..) ..)",
+]
+message = "this suite declares the same hook twice; merge the two hooks into one"
+'''
+
+[[rules]]
+id = "ward:javascript/no-duplicate-test-hooks"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElements"]
+certainty = "low"
+shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression $h#beforeEach|afterEach|beforeAll|afterAll) arguments)) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression $h#beforeEach|afterEach|beforeAll|afterAll) arguments)) ..) ..)",
+]
+high-shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression $h#beforeEach|afterEach|beforeAll|afterAll) (arguments '(' (argument (singleExpression anonymousFunction)) .. ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression $h#beforeEach|afterEach|beforeAll|afterAll) (arguments '(' (argument (singleExpression anonymousFunction)) .. ')'))) ..) ..)",
+]
+message = "this suite declares the same hook twice; merge the two hooks into one"
+'''
+
+[[rules]]
+id = "ward:typescript/no-identical-test-title"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElements"]
+certainty = "low"
+shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression $k#describe|it|test) (arguments '(' (argumentList (argument $\"t:StringLiteral) ',' ..) ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression $k#describe|it|test) (arguments '(' (argumentList (argument $\"t:StringLiteral) ',' ..) ')'))) ..) ..)",
+]
+high-shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression $k#describe|it|test) (arguments '(' (argumentList (argument $\"t:StringLiteral) ',' (argument (singleExpression anonymousFunction)) ..) ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression $k#describe|it|test) (arguments '(' (argumentList (argument $\"t:StringLiteral) ',' (argument (singleExpression anonymousFunction)) ..) ')'))) ..) ..)",
+]
+message = "two tests or suites of one block share a title, so a failure cannot be told apart; give each its own title"
+'''
+
+[[rules]]
+id = "ward:javascript/no-identical-test-title"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElements"]
+certainty = "low"
+shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression $k#describe|it|test) (arguments '(' (argument $\"t:StringLiteral) ',' .. ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression $k#describe|it|test) (arguments '(' (argument $\"t:StringLiteral) ',' .. ')'))) ..) ..)",
+]
+high-shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression $k#describe|it|test) (arguments '(' (argument $\"t:StringLiteral) ',' (argument (singleExpression anonymousFunction)) .. ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression $k#describe|it|test) (arguments '(' (argument $\"t:StringLiteral) ',' (argument (singleExpression anonymousFunction)) .. ')'))) ..) ..)",
+]
+message = "two tests or suites of one block share a title, so a failure cannot be told apart; give each its own title"
+'''
+
+[[rules]]
+id = "ward:typescript/no-excessive-nested-test-suites"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+certainty = "low"
+shape = [
+  "(singleExpression (singleExpression #describe) (arguments '(' (^ (singleExpression (singleExpression #describe) (arguments '(' (^ (singleExpression (singleExpression #describe) (arguments '(' (^ (singleExpression (singleExpression #describe) (arguments '(' (^ (singleExpression (singleExpression #describe) (arguments '(' (^ (singleExpression (singleExpression #describe) arguments)) ')'))) ')'))) ')'))) ')'))) ')'))",
+]
+high-shape = [
+  "(singleExpression (singleExpression #describe) (arguments '(' (argumentList .. (argument (singleExpression (anonymousFunction .. (^ (singleExpression (singleExpression #describe) (arguments '(' (argumentList .. (argument (singleExpression (anonymousFunction .. (^ (singleExpression (singleExpression #describe) (arguments '(' (argumentList .. (argument (singleExpression (anonymousFunction .. (^ (singleExpression (singleExpression #describe) (arguments '(' (argumentList .. (argument (singleExpression (anonymousFunction .. (^ (singleExpression (singleExpression #describe) (arguments '(' (argumentList .. (argument (singleExpression (anonymousFunction .. (^ (singleExpression (singleExpression #describe) arguments)) ..))) ..) ')'))) ..))) ..) ')'))) ..))) ..) ')'))) ..))) ..) ')'))) ..))) ..) ')'))",
+]
+message = "test suites are nested more than five levels deep; flatten them or split the file"
+'''
+
+[[rules]]
+id = "ward:javascript/no-excessive-nested-test-suites"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+certainty = "low"
+shape = [
+  "(singleExpression (singleExpression #describe) (arguments '(' .. (^ (singleExpression (singleExpression #describe) (arguments '(' .. (^ (singleExpression (singleExpression #describe) (arguments '(' .. (^ (singleExpression (singleExpression #describe) (arguments '(' .. (^ (singleExpression (singleExpression #describe) (arguments '(' .. (^ (singleExpression (singleExpression #describe) arguments)) .. ')'))) .. ')'))) .. ')'))) .. ')'))) .. ')'))",
+]
+high-shape = [
+  "(singleExpression (singleExpression #describe) (arguments '(' .. (argument (singleExpression (anonymousFunction .. (^ (singleExpression (singleExpression #describe) (arguments '(' .. (argument (singleExpression (anonymousFunction .. (^ (singleExpression (singleExpression #describe) (arguments '(' .. (argument (singleExpression (anonymousFunction .. (^ (singleExpression (singleExpression #describe) (arguments '(' .. (argument (singleExpression (anonymousFunction .. (^ (singleExpression (singleExpression #describe) (arguments '(' .. (argument (singleExpression (anonymousFunction .. (^ (singleExpression (singleExpression #describe) arguments)) ..))) .. ')'))) ..))) .. ')'))) ..))) .. ')'))) ..))) .. ')'))) ..))) .. ')'))",
+]
+message = "test suites are nested more than five levels deep; flatten them or split the file"
+'''
+
+[[rules]]
+id = "ward:typescript/no-exports-in-test"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElement", "exportStatement"]
+shape = [
+  "(sourceElement 'export' ..)",
+  "(exportStatement 'export' ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.(vitest|bun:test|node:test|mocha|@jest\\/globals|@playwright\\/test).$/)))",
+  "(! (^ (singleExpression (singleExpression #describe|it|test) arguments)))",
+]
+message = "a test file exports a name; move shared code to a module that tests import"
+'''
+
+[[rules]]
+id = "ward:javascript/no-exports-in-test"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElement", "exportStatement"]
+shape = [
+  "(sourceElement 'export' ..)",
+  "(exportStatement 'export' ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.(vitest|bun:test|node:test|mocha|@jest\\/globals|@playwright\\/test).$/)))",
+  "(! (^ (singleExpression (singleExpression #describe|it|test) arguments)))",
+]
+message = "a test file exports a name; move shared code to a module that tests import"
+'''
+
+[[rules]]
+id = "ward:typescript/no-playwright-missing-await"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (expressionSequence (singleExpression (singleExpression #page '.' #goto|click|dblclick|fill|check|uncheck|press|type|hover|tap|focus|blur|selectOption|setInputFiles|reload|goBack|goForward|waitForURL|waitForLoadState|waitForSelector|waitForResponse|waitForRequest|waitForEvent|waitForFunction|screenshot|dragAndDrop|setContent|dispatchEvent) arguments)) ..)",
+  "(expressionStatement (expressionSequence (singleExpression (singleExpression (singleExpression (singleExpression #page '.' #locator|getByRole|getByText|getByLabel|getByPlaceholder|getByAltText|getByTitle|getByTestId) arguments) '.' #goto|click|dblclick|fill|check|uncheck|press|type|hover|tap|focus|blur|selectOption|setInputFiles|reload|goBack|goForward|waitForURL|waitForLoadState|waitForSelector|waitForResponse|waitForRequest|waitForEvent|waitForFunction|screenshot|dragAndDrop|setContent|dispatchEvent) arguments)) ..)",
+  "(expressionStatement (expressionSequence (singleExpression (singleExpression (singleExpression #expect arguments) '.' #toBeVisible|toBeHidden|toBeEnabled|toBeDisabled|toBeChecked|toBeEditable|toBeFocused|toBeAttached|toBeEmpty|toHaveText|toContainText|toHaveValue|toHaveValues|toHaveURL|toHaveTitle|toHaveAttribute|toHaveClass|toContainClass|toHaveCount|toHaveCSS|toHaveId|toHaveScreenshot|toHaveAccessibleName) arguments)) ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.@playwright\\/test.$/)))",
+]
+message = "this Playwright call returns a promise that nothing waits for; add await"
+'''
+
+[[rules]]
+id = "ward:javascript/no-playwright-missing-await"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (expressionSequence (singleExpression (singleExpression #page '.' #goto|click|dblclick|fill|check|uncheck|press|type|hover|tap|focus|blur|selectOption|setInputFiles|reload|goBack|goForward|waitForURL|waitForLoadState|waitForSelector|waitForResponse|waitForRequest|waitForEvent|waitForFunction|screenshot|dragAndDrop|setContent|dispatchEvent) arguments)) ..)",
+  "(expressionStatement (expressionSequence (singleExpression (singleExpression (singleExpression (singleExpression #page '.' #locator|getByRole|getByText|getByLabel|getByPlaceholder|getByAltText|getByTitle|getByTestId) arguments) '.' #goto|click|dblclick|fill|check|uncheck|press|type|hover|tap|focus|blur|selectOption|setInputFiles|reload|goBack|goForward|waitForURL|waitForLoadState|waitForSelector|waitForResponse|waitForRequest|waitForEvent|waitForFunction|screenshot|dragAndDrop|setContent|dispatchEvent) arguments)) ..)",
+  "(expressionStatement (expressionSequence (singleExpression (singleExpression (singleExpression #expect arguments) '.' #toBeVisible|toBeHidden|toBeEnabled|toBeDisabled|toBeChecked|toBeEditable|toBeFocused|toBeAttached|toBeEmpty|toHaveText|toContainText|toHaveValue|toHaveValues|toHaveURL|toHaveTitle|toHaveAttribute|toHaveClass|toContainClass|toHaveCount|toHaveCSS|toHaveId|toHaveScreenshot|toHaveAccessibleName) arguments)) ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.@playwright\\/test.$/)))",
+]
+message = "this Playwright call returns a promise that nothing waits for; add await"
+'''
+
+[[rules]]
+id = "ward:typescript/no-playwright-useless-await"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'await' (singleExpression (singleExpression #page '.' #locator|getByRole|getByText|getByLabel|getByPlaceholder|getByAltText|getByTitle|getByTestId|frameLocator|url|mainFrame|frames|isClosed) arguments))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.@playwright\\/test.$/)))",
+]
+message = "this Playwright call returns at once, so await has nothing to wait for; remove await"
+'''
+
+[[rules]]
+id = "ward:javascript/no-playwright-useless-await"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'await' (singleExpression (singleExpression #page '.' #locator|getByRole|getByText|getByLabel|getByPlaceholder|getByAltText|getByTitle|getByTestId|frameLocator|url|mainFrame|frames|isClosed) arguments))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.@playwright\\/test.$/)))",
+]
+message = "this Playwright call returns at once, so await has nothing to wait for; remove await"
+'''
+
+[[rules]]
+id = "ward:typescript/use-playwright-valid-describe-callback"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| (singleExpression #test '.' #describe) (singleExpression (singleExpression #test '.' #describe) '.' #serial|parallel|only|skip|fixme)) (arguments '(' (argumentList .. (argument (singleExpression (anonymousFunction (arrowFunctionDeclaration 'async' ..)))) ..) ')'))",
+  "(singleExpression (| (singleExpression #test '.' #describe) (singleExpression (singleExpression #test '.' #describe) '.' #serial|parallel|only|skip|fixme)) (arguments '(' (argumentList .. (argument (singleExpression (anonymousFunction (arrowFunctionDeclaration .. (arrowFunctionParameters '(' formalParameterList ')') ..)))) ..) ')'))",
+  "(singleExpression (| (singleExpression #test '.' #describe) (singleExpression (singleExpression #test '.' #describe) '.' #serial|parallel|only|skip|fixme)) (arguments '(' (argumentList .. (argument (singleExpression (anonymousFunction 'async' 'function' ..))) ..) ')'))",
+  "(singleExpression (| (singleExpression #test '.' #describe) (singleExpression (singleExpression #test '.' #describe) '.' #serial|parallel|only|skip|fixme)) (arguments '(' (argumentList .. (argument (singleExpression (anonymousFunction .. 'function' '(' formalParameterList ')' ..))) ..) ')'))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.@playwright\\/test.$/)))",
+]
+message = "the callback of a describe block is synchronous and takes no parameters"
+'''
+
+[[rules]]
+id = "ward:javascript/use-playwright-valid-describe-callback"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| (singleExpression #test '.' #describe) (singleExpression (singleExpression #test '.' #describe) '.' #serial|parallel|only|skip|fixme)) (arguments '(' .. (argument (singleExpression (anonymousFunction 'async' arrowFunctionParameters ..))) .. ')'))",
+  "(singleExpression (| (singleExpression #test '.' #describe) (singleExpression (singleExpression #test '.' #describe) '.' #serial|parallel|only|skip|fixme)) (arguments '(' .. (argument (singleExpression (anonymousFunction .. (arrowFunctionParameters '(' formalParameterList ')') ..))) .. ')'))",
+  "(singleExpression (| (singleExpression #test '.' #describe) (singleExpression (singleExpression #test '.' #describe) '.' #serial|parallel|only|skip|fixme)) (arguments '(' .. (argument (singleExpression (anonymousFunction 'async' 'function' ..))) .. ')'))",
+  "(singleExpression (| (singleExpression #test '.' #describe) (singleExpression (singleExpression #test '.' #describe) '.' #serial|parallel|only|skip|fixme)) (arguments '(' .. (argument (singleExpression (anonymousFunction .. 'function' '(' formalParameterList ')' ..))) .. ')'))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.@playwright\\/test.$/)))",
+]
+message = "the callback of a describe block is synchronous and takes no parameters"
+'''
+
+[[rules]]
+id = "ward:typescript/no-drizzle-delete-without-where"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+not-parent-shape = [
+  "(singleExpression _ '.' #where)",
+]
+shape = [
+  "(singleExpression (singleExpression (| #db|tx|trx|database (singleExpression _ '.' #db|tx|trx|database)) '.' 'delete') arguments)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.drizzle-orm.*$/)))",
+]
+message = "this delete has no where clause and removes every row of the table"
+'''
+
+[[rules]]
+id = "ward:javascript/no-drizzle-delete-without-where"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+not-parent-shape = [
+  "(singleExpression _ '.' #where)",
+]
+shape = [
+  "(singleExpression (singleExpression (| #db|tx|trx|database (singleExpression _ '.' #db|tx|trx|database)) '.' 'delete') arguments)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.drizzle-orm.*$/)))",
+]
+message = "this delete has no where clause and removes every row of the table"
+'''
+
+[[rules]]
+id = "ward:typescript/no-drizzle-update-without-where"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+not-parent-shape = [
+  "(singleExpression _ '.' #where)",
+]
+shape = [
+  "(singleExpression (singleExpression (singleExpression (singleExpression (| #db|tx|trx|database (singleExpression _ '.' #db|tx|trx|database)) '.' #update) arguments) '.' (| #set 'set')) arguments)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.drizzle-orm.*$/)))",
+]
+message = "this update has no where clause and changes every row of the table"
+'''
+
+[[rules]]
+id = "ward:javascript/no-drizzle-update-without-where"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+not-parent-shape = [
+  "(singleExpression _ '.' #where)",
+]
+shape = [
+  "(singleExpression (singleExpression (singleExpression (singleExpression (| #db|tx|trx|database (singleExpression _ '.' #db|tx|trx|database)) '.' #update) arguments) '.' (| #set 'set')) arguments)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.drizzle-orm.*$/)))",
+]
+message = "this update has no where clause and changes every row of the table"
+'''
+
+[[rules]]
+id = "ward:typescript/no-tailwind-arbitrary-value"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/[A-Za-z0-9]-\\[[^\\]]+\\]/))",
+]
+message = "a class with an arbitrary value (square brackets) bypasses the design tokens of the theme; use a theme value"
+'''
+
+[[rules]]
+id = "ward:javascript/no-tailwind-arbitrary-value"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/[A-Za-z0-9]-\\[[^\\]]+\\]/))",
+]
+message = "a class with an arbitrary value (square brackets) bypasses the design tokens of the theme; use a theme value"
+'''
+
+[[rules]]
+id = "ward:typescript/func-name-matching"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration", "singleExpression", "propertyAssignment"]
+shape = [
+  "(& (variableDeclaration identifierOrKeyWord '=' (singleExpression (anonymousFunction (functionDeclaration 'function' (identifier Identifier) ..)))) (! (variableDeclaration (identifierOrKeyWord $n) '=' (singleExpression (anonymousFunction (functionDeclaration 'function' (identifier $n) ..))))))",
+  "(& (singleExpression (singleExpression _) '=' (singleExpression (anonymousFunction (functionDeclaration 'function' (identifier Identifier) ..)))) (! (singleExpression (singleExpression $n) '=' (singleExpression (anonymousFunction (functionDeclaration 'function' (identifier $n) ..))))))",
+  "(& (propertyAssignment (propertyName identifierName) ':' (singleExpression (anonymousFunction (functionDeclaration 'function' (identifier Identifier) ..)))) (! (propertyAssignment (propertyName $n) ':' (singleExpression (anonymousFunction (functionDeclaration 'function' (identifier $n) ..))))))",
+]
+message = "the name of this function expression differs from the name it is assigned to"
+'''
+
+[[rules]]
+id = "ward:javascript/func-name-matching"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration", "singleExpression", "propertyAssignment"]
+shape = [
+  "(& (variableDeclaration assignable '=' (singleExpression (anonymousFunction (functionDeclaration 'function' (identifier Identifier) ..)))) (! (variableDeclaration (assignable $n) '=' (singleExpression (anonymousFunction (functionDeclaration 'function' (identifier $n) ..))))))",
+  "(& (singleExpression (singleExpression _) '=' (singleExpression (anonymousFunction (functionDeclaration 'function' (identifier Identifier) ..)))) (! (singleExpression (singleExpression $n) '=' (singleExpression (anonymousFunction (functionDeclaration 'function' (identifier $n) ..))))))",
+  "(& (propertyAssignment (propertyName identifierName) ':' (singleExpression (anonymousFunction (functionDeclaration 'function' (identifier Identifier) ..)))) (! (propertyAssignment (propertyName $n) ':' (singleExpression (anonymousFunction (functionDeclaration 'function' (identifier $n) ..))))))",
+]
+message = "the name of this function expression differs from the name it is assigned to"
+'''
+
+[[rules]]
+id = "ward:typescript/no-this-outside-of-class"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+every-ancestor-kinds = ["classTail", "functionDeclaration", "propertyAssignment"]
+every-ancestor-not-shape = [
+  "(classTail ..)",
+  "(functionDeclaration ..)",
+  "(propertyAssignment ..)",
+]
+shape = [
+  "(singleExpression 'this')",
+]
+message = "this stands outside of any function and class, so it does not name an instance"
+'''
+
+[[rules]]
+id = "ward:javascript/no-this-outside-of-class"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+every-ancestor-kinds = ["classTail", "functionDeclaration", "propertyAssignment"]
+every-ancestor-not-shape = [
+  "(classTail ..)",
+  "(functionDeclaration ..)",
+  "(propertyAssignment ..)",
+]
+shape = [
+  "(singleExpression 'this')",
+]
+message = "this stands outside of any function and class, so it does not name an instance"
+'''

@@ -21,7 +21,7 @@ pylint = ["wildcard-import"]
 
 [[rule]]
 name = "avoid-static-import"
-not-applicable = { kotlin = "Kotlin has no static import; importing a member of an object is an ordinary import", python = "Python has no static import", swift = "Swift has no static import" }
+not-applicable = { kotlin = "Kotlin has no static import; importing a member of an object is an ordinary import", python = "Python has no static import", swift = "Swift has no static import", typescript = "an ES import binds a named export of a module and has no static form, so no static member import exists to avoid", javascript = "an ES import binds a named export of a module and has no static form, so no static member import exists to avoid" }
 ids = { java = "ward:java/static-import" }
 checkstyle = ["AvoidStaticImport"]
 
@@ -68,13 +68,13 @@ checkstyle = ["ModuleImportOrder"]
 
 [[rule]]
 name = "redundant-import"
-not-applicable = { swift = "Swift has no implicit import of the own module or package; a repeated import is reported by duplicate-imports" }
+not-applicable = { swift = "Swift has no implicit import of the own module or package; a repeated import is reported by duplicate-imports", typescript = "a module imported twice is reported by no-duplicate-imports, and there is no implicit import of the own package or of java.lang to repeat", javascript = "a module imported twice is reported by no-duplicate-imports, and there is no implicit import of the own package or of java.lang to repeat" }
 ids = { java = "ward:java/redundant-import" }
 checkstyle = ["RedundantImport"]
 
 [[rule]]
 name = "unnecessary-fully-qualified-type"
-not-applicable = { python = "Java-only construct with no counterpart in this language" }
+not-applicable = { python = "Java-only construct with no counterpart in this language", typescript = "a type is written by its imported or declared name; there is no package-qualified type name beside an import to shorten", javascript = "a type is written by its imported or declared name; there is no package-qualified type name beside an import to shorten" }
 ids = { java = "ward:java/unnecessary-fully-qualified-type" }
 checkstyle = ["UnnecessaryFullyQualifiedType"]
 errorprone = ["UnnecessarilyFullyQualified"]

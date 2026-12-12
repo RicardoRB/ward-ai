@@ -13,7 +13,7 @@ default-param-last = "implemented"
 dot-notation = "implemented"
 eqeqeq = "implemented"
 for-direction = "implemented"
-func-name-matching = { status = "planned", issue = "#296" }
+func-name-matching = "implemented"
 func-names = "implemented"
 func-style = "implemented"
 getter-return = "implemented"

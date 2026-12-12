@@ -1,0 +1,123 @@
+# Rules about imports, exports and template strings of the catalog rows of #1088. Each rule runs on the shared syntax tree.
+
+[[rules]]
+id = "ward:typescript/use-import-extensions"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importFrom"]
+shape = [
+  "(importFrom 'from' StringLiteral/^.\\.\\.?\\/([^\\/]*\\/)*[^\\/.]+.$/)",
+]
+message = "a relative import names the file with its extension, so the module resolves the same way in every runtime"
+'''
+
+[[rules]]
+id = "ward:javascript/use-import-extensions"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importFrom"]
+shape = [
+  "(importFrom 'from' StringLiteral/^.\\.\\.?\\/([^\\/]*\\/)*[^\\/.]+.$/)",
+]
+message = "a relative import names the file with its extension, so the module resolves the same way in every runtime"
+'''
+
+[[rules]]
+id = "ward:typescript/no-multiline-string"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "(literal (templateStringLiteral .. (templateStringAtom TemplateStringAtom/\\n/) ..))",
+]
+message = "a template literal that spans several lines builds a multiline string; join single-line strings or keep the text in a file"
+'''
+
+[[rules]]
+id = "ward:javascript/no-multiline-string"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "(literal (templateStringLiteral .. (templateStringAtom TemplateStringAtom/\\n/) ..))",
+]
+message = "a template literal that spans several lines builds a multiline string; join single-line strings or keep the text in a file"
+'''
+
+[[rules]]
+id = "ward:typescript/no-exported-imports"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["program"]
+shape = [
+  "(& (^ (importDefault (aliasName $x) ..)) (^ (exportFromBlock (exportModuleItems .. (exportAliasName (moduleExportName $x) ..) ..) eos)))",
+  "(& (^ (importAliasName (moduleExportName $x))) (^ (exportFromBlock (exportModuleItems .. (exportAliasName (moduleExportName $x) ..) ..) eos)))",
+  "(& (^ (importAliasName _ 'as' (importedBinding $x))) (^ (exportFromBlock (exportModuleItems .. (exportAliasName (moduleExportName $x) ..) ..) eos)))",
+  "(& (^ (importNamespace '*' 'as' (identifierName $x))) (^ (exportFromBlock (exportModuleItems .. (exportAliasName (moduleExportName $x) ..) ..) eos)))",
+]
+message = "this file exports a name that it imports; re-export it with export ... from, or import it where it is used"
+'''
+
+[[rules]]
+id = "ward:javascript/no-exported-imports"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["program"]
+shape = [
+  "(& (^ (importDefault (aliasName $x) ..)) (^ (exportFromBlock (exportModuleItems .. (exportAliasName (moduleExportName $x) ..) ..) eos)))",
+  "(& (^ (importAliasName (moduleExportName $x))) (^ (exportFromBlock (exportModuleItems .. (exportAliasName (moduleExportName $x) ..) ..) eos)))",
+  "(& (^ (importAliasName _ 'as' (importedBinding $x))) (^ (exportFromBlock (exportModuleItems .. (exportAliasName (moduleExportName $x) ..) ..) eos)))",
+  "(& (^ (importNamespace '*' 'as' (identifierName $x))) (^ (exportFromBlock (exportModuleItems .. (exportAliasName (moduleExportName $x) ..) ..) eos)))",
+]
+message = "this file exports a name that it imports; re-export it with export ... from, or import it where it is used"
+'''
+
+[[rules]]
+id = "ward:typescript/explicit-module-boundary-types"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElement", "exportStatement"]
+shape = [
+  "(sourceElement 'export' (statement (functionDeclaration 'function' _ (callSignature .. ')') ..)))",
+  "(sourceElement 'export' (statement (functionDeclaration 'function' _ (callSignature .. (parameterList .. (parameter (requiredParameter identifierOrPattern)) ..) ..) ..)))",
+  "(exportStatement 'export' 'default' (declaration (functionDeclaration 'function' _ (callSignature .. ')') ..)) ..)",
+  "(exportStatement 'export' 'default' (declaration (functionDeclaration 'function' _ (callSignature .. (parameterList .. (parameter (requiredParameter identifierOrPattern)) ..) ..) ..)) ..)",
+  "(sourceElement 'export' (statement (variableStatement varModifier (variableDeclarationList (variableDeclaration identifierOrKeyWord '=' (singleExpression (anonymousFunction (arrowFunctionDeclaration .. arrowFunctionParameters '=>' _))))) ..)))",
+]
+message = "an exported function states its parameter and return types, so the type of the module boundary is not inferred"
+'''

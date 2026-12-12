@@ -13,7 +13,7 @@ consistent-type-exports = "implemented"
 consistent-type-imports = "implemented"
 explicit-function-return-type = "implemented"
 explicit-member-accessibility = "implemented"
-explicit-module-boundary-types = { status = "planned", issue = "#296" }
+explicit-module-boundary-types = "implemented"
 method-signature-style = "implemented"
 naming-convention = { status = "planned", issue = "#296" }
 no-array-delete = "implemented"
