@@ -1,0 +1,377 @@
+# Security rules for Java that read GCM tag lengths, DSA signatures, password hashing settings, cookie scope,
+# credentials and secrets written in the code, frame protection, template escaping, SQL text built from values
+# and AWS CDK settings. A rule that cannot tell its subject from the name alone (a cookie, a statement, a
+# bucket) reports only when the file imports the library that the name belongs to.
+
+[[rules]]
+id = "ward:java/weak-gcm-tag-length"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'new' (creator (| (createdName #GCMParameterSpec) (createdName #javax '.' #crypto '.' #spec '.' #GCMParameterSpec)) (classCreatorRest (arguments '(' (expressionList DECIMAL_LITERAL/^(?:[1-9]|[1-8][0-9]|9[0-5])$/ ..) ')'))))",
+]
+message = "a GCM tag shorter than 96 bits makes forgery of the message practical; use 128 bits"
+'''
+
+[[rules]]
+id = "ward:java/dsa-signature-algorithm"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #security '.' #Signature|KeyPairGenerator|KeyFactory|AlgorithmParameterGenerator|AlgorithmParameters) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #security) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression #Signature|KeyPairGenerator|KeyFactory|AlgorithmParameterGenerator|AlgorithmParameters '.' (methodCall #getInstance (arguments '(' (expressionList STRING_LITERAL/^\"(?i:(?:[A-Za-z0-9-]+with)?DSA(?:inP1363Format)?)\"$/ ..) ')')))",
+]
+message = "DSA signatures are deprecated for new use and fail on a repeated or biased nonce; use ECDSA or Ed25519, or RSA with at least 2048 bits"
+'''
+
+[[rules]]
+id = "ward:java/weak-argon2-parameters"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName .. #Argon2Parameters|Argon2PasswordEncoder) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName .. #argon2|params) '.' '*' ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #de '.' #mkammerer ..) ';') ..)",
+]
+shape = [
+  "(expression 'new' (creator (createdName #Argon2PasswordEncoder) (classCreatorRest (arguments '(' (expressionList _ ',' _ ',' _ ',' DECIMAL_LITERAL/^(?:[0-9]{1,4}|1[0-8][0-9]{3}|19[0-3][0-9]{2}|194[0-4][0-9]|1945[0-5])$/ ',' _) ')'))))",
+  "(expression 'new' (creator (createdName #Argon2PasswordEncoder) (classCreatorRest (arguments '(' (expressionList _ ',' _ ',' _ ',' _ ',' DECIMAL_LITERAL/^1$/) ')'))))",
+  "(expression _ '.' (methodCall #withMemoryAsKB (arguments '(' (expressionList DECIMAL_LITERAL/^(?:[0-9]{1,4}|1[0-8][0-9]{3}|19[0-3][0-9]{2}|194[0-4][0-9]|1945[0-5])$/) ')')))",
+  "(expression _ '.' (methodCall #withIterations (arguments '(' (expressionList DECIMAL_LITERAL/^1$/) ')')))",
+]
+message = "this Argon2 setting is below the minimum for password hashing (19 MiB of memory and 2 iterations); raise it"
+'''
+
+[[rules]]
+id = "ward:java/weak-password-hash"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName .. #PBEKeySpec|BCryptPasswordEncoder) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName .. #spec|bcrypt) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression 'new' (creator (| (createdName #PBEKeySpec) (createdName #javax '.' #crypto '.' #spec '.' #PBEKeySpec)) (classCreatorRest (arguments '(' (expressionList _ ',' _ ',' DECIMAL_LITERAL/^(?:[0-9]{1,5}|[0-9]{1,2}_[0-9]{3})$/ ..) ')'))))",
+  "(expression 'new' (creator (createdName #BCryptPasswordEncoder) (classCreatorRest (arguments '(' (expressionList DECIMAL_LITERAL/^[0-9]$/ ..) ')'))))",
+]
+message = "this key derivation runs too few rounds, so passwords can be guessed quickly; use at least 100000 PBKDF2 iterations or a bcrypt cost of 10, or a memory-hard password hash"
+'''
+
+[[rules]]
+id = "ward:java/cookie-broad-scope"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName .. #Cookie|ResponseCookie|HttpCookie) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName .. #http|servlet) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression _ '.' (methodCall #setDomain|domain (arguments '(' (expressionList STRING_LITERAL/^\"[.]/) ')')))",
+]
+message = "a cookie domain that starts with a dot shares the cookie with every subdomain; set the narrowest host name"
+'''
+
+[[rules]]
+id = "ward:java/cookie-missing-same-site"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #springframework '.' #http '.' #ResponseCookie) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #springframework '.' #http) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression (^ (expression #ResponseCookie '.' (methodCall #from (arguments ..)))) '.' (methodCall #build (arguments '(' ')')))",
+]
+not-shape = ["(^ (methodCall #sameSite ..))"]
+message = "the cookie does not set SameSite, so the browser decides whether other sites may send it; set SameSite to Lax or Strict"
+'''
+
+[[rules]]
+id = "ward:java/hard-coded-credential"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "literal"]
+shape = [
+  "(expression 'new' (creator (createdName #UsernamePasswordCredentials) (classCreatorRest (arguments '(' (expressionList _ ',' STRING_LITERAL ..) ')'))))",
+  "(literal STRING_LITERAL/^\"[^\"]*(?i:password|pwd)=[A-Za-z0-9!@#^*_.-]{3,}/)",
+]
+message = "a credential is written in the code; read it from a secret store or the environment"
+'''
+
+[[rules]]
+id = "ward:java/hard-coded-secret"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #javax '.' #crypto '.' #spec '.' #SecretKeySpec) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #javax '.' #crypto '.' #spec) '.' '*' ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #io '.' #jsonwebtoken ..) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #auth0 '.' #jwt ..) ';') ..)",
+]
+shape = [
+  "(expression 'new' (creator (createdName #SecretKeySpec) (classCreatorRest (arguments '(' (expressionList (expression STRING_LITERAL '.' (methodCall #getBytes (arguments ..))) ..) ')'))))",
+  "(expression #Keys '.' (methodCall #hmacShaKeyFor (arguments '(' (expressionList (expression STRING_LITERAL '.' (methodCall #getBytes (arguments ..)))) ')')))",
+  "(expression #Algorithm '.' (methodCall #HMAC256|HMAC384|HMAC512 (arguments '(' (expressionList STRING_LITERAL) ')')))",
+]
+message = "this key or signing secret is a string literal in the source; read it from the environment or a secret store"
+'''
+
+[[rules]]
+id = "ward:java/missing-frame-protection"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #springframework '.' #security ..) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #springframework '.' #security ..) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression (expression _ '.' (methodCall #frameOptions (arguments '(' ')'))) '.' (methodCall #disable (arguments '(' ')')))",
+  "(expression _ '.' (methodCall #frameOptions (arguments '(' (expressionList (^ (expression _ '.' (methodCall #disable (arguments '(' ')'))))) ')')))",
+  "(expression _ '.' (methodCall #frameOptions (arguments '(' (expressionList (expression _ '::' #disable)) ')')))",
+]
+message = "frame protection is switched off, so another site can show this page in a frame and trick the user into clicking; keep X-Frame-Options or a frame-ancestors policy"
+'''
+
+[[rules]]
+id = "ward:java/template-autoescape-disabled"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #io '.' #pebbletemplates ..) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #mitchellbosecke ..) ';') ..)",
+]
+shape = ["(expression _ '.' (methodCall #autoEscaping (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))"]
+message = "the template engine no longer escapes the values it renders, so one value with markup becomes cross-site scripting; keep escaping on and mark single trusted values instead"
+'''
+
+[[rules]]
+id = "ward:java/sql-string-formatting"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName .. #sql|persistence|hibernate|jdbc ..) ..) ..)",
+]
+shape = [
+  "(expression _ '.' (methodCall #executeQuery|executeUpdate|executeLargeUpdate|prepareStatement|prepareCall|createNativeQuery|createQuery (arguments '(' (expressionList (expression #String '.' (methodCall #format (arguments ..))) ..) ')')))",
+  "(expression _ '.' (methodCall #executeQuery|executeUpdate|executeLargeUpdate|prepareStatement|prepareCall|createNativeQuery|createQuery (arguments '(' (expressionList (expression STRING_LITERAL '.' (methodCall #formatted|replace (arguments ..))) ..) ')')))",
+]
+message = "the SQL text is built by formatting, so a value can change the statement; pass values as parameters"
+'''
+
+[[rules]]
+id = "ward:java/sql-built-from-parameter"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName .. #sql|persistence|hibernate|jdbc ..) ..) ..)",
+]
+shape = [
+  "(expression _ '.' (methodCall #executeQuery|executeUpdate|executeLargeUpdate|prepareStatement|prepareCall|createNativeQuery|createQuery (arguments '(' (expressionList (expression STRING_LITERAL '+' IDENTIFIER/^[a-z]/) ..) ')')))",
+  "(expression _ '.' (methodCall #executeQuery|executeUpdate|executeLargeUpdate|prepareStatement|prepareCall|createNativeQuery|createQuery (arguments '(' (expressionList (expression IDENTIFIER/^[a-z]/ '+' STRING_LITERAL) ..) ')')))",
+  "(expression _ '.' (methodCall #executeQuery|executeUpdate|executeLargeUpdate|prepareStatement|prepareCall|createNativeQuery|createQuery (arguments '(' (expressionList (expression (^ (expression STRING_LITERAL '+' IDENTIFIER/^[a-z]/)) '+' _) ..) ')')))",
+]
+message = "the SQL text is joined from a variable, so a value can change the statement; pass values as parameters"
+'''
+
+[[rules]]
+id = "ward:java/cdk-public-bucket"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #software '.' #amazon '.' #awscdk ..) ..) ..)",
+]
+shape = [
+  "(expression _ '.' (methodCall #publicReadAccess (arguments '(' (expressionList BOOL_LITERAL/^true$/) ')')))",
+  "(expression _ '.' (methodCall #accessControl (arguments '(' (expressionList (expression #BucketAccessControl '.' #PUBLIC_READ|PUBLIC_READ_WRITE|AUTHENTICATED_READ)) ')')))",
+  "(expression _ '.' (methodCall #blockPublicAcls|blockPublicPolicy|ignorePublicAcls|restrictPublicBuckets (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))",
+  "(expression _ '.' (methodCall #grantPublicAccess (arguments ..)))",
+]
+message = "this bucket is open to anyone on the internet; keep public access blocked and grant access to named principals"
+'''
+
+[[rules]]
+id = "ward:java/cdk-unencrypted-storage"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #software '.' #amazon '.' #awscdk ..) ..) ..)",
+]
+shape = [
+  "(expression _ '.' (methodCall #encryption (arguments '(' (expressionList (expression #BucketEncryption|QueueEncryption '.' #UNENCRYPTED)) ')')))",
+  "(expression _ '.' (methodCall #encrypted|storageEncrypted (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))",
+]
+message = "this storage is created with encryption switched off; leave encryption on or name a KMS key"
+'''
+
+[[rules]]
+id = "ward:java/cdk-open-security-group"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #software '.' #amazon '.' #awscdk ..) ..) ..)",
+]
+shape = [
+  "(expression _ '.' (methodCall #addIngressRule (arguments '(' (expressionList (expression #Peer '.' (methodCall #anyIpv4|anyIpv6 (arguments '(' ')'))) ',' (expression #Port '.' (methodCall #allTraffic|allTcp|allUdp (arguments '(' ')'))) ..) ')')))",
+  "(expression _ '.' (methodCall #addIngressRule (arguments '(' (expressionList (expression #Peer '.' (methodCall #anyIpv4|anyIpv6 (arguments '(' ')'))) ',' (expression #Port '.' (methodCall #tcp (arguments '(' (expressionList DECIMAL_LITERAL/^(?:22|3389|3306|5432|1433|6379|27017)$/) ')'))) ..) ')')))",
+  "(expression _ '.' (methodCall #addIngressRule (arguments '(' (expressionList (expression #Peer '.' (methodCall #ipv4|ipv6 (arguments '(' (expressionList STRING_LITERAL/^\"(?:0[.]0[.]0[.]0\\/0|::\\/0)\"$/) ')'))) ',' (expression #Port '.' (methodCall #allTraffic|allTcp|allUdp (arguments '(' ')'))) ..) ')')))",
+  "(expression _ '.' (methodCall #allowFromAnyIpv4|allowDefaultPortFromAnyIpv4 (arguments ..)))",
+]
+message = "this rule opens a sensitive port or every port to the whole internet; allow only the addresses that need access"
+'''
+
+[[rules]]
+id = "ward:java/cdk-wildcard-iam-policy"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #software '.' #amazon '.' #awscdk ..) ..) ..)",
+]
+shape = [
+  "(expression (& (expression ..) (^ (expression #PolicyStatement|PolicyStatementProps '.' ..)) (^ (methodCall #actions (arguments '(' (expressionList (expression (expression #List|Arrays|Set) '.' (methodCall #of|asList (arguments '(' (expressionList STRING_LITERAL/^\"[*]\"$/) ')')))) ')'))) (^ (methodCall #resources (arguments '(' (expressionList (expression (expression #List|Arrays|Set) '.' (methodCall #of|asList (arguments '(' (expressionList STRING_LITERAL/^\"[*]\"$/) ')')))) ')')))) '.' (methodCall #build (arguments '(' ')')))",
+]
+message = "this statement allows every action on every resource; list the actions and resources it needs"
+'''
+
+[[rules]]
+id = "ward:java/nosql-injection"
+language = "java"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+project-flows = true
+min-confidence = "proven"
+specs = ["taint/java/sources.toml", "taint/java/ward-nosql-injection.toml"]
+message = "untrusted data from {source} is parsed as a query by {sink}; build the filter with the typed filter builders and pass the data as a value"
+'''
+
+[[rules]]
+id = "ward:java/template-injection"
+language = "java"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+project-flows = true
+min-confidence = "proven"
+specs = ["taint/java/sources.toml", "taint/java/ward-template-injection.toml"]
+message = "untrusted data from {source} is compiled as a template by {sink}; load a fixed template and pass the data as a model value"
+'''
