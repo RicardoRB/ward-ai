@@ -69,7 +69,7 @@ no-implied-eval = "implemented"
 no-import-assign = "implemented"
 no-inner-declarations = "implemented"
 no-invalid-regexp = "implemented"
-no-invalid-this = { status = "planned", issue = "#326" }
+no-invalid-this = "implemented"
 no-irregular-whitespace = "implemented"
 no-iterator = "implemented"
 no-label-var = "implemented"

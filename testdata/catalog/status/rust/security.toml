@@ -7,39 +7,39 @@ cdk-unencrypted-storage = "not-applicable"
 cdk-wildcard-iam-policy = "not-applicable"
 certificate-revocation-check-disabled = "not-applicable"
 cleartext-transport = { status = "planned", issue = "#1084" }
-cleartext-url = { status = "planned", issue = "#1084" }
-code-injection = { status = "planned", issue = "#1084" }
+cleartext-url = "implemented"
+code-injection = "implemented"
 constant-gcm-nonce = "implemented"
 cookie-broad-scope = { status = "planned", issue = "#1084" }
-cookie-missing-http-only = { status = "planned", issue = "#1084" }
-cookie-missing-same-site = { status = "planned", issue = "#1084" }
-cookie-missing-secure = { status = "planned", issue = "#1084" }
-csrf-protection-disabled = { status = "planned", issue = "#1084" }
+cookie-missing-http-only = "implemented"
+cookie-missing-same-site = "implemented"
+cookie-missing-secure = "implemented"
+csrf-protection-disabled = "not-applicable"
 debuggable-application = "not-applicable"
 django-insecure-settings = "not-applicable"
 dom-xss = "not-applicable"
 dsa-signature-algorithm = "implemented"
 ecb-mode = "implemented"
-environment-injection = { status = "planned", issue = "#1084" }
+environment-injection = "implemented"
 exported-content-provider = "not-applicable"
 exported-receiver = "not-applicable"
 exported-service = "not-applicable"
-expression-injection = { status = "planned", issue = "#1084" }
+expression-injection = "implemented"
 flask-insecure-config = "not-applicable"
 hard-coded-credential = "implemented"
 hard-coded-password = "implemented"
 hard-coded-secret = "implemented"
 hard-coded-security-protocol = "not-applicable"
 hard-coded-ssl-protocols = "not-applicable"
-header-injection = { status = "planned", issue = "#1084" }
+header-injection = "not-applicable"
 header-splitting = "not-applicable"
 hostname-verification-disabled = "not-applicable"
 identity-cipher = "not-applicable"
-insecure-cookie = { status = "planned", issue = "#1084" }
-insecure-random = { status = "planned", issue = "#1084" }
+insecure-cookie = "implemented"
+insecure-random = "implemented"
 jndi-injection = "not-applicable"
 jwt-without-verification = "implemented"
-ldap-injection = { status = "planned", issue = "#1084" }
+ldap-injection = "implemented"
 log-forging = { status = "planned", issue = "#1084" }
 missing-frame-protection = { status = "planned", issue = "#1084" }
 nosql-injection = { status = "planned", issue = "#1084" }
@@ -54,20 +54,20 @@ server-side-request-forgery = "implemented"
 session-attribute-injection = "not-applicable"
 shell-option = "not-applicable"
 sql-built-from-parameter = { status = "planned", issue = "#1084" }
-sql-string-formatting = { status = "planned", issue = "#1084" }
+sql-string-formatting = "implemented"
 static-iv = { status = "planned", issue = "#1084" }
-template-autoescape-disabled = { status = "planned", issue = "#1084" }
+template-autoescape-disabled = "implemented"
 template-injection = { status = "planned", issue = "#1084" }
 tls-verification-disabled = "implemented"
 token-validation-disabled = "not-applicable"
 trust-all-certificates = "not-applicable"
 unauthenticated-cbc = "implemented"
 unfinished-aead = "not-applicable"
-unsafe-deserialization-settings = { status = "planned", issue = "#1084" }
-unsafe-framework-trust = { status = "planned", issue = "#1084" }
+unsafe-deserialization-settings = "not-applicable"
+unsafe-framework-trust = "not-applicable"
 unsafe-public-function = "implemented"
 unsafe-reflection = "not-applicable"
-untrusted-deserialization = { status = "planned", issue = "#1084" }
+untrusted-deserialization = "not-applicable"
 untrusted-redirect = "implemented"
 untrusted-request-url = "not-applicable"
 userdefaults-secret = "not-applicable"
@@ -81,4 +81,4 @@ weak-random = "not-applicable"
 weak-tls-protocol = "implemented"
 wildcard-post-message = "not-applicable"
 xml-external-entities = { status = "planned", issue = "#1084" }
-xpath-injection = { status = "planned", issue = "#1084" }
+xpath-injection = "implemented"

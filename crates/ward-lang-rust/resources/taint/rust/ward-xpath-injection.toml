@@ -1,0 +1,15 @@
+# XPath expressions of Rust programs, written for Ward from the sxd-xpath documentation on docs.rs: evaluate_xpath takes
+# the document and the expression text, so the expression is argument 1. An expression built from input lets the
+# sender change which nodes the query selects.
+
+[[sinks]]
+kind = "call"
+name = "evaluate_xpath"
+qualifier = "*sxd_xpath"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "build"
+receiver = "Factory"
+arguments = [0]

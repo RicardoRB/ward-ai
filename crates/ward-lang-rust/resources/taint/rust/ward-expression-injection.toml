@@ -1,0 +1,13 @@
+# Expression text of Rust programs, written for Ward from the rhai documentation on docs.rs: Engine::eval_expression
+# parses and runs one expression, so text built from input lets the sender compute what the engine can reach. The
+# calls have no declared receiver type, so the method name decides.
+
+[[sinks]]
+kind = "call"
+name = "eval_expression"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "eval_expression_with_scope"
+arguments = [1]
