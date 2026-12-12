@@ -87594,6 +87594,25 @@
         }
       }
     },
+    "ward:swift/discouraged-default-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/discouraged-direct-init": {
       "type": "object",
       "additionalProperties": false,
@@ -88330,6 +88349,25 @@
         }
       }
     },
+    "ward:swift/file-types-order": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/final-test-case": {
       "type": "object",
       "additionalProperties": false,
@@ -88901,6 +88939,25 @@
       }
     },
     "ward:swift/inclusive-language": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/incompatible-concurrency-annotation": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -90974,6 +91031,25 @@
         }
       }
     },
+    "ward:swift/quick-discouraged-call": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/quick-discouraged-focused-test": {
       "type": "object",
       "additionalProperties": false,
@@ -92265,6 +92341,25 @@
         }
       }
     },
+    "ward:swift/unneeded-escaping": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/unneeded-override": {
       "type": "object",
       "additionalProperties": false,
@@ -92653,6 +92748,25 @@
       }
     },
     "ward:swift/variable-declaration-usage-distance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/variable-shadowing": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -111178,6 +111292,7 @@
               "swift.direct-return",
               "swift.discarded-notification-center-observer",
               "swift.discouraged-assert",
+              "swift.discouraged-default-parameter",
               "swift.discouraged-direct-init",
               "swift.discouraged-none-name",
               "swift.discouraged-object-literal",
@@ -111215,6 +111330,7 @@
               "swift.file-length",
               "swift.file-name",
               "swift.file-name-no-space",
+              "swift.file-types-order",
               "swift.final-test-case",
               "swift.first-where",
               "swift.flatmap-over-map-reduce",
@@ -111245,6 +111361,7 @@
               "swift.implicit-return",
               "swift.implicitly-unwrapped-optional",
               "swift.inclusive-language",
+              "swift.incompatible-concurrency-annotation",
               "swift.insecure-cookie",
               "swift.invalid-swiftlint-command",
               "swift.invisible-character",
@@ -111348,6 +111465,7 @@
               "swift.prohibited-interface-builder",
               "swift.prohibited-super-call",
               "swift.protocol-property-accessors-order",
+              "swift.quick-discouraged-call",
               "swift.quick-discouraged-focused-test",
               "swift.quick-discouraged-pending-test",
               "swift.raw-value-for-camel-cased-codable-enum",
@@ -111414,6 +111532,7 @@
               "swift.unnecessary-null-check-with-instance-of",
               "swift.unnecessary-parentheses",
               "swift.unneeded-break-in-switch",
+              "swift.unneeded-escaping",
               "swift.unneeded-override",
               "swift.unneeded-synthesized-initializer",
               "swift.unneeded-throws-rethrows",
@@ -111435,6 +111554,7 @@
               "swift.userdefaults-secret",
               "swift.valid-ibinspectable",
               "swift.variable-declaration-usage-distance",
+              "swift.variable-shadowing",
               "swift.vertical-parameter-alignment",
               "swift.vertical-parameter-alignment-on-call",
               "swift.void-function-in-ternary",
@@ -116604,6 +116724,7 @@
               "swift.direct-return",
               "swift.discarded-notification-center-observer",
               "swift.discouraged-assert",
+              "swift.discouraged-default-parameter",
               "swift.discouraged-direct-init",
               "swift.discouraged-none-name",
               "swift.discouraged-object-literal",
@@ -116641,6 +116762,7 @@
               "swift.file-length",
               "swift.file-name",
               "swift.file-name-no-space",
+              "swift.file-types-order",
               "swift.final-test-case",
               "swift.first-where",
               "swift.flatmap-over-map-reduce",
@@ -116671,6 +116793,7 @@
               "swift.implicit-return",
               "swift.implicitly-unwrapped-optional",
               "swift.inclusive-language",
+              "swift.incompatible-concurrency-annotation",
               "swift.insecure-cookie",
               "swift.invalid-swiftlint-command",
               "swift.invisible-character",
@@ -116774,6 +116897,7 @@
               "swift.prohibited-interface-builder",
               "swift.prohibited-super-call",
               "swift.protocol-property-accessors-order",
+              "swift.quick-discouraged-call",
               "swift.quick-discouraged-focused-test",
               "swift.quick-discouraged-pending-test",
               "swift.raw-value-for-camel-cased-codable-enum",
@@ -116840,6 +116964,7 @@
               "swift.unnecessary-null-check-with-instance-of",
               "swift.unnecessary-parentheses",
               "swift.unneeded-break-in-switch",
+              "swift.unneeded-escaping",
               "swift.unneeded-override",
               "swift.unneeded-synthesized-initializer",
               "swift.unneeded-throws-rethrows",
@@ -116861,6 +116986,7 @@
               "swift.userdefaults-secret",
               "swift.valid-ibinspectable",
               "swift.variable-declaration-usage-distance",
+              "swift.variable-shadowing",
               "swift.vertical-parameter-alignment",
               "swift.vertical-parameter-alignment-on-call",
               "swift.void-function-in-ternary",
@@ -130995,6 +131121,9 @@
             "discouraged-assert": {
               "$ref": "#/$defs/ward:swift~1discouraged-assert"
             },
+            "discouraged-default-parameter": {
+              "$ref": "#/$defs/ward:swift~1discouraged-default-parameter"
+            },
             "discouraged-direct-init": {
               "$ref": "#/$defs/ward:swift~1discouraged-direct-init"
             },
@@ -131106,6 +131235,9 @@
             "file-name-no-space": {
               "$ref": "#/$defs/ward:swift~1file-name-no-space"
             },
+            "file-types-order": {
+              "$ref": "#/$defs/ward:swift~1file-types-order"
+            },
             "final-test-case": {
               "$ref": "#/$defs/ward:swift~1final-test-case"
             },
@@ -131195,6 +131327,9 @@
             },
             "inclusive-language": {
               "$ref": "#/$defs/ward:swift~1inclusive-language"
+            },
+            "incompatible-concurrency-annotation": {
+              "$ref": "#/$defs/ward:swift~1incompatible-concurrency-annotation"
             },
             "insecure-cookie": {
               "$ref": "#/$defs/ward:swift~1insecure-cookie"
@@ -131505,6 +131640,9 @@
             "protocol-property-accessors-order": {
               "$ref": "#/$defs/ward:swift~1protocol-property-accessors-order"
             },
+            "quick-discouraged-call": {
+              "$ref": "#/$defs/ward:swift~1quick-discouraged-call"
+            },
             "quick-discouraged-focused-test": {
               "$ref": "#/$defs/ward:swift~1quick-discouraged-focused-test"
             },
@@ -131703,6 +131841,9 @@
             "unneeded-break-in-switch": {
               "$ref": "#/$defs/ward:swift~1unneeded-break-in-switch"
             },
+            "unneeded-escaping": {
+              "$ref": "#/$defs/ward:swift~1unneeded-escaping"
+            },
             "unneeded-override": {
               "$ref": "#/$defs/ward:swift~1unneeded-override"
             },
@@ -131765,6 +131906,9 @@
             },
             "variable-declaration-usage-distance": {
               "$ref": "#/$defs/ward:swift~1variable-declaration-usage-distance"
+            },
+            "variable-shadowing": {
+              "$ref": "#/$defs/ward:swift~1variable-shadowing"
             },
             "vertical-parameter-alignment": {
               "$ref": "#/$defs/ward:swift~1vertical-parameter-alignment"
