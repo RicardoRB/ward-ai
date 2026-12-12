@@ -1,0 +1,36 @@
+{
+  "5:12-5:37": {
+    "call": {
+      "declaring": {
+        "name": "org.joda.time.Instant"
+      },
+      "name": "withMillis",
+      "params": [
+        {
+          "name": "long",
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "org.joda.time.Instant"
+      }
+    }
+  },
+  "14:12-14:34": {
+    "call": {
+      "declaring": {
+        "name": "org.joda.time.DateTime"
+      },
+      "name": "withMillis",
+      "params": [
+        {
+          "name": "long",
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "org.joda.time.DateTime"
+      }
+    }
+  }
+}

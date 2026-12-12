@@ -1,0 +1,16 @@
+# Request members that hold a parsed JSON document, the only input that can carry query operators.
+
+[[sources]]
+kind = "member"
+name = "json"
+qualifier = "request"
+
+[[sources]]
+kind = "call"
+name = "get_json"
+qualifier = "request"
+
+[[sources]]
+kind = "call"
+name = "json"
+qualifier = "request"

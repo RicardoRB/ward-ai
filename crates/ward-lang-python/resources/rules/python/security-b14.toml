@@ -1,0 +1,244 @@
+# Python security rules over cookies, cross-origin settings, CSRF filters, signed tokens and the cipher parameters that decide
+# whether a mode is safe. Each is gated by evidence in the file: an import of the library it concerns.
+
+[[rules]]
+id = "ward:python/cookie-missing-secure"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #set_cookie) (trailer '(' ..) ..)",
+]
+not-shape = [
+  "(^ (argument #secure '=' (! 'False')))",
+  "(^ (argument '**' _))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #flask|django|werkzeug|starlette|fastapi)) (import_from 'from' (| #flask|django|werkzeug|starlette|fastapi (dotted_name #flask|django|werkzeug|starlette|fastapi '.' ..)) 'import' ..))))",
+]
+message = "the cookie is set without the secure flag, so a browser also sends it over plain HTTP; pass secure=True"
+'''
+
+[[rules]]
+id = "ward:python/cookie-missing-http-only"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #set_cookie) (trailer '(' ..) ..)",
+]
+not-shape = [
+  "(^ (argument #httponly '=' (! 'False')))",
+  "(^ (argument '**' _))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #flask|django|werkzeug|starlette|fastapi)) (import_from 'from' (| #flask|django|werkzeug|starlette|fastapi (dotted_name #flask|django|werkzeug|starlette|fastapi '.' ..)) 'import' ..))))",
+]
+message = "the cookie is set without the HttpOnly flag, so a script on the page can read it; pass httponly=True"
+'''
+
+[[rules]]
+id = "ward:python/cookie-missing-same-site"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #set_cookie) (trailer '(' ..) ..)",
+]
+not-shape = [
+  "(^ (argument #samesite '=' (! 'None')))",
+  "(^ (argument '**' _))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #flask|django|werkzeug)) (import_from 'from' (| #flask|django|werkzeug (dotted_name #flask|django|werkzeug '.' ..)) 'import' ..))))",
+]
+message = "the cookie is set without a SameSite attribute, so the browser applies its own default; pass samesite=\"Lax\" or \"Strict\""
+'''
+
+[[rules]]
+id = "ward:python/permissive-cors"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr", "expr_stmt"]
+shape = [
+  "(atom_expr #CORS (trailer '(' (^ (argument #origins '=' (| STRING/^[rRuU]?[\"']\\*[\"']$/ (^ STRING/^[rRuU]?[\"']\\*[\"']$/)))) ..) ..)",
+  "(atom_expr .. (trailer '(' (^ (argument #allow_origins '=' (| STRING/^[rRuU]?[\"']\\*[\"']$/ (^ STRING/^[rRuU]?[\"']\\*[\"']$/)))) ..) ..)",
+  "(expr_stmt #CORS_ALLOW_ALL_ORIGINS|CORS_ORIGIN_ALLOW_ALL '=' 'True')",
+  "(expr_stmt (atom_expr .. (trailer '[' STRING/Access-Control-Allow-Origin/ ']')) '=' STRING/^[rRuU]?[\"']\\*[\"']$/)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #flask_cors|flask|starlette|fastapi|django|aiohttp|werkzeug|sanic)) (import_from 'from' (| #flask_cors|flask|starlette|fastapi|django|aiohttp|werkzeug|sanic (dotted_name #flask_cors|flask|starlette|fastapi|django|aiohttp|werkzeug|sanic '.' ..)) 'import' ..))))",
+]
+message = "every origin may call this application from a browser; list the origins that need access"
+'''
+
+[[rules]]
+id = "ward:python/csrf-protection-disabled"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator", "atom_expr", "expr_stmt"]
+shape = [
+  "(decorator '@' (| #csrf_exempt (atom_expr .. (trailer '.' #csrf_exempt)) (atom_expr #csrf (trailer '.' #exempt))) ..)",
+  "(atom_expr #csrf_exempt (trailer '(' ..))",
+  "(atom_expr #csrf (trailer '.' #exempt) (trailer '(' ..))",
+  "(expr_stmt (| #WTF_CSRF_CHECK_DEFAULT (atom_expr .. (trailer '[' STRING/WTF_CSRF_CHECK_DEFAULT/ ']'))) '=' 'False')",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #django|flask_wtf)) (import_from 'from' (| #django|flask_wtf (dotted_name #django|flask_wtf '.' ..)) 'import' ..))))",
+]
+message = "the CSRF check is turned off here, so a page on another site can make a signed-in user's browser submit this request; keep the check and send the token"
+'''
+
+[[rules]]
+id = "ward:python/jwt-without-verification"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #jwt (trailer '.' #decode|decode_complete) (trailer '(' (^ (argument #options '=' (^ (dictorsetmaker .. STRING/verify_signature/ ':' 'False' ..)))) ..) ..)",
+  "(atom_expr #jwt (trailer '.' #decode|decode_complete) (trailer '(' (^ (argument #verify '=' 'False')) ..) ..)",
+  "(atom_expr #jwt (trailer '.' #decode|decode_complete) (trailer '(' (^ (argument #algorithms '=' (^ STRING/^[rRuU]?[\"'](?i:none)[\"']$/))) ..) ..)",
+  "(atom_expr #jwt (trailer '.' #get_unverified_claims) (trailer '(' ..) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #jwt|jose)) (import_from 'from' (| #jwt|jose (dotted_name #jwt|jose '.' ..)) 'import' ..))))",
+]
+message = "the token is read without checking its signature, so anyone can forge its claims; verify it with the key and a fixed list of algorithms"
+'''
+
+[[rules]]
+id = "ward:python/constant-gcm-nonce"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #encrypt) (trailer '(' (arglist STRING/^(?:[bB][rR]?|[rR][bB])[\"']/ ..) ')') ..)",
+  "(atom_expr #modes (trailer '.' #GCM) (trailer '(' (| STRING/^(?:[bB][rR]?|[rR][bB])[\"']/ (arglist STRING/^(?:[bB][rR]?|[rR][bB])[\"']/ ..)) ..) ..)",
+  "(atom_expr #AES (trailer '.' #new) (trailer '(' (arglist .. (atom_expr #AES (trailer '.' #MODE_GCM)) .. (argument #nonce '=' STRING/^(?:[bB][rR]?|[rR][bB])[\"']/) ..) ')') ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #cryptography|Crypto|Cryptodome)) (import_from 'from' (| #cryptography|Crypto|Cryptodome (dotted_name #cryptography|Crypto|Cryptodome '.' ..)) 'import' ..))))",
+]
+message = "the GCM nonce is a constant, and reusing a nonce with one key breaks both secrecy and authenticity; use a fresh random 12-byte nonce for every message"
+'''
+
+[[rules]]
+id = "ward:python/static-iv"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #modes (trailer '.' #CBC|CTR|CFB|CFB8|OFB) (trailer '(' (| STRING/^(?:[bB][rR]?|[rR][bB])[\"']/ (arglist STRING/^(?:[bB][rR]?|[rR][bB])[\"']/ ..)) ..) ..)",
+  "(atom_expr #AES (trailer '.' #new) (trailer '(' (arglist .. (atom_expr #AES (trailer '.' #MODE_CBC|MODE_CFB|MODE_OFB|MODE_CTR)) .. (| (argument #iv|nonce '=' STRING/^(?:[bB][rR]?|[rR][bB])[\"']/) STRING/^(?:[bB][rR]?|[rR][bB])[\"']/) ..) ')') ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #cryptography|Crypto|Cryptodome)) (import_from 'from' (| #cryptography|Crypto|Cryptodome (dotted_name #cryptography|Crypto|Cryptodome '.' ..)) 'import' ..))))",
+]
+message = "the IV or nonce is a constant, so equal messages give equal ciphertext and a reused value can leak plaintext; generate a fresh random value for every message"
+'''
+
+[[rules]]
+id = "ward:python/weak-gcm-tag-length"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #modes (trailer '.' #GCM) (trailer '(' (^ (argument #min_tag_length '=' NUMBER/^(?:\\d|1[01])$/)) ..) ..)",
+  "(atom_expr #AES (trailer '.' #new) (trailer '(' (arglist .. (atom_expr #AES (trailer '.' #MODE_GCM)) .. (argument #mac_len '=' NUMBER/^(?:\\d|1[01])$/) ..) ')') ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #cryptography|Crypto|Cryptodome)) (import_from 'from' (| #cryptography|Crypto|Cryptodome (dotted_name #cryptography|Crypto|Cryptodome '.' ..)) 'import' ..))))",
+]
+message = "a GCM tag shorter than 12 bytes makes forged messages much easier to pass; keep the full 16-byte tag"
+'''
+
+[[rules]]
+id = "ward:python/dsa-signature-algorithm"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #dsa (trailer '.' #generate_private_key|generate_parameters) (trailer '(' ..) ..)",
+  "(atom_expr #DSA (trailer '.' #generate) (trailer '(' ..) ..)",
+]
+not-shape = [
+  "(^ (argument #key_size '=' NUMBER/^(?:\\d{1,3}|1\\d{3}|20[0-3]\\d|204[0-7])$/))",
+  "(^ (trailer '(' NUMBER/^(?:\\d{1,3}|1\\d{3}|20[0-3]\\d|204[0-7])$/ ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #cryptography|Crypto|Cryptodome)) (import_from 'from' (| #cryptography|Crypto|Cryptodome (dotted_name #cryptography|Crypto|Cryptodome '.' ..)) 'import' ..))))",
+]
+message = "DSA is a legacy signature algorithm that the library itself deprecates; sign with Ed25519 or ECDSA"
+'''
+
+[[rules]]
+id = "ward:python/weak-argon2-parameters"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #PasswordHasher|hash_secret|hash_secret_raw (trailer '(' (^ (argument #memory_cost '=' NUMBER/^(?:\\d{1,4}|1[0-8]\\d{3}|19[0-3]\\d{2}|194[0-4]\\d|1945[0-5])$/)) ..) ..)",
+  "(atom_expr .. (trailer '.' #PasswordHasher|hash_secret|hash_secret_raw) (trailer '(' (^ (argument #memory_cost '=' NUMBER/^(?:\\d{1,4}|1[0-8]\\d{3}|19[0-3]\\d{2}|194[0-4]\\d|1945[0-5])$/)) ..) ..)",
+  "(atom_expr #PasswordHasher|hash_secret|hash_secret_raw (trailer '(' (^ (argument #time_cost '=' NUMBER/^[01]$/)) ..) ..)",
+  "(atom_expr .. (trailer '.' #PasswordHasher|hash_secret|hash_secret_raw) (trailer '(' (^ (argument #time_cost '=' NUMBER/^[01]$/)) ..) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #argon2)) (import_from 'from' (| #argon2 (dotted_name #argon2 '.' ..)) 'import' ..))))",
+]
+message = "these Argon2 parameters are too cheap to slow password guessing; use at least 19456 KiB of memory and a time cost of 2"
+'''

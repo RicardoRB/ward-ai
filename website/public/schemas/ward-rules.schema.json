@@ -4555,6 +4555,44 @@
         }
       }
     },
+    "ward:java/assert-throws-block-to-expression": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/assert-throws-multiple-statements": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/assertion-failure-ignored": {
       "type": "object",
       "additionalProperties": false,
@@ -6516,6 +6554,25 @@
       }
     },
     "ward:java/c-style-array-declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/cache-loader-null": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -11087,6 +11144,25 @@
         }
       }
     },
+    "ward:java/equals-missing-nullable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/equals-na-n": {
       "type": "object",
       "additionalProperties": false,
@@ -11763,6 +11839,25 @@
       }
     },
     "ward:java/field-declarations-should-be-at-start-of-class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/field-missing-nullable": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -13407,6 +13502,25 @@
         }
       }
     },
+    "ward:java/icc-profile-get-instance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/idempotent-operations": {
       "type": "object",
       "additionalProperties": false,
@@ -14500,6 +14614,25 @@
       }
     },
     "ward:java/inherit-doc": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/inject-invalid-targeting-on-scoping-annotation": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -15924,6 +16057,44 @@
         }
       }
     },
+    "ward:java/java-duration-get-seconds-get-nano": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/java-duration-get-seconds-to-to-seconds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/java-duration-with-nanos": {
       "type": "object",
       "additionalProperties": false,
@@ -15944,6 +16115,63 @@
       }
     },
     "ward:java/java-duration-with-seconds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/java-instant-get-seconds-get-nano": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/java-local-date-time-get-nano": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/java-local-time-get-nano": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -15990,6 +16218,25 @@
         "file-maximum": {
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "ward:java/java-period-get-days": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -16388,7 +16635,102 @@
         }
       }
     },
+    "ward:java/joda-duration-with-millis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/joda-instant-with-millis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/joda-plus-minus-long": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/joda-time-converter-manager": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/joda-to-self": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/joda-with-duration-added-long": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -20656,6 +20998,25 @@
         }
       }
     },
+    "ward:java/null-optional": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/null-ternary": {
       "type": "object",
       "additionalProperties": false,
@@ -21529,6 +21890,25 @@
         }
       }
     },
+    "ward:java/parameter-missing-nullable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/parameter-name": {
       "type": "object",
       "additionalProperties": false,
@@ -22171,7 +22551,45 @@
         }
       }
     },
+    "ward:java/proto-duration-get-seconds-get-nano": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/proto-string-field-reference-equality": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/proto-timestamp-get-seconds-get-nano": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -22343,6 +22761,25 @@
       }
     },
     "ward:java/qf-questionable-for-loop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/qualifier-with-type-use": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -23437,6 +23874,25 @@
         }
       }
     },
+    "ward:java/returns-null-collection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/ri-redundant-interfaces": {
       "type": "object",
       "additionalProperties": false,
@@ -24090,6 +24546,25 @@
         }
       }
     },
+    "ward:java/scope-on-module": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/script-injection": {
       "type": "object",
       "additionalProperties": false,
@@ -24459,6 +24934,25 @@
       }
     },
     "ward:java/sealed-should-have-permits-list": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/self-always-returns-this": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -25775,6 +26269,25 @@
       }
     },
     "ward:java/sti-interrupted-on-unknownthread": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/stream-to-iterable": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -27212,6 +27725,25 @@
       }
     },
     "ward:java/trust-all-certificates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/truth-constant-asserts": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -30006,6 +30538,25 @@
         }
       }
     },
+    "ward:java/var-with-primitive": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/variable-can-be-inlined": {
       "type": "object",
       "additionalProperties": false,
@@ -30136,6 +30687,25 @@
       }
     },
     "ward:java/vo-volatile-reference-to-array": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/void-missing-nullable": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -52081,6 +52651,82 @@
         }
       }
     },
+    "ward:python/cdk-open-security-group": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/cdk-public-bucket": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/cdk-unencrypted-storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/cdk-wildcard-iam-policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/chained-comparison": {
       "type": "object",
       "additionalProperties": false,
@@ -52840,6 +53486,25 @@
         }
       }
     },
+    "ward:python/constant-gcm-nonce": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/constant-imported-as-non-constant": {
       "type": "object",
       "additionalProperties": false,
@@ -52954,7 +53619,83 @@
         }
       }
     },
+    "ward:python/cookie-missing-http-only": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/cookie-missing-same-site": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/cookie-missing-secure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/create-subprocess-in-async-function": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/csrf-protection-disabled": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -53714,6 +54455,25 @@
         }
       }
     },
+    "ward:python/dsa-signature-algorithm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/dunder-function-name": {
       "type": "object",
       "additionalProperties": false,
@@ -54128,6 +54888,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:python/environment-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -56825,6 +57611,25 @@
         }
       }
     },
+    "ward:python/jwt-without-verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/keyword-arg-before-vararg": {
       "type": "object",
       "additionalProperties": false,
@@ -56917,6 +57722,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:python/ldap-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -57088,6 +57919,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:python/log-forging": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -59573,6 +60430,32 @@
         }
       }
     },
+    "ward:python/nosql-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:python/not-a-mapping": {
       "type": "object",
       "additionalProperties": false,
@@ -61180,6 +62063,25 @@
         }
       }
     },
+    "ward:python/permissive-cors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/pointless-exception-statement": {
       "type": "object",
       "additionalProperties": false,
@@ -62643,6 +63545,32 @@
         }
       }
     },
+    "ward:python/regex-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:python/regexp-singleline": {
       "type": "object",
       "additionalProperties": false,
@@ -63821,6 +64749,25 @@
       }
     },
     "ward:python/start-process-with-partial-path": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/static-iv": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -67462,6 +68409,32 @@
         }
       }
     },
+    "ward:python/unsafe-reflection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:python/unsafe-yaml-load": {
       "type": "object",
       "additionalProperties": false,
@@ -68718,7 +69691,45 @@
         }
       }
     },
+    "ward:python/weak-argon2-parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/weak-cipher": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/weak-gcm-tag-length": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -68886,6 +69897,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:python/xpath-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -107717,6 +108754,8 @@
               "java.assert-equals-argument-order",
               "java.assert-false",
               "java.assert-statement-in-test",
+              "java.assert-throws-block-to-expression",
+              "java.assert-throws-multiple-statements",
               "java.assertion-failure-ignored",
               "java.assign-field-nullable",
               "java.assign-generic-nullable",
@@ -107818,6 +108857,7 @@
               "java.bx-unboxing-immediately-reboxed",
               "java.byte-buffer-backing-array",
               "java.c-style-array-declaration",
+              "java.cache-loader-null",
               "java.call-super-first",
               "java.call-super-in-constructor",
               "java.call-super-last",
@@ -108049,6 +109089,7 @@
               "java.equals-avoid-null",
               "java.equals-get-class",
               "java.equals-hash-code",
+              "java.equals-missing-nullable",
               "java.equals-na-n",
               "java.equals-null",
               "java.equals-on-unrelated-types",
@@ -108084,6 +109125,7 @@
               "java.fi-public-should-be-protected",
               "java.fi-useless",
               "java.field-declarations-should-be-at-start-of-class",
+              "java.field-missing-nullable",
               "java.field-no-init",
               "java.file-length",
               "java.final-class",
@@ -108167,6 +109209,7 @@
               "java.icast-int-cast-to-float-passed-to-round",
               "java.icast-integer-multiply-cast-to-long",
               "java.icast-questionable-unsigned-right-shift",
+              "java.icc-profile-get-instance",
               "java.idempotent-operations",
               "java.identical-catch-branches",
               "java.identical-conditional-branches",
@@ -108221,6 +109264,7 @@
               "java.inexact-varargs-conditional",
               "java.infinite-recursion",
               "java.inherit-doc",
+              "java.inject-invalid-targeting-on-scoping-annotation",
               "java.inject-more-than-one-scope-annotation-on-class",
               "java.inject-on-constructor-of-abstract-class",
               "java.inject-on-member-and-constructor",
@@ -108293,9 +109337,15 @@
               "java.j-unit4-test-not-run",
               "java.j-unit4-tests-not-run-within-enclosed",
               "java.j2-ee-store-of-non-serializable-object-into-session",
+              "java.java-duration-get-seconds-get-nano",
+              "java.java-duration-get-seconds-to-to-seconds",
               "java.java-duration-with-nanos",
               "java.java-duration-with-seconds",
+              "java.java-instant-get-seconds-get-nano",
+              "java.java-local-date-time-get-nano",
+              "java.java-local-time-get-nano",
               "java.java-ncss",
+              "java.java-period-get-days",
               "java.java-time-default-time-zone",
               "java.java-util-date",
               "java.java8-api-checker",
@@ -108316,7 +109366,12 @@
               "java.jlm-jsr166-utilconcurrent-monitorenter",
               "java.jml-jsr166-calling-wait-rather-than-await",
               "java.jndi-injection",
+              "java.joda-duration-with-millis",
+              "java.joda-instant-with-millis",
+              "java.joda-plus-minus-long",
+              "java.joda-time-converter-manager",
               "java.joda-to-self",
+              "java.joda-with-duration-added-long",
               "java.jua-dont-assert-instanceof-in-tests",
               "java.jumbled-incrementer",
               "java.jwt-without-verification",
@@ -108531,6 +109586,7 @@
               "java.null-argument-for-non-null-parameter",
               "java.null-assignment",
               "java.null-needs-cast-for-varargs",
+              "java.null-optional",
               "java.null-ternary",
               "java.nullable-constructor",
               "java.nullable-on-containing-class",
@@ -108576,6 +109632,7 @@
               "java.package-name",
               "java.parameter-assignment",
               "java.parameter-count",
+              "java.parameter-missing-nullable",
               "java.parameter-name",
               "java.parameters-but-not-parameterized",
               "java.parcelable-creator",
@@ -108609,7 +109666,9 @@
               "java.protected-member-in-final-class",
               "java.protected-members-in-final-class",
               "java.proto-builder-return-value-ignored",
+              "java.proto-duration-get-seconds-get-nano",
               "java.proto-string-field-reference-equality",
+              "java.proto-timestamp-get-seconds-get-nano",
               "java.proto-truth-mixed-descriptors",
               "java.protocol-buffer-ordinal",
               "java.provides-method-outside-of-module",
@@ -108619,6 +109678,7 @@
               "java.pzla-prefer-zero-length-arrays",
               "java.qba-questionable-boolean-assignment",
               "java.qf-questionable-for-loop",
+              "java.qualifier-with-type-use",
               "java.random-cast",
               "java.random-mod-integer",
               "java.range-array-index",
@@ -108674,6 +109734,7 @@
               "java.return-nullable",
               "java.return-nullable-generic",
               "java.return-value-ignored",
+              "java.returns-null-collection",
               "java.ri-redundant-interfaces",
               "java.right-curly",
               "java.rp-c-repeated-conditional-test",
@@ -108708,6 +109769,7 @@
               "java.sbsc-use-stringbuffer-concatenation",
               "java.sc-start-in-ctor",
               "java.scanner-use-delimiter",
+              "java.scope-on-module",
               "java.script-injection",
               "java.se-bad-field",
               "java.se-bad-field-inner-class",
@@ -108728,6 +109790,7 @@
               "java.se-transient-field-not-restored",
               "java.se-transient-field-of-nonserializable-class",
               "java.sealed-should-have-permits-list",
+              "java.self-always-returns-this",
               "java.self-assertion",
               "java.self-assignment",
               "java.self-comparison",
@@ -108795,6 +109858,7 @@
               "java.stcal-static-simple-date-format-instance",
               "java.sti-interrupted-on-currentthread",
               "java.sti-interrupted-on-unknownthread",
+              "java.stream-to-iterable",
               "java.stream-to-string",
               "java.string-buffer-instantiation-with-char",
               "java.string-builder-init-with-char",
@@ -108869,6 +109933,7 @@
               "java.transient-misuse",
               "java.tree-to-string",
               "java.trust-all-certificates",
+              "java.truth-constant-asserts",
               "java.try-fail-throwable",
               "java.try-with-resources-variable",
               "java.type-name",
@@ -109013,12 +110078,14 @@
               "java.va-primitive-array-passed-to-object-vararg",
               "java.value-class-identity",
               "java.var-type-name",
+              "java.var-with-primitive",
               "java.variable-can-be-inlined",
               "java.variable-declaration-usage-distance",
               "java.variable-name-same-as-type",
               "java.visibility-modifier",
               "java.vo-volatile-increment",
               "java.vo-volatile-reference-to-array",
+              "java.void-missing-nullable",
               "java.vsc-vulnerable-security-check-methods",
               "java.wa-await-not-in-loop",
               "java.wa-not-in-loop",
@@ -110125,6 +111192,10 @@
               "python.camelcase-imported-as-lowercase",
               "python.cancel-scope-no-checkpoint",
               "python.catch-parameter-name",
+              "python.cdk-open-security-group",
+              "python.cdk-public-bucket",
+              "python.cdk-unencrypted-storage",
+              "python.cdk-wildcard-iam-policy",
               "python.chained-comparison",
               "python.chained-comparison-all-equal",
               "python.check-and-remove-from-set",
@@ -110164,13 +111235,18 @@
               "python.consider-using-ternary",
               "python.consider-using-tuple",
               "python.consider-using-with",
+              "python.constant-gcm-nonce",
               "python.constant-imported-as-non-constant",
               "python.constant-name",
               "python.contextmanager-generator-missing-cleanup",
               "python.continue-outside-loop",
               "python.convert-named-tuple-functional-to-class",
               "python.convert-typed-dict-functional-to-class",
+              "python.cookie-missing-http-only",
+              "python.cookie-missing-same-site",
+              "python.cookie-missing-secure",
               "python.create-subprocess-in-async-function",
+              "python.csrf-protection-disabled",
               "python.cyclic-import",
               "python.dataclass-enum",
               "python.datetime-min-max",
@@ -110210,6 +111286,7 @@
               "python.docstring-starts-with-this",
               "python.docstring-tab-indentation",
               "python.dot-format-in-exception",
+              "python.dsa-signature-algorithm",
               "python.dunder-function-name",
               "python.duplicate-argument-name",
               "python.duplicate-bases",
@@ -110231,6 +111308,7 @@
               "python.empty-method-without-abstract-decorator",
               "python.empty-statement",
               "python.empty-type-checking-block",
+              "python.environment-injection",
               "python.eq-without-hash",
               "python.error-instead-of-exception",
               "python.escape-sequence-in-docstring",
@@ -110372,11 +111450,13 @@
               "python.iter-method-return-iterable",
               "python.iteration-over-set",
               "python.jump-statement-in-finally",
+              "python.jwt-without-verification",
               "python.keyword-arg-before-vararg",
               "python.kwarg-superseded-by-positional-arg",
               "python.lambda-assignment",
               "python.lambda-parameter-name",
               "python.late-future-import",
+              "python.ldap-injection",
               "python.legacy-form-pytest-raises",
               "python.line-contains-fixme",
               "python.line-contains-hack",
@@ -110386,6 +111466,7 @@
               "python.literal-membership",
               "python.local-variable-name",
               "python.log-exception-outside-except-handler",
+              "python.log-forging",
               "python.logging-config-insecure-listen",
               "python.logging-eager-conversion",
               "python.logging-exc-info",
@@ -110516,6 +111597,7 @@
               "python.none-comparison",
               "python.none-not-at-end-of-union",
               "python.nonlocal-without-binding",
+              "python.nosql-injection",
               "python.not-a-mapping",
               "python.not-an-iterable",
               "python.not-async-context-manager",
@@ -110600,6 +111682,7 @@
               "python.percent-format-positional-count-mismatch",
               "python.percent-format-star-requires-sequence",
               "python.percent-format-unsupported-format-character",
+              "python.permissive-cors",
               "python.pointless-exception-statement",
               "python.pointless-string-statement",
               "python.positional-only-arguments-expected",
@@ -110677,6 +111760,7 @@
               "python.redundant-u-string-prefix",
               "python.redundant-unittest-assert",
               "python.regex-flag-alias",
+              "python.regex-injection",
               "python.regexp-singleline",
               "python.reimplemented-builtin",
               "python.reimplemented-container-builtin",
@@ -110739,6 +111823,7 @@
               "python.start-process-with-a-shell",
               "python.start-process-with-no-shell",
               "python.start-process-with-partial-path",
+              "python.static-iv",
               "python.static-join-to-f-string",
               "python.static-key-dict-comprehension",
               "python.static-variable-name",
@@ -110927,6 +112012,7 @@
               "python.unreachable",
               "python.unreliable-callable-check",
               "python.unsafe-markup-use",
+              "python.unsafe-reflection",
               "python.unsafe-yaml-load",
               "python.unsorted-dunder-all",
               "python.unsorted-dunder-slots",
@@ -110992,7 +112078,9 @@
               "python.verbose-log-message",
               "python.verbose-raise",
               "python.wait-for-process-in-async-function",
+              "python.weak-argon2-parameters",
               "python.weak-cipher",
+              "python.weak-gcm-tag-length",
               "python.weak-key-size",
               "python.weak-password-hash",
               "python.weak-tls-protocol",
@@ -111001,6 +112089,7 @@
               "python.write-whole-file",
               "python.wrong-import-order",
               "python.xml-external-entities",
+              "python.xpath-injection",
               "python.yield-from-in-async-function",
               "python.yield-in-for-loop",
               "python.yield-in-init",
@@ -113183,6 +114272,8 @@
               "java.assert-equals-argument-order",
               "java.assert-false",
               "java.assert-statement-in-test",
+              "java.assert-throws-block-to-expression",
+              "java.assert-throws-multiple-statements",
               "java.assertion-failure-ignored",
               "java.assign-field-nullable",
               "java.assign-generic-nullable",
@@ -113284,6 +114375,7 @@
               "java.bx-unboxing-immediately-reboxed",
               "java.byte-buffer-backing-array",
               "java.c-style-array-declaration",
+              "java.cache-loader-null",
               "java.call-super-first",
               "java.call-super-in-constructor",
               "java.call-super-last",
@@ -113515,6 +114607,7 @@
               "java.equals-avoid-null",
               "java.equals-get-class",
               "java.equals-hash-code",
+              "java.equals-missing-nullable",
               "java.equals-na-n",
               "java.equals-null",
               "java.equals-on-unrelated-types",
@@ -113550,6 +114643,7 @@
               "java.fi-public-should-be-protected",
               "java.fi-useless",
               "java.field-declarations-should-be-at-start-of-class",
+              "java.field-missing-nullable",
               "java.field-no-init",
               "java.file-length",
               "java.final-class",
@@ -113633,6 +114727,7 @@
               "java.icast-int-cast-to-float-passed-to-round",
               "java.icast-integer-multiply-cast-to-long",
               "java.icast-questionable-unsigned-right-shift",
+              "java.icc-profile-get-instance",
               "java.idempotent-operations",
               "java.identical-catch-branches",
               "java.identical-conditional-branches",
@@ -113687,6 +114782,7 @@
               "java.inexact-varargs-conditional",
               "java.infinite-recursion",
               "java.inherit-doc",
+              "java.inject-invalid-targeting-on-scoping-annotation",
               "java.inject-more-than-one-scope-annotation-on-class",
               "java.inject-on-constructor-of-abstract-class",
               "java.inject-on-member-and-constructor",
@@ -113759,9 +114855,15 @@
               "java.j-unit4-test-not-run",
               "java.j-unit4-tests-not-run-within-enclosed",
               "java.j2-ee-store-of-non-serializable-object-into-session",
+              "java.java-duration-get-seconds-get-nano",
+              "java.java-duration-get-seconds-to-to-seconds",
               "java.java-duration-with-nanos",
               "java.java-duration-with-seconds",
+              "java.java-instant-get-seconds-get-nano",
+              "java.java-local-date-time-get-nano",
+              "java.java-local-time-get-nano",
               "java.java-ncss",
+              "java.java-period-get-days",
               "java.java-time-default-time-zone",
               "java.java-util-date",
               "java.java8-api-checker",
@@ -113782,7 +114884,12 @@
               "java.jlm-jsr166-utilconcurrent-monitorenter",
               "java.jml-jsr166-calling-wait-rather-than-await",
               "java.jndi-injection",
+              "java.joda-duration-with-millis",
+              "java.joda-instant-with-millis",
+              "java.joda-plus-minus-long",
+              "java.joda-time-converter-manager",
               "java.joda-to-self",
+              "java.joda-with-duration-added-long",
               "java.jua-dont-assert-instanceof-in-tests",
               "java.jumbled-incrementer",
               "java.jwt-without-verification",
@@ -113997,6 +115104,7 @@
               "java.null-argument-for-non-null-parameter",
               "java.null-assignment",
               "java.null-needs-cast-for-varargs",
+              "java.null-optional",
               "java.null-ternary",
               "java.nullable-constructor",
               "java.nullable-on-containing-class",
@@ -114042,6 +115150,7 @@
               "java.package-name",
               "java.parameter-assignment",
               "java.parameter-count",
+              "java.parameter-missing-nullable",
               "java.parameter-name",
               "java.parameters-but-not-parameterized",
               "java.parcelable-creator",
@@ -114075,7 +115184,9 @@
               "java.protected-member-in-final-class",
               "java.protected-members-in-final-class",
               "java.proto-builder-return-value-ignored",
+              "java.proto-duration-get-seconds-get-nano",
               "java.proto-string-field-reference-equality",
+              "java.proto-timestamp-get-seconds-get-nano",
               "java.proto-truth-mixed-descriptors",
               "java.protocol-buffer-ordinal",
               "java.provides-method-outside-of-module",
@@ -114085,6 +115196,7 @@
               "java.pzla-prefer-zero-length-arrays",
               "java.qba-questionable-boolean-assignment",
               "java.qf-questionable-for-loop",
+              "java.qualifier-with-type-use",
               "java.random-cast",
               "java.random-mod-integer",
               "java.range-array-index",
@@ -114140,6 +115252,7 @@
               "java.return-nullable",
               "java.return-nullable-generic",
               "java.return-value-ignored",
+              "java.returns-null-collection",
               "java.ri-redundant-interfaces",
               "java.right-curly",
               "java.rp-c-repeated-conditional-test",
@@ -114174,6 +115287,7 @@
               "java.sbsc-use-stringbuffer-concatenation",
               "java.sc-start-in-ctor",
               "java.scanner-use-delimiter",
+              "java.scope-on-module",
               "java.script-injection",
               "java.se-bad-field",
               "java.se-bad-field-inner-class",
@@ -114194,6 +115308,7 @@
               "java.se-transient-field-not-restored",
               "java.se-transient-field-of-nonserializable-class",
               "java.sealed-should-have-permits-list",
+              "java.self-always-returns-this",
               "java.self-assertion",
               "java.self-assignment",
               "java.self-comparison",
@@ -114261,6 +115376,7 @@
               "java.stcal-static-simple-date-format-instance",
               "java.sti-interrupted-on-currentthread",
               "java.sti-interrupted-on-unknownthread",
+              "java.stream-to-iterable",
               "java.stream-to-string",
               "java.string-buffer-instantiation-with-char",
               "java.string-builder-init-with-char",
@@ -114335,6 +115451,7 @@
               "java.transient-misuse",
               "java.tree-to-string",
               "java.trust-all-certificates",
+              "java.truth-constant-asserts",
               "java.try-fail-throwable",
               "java.try-with-resources-variable",
               "java.type-name",
@@ -114479,12 +115596,14 @@
               "java.va-primitive-array-passed-to-object-vararg",
               "java.value-class-identity",
               "java.var-type-name",
+              "java.var-with-primitive",
               "java.variable-can-be-inlined",
               "java.variable-declaration-usage-distance",
               "java.variable-name-same-as-type",
               "java.visibility-modifier",
               "java.vo-volatile-increment",
               "java.vo-volatile-reference-to-array",
+              "java.void-missing-nullable",
               "java.vsc-vulnerable-security-check-methods",
               "java.wa-await-not-in-loop",
               "java.wa-not-in-loop",
@@ -115591,6 +116710,10 @@
               "python.camelcase-imported-as-lowercase",
               "python.cancel-scope-no-checkpoint",
               "python.catch-parameter-name",
+              "python.cdk-open-security-group",
+              "python.cdk-public-bucket",
+              "python.cdk-unencrypted-storage",
+              "python.cdk-wildcard-iam-policy",
               "python.chained-comparison",
               "python.chained-comparison-all-equal",
               "python.check-and-remove-from-set",
@@ -115630,13 +116753,18 @@
               "python.consider-using-ternary",
               "python.consider-using-tuple",
               "python.consider-using-with",
+              "python.constant-gcm-nonce",
               "python.constant-imported-as-non-constant",
               "python.constant-name",
               "python.contextmanager-generator-missing-cleanup",
               "python.continue-outside-loop",
               "python.convert-named-tuple-functional-to-class",
               "python.convert-typed-dict-functional-to-class",
+              "python.cookie-missing-http-only",
+              "python.cookie-missing-same-site",
+              "python.cookie-missing-secure",
               "python.create-subprocess-in-async-function",
+              "python.csrf-protection-disabled",
               "python.cyclic-import",
               "python.dataclass-enum",
               "python.datetime-min-max",
@@ -115676,6 +116804,7 @@
               "python.docstring-starts-with-this",
               "python.docstring-tab-indentation",
               "python.dot-format-in-exception",
+              "python.dsa-signature-algorithm",
               "python.dunder-function-name",
               "python.duplicate-argument-name",
               "python.duplicate-bases",
@@ -115697,6 +116826,7 @@
               "python.empty-method-without-abstract-decorator",
               "python.empty-statement",
               "python.empty-type-checking-block",
+              "python.environment-injection",
               "python.eq-without-hash",
               "python.error-instead-of-exception",
               "python.escape-sequence-in-docstring",
@@ -115838,11 +116968,13 @@
               "python.iter-method-return-iterable",
               "python.iteration-over-set",
               "python.jump-statement-in-finally",
+              "python.jwt-without-verification",
               "python.keyword-arg-before-vararg",
               "python.kwarg-superseded-by-positional-arg",
               "python.lambda-assignment",
               "python.lambda-parameter-name",
               "python.late-future-import",
+              "python.ldap-injection",
               "python.legacy-form-pytest-raises",
               "python.line-contains-fixme",
               "python.line-contains-hack",
@@ -115852,6 +116984,7 @@
               "python.literal-membership",
               "python.local-variable-name",
               "python.log-exception-outside-except-handler",
+              "python.log-forging",
               "python.logging-config-insecure-listen",
               "python.logging-eager-conversion",
               "python.logging-exc-info",
@@ -115982,6 +117115,7 @@
               "python.none-comparison",
               "python.none-not-at-end-of-union",
               "python.nonlocal-without-binding",
+              "python.nosql-injection",
               "python.not-a-mapping",
               "python.not-an-iterable",
               "python.not-async-context-manager",
@@ -116066,6 +117200,7 @@
               "python.percent-format-positional-count-mismatch",
               "python.percent-format-star-requires-sequence",
               "python.percent-format-unsupported-format-character",
+              "python.permissive-cors",
               "python.pointless-exception-statement",
               "python.pointless-string-statement",
               "python.positional-only-arguments-expected",
@@ -116143,6 +117278,7 @@
               "python.redundant-u-string-prefix",
               "python.redundant-unittest-assert",
               "python.regex-flag-alias",
+              "python.regex-injection",
               "python.regexp-singleline",
               "python.reimplemented-builtin",
               "python.reimplemented-container-builtin",
@@ -116205,6 +117341,7 @@
               "python.start-process-with-a-shell",
               "python.start-process-with-no-shell",
               "python.start-process-with-partial-path",
+              "python.static-iv",
               "python.static-join-to-f-string",
               "python.static-key-dict-comprehension",
               "python.static-variable-name",
@@ -116393,6 +117530,7 @@
               "python.unreachable",
               "python.unreliable-callable-check",
               "python.unsafe-markup-use",
+              "python.unsafe-reflection",
               "python.unsafe-yaml-load",
               "python.unsorted-dunder-all",
               "python.unsorted-dunder-slots",
@@ -116458,7 +117596,9 @@
               "python.verbose-log-message",
               "python.verbose-raise",
               "python.wait-for-process-in-async-function",
+              "python.weak-argon2-parameters",
               "python.weak-cipher",
+              "python.weak-gcm-tag-length",
               "python.weak-key-size",
               "python.weak-password-hash",
               "python.weak-tls-protocol",
@@ -116467,6 +117607,7 @@
               "python.write-whole-file",
               "python.wrong-import-order",
               "python.xml-external-entities",
+              "python.xpath-injection",
               "python.yield-from-in-async-function",
               "python.yield-in-for-loop",
               "python.yield-in-init",
@@ -119114,6 +120255,12 @@
             "assert-statement-in-test": {
               "$ref": "#/$defs/ward:java~1assert-statement-in-test"
             },
+            "assert-throws-block-to-expression": {
+              "$ref": "#/$defs/ward:java~1assert-throws-block-to-expression"
+            },
+            "assert-throws-multiple-statements": {
+              "$ref": "#/$defs/ward:java~1assert-throws-multiple-statements"
+            },
             "assertion-failure-ignored": {
               "$ref": "#/$defs/ward:java~1assertion-failure-ignored"
             },
@@ -119416,6 +120563,9 @@
             },
             "c-style-array-declaration": {
               "$ref": "#/$defs/ward:java~1c-style-array-declaration"
+            },
+            "cache-loader-null": {
+              "$ref": "#/$defs/ward:java~1cache-loader-null"
             },
             "call-super-first": {
               "$ref": "#/$defs/ward:java~1call-super-first"
@@ -120110,6 +121260,9 @@
             "equals-hash-code": {
               "$ref": "#/$defs/ward:java~1equals-hash-code"
             },
+            "equals-missing-nullable": {
+              "$ref": "#/$defs/ward:java~1equals-missing-nullable"
+            },
             "equals-na-n": {
               "$ref": "#/$defs/ward:java~1equals-na-n"
             },
@@ -120214,6 +121367,9 @@
             },
             "field-declarations-should-be-at-start-of-class": {
               "$ref": "#/$defs/ward:java~1field-declarations-should-be-at-start-of-class"
+            },
+            "field-missing-nullable": {
+              "$ref": "#/$defs/ward:java~1field-missing-nullable"
             },
             "field-no-init": {
               "$ref": "#/$defs/ward:java~1field-no-init"
@@ -120464,6 +121620,9 @@
             "icast-questionable-unsigned-right-shift": {
               "$ref": "#/$defs/ward:java~1icast-questionable-unsigned-right-shift"
             },
+            "icc-profile-get-instance": {
+              "$ref": "#/$defs/ward:java~1icc-profile-get-instance"
+            },
             "idempotent-operations": {
               "$ref": "#/$defs/ward:java~1idempotent-operations"
             },
@@ -120625,6 +121784,9 @@
             },
             "inherit-doc": {
               "$ref": "#/$defs/ward:java~1inherit-doc"
+            },
+            "inject-invalid-targeting-on-scoping-annotation": {
+              "$ref": "#/$defs/ward:java~1inject-invalid-targeting-on-scoping-annotation"
             },
             "inject-more-than-one-scope-annotation-on-class": {
               "$ref": "#/$defs/ward:java~1inject-more-than-one-scope-annotation-on-class"
@@ -120842,14 +122004,32 @@
             "j2-ee-store-of-non-serializable-object-into-session": {
               "$ref": "#/$defs/ward:java~1j2-ee-store-of-non-serializable-object-into-session"
             },
+            "java-duration-get-seconds-get-nano": {
+              "$ref": "#/$defs/ward:java~1java-duration-get-seconds-get-nano"
+            },
+            "java-duration-get-seconds-to-to-seconds": {
+              "$ref": "#/$defs/ward:java~1java-duration-get-seconds-to-to-seconds"
+            },
             "java-duration-with-nanos": {
               "$ref": "#/$defs/ward:java~1java-duration-with-nanos"
             },
             "java-duration-with-seconds": {
               "$ref": "#/$defs/ward:java~1java-duration-with-seconds"
             },
+            "java-instant-get-seconds-get-nano": {
+              "$ref": "#/$defs/ward:java~1java-instant-get-seconds-get-nano"
+            },
+            "java-local-date-time-get-nano": {
+              "$ref": "#/$defs/ward:java~1java-local-date-time-get-nano"
+            },
+            "java-local-time-get-nano": {
+              "$ref": "#/$defs/ward:java~1java-local-time-get-nano"
+            },
             "java-ncss": {
               "$ref": "#/$defs/ward:java~1java-ncss"
+            },
+            "java-period-get-days": {
+              "$ref": "#/$defs/ward:java~1java-period-get-days"
             },
             "java-time-default-time-zone": {
               "$ref": "#/$defs/ward:java~1java-time-default-time-zone"
@@ -120911,8 +122091,23 @@
             "jndi-injection": {
               "$ref": "#/$defs/ward:java~1jndi-injection"
             },
+            "joda-duration-with-millis": {
+              "$ref": "#/$defs/ward:java~1joda-duration-with-millis"
+            },
+            "joda-instant-with-millis": {
+              "$ref": "#/$defs/ward:java~1joda-instant-with-millis"
+            },
+            "joda-plus-minus-long": {
+              "$ref": "#/$defs/ward:java~1joda-plus-minus-long"
+            },
+            "joda-time-converter-manager": {
+              "$ref": "#/$defs/ward:java~1joda-time-converter-manager"
+            },
             "joda-to-self": {
               "$ref": "#/$defs/ward:java~1joda-to-self"
+            },
+            "joda-with-duration-added-long": {
+              "$ref": "#/$defs/ward:java~1joda-with-duration-added-long"
             },
             "jua-dont-assert-instanceof-in-tests": {
               "$ref": "#/$defs/ward:java~1jua-dont-assert-instanceof-in-tests"
@@ -121556,6 +122751,9 @@
             "null-needs-cast-for-varargs": {
               "$ref": "#/$defs/ward:java~1null-needs-cast-for-varargs"
             },
+            "null-optional": {
+              "$ref": "#/$defs/ward:java~1null-optional"
+            },
             "null-ternary": {
               "$ref": "#/$defs/ward:java~1null-ternary"
             },
@@ -121691,6 +122889,9 @@
             "parameter-count": {
               "$ref": "#/$defs/ward:java~1parameter-count"
             },
+            "parameter-missing-nullable": {
+              "$ref": "#/$defs/ward:java~1parameter-missing-nullable"
+            },
             "parameter-name": {
               "$ref": "#/$defs/ward:java~1parameter-name"
             },
@@ -121790,8 +122991,14 @@
             "proto-builder-return-value-ignored": {
               "$ref": "#/$defs/ward:java~1proto-builder-return-value-ignored"
             },
+            "proto-duration-get-seconds-get-nano": {
+              "$ref": "#/$defs/ward:java~1proto-duration-get-seconds-get-nano"
+            },
             "proto-string-field-reference-equality": {
               "$ref": "#/$defs/ward:java~1proto-string-field-reference-equality"
+            },
+            "proto-timestamp-get-seconds-get-nano": {
+              "$ref": "#/$defs/ward:java~1proto-timestamp-get-seconds-get-nano"
             },
             "proto-truth-mixed-descriptors": {
               "$ref": "#/$defs/ward:java~1proto-truth-mixed-descriptors"
@@ -121819,6 +123026,9 @@
             },
             "qf-questionable-for-loop": {
               "$ref": "#/$defs/ward:java~1qf-questionable-for-loop"
+            },
+            "qualifier-with-type-use": {
+              "$ref": "#/$defs/ward:java~1qualifier-with-type-use"
             },
             "random-cast": {
               "$ref": "#/$defs/ward:java~1random-cast"
@@ -121985,6 +123195,9 @@
             "return-value-ignored": {
               "$ref": "#/$defs/ward:java~1return-value-ignored"
             },
+            "returns-null-collection": {
+              "$ref": "#/$defs/ward:java~1returns-null-collection"
+            },
             "ri-redundant-interfaces": {
               "$ref": "#/$defs/ward:java~1ri-redundant-interfaces"
             },
@@ -122087,6 +123300,9 @@
             "scanner-use-delimiter": {
               "$ref": "#/$defs/ward:java~1scanner-use-delimiter"
             },
+            "scope-on-module": {
+              "$ref": "#/$defs/ward:java~1scope-on-module"
+            },
             "script-injection": {
               "$ref": "#/$defs/ward:java~1script-injection"
             },
@@ -122146,6 +123362,9 @@
             },
             "sealed-should-have-permits-list": {
               "$ref": "#/$defs/ward:java~1sealed-should-have-permits-list"
+            },
+            "self-always-returns-this": {
+              "$ref": "#/$defs/ward:java~1self-always-returns-this"
             },
             "self-assertion": {
               "$ref": "#/$defs/ward:java~1self-assertion"
@@ -122347,6 +123566,9 @@
             },
             "sti-interrupted-on-unknownthread": {
               "$ref": "#/$defs/ward:java~1sti-interrupted-on-unknownthread"
+            },
+            "stream-to-iterable": {
+              "$ref": "#/$defs/ward:java~1stream-to-iterable"
             },
             "stream-to-string": {
               "$ref": "#/$defs/ward:java~1stream-to-string"
@@ -122569,6 +123791,9 @@
             },
             "trust-all-certificates": {
               "$ref": "#/$defs/ward:java~1trust-all-certificates"
+            },
+            "truth-constant-asserts": {
+              "$ref": "#/$defs/ward:java~1truth-constant-asserts"
             },
             "try-fail-throwable": {
               "$ref": "#/$defs/ward:java~1try-fail-throwable"
@@ -123002,6 +124227,9 @@
             "var-type-name": {
               "$ref": "#/$defs/ward:java~1var-type-name"
             },
+            "var-with-primitive": {
+              "$ref": "#/$defs/ward:java~1var-with-primitive"
+            },
             "variable-can-be-inlined": {
               "$ref": "#/$defs/ward:java~1variable-can-be-inlined"
             },
@@ -123019,6 +124247,9 @@
             },
             "vo-volatile-reference-to-array": {
               "$ref": "#/$defs/ward:java~1vo-volatile-reference-to-array"
+            },
+            "void-missing-nullable": {
+              "$ref": "#/$defs/ward:java~1void-missing-nullable"
             },
             "vsc-vulnerable-security-check-methods": {
               "$ref": "#/$defs/ward:java~1vsc-vulnerable-security-check-methods"
@@ -126362,6 +127593,18 @@
             "catch-parameter-name": {
               "$ref": "#/$defs/ward:python~1catch-parameter-name"
             },
+            "cdk-open-security-group": {
+              "$ref": "#/$defs/ward:python~1cdk-open-security-group"
+            },
+            "cdk-public-bucket": {
+              "$ref": "#/$defs/ward:python~1cdk-public-bucket"
+            },
+            "cdk-unencrypted-storage": {
+              "$ref": "#/$defs/ward:python~1cdk-unencrypted-storage"
+            },
+            "cdk-wildcard-iam-policy": {
+              "$ref": "#/$defs/ward:python~1cdk-wildcard-iam-policy"
+            },
             "chained-comparison": {
               "$ref": "#/$defs/ward:python~1chained-comparison"
             },
@@ -126479,6 +127722,9 @@
             "consider-using-with": {
               "$ref": "#/$defs/ward:python~1consider-using-with"
             },
+            "constant-gcm-nonce": {
+              "$ref": "#/$defs/ward:python~1constant-gcm-nonce"
+            },
             "constant-imported-as-non-constant": {
               "$ref": "#/$defs/ward:python~1constant-imported-as-non-constant"
             },
@@ -126497,8 +127743,20 @@
             "convert-typed-dict-functional-to-class": {
               "$ref": "#/$defs/ward:python~1convert-typed-dict-functional-to-class"
             },
+            "cookie-missing-http-only": {
+              "$ref": "#/$defs/ward:python~1cookie-missing-http-only"
+            },
+            "cookie-missing-same-site": {
+              "$ref": "#/$defs/ward:python~1cookie-missing-same-site"
+            },
+            "cookie-missing-secure": {
+              "$ref": "#/$defs/ward:python~1cookie-missing-secure"
+            },
             "create-subprocess-in-async-function": {
               "$ref": "#/$defs/ward:python~1create-subprocess-in-async-function"
+            },
+            "csrf-protection-disabled": {
+              "$ref": "#/$defs/ward:python~1csrf-protection-disabled"
             },
             "cyclic-import": {
               "$ref": "#/$defs/ward:python~1cyclic-import"
@@ -126617,6 +127875,9 @@
             "dot-format-in-exception": {
               "$ref": "#/$defs/ward:python~1dot-format-in-exception"
             },
+            "dsa-signature-algorithm": {
+              "$ref": "#/$defs/ward:python~1dsa-signature-algorithm"
+            },
             "dunder-function-name": {
               "$ref": "#/$defs/ward:python~1dunder-function-name"
             },
@@ -126679,6 +127940,9 @@
             },
             "empty-type-checking-block": {
               "$ref": "#/$defs/ward:python~1empty-type-checking-block"
+            },
+            "environment-injection": {
+              "$ref": "#/$defs/ward:python~1environment-injection"
             },
             "eq-without-hash": {
               "$ref": "#/$defs/ward:python~1eq-without-hash"
@@ -127103,6 +128367,9 @@
             "jump-statement-in-finally": {
               "$ref": "#/$defs/ward:python~1jump-statement-in-finally"
             },
+            "jwt-without-verification": {
+              "$ref": "#/$defs/ward:python~1jwt-without-verification"
+            },
             "keyword-arg-before-vararg": {
               "$ref": "#/$defs/ward:python~1keyword-arg-before-vararg"
             },
@@ -127117,6 +128384,9 @@
             },
             "late-future-import": {
               "$ref": "#/$defs/ward:python~1late-future-import"
+            },
+            "ldap-injection": {
+              "$ref": "#/$defs/ward:python~1ldap-injection"
             },
             "legacy-form-pytest-raises": {
               "$ref": "#/$defs/ward:python~1legacy-form-pytest-raises"
@@ -127144,6 +128414,9 @@
             },
             "log-exception-outside-except-handler": {
               "$ref": "#/$defs/ward:python~1log-exception-outside-except-handler"
+            },
+            "log-forging": {
+              "$ref": "#/$defs/ward:python~1log-forging"
             },
             "logging-config-insecure-listen": {
               "$ref": "#/$defs/ward:python~1logging-config-insecure-listen"
@@ -127535,6 +128808,9 @@
             "nonlocal-without-binding": {
               "$ref": "#/$defs/ward:python~1nonlocal-without-binding"
             },
+            "nosql-injection": {
+              "$ref": "#/$defs/ward:python~1nosql-injection"
+            },
             "not-a-mapping": {
               "$ref": "#/$defs/ward:python~1not-a-mapping"
             },
@@ -127787,6 +129063,9 @@
             "percent-format-unsupported-format-character": {
               "$ref": "#/$defs/ward:python~1percent-format-unsupported-format-character"
             },
+            "permissive-cors": {
+              "$ref": "#/$defs/ward:python~1permissive-cors"
+            },
             "pointless-exception-statement": {
               "$ref": "#/$defs/ward:python~1pointless-exception-statement"
             },
@@ -128018,6 +129297,9 @@
             "regex-flag-alias": {
               "$ref": "#/$defs/ward:python~1regex-flag-alias"
             },
+            "regex-injection": {
+              "$ref": "#/$defs/ward:python~1regex-injection"
+            },
             "regexp-singleline": {
               "$ref": "#/$defs/ward:python~1regexp-singleline"
             },
@@ -128203,6 +129485,9 @@
             },
             "start-process-with-partial-path": {
               "$ref": "#/$defs/ward:python~1start-process-with-partial-path"
+            },
+            "static-iv": {
+              "$ref": "#/$defs/ward:python~1static-iv"
             },
             "static-join-to-f-string": {
               "$ref": "#/$defs/ward:python~1static-join-to-f-string"
@@ -128768,6 +130053,9 @@
             "unsafe-markup-use": {
               "$ref": "#/$defs/ward:python~1unsafe-markup-use"
             },
+            "unsafe-reflection": {
+              "$ref": "#/$defs/ward:python~1unsafe-reflection"
+            },
             "unsafe-yaml-load": {
               "$ref": "#/$defs/ward:python~1unsafe-yaml-load"
             },
@@ -128963,8 +130251,14 @@
             "wait-for-process-in-async-function": {
               "$ref": "#/$defs/ward:python~1wait-for-process-in-async-function"
             },
+            "weak-argon2-parameters": {
+              "$ref": "#/$defs/ward:python~1weak-argon2-parameters"
+            },
             "weak-cipher": {
               "$ref": "#/$defs/ward:python~1weak-cipher"
+            },
+            "weak-gcm-tag-length": {
+              "$ref": "#/$defs/ward:python~1weak-gcm-tag-length"
             },
             "weak-key-size": {
               "$ref": "#/$defs/ward:python~1weak-key-size"
@@ -128989,6 +130283,9 @@
             },
             "xml-external-entities": {
               "$ref": "#/$defs/ward:python~1xml-external-entities"
+            },
+            "xpath-injection": {
+              "$ref": "#/$defs/ward:python~1xpath-injection"
             },
             "yield-from-in-async-function": {
               "$ref": "#/$defs/ward:python~1yield-from-in-async-function"
