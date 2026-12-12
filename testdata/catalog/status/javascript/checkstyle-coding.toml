@@ -11,7 +11,7 @@ empty-statement = "implemented"
 equals-avoid-null = "not-applicable"
 equals-hash-code = "not-applicable"
 exception-throw-should-use-context = "not-applicable"
-explicit-initialization = { status = "planned", issue = "#296" }
+explicit-initialization = "not-applicable"
 expression-over-block-lambda = { status = "planned", issue = "#296" }
 fall-through = { status = "planned", issue = "#296" }
 final-local-variable = "implemented"

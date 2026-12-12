@@ -693,12 +693,6 @@ name = "no-return-in-finally"
 biome = ["noReturnInFinally"]
 
 [[rule]]
-name = "no-secrets"
-presets = ["strict"]
-category = "security"
-biome = ["noSecrets"]
-
-[[rule]]
 name = "no-self-import"
 presets = ["strict"]
 category = "experimental"

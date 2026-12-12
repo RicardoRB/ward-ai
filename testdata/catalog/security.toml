@@ -45,7 +45,7 @@ android-lint = ["InsecureBaseConfiguration"]
 [[rule]]
 name = "cleartext-url"
 cwe = ["CWE-319"]
-sources = ["https://developer.apple.com/documentation/security/preventing-insecure-network-connections", "https://developer.apple.com/documentation/foundation/url/init(string:)", "https://cwe.mitre.org/data/definitions/319.html", "https://learn.microsoft.com/en-us/aspnet/core/security/enforcing-ssl"]
+sources = ["https://developer.apple.com/documentation/security/preventing-insecure-network-connections", "https://developer.apple.com/documentation/foundation/url/init(string:)", "https://cwe.mitre.org/data/definitions/319.html", "https://learn.microsoft.com/en-us/aspnet/core/security/enforcing-ssl", "https://nodejs.org/api/http.html", "https://nodejs.org/api/https.html"]
 
 [[rule]]
 name = "code-injection"
@@ -86,7 +86,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "csrf-protection-disabled"
 cwe = ["CWE-352"]
-sources = ["https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html", "https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/config/annotation/web/builders/HttpSecurity.html", "https://cwe.mitre.org/data/definitions/352.html", "https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery"]
+sources = ["https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html", "https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/config/annotation/web/builders/HttpSecurity.html", "https://cwe.mitre.org/data/definitions/352.html", "https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery", "https://github.com/expressjs/csurf", "https://github.com/krakenjs/lusca", "https://github.com/fastify/csrf-protection"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", swift = "The Swift server frameworks do not ship a CSRF filter that a setting turns off" }
 
 [[rule]]
@@ -159,12 +159,12 @@ not-applicable = { java = "the Flask configuration exists only in Python", kotli
 [[rule]]
 name = "hard-coded-credential"
 cwe = ["CWE-798"]
-sources = ["https://developer.apple.com/documentation/security/keychain-services", "https://cwe.mitre.org/data/definitions/798.html", "https://learn.microsoft.com/en-us/dotnet/api/system.net.networkcredential"]
+sources = ["https://developer.apple.com/documentation/security/keychain-services", "https://cwe.mitre.org/data/definitions/798.html", "https://learn.microsoft.com/en-us/dotnet/api/system.net.networkcredential", "https://github.com/aws/aws-sdk-js-v3/blob/main/packages/credential-providers/README.md", "https://12factor.net/config", "https://github.com/motdotla/dotenv"]
 
 [[rule]]
 name = "hard-coded-password"
 cwe = ["CWE-798", "CWE-259"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/DriverManager.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/PBEKeySpec.html", "https://cwe.mitre.org/data/definitions/798.html", "https://cwe.mitre.org/data/definitions/259.html", "https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/DriverManager.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/PBEKeySpec.html", "https://cwe.mitre.org/data/definitions/798.html", "https://cwe.mitre.org/data/definitions/259.html", "https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets", "https://node-postgres.com/features/connecting", "https://12factor.net/config", "https://nodejs.org/api/process.html#processenv"]
 
 [[rule]]
 name = "hard-coded-secret"
@@ -306,7 +306,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "sql-string-formatting"
 cwe = ["CWE-89"]
-sources = ["https://docs.python.org/3/library/sqlite3.html#sqlite3-placeholders", "https://peps.python.org/pep-0249/#paramstyle", "https://docs.djangoproject.com/en/5.1/topics/db/sql/#passing-parameters-into-raw", "https://cwe.mitre.org/data/definitions/89.html", "https://learn.microsoft.com/en-us/dotnet/api/system.data.sqlclient.sqlcommand.commandtext", "https://learn.microsoft.com/en-us/ef/core/querying/sql-queries", "https://www.sqlite.org/c3ref/exec.html"]
+sources = ["https://docs.python.org/3/library/sqlite3.html#sqlite3-placeholders", "https://peps.python.org/pep-0249/#paramstyle", "https://docs.djangoproject.com/en/5.1/topics/db/sql/#passing-parameters-into-raw", "https://cwe.mitre.org/data/definitions/89.html", "https://learn.microsoft.com/en-us/dotnet/api/system.data.sqlclient.sqlcommand.commandtext", "https://learn.microsoft.com/en-us/ef/core/querying/sql-queries", "https://www.sqlite.org/c3ref/exec.html", "https://node-postgres.com/features/queries", "https://sidorares.github.io/node-mysql2/docs", "https://github.com/TryGhost/node-sqlite3/wiki/API", "https://www.prisma.io/docs/orm/prisma-client/using-raw-sql/raw-queries"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 ruff = ["S608"]
 
@@ -346,7 +346,7 @@ not-applicable = { typescript = "the tls-verification-disabled row covers it", j
 [[rule]]
 name = "unauthenticated-cbc"
 cwe = ["CWE-649"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/specs/security/standard-names.html#cipher-algorithm-paddings", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Cipher.html", "https://cwe.mitre.org/data/definitions/649.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.ciphermode", "https://developer.apple.com/documentation/cryptokit"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/specs/security/standard-names.html#cipher-algorithm-paddings", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Cipher.html", "https://cwe.mitre.org/data/definitions/649.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.ciphermode", "https://developer.apple.com/documentation/cryptokit", "https://nodejs.org/api/crypto.html#cryptocreatecipherivalgorithm-key-iv-options", "https://nodejs.org/api/crypto.html#class-decipher"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -438,7 +438,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "weak-password-hash"
 cwe = ["CWE-916", "CWE-328"]
-sources = ["https://docs.python.org/3/library/hashlib.html#key-derivation", "https://docs.djangoproject.com/en/5.1/topics/auth/passwords/#included-hashers", "https://cwe.mitre.org/data/definitions/916.html", "https://cwe.mitre.org/data/definitions/328.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.rfc2898derivebytes", "https://developer.apple.com/documentation/security"]
+sources = ["https://docs.python.org/3/library/hashlib.html#key-derivation", "https://docs.djangoproject.com/en/5.1/topics/auth/passwords/#included-hashers", "https://cwe.mitre.org/data/definitions/916.html", "https://cwe.mitre.org/data/definitions/328.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.rfc2898derivebytes", "https://developer.apple.com/documentation/security", "https://nodejs.org/api/crypto.html#cryptocreatehashalgorithm-options", "https://nodejs.org/api/crypto.html#cryptopbkdf2syncpassword-salt-iterations-keylen-digest"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]

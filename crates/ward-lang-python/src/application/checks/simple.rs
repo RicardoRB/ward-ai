@@ -6,6 +6,9 @@ use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::CheckFactory;
 
 const CHECKS: &[(&str, Find)] = &[
+    ("unsorted-dunder-all", c::unsorted_dunder_all),
+    ("unsorted-dunder-slots", c::unsorted_dunder_slots),
+    ("return-in-generator", c::return_in_generator),
     ("stop-iteration-return", c::stop_iteration_return),
     ("useless-else-on-loop", c::useless_else_on_loop),
     ("self-assigning-variable", c::self_assigning_variable),

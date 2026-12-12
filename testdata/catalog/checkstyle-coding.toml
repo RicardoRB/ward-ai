@@ -82,7 +82,7 @@ ruff = ["PLW1641"]
 name = "explicit-initialization"
 category = "style"
 presets = ["strict"]
-not-applicable = { kotlin = "Kotlin requires an initializer for a property, so a default value is written on purpose", python = "Java field default values; Python has no field declarations" }
+not-applicable = { kotlin = "Kotlin requires an initializer for a property, so a default value is written on purpose", python = "Java field default values; Python has no field declarations", typescript = "A TypeScript or JavaScript field without an initializer is undefined and never a zero value, so an initializer such as 0, false or null sets a value the field would not otherwise have", javascript = "A TypeScript or JavaScript field without an initializer is undefined and never a zero value, so an initializer such as 0, false or null sets a value the field would not otherwise have" }
 pmd = ["RedundantFieldInitializer"]
 checkstyle = ["ExplicitInitialization"]
 

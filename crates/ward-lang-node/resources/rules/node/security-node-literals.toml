@@ -1,0 +1,265 @@
+# Security rules over literals and call arguments of TypeScript and JavaScript (catalog rows of #1088).
+
+[[rules]]
+id = "ward:typescript/unauthenticated-cbc"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #createCipher|createCipheriv|createDecipher|createDecipheriv (singleExpression identifier '.' #createCipher|createCipheriv|createDecipher|createDecipheriv)) (arguments '(' (argumentList (argument StringLiteral/^[\"'][\\w-]*-(?i:cbc)[\"']$/) ..) ')'))",
+]
+message = "CBC mode encrypts without authenticating, so an attacker can alter the ciphertext unnoticed; use aes-256-gcm"
+'''
+
+[[rules]]
+id = "ward:javascript/unauthenticated-cbc"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #createCipher|createCipheriv|createDecipher|createDecipheriv (singleExpression identifier '.' #createCipher|createCipheriv|createDecipher|createDecipheriv)) (arguments '(' (argument StringLiteral/^[\"'][\\w-]*-(?i:cbc)[\"']$/) ..))",
+]
+message = "CBC mode encrypts without authenticating, so an attacker can alter the ciphertext unnoticed; use aes-256-gcm"
+'''
+
+[[rules]]
+id = "ward:typescript/csrf-protection-disabled"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment #csrf|csrfProtection|csrfCheck|xsrfProtection|xsrf ':' BooleanLiteral/^false$/)",
+  "(propertyAssignment #csrf|csrfProtection ':' (^ (propertyAssignment #enabled ':' BooleanLiteral/^false$/)))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(?:express|fastify|koa|hono|sails|csurf|lusca|csrf[\\w.-]*|xsrf[\\w.-]*|@fastify\\/[\\w.-]+|@hapi\\/[\\w.-]+|@nestjs\\/[\\w.-]+|@adonisjs\\/[\\w.-]+|next-auth(?:\\/[\\w.-]+)?|next(?:\\/[\\w.-]+)?)(?:\\/.*)?.$/)))"]
+message = "cross-site request forgery protection is switched off in this setting; keep it on"
+'''
+
+[[rules]]
+id = "ward:javascript/csrf-protection-disabled"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment #csrf|csrfProtection|csrfCheck|xsrfProtection|xsrf ':' BooleanLiteral/^false$/)",
+  "(propertyAssignment #csrf|csrfProtection ':' (^ (propertyAssignment #enabled ':' BooleanLiteral/^false$/)))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(?:express|fastify|koa|hono|sails|csurf|lusca|csrf[\\w.-]*|xsrf[\\w.-]*|@fastify\\/[\\w.-]+|@hapi\\/[\\w.-]+|@nestjs\\/[\\w.-]+|@adonisjs\\/[\\w.-]+|next-auth(?:\\/[\\w.-]+)?|next(?:\\/[\\w.-]+)?)(?:\\/.*)?.$/)))"]
+message = "cross-site request forgery protection is switched off in this setting; keep it on"
+'''
+
+[[rules]]
+id = "ward:typescript/hard-coded-password"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+sources = "main"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment #password|passwd|pwd|dbPassword|db_password|adminPassword ':' StringLiteral/^[\"'](?!(?:(?i:password|passwd|pwd|secret|changeme)|\\*+|x+)[\"'])[^\"'\\s$]{3,}[\"']$/)",
+]
+message = "this password is a string literal in the source; read it from the environment or a secret store"
+'''
+
+[[rules]]
+id = "ward:javascript/hard-coded-password"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+sources = "main"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment #password|passwd|pwd|dbPassword|db_password|adminPassword ':' StringLiteral/^[\"'](?!(?:(?i:password|passwd|pwd|secret|changeme)|\\*+|x+)[\"'])[^\"'\\s$]{3,}[\"']$/)",
+]
+message = "this password is a string literal in the source; read it from the environment or a secret store"
+'''
+
+[[rules]]
+id = "ward:typescript/hard-coded-credential"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+sources = "main"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment #apiKey|api_key|apikey|accessKeyId|secretAccessKey|accessToken|access_token|authToken|auth_token|clientSecret|client_secret|privateKey|private_key|bearerToken ':' StringLiteral/^[\"'](?!(?i:your|example|changeme|placeholder|xxx|test|dummy|sample|todo|insert|replace))[A-Za-z0-9_+=.\\/-]{16,}[\"']$/)",
+]
+message = "this key or token is a string literal in the source; read it from the environment or a secret store"
+'''
+
+[[rules]]
+id = "ward:javascript/hard-coded-credential"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+sources = "main"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment #apiKey|api_key|apikey|accessKeyId|secretAccessKey|accessToken|access_token|authToken|auth_token|clientSecret|client_secret|privateKey|private_key|bearerToken ':' StringLiteral/^[\"'](?!(?i:your|example|changeme|placeholder|xxx|test|dummy|sample|todo|insert|replace))[A-Za-z0-9_+=.\\/-]{16,}[\"']$/)",
+]
+message = "this key or token is a string literal in the source; read it from the environment or a secret store"
+'''
+
+[[rules]]
+id = "ward:typescript/cleartext-url"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+sources = "main"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment #url|baseUrl|baseURL|baseurl|endpoint|apiUrl|apiURL|redirectUri|redirectURI|callbackUrl|callbackURL|webhookUrl|serverUrl ':' StringLiteral/^[\"'](?:http|ws):\\/\\/(?!(?:[^\\/@\"']*@)?(?:localhost|127\\.0\\.0\\.1|\\[::1\\]|0\\.0\\.0\\.0|[^\\/\"':]*\\.(?:local|localhost|test|internal|example))(?:[:\\/\"']))[^\"'\\s]+[\"']$/)",
+]
+message = "this address uses http or ws, which send data in clear text; use https or wss"
+'''
+
+[[rules]]
+id = "ward:javascript/cleartext-url"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+sources = "main"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment #url|baseUrl|baseURL|baseurl|endpoint|apiUrl|apiURL|redirectUri|redirectURI|callbackUrl|callbackURL|webhookUrl|serverUrl ':' StringLiteral/^[\"'](?:http|ws):\\/\\/(?!(?:[^\\/@\"']*@)?(?:localhost|127\\.0\\.0\\.1|\\[::1\\]|0\\.0\\.0\\.0|[^\\/\"':]*\\.(?:local|localhost|test|internal|example))(?:[:\\/\"']))[^\"'\\s]+[\"']$/)",
+]
+message = "this address uses http or ws, which send data in clear text; use https or wss"
+'''
+
+[[rules]]
+id = "ward:typescript/sql-string-formatting"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argumentList (argument (singleExpression (literal (templateStringLiteral BackTick (templateStringAtom TemplateStringAtom/^[Ss]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^[Ll]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^[Cc]$/) (templateStringAtom TemplateStringAtom/^[Tt]$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argumentList (argument (singleExpression (literal (templateStringLiteral BackTick .. (templateStringAtom TemplateStringAtom/^S$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^L$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^C$/) (templateStringAtom TemplateStringAtom/^T$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argumentList (argument (singleExpression (literal (templateStringLiteral BackTick (templateStringAtom TemplateStringAtom/^[Ii]$/) (templateStringAtom TemplateStringAtom/^[Nn]$/) (templateStringAtom TemplateStringAtom/^[Ss]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^[Rr]$/) (templateStringAtom TemplateStringAtom/^[Tt]$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argumentList (argument (singleExpression (literal (templateStringLiteral BackTick .. (templateStringAtom TemplateStringAtom/^I$/) (templateStringAtom TemplateStringAtom/^N$/) (templateStringAtom TemplateStringAtom/^S$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^R$/) (templateStringAtom TemplateStringAtom/^T$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argumentList (argument (singleExpression (literal (templateStringLiteral BackTick (templateStringAtom TemplateStringAtom/^[Uu]$/) (templateStringAtom TemplateStringAtom/^[Pp]$/) (templateStringAtom TemplateStringAtom/^[Dd]$/) (templateStringAtom TemplateStringAtom/^[Aa]$/) (templateStringAtom TemplateStringAtom/^[Tt]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argumentList (argument (singleExpression (literal (templateStringLiteral BackTick .. (templateStringAtom TemplateStringAtom/^U$/) (templateStringAtom TemplateStringAtom/^P$/) (templateStringAtom TemplateStringAtom/^D$/) (templateStringAtom TemplateStringAtom/^A$/) (templateStringAtom TemplateStringAtom/^T$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argumentList (argument (singleExpression (literal (templateStringLiteral BackTick (templateStringAtom TemplateStringAtom/^[Dd]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^[Ll]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^[Tt]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argumentList (argument (singleExpression (literal (templateStringLiteral BackTick .. (templateStringAtom TemplateStringAtom/^D$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^L$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^T$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argumentList (argument (singleExpression (singleExpression StringLiteral/^[\"']\\s*(?i:select|insert|update|delete)\\s/) '+' (singleExpression identifier))) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argumentList (argument (singleExpression (singleExpression StringLiteral/^[\"']\\s*(?i:select|insert|update|delete)\\s/) '+' (singleExpression (singleExpression _ '.' _)))) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argumentList (argument (singleExpression (singleExpression (singleExpression StringLiteral/^[\"']\\s*(?i:select|insert|update|delete)\\s/) '+' (singleExpression identifier)) '+' _)) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argumentList (argument (singleExpression (singleExpression (singleExpression StringLiteral/^[\"']\\s*(?i:select|insert|update|delete)\\s/) '+' (singleExpression (singleExpression _ '.' _))) '+' _)) ..) ')'))",
+]
+message = "this SQL text is built by formatting values into it; pass the values as bound parameters"
+'''
+
+[[rules]]
+id = "ward:javascript/sql-string-formatting"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argument (singleExpression (literal (templateStringLiteral BackTick (templateStringAtom TemplateStringAtom/^[Ss]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^[Ll]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^[Cc]$/) (templateStringAtom TemplateStringAtom/^[Tt]$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) .. ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argument (singleExpression (literal (templateStringLiteral BackTick .. (templateStringAtom TemplateStringAtom/^S$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^L$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^C$/) (templateStringAtom TemplateStringAtom/^T$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) .. ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argument (singleExpression (literal (templateStringLiteral BackTick (templateStringAtom TemplateStringAtom/^[Ii]$/) (templateStringAtom TemplateStringAtom/^[Nn]$/) (templateStringAtom TemplateStringAtom/^[Ss]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^[Rr]$/) (templateStringAtom TemplateStringAtom/^[Tt]$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) .. ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argument (singleExpression (literal (templateStringLiteral BackTick .. (templateStringAtom TemplateStringAtom/^I$/) (templateStringAtom TemplateStringAtom/^N$/) (templateStringAtom TemplateStringAtom/^S$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^R$/) (templateStringAtom TemplateStringAtom/^T$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) .. ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argument (singleExpression (literal (templateStringLiteral BackTick (templateStringAtom TemplateStringAtom/^[Uu]$/) (templateStringAtom TemplateStringAtom/^[Pp]$/) (templateStringAtom TemplateStringAtom/^[Dd]$/) (templateStringAtom TemplateStringAtom/^[Aa]$/) (templateStringAtom TemplateStringAtom/^[Tt]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) .. ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argument (singleExpression (literal (templateStringLiteral BackTick .. (templateStringAtom TemplateStringAtom/^U$/) (templateStringAtom TemplateStringAtom/^P$/) (templateStringAtom TemplateStringAtom/^D$/) (templateStringAtom TemplateStringAtom/^A$/) (templateStringAtom TemplateStringAtom/^T$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) .. ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argument (singleExpression (literal (templateStringLiteral BackTick (templateStringAtom TemplateStringAtom/^[Dd]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^[Ll]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^[Tt]$/) (templateStringAtom TemplateStringAtom/^[Ee]$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) .. ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argument (singleExpression (literal (templateStringLiteral BackTick .. (templateStringAtom TemplateStringAtom/^D$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^L$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^T$/) (templateStringAtom TemplateStringAtom/^E$/) (templateStringAtom TemplateStringAtom/^\\s$/) .. (templateStringAtom TemplateStringStartExpression ..) ..)))) .. ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argument (singleExpression (singleExpression StringLiteral/^[\"']\\s*(?i:select|insert|update|delete)\\s/) '+' (singleExpression identifier))) .. ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argument (singleExpression (singleExpression StringLiteral/^[\"']\\s*(?i:select|insert|update|delete)\\s/) '+' (singleExpression (singleExpression _ '.' _)))) .. ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argument (singleExpression (singleExpression (singleExpression StringLiteral/^[\"']\\s*(?i:select|insert|update|delete)\\s/) '+' (singleExpression identifier)) '+' _)) .. ')'))",
+  "(singleExpression (singleExpression _ '.' #query|execute|exec|run|all|get|raw|prepare|queryRawUnsafe|executeRawUnsafe) (arguments '(' (argument (singleExpression (singleExpression (singleExpression StringLiteral/^[\"']\\s*(?i:select|insert|update|delete)\\s/) '+' (singleExpression (singleExpression _ '.' _))) '+' _)) .. ')'))",
+]
+message = "this SQL text is built by formatting values into it; pass the values as bound parameters"
+'''
+
+[[rules]]
+id = "ward:typescript/weak-password-hash"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression (| #createHash (singleExpression identifier '.' #createHash)) (arguments '(' (argumentList (argument StringLiteral/^[\"'](?i:md5|sha-?1|sha-?224|sha-?256|sha-?384|sha-?512)[\"']$/)) ')')) '.' #update) (arguments '(' (argumentList (argument Identifier/^(?i:\\w*pass(?:word|wd)?\\w*|pwd)$/) ..) ')'))",
+  "(singleExpression (singleExpression (singleExpression (| #createHash (singleExpression identifier '.' #createHash)) (arguments '(' (argumentList (argument StringLiteral/^[\"'](?i:md5|sha-?1|sha-?224|sha-?256|sha-?384|sha-?512)[\"']$/)) ')')) '.' #update) (arguments '(' (argumentList (argument (singleExpression _ '.' #password|passwd|pwd)) ..) ')'))",
+  "(singleExpression (| #pbkdf2 (singleExpression identifier '.' #pbkdf2)) (arguments '(' (argumentList (argument _) ',' (argument _) ',' (argument DecimalLiteral/^[0-9]{1,4}$/) ..) ')'))",
+  "(singleExpression (| #pbkdf2Sync (singleExpression identifier '.' #pbkdf2Sync)) (arguments '(' (argumentList (argument _) ',' (argument _) ',' (argument DecimalLiteral/^[0-9]{1,4}$/) ..) ')'))",
+]
+not-root-shape = ["(! (| (^ (importFrom 'from' StringLiteral/^.(?:node:)?crypto.$/)) (^ (singleExpression #require (arguments '(' (argumentList (argument StringLiteral/^.(?:node:)?crypto.$/)) ')'))) (^ (singleExpression #require (arguments '(' (argument StringLiteral/^.(?:node:)?crypto.$/) ')')))))"]
+message = "a fast hash or a few key-derivation rounds lets an attacker try passwords quickly; hash passwords with scrypt, argon2 or bcrypt, or pbkdf2 with at least 600000 rounds"
+'''
+
+[[rules]]
+id = "ward:javascript/weak-password-hash"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression (| #createHash (singleExpression identifier '.' #createHash)) (arguments '(' (argument StringLiteral/^[\"'](?i:md5|sha-?1|sha-?224|sha-?256|sha-?384|sha-?512)[\"']$/) ')')) '.' #update) (arguments '(' (argument Identifier/^(?i:\\w*pass(?:word|wd)?\\w*|pwd)$/) .. ')'))",
+  "(singleExpression (singleExpression (singleExpression (| #createHash (singleExpression identifier '.' #createHash)) (arguments '(' (argument StringLiteral/^[\"'](?i:md5|sha-?1|sha-?224|sha-?256|sha-?384|sha-?512)[\"']$/) ')')) '.' #update) (arguments '(' (argument (singleExpression _ '.' #password|passwd|pwd)) .. ')'))",
+  "(singleExpression (| #pbkdf2 (singleExpression identifier '.' #pbkdf2)) (arguments '(' (argument _) ',' (argument _) ',' (argument DecimalLiteral/^[0-9]{1,4}$/) .. ')'))",
+  "(singleExpression (| #pbkdf2Sync (singleExpression identifier '.' #pbkdf2Sync)) (arguments '(' (argument _) ',' (argument _) ',' (argument DecimalLiteral/^[0-9]{1,4}$/) .. ')'))",
+]
+not-root-shape = ["(! (| (^ (importFrom 'from' StringLiteral/^.(?:node:)?crypto.$/)) (^ (singleExpression #require (arguments '(' (argumentList (argument StringLiteral/^.(?:node:)?crypto.$/)) ')'))) (^ (singleExpression #require (arguments '(' (argument StringLiteral/^.(?:node:)?crypto.$/) ')')))))"]
+message = "a fast hash or a few key-derivation rounds lets an attacker try passwords quickly; hash passwords with scrypt, argon2 or bcrypt, or pbkdf2 with at least 600000 rounds"
+'''
