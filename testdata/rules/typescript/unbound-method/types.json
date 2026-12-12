@@ -179,6 +179,96 @@
       "primitive": false
     }
   },
+  "38:14-38:20": {
+    "members": {
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Shape"
+          },
+          "name": "reset",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ label: string; reset(): void; }",
+      "primitive": false
+    }
+  },
+  "39:8-39:14": {
+    "members": {
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Shape"
+          },
+          "name": "reset",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ label: string; reset(): void; }",
+      "primitive": false
+    }
+  },
+  "40:1-40:7": {
+    "members": {
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Shape"
+          },
+          "name": "reset",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ label: string; reset(): void; }",
+      "primitive": false
+    }
+  },
   "5:11-5:14": {
     "members": {
       "fields": [

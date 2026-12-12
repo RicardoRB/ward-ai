@@ -1,1 +1,1 @@
-let URLValue = 1
+let XMLHTTPValue = 1

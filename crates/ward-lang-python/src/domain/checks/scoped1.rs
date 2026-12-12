@@ -3,11 +3,11 @@
 use super::helpers::of_kinds;
 use super::support::Hit;
 use std::collections::{BTreeSet, HashSet};
-use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
     Binding, BindingFlag, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes,
 };
-use ward_analysis_engine::domain::check::{ScopeView, leaves, text, visits};
+use ward_analysis_engine::domain::check::{ScopeView, UnusedBindings, leaves, text, visits};
 
 fn no_builtins(view: &ScopeView) -> UnitScopes {
     view.scopes_in(&BTreeSet::new())
@@ -112,8 +112,65 @@ fn submodule_follows(binding: &Binding, scope: &Scope) -> bool {
     })
 }
 
-/// Python imports whose bound name the file never uses.
-pub fn unused_import_binding(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
+/// Whether a line of the import statement that holds `place` ends in a `noqa` comment that covers F401.
+fn marked_noqa(root: &SyntaxNode, unit: &SourceUnit, place: &Span) -> bool {
+    let statement = of_kinds(root, &["import_name", "import_from"])
+        .into_iter()
+        .find(|visit| visit.node.span.start_offset() <= place.start_offset() && place.end_offset() <= visit.node.span.end_offset());
+    let Some(statement) = statement else { return false };
+    let lines: Vec<&str> = unit.text().lines().collect();
+    (statement.node.span.start_line()..=statement.node.span.end_line())
+        .filter_map(|line| lines.get(line - 1))
+        .filter_map(|line| line.split_once('#').map(|(_, comment)| comment.trim().to_ascii_lowercase()))
+        .any(|comment| comment.strip_prefix("noqa").is_some_and(|rest| rest.is_empty() || rest.starts_with(':') && rest.contains("f401")))
+}
+
+/// Whether `first` and `second` stand in different blocks of one `if` or `try`, so only one runs.
+fn in_different_branches(root: &SyntaxNode, first: &Span, second: &Span) -> bool {
+    // A block node has no extent of its own, so its first and last leaf bound it.
+    let holds = |block: &SyntaxNode, span: &Span| {
+        let words = leaves(block);
+        words.first().zip(words.last()).is_some_and(|(head, tail)| {
+            head.span.start_offset() <= span.start_offset() && span.end_offset() <= tail.span.end_offset()
+        })
+    };
+    visits(root, &|kind| matches!(kind, "if_stmt" | "try_stmt"))
+        .iter()
+        .any(|visit| {
+            let blocks = || visit.node.children.iter().filter(|c| c.kind == "block");
+            blocks().any(|b| holds(b, first)) && blocks().any(|b| holds(b, second) && !holds(b, first))
+        })
+}
+
+/// A binding of the same name in another branch of the same statement that the file reads.
+fn alternative_in_use(root: &SyntaxNode, scopes: &UnitScopes, scope: &Scope, binding: &Binding) -> bool {
+    scope.bindings.iter().any(|other| {
+        other != binding
+            && other.name == binding.name
+            && !only_reads(scopes, other)
+            && in_different_branches(root, &binding.declaration, &other.declaration)
+    })
+}
+
+/// A local variable that nothing reads, unless another branch of the same `if` or `try` binds the
+/// name again and the file reads that one.
+pub fn unused_local_variable(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
+    let scopes = view.scopes();
+    let found = scopes
+        .scopes()
+        .iter()
+        .filter(|scope| UnusedBindings::is_local_scope(scope) && !scope.open)
+        .flat_map(|scope| scope.bindings.iter().map(move |binding| (scope, binding)))
+        .filter(|(scope, binding)| {
+            UnusedBindings::is_unused(binding, scopes) && !alternative_in_use(root, scopes, scope, binding)
+        })
+        .map(|(_, binding)| Hit::with(binding.declaration, binding.name.clone()))
+        .collect();
+    by_start(found)
+}
+
+/// Python imports whose bound name the file never uses and whose line carries no `noqa` for F401.
+pub fn unused_import_binding(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
     let scopes = no_builtins(view);
     let kept = reexported(root);
     let mut found = Vec::new();
@@ -122,8 +179,9 @@ pub fn unused_import_binding(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
             let unused = binding.kind == BindingKind::Import
                 && !is_future(binding)
                 && !kept.contains(&binding.name)
-                && only_reads(&scopes, binding);
-            if unused && !submodule_follows(binding, scope) {
+                && only_reads(&scopes, binding)
+                && !alternative_in_use(root, &scopes, scope, binding);
+            if unused && !submodule_follows(binding, scope) && !marked_noqa(root, unit, &binding.declaration) {
                 found.push(Hit::with(binding.declaration, binding.name.clone()));
             }
         }

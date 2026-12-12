@@ -25,8 +25,12 @@ category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["catch_clause"]
-text = '\{\}$'
+kinds = ["code_block"]
+without-child = ["comment"]
+parent = ["catch_clause"]
+shape = [
+  "(code_block '{' '}')",
+]
 message = "empty catch block; handle or rethrow the error"
 '''
 
@@ -224,7 +228,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["pattern_initializer"]
-text = '^(?!_=)\w+='
+shape = [
+  "(pattern_initializer Identifier initializer)",
+]
+not-shape = [
+  "(pattern_initializer #_ ..)",
+]
 message = "declare the type of this property or variable explicitly"
 '''
 

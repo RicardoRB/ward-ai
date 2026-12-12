@@ -40,8 +40,36 @@ fn first_leaf(node: &SyntaxNode) -> &SyntaxNode {
     node.children.first().map_or(node, first_leaf)
 }
 
+/// The branches of an `if` with an `else`, for a statement that is one or wraps one.
+fn if_else_branches(statement: &SyntaxNode) -> Option<Vec<&SyntaxNode>> {
+    let inner = if statement.kind == BLOCK_STATEMENT {
+        *kids(statement, STATEMENT).first()?
+    } else {
+        statement
+    };
+    let has = |kind: &str| inner.children.iter().any(|child| child.kind == kind);
+    (has("'if'") && has("'else'")).then(|| kids(inner, STATEMENT))
+}
+
+/// Whether the statement is a plain block that ends with a statement that leaves.
+fn last_of_block_leaves(statement: &SyntaxNode) -> bool {
+    statement.kind == STATEMENT
+        && statement.children.len() == 1
+        && kids(statement, "block")
+            .into_iter()
+            .flat_map(|block| kids(block, BLOCK_STATEMENT))
+            .last()
+            .is_some_and(leaves_switch)
+}
+
 fn leaves_switch(statement: &SyntaxNode) -> bool {
     if LEAVING.contains(&first_leaf(statement).kind.as_str()) {
+        return true;
+    }
+    if let Some(branches) = if_else_branches(statement) {
+        return branches.len() == 2 && branches.into_iter().all(leaves_switch);
+    }
+    if last_of_block_leaves(statement) {
         return true;
     }
     let inner: Vec<&SyntaxNode> = kids(statement, STATEMENT)

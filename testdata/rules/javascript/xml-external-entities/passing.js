@@ -5,3 +5,6 @@ export function parse(xml) {
     noent: false,
   });
 }
+// noent: true,
+const quoted1032 = "noent: true,";
+const templated1032 = `noent: true,`; // ward #1032

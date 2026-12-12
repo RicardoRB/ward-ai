@@ -1,11 +1,12 @@
 //! `forbidden-node`: reports each node of the filter's kinds that meets a condition.
 use super::node_filter::NodeFilter;
 use super::rule_check::RuleCheck;
+use super::shape::Shape;
 use super::walk::{Visit, first_leaf, leaf_text, spaced_text, text};
 use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleMatch;
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
 
 /// The keywords a pattern may name with a leading `^keyword`.
 const KEYWORDS: [&str; 14] = [
@@ -25,7 +26,14 @@ const KEYWORDS: [&str; 14] = [
     "super",
 ];
 /// The node kinds that are functions, the scope of `scope-text`.
-const FUNCTIONS: [&str; 3] = ["funcdef", "methodDeclaration", "constructorDeclaration"];
+const FUNCTIONS: [&str; 6] = [
+    "funcdef",
+    "methodDeclaration",
+    "constructorDeclaration",
+    "functionBody",
+    "method_declaration",
+    "constructor_declaration",
+];
 const NAME_PLACEHOLDER: &str = "%name%";
 
 /// An ancestor that stands directly in the body of a declaration of kind `in_kind` passes when its
@@ -49,10 +57,21 @@ pub struct Position {
     pub not_previous_text: Option<JavaRegex>,
     /// The kind whose previous sibling `not_previous_text` is tested on.
     pub previous_of: String,
+    /// Shapes of which the sibling before the `previous_of` node must have none.
+    pub not_previous_shapes: Vec<Shape>,
+    /// The kind whose next sibling `not_next_tokens` is tested on; a lone child is looked at through
+    /// its single-child wrappers, so the next statement of a top-level statement is found.
+    pub next_of: String,
+    /// The spellings of the first token that the sibling after the `next_of` node must not start with.
+    pub not_next_tokens: BTreeSet<String>,
     /// The kinds of the ancestors that `every_ancestor_text` reads.
     pub every_ancestor_kinds: BTreeSet<String>,
     /// A pattern that the text of every ancestor of those kinds must match.
     pub every_ancestor_text: Option<JavaRegex>,
+    /// Shapes of which every ancestor of those kinds must have one (`every-ancestor-shape`).
+    pub every_ancestor_shapes: Vec<Shape>,
+    /// Shapes of which no ancestor of those kinds may have one (`every-ancestor-not-shape`).
+    pub every_ancestor_not_shapes: Vec<Shape>,
     /// The ancestors whose members have a default effective visibility.
     pub implicit: Option<Implicit>,
 }
@@ -60,10 +79,28 @@ pub struct Position {
 /// What else a node must have to be reported; an empty part does not limit.
 #[derive(Debug, Clone, Default)]
 pub struct Condition {
+    /// Shapes of the syntax tree of which the node must have one (`shape`).
+    pub shapes: Vec<Shape>,
+    /// Shapes that report a node they match with high certainty although the check is low (`high-shape`).
+    pub high_shapes: Vec<Shape>,
+    /// Shapes of which the node must have none (`not-shape`).
+    pub not_shapes: Vec<Shape>,
+    /// Shapes of which the parent must have none (`not-parent-shape`).
+    pub not_parent_shapes: Vec<Shape>,
+    /// Shapes of which no node below this one may have one (`not-descendant-shape`).
+    pub not_descendant_shapes: Vec<Shape>,
+    /// Shapes of which the nearest enclosing function, or the file, must have one (`scope-shape`).
+    pub scope_shapes: Vec<Shape>,
+    /// Shapes of which that scope must have none (`not-scope-shape`).
+    pub not_scope_shapes: Vec<Shape>,
+    /// The kinds of node the scope shapes apply to; empty means every node (`scope-shape-for`).
+    pub scope_shape_for: BTreeSet<String>,
     /// A pattern found in the node's text.
     pub text: Option<JavaRegex>,
     /// Kinds of which a direct child must exist.
     pub with_child: BTreeSet<String>,
+    /// Kinds of which no direct child may exist (`comment` keeps a commented block out).
+    pub without_child: BTreeSet<String>,
     /// Kinds of which the parent must be.
     pub parent: BTreeSet<String>,
     /// The kinds of the ancestors, nearest first, as `parent>grandparent`; `a|b` lists alternatives.
@@ -87,6 +124,14 @@ pub struct Condition {
     pub not_ancestor_text: Option<JavaRegex>,
     /// The conditions on the node's place among its siblings and ancestors.
     pub position: Position,
+    /// Shapes of which the parent must have one (`parent-shape`).
+    pub parent_shapes: Vec<Shape>,
+    /// Shapes of which the nearest ancestor of `ancestor_kinds` must have one (`ancestor-shape`).
+    pub ancestor_shapes: Vec<Shape>,
+    /// Shapes of which that ancestor must have none (`not-ancestor-shape`).
+    pub not_ancestor_shapes: Vec<Shape>,
+    /// Shapes of which the whole file must have none (`not-root-shape`).
+    pub not_root_shapes: Vec<Shape>,
 }
 
 /// Reports each node of the filter's kinds, limited by the [`Condition`] when it has any part.
@@ -95,6 +140,7 @@ pub struct ForbiddenNodeCheck {
     filter: NodeFilter,
     condition: Condition,
     message: String,
+    certainty: Certainty,
 }
 
 impl ForbiddenNodeCheck {
@@ -105,6 +151,23 @@ impl ForbiddenNodeCheck {
             filter,
             condition,
             message,
+            certainty: Certainty::High,
+        }
+    }
+
+    /// The same check, reporting each match with `certainty`.
+    #[must_use]
+    pub fn with_certainty(self, certainty: Certainty) -> Self {
+        Self { certainty, ..self }
+    }
+}
+
+impl ForbiddenNodeCheck {
+    fn certainty_of(&self, node: &SyntaxNode) -> Certainty {
+        if self.condition.high_shapes.iter().any(|shape| shape.matches(node)) {
+            Certainty::High
+        } else {
+            self.certainty
         }
     }
 }
@@ -126,6 +189,7 @@ impl RuleCheck for ForbiddenNodeCheck {
                         .replace("{value}", &text(visit.node))
                         .replace("{max}", ""),
                 )
+                .with_certainty(self.certainty_of(visit.node))
             })
             .collect()
     }
@@ -142,14 +206,52 @@ impl Condition {
         self.structure_ok(visit)
             && self.own_text_ok(visit)
             && self.surrounding_text_ok(visit)
-            && self.position.holds(visit)
+            && self.position.holds(visit, &self.bound_by_shape(visit))
+    }
+
+    /// The `$name` captures of the shape that matched the node, which the ancestor shapes repeat (#1031).
+    fn bound_by_shape(&self, visit: &Visit<'_>) -> Vec<(String, String)> {
+        if self.position.every_ancestor_shapes.is_empty() && self.position.every_ancestor_not_shapes.is_empty() {
+            return Vec::new();
+        }
+        self.shapes.iter().find_map(|shape| shape.bindings(visit.node)).unwrap_or_default()
     }
 
     fn structure_ok(&self, visit: &Visit<'_>) -> bool {
-        self.child_ok(visit.node)
+        self.shape_ok(visit)
+            && self.child_ok(visit.node)
             && self.parent_ok(visit)
             && (self.path.is_empty() || follows(&self.path, visit))
             && (self.not_path.is_empty() || !follows(&self.not_path, visit))
+            && self.surrounding_shape_ok(visit)
+    }
+
+    fn surrounding_shape_ok(&self, visit: &Visit<'_>) -> bool {
+        let any = |shapes: &[Shape], node: &SyntaxNode| shapes.iter().any(|s| s.matches(node));
+        let ancestor = visit
+            .ancestors
+            .iter()
+            .rev()
+            .find(|a| self.ancestor_kinds.contains(&a.kind));
+        (self.parent_shapes.is_empty()
+            || visit.parent().is_some_and(|p| any(&self.parent_shapes, p)))
+            && (self.ancestor_shapes.is_empty()
+                || ancestor.is_some_and(|a| any(&self.ancestor_shapes, a)))
+            && ancestor.is_none_or(|a| !any(&self.not_ancestor_shapes, a))
+            && self.root_shape_ok(visit)
+    }
+
+    /// No `not-root-shape` fits the file; a `$name` of the shape that matched the node keeps its value.
+    fn root_shape_ok(&self, visit: &Visit<'_>) -> bool {
+        let Some(root) = visit.ancestors.first().filter(|_| !self.not_root_shapes.is_empty()) else {
+            return true;
+        };
+        let bound = self
+            .shapes
+            .iter()
+            .find_map(|shape| shape.bindings(visit.node))
+            .unwrap_or_default();
+        !self.not_root_shapes.iter().any(|shape| shape.matches_with(root, &bound))
     }
 
     fn surrounding_text_ok(&self, visit: &Visit<'_>) -> bool {
@@ -166,12 +268,33 @@ impl Condition {
         })
     }
 
+    fn shape_ok(&self, visit: &Visit<'_>) -> bool {
+        (self.shapes.is_empty() || self.shapes.iter().any(|shape| shape.matches(visit.node)))
+            && !self.not_shapes.iter().any(|shape| shape.matches(visit.node))
+            && visit.parent().is_none_or(|parent| {
+                !self.not_parent_shapes.iter().any(|shape| shape.matches(parent))
+            })
+            && !self.has_forbidden_descendant(visit.node)
+    }
+
+    fn has_forbidden_descendant(&self, node: &SyntaxNode) -> bool {
+        !self.not_descendant_shapes.is_empty()
+            && node.children.iter().any(|child| {
+                self.not_descendant_shapes.iter().any(|shape| shape.matches(child))
+                    || self.has_forbidden_descendant(child)
+            })
+    }
+
     fn child_ok(&self, node: &SyntaxNode) -> bool {
-        self.with_child.is_empty()
+        (self.with_child.is_empty()
             || node
+            .children
+            .iter()
+            .any(|child| self.with_child.contains(&child.kind)))
+            && !node
                 .children
                 .iter()
-                .any(|child| self.with_child.contains(&child.kind))
+                .any(|child| self.without_child.contains(&child.kind))
     }
 
     fn parent_ok(&self, visit: &Visit<'_>) -> bool {
@@ -206,6 +329,26 @@ impl Condition {
     fn scope_text_ok(&self, visit: &Visit<'_>) -> bool {
         (self.not_scope_text.is_empty() || !scope_matches(visit, &self.not_scope_text))
             && (self.scope_text.is_empty() || scope_matches(visit, &self.scope_text))
+            && self.scope_shape_ok(visit)
+    }
+
+    fn scope_shape_ok(&self, visit: &Visit<'_>) -> bool {
+        if self.scope_shapes.is_empty() && self.not_scope_shapes.is_empty() {
+            return true;
+        }
+        if !self.scope_shape_for.is_empty() && !self.scope_shape_for.contains(&visit.node.kind) {
+            return true;
+        }
+        let Some(scope) = scope_of(visit) else { return false };
+        // A `$name` of the shape that matched the node keeps its value in the scope shapes.
+        let bound = self
+            .shapes
+            .iter()
+            .find_map(|shape| shape.bindings(visit.node))
+            .unwrap_or_default();
+        (self.scope_shapes.is_empty()
+            || self.scope_shapes.iter().any(|shape| shape.matches_with(scope, &bound)))
+            && !self.not_scope_shapes.iter().any(|shape| shape.matches_with(scope, &bound))
     }
 
     fn not_ancestor_text_ok(&self, visit: &Visit<'_>) -> bool {
@@ -219,20 +362,27 @@ impl Condition {
     }
 }
 
+/// The scope of the node: its nearest enclosing function, or the file.
+fn scope_of<'a>(visit: &Visit<'a>) -> Option<&'a SyntaxNode> {
+    let outermost = visit.ancestors.first()?;
+    Some(
+        visit
+            .ancestors
+            .iter()
+            .rev()
+            .find(|a| FUNCTIONS.contains(&a.kind.as_str()))
+            .unwrap_or(outermost),
+    )
+}
+
 /// Whether the scope of the node, a function or the file, has text that fits `regex`.
 fn scope_matches(visit: &Visit<'_>, regex: &str) -> bool {
     let Some(name) = first_name(&text(visit.node)) else {
         return false;
     };
-    let Some(outermost) = visit.ancestors.first() else {
+    let Some(scope) = scope_of(visit) else {
         return false;
     };
-    let scope = visit
-        .ancestors
-        .iter()
-        .rev()
-        .find(|a| FUNCTIONS.contains(&a.kind.as_str()))
-        .unwrap_or(outermost);
     let pattern = regex.replace(NAME_PLACEHOLDER, &format!("\\Q{name}\\E"));
     JavaRegex::new(&pattern).is_ok_and(|compiled| compiled.is_match(&text(scope)))
 }
@@ -308,11 +458,12 @@ fn keyword_starts(pattern: &str, node: &SyntaxNode) -> bool {
 }
 
 impl Position {
-    pub(super) fn holds(&self, visit: &Visit<'_>) -> bool {
+    pub(super) fn holds(&self, visit: &Visit<'_>, bound: &[(String, String)]) -> bool {
         self.spaced_ok(visit.node)
-            && self.ancestors_ok(visit)
+            && self.ancestors_ok(visit, bound)
             && (self.last_in.is_empty() || self.is_last(visit))
             && (self.previous_of.is_empty() || self.previous_ok(visit))
+            && (self.next_of.is_empty() || self.next_ok(visit))
     }
 
     fn spaced_ok(&self, node: &SyntaxNode) -> bool {
@@ -321,22 +472,33 @@ impl Position {
             .is_none_or(|p| p.is_match(&spaced_text(node)))
     }
 
-    fn ancestors_ok(&self, visit: &Visit<'_>) -> bool {
-        self.every_ancestor_text.is_none()
-            || (0..visit.ancestors.len())
-                .filter(|at| {
-                    self.every_ancestor_kinds
-                        .contains(&visit.ancestors[*at].kind)
-                })
-                .all(|at| self.ancestor_ok(&visit.ancestors, at))
+    fn ancestors_ok(&self, visit: &Visit<'_>, bound: &[(String, String)]) -> bool {
+        (0..visit.ancestors.len())
+            .filter(|at| {
+                self.every_ancestor_kinds
+                    .contains(&visit.ancestors[*at].kind)
+            })
+            .all(|at| {
+                self.ancestor_text_ok(&visit.ancestors, at)
+                    && self.ancestor_shape_ok(visit.ancestors[at], bound)
+            })
     }
 
-    fn ancestor_ok(&self, ancestors: &[&SyntaxNode], at: usize) -> bool {
+    fn ancestor_text_ok(&self, ancestors: &[&SyntaxNode], at: usize) -> bool {
+        if self.every_ancestor_text.is_none() {
+            return true;
+        }
         let own = text(ancestors[at]);
         found(self.every_ancestor_text.as_ref(), &own)
             || self.implicit.as_ref().is_some_and(|rule| {
                 at >= 2 && ancestors[at - 2].kind == rule.in_kind && rule.text.is_match(&own)
             })
+    }
+
+    fn ancestor_shape_ok(&self, ancestor: &SyntaxNode, bound: &[(String, String)]) -> bool {
+        (self.every_ancestor_shapes.is_empty()
+            || self.every_ancestor_shapes.iter().any(|s| s.matches_with(ancestor, bound)))
+            && !self.every_ancestor_not_shapes.iter().any(|s| s.matches_with(ancestor, bound))
     }
 
     fn is_last(&self, visit: &Visit<'_>) -> bool {
@@ -358,8 +520,31 @@ impl Position {
         };
         let siblings = &chain[at - 1].children;
         let own = siblings.iter().position(|s| std::ptr::eq(s, chain[at]));
-        own.filter(|n| *n > 0)
-            .is_none_or(|n| !found(self.not_previous_text.as_ref(), &text(&siblings[n - 1])))
+        own.filter(|n| *n > 0).is_none_or(|n| {
+            let before = &siblings[n - 1];
+            !found(self.not_previous_text.as_ref(), &text(before))
+                && !self
+                    .not_previous_shapes
+                    .iter()
+                    .any(|shape| shape.matches_through_wrappers(before))
+        })
+    }
+}
+
+impl Position {
+    fn next_ok(&self, visit: &Visit<'_>) -> bool {
+        let chain = visit.chain();
+        let Some(mut at) = index_of(&chain, &self.next_of).filter(|at| *at > 0) else {
+            return true;
+        };
+        while at > 1 && chain[at - 1].children.len() == 1 {
+            at -= 1;
+        }
+        let siblings = &chain[at - 1].children;
+        let own = siblings.iter().position(|s| std::ptr::eq(s, chain[at]));
+        own.and_then(|n| siblings.get(n + 1))
+            .and_then(first_leaf)
+            .is_none_or(|first| !self.not_next_tokens.contains(leaf_text(first)))
     }
 }
 

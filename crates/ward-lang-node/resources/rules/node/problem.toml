@@ -5,7 +5,7 @@ id = "ward:typescript/no-debugger"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
@@ -18,7 +18,7 @@ id = "ward:javascript/no-debugger"
 language = "JAVASCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
@@ -37,7 +37,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'new'"]
-text = '^newPromise\(async(\(|function)'
+shape = [
+  "(singleExpression 'new' #Promise (arguments '(' (argumentList (argument (| (anonymousFunction 'async' ..) (arrowFunctionDeclaration 'async' ..))) ..) ')'))",
+]
 message = "promise executor must not be an async function"
 '''
 
@@ -52,7 +54,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'new'"]
-text = '^newPromise\(async(\(|function)'
+shape = [
+  "(singleExpression 'new' #Promise (arguments '(' (argument (| (anonymousFunction 'async' ..) (arrowFunctionDeclaration 'async' ..))) ..))",
+]
 message = "promise executor must not be an async function"
 '''
 
@@ -67,7 +71,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'==='", "'!=='", "'=='", "'!='", "'<='", "'>='", "'<'", "'>'"]
-text = '-0$'
+shape = [
+  "(singleExpression _ '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' (singleExpression '-' DecimalLiteral/^0$/))",
+]
 message = "do not compare against -0"
 '''
 
@@ -82,7 +88,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'==='", "'!=='", "'=='", "'!='", "'<='", "'>='", "'<'", "'>'"]
-text = '-0$'
+shape = [
+  "(singleExpression _ '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' (singleExpression '-' DecimalLiteral/^0$/))",
+]
 message = "do not compare against -0"
 '''
 
@@ -96,7 +104,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["RegularExpressionLiteral"]
-text = '\\x[01][0-9a-fA-F]|\\u00[01][0-9a-fA-F]'
+shape = [
+  "RegularExpressionLiteral/\\\\x[01][0-9a-fA-F]|\\\\u00[01][0-9a-fA-F]/",
+]
 message = "unexpected control character in regular expression"
 '''
 
@@ -110,7 +120,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["RegularExpressionLiteral"]
-text = '\\x[01][0-9a-fA-F]|\\u00[01][0-9a-fA-F]'
+shape = [
+  "RegularExpressionLiteral/\\\\x[01][0-9a-fA-F]|\\\\u00[01][0-9a-fA-F]/",
+]
 message = "unexpected control character in regular expression"
 '''
 
@@ -124,7 +136,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["RegularExpressionLiteral"]
-text = '(?<!\\)\[\]'
+shape = [
+  "RegularExpressionLiteral/^(?:[^\\\\\\[]|\\\\.|\\[(?:[^\\]\\\\]|\\\\.)+\\])*\\[\\]/",
+]
 message = "empty character class in regular expression"
 '''
 
@@ -138,7 +152,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["RegularExpressionLiteral"]
-text = '(?<!\\)\[\]'
+shape = [
+  "RegularExpressionLiteral/^(?:[^\\\\\\[]|\\\\.|\\[(?:[^\\]\\\\]|\\\\.)+\\])*\\[\\]/",
+]
 message = "empty character class in regular expression"
 '''
 
@@ -152,7 +168,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'new'"]
-text = '^new(Symbol|BigInt)\('
+shape = [
+  "(singleExpression 'new' #Symbol|BigInt arguments)",
+]
 message = "Symbol and BigInt cannot be used with new"
 '''
 
@@ -166,7 +184,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'new'"]
-text = '^new(Symbol|BigInt)\('
+shape = [
+  "(singleExpression 'new' #Symbol|BigInt arguments)",
+]
 message = "Symbol and BigInt cannot be used with new"
 '''
 
@@ -181,7 +201,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^(Math|JSON|Reflect|Atomics)\('
+shape = [
+  "(singleExpression #Math|JSON|Reflect|Atomics arguments)",
+]
 message = "object is not a function"
 '''
 
@@ -196,7 +218,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^(Math|JSON|Reflect|Atomics)\('
+shape = [
+  "(singleExpression #Math|JSON|Reflect|Atomics arguments)",
+]
 message = "object is not a function"
 '''
 
@@ -211,7 +235,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^[\w$.]+\.(hasOwnProperty|isPrototypeOf|propertyIsEnumerable)\('
+shape = [
+  "(singleExpression (singleExpression @chain '.' #hasOwnProperty|isPrototypeOf|propertyIsEnumerable) arguments)",
+]
 message = "do not call Object.prototype methods directly on an object"
 '''
 
@@ -226,7 +252,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^[\w$.]+\.(hasOwnProperty|isPrototypeOf|propertyIsEnumerable)\('
+shape = [
+  "(singleExpression (singleExpression @chain '.' #hasOwnProperty|isPrototypeOf|propertyIsEnumerable) arguments)",
+]
 message = "do not call Object.prototype methods directly on an object"
 '''
 
@@ -241,7 +269,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'='"]
-text = '^([\w$.]+)=\1$'
+shape = [
+  "(singleExpression $a@chain '=' $a)",
+]
 message = "self-assignment of a variable"
 '''
 
@@ -256,7 +286,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'='"]
-text = '^([\w$.]+)=\1$'
+shape = [
+  "(singleExpression $a@chain '=' $a)",
+]
 message = "self-assignment of a variable"
 '''
 
@@ -271,7 +303,17 @@ body = '''
 check = "forbidden-node"
 kinds = ["elementList"]
 parent-path = "arrayLiteral>singleExpression"
-text = '^(,|[^\x22\x27\x60\[\]]*?,,)'
+not-parent-path = "arrayLiteral>singleExpression>arrayElement>elementList>arrayLiteral>variableDeclaration"
+every-ancestor-kinds = ["assignable", "bindingPattern"]
+every-ancestor-not-shape = [
+  "(assignable ..)",
+  "(bindingPattern ..)",
+]
+shape = [
+  "(elementList ',' ..)",
+  "(elementList .. ',' ',' ..)",
+  "(elementList .. (arrayElement _ ',') ',' ..)",
+]
 message = "unexpected comma in middle of array"
 '''
 
@@ -284,9 +326,13 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["elementList"]
-parent-path = "arrayLiteral>singleExpression"
-text = '^(,|[^\x22\x27\x60\[\]]*?,,)'
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (arrayLiteral '[' (elementList ',' ..) ']'))",
+  "(singleExpression (arrayLiteral '[' (elementList .. ',' ',' ..) ']'))",
+  "(singleExpression (arrayLiteral '[' (elementList .. (arrayElement _ ',') ',' ..) ']'))",
+]
+not-parent-shape = ["(singleExpression (singleExpression (arrayLiteral ..)) '=' _)"]
 message = "unexpected comma in middle of array"
 '''
 
@@ -325,7 +371,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'==='", "'!=='", "'=='", "'!='", "'<='", "'>='", "'<'", "'>'"]
-text = '^(Number\.)?NaN(===|!==|==|!=|<=|>=|<|>)|(===|!==|==|!=|<=|>=|<|>)(Number\.)?NaN$'
+shape = [
+  "(singleExpression (| #NaN (singleExpression #Number '.' #NaN)) '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' _)",
+  "(singleExpression _ '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' (| #NaN (singleExpression #Number '.' #NaN)))",
+]
 message = "use Number.isNaN() to compare with NaN"
 '''
 
@@ -340,7 +389,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'==='", "'!=='", "'=='", "'!='", "'<='", "'>='", "'<'", "'>'"]
-text = '^(Number\.)?NaN(===|!==|==|!=|<=|>=|<|>)|(===|!==|==|!=|<=|>=|<|>)(Number\.)?NaN$'
+shape = [
+  "(singleExpression (| #NaN (singleExpression #Number '.' #NaN)) '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' _)",
+  "(singleExpression _ '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' (| #NaN (singleExpression #Number '.' #NaN)))",
+]
 message = "use Number.isNaN() to compare with NaN"
 '''
 
@@ -421,7 +473,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'==='", "'!=='", "'=='", "'!='", "'<='", "'>='", "'<'", "'>'"]
-text = '^([\w$.]+)(===|!==|==|!=|<=|>=|<|>)\1$'
+shape = [
+  "(singleExpression $a@chain '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' $a)",
+]
 message = "comparing a value with itself"
 '''
 
@@ -436,7 +490,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'==='", "'!=='", "'=='", "'!='", "'<='", "'>='", "'<'", "'>'"]
-text = '^([\w$.]+)(===|!==|==|!=|<=|>=|<|>)\1$'
+shape = [
+  "(singleExpression $a@chain '==='|'!=='|'=='|'!='|'<='|'>='|'<'|'>' $a)",
+]
 message = "comparing a value with itself"
 '''
 
@@ -450,7 +506,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(window\.)?isNaN\('
+shape = [
+  "(singleExpression (| #isNaN (singleExpression #window '.' #isNaN)) arguments)",
+]
 message = "use Number.isNaN instead of the global isNaN"
 '''
 
@@ -464,7 +522,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(window\.)?isNaN\('
+shape = [
+  "(singleExpression (| #isNaN (singleExpression #window '.' #isNaN)) arguments)",
+]
 message = "use Number.isNaN instead of the global isNaN"
 '''
 
@@ -478,7 +538,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(window\.)?isFinite\('
+shape = [
+  "(singleExpression (| #isFinite (singleExpression #window '.' #isFinite)) arguments)",
+]
 message = "use Number.isFinite instead of the global isFinite"
 '''
 
@@ -492,7 +554,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(window\.)?isFinite\('
+shape = [
+  "(singleExpression (| #isFinite (singleExpression #window '.' #isFinite)) arguments)",
+]
 message = "use Number.isFinite instead of the global isFinite"
 '''
 
@@ -501,12 +565,14 @@ id = "ward:typescript/no-focused-tests"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^((describe|it|test)\.only|f(describe|it|test))\('
+shape = [
+  "(singleExpression (| (singleExpression #describe|it|test '.' #only) #fdescribe|fit|ftest) arguments)",
+]
 message = "focused test left in the code"
 '''
 
@@ -515,12 +581,14 @@ id = "ward:javascript/no-focused-tests"
 language = "JAVASCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^((describe|it|test)\.only|f(describe|it|test))\('
+shape = [
+  "(singleExpression (| (singleExpression #describe|it|test '.' #only) #fdescribe|fit|ftest) arguments)",
+]
 message = "focused test left in the code"
 '''
 
@@ -529,12 +597,14 @@ id = "ward:typescript/no-skipped-tests"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^((describe|it|test)\.skip|x(describe|it|test))\('
+shape = [
+  "(singleExpression (| (singleExpression #describe|it|test '.' #skip) #xdescribe|xit|xtest) arguments)",
+]
 message = "skipped test left in the code"
 '''
 
@@ -543,12 +613,14 @@ id = "ward:javascript/no-skipped-tests"
 language = "JAVASCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^((describe|it|test)\.skip|x(describe|it|test))\('
+shape = [
+  "(singleExpression (| (singleExpression #describe|it|test '.' #skip) #xdescribe|xit|xtest) arguments)",
+]
 message = "skipped test left in the code"
 '''
 
@@ -562,7 +634,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["propertyAssignment"]
-text = '^then\s*:'
+shape = [
+  "(propertyAssignment #then ':' _)",
+]
+not-shape = [
+  "(propertyAssignment #then ':' (| objectLiteral arrayLiteral literal))",
+]
 message = "do not add a then property; it makes the object look like a thenable"
 '''
 
@@ -576,7 +653,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["propertyAssignment"]
-text = '^then\s*:'
+shape = [
+  "(propertyAssignment #then ':' _)",
+]
+not-shape = [
+  "(propertyAssignment #then ':' (| objectLiteral arrayLiteral literal))",
+]
 message = "do not add a then property; it makes the object look like a thenable"
 '''
 
@@ -590,7 +672,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(window\.)?document\.cookie$'
+shape = [
+  "(singleExpression (| #document (singleExpression #window '.' #document)) '.' #cookie)",
+]
 message = "use a cookie library or the Cookie Store API instead of document.cookie"
 '''
 
@@ -604,7 +688,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(window\.)?document\.cookie$'
+shape = [
+  "(singleExpression (| #document (singleExpression #window '.' #document)) '.' #cookie)",
+]
 message = "use a cookie library or the Cookie Store API instead of document.cookie"
 '''
 
@@ -642,7 +728,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^[\w$.]+instanceofArray$'
+shape = [
+  "(singleExpression @chain 'instanceof' #Array)",
+]
 message = "use Array.isArray instead of instanceof Array"
 '''
 
@@ -656,7 +744,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^[\w$.]+instanceofArray$'
+shape = [
+  "(singleExpression @chain 'instanceof' #Array)",
+]
 message = "use Array.isArray instead of instanceof Array"
 '''
 
@@ -670,7 +760,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.toFixed\(\)$'
+shape = [
+  "(singleExpression (singleExpression _ '.' #toFixed) (arguments '(' ')'))",
+]
 message = "pass the digits argument to toFixed"
 '''
 
@@ -684,7 +776,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.toFixed\(\)$'
+shape = [
+  "(singleExpression (singleExpression _ '.' #toFixed) (arguments '(' ')'))",
+]
 message = "pass the digits argument to toFixed"
 '''
 
@@ -693,12 +787,17 @@ id = "ward:typescript/no-empty-interface"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["interfaceDeclaration"]
-text = '^(export)?(declare)?interface[\w$]+(<[^{]*>)?(extends[\w$.,<>]+)?\{\};?$'
+shape = [
+  "(interfaceDeclaration .. (objectType '{' '}') ..)",
+]
+not-shape = [
+  "(interfaceDeclaration .. (interfaceExtendsClause 'extends' (classOrInterfaceTypeList _ ',' ..)) ..)",
+]
 message = "an empty interface is the same as {}; remove it or add members"
 '''
 
@@ -712,7 +811,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^new(Symbol|BigInt)\([^)]*\)$'
+shape = [
+  "(singleExpression 'new' #Symbol|BigInt arguments)",
+]
 message = "Symbol and BigInt are functions, not constructors; drop the new keyword"
 '''
 
@@ -726,7 +827,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^new(Symbol|BigInt)\([^)]*\)$'
+shape = [
+  "(singleExpression 'new' #Symbol|BigInt arguments)",
+]
 message = "Symbol and BigInt are functions, not constructors; drop the new keyword"
 '''
 
@@ -739,7 +842,10 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["iterationStatement"]
-text = '^for\([^;]*;[\w$]+<=?[^;]*;[\w$]+--\)|^for\([^;]*;[\w$]+>=?[^;]*;[\w$]+\+\+\)'
+shape = [
+  "(iterationStatement 'for' '(' .. ';' (expressionSequence (singleExpression identifier '<'|'<=' _)) ';' (expressionSequence (singleExpression identifier '--')) ')' ..)",
+  "(iterationStatement 'for' '(' .. ';' (expressionSequence (singleExpression identifier '>'|'>=' _)) ';' (expressionSequence (singleExpression identifier '++')) ')' ..)",
+]
 message = "the loop update moves away from the condition, so the loop never ends or never runs"
 '''
 
@@ -752,7 +858,10 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["iterationStatement"]
-text = '^for\([^;]*;[\w$]+<=?[^;]*;[\w$]+--\)|^for\([^;]*;[\w$]+>=?[^;]*;[\w$]+\+\+\)'
+shape = [
+  "(iterationStatement 'for' '(' .. ';' (expressionSequence (singleExpression identifier '<'|'<=' _)) ';' (expressionSequence (singleExpression identifier '--')) ')' ..)",
+  "(iterationStatement 'for' '(' .. ';' (expressionSequence (singleExpression identifier '>'|'>=' _)) ';' (expressionSequence (singleExpression identifier '++')) ')' ..)",
+]
 message = "the loop update moves away from the condition, so the loop never ends or never runs"
 '''
 
@@ -923,7 +1032,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'==='", "'!=='", "'=='", "'!='"]
-text = '^(typeof[\w$.]+(===|!==|==|!=)(?<q>["\x27])(?!(undefined|object|boolean|number|string|function|symbol|bigint)\k<q>)|(?<r>["\x27])(?!(undefined|object|boolean|number|string|function|symbol|bigint)\k<r>)[^"\x27]*\k<r>(===|!==|==|!=)typeof)'
+shape = [
+  "(singleExpression (singleExpression 'typeof' _) '==='|'!=='|'=='|'!=' StringLiteral/^(?![\"'](?:undefined|object|boolean|number|string|function|symbol|bigint)[\"'])/)",
+  "(singleExpression StringLiteral/^(?![\"'](?:undefined|object|boolean|number|string|function|symbol|bigint)[\"'])/ '==='|'!=='|'=='|'!=' (singleExpression 'typeof' _))",
+]
 message = "invalid typeof comparison value"
 '''
 
@@ -938,7 +1050,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'==='", "'!=='", "'=='", "'!='"]
-text = '^(typeof[\w$.]+(===|!==|==|!=)(?<q>["\x27])(?!(undefined|object|boolean|number|string|function|symbol|bigint)\k<q>)|(?<r>["\x27])(?!(undefined|object|boolean|number|string|function|symbol|bigint)\k<r>)[^"\x27]*\k<r>(===|!==|==|!=)typeof)'
+shape = [
+  "(singleExpression (singleExpression 'typeof' _) '==='|'!=='|'=='|'!=' StringLiteral/^(?![\"'](?:undefined|object|boolean|number|string|function|symbol|bigint)[\"'])/)",
+  "(singleExpression StringLiteral/^(?![\"'](?:undefined|object|boolean|number|string|function|symbol|bigint)[\"'])/ '==='|'!=='|'=='|'!=' (singleExpression 'typeof' _))",
+]
 message = "invalid typeof comparison value"
 '''
 
@@ -952,7 +1067,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["ifStatement", "iterationStatement", "singleExpression"]
-text = '^(if\((true|false|null|\d+|"[^"]*"|\x27[^\x27]*\x27)\)|while\((false|null|\d+|"[^"]*"|\x27[^\x27]*\x27)\)|(true|false|null|\d+)\?)'
+shape = [
+  "(ifStatement 'if' '(' (expressionSequence BooleanLiteral|DecimalLiteral|StringLiteral|'null'|NullLiteral) ..)",
+  "(iterationStatement 'while' '(' (expressionSequence (| DecimalLiteral|StringLiteral|'null'|NullLiteral BooleanLiteral/^false$/)) ..)",
+  "(singleExpression (| BooleanLiteral|DecimalLiteral|'null'|NullLiteral) '?' ..)",
+]
 message = "unexpected constant condition"
 '''
 
@@ -966,7 +1085,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["ifStatement", "iterationStatement", "singleExpression"]
-text = '^(if\((true|false|null|\d+|"[^"]*"|\x27[^\x27]*\x27)\)|while\((false|null|\d+|"[^"]*"|\x27[^\x27]*\x27)\)|(true|false|null|\d+)\?)'
+shape = [
+  "(ifStatement 'if' '(' (expressionSequence BooleanLiteral|DecimalLiteral|StringLiteral|'null'|NullLiteral) ..)",
+  "(iterationStatement 'while' '(' (expressionSequence (| DecimalLiteral|StringLiteral|'null'|NullLiteral BooleanLiteral/^false$/)) ..)",
+  "(singleExpression (| BooleanLiteral|DecimalLiteral|'null'|NullLiteral) '?' ..)",
+]
 message = "unexpected constant condition"
 '''
 
@@ -975,12 +1098,14 @@ id = "ward:typescript/no-const-enum"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["enumDeclaration"]
-text = '^(declare)?constenum'
+shape = [
+  "(enumDeclaration .. 'const' 'enum' ..)",
+]
 message = "avoid const enum; use a regular enum or a union of literals"
 '''
 
@@ -994,7 +1119,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["ifStatement", "iterationStatement"]
-text = '^(if|while)\([\w$.]+=[^=>]'
+shape = [
+  "(ifStatement 'if' '(' (expressionSequence (singleExpression @chain '=' _)) ..)",
+  "(iterationStatement 'while' '(' (expressionSequence (singleExpression @chain '=' _)) ..)",
+]
 message = "do not assign inside a condition"
 '''
 
@@ -1008,7 +1136,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["ifStatement", "iterationStatement"]
-text = '^(if|while)\([\w$.]+=[^=>]'
+shape = [
+  "(ifStatement 'if' '(' (expressionSequence (singleExpression @chain '=' _)) ..)",
+  "(iterationStatement 'while' '(' (expressionSequence (singleExpression @chain '=' _)) ..)",
+]
 message = "do not assign inside a condition"
 '''
 
@@ -1022,7 +1153,18 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^([\w$.]+)(\+|-|\*|/|%|&|\||\^|<<|>>)=\1\2'
+shape = [
+  "(singleExpression $a@chain '+=' (singleExpression $a '+' _))",
+  "(singleExpression $a@chain '-=' (singleExpression $a '-' _))",
+  "(singleExpression $a@chain '*=' (singleExpression $a '*' _))",
+  "(singleExpression $a@chain '/=' (singleExpression $a '/' _))",
+  "(singleExpression $a@chain '%=' (singleExpression $a '%' _))",
+  "(singleExpression $a@chain '&=' (singleExpression $a '&' _))",
+  "(singleExpression $a@chain '|=' (singleExpression $a '|' _))",
+  "(singleExpression $a@chain '^=' (singleExpression $a '^' _))",
+  "(singleExpression $a@chain '<<=' (singleExpression $a '<<' _))",
+  "(singleExpression $a@chain '>>=' (singleExpression $a '>>' _))",
+]
 message = "the shorthand assignment repeats its target; write it without the target on the right"
 '''
 
@@ -1036,7 +1178,18 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^([\w$.]+)(\+|-|\*|/|%|&|\||\^|<<|>>)=\1\2'
+shape = [
+  "(singleExpression $a@chain '+=' (singleExpression $a '+' _))",
+  "(singleExpression $a@chain '-=' (singleExpression $a '-' _))",
+  "(singleExpression $a@chain '*=' (singleExpression $a '*' _))",
+  "(singleExpression $a@chain '/=' (singleExpression $a '/' _))",
+  "(singleExpression $a@chain '%=' (singleExpression $a '%' _))",
+  "(singleExpression $a@chain '&=' (singleExpression $a '&' _))",
+  "(singleExpression $a@chain '|=' (singleExpression $a '|' _))",
+  "(singleExpression $a@chain '^=' (singleExpression $a '^' _))",
+  "(singleExpression $a@chain '<<=' (singleExpression $a '<<' _))",
+  "(singleExpression $a@chain '>>=' (singleExpression $a '>>' _))",
+]
 message = "the shorthand assignment repeats its target; write it without the target on the right"
 '''
 
@@ -1050,7 +1203,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^[\w$.]+\.toLowerCase\(\)(===?|!==?)[\"\x27][^\"\x27]*[A-Z]|^[\w$.]+\.toUpperCase\(\)(===?|!==?)[\"\x27][^\"\x27]*[a-z]'
+shape = [
+  "(singleExpression (singleExpression (singleExpression @chain '.' #toLowerCase) (arguments '(' ')')) '==='|'=='|'!=='|'!=' StringLiteral/^[\"'][^\"']*[A-Z]/)",
+  "(singleExpression (singleExpression (singleExpression @chain '.' #toUpperCase) (arguments '(' ')')) '==='|'=='|'!=='|'!=' StringLiteral/^[\"'][^\"']*[a-z]/)",
+]
 message = "the comparison can never match because of the letter case of the literal"
 '''
 
@@ -1064,7 +1220,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^[\w$.]+\.toLowerCase\(\)(===?|!==?)[\"\x27][^\"\x27]*[A-Z]|^[\w$.]+\.toUpperCase\(\)(===?|!==?)[\"\x27][^\"\x27]*[a-z]'
+shape = [
+  "(singleExpression (singleExpression (singleExpression @chain '.' #toLowerCase) (arguments '(' ')')) '==='|'=='|'!=='|'!=' StringLiteral/^[\"'][^\"']*[A-Z]/)",
+  "(singleExpression (singleExpression (singleExpression @chain '.' #toUpperCase) (arguments '(' ')')) '==='|'=='|'!=='|'!=' StringLiteral/^[\"'][^\"']*[a-z]/)",
+]
 message = "the comparison can never match because of the letter case of the literal"
 '''
 
@@ -1078,7 +1237,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variableDeclaration"]
-text = '^[\w$]+=ReactDOM\.render\('
+shape = [
+  "(variableDeclaration .. '=' (singleExpression (singleExpression #ReactDOM '.' #render) arguments))",
+]
 message = "do not use the return value of ReactDOM.render"
 '''
 
@@ -1092,7 +1253,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variableDeclaration"]
-text = '^[\w$]+=ReactDOM\.render\('
+shape = [
+  "(variableDeclaration .. '=' (singleExpression (singleExpression #ReactDOM '.' #render) arguments))",
+]
 message = "do not use the return value of ReactDOM.render"
 '''
 
@@ -1104,9 +1267,7 @@ severity = "ERROR"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expressionStatement"]
-text = '^new[\w$.]+\([^)]*\);?$'
+check = "node-no-unused-instantiation"
 message = "the new object is created and thrown away; assign it or call a function"
 '''
 
@@ -1118,9 +1279,7 @@ severity = "ERROR"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expressionStatement"]
-text = '^new[\w$.]+\([^)]*\);?$'
+check = "node-no-unused-instantiation"
 message = "the new object is created and thrown away; assign it or call a function"
 '''
 
@@ -1134,7 +1293,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^\d+\^\d+$'
+shape = [
+  "(singleExpression DecimalLiteral '^' DecimalLiteral)",
+]
 message = "the ^ operator is bitwise xor; use ** for a power"
 '''
 
@@ -1148,7 +1309,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^\d+\^\d+$'
+shape = [
+  "(singleExpression DecimalLiteral '^' DecimalLiteral)",
+]
 message = "the ^ operator is bitwise xor; use ** for a power"
 '''
 [[rules]]
@@ -1161,7 +1324,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["iterationStatement"]
-text = '^for\((?:var|let|const)?(?<v>\w+)(?:=[^;]*)?;\k<v>(?:<|<=)[^;]*;(?:\k<v>--|--\k<v>|\k<v>-=\d+)\)|^for\((?:var|let|const)?(?<w>\w+)(?:=[^;]*)?;\k<w>(?:>|>=)[^;]*;(?:\k<w>\+\+|\+\+\k<w>|\k<w>\+=\d+)\)'
+shape = [
+  "(iterationStatement 'for' '(' (| (forVariableDeclarationList .. (variableDeclaration $v ..)) (variableDeclarationList .. (variableDeclaration $v ..)) (variableStatement .. (variableDeclaration $v ..)) (expressionSequence (singleExpression $v '=' _))) ';' (expressionSequence (singleExpression $v '<'|'<=' _)) ';' (expressionSequence (| (singleExpression $v '--') (singleExpression '--' $v) (singleExpression $v '-=' DecimalLiteral))) ')' ..)",
+  "(iterationStatement 'for' '(' (| (forVariableDeclarationList .. (variableDeclaration $v ..)) (variableDeclarationList .. (variableDeclaration $v ..)) (variableStatement .. (variableDeclaration $v ..)) (expressionSequence (singleExpression $v '=' _))) ';' (expressionSequence (singleExpression $v '>'|'>=' _)) ';' (expressionSequence (| (singleExpression $v '++') (singleExpression '++' $v) (singleExpression $v '+=' DecimalLiteral))) ')' ..)",
+]
 message = "the loop counter moves away from its limit"
 '''
 
@@ -1176,7 +1342,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["objectLiteral", "arrayLiteral"]
 parent = ["variableDeclaration", "bindingPattern"]
-text = '^(\{\}|\[\])$'
+shape = [
+  "(objectLiteral '{' '}')",
+  "(arrayLiteral '[' (elementList) ']')",
+  "(| (objectPattern '{' '}') (arrayPattern '[' ']'))",
+]
 message = "unexpected empty destructuring pattern"
 '''
 
@@ -1205,7 +1375,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["iterationStatement"]
-text = '^for\((?:var|let|const)?(?<v>\w+)(?:=[^;]*)?;\k<v>(?:<|<=)[^;]*;(?:\k<v>--|--\k<v>|\k<v>-=\d+)\)|^for\((?:var|let|const)?(?<w>\w+)(?:=[^;]*)?;\k<w>(?:>|>=)[^;]*;(?:\k<w>\+\+|\+\+\k<w>|\k<w>\+=\d+)\)'
+shape = [
+  "(iterationStatement 'for' '(' (| (forVariableDeclarationList .. (variableDeclaration $v ..)) (variableDeclarationList .. (variableDeclaration $v ..)) (variableStatement .. (variableDeclaration $v ..)) (expressionSequence (singleExpression $v '=' _))) ';' (expressionSequence (singleExpression $v '<'|'<=' _)) ';' (expressionSequence (| (singleExpression $v '--') (singleExpression '--' $v) (singleExpression $v '-=' DecimalLiteral))) ')' ..)",
+  "(iterationStatement 'for' '(' (| (forVariableDeclarationList .. (variableDeclaration $v ..)) (variableDeclarationList .. (variableDeclaration $v ..)) (variableStatement .. (variableDeclaration $v ..)) (expressionSequence (singleExpression $v '=' _))) ';' (expressionSequence (singleExpression $v '>'|'>=' _)) ';' (expressionSequence (| (singleExpression $v '++') (singleExpression '++' $v) (singleExpression $v '+=' DecimalLiteral))) ')' ..)",
+]
 message = "the loop counter moves away from its limit"
 '''
 
@@ -1220,7 +1393,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["objectLiteral", "arrayLiteral"]
 parent = ["assignable"]
-text = '^(\{\}|\[\])$'
+shape = [
+  "(objectLiteral '{' '}')",
+  "(arrayLiteral '[' (elementList) ']')",
+  "(| (objectPattern '{' '}') (arrayPattern '[' ']'))",
+]
 message = "unexpected empty destructuring pattern"
 '''
 
@@ -1248,7 +1425,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["StringLiteral"]
-text = '\$\{[^}]+\}'
+shape = [
+  "StringLiteral/\\$\\{[^}]+\\}/",
+]
 message = "template placeholder in a regular string; use a template literal"
 '''
 
@@ -1262,7 +1441,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["StringLiteral"]
-text = '\$\{[^}]+\}'
+shape = [
+  "StringLiteral/\\$\\{[^}]+\\}/",
+]
 message = "template placeholder in a regular string; use a template literal"
 '''
 

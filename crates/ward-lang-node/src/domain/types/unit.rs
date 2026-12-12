@@ -98,11 +98,22 @@ impl<'t> UnitModel<'t> {
     }
 
     fn record(&mut self, name: Option<&'t SyntaxNode>, kind: SiteKind, node: &'t SyntaxNode, is_const: bool) {
+        // a name inside a destructuring pattern has the type of its property, not of the pattern
+        if declares_pattern(node) {
+            return;
+        }
         let identifier = name.and_then(|name| if name.kind == "identifier" { Some(name) } else { find(name, "identifier") });
         if let Some(identifier) = identifier {
             self.sites.insert(UnitTypeFacts::key(&identifier.span), Site { kind, node, is_const });
         }
     }
+}
+
+/// Whether the declaration or parameter names a destructuring pattern instead of one identifier.
+fn declares_pattern(node: &SyntaxNode) -> bool {
+    const PATTERNS: [&str; 3] = ["bindingPattern", "objectLiteral", "arrayLiteral"];
+    let name = child(node, "identifierOrPattern").or_else(|| child(node, "assignable")).unwrap_or(node);
+    name.children.iter().chain(std::iter::once(name)).any(|part| PATTERNS.contains(&part.kind.as_str()))
 }
 
 fn declares_const(node: Option<&SyntaxNode>) -> bool {

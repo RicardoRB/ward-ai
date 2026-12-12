@@ -6,3 +6,8 @@ final class Zones {
     return ZoneOffset.UTC;
   }
 }
+
+final class QuotedJavaZoneIdOfZ {
+  // return ZoneId.of("Z");
+  private String quoted = "return ZoneId.of(\"Z\");";
+}

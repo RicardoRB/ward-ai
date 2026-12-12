@@ -6,7 +6,7 @@ use super::syntax::leaf_of;
 use crate::domain::syntax::{first_of, parts, text};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const MAPS: [&str; 3] = ["Map", "ReadonlyMap", "WeakMap"];
 
@@ -15,16 +15,25 @@ pub(super) struct NodeTypes {
     imports: Arc<NodeImports>,
     declared: HashMap<String, String>,
     parameters: HashSet<String>,
+    rewritten: Arc<Vec<(Span, String)>>,
 }
 
 impl NodeTypes {
     /// The types of a body of a file with `imports`.
-    pub(super) fn new(imports: Arc<NodeImports>) -> Self {
+    pub(super) fn new(imports: Arc<NodeImports>, rewritten: Arc<Vec<(Span, String)>>) -> Self {
         Self {
             imports,
+            rewritten,
             declared: HashMap::new(),
             parameters: HashSet::new(),
         }
+    }
+
+    /// Whether `receiver.name` reads a request parameter that a `.param` callback of the file
+    /// replaced with a converted value.
+    pub(super) fn is_rewritten_param(&self, receiver: &str, name: &str, at: Span) -> bool {
+        matches!(receiver, "req.params" | "request.params")
+            && self.rewritten.iter().any(|(scope, written)| written == name && scope.start_offset() <= at.start_offset() && at.end_offset() <= scope.end_offset())
     }
 
     /// Records the type of a parameter from its annotation.

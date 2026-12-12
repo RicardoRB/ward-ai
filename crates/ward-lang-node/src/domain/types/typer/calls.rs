@@ -6,7 +6,7 @@ use crate::domain::types::exprs::{self, SINGLE, member_name, name_of};
 use crate::domain::types::instantiate::{Subst, apply, apply_sig};
 use crate::domain::types::literals::widen;
 use crate::domain::types::members::{is_nullish, substitution};
-use crate::domain::types::model::{DeclKind, Param, Sig, TsType};
+use crate::domain::types::model::{Decl, DeclKind, Param, Sig, TsType};
 use crate::domain::types::operators::non_null;
 use crate::domain::types::parse::parse;
 use crate::domain::types::program::Sym;
@@ -191,7 +191,14 @@ pub fn callable(ty: &TsType) -> Vec<Sig> {
             let Some(sym) = reference.as_ref().and_then(|reference| reference.sym()) else {
                 return Vec::new();
             };
-            sym.of(DeclKind::Function).into_iter().flat_map(|located| located.decl.header.calls.iter().map(|sig| apply_sig(sig, &Subst::new(), Some(&located.scope)))).collect()
+            let functions = sym.of(DeclKind::Function);
+            // the implementation of an overloaded function is not callable: only its overloads are
+            let overloaded = functions.iter().any(|located| !located.decl.has(Decl::IMPLEMENTATION));
+            functions
+                .into_iter()
+                .filter(|located| !(overloaded && located.decl.has(Decl::IMPLEMENTATION)))
+                .flat_map(|located| located.decl.header.calls.iter().map(|sig| apply_sig(sig, &Subst::new(), Some(&located.scope))))
+                .collect()
         }
         TsType::Named(_, args, reference) => {
             let Some(sym) = reference.as_ref().and_then(|reference| reference.sym()) else {

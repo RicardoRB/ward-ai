@@ -1,0 +1,467 @@
+# Rust rules for method chains, open options, visibility, result-returning functions and statements without effect, decided by the shape of the syntax tree alone.
+# A rule whose method name is also valid on a type other than the one it is written for reports with low certainty.
+
+[[rules]]
+id = "ward:rust/clear-with-drain"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (expression _ '.' #drain '(' (callParams '..') ')') ';')",
+]
+certainty = "low"
+message = "draining the whole range only to drop the items; call clear"
+'''
+
+[[rules]]
+id = "ward:rust/drain-collect"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #drain '(' (callParams '..') ')') '.' #collect ..)",
+  "(expression (expression _ '.' #drain '(' (callParams '..') ')') '.' (pathExprSegment #collect ..) ..)",
+]
+certainty = "low"
+message = "the whole range is drained into a new collection; take the collection with mem::take instead"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-get-then-check"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #get '(' (callParams _) ')') '.' #is_some|is_none '(' ')')",
+]
+certainty = "low"
+message = "the lookup only tests whether the key is there; call contains_key or contains"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-fold"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #fold '(' (callParams 'true' ',' (closureExpression '|' (closureParameters (closureParam $a@chain) ',' _) '|' (expression (expression $a) '&&' _))) ')')",
+  "(expression _ '.' #fold '(' (callParams 'false' ',' (closureExpression '|' (closureParameters (closureParam $a@chain) ',' _) '|' (expression (expression $a) '||' _))) ')')",
+  "(expression _ '.' #fold '(' (callParams INTEGER_LITERAL/^0$/ ',' (closureExpression '|' (closureParameters (closureParam $a@chain) ',' (closureParam $x@chain)) '|' (expression (expression $a) '+' (expression $x)))) ')')",
+  "(expression _ '.' #fold '(' (callParams INTEGER_LITERAL/^1$/ ',' (closureExpression '|' (closureParameters (closureParam $a@chain) ',' (closureParam $x@chain)) '|' (expression (expression $a) '*' (expression $x)))) ')')",
+]
+certainty = "low"
+message = "the fold combines the items the way any, all, sum or product does; call that method"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-struct-initialization"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["structExpression"]
+shape = [
+  "(structExpression (structExprStruct _ '{' (structBase '..' (expression NON_KEYWORD_IDENTIFIER/^[a-z_][a-z0-9_]*$/)) '}'))",
+]
+message = "the struct is rebuilt from a local with no field changed; use the local itself"
+'''
+
+[[rules]]
+id = "ward:rust/ref-option"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionParam", "functionReturnType"]
+shape = [
+  "(functionParam (functionParamPattern _ ':' (referenceType '&' .. (typePathSegment #Option ..))))",
+  "(functionReturnType '->' (referenceType '&' .. (typePathSegment #Option ..)))",
+]
+not-shape = [
+  "(^ (referenceType '&' 'mut' ..))",
+  "(^ (referenceType '&' .. (typePathSegment #Option (genericArgs '<' (genericArgsTypes (referenceType ..)) '>'))))",
+]
+message = "a reference to an Option forces the caller to own one; take Option<&T> and call as_ref"
+'''
+
+[[rules]]
+id = "ward:rust/unused-io-amount"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (expression (expression _ '.' #read|write '(' (callParams ..) ')') '?') ';')",
+  "(expressionStatement (expression (expression _ '.' #read|write '(' (callParams ..) ')') '.' #unwrap|expect '(' ..) ';')",
+]
+certainty = "low"
+message = "read and write may transfer fewer bytes than asked and the count is dropped; use read_exact or write_all, or check the count"
+'''
+
+[[rules]]
+id = "ward:rust/while-float"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["predicateLoopExpression"]
+shape = [
+  "(predicateLoopExpression 'while' (expression _ comparisonOperator (expression FLOAT_LITERAL)) ..)",
+  "(predicateLoopExpression 'while' (expression (expression FLOAT_LITERAL) comparisonOperator _) ..)",
+]
+message = "the loop condition compares a float, so rounding may end it early or never; count with an integer"
+'''
+
+[[rules]]
+id = "ward:rust/manual-pattern-char-comparison"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #split|rsplit|split_terminator|rsplit_terminator|trim_matches|trim_start_matches|trim_end_matches|find|rfind|matches|rmatches|contains|starts_with|ends_with|strip_prefix|strip_suffix|replace|split_once|rsplit_once '(' (callParams (closureExpression '|' (closureParameters (closureParam $c@chain)) '|' (expression (expression (expression $c) (comparisonOperator '==') CHAR_LITERAL) '||' (expression (expression $c) (comparisonOperator '==') CHAR_LITERAL)))) ')')",
+  "(expression _ '.' #split|rsplit|split_terminator|rsplit_terminator|trim_matches|trim_start_matches|trim_end_matches|find|rfind|matches|rmatches|contains|starts_with|ends_with|strip_prefix|strip_suffix|replace|split_once|rsplit_once '(' (callParams (closureExpression '|' (closureParameters (closureParam $c@chain)) '|' (expression (expression (expression (expression $c) (comparisonOperator '==') CHAR_LITERAL) '||' (expression (expression $c) (comparisonOperator '==') CHAR_LITERAL)) '||' (expression (expression $c) (comparisonOperator '==') CHAR_LITERAL)))) ')')",
+]
+certainty = "low"
+message = "the closure only tests the character against several literals; pass an array of characters as the pattern"
+'''
+
+[[rules]]
+id = "ward:rust/explicit-deref-methods"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #deref|deref_mut '(' ')')",
+]
+certainty = "low"
+message = "the dereference is written as a method call; use the * operator or let auto-deref apply"
+'''
+
+[[rules]]
+id = "ward:rust/option-map-unit-fn"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (expression _ '.' #map '(' (callParams (closureExpression '|' _ '|' (expression (blockExpression '{' (statements .. (statement (| (expressionStatement .. ';') (letStatement ..) (item (macroItem (macroInvocationSemi ..)))))) '}')))) ')') ';')",
+]
+certainty = "low"
+message = "map is called only for the effect of a closure that returns nothing; use if let or match"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-locals"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+shape = [
+  "(letStatement 'let' (identifierPattern $x@chain) '=' (expression $x) ';')",
+]
+certainty = "low"
+message = "the binding takes the value of a variable of the same name and does nothing else; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/match-str-case-mismatch"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(& (matchExpression 'match' (expression (expression _ '.' #to_lowercase|to_ascii_lowercase '(' ')') '.' #as_str|as_ref '(' ')') ..) (matchExpression .. (^ (literalPattern STRING_LITERAL/^\"[^\"]*[A-Z]/)) ..))",
+  "(& (matchExpression 'match' (expression (expression _ '.' #to_uppercase|to_ascii_uppercase '(' ')') '.' #as_str|as_ref '(' ')') ..) (matchExpression .. (^ (literalPattern STRING_LITERAL/^\"[^\"]*[a-z]/)) ..))",
+]
+certainty = "low"
+message = "the value is converted to one case but an arm compares it with a literal of the other case, so the arm never matches"
+'''
+
+[[rules]]
+id = "ward:rust/exhaustive-structs"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (visItem (visibility 'pub') (struct_ (| (structStruct ..) (tupleStruct ..)))))",
+]
+not-shape = [
+  "(item .. (outerAttribute '#' '[' #non_exhaustive ']') ..)",
+  "(item .. (visItem (visibility 'pub') (struct_ (^ (| (structField identifier ..) (tupleField type_))))))",
+]
+message = "a field added to this public struct breaks every literal that builds it; mark the struct non_exhaustive"
+'''
+
+[[rules]]
+id = "ward:rust/field-scoped-visibility-modifiers"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["structField", "tupleField"]
+shape = [
+  "(structField (visibility 'pub' '(' ..) ..)",
+  "(tupleField (visibility 'pub' '(' ..) ..)",
+]
+message = "the field has a scoped visibility; make it private or pub"
+'''
+
+[[rules]]
+id = "ward:rust/partial-pub-fields"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["struct_"]
+shape = [
+  "(& (struct_ (^ (| (structField (visibility 'pub') ..) (tupleField (visibility 'pub') ..)))) (struct_ (^ (| (structField identifier ..) (structField (visibility 'pub' '(' ..) ..) (tupleField type_) (tupleField (visibility 'pub' '(' ..) ..)))))",
+]
+message = "some fields of this struct are public and others are not; make all of them public or none"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-open-options"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (& (^ (expression _ '.' #create '(' 'true' ')')) (^ (expression (pathInExpression .. #OpenOptions '::' #new) '(' ')'))) '.' #open '(' _ ')')",
+]
+not-descendant-shape = [
+  "(expression _ '.' #truncate|append '(' ..)",
+]
+message = "the file is created but nothing says what happens to an existing file; add truncate or append"
+'''
+
+[[rules]]
+id = "ward:rust/ineffective-open-options"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (& (^ (expression _ '.' #write '(' 'true' ')')) (^ (expression _ '.' #append '(' 'true' ')')) (^ (expression (pathInExpression .. #OpenOptions '::' #new) '(' ')'))) '.' #open '(' _ ')')",
+]
+message = "append already opens the file for writing, so write(true) has no effect; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/assigning-clones"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '=' (expression _ '.' #clone|to_owned '(' ')'))",
+]
+certainty = "low"
+message = "the assignment drops the old value and allocates a new one; call clone_from to reuse the old allocation"
+'''
+
+[[rules]]
+id = "ward:rust/panic-in-result-fn"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (visItem (function_ .. (functionReturnType '->' (| (typePathSegment #Result ..) (typePath .. (typePathSegment #Result ..)))) (blockExpression .. (^ (| (macroInvocationSemi #panic|todo|unimplemented|unreachable|assert|assert_eq|assert_ne '!' ..) (macroInvocation #panic|todo|unimplemented|unreachable|assert|assert_eq|assert_ne '!' ..))) ..))))",
+]
+not-shape = [
+  "(item .. (outerAttribute '#' '[' #test ']') ..)",
+  "(item .. (outerAttribute '#' '[' (simplePath .. #test) ']') ..)",
+]
+message = "the function returns a Result but can panic; return the error instead"
+'''
+
+[[rules]]
+id = "ward:rust/unwrap-in-result"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (visItem (function_ .. (functionReturnType '->' (| (typePathSegment #Result|Option ..) (typePath .. (typePathSegment #Result|Option ..)))) (blockExpression .. (^ (expression _ '.' #unwrap|expect '(' ..)) ..))))",
+]
+not-shape = [
+  "(item .. (outerAttribute '#' '[' #test ']') ..)",
+  "(item .. (outerAttribute '#' '[' (simplePath .. #test) ']') ..)",
+]
+certainty = "low"
+message = "the function returns a Result or an Option but unwraps a value; use the question mark"
+'''
+
+[[rules]]
+id = "ward:rust/verbose-file-reads"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression (pathInExpression .. #File '::' #open) '(' ..) '?') '.' #read_to_string|read_to_end '(' ..)",
+  "(expression (expression (expression (pathInExpression .. #File '::' #open) '(' ..) '.' #unwrap|expect '(' ..) '.' #read_to_string|read_to_end '(' ..)",
+]
+message = "the file is opened only to be read whole; call fs::read_to_string or fs::read"
+'''
+
+[[rules]]
+id = "ward:rust/unbuffered-bytes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression (pathInExpression .. #File '::' #open) '(' ..) '?') '.' #bytes '(' ')')",
+  "(expression (expression (expression (pathInExpression .. #File '::' #open) '(' ..) '.' #unwrap|expect '(' ..) '.' #bytes '(' ')')",
+]
+message = "bytes on an unbuffered file makes a system call for every byte; wrap the file in a BufReader"
+'''
+
+[[rules]]
+id = "ward:rust/format-collect"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #map '(' (callParams (closureExpression '|' _ '|' (expression (macroInvocation #format '!' ..)))) ')') '.' (pathExprSegment #collect '::' (genericArgs '<' #String '>')) '(' ')')",
+]
+message = "each item is formatted into its own String that is then joined; write the items into one String with fold and write!"
+'''
+
+[[rules]]
+id = "ward:rust/write-literal"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #write|writeln '!' '(' _ ',' STRING_LITERAL/^\"(?:[^\"\\\\{]++|\\\\.|\\{\\{)*+\\{\\}(?:[^\"\\\\]++|\\\\.)*+\"$/ ',' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\.)*+\"$/ ')' ';')",
+  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' STRING_LITERAL/^\"(?:[^\"\\\\{]++|\\\\.|\\{\\{)*+\\{\\}(?:[^\"\\\\]++|\\\\.)*+\"$/ ',' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\.)*+\"$/ ')'))",
+]
+message = "the literal argument can be written in the format string"
+'''
+
+[[rules]]
+id = "ward:rust/no-effect"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (expression literalExpression) ';')",
+  "(expressionStatement (expression (expression pathExpression|literalExpression) '+'|'-'|'*'|'/'|'%'|'^'|'&&'|'||' (expression pathExpression|literalExpression)) ';')",
+]
+high-shape = [
+  "(expressionStatement (expression literalExpression) ';')",
+]
+certainty = "low"
+message = "the statement computes a value and drops it, so it does nothing; remove it or use the value"
+'''

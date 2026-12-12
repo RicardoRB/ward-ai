@@ -7,4 +7,6 @@ class Sample {
 class Named {
   void test_clone() {
   }
+  String wardText54 = "Object clone() { return super.clone(); }";
+  // Object clone() { return null; }
 }

@@ -1,1 +1,3 @@
 value = 0xFF
+# value = 0xff
+_quoted = 'value = 0xff'

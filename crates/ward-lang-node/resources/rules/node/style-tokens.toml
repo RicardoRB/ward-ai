@@ -1,0 +1,165 @@
+# Style rules over literal tokens, trailing commas and parameter bindings (catalog rows of #1088).
+
+[[rules]]
+id = "ward:typescript/hex-literal-case"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["numericLiteral", "bigintLiteral"]
+shape = ["(numericLiteral HexIntegerLiteral/^0[xX][0-9A-Fa-f_]*[a-f]/)", "(bigintLiteral BigHexIntegerLiteral/^0[xX][0-9A-Fa-f_]*[a-f]/)"]
+message = "hexadecimal digits are written in upper case"
+'''
+
+[[rules]]
+id = "ward:javascript/hex-literal-case"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["numericLiteral", "bigintLiteral"]
+shape = ["(numericLiteral HexIntegerLiteral/^0[xX][0-9A-Fa-f_]*[a-f]/)", "(bigintLiteral BigHexIntegerLiteral/^0[xX][0-9A-Fa-f_]*[a-f]/)"]
+message = "hexadecimal digits are written in upper case"
+'''
+
+[[rules]]
+id = "ward:typescript/numerical-prefixes-infixes-suffixes-character-case"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["numericLiteral", "bigintLiteral"]
+shape = [
+  "(numericLiteral HexIntegerLiteral|OctalIntegerLiteral2|BinaryIntegerLiteral|DecimalLiteral/^(?:0[XOB]|[0-9._]+E)/)",
+  "(bigintLiteral BigHexIntegerLiteral|BigOctalIntegerLiteral|BigBinaryIntegerLiteral/^0[XOB]/)",
+]
+message = "a number prefix is written in lower case (0x, 0o, 0b) and so is its exponent (e)"
+'''
+
+[[rules]]
+id = "ward:javascript/numerical-prefixes-infixes-suffixes-character-case"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["numericLiteral", "bigintLiteral"]
+shape = [
+  "(numericLiteral HexIntegerLiteral|OctalIntegerLiteral2|BinaryIntegerLiteral|DecimalLiteral/^(?:0[XOB]|[0-9._]+E)/)",
+  "(bigintLiteral BigHexIntegerLiteral|BigOctalIntegerLiteral|BigBinaryIntegerLiteral/^0[XOB]/)",
+]
+message = "a number prefix is written in lower case (0x, 0o, 0b) and so is its exponent (e)"
+'''
+
+[[rules]]
+id = "ward:typescript/no-array-trailing-comma"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["arrayLiteral"]
+shape = ["(arrayLiteral '[' (elementList .. (arrayElement _ ',')) ']')"]
+message = "the last element of an array literal is not followed by a comma"
+'''
+
+[[rules]]
+id = "ward:javascript/no-array-trailing-comma"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["arrayLiteral"]
+shape = ["(arrayLiteral '[' (elementList .. (arrayElement ..) ',') ']')"]
+message = "the last element of an array literal is not followed by a comma"
+'''
+
+[[rules]]
+id = "ward:typescript/no-enum-trailing-comma"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enumBody"]
+shape = ["(enumBody (enumMemberList ..) ',')"]
+message = "the last member of an enum is not followed by a comma"
+'''
+
+[[rules]]
+id = "ward:typescript/unnecessary-null-check-with-instance-of"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression $a@chain '!='|'!==' 'null') '&&' (singleExpression $a 'instanceof' _))",
+  "(singleExpression (singleExpression $a@chain '!='|'!==' (singleExpression (| #undefined 'undefined'))) '&&' (singleExpression $a 'instanceof' _))",
+]
+message = "instanceof is already false for null and undefined, so the null check before it is not needed"
+'''
+
+[[rules]]
+id = "ward:javascript/unnecessary-null-check-with-instance-of"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression $a@chain '!='|'!==' 'null') '&&' (singleExpression $a 'instanceof' _))",
+  "(singleExpression (singleExpression $a@chain '!='|'!==' (singleExpression (| #undefined 'undefined'))) '&&' (singleExpression $a 'instanceof' _))",
+]
+message = "instanceof is already false for null and undefined, so the null check before it is not needed"
+'''
+
+[[rules]]
+id = "ward:typescript/parameter-assignment"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "reassigned-binding"
+binding-kinds = ["PARAMETER"]
+message = "do not assign to the parameter '{value}'; use a new local variable"
+'''
+
+[[rules]]
+id = "ward:javascript/parameter-assignment"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "reassigned-binding"
+binding-kinds = ["PARAMETER"]
+message = "do not assign to the parameter '{value}'; use a new local variable"
+'''

@@ -225,7 +225,8 @@ fn variable(declaration: &SyntaxNode, name: String, flags: u32) -> Decl {
 fn function(node: &SyntaxNode, flags: u32) -> Decl {
     let sig = sigs::of(child(node, "callSignature").unwrap_or(node));
     let header = Header { type_params: sig.type_params.clone(), calls: vec![sig], ..Header::default() };
-    Decl { kind: DeclKind::Function, name: text(identifier(node)), header, members: Vec::new(), ty: TsType::Unknown, body: Vec::new(), flags }
+    let implementation = if child(node, "functionBody").is_some() || has_token(node, "{") { Decl::IMPLEMENTATION } else { 0 };
+    Decl { kind: DeclKind::Function, name: text(identifier(node)), header, members: Vec::new(), ty: TsType::Unknown, body: Vec::new(), flags: flags | implementation }
 }
 
 fn identifier(node: &SyntaxNode) -> &SyntaxNode {

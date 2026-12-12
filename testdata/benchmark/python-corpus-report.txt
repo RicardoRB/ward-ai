@@ -1,503 +1,706 @@
 # Healthchecks v5.0.3 (BSD-3-Clause, a Django application) against Ward's Python rules.
 # Archive sha-256 ee1b93bf0719f948a8693ac06c7d571394fb65723d0faf21cd0374721afa964e.
 # Every ward:python/* rule of the strict preset and every Python rule of category security ran over every .py file of the archive.
-# A labelled finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in python-corpus-labels.txt. Every finding of a security rule is labelled; of another rule, its first 5 findings in path order.
+# A labelled finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in python-corpus-labels.txt. Every finding of a security rule is labelled; of another rule, a sample of 20 findings chosen with a fixed seed.
 # The measured cost of the run is in python-corpus-cost.txt.
-# Regenerate: ./mvnw -pl ward-cli -am -Djacoco.skip=true -Dtest=PythonCorpusSmokeTest -Dward.benchmark.python-corpus=<dir> -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
-files 657 | findings 4843
-ward:python/abbreviation-as-word-in-name | findings 11 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/abstract-base-class-without-abstract-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/abstract-class-instantiated | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/abstract-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/ambiguous-class-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/ambiguous-function-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/ambiguous-variable-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/anomalous-unicode-escape-in-string | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/argument-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/arguments-differ | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/arguments-out-of-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/arguments-renamed | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/assert-false | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/assert-on-string-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/assert-raises-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/assert-tuple | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/assigning-non-slot | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/assignment-from-no-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/assignment-from-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/assignment-to-os-environ | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/attribute-defined-outside-init | findings 50 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/avoid-inline-conditionals | findings 70 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/avoid-star-import | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/await-outside-async | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-builtin | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/bad-chained-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-classmethod-argument | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/bad-dunder-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-except-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-exception-cause | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-format-string-key | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-mcs-classmethod-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-mcs-method-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-open-mode | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-reversed-sequence | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-staticmethod-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-str-strip-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-string-format-character | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-string-format-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-super-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bad-thread-instantiation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bare-except | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bare-name-capture-pattern | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/batched-without-explicit-strict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bidirectional-unicode | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/binary-op-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/bit-count | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/blanket-noqa | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/blanket-type-ignore | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/break-outside-loop | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/broad-exception-raised | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/cached-instance-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/chained-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/chained-comparison-all-equal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/class-variable-slots-conflict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/code-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/collapsible-if | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
-ward:python/command-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/comparison-of-constants | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/comparison-with-callable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/comparison-with-itself | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/complexity | findings 21 | labelled 5 | tp 1 | fp 0 | un 4
-ward:python/condition-evals-to-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/confusing-consecutive-elif | findings 14 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/confusing-with-statement | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/consider-math-not-float | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/consider-merging-isinstance | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/consider-refactoring-into-while-condition | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/consider-swap-variables | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/consider-ternary-expression | findings 7 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/consider-using-assignment-expr | findings 57 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/consider-using-dict-items | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/consider-using-enumerate | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/consider-using-f-string | findings 11 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/consider-using-from-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/consider-using-get | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/consider-using-in | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/consider-using-join | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/consider-using-max-builtin | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/consider-using-min-builtin | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/consider-using-sys-exit | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/consider-using-ternary | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/consider-using-tuple | findings 16 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/consider-using-with | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/constant-name | findings 1 | labelled 1 | tp 0 | fp 0 | un 1
-ward:python/contextmanager-generator-missing-cleanup | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/continue-outside-loop | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/cyclic-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/debugger | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/declare-non-slot | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/default-except-not-last | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/dict-get-with-none-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/dict-iter-missing-items | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/disallowed-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/django-insecure-settings | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/dot-format-in-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/duplicate-argument-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/duplicate-bases | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/duplicate-code | findings 75 | labelled 5 | tp 0 | fp 0 | un 5
-ward:python/duplicate-handler-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/duplicate-string-formatting-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/duplicate-try-block-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/duplicate-value | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/empty-docstring | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/empty-method-without-abstract-decorator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/eq-without-hash | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/except-with-empty-tuple | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/except-with-non-exception-classes | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/exec-builtin | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/explicit-string-concatenation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/expression-not-assigned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/expressions-in-star-assignment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/f-string-docstring | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/f-string-in-exception | findings 17 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/f-string-missing-placeholders | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/file-length | findings 10 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/flask-debug-true | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/flask-insecure-config | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/format-string-without-interpolation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/forward-annotation-syntax-error | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/fromisoformat-replace-z | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/function-call-in-default-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/function-length | findings 14 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/function-redefined | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/function-uses-loop-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/future-feature-not-defined | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/get-attr-with-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/global-at-module-level | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/global-statement | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/global-variable-not-assigned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/global-variable-undefined | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/hardcoded-bind-all-interfaces | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/hardcoded-password-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/hardcoded-password-func-arg | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/hardcoded-password-string | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/hardcoded-temp-file | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/hashlib-digest-hex | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/hashlib-insecure-hash-function | findings 1 | labelled 1 | tp 0 | fp 0 | un 1
-ward:python/hex-literal-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/hidden-field | findings 53 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/if-tuple | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/illegal-catch | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
-ward:python/implicit-cwd | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/import-outside-toplevel | findings 20 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/import-self | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/import-shadowed-by-loop-var | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/in-dict-keys | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/inconsistent-mro | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/inconsistent-return-statements | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/inherit-non-class | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/init-is-generator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-all-format | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-all-object | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-bool-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-bytes-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-character-backspace | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-character-esc | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-character-nul | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-character-sub | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-character-zero-width-space | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-class-object | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-enum-extension | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-envvar-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-envvar-value | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-escape-sequence | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-field-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-first-argument-name-for-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-format-index | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-format-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-getnewargs-ex-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-getnewargs-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-hash-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-index-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-length-hint-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-length-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-match-args-definition | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-metaclass | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-overridden-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-print-syntax | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-repr-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-sequence-index | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-slice-index | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-slice-step | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-slots | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-slots-object | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-star-assignment-target | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-str-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-unary-operand-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/invalid-unicode-codec | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/is-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/isinstance-second-argument-not-valid-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/isinstance-type-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/jump-statement-in-finally | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/keyword-arg-before-vararg | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/kwarg-superseded-by-positional-arg | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/lambda-assignment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/lambda-parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/late-future-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/line-length | findings 21 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/local-variable-name | findings 49 | labelled 5 | tp 0 | fp 0 | un 5
-ward:python/logging-f-string | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
-ward:python/logging-format-truncated | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/logging-percent-format | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/logging-string-format | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/logging-too-few-args | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/logging-too-many-args | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/logging-unsupported-format | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/loop-variable-overrides-iterator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/magic-number | findings 71 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/map-without-explicit-strict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/match-class-bind-self | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/match-class-positional-attributes | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/member-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/meta-class-abc-meta | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/method-cache-max-size-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/method-hidden | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/method-name | findings 4 | labelled 4 | tp 0 | fp 0 | un 4
-ward:python/misplaced-bare-raise | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/misplaced-format-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/missing-class-docstring | findings 639 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/missing-function-docstring | findings 2524 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/missing-kwoa | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/missing-module-docstring | findings 565 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/missing-parentheses-for-call-in-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/missing-trailing-period | findings 4 | labelled 4 | tp 2 | fp 0 | un 2
-ward:python/modified-iterating-dict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/modified-iterating-list | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/modified-iterating-set | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/module-import-not-at-top-of-file | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/multi-value-repeated-key-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/multi-value-repeated-key-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/multiple-class-sub-patterns | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/multiple-imports-on-one-line | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/multiple-starred-expressions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/mutable-argument-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/mutable-contextvar-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/named-expr-without-context | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/naming | findings 43 | labelled 5 | tp 0 | fp 0 | un 5
-ward:python/nan-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/nested-for-depth | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/nested-if-depth | findings 48 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/nested-min-max | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/nested-try-depth | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/no-classmethod-decorator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/no-else-break | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/no-else-continue | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/no-else-raise | findings 5 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/no-else-return | findings 24 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/no-explicit-stacklevel | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/no-method-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/no-slots-in-namedtuple-subclass | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/no-slots-in-str-subclass | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/no-slots-in-tuple-subclass | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/no-staticmethod-decorator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/no-value-for-parameter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/non-ascii-module-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/non-ascii-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/non-iterator-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/non-parent-init-called | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/non-str-assignment-to-dunder-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/none-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/nonlocal-without-binding | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/not-a-mapping | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/not-an-iterable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/not-async-context-manager | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/not-callable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/not-context-manager | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/not-in-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/not-is-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/numerical-prefixes-infixes-suffixes-character-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/one-statement-per-line | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/overlapping-except | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/overload-methods-declaration-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/overridden-final-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/parameter-count | findings 7 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/parameter-name | findings 7 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/path-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/path-traversal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/percent-format-expected-mapping | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/percent-format-expected-sequence | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/percent-format-extra-named-arguments | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/percent-format-invalid-format | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/percent-format-missing-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/percent-format-mixed-positional-and-named | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/percent-format-positional-count-mismatch | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/percent-format-star-requires-sequence | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/percent-format-unsupported-format-character | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/pointless-exception-statement | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/pointless-string-statement | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/positional-only-arguments-expected | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/possibly-unused-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/possibly-used-before-assignment | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
-ward:python/potential-index-error | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/prefer-typing-namedtuple | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/print-empty-string | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/private-member-access | findings 14 | labelled 5 | tp 1 | fp 0 | un 4
-ward:python/property-with-parameters | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/raise-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/raise-not-implemented | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/raise-without-from-inside-except | findings 20 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/raising-format-tuple | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/raising-non-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/raw-string-in-exception | findings 69 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/re-sub-positional-args | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/redeclared-assigned-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/redefined-argument-from-local | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/redefined-builtin | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/redefined-slots-in-subclass | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/redefined-while-unused | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/redundant-log-base | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/redundant-tuple-in-exception-handler | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/redundant-u-string-prefix | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/redundant-unittest-assert | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/regex-flag-alias | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/regexp-singleline | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/reimported | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/repeated-keyword | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/request-without-timeout | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/return-in-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/return-outside-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/reuse-of-groupby-generator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/self-assigning-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/self-cls-assignment | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/server-side-request-forgery | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/set-attr-with-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/shadowed-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/shallow-copy-environ | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/signature-differs | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/simplifiable-condition | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/simplifiable-if-expression | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/simplify-boolean-expression | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/simplify-boolean-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/single-line-implicit-string-concatenation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/single-string-used-for-slots | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/singledispatch-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/singledispatchmethod-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/six-py3 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/sorted-min-max | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/split-static-string | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/sql-built-from-parameter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/sql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/sql-string-formatting | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/star-arg-unpacking-after-keyword-arg | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/star-needs-assignment-target | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/static-key-dict-comprehension | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/static-variable-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/stop-iteration-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/string-dot-format-extra-named-arguments | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/string-dot-format-extra-positional-arguments | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/string-dot-format-invalid-format | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/string-dot-format-missing-arguments | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/string-dot-format-mixing-automatic | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/strip-with-multi-characters | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/subclass-builtin | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/subclassed-final-class | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/subprocess-popen-preexec-fn | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/subprocess-popen-with-shell-equals-true | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/subprocess-run-check | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/subprocess-without-shell-equals-true | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/super-init-not-called | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/super-with-arguments | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/super-without-brackets | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/suppressible-exception | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
-ward:python/suspicious-eval-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/suspicious-insecure-hash-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/suspicious-marshal-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/suspicious-non-cryptographic-random-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/suspicious-pickle-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/sys-version-cmp-str10 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/sys-version-cmp-str3 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/sys-version-info-minor-cmp-int | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/sys-version-info0-eq3 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/sys-version-info1-cmp-int | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/sys-version-slice1 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/sys-version-slice3 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/sys-version0 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/sys-version2 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/template-autoescape-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/template-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/todo-comment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/too-few-public-methods | findings 10 | labelled 5 | tp 1 | fp 0 | un 4
-ward:python/too-many-ancestors | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/too-many-boolean-expressions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/too-many-branches | findings 7 | labelled 5 | tp 1 | fp 0 | un 4
-ward:python/too-many-function-args | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/too-many-instance-attributes | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
-ward:python/too-many-locals | findings 5 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/too-many-nested-blocks | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/too-many-positional-arguments | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/too-many-positional-sub-patterns | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/too-many-public-methods | findings 17 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/too-many-statements | findings 3 | labelled 3 | tp 1 | fp 0 | un 2
-ward:python/too-many-try-statements | findings 39 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/trailing-comma-tuple | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/trailing-comment | findings 25 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/true-false-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/try-except-continue | findings 1 | labelled 1 | tp 0 | fp 0 | un 1
-ward:python/try-except-raise | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/type-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/type-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/typevar-double-variance | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/typevar-name-incorrect-variance | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/typevar-name-mismatch | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unary-prefix-increment-decrement | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unbalanced-dict-unpacking | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unbalanced-tuple-unpacking | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/undefined-export | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/undefined-local | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/undefined-local-with-import-star-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/undefined-local-with-nested-import-star-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/undefined-loop-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/undefined-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/undocumented-param | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unexpected-keyword-arg | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unexpected-special-method-signature | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/ungrouped-imports | findings 4 | labelled 4 | tp 3 | fp 0 | un 1
-ward:python/unhashable-member | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unintentional-type-annotation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-call-around-sorted | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-collection-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-comprehension | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-comprehension-in-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-dict-comprehension-for-iterable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-dict-index-lookup | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-direct-lambda-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-double-cast-or-process | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-dunder-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-ellipsis | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-from-float | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-generator-dict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-generator-list | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-generator-set | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-list-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-list-comprehension-dict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-list-comprehension-set | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-list-index-lookup | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-literal-dict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-literal-set | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-literal-within-dict-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-literal-within-list-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-literal-within-tuple-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-map | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-negation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-pass | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unnecessary-subscript-reversal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unpacking-non-sequence | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unreachable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unreliable-callable-check | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unsafe-yaml-load | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unspecified-encoding | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
-ward:python/unsubscriptable-object | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unsupported-assignment-operation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unsupported-delete-operation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unsupported-membership-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/untrusted-deserialization | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/untrusted-redirect | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/untrusted-request-url | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unused-annotation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unused-argument | findings 32 | labelled 5 | tp 0 | fp 0 | un 5
-ward:python/unused-attribute | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unused-class | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/unused-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unused-import | findings 6 | labelled 5 | tp 4 | fp 0 | un 1
-ward:python/unused-local-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unused-loop-control-variable | findings 5 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/unused-method | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
-ward:python/unused-private-member | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unused-property | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/unused-unpacked-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/use-implicit-booleaness-not-comparison | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/use-implicit-booleaness-not-len | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:python/use-maxsplit-arg | findings 9 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/use-sequence-for-iteration | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/use-yield-from | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/used-before-assignment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/used-prior-global-declaration | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/useless-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/useless-contextlib-suppress | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/useless-else-on-loop | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/useless-expression | findings 1 | labelled 1 | tp 0 | fp 0 | un 1
-ward:python/useless-import-alias | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/useless-object-inheritance | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/useless-parent-delegation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/useless-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/useless-with-lock | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/using-constant-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/variable-declaration-usage-distance | findings 58 | labelled 5 | tp 0 | fp 0 | un 5
-ward:python/weak-password-hash | findings 1 | labelled 1 | tp 0 | fp 0 | un 1
-ward:python/while-used | findings 15 | labelled 5 | tp 5 | fp 0 | un 0
-ward:python/wrong-import-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/xml-external-entities | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/yield-from-in-async-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/yield-outside-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/yoda-conditions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/zip-dict-keys-and-values | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:python/zip-without-explicit-strict | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
+# Regenerate: WARD_CORPUS_PYTHON=1 WARD_CORPUS_WRITE=1 cargo test --release -p ward-lang-python --test python_fixtures corpus
+files 657 | findings 5241
+ward:python/abbreviation-as-word-in-name | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/abstract-base-class-without-abstract-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/abstract-class-instantiated | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/abstract-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/ambiguous-class-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/ambiguous-function-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/ambiguous-variable-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/anomalous-unicode-escape-in-string | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/any-eq-ne-annotation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/any-type | findings 73 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/argument-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/arguments-differ | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/arguments-out-of-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/arguments-renamed | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/assert | findings 75 | labelled 75 | tp 75 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/assert-false | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/assert-on-string-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/assert-raises-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/assert-tuple | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/assert-with-print-message | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/assigning-non-slot | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/assignment-from-no-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/assignment-from-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/assignment-in-assert | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/assignment-to-os-environ | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/async-zero-sleep | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/asyncio-dangling-task | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/attribute-defined-outside-init | findings 46 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 46 | low labelled 22 | low tp 22 | fp 0 | un 0 | precision 100 %
+ward:python/avoid-inline-conditionals | findings 53 | labelled 22 | tp 22 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/avoid-star-import | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/await-outside-async | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-builtin | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-chained-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-classmethod-argument | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-dunder-method-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-dunder-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-except-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-exception-cause | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/bad-file-permissions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-format-string-key | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-mcs-classmethod-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-mcs-method-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-open-mode | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-reversed-sequence | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-staticmethod-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-str-strip-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-string-format-character | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-string-format-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-super-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bad-thread-instantiation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bare-except | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bare-name-capture-pattern | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/batched-without-explicit-strict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bidirectional-unicode | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/binary-op-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/bit-count | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/blanket-noqa | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/blanket-type-ignore | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/blocking-http-call-httpx-in-async-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/blocking-http-call-in-async-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/blocking-input-in-async-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/blocking-open-call-in-async-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/blocking-sleep-in-async-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/boolean-default-value-positional-argument | findings 26 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/boolean-positional-value-in-call | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/boolean-type-hint-positional-argument | findings 30 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/break-outside-loop | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/broad-exception-raised | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/builtin-argument-shadowing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/builtin-open | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/builtin-variable-shadowing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/byte-string-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/cached-instance-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/call-date-fromtimestamp | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/call-date-today | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/call-datetime-fromtimestamp | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/call-datetime-now-without-tzinfo | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/call-datetime-strptime-without-zone | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/call-datetime-today | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/call-datetime-utcfromtimestamp | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/call-datetime-utcnow | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/call-datetime-without-tzinfo | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/chained-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/chained-comparison-all-equal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/class-variable-slots-conflict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/code-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/collapsible-else-if | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/collapsible-if | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/collection-literal-concatenation | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/command-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/compare-to-empty-string | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/comparison-of-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/comparison-of-constants | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/comparison-with-callable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/comparison-with-itself | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/complexity | findings 21 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/condition-evals-to-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/confusing-consecutive-elif | findings 14 | labelled 14 | tp 14 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/confusing-with-statement | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-math-not-float | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-merging-isinstance | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-refactoring-into-while-condition | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-swap-variables | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-ternary-expression | findings 9 | labelled 9 | tp 9 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-assignment-expr | findings 57 | labelled 23 | tp 23 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-dict-items | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-enumerate | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-f-string | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-from-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-get | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-in | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-join | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-max-builtin | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-min-builtin | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-sys-exit | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-ternary | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-tuple | findings 15 | labelled 15 | tp 15 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/consider-using-with | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/constant-name | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/contextmanager-generator-missing-cleanup | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/continue-outside-loop | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/create-subprocess-in-async-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/cyclic-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/datetime-min-max | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/datetime-timezone-utc | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/debugger | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/decimal-from-float-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/declare-non-slot | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/default-except-not-last | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/default-factory-kwarg | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/del-attr-with-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/delete-full-slice | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/deprecated-c-element-tree | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/deprecated-mock-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/dict-get-with-none-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/dict-iter-missing-items | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/direct-logger-instantiation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/disallowed-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/django-insecure-settings | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/dot-format-in-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/dunder-function-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/duplicate-argument-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/duplicate-bases | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/duplicate-class-field-definition | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/duplicate-code | findings 75 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/duplicate-entry-in-dunder-all | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/duplicate-handler-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/duplicate-isinstance-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/duplicate-string-formatting-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/duplicate-try-block-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/duplicate-union-member | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/duplicate-value | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/empty-docstring | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/empty-method-without-abstract-decorator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/eq-without-hash | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/except-with-empty-tuple | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/except-with-non-exception-classes | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/exec-builtin | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/explicit-string-concatenation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/expr-and-false | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/expr-and-not-expr | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/expr-or-not-expr | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/expr-or-true | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/expression-not-assigned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/expressions-in-star-assignment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/f-string-docstring | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/f-string-in-exception | findings 16 | labelled 16 | tp 16 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/f-string-missing-placeholders | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/file-length | findings 10 | labelled 10 | tp 10 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/flask-debug-true | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/flask-insecure-config | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/float-equality-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/format-literals | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/format-string-without-interpolation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/forward-annotation-syntax-error | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/fromisoformat-replace-z | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/function-call-in-default-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/function-length | findings 14 | labelled 14 | tp 14 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/function-redefined | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/function-uses-loop-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/future-feature-not-defined | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/generic-not-last-base-class | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/get-attr-with-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/glob | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/global-at-module-level | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/global-statement | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/global-variable-not-assigned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/global-variable-undefined | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/hardcoded-bind-all-interfaces | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/hardcoded-password-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/hardcoded-password-func-arg | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/hardcoded-password-string | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/hardcoded-temp-file | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/hashlib-digest-hex | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/hashlib-insecure-hash-function | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/hex-literal-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/hidden-field | findings 53 | labelled 23 | tp 23 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/if-exp-instead-of-or-operator | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/if-expr-min-max | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/if-expr-with-false-true | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/if-expr-with-true-false | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/if-expr-with-twisted-arms | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/if-tuple | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/if-with-same-arms | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/illegal-catch | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/implicit-cwd | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/implicit-optional | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/import-outside-toplevel | findings 20 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/import-self | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/import-shadowed-by-loop-var | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/in-dict-keys | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/in-empty-collection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/inconsistent-mro | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/inconsistent-return-statements | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/inherit-non-class | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/init-is-generator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-all-format | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-all-object | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-bool-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-bytes-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-character-backspace | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-character-esc | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-character-nul | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-character-sub | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-character-zero-width-space | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-class-object | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-enum-extension | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-envvar-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-envvar-value | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-escape-sequence | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-field-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-first-argument-name-for-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-format-index | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-format-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-get-logger-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-getnewargs-ex-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-getnewargs-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-hash-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-index-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-length-hint-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-length-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-match-args-definition | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-metaclass | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-overridden-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-pathlib-with-suffix | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-print-syntax | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-repr-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-sequence-index | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-slice-index | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-slice-step | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-slots | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-slots-object | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-star-assignment-target | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-str-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-unary-operand-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/invalid-unicode-codec | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/is-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/isinstance-second-argument-not-valid-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/isinstance-type-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/iteration-over-set | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/jump-statement-in-finally | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/keyword-arg-before-vararg | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/kwarg-superseded-by-positional-arg | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/lambda-assignment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/lambda-parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/late-future-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/line-length | findings 21 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/local-variable-name | findings 35 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/logging-exc-info | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/logging-f-string | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/logging-format-truncated | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/logging-percent-format | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/logging-redundant-exc-info | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/logging-string-concat | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/logging-string-format | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/logging-too-few-args | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/logging-too-many-args | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/logging-unsupported-format | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/logging-warn | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/loop-variable-overrides-iterator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/lru-cache-with-maxsize-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/lru-cache-without-parameters | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/magic-number | findings 64 | labelled 22 | tp 22 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/map-int-version-parsing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/map-without-explicit-strict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/match-class-bind-self | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/match-class-positional-attributes | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/member-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/meta-class-abc-meta | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/method-cache-max-size-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/method-hidden | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/method-name | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/misplaced-bare-raise | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/misplaced-format-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/missing-class-docstring | findings 639 | labelled 25 | tp 25 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/missing-function-docstring | findings 2573 | labelled 25 | tp 25 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/missing-kwoa | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/missing-module-docstring | findings 565 | labelled 25 | tp 25 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/missing-parentheses-for-call-in-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/missing-trailing-period | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/modified-iterating-dict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/modified-iterating-list | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/modified-iterating-set | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/module-import-not-at-top-of-file | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/multi-value-repeated-key-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/multi-value-repeated-key-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/multiple-class-sub-patterns | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/multiple-imports-on-one-line | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/multiple-starred-expressions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/multiple-starts-ends-with | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/mutable-argument-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/mutable-contextvar-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/mutable-dataclass-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/mutable-fromkeys-value | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/named-expr-without-context | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/naming | findings 37 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/nan-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/native-literals | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/nested-for-depth | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/nested-if-depth | findings 48 | labelled 22 | tp 22 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/nested-min-max | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/nested-try-depth | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/no-classmethod-decorator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/no-else-break | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/no-else-continue | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/no-else-raise | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/no-else-return | findings 24 | labelled 21 | tp 21 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/no-explicit-stacklevel | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/no-method-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/no-slots-in-namedtuple-subclass | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/no-slots-in-str-subclass | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/no-slots-in-tuple-subclass | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/no-staticmethod-decorator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/no-value-for-parameter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/non-ascii-module-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/non-ascii-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/non-augmented-assignment | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/non-iterator-returned | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/non-octal-permissions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/non-parent-init-called | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/non-str-assignment-to-dunder-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/non-unique-enums | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/none-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/none-not-at-end-of-union | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/nonlocal-without-binding | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/not-a-mapping | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/not-an-iterable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/not-async-context-manager | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/not-callable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/not-context-manager | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/not-in-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/not-is-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/numerical-prefixes-infixes-suffixes-character-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/numpy-deprecated-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/numpy-deprecated-type-alias | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/numpy-legacy-random | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/one-statement-per-line | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/open-alias | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-chmod | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-error-alias | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-getcwd | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-listdir | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-makedirs | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-mkdir | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-abspath | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-basename | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-commonprefix | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-dirname | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-exists | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-expanduser | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-getatime | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-getctime | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-getmtime | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-getsize | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-isabs | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-isdir | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-isfile | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-islink | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-join | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-samefile | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-path-splitext | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-readlink | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-remove | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-rename | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-replace | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-rmdir | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-sep-split | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-stat | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-symlink | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/os-unlink | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/overlapping-except | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/overload-methods-declaration-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/overridden-final-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/p-print | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/parameter-count | findings 7 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/parameter-name | findings 7 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/path-constructor-current-directory | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/path-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/path-traversal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/percent-format-expected-mapping | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/percent-format-expected-sequence | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/percent-format-extra-named-arguments | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/percent-format-invalid-format | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/percent-format-missing-argument | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/percent-format-mixed-positional-and-named | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/percent-format-positional-count-mismatch | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/percent-format-star-requires-sequence | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/percent-format-unsupported-format-character | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pointless-exception-statement | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pointless-string-statement | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/positional-only-arguments-expected | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/possibly-unused-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/possibly-used-before-assignment | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/potential-index-error | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/prefer-typing-namedtuple | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/print | findings 10 | labelled 10 | tp 10 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/print-empty-string | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/printf-string-formatting | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/private-member-access | findings 14 | labelled 14 | tp 14 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/property-with-parameters | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/property-without-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/py-path | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-assert-always-false | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-assert-in-except | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-composite-assertion | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-deprecated-yield-fixture | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-duplicate-parametrize-test-cases | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-extraneous-scope-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-fail-without-message | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-fixture-finalizer-callback | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-fixture-incorrect-parentheses-style | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-fixture-positional-args | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-incorrect-mark-parentheses-style | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-patch-with-lambda | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-raises-too-broad | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-raises-with-multiple-statements | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-raises-without-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-unittest-assertion | findings 113 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-unittest-raises-assertion | findings 7 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-use-fixtures-without-parameters | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-warns-too-broad | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-warns-with-multiple-statements | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/pytest-warns-without-warning | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/quadratic-list-summation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/raise-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/raise-not-implemented | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/raise-within-try | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/raise-without-from-inside-except | findings 20 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/raising-format-tuple | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/raising-non-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/raw-string-in-exception | findings 69 | labelled 25 | tp 25 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/re-sub-positional-args | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/readlines-in-for | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/redeclared-assigned-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/redefined-argument-from-local | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/redefined-builtin | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/redefined-slots-in-subclass | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/redefined-while-unused | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/redundant-log-base | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/redundant-open-modes | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/redundant-tuple-in-exception-handler | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/redundant-u-string-prefix | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/redundant-unittest-assert | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/regex-flag-alias | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/regexp-singleline | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/reimplemented-container-builtin | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/reimported | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/repeated-keyword | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/replace-stdout-stderr | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/replace-universal-newlines | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/request-without-timeout | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/return-in-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/return-outside-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/reuse-of-groupby-generator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/root-logger-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/run-process-in-async-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/self-assigning-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/self-cls-assignment | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/self-or-cls-assignment | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/server-side-request-forgery | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/set-attr-with-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/shadowed-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/shallow-copy-environ | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/signature-differs | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/simplifiable-condition | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/simplifiable-if-expression | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/simplify-boolean-expression | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/simplify-boolean-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/single-item-membership-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/single-line-implicit-string-concatenation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/single-string-used-for-slots | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/singledispatch-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/singledispatchmethod-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/six-py3 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/sorted-min-max | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/split-static-string | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/sql-built-from-parameter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/sql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/sql-string-formatting | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/star-arg-unpacking-after-keyword-arg | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/star-needs-assignment-target | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/starmap-zip | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/static-key-dict-comprehension | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/static-variable-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/stop-iteration-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/string-dot-format-extra-named-arguments | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/string-dot-format-extra-positional-arguments | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/string-dot-format-invalid-format | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/string-dot-format-missing-arguments | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/string-dot-format-mixing-automatic | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/strip-with-multi-characters | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/subclass-builtin | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/subclassed-final-class | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/subprocess-popen-preexec-fn | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/subprocess-popen-with-shell-equals-true | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/subprocess-run-check | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/subprocess-run-without-check | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/subprocess-without-shell-equals-true | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/super-call-with-parameters | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/super-init-not-called | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/super-with-arguments | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/super-without-brackets | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/superfluous-else-break | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/superfluous-else-continue | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/superfluous-else-raise | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/superfluous-else-return | findings 24 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/suppressible-exception | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-eval-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-ftplib-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-httpoxy-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-insecure-hash-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-mark-safe-usage | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-marshal-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-mktemp-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-non-cryptographic-random-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-pickle-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-pickle-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-pycrypto-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-pyghmi-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-subprocess-import | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-telnet-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-telnetlib-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-xml-etree-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-xml-expat-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-xml-minidom-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-xml-pulldom-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-xml-sax-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/suspicious-xmlrpc-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/sys-exit-alias | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/sys-version-cmp-str10 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/sys-version-cmp-str3 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/sys-version-info-minor-cmp-int | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/sys-version-info0-eq3 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/sys-version-info1-cmp-int | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/sys-version-slice1 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/sys-version-slice3 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/sys-version0 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/sys-version2 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/template-autoescape-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/template-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/todo-comment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/too-few-public-methods | findings 10 | labelled 10 | tp 10 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/too-many-ancestors | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/too-many-boolean-expressions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/too-many-branches | findings 7 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/too-many-function-args | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/too-many-instance-attributes | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/too-many-locals | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/too-many-nested-blocks | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/too-many-positional-arguments | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/too-many-positional-sub-patterns | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/too-many-public-methods | findings 17 | labelled 17 | tp 17 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/too-many-statements | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/too-many-try-statements | findings 37 | labelled 22 | tp 22 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/trailing-comma-tuple | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/trailing-comment | findings 25 | labelled 21 | tp 21 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/true-false-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/try-except-continue | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/try-except-raise | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/type-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/type-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/type-none-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/type-of-primitive | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/typevar-double-variance | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/typevar-name-incorrect-variance | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/typevar-name-mismatch | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unary-prefix-increment-decrement | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unbalanced-dict-unpacking | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unbalanced-tuple-unpacking | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/undefined-export | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/undefined-local | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/undefined-local-with-import-star-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/undefined-local-with-nested-import-star-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/undefined-loop-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/undefined-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/undocumented-param | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unexpected-keyword-arg | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unexpected-special-method-signature | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/ungrouped-imports | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unhashable-member | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unintentional-type-annotation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-builtin-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-call-around-sorted | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-cast-to-int | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-class-parentheses | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-collection-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-comprehension | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-comprehension-in-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-dict-comprehension-for-iterable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-dict-index-lookup | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-dict-kwargs | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-direct-lambda-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-double-cast-or-process | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-dunder-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-ellipsis | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-empty-iterable-within-deque-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-encode-utf8 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-from-float | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-future-import | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-generator-dict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-generator-list | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-generator-set | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-iterable-allocation-for-first-element | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-list-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-list-comprehension-dict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-list-comprehension-set | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-list-index-lookup | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-literal-dict | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-literal-set | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-literal-within-dict-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-literal-within-list-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-literal-within-tuple-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-map | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-negation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-paren-on-raise-exception | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-pass | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-range-start | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-spread | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unnecessary-subscript-reversal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unpacking-non-sequence | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unreachable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unreliable-callable-check | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/unsafe-yaml-load | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unspecified-encoding | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unsubscriptable-object | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unsupported-assignment-operation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unsupported-delete-operation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unsupported-membership-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/untrusted-deserialization | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/untrusted-redirect | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/untrusted-request-url | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unused-annotation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unused-argument | findings 32 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unused-attribute | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unused-class | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unused-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unused-import | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unused-local-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unused-loop-control-variable | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unused-method | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unused-private-member | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unused-property | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/unused-unpacked-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/use-implicit-booleaness-not-comparison | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/use-implicit-booleaness-not-len | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/use-maxsplit-arg | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/use-sequence-for-iteration | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/use-yield-from | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/used-before-assignment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/used-prior-global-declaration | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/useless-class-metaclass-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/useless-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/useless-contextlib-suppress | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/useless-else-on-loop | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/useless-exception-statement | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/useless-expression | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/useless-import-alias | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/useless-metaclass-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/useless-object-inheritance | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/useless-parent-delegation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/useless-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/useless-try-except | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/useless-with-lock | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/using-constant-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/variable-declaration-usage-distance | findings 54 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/verbose-raise | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/wait-for-process-in-async-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/weak-password-hash | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/while-one | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/while-used | findings 15 | labelled 15 | tp 15 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/wrong-import-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:python/xml-external-entities | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/yield-from-in-async-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/yield-in-for-loop | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/yield-in-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/yield-outside-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/yoda-conditions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/zip-dict-keys-and-values | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:python/zip-without-explicit-strict | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

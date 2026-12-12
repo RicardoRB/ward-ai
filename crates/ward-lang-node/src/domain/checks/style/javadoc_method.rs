@@ -13,12 +13,15 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 use crate::domain::syntax::text;
 
 static PARAM: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("@param\\s+(?:\\{[^}]*\\}\\s*)?([A-Za-z_$][\\w$]*)").expect("the param pattern")
+    JavaRegex::new("@param\\s+(?:\\{[^}]*\\}\\s*)?\\[?([A-Za-z_$][\\w$]*)").expect("the param pattern")
 });
+/// A block that declares a type (`@callback`, `@typedef`) documents no function below it.
+static TYPE_BLOCK: LazyLock<JavaRegex> =
+    LazyLock::new(|| JavaRegex::new("@(?:callback|typedef)\\b").expect("the type block pattern"));
+static TYPE_TAG: LazyLock<JavaRegex> =
+    LazyLock::new(|| JavaRegex::new("@type\\b").expect("the type tag pattern"));
 static RETURN: LazyLock<JavaRegex> =
     LazyLock::new(|| JavaRegex::new("@returns?\\b").expect("the return pattern"));
-static VALUE_RETURN: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("return[^;}]").expect("the value return pattern"));
 
 const METHODS: [&str; 3] = [
     "functionDeclaration",
@@ -89,6 +92,20 @@ impl<'t> Gathered<'t> {
     }
 }
 
+/// The parts of a function that hold the parameters of other functions: the body and the types, and
+/// the kinds of a function nested in another, whose parameters and returns are its own.
+const NESTED: [&str; 9] = [
+    "functionBody",
+    "arrowFunctionBody",
+    "typeAnnotation",
+    "typeParameters",
+    "functionDeclaration",
+    "anonymousFunction",
+    "arrowFunctionDeclaration",
+    "methodDefinition",
+    "classDeclaration",
+];
+
 fn parameter_names(node: &SyntaxNode, names: &mut Vec<String>) {
     if PARAMETERS.contains(&node.kind.as_str()) {
         if let Some(name) = first_identifier(node) {
@@ -96,7 +113,7 @@ fn parameter_names(node: &SyntaxNode, names: &mut Vec<String>) {
         }
         return;
     }
-    for child in &node.children {
+    for child in node.children.iter().filter(|child| !NESTED.contains(&child.kind.as_str())) {
         parameter_names(child, names);
     }
 }
@@ -114,9 +131,17 @@ fn return_annotation(method: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 /// Whether the function returns a value: a return type other than void, or a return in its body.
+/// A `return` statement with a value anywhere in the body; a `return` in a string is no statement.
+fn has_value_return(node: &SyntaxNode) -> bool {
+    node.children.iter().any(|child| {
+        (child.kind == "returnStatement" && child.children.iter().any(|part| part.kind == "expressionSequence"))
+            || (!NESTED.contains(&child.kind.as_str()) && has_value_return(child))
+    })
+}
+
 fn returns_value(method: &SyntaxNode) -> bool {
     return_annotation(method).map_or_else(
-        || VALUE_RETURN.is_match(&text(method)),
+        || has_value_return(method),
         |annotation| text(annotation).replace(':', "") != "void",
     )
 }
@@ -160,7 +185,11 @@ impl JavadocMethodCheck {
                 .filter(|name| !names.contains(name))
                 .map(|name| format!("unused @param tag for '{name}'")),
         );
-        if !self.allow_missing_return_tag && returns_value(method) && !RETURN.is_match(comment) {
+        if !self.allow_missing_return_tag
+            && returns_value(method)
+            && !RETURN.is_match(comment)
+            && !TYPE_TAG.is_match(comment)
+        {
             problems.push("expected @return tag".to_owned());
         }
         problems
@@ -176,11 +205,60 @@ impl RuleCheck for JavadocMethodCheck {
             let Some(method) = gathered.method_after(javadoc) else {
                 continue;
             };
+            if TYPE_BLOCK.is_match(raw_text(javadoc)) {
+                continue;
+            }
             for problem in self.problems(javadoc, method) {
                 let message = self.message.replace("{value}", &problem);
                 found.push(RuleMatch::at(javadoc.span, message));
             }
         }
         found
+    }
+}
+
+/// Reports each javadoc of a function whose `@param` tags name its parameters in another order
+/// than the signature does. Tags that name no parameter, and parameters without a tag, are the
+/// business of the method check and are left out of the comparison.
+#[derive(Debug, Clone)]
+pub struct JavadocParamOrderCheck {
+    message: String,
+}
+
+impl JavadocParamOrderCheck {
+    /// The check.
+    #[must_use]
+    pub const fn new(message: String) -> Self {
+        Self { message }
+    }
+}
+
+fn documented_in_order(comment: &str, names: &[String]) -> Vec<String> {
+    PARAM
+        .captures_all(comment)
+        .iter()
+        .map(|found| found.text(1).to_owned())
+        .filter(|name| names.contains(name))
+        .collect()
+}
+
+impl RuleCheck for JavadocParamOrderCheck {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        let mut gathered = Gathered::default();
+        gathered.collect(root);
+        gathered
+            .javadocs
+            .iter()
+            .filter(|javadoc| !TYPE_BLOCK.is_match(raw_text(javadoc)))
+            .filter_map(|javadoc| Some((*javadoc, gathered.method_after(javadoc)?)))
+            .filter(|(javadoc, method)| {
+                let mut names = Vec::new();
+                parameter_names(method, &mut names);
+                let written = documented_in_order(raw_text(javadoc), &names);
+                let wanted: Vec<String> = names.iter().filter(|name| written.contains(name)).cloned().collect();
+                written != wanted
+            })
+            .map(|(javadoc, _)| RuleMatch::at(javadoc.span, self.message.clone()))
+            .collect()
     }
 }

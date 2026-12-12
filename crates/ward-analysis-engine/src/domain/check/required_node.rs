@@ -1,6 +1,6 @@
 //! Reports each selected node that lacks what a requirement asks for.
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
 use super::{NodeFilter, RuleCheck, Visit};
 use crate::domain::rule::RuleMatch;
 
@@ -17,12 +17,15 @@ pub struct Requirement {
     pub sibling: BTreeSet<String>,
     /// Kind paths (`a>b`) of body nodes that, when empty, exempt the node from the other parts.
     pub empty_body: BTreeSet<String>,
+    /// Kinds of which a direct child exempts the node from every other part.
+    pub exempt_child: BTreeSet<String>,
 }
 
 impl Requirement {
     fn met(&self, visit: &Visit) -> bool {
         let node = visit.node;
-        self.has_empty_body(node)
+        node.children.iter().any(|c| self.exempt_child.contains(&c.kind))
+            || self.has_empty_body(node)
             || (self.child_met(node) && self.descendant_met(node) && self.sibling_met(visit))
     }
 
@@ -91,6 +94,8 @@ pub struct RequiredNodeCheck {
     pub requirement: Requirement,
     /// The message.
     pub message: String,
+    /// How sure a finding is: low when the rule needs facts the syntax tree does not hold.
+    pub certainty: Certainty,
 }
 
 impl RuleCheck for RequiredNodeCheck {
@@ -99,7 +104,7 @@ impl RuleCheck for RequiredNodeCheck {
             .select(root, unit.path())
             .into_iter()
             .filter(|visit| !self.requirement.met(visit))
-            .map(|visit| RuleMatch::at(visit.node.span, self.message.clone()))
+            .map(|visit| RuleMatch::at(visit.node.span, self.message.clone()).with_certainty(self.certainty))
             .collect()
     }
 

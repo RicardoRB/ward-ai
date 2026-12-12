@@ -81,19 +81,32 @@ impl RuleCheck for KotlinFunctionNameCheck {
     }
 }
 
-/// A factory returns the type of its name, declared or built by its expression body.
+/// A factory returns the type of its name, declared or built by its expression body. A composable
+/// function is named like a type by the convention of Compose.
 fn is_factory(function: &SyntaxNode, name: &str) -> bool {
-    returns_its_name(function, name) || builds_its_name(function, name)
+    returns_its_name(function, name) || builds_its_name(function, name) || is_composable(function)
 }
 
-/// Whether the body reads `= name(`, spaces allowed.
+/// Whether an annotation before `fun` is `@Composable`.
+fn is_composable(function: &SyntaxNode) -> bool {
+    function
+        .children
+        .iter()
+        .take_while(|part| text(part) != "fun")
+        .any(|part| text(part).contains("@Composable"))
+}
+
+/// Whether the expression body of the function calls the constructor it is named after, or one
+/// whose name starts with it (`Reader` and `ReaderOfLines(`).
 fn builds_its_name(function: &SyntaxNode, name: &str) -> bool {
     children_of(function, "functionBody").iter().any(|body| {
-        spaced_text(body)
-            .strip_prefix('=')
-            .map(str::trim_start)
-            .and_then(|rest| rest.strip_prefix(name))
-            .is_some_and(|rest| rest.trim_start().starts_with('('))
+        let text = spaced_text(body).replace(" (", "(");
+        text.starts_with('=')
+            && text.match_indices(name).any(|(at, _)| {
+                text[at + name.len()..]
+                    .trim_start_matches(|c: char| c.is_alphanumeric() || c == '_')
+                    .starts_with('(')
+            })
     })
 }
 
@@ -255,7 +268,8 @@ impl KotlinObjectPropertyCheck {
 
 /// Checks the name of a property that is not in an object, as detekt's naming rules and ktlint
 /// do: a constant and an `override` keep their name, a private property may be a conventional
-/// `_backing` name, and a private top-level property may also start with a capital letter.
+/// `_backing` name, a private top-level property may also start with a capital letter, a top-level
+/// property may be written in upper case with underscores, and `_` names a value nobody reads.
 pub struct KotlinPropertyNameCheck {
     /// The regular expression the whole name must match.
     pub pattern: JavaRegex,
@@ -297,7 +311,10 @@ impl KotlinPropertyNameCheck {
     }
 
     fn accepts(&self, name: &str, is_private: bool, top_level: bool) -> bool {
-        if self.pattern.is_whole_match(name) {
+        if self.pattern.is_whole_match(name) || name == "_" {
+            return true;
+        }
+        if top_level && is_screaming(name) {
             return true;
         }
         if !is_private {
@@ -309,6 +326,13 @@ impl KotlinPropertyNameCheck {
             is_backing(name)
         }
     }
+}
+
+/// `[A-Z][A-Z0-9_]*`, the name of a top-level value that holds deeply immutable data.
+fn is_screaming(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars.next().is_some_and(|c| c.is_ascii_uppercase())
+        && chars.all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
 }
 
 /// `[A-Z][A-Za-z0-9_]*`.

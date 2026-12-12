@@ -6,6 +6,9 @@ use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) const NAME: &str = "<constant-host-query>";
+/// The site of the values that follow a literal with a `?` or `#` in a built address, whatever
+/// comes before it: the values only fill the query or the fragment, so they cannot change the host.
+pub(super) const VALUES_NAME: &str = "<url-query-values>";
 const LITERAL: &str = r#"^"((?:[^"\\]|\\.)*+)"$"#;
 const CONSTANT_BASE: &str = r"^https?://[^/?#\s\\@]+(?:[^?#\s]*)[?#]";
 
@@ -32,10 +35,10 @@ fn flatten<'a>(node: &'a SyntaxNode, operands: &mut Vec<&'a SyntaxNode>) {
     }
 }
 
-fn site(spans: Vec<Span>, span: Span) -> FlowSite {
+fn site(name: &str, spans: Vec<Span>, span: Span) -> FlowSite {
     FlowSite {
         kind: FlowSiteKind::Call,
-        name: NAME.to_owned(),
+        name: name.to_owned(),
         qualifier: String::new(),
         receiver_type: None,
         annotations: Vec::new(),
@@ -48,11 +51,25 @@ fn built(prefix: &str, values: &[&SyntaxNode], span: Span) -> Option<FlowSite> {
     if values.is_empty() || !CONSTANT_BASE_PATTERN.is_match(prefix) {
         return None;
     }
-    Some(site(values.iter().map(|v| v.span).collect(), span))
+    Some(site(NAME, values.iter().map(|v| v.span).collect(), span))
+}
+
+/// The values after the first literal that holds a `?` or `#`: the operands that are not literals.
+fn after_query<'a>(operands: &[&'a SyntaxNode]) -> Vec<&'a SyntaxNode> {
+    let query = operands
+        .iter()
+        .position(|operand| literal_of(&text(operand)).is_some_and(|literal| literal.contains(['?', '#'])));
+    query.map_or_else(Vec::new, |at| {
+        operands[at + 1..].iter().copied().filter(|operand| literal_of(&text(operand)).is_none()).collect()
+    })
+}
+
+fn query_values(values: &[&SyntaxNode], span: Span) -> Option<FlowSite> {
+    (!values.is_empty()).then(|| site(VALUES_NAME, values.iter().map(|v| v.span).collect(), span))
 }
 
 /// A `+` chain that starts with a constant URL and a query, then adds values.
-pub(super) fn concatenation(node: &SyntaxNode) -> Option<FlowSite> {
+pub(super) fn concatenation(node: &SyntaxNode) -> Vec<FlowSite> {
     let mut operands = Vec::new();
     flatten(node, &mut operands);
     let mut prefix = String::new();
@@ -64,7 +81,8 @@ pub(super) fn concatenation(node: &SyntaxNode) -> Option<FlowSite> {
         prefix.push_str(&literal);
         next += 1;
     }
-    built(&prefix, &operands[next..], node.span)
+    let values = after_query(&operands);
+    built(&prefix, &operands[next..], node.span).into_iter().chain(query_values(&values, node.span)).collect()
 }
 
 fn until_format(pattern: &str) -> &str {
@@ -79,17 +97,24 @@ pub(super) fn format(
     qualifier: &str,
     arguments: &[&SyntaxNode],
     span: Span,
-) -> Option<FlowSite> {
-    if name == "format"
+) -> Vec<FlowSite> {
+    let formatted = name == "format"
         && (qualifier == "String" || qualifier == "java.lang.String")
-        && !arguments.is_empty()
-    {
-        let pattern = literal_of(&text(arguments[0]))?;
-        return built(until_format(&pattern), &arguments[1..], span);
+        && !arguments.is_empty();
+    if formatted {
+        return pattern_values(literal_of(&text(arguments[0])), &arguments[1..], span);
     }
     if name == "formatted" && qualifier.starts_with('"') {
-        let pattern = literal_of(qualifier)?;
-        return built(until_format(&pattern), arguments, span);
+        return pattern_values(literal_of(qualifier), arguments, span);
     }
-    None
+    Vec::new()
+}
+
+/// The sites of the values of a format whose pattern is `pattern`: a constant address, or any
+/// pattern whose text before the first `%` holds a `?` or `#`.
+fn pattern_values(pattern: Option<String>, values: &[&SyntaxNode], span: Span) -> Vec<FlowSite> {
+    let Some(pattern) = pattern else { return Vec::new() };
+    let head = until_format(&pattern);
+    let query = head.contains(['?', '#']).then(|| query_values(values, span)).flatten();
+    built(head, values, span).into_iter().chain(query).collect()
 }

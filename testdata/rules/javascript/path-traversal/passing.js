@@ -121,3 +121,8 @@ export function readListedElse(req, res) {
     return fs.readFileSync('public/' + key + '.yml');
   }
 }
+
+export function rooted(req, res) {
+  res.sendFile(req.params.file, { root: '/srv/files' });
+  res.download(req.params.name, { root: '/srv/files' }, () => {});
+}

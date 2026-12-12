@@ -22,6 +22,8 @@ pub enum Target {
     Comments,
     /// The nodes of the filter's kinds.
     Strings,
+    /// Each comment node that follows code on its line.
+    Trailing,
     /// The name of the file.
     Filename,
     /// The first lines of the file, as one text.
@@ -43,6 +45,9 @@ pub struct TextRule {
     pub header_lines: usize,
     /// Whether a match is reported at the matched text instead of the line.
     pub at_match: bool,
+    /// The kinds of node whose inner lines are data, not code: the `lines` target leaves out the
+    /// lines between the first and the last line of such a node.
+    pub skip_inside: BTreeSet<String>,
 }
 
 /// Reports the items of a file that match, or the file when too few do.
@@ -72,7 +77,7 @@ impl TextMatchCheck {
 
     fn items(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<Item> {
         match self.rule.target {
-            Target::Lines => line_items(&lines_of(unit.text())),
+            Target::Lines => self.outside_nodes(line_items(&lines_of(unit.text())), root),
             Target::Code => line_items(&code_lines(root, unit.text())),
             Target::Filename => vec![Item {
                 text: unit
@@ -85,7 +90,26 @@ impl TextMatchCheck {
             }],
             Target::Header => vec![self.header(unit.text())],
             Target::Comments | Target::Strings => self.node_items(root),
+            Target::Trailing => trailing_items(root, unit.text()),
         }
+    }
+
+    /// The lines that are not inside a node of the `skip_inside` kinds.
+    fn outside_nodes(&self, items: Vec<Item>, root: &SyntaxNode) -> Vec<Item> {
+        if self.rule.skip_inside.is_empty() {
+            return items;
+        }
+        let inner: Vec<(usize, usize)> = visits(root, &|kind| self.rule.skip_inside.contains(kind))
+            .into_iter()
+            .map(|visit| (visit.node.span.start_line(), visit.node.span.end_line()))
+            .collect();
+        items
+            .into_iter()
+            .filter(|item| {
+                let line = item.span.start_line();
+                !inner.iter().any(|&(first, last)| first < line && line < last)
+            })
+            .collect()
     }
 
     fn node_items(&self, root: &SyntaxNode) -> Vec<Item> {
@@ -220,6 +244,31 @@ fn line_items(lines: &[String]) -> Vec<Item> {
         .collect()
 }
 
+/// The lines that hold code and then a `#` comment. A `#` inside a string literal is not one.
+fn trailing_items(root: &SyntaxNode, source: &str) -> Vec<Item> {
+    let originals = lines_of(source);
+    let mut blanked: Vec<Vec<char>> = originals.iter().map(|line| line.chars().collect()).collect();
+    blank_strings(root, &mut blanked);
+    let after_code = |line: &[char]| {
+        line.iter()
+            .position(|c| *c == '#')
+            .is_some_and(|at| line[..at].iter().any(|c| !c.is_whitespace()))
+    };
+    line_items(&originals)
+        .into_iter()
+        .zip(&blanked)
+        .filter(|(_, line)| after_code(line))
+        .map(|(item, _)| item)
+        .collect()
+}
+
+fn blank_strings(node: &SyntaxNode, lines: &mut Vec<Vec<char>>) {
+    if node.children.is_empty() && node.kind != COMMENT_KIND && (is_text(node) || is_prefixed_string(node)) {
+        blank_span(node.span, node.fields.get(TEXT_FIELD).map_or("", String::as_str), lines);
+    }
+    node.children.iter().for_each(|child| blank_strings(child, lines));
+}
+
 /// The lines of the file with the text of comments and string literals replaced by blanks.
 fn code_lines(root: &SyntaxNode, source: &str) -> Vec<String> {
     let mut lines: Vec<Vec<char>> = lines_of(source)
@@ -250,6 +299,13 @@ fn blank_node(node: &SyntaxNode, lines: &mut Vec<Vec<char>>) {
     node.children
         .iter()
         .for_each(|child| blank_node(child, lines));
+}
+
+/// A string literal whose text starts with a prefix such as `f`, `rb` or `u` before its quote.
+fn is_prefixed_string(node: &SyntaxNode) -> bool {
+    let own = node.fields.get(TEXT_FIELD).map_or("", String::as_str);
+    let rest = own.trim_start_matches(['r', 'R', 'b', 'B', 'u', 'U', 'f', 'F']);
+    node.kind == "STRING" && own.len() - rest.len() <= 2 && (rest.starts_with('"') || rest.starts_with('\''))
 }
 
 fn is_text(node: &SyntaxNode) -> bool {

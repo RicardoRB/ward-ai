@@ -1,6 +1,6 @@
 //! The check of `let` bindings that are never assigned after their initialization.
 
-use super::support::{ViewedCheck, fill, sort_by_start, text};
+use super::support::{ViewedCheck, fill, holds_offset, nodes_of, sort_by_start, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
@@ -90,6 +90,30 @@ fn pattern_text(declaration: &SyntaxNode) -> String {
     }
 }
 
+/// The declaration lists in the headers of loops: `forVariableDeclarationList` in TypeScript, a
+/// `variableDeclarationList` of the loop itself in JavaScript.
+fn for_header_spans(root: &SyntaxNode) -> Vec<Span> {
+    nodes_of(root, "iterationStatement")
+        .iter()
+        .flat_map(|node| &node.children)
+        .filter(|child| {
+            matches!(
+                child.kind.as_str(),
+                "forVariableDeclarationList" | "variableDeclarationList"
+            )
+        })
+        .map(|child| child.span)
+        .collect()
+}
+
+/// Whether the declaration has a plain `=` of its own, after its name and any type annotation.
+fn has_initializer(declaration: &SyntaxNode) -> bool {
+    declaration
+        .children
+        .iter()
+        .any(|child| child.children.is_empty() && text(child) == "=")
+}
+
 const fn candidate(binding: &Binding) -> bool {
     matches!(binding.kind, BindingKind::Variable)
 }
@@ -120,7 +144,7 @@ impl PreferConstCheck {
         let pattern = declaration.map(pattern_text).unwrap_or_default();
         let initialized = if pattern.is_empty() {
             let end = binding.declaration.start_offset() + binding.name.chars().count();
-            assigns_after(end, source)
+            assigns_after(end, source) || declaration.is_some_and(has_initializer)
         } else {
             initialized_after_pattern(&pattern)
         };
@@ -193,6 +217,7 @@ impl ViewedCheck for PreferConstCheck {
         let mut found = Vec::new();
         let mut order: Vec<Span> = Vec::new();
         let mut groups: HashMap<Span, Vec<Option<RuleMatch>>> = HashMap::new();
+        let for_headers = for_header_spans(root);
         let bindings = scopes.bindings().into_iter().filter(|binding| {
             candidate(binding)
                 && binding.has(BindingFlag::Lexical)
@@ -200,7 +225,10 @@ impl ViewedCheck for PreferConstCheck {
         });
         for binding in bindings {
             let verdict = self.verdict(root, &source, scopes, binding);
-            match verdict.destructuring {
+            let header = for_headers
+                .iter()
+                .find(|span| holds_offset(span, binding.declaration.start_offset()));
+            match verdict.destructuring.or(header.copied()) {
                 None => found.extend(verdict.found),
                 Some(host) => {
                     let group = groups.entry(host).or_default();
@@ -213,7 +241,9 @@ impl ViewedCheck for PreferConstCheck {
         }
         for host in order {
             let group = groups.remove(&host).unwrap_or_default();
-            if !self.all_destructured || group.iter().all(Option::is_some) {
+            // The declarations of a loop header cannot be split: none is `const` unless all are.
+            let in_header = for_headers.contains(&host);
+            if !(self.all_destructured || in_header) || group.iter().all(Option::is_some) {
                 found.extend(group.into_iter().flatten());
             }
         }

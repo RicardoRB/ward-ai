@@ -3,6 +3,7 @@ import java.net.URL;
 import java.net.http.HttpRequest;
 import javax.servlet.http.HttpServletRequest;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -159,5 +160,23 @@ class Fetcher {
   Object clientThroughUri(HttpServletRequest request) throws Exception {
     URI target = new URI(request.getParameter("url"));
     return HttpRequest.newBuilder(target).GET().build();
+  }
+
+  // A value before the literal with the ? chooses the address, and a query value does not hide it.
+  Object hostBeforeQuery(HttpServletRequest request, RestTemplate rest) {
+    return rest.getForObject(request.getParameter("host") + "?a=1", String.class);
+  }
+
+  Object hostAndQuery(HttpServletRequest request, RestTemplate rest) {
+    return rest.getForObject(request.getParameter("base") + "?a=" + request.getParameter("a"), String.class);
+  }
+
+  Object pathBeforeQuery(HttpServletRequest request, RestTemplate rest) {
+    return rest.getForObject("https://login.example.com/" + request.getParameter("p") + "?a=1", String.class);
+  }
+
+  Object builderHost(HttpServletRequest request, RestTemplate rest) {
+    String url = UriComponentsBuilder.fromHttpUrl(request.getParameter("u")).queryParam("q", "1").toUriString();
+    return rest.getForObject(url, String.class);
   }
 }

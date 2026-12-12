@@ -1,0 +1,297 @@
+# Python rules of the fifteenth batch: Airflow DAG files, FastAPI routes, Django models, type
+# aliases, exception names and the layout rules that read lines, comments and brackets. A rule that
+# names a library only reports in a file that imports it.
+
+[[rules]]
+id = "ward:python/airflow-dag-no-schedule-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #DAG (trailer '(' ..))",
+]
+not-shape = [
+  "(atom_expr #DAG (trailer '(' (arglist .. (argument #schedule|schedule_interval|timetable '=' _) ..) ')'))",
+  "(atom_expr #DAG (trailer '(' (arglist .. (argument '**' _) ..) ')'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #airflow)) (import_from 'from' (| #airflow (dotted_name #airflow '.' ..)) 'import' ..))))",
+]
+message = "a DAG built without a schedule argument; state schedule (None for a DAG that only runs when triggered) so the cadence is not a default of the Airflow version"
+'''
+
+[[rules]]
+id = "ward:python/airflow-variable-name-task-id-mismatch"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt NAME '=' (atom_expr NAME/Operator$/ (trailer '(' (arglist .. (argument #task_id '=' STRING) ..) ')')))",
+]
+not-shape = [
+  "(expr_stmt $\"n:NAME '=' (atom_expr NAME (trailer '(' (arglist .. (argument #task_id '=' $\"n:STRING) ..) ')')))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #airflow)) (import_from 'from' (| #airflow (dotted_name #airflow '.' ..)) 'import' ..))))",
+]
+message = "the variable that holds the operator is not named like its task_id; give both the same name so the task is found in the graph and in the code"
+'''
+
+[[rules]]
+id = "ward:python/airflow-variable-get-outside-task"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Variable (trailer '.' #get) (trailer '(' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #airflow)) (import_from 'from' (| #airflow (dotted_name #airflow '.' ..)) 'import' ..))))",
+]
+every-ancestor-kinds = ["funcdef"]
+every-ancestor-not-shape = [
+  "(funcdef ..)",
+]
+message = "Variable.get at the top level of a DAG file reads the metadata database every time the scheduler parses the file; read it inside a task or through a template"
+'''
+
+[[rules]]
+id = "ward:python/reimplemented-starmap"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["testlist_comp", "argument"]
+shape = [
+  "(testlist_comp (atom_expr .. (trailer '(' (arglist (argument '*' $a@chain)) ')')) (comp_for 'for' $a@chain 'in' _))",
+  "(testlist_comp (atom_expr .. (trailer '(' (arglist (argument $a@chain) ',' (argument $b@chain)) ')')) (comp_for 'for' (exprlist $a@chain ',' $b@chain) 'in' _))",
+  "(testlist_comp (atom_expr .. (trailer '(' (arglist (argument $a@chain) ',' (argument $b@chain) ',' (argument $c@chain)) ')')) (comp_for 'for' (exprlist $a@chain ',' $b@chain ',' $c@chain) 'in' _))",
+  "(argument (atom_expr .. (trailer '(' (arglist (argument '*' $a@chain)) ')')) (comp_for 'for' $a@chain 'in' _))",
+  "(argument (atom_expr .. (trailer '(' (arglist (argument $a@chain) ',' (argument $b@chain)) ')')) (comp_for 'for' (exprlist $a@chain ',' $b@chain) 'in' _))",
+]
+message = "a comprehension that calls a function with the items of each element; itertools.starmap does it without the loop variables"
+'''
+
+[[rules]]
+id = "ward:python/type-alias-without-annotation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt NAME '=' (| (atom_expr #Literal|Union|Optional|Callable|Annotated (trailer '[' ..)) (atom_expr #typing|typing_extensions (trailer '.' #Literal|Union|Optional|Callable|Annotated) (trailer '[' ..))))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing|typing_extensions)) (import_from 'from' #typing|typing_extensions 'import' ..))))",
+]
+every-ancestor-kinds = ["funcdef", "classdef"]
+every-ancestor-not-shape = [
+  "(funcdef ..)",
+  "(classdef ..)",
+]
+message = "a type alias assigned like a value; annotate it as TypeAlias so type checkers and readers know it names a type"
+'''
+
+[[rules]]
+id = "ward:python/error-suffix-on-exception-name"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classdef"]
+shape = [
+  "(classdef 'class' NAME/^(?!.*Error$)/ '(' (| #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|LookupError|OSError|IOError|AttributeError|ArithmeticError|ImportError|NotImplementedError (arglist .. #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|LookupError|OSError|IOError|AttributeError|ArithmeticError|ImportError|NotImplementedError ..)) ')' ..)",
+]
+message = "an exception class whose name does not end with Error; name it for the failure it reports, as in ParseError"
+'''
+
+[[rules]]
+id = "ward:python/redundant-backslash"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-redundant-backslash"
+message = "a backslash continues a line inside brackets, which continue the line already; remove it"
+'''
+
+[[rules]]
+id = "ward:python/no-code-in-file"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-no-code-in-file"
+message = "the file holds only comments and blank lines; delete it or add the code it is for"
+'''
+
+[[rules]]
+id = "ward:python/enumerate-for-loop"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-enumerate-for-loop"
+message = "a counter set before the loop and raised by one in its body; iterate with enumerate instead"
+'''
+
+[[rules]]
+id = "ward:python/yield-in-context-manager-in-async-generator"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "python-yield-in-context-manager-in-async-generator"
+message = "a yield inside a with block of an async generator; the context manager closes when the generator is closed, not when the caller is done with the value"
+'''
+
+[[rules]]
+id = "ward:python/if-else-block-instead-of-dict-lookup"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-if-else-dict-lookup"
+message = "a chain of comparisons of one name with constants that each return a constant; look the value up in a dict"
+'''
+
+[[rules]]
+id = "ward:python/bad-exit-annotation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-bad-exit-annotation"
+message = "an argument of __exit__ is annotated without None, but it is None when the block raised nothing"
+'''
+
+[[rules]]
+id = "ward:python/django-unordered-body-content-in-model"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-django-unordered-model-body"
+message = "this member stands after one that belongs after it; order a model as fields, managers, Meta, __str__, save, get_absolute_url, then other methods"
+'''
+
+[[rules]]
+id = "ward:python/fast-api-unused-path-parameter"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-fastapi-unused-path-parameter"
+message = "the route path has the parameter {value}, but the function does not take it"
+'''
+
+[[rules]]
+id = "ward:python/fast-api-redundant-response-model"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-fastapi-redundant-response-model"
+message = "response_model repeats the return annotation of the function; FastAPI reads the annotation, so drop the argument"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-assign-before-yield"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-unnecessary-assign-before-yield"
+message = "a variable assigned and yielded at once and read nowhere after; yield the value itself"
+'''
+
+[[rules]]
+id = "ward:python/legacy-type-comment"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-legacy-type-comment"
+message = "a type given in a # type: comment; write it as an annotation"
+'''
+
+[[rules]]
+id = "ward:python/incorrect-blank-line-before-class"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = []
+body = '''
+check = "python-incorrect-blank-line-before-class"
+message = "no blank line between the class header and its docstring; leave one"
+'''
+
+[[rules]]
+id = "ward:python/cleartext-url"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #requests (trailer '.' #get|post|put|patch|delete|head) (trailer '(' (arglist STRING/^[rRuU]?[\"']http:.{2}(?!localhost|127\\.0\\.0\\.1|\\[::1\\])/ ..) ')'))",
+  "(atom_expr #urlopen (trailer '(' (arglist STRING/^[rRuU]?[\"']http:.{2}(?!localhost|127\\.0\\.0\\.1|\\[::1\\])/ ..) ')'))",
+  "(atom_expr #urllib (trailer '.' #request) (trailer '.' #urlopen) (trailer '(' (arglist STRING/^[rRuU]?[\"']http:.{2}(?!localhost|127\\.0\\.0\\.1|\\[::1\\])/ ..) ')'))",
+  "(atom_expr #request (trailer '.' #urlopen) (trailer '(' (arglist STRING/^[rRuU]?[\"']http:.{2}(?!localhost|127\\.0\\.0\\.1|\\[::1\\])/ ..) ')'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #requests|urllib)) (import_from 'from' (| #requests|urllib (dotted_name #urllib '.' ..)) 'import' ..))))",
+]
+message = "a request to a plain http:// address sends the data in clear text; use https://"
+'''

@@ -3,7 +3,9 @@ pub mod taint;
 
 use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::{contents, documentation, redundant};
-use crate::domain::checks::support::{Find, FindCheck, ValueCheck, ValueFind};
+use crate::domain::checks::sources;
+use crate::domain::checks::{attribute_lines, braces, npath, self_references, shorthand};
+use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, ValueCheck, ValueFind};
 use crate::domain::checks::types::{self, FinalTestCase};
 use crate::domain::checks::expressions::{self, WeakRandom};
 use crate::domain::checks::asynchrony::AsyncWithoutAwait;
@@ -11,7 +13,8 @@ use crate::domain::checks::magic::NoMagicNumbers;
 use crate::domain::checks::sequences::TypesafeArrayInit;
 use crate::domain::checks::scoped::{self, CaptureVariable, HiddenField, UnusedClosureParameter};
 use ward_analysis_engine::domain::check::{UnusedParameterCheck, VariableDistanceCheck};
-use crate::domain::checks::{access, accessors, comments, conditions, declarations, docs, members};
+use crate::domain::checks::{concurrency, default_parameters, escaping, file_types, quick, shadowing};
+use crate::domain::checks::{access, accessors, comments, conditions, declarations, docs, files, members};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::application::rule::{
@@ -20,6 +23,11 @@ use ward_analysis_engine::application::rule::{
 
 /// The checks that report the rule's message at each place one finder returns.
 const FINDERS: &[(&str, Find)] = &[
+    ("swift-discouraged-default-parameter", default_parameters::discouraged_default_parameter),
+    ("swift-unneeded-escaping", escaping::unneeded_escaping),
+    ("swift-variable-shadowing", shadowing::variable_shadowing),
+    ("swift-quick-discouraged-call", quick::quick_discouraged_call),
+    ("swift-incompatible-concurrency-annotation", concurrency::incompatible_concurrency_annotation),
     ("swift-unused-definition", whole_run),
     ("swift-duplicate-imports", declarations::duplicate_imports),
     (
@@ -82,6 +90,42 @@ const FINDERS: &[(&str, Find)] = &[
     ("swift-valid-ibinspectable", accessors::valid_ibinspectable),
     ("swift-orphaned-doc-comment", comments::orphaned_doc_comment),
     ("swift-parameter-alignment", layout::parameter_alignment),
+    ("swift-one-declaration-per-file", files::one_declaration_per_file),
+    ("swift-single-test-class", files::single_test_class),
+    ("swift-conditional-returns-on-newline", files::conditional_returns_on_newline),
+    ("swift-no-grouping-extension", files::no_grouping_extension),
+    ("swift-multiline-call-arguments", files::multiline_call_arguments),
+    ("swift-convenience-type", files::convenience_type),
+    ("swift-operator-usage-whitespace", files::operator_usage_whitespace),
+    ("swift-array-trailing-comma", sources::array_trailing_comma),
+    ("swift-trailing-comment", comments::trailing_comment),
+    ("swift-local-doc-comment", comments::local_doc_comment),
+    (
+        "swift-vertical-parameter-alignment-on-call",
+        files::vertical_parameter_alignment_on_call,
+    ),
+    ("swift-annotation-on-same-line", attribute_lines::annotation_on_same_line),
+    ("swift-attributes", attribute_lines::attributes),
+    ("swift-contrasted-opening-brace", braces::contrasted_opening_brace),
+    ("swift-extension-access-modifier", access::extension_access_modifier),
+    ("swift-shorthand-argument", shorthand::shorthand_argument),
+    (
+        "swift-prefer-self-in-static-references",
+        self_references::prefer_self_in_static_references,
+    ),
+    (
+        "swift-unnecessary-nil-check-with-type-test",
+        conditions::unnecessary_nil_check_with_type_test,
+    ),
+];
+
+/// The checks that need the file as well as its tree.
+const UNIT_FINDERS: &[(&str, UnitFind)] = &[
+    ("swift-file-types-order", file_types::file_types_order),
+    ("swift-newline-at-end-of-file", sources::newline_at_end_of_file),
+    ("swift-line-ending", sources::line_ending),
+    ("swift-file-name-no-space", sources::file_name_no_space),
+    ("swift-file-name", sources::file_name),
 ];
 
 /// The finders whose message names a value, with the placeholder that stands for it.
@@ -90,6 +134,7 @@ const VALUE_FINDERS: &[(&str, &str, ValueFind)] = &[
     ("swift-import-sort", "{value}", documentation::import_sort),
     ("swift-javadoc-method", "{value}", documentation::javadoc_method),
     ("swift-type-contents-order", "{kind}", contents::type_contents_order),
+    ("swift-n-path-complexity", "{value}", npath::n_path_complexity),
 ];
 
 /// `swift-unused-definition` reads every file's summary in the whole-run symbols pass, so over one
@@ -100,6 +145,10 @@ fn whole_run(_root: &SyntaxNode) -> Vec<Span> {
 
 fn value_finder(mark: &'static str, find: ValueFind) -> CheckFactory {
     CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(ValueCheck::new(body.required("message")?, mark, find)))))
+}
+
+fn unit_finder(find: UnitFind) -> CheckFactory {
+    CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(UnitFindCheck::new(body.required("message")?, find)))))
 }
 
 fn finder(find: Find) -> CheckFactory {
@@ -124,6 +173,7 @@ impl CheckProvider for SwiftCheckProvider {
         let mut checks: BTreeMap<String, CheckFactory> = FINDERS
             .iter()
             .map(|(name, find)| ((*name).to_owned(), finder(*find)))
+            .chain(UNIT_FINDERS.iter().map(|(name, find)| ((*name).to_owned(), unit_finder(*find))))
             .chain(VALUE_FINDERS.iter().map(|(name, mark, find)| ((*name).to_owned(), value_finder(mark, *find))))
             .collect();
         checks.insert(

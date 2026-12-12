@@ -10,7 +10,31 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         (
             "unused-import-binding".to_owned(),
-            scoped(|| Box::new(c::unused_import_binding)),
+            scoped_unit(|| Box::new(c::unused_import_binding)),
+        ),
+        (
+            "python-unused-binding".to_owned(),
+            scoped(|| Box::new(c::unused_local_variable)),
+        ),
+        (
+            "runtime-import-in-type-checking-block".to_owned(),
+            scoped_unit(|| Box::new(c::runtime_import_in_type_checking_block)),
+        ),
+        (
+            "typing-only-standard-library-import".to_owned(),
+            scoped_unit(|| Box::new(c::typing_only_standard_library_import)),
+        ),
+        (
+            "unquoted-type-alias".to_owned(),
+            scoped_unit(|| Box::new(c::unquoted_type_alias)),
+        ),
+        (
+            "quoted-type-alias".to_owned(),
+            scoped_unit(|| Box::new(c::quoted_type_alias)),
+        ),
+        (
+            "builtin-attribute-shadowing".to_owned(),
+            scoped_unit(|| Box::new(c::builtin_attribute_shadowing)),
         ),
         (
             "star-import-usage".to_owned(),

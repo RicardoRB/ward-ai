@@ -68,6 +68,36 @@ impl Confidence {
     }
 }
 
+/// How sure Ward is that a finding is right, apart from how much the problem matters. A rule reports
+/// `Low` when it cannot decide, for example when a type is unknown or a symbol does not resolve.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub enum Certainty {
+    /// Ward is sure.
+    #[default]
+    High,
+    /// Ward guessed; the finding never fails a gate.
+    Low,
+}
+
+impl Certainty {
+    const ALL: [Self; 2] = [Self::High, Self::Low];
+
+    /// The lowercase name used in reports.
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::High => "high",
+            Self::Low => "low",
+        }
+    }
+
+    /// The certainty a report key names.
+    #[must_use]
+    pub fn by_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|certainty| certainty.key() == key)
+    }
+}
+
 /// One step of the path that leads to a finding.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FlowStep {
@@ -92,6 +122,7 @@ pub struct AnalysisFinding {
     path: Vec<FlowStep>,
     confidence: Option<Confidence>,
     assumptions: Vec<String>,
+    certainty: Certainty,
 }
 
 /// The parts of a finding that are not its place.
@@ -129,7 +160,15 @@ impl AnalysisFinding {
             path: Vec::new(),
             confidence: None,
             assumptions: Vec::new(),
+            certainty: Certainty::High,
         })
+    }
+
+    /// The same finding with the given certainty.
+    #[must_use]
+    pub const fn with_certainty(mut self, certainty: Certainty) -> Self {
+        self.certainty = certainty;
+        self
     }
 
     /// The same finding with a help link.
@@ -205,6 +244,12 @@ impl AnalysisFinding {
     #[must_use]
     pub const fn confidence(&self) -> Option<Confidence> {
         self.confidence
+    }
+
+    /// How sure Ward is of the finding; a `Low` one never fails a gate.
+    #[must_use]
+    pub const fn certainty(&self) -> Certainty {
+        self.certainty
     }
 
     /// What the finding takes for granted.

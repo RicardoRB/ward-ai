@@ -8,13 +8,16 @@
 use crate::domain::rule::RuleDefinition;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{
-    AnalysisFinding, AnalysisLanguage, FileSummary, FindingDetail, Symbol,
+    AnalysisFinding, AnalysisLanguage, Certainty, FileSummary, FindingDetail, Symbol,
 };
 
 const PYTHON_SUFFIX: &str = ".py";
 const DUNDER: &str = "__";
 const TEST_PREFIX: &str = "test";
 const ENTRY_FUNCTION: &str = "main";
+// An attribute stored on an object other than self or cls: its class, and so whether a library
+// reads it, is unknown without types, so the finding has low certainty.
+const FOREIGN_ATTRIBUTE: &str = "foreign";
 // Django calls clean_<field> of a form by name.
 const FORM_CLEANER: &str = "clean_";
 const TEMPLATE_SUFFIXES: [&str; 5] = [".html", ".jinja", ".jinja2", ".j2", ".txt"];
@@ -115,7 +118,10 @@ fn rule_findings(
                 .declared
                 .iter()
                 .filter(|symbol| symbol.kind == kind && reports(mode, &symbol.name, names) && !exempt(strategy, symbol))
-                .filter_map(|symbol| finding(rule, &summary.path, symbol, message(mode, kind, &symbol.name)))
+                .filter_map(|symbol| {
+                    let uncertain = matches!(strategy, Strategy::Python) && in_test_folder(&summary.path);
+                    finding(rule, &summary.path, symbol, message(mode, kind, &symbol.name), uncertain)
+                })
         })
         .collect()
 }
@@ -157,11 +163,20 @@ fn scans_python(path: &str) -> bool {
         && !name.ends_with(&format!("_{TEST_PREFIX}{PYTHON_SUFFIX}"))
 }
 
-/// Whether `symbol` is exempt from every unused-definition rule: a dunder, a test, a Django form
-/// cleaner, or the `main` entry point.
+/// Whether a folder of `path` is named `tests` or `test`: a runner or a loader gives the modules
+/// there to the code under test by name (an app factory, a plugin), so no file spells them and a
+/// finding there has low certainty.
+fn in_test_folder(path: &str) -> bool {
+    let folders = path.rsplit_once('/').map_or("", |(folders, _)| folders);
+    folders.split('/').any(|folder| folder == "tests" || folder == TEST_PREFIX)
+}
+
+/// Whether `symbol` is exempt from every unused-definition rule: a dunder or sunder protocol name
+/// such as `_value_`, a test, a Django form cleaner, or the `main` entry point.
 fn exempt_python(symbol: &Symbol) -> bool {
     let name = symbol.name.as_str();
     (name.starts_with(DUNDER) && name.ends_with(DUNDER))
+        || (name.len() > 2 && name.starts_with('_') && name.ends_with('_'))
         || name.starts_with(TEST_PREFIX)
         || (name.starts_with(FORM_CLEANER) && symbol.kind == "method")
         || name == ENTRY_FUNCTION
@@ -172,6 +187,7 @@ fn finding(
     path: &str,
     symbol: &Symbol,
     message: String,
+    uncertain: bool,
 ) -> Option<AnalysisFinding> {
     let detail = FindingDetail {
         rule_id: rule.id().to_owned(),
@@ -179,7 +195,8 @@ fn finding(
         message,
     };
     let position = (symbol.span.start_line(), symbol.span.start_column());
-    AnalysisFinding::new(detail, Some(path.to_owned()), Some(position)).ok()
+    let found = AnalysisFinding::new(detail, Some(path.to_owned()), Some(position)).ok()?;
+    Some(if uncertain || symbol.detail == FOREIGN_ATTRIBUTE { found.with_certainty(Certainty::Low) } else { found })
 }
 
 /// The identifiers that the template files spell, such as the `get_n_down` of

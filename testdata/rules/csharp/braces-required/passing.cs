@@ -16,3 +16,35 @@ public class Flow
         }
     }
 }
+
+// Work();
+public class Ward1032
+{
+    public const string InAString = "Work();";
+}
+
+public class StackedUsings
+{
+    public void Run()
+    {
+        using (var first = Open())
+        using (var second = Open())
+        {
+            Work();
+        }
+    }
+}
+
+public class CheckedBodies
+{
+    public int Sum(int[] items)
+    {
+        int total = 0;
+        foreach (var item in items)
+            checked
+            {
+                total += item;
+            }
+        return total;
+    }
+}

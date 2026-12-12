@@ -1,0 +1,324 @@
+# Rust rules for code shapes that only the strict preset selects: the pedantic, nursery and restriction groups of lints. The
+# tree text is read with its tokens separated by one space; a rule whose verdict depends on a type that the tree does
+# not show reports with low certainty.
+
+[[rules]]
+id = "ward:rust/get-unwrap"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #get|get_mut '(' _ ')') '.' #unwrap '(' ')')",
+]
+certainty = "low"
+message = "get followed by unwrap panics like an index but hides it; index the collection, or handle the missing item"
+'''
+
+[[rules]]
+id = "ward:rust/for-kv-map"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-for-kv-map"
+message = "the loop ignores the key or the value of every entry; iterate over values() or keys()"
+'''
+
+[[rules]]
+id = "ward:rust/single-char-lifetime-names"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["lifetimeParam"]
+shape = [
+  "(lifetimeParam LIFETIME_OR_LABEL/^\\x27[a-zA-Z]$/ ..)",
+]
+message = "a lifetime named with one letter says nothing; give it a name that says what it covers"
+'''
+
+[[rules]]
+id = "ward:rust/upper-case-acronyms"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["structStruct", "tupleStruct", "enumeration", "trait_", "typeAlias", "enumItem"]
+shape = [
+  "(structStruct 'struct' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9]{2,}$/ ..)",
+  "(tupleStruct 'struct' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9]{2,}$/ ..)",
+  "(enumeration 'enum' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9]{2,}$/ ..)",
+  "(trait_ .. 'trait' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9]{2,}$/ ..)",
+  "(typeAlias 'type' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9]{2,}$/ ..)",
+  "(enumItem .. NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9]{2,}$/ ..)",
+]
+message = "a name in capitals only reads as a shout; write the acronym as a word, such as Http"
+'''
+
+[[rules]]
+id = "ward:rust/ref-patterns"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["identifierPattern"]
+shape = [
+  "(identifierPattern 'ref' ..)",
+]
+message = "ref in a pattern binds by reference; match on a reference, or borrow the value, instead"
+'''
+
+[[rules]]
+id = "ward:rust/mutex-atomic"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typePathSegment"]
+shape = [
+  "(typePathSegment #Mutex (genericArgs '<' #bool '>'))",
+]
+message = "a Mutex around a bool locks for one flag; use AtomicBool"
+'''
+
+[[rules]]
+id = "ward:rust/mutex-integer"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typePath"]
+shape = [
+  "(typePath .. (typePathSegment #Mutex (genericArgs '<' #u8|u16|u32|u64|usize|i8|i16|i32|i64|isize '>')))",
+]
+not-root-shape = [
+  "(! (| (^ (& (useTree (simplePath #std|parking_lot ..) ..) (^ #Mutex))) (^ (typePath (typePathSegment #std) '::' (typePathSegment #sync) '::' (typePathSegment #Mutex ..)))))",
+  "(^ #Condvar)",
+]
+message = "a Mutex around an integer locks for one number; use an atomic integer"
+'''
+
+[[rules]]
+id = "ward:rust/rc-buffer"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typePathSegment"]
+shape = [
+  "(typePathSegment #Rc|Arc (genericArgs '<' (| #String #PathBuf #OsString (typePathSegment #Vec (genericArgs ..))) '>'))",
+]
+message = "a shared pointer to a growable buffer adds a second pointer; share a str, Path, OsStr or slice"
+'''
+
+[[rules]]
+id = "ward:rust/rc-mutex"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typePathSegment"]
+shape = [
+  "(typePathSegment #Rc (genericArgs '<' (typePathSegment #Mutex (genericArgs ..)) '>'))",
+]
+message = "an Rc cannot be sent to another thread, so the Mutex inside it has nothing to guard; use Arc, or RefCell"
+'''
+
+[[rules]]
+id = "ward:rust/inline-modules"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (| (module 'mod' _ '{' .. '}') (visItem _ (module 'mod' _ '{' .. '}'))))",
+]
+not-shape = [
+  "(item .. (outerAttribute '#' '[' (attr #cfg (delimTokenTree '(' #test ')')) ']') ..)",
+  "(item .. (outerAttribute '#' '[' (attr #cfg (delimTokenTree '(' #all (delimTokenTree '(' .. (tokenTree .. #test ..) .. ')') ')')) ']') ..)",
+]
+message = "the module is written inside its parent file; put it in a file of its own (test modules are exempt)"
+'''
+
+[[rules]]
+id = "ward:rust/module-inception"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["module"]
+shape = [
+  "(module 'mod' $n@chain '{' .. (| (module 'mod' $n ..) (visItem _ (module 'mod' $n ..))) .. '}')",
+]
+message = "the module holds a module of the same name, so its path repeats the name"
+'''
+
+[[rules]]
+id = "ward:rust/items-after-statements"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (| (letStatement ..) (expressionStatement ..)) .. (item .. visItem ..) ..)",
+]
+message = "an item is declared after statements in the block; put items at the top of the block"
+'''
+
+[[rules]]
+id = "ward:rust/single-match-else"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms (matchArm _) '=>' _ (matchArm '_') '=>' (blockExpression '{' (statements ..) '}')) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (matchArm _) '=>' _ (matchArm '_') '=>' (blockExpression '{' (statements ..) '}') ',') '}')",
+]
+message = "the match has one pattern and a fallback that does work; use if let ... else"
+'''
+
+[[rules]]
+id = "ward:rust/default-union-representation"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (| (union_ ..) (visItem _ (union_ ..))))",
+]
+not-shape = [
+  "(^ #repr)",
+]
+message = "a union without #[repr(C)] has no fixed layout; add the repr attribute"
+'''
+
+[[rules]]
+id = "ward:rust/unnested-or-patterns"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pattern"]
+shape = [
+  "(pattern (tupleStructPattern $f@chain '(' _ ')') '|' (tupleStructPattern $f '(' _ ')') ..)",
+]
+message = "both alternatives start with the same constructor; write it once with the alternatives inside, as in Some(1 | 2)"
+'''
+
+[[rules]]
+id = "ward:rust/implicit-saturating-add"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression $i@chain '!='|'<' (pathInExpression .. '::' #MAX)) (blockExpression '{' (statements (expressionStatement (expression $i '+=' INTEGER_LITERAL/^1([iu](8|16|32|64|128|size))?$/) ';')) '}'))",
+]
+message = "the if adds one unless the value is at its maximum; call saturating_add"
+'''
+
+[[rules]]
+id = "ward:rust/implicit-saturating-sub"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression $i@chain '!='|'>' INTEGER_LITERAL/^0([iu](8|16|32|64|128|size))?$/) (blockExpression '{' (statements (expressionStatement (expression $i '-=' INTEGER_LITERAL/^1([iu](8|16|32|64|128|size))?$/) ';')) '}'))",
+]
+certainty = "low"
+message = "the if subtracts one unless the value is zero; call saturating_sub"
+'''
+
+[[rules]]
+id = "ward:rust/manual-repeat-n"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (| #repeat (pathInExpression .. '::' #repeat)) '(' _ ')') '.' #take '(' _ ')')",
+]
+message = "repeat followed by take(n) is repeat_n"
+'''
+
+[[rules]]
+id = "ward:rust/manual-rotate"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' (expression $x@chain (shl ..) $n@chain) ')') '|' (expression '(' (expression $x (shr ..) (expression '(' (expression INTEGER_LITERAL/^(8|16|32|64|128)(u32|usize)?$/ '-' $n) ')')) ')'))",
+  "(expression (expression '(' (expression $x@chain (shr ..) $n@chain) ')') '|' (expression '(' (expression $x (shl ..) (expression '(' (expression INTEGER_LITERAL/^(8|16|32|64|128)(u32|usize)?$/ '-' $n) ')')) ')'))",
+]
+certainty = "low"
+message = "the shifts and the or rotate the bits; call rotate_left or rotate_right"
+'''

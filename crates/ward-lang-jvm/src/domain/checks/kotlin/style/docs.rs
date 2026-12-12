@@ -99,7 +99,7 @@ fn ends_in_word(name: &str) -> bool {
     name.chars().last().is_some_and(is_word)
 }
 
-fn parameter_names(function: &SyntaxNode) -> Vec<&str> {
+pub(super) fn parameter_names(function: &SyntaxNode) -> Vec<&str> {
     children_of(function, "functionValueParameters")
         .into_iter()
         .flat_map(|list| children_of(list, "functionValueParameter"))
@@ -123,6 +123,25 @@ pub fn undocumented_property(
     message: &str,
 ) -> Vec<RuleMatch> {
     undocumented(root, unit, message, "propertyDeclaration")
+}
+
+/// Each property of a class or a file that has no KDoc comment, whatever its visibility, unless
+/// it overrides one; local properties are left alone.
+#[must_use]
+pub fn undocumented_member_property(root: &SyntaxNode, unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
+    if is_test_source(unit.path()) {
+        return Vec::new();
+    }
+    let docs = KotlinDocs::new(root);
+    visits_of(root, "propertyDeclaration")
+        .into_iter()
+        .filter(|visit| {
+            visit.parent().is_some_and(|parent| MEMBER_PARENTS.contains(&parent.kind.as_str()))
+                && has_no_modifier(visit.node, &["override"])
+                && docs.documenting(visit.node).is_none()
+        })
+        .map(|visit| RuleMatch::at(visit.node.span, message))
+        .collect()
 }
 
 /// Each public function that has no KDoc comment, outside the test source sets.

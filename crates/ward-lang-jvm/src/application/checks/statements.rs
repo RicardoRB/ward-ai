@@ -41,7 +41,7 @@ use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody}
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 81] = [
+    let table: [Plain; 84] = [
         (
             "implicit-functional-interface",
             design::implicit_functional_interface,
@@ -60,6 +60,9 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("inherit-doc", javadoc_more::inherit_doc),
         ("inline-me", more_small::inline_me),
         ("exception-flow", class_rules::exception_flow),
+        ("pattern-compile-in-loop", class_rules::pattern_compile_in_loop),
+        ("delegating-override", class_rules::delegating_override),
+        ("dead-store-in-return", class_rules::dead_store_in_return),
         (
             "consecutive-appends-should-reuse",
             class_shape::consecutive_appends,

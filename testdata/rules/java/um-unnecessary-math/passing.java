@@ -3,3 +3,8 @@ final class Sample {
     double d = Math.ceil(n);
   }
 }
+
+final class QuotedJavaUmUnnecessaryMath {
+  // double d = Math.ceil(2.5);
+  private String quoted = "double d = Math.ceil(2.5);";
+}

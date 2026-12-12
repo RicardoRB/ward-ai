@@ -121,6 +121,11 @@ A native hook started outside every project, as the shared repository-level hook
   turn end each configured project with changes;
 - starts findings with `Ward checked <project>:`.
 
+## Findings of low confidence
+
+A finding of [low confidence](/commands/check/#confidence) never fails a hook and is never written to
+the agent: the failure text of every adapter lists only findings of high confidence.
+
 ## Verbose diagnostics
 
 The inherited `--verbose` option also applies to nested hooks, for example

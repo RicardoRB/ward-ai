@@ -26,7 +26,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["creator"]
-text = '^IdentityHashMap<(?:Boolean|Byte|Character|Short|Integer|Long|Float|Double)[,>]'
+shape = [
+  "(creator (createdName #IdentityHashMap (typeArgumentsOrDiamond (typeArguments '<' (typeArgument (typeType (classOrInterfaceType (classType #Boolean|Byte|Character|Short|Integer|Long|Float|Double)))) ..))) ..)",
+]
 message = "an IdentityHashMap keyed by a boxed type compares the boxes by reference, which fails for most values"
 '''
 
@@ -67,7 +69,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeDeclaration"]
-text = '^(?:@\w+(?:\.\w+)*(?:\([^()]*\))?|public|protected|private|abstract|final|static|strictfp)*?@(?:\w+\.)*(?:Singleton|SessionScoped|RequestScoped|ApplicationScoped|ConversationScoped|ViewScoped|Dependent)(?=\(|@|public|protected|private|abstract|final|static|strictfp|class|interface|enum|record)(?:\([^()]*\))?(?:@\w+(?:\.\w+)*(?:\([^()]*\))?|public|protected|private|abstract|final|static|strictfp)*?@(?:\w+\.)*(?:Singleton|SessionScoped|RequestScoped|ApplicationScoped|ConversationScoped|ViewScoped|Dependent)(?=\(|@|public|protected|private|abstract|final|static|strictfp|class|interface|enum|record)(?:\([^()]*\))?'
+shape = [
+  "(typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName .. #Singleton|SessionScoped|RequestScoped|ApplicationScoped|ConversationScoped|ViewScoped|Dependent) ..)) .. (classOrInterfaceModifier (annotation '@' (qualifiedName .. #Singleton|SessionScoped|RequestScoped|ApplicationScoped|ConversationScoped|ViewScoped|Dependent) ..)) ..)",
+]
 message = "the class has more than one scope annotation"
 '''
 
@@ -96,7 +100,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:LocalDate\.of\(\d+,(?:0|1[3-9]|[2-9]\d)(?:,\d+)?\)|LocalDate\.of\(\d+,\d+,(?:0|3[2-9]|[4-9]\d)\)|LocalTime\.of\((?:2[4-9]|[3-9]\d),\d+(?:,\d+)*\)|LocalTime\.of\(\d+,[6-9]\d(?:,\d+)*\))$'
+shape = [
+  "(expression #LocalDate '.' (methodCall #of (arguments '(' (expressionList DECIMAL_LITERAL ',' DECIMAL_LITERAL/^(?:0|1[3-9]|[2-9]\\d)$/ ..) ')')))",
+  "(expression #LocalDate '.' (methodCall #of (arguments '(' (expressionList DECIMAL_LITERAL ',' DECIMAL_LITERAL ',' DECIMAL_LITERAL/^(?:0|3[2-9]|[4-9]\\d)$/) ')')))",
+  "(expression #LocalTime '.' (methodCall #of (arguments '(' (expressionList DECIMAL_LITERAL/^(?:2[4-9]|[3-9]\\d)$/ ',' DECIMAL_LITERAL ..) ')')))",
+  "(expression #LocalTime '.' (methodCall #of (arguments '(' (expressionList DECIMAL_LITERAL ',' DECIMAL_LITERAL/^[6-9]\\d$/ ..) ')')))",
+]
 message = "the date or time constant is out of range and throws at run time"
 '''
 
@@ -207,7 +216,7 @@ id = "ward:java/identifier-name"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"

@@ -1,0 +1,362 @@
+# Rust rules decided by the shape of the syntax tree, and checks that compare the derives, impls and docs of one scope.
+# A rule that decides from a name or an operator the shape cannot type reports with low certainty.
+
+[[rules]]
+id = "ward:rust/cast-possible-truncation"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ 'as' #u8|u16|u32|i8|i16|i32|f32)",
+]
+not-shape = [
+  "(expression (| INTEGER_LITERAL FLOAT_LITERAL CHAR_LITERAL BYTE_LITERAL 'true' 'false') 'as' _)",
+]
+certainty = "low"
+message = "the cast can drop the high bits or the precision of the value; convert with try_from or check the range first"
+'''
+
+[[rules]]
+id = "ward:rust/cast-possible-wrap"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ 'as' #i8|i16|i32|i64|isize)",
+]
+not-shape = [
+  "(expression (| INTEGER_LITERAL FLOAT_LITERAL CHAR_LITERAL BYTE_LITERAL 'true' 'false') 'as' _)",
+]
+certainty = "low"
+message = "the cast can turn a large unsigned value into a negative one; convert with try_from or check the range first"
+'''
+
+[[rules]]
+id = "ward:rust/cast-sign-loss"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ 'as' #u8|u16|u32|u64|u128|usize)",
+]
+not-shape = [
+  "(expression (| INTEGER_LITERAL FLOAT_LITERAL CHAR_LITERAL BYTE_LITERAL 'true' 'false') 'as' _)",
+]
+certainty = "low"
+message = "the cast turns a negative value into a large unsigned one; convert with try_from or check the sign first"
+'''
+
+[[rules]]
+id = "ward:rust/cast-precision-loss"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ 'as' #f32|f64)",
+]
+not-shape = [
+  "(expression (| INTEGER_LITERAL FLOAT_LITERAL CHAR_LITERAL BYTE_LITERAL 'true' 'false') 'as' _)",
+]
+certainty = "low"
+message = "the cast rounds an integer too wide for the mantissa of the float; check the range or keep the integer"
+'''
+
+[[rules]]
+id = "ward:rust/float-arithmetic"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '+'|'-'|'*'|'/'|'%' FLOAT_LITERAL)",
+  "(expression FLOAT_LITERAL '+'|'-'|'*'|'/'|'%' _)",
+  "(expression _ (compoundAssignOperator '+='|'-='|'*='|'/='|'%=') FLOAT_LITERAL)",
+]
+certainty = "low"
+message = "the expression does floating-point arithmetic, whose rounding and special values the code has to allow for; use an integer or a decimal type where the result must be exact"
+'''
+
+[[rules]]
+id = "ward:rust/integer-division"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '/' INTEGER_LITERAL/^[0-9][0-9_]*(_?[iu](8|16|32|64|128|size))?$/)",
+  "(expression INTEGER_LITERAL/^[0-9][0-9_]*(_?[iu](8|16|32|64|128|size))?$/ '/' _)",
+  "(expression _ (compoundAssignOperator '/=') INTEGER_LITERAL/^[0-9][0-9_]*(_?[iu](8|16|32|64|128|size))?$/)",
+]
+certainty = "low"
+message = "the division by an integer drops the remainder; use a float, rem_euclid, or div_ceil when the rounding is meant"
+'''
+
+[[rules]]
+id = "ward:rust/ptr-as-ptr"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ 'as' (rawPointerType '*' 'const'|'mut' _))",
+]
+not-shape = [
+  "(expression (expression '&' ..) 'as' _)",
+  "(expression (expression _ '.' #as_ptr|as_mut_ptr '(' ')') 'as' _)",
+  "(expression (| INTEGER_LITERAL FLOAT_LITERAL CHAR_LITERAL BYTE_LITERAL 'true' 'false') 'as' _)",
+  "(expression _ 'as' (rawPointerType '*' _ (inferredType '_')))",
+]
+certainty = "low"
+message = "the cast changes the pointee type of a pointer; call cast, cast_mut or cast_const, which keep the rest of the type"
+'''
+
+[[rules]]
+id = "ward:rust/string-slice"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '[' (expression .. '..'|'..=' ..) ']')",
+]
+certainty = "low"
+message = "slicing a string by byte range panics when an end is not on a character boundary; use get or char_indices"
+'''
+
+[[rules]]
+id = "ward:rust/missing-inline-in-public-items"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["item", "associatedItem"]
+shape = [
+  "(item .. (visItem (visibility 'pub') (function_ _ 'fn' _ '(' ..)))",
+  "(associatedItem .. (visibility 'pub') (function_ _ 'fn' _ '(' ..))",
+]
+not-shape = [
+  "(item .. (outerAttribute '#' '[' (attr #inline|test|no_mangle|proc_macro|proc_macro_derive|proc_macro_attribute ..) ']') ..)",
+  "(associatedItem .. (outerAttribute '#' '[' (attr #inline|test|no_mangle) ..) ..)",
+  "(item .. (visItem (visibility 'pub') (function_ _ 'fn' #main '(' ..)))",
+]
+message = "the public function has no inline attribute, so another crate cannot inline it without link-time optimization; add inline where the body is small"
+'''
+
+[[rules]]
+id = "ward:rust/derived-hash-with-manual-eq"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-derived-hash-with-manual-eq"
+message = "the type derives Hash but compares with a hand-written PartialEq, so two equal values can hash apart; derive both or write both"
+'''
+
+[[rules]]
+id = "ward:rust/derive-ord-xor-partial-ord"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-derive-ord-xor-partial-ord"
+message = "one of Ord and PartialOrd is derived and the other written by hand, so the two orders can disagree; derive both or write both"
+'''
+
+[[rules]]
+id = "ward:rust/expl-impl-clone-on-copy"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-expl-impl-clone-on-copy"
+message = "the Clone impl of a Copy type is written by hand; derive Clone"
+'''
+
+[[rules]]
+id = "ward:rust/non-canonical-clone-impl"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-non-canonical-clone-impl"
+message = "the Clone impl of a Copy type does more than copy the value; make clone return *self"
+'''
+
+[[rules]]
+id = "ward:rust/non-canonical-partial-ord-impl"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-non-canonical-partial-ord-impl"
+message = "the type is Ord but its partial_cmp does not call cmp, so the two orders can disagree; return Some(self.cmp(other))"
+'''
+
+[[rules]]
+id = "ward:rust/new-without-default"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-new-without-default"
+message = "the public new takes no arguments but the type has no Default impl; derive or implement Default"
+'''
+
+[[rules]]
+id = "ward:rust/self-named-constructors"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-self-named-constructors"
+message = "the constructor has the name of its type, which reads as the type again at the call site; name it for what it makes"
+'''
+
+[[rules]]
+id = "ward:rust/missing-safety-doc"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-missing-safety-doc"
+message = "the public unsafe function has no # Safety section; state what the caller has to uphold"
+'''
+
+[[rules]]
+id = "ward:rust/missing-errors-doc"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-missing-errors-doc"
+message = "the public function returns a Result but its docs have no # Errors section; state when it fails"
+'''
+
+[[rules]]
+id = "ward:rust/missing-panics-doc"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-missing-panics-doc"
+message = "the public function can panic but its docs have no # Panics section; state when it panics"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-safety-doc"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-unnecessary-safety-doc"
+message = "the docs of a function that is not unsafe have a # Safety section; remove it or make the function unsafe"
+'''
+
+[[rules]]
+id = "ward:rust/empty-line-after-doc-comments"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-empty-line-after-doc-comments"
+message = "an empty line follows the doc comment, so it may document the wrong item; remove the line or use a plain comment"
+'''
+
+[[rules]]
+id = "ward:rust/empty-line-after-outer-attr"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-empty-line-after-outer-attr"
+message = "an empty line follows the attribute, so it may apply to the wrong item; remove the line"
+'''
+
+[[rules]]
+id = "ward:rust/empty-docs"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-empty-docs"
+message = "the doc comment has no text; write the documentation or remove the comment"
+'''
+
+[[rules]]
+id = "ward:rust/many-single-char-names"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-many-single-char-names"
+message = "the function binds more than four names of one letter, which are hard to tell apart; give them names"
+'''

@@ -29,3 +29,24 @@ final class Falls {
     return total;
   }
 }
+
+final class BranchesFall {
+  int route(final int kind, final boolean flag) {
+    int result = 0;
+    switch (kind) {
+      case 1:
+        if (flag) {
+          return 10;
+        } else {
+          result = 11;
+        }
+      case 2:
+        if (flag) {
+          return 3;
+        }
+      default:
+        break;
+    }
+    return result;
+  }
+}

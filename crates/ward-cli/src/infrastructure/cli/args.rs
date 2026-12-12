@@ -73,12 +73,29 @@ pub struct FormatArgs {
     pub paths: Vec<PathBuf>,
 }
 
+/// `--scope`: which findings the `ward` gate keeps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScopeFilter {
+    All,
+    Production,
+}
+
+fn parse_scope(value: &str) -> Option<ScopeFilter> {
+    match value.to_lowercase().as_str() {
+        "all" => Some(ScopeFilter::All),
+        "production" => Some(ScopeFilter::Production),
+        _ => None,
+    }
+}
+
 /// The options of `ward check`, converted and checked one by one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckArgs {
     pub directory: Option<PathBuf>,
     pub format: Format,
     pub severity: SeverityThreshold,
+    /// `--scope production` keeps the findings in production code only.
+    pub scope: ScopeFilter,
     pub profiles: Vec<String>,
     pub gates: Vec<String>,
     pub paths: Vec<PathBuf>,
@@ -89,6 +106,8 @@ pub struct CheckArgs {
     pub offline: bool,
     pub output: Option<PathBuf>,
     pub max_findings: Option<i32>,
+    /// `--show-low-confidence`: list the findings of low confidence in the text report.
+    pub show_low_confidence: bool,
     /// `--timings`: the time per phase, rule and file on stderr at the end.
     pub timings: bool,
     /// `--trace-file`: where to write the trace of the run.
@@ -211,6 +230,7 @@ enum Convert {
     Text,
     Format,
     Severity,
+    Scope,
     Jobs,
     MaxFindings,
     LearnAfter,
@@ -247,16 +267,18 @@ const VERBOSE: &str = "--verbose";
 
 static ROOT_OPTIONS: [Opt; 3] = [flag(HELP, Some('h')), flag(VERSION, Some('V')), flag(VERBOSE, None)];
 
-static CHECK_OPTIONS: [Opt; 16] = [
+static CHECK_OPTIONS: [Opt; 18] = [
     flag(HELP, Some('h')),
     flag(VERSION, Some('V')),
     flag(VERBOSE, None),
     flag("--fail-fast", None),
     flag("--offline", None),
     flag("--timings", None),
+    flag("--show-low-confidence", None),
     one("--directory", Some('C'), "<dir>", Convert::Text),
     one("--format", None, "<format>", Convert::Format),
     one("--severity", None, "<severity>", Convert::Severity),
+    one("--scope", None, "<scope>", Convert::Scope),
     one("--jobs", None, "<n>", Convert::Jobs),
     one("--learn-after", None, "<n>", Convert::LearnAfter),
     one("--max-findings", None, "<n>", Convert::MaxFindings),
@@ -517,6 +539,7 @@ fn convert(option: &Opt, typed: &str, value: &str) -> Result<(), String> {
         Convert::Text => Ok(()),
         Convert::Format => parse_format(value).map(|_| ()).ok_or_else(|| cannot("Format", "java.lang.IllegalArgumentException: expected text, json or sarif")),
         Convert::Severity => SeverityThreshold::parse(value).map(|_| ()).map_err(|m| cannot("SeverityThreshold", &format!("java.lang.IllegalArgumentException: {m}"))),
+        Convert::Scope => parse_scope(value).map(|_| ()).ok_or_else(|| cannot("Scope", "java.lang.IllegalArgumentException: expected all or production")),
         Convert::Jobs => parse_jobs(value).map(|_| ()).map_err(|cause| cannot("int", &cause)),
         Convert::MaxFindings => parse_max_findings(value).map(|_| ()).map_err(|cause| cannot("Integer", &cause)),
         Convert::Int | Convert::LearnAfter => value.parse::<i32>().map(|_| ()).map_err(|_| invalid(format!("'{value}' is not an int"))),
@@ -894,6 +917,7 @@ fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, St
         directory: found.last("--directory").map(PathBuf::from),
         format: found.last("--format").and_then(parse_format).unwrap_or(Format::Text),
         severity: found.last("--severity").and_then(|v| SeverityThreshold::parse(v).ok()).unwrap_or(SeverityThreshold::Warning),
+        scope: found.last("--scope").and_then(parse_scope).unwrap_or(ScopeFilter::All),
         profiles: split(found.all("--profile")),
         gates: split(found.all("--gate")),
         paths: found.all("--path").into_iter().map(PathBuf::from).collect(),
@@ -903,6 +927,7 @@ fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, St
         offline: found.has("--offline"),
         output: found.last("--output").map(PathBuf::from),
         max_findings: found.last("--max-findings").and_then(|v| parse_max_findings(v).ok()),
+        show_low_confidence: found.has("--show-low-confidence"),
         timings: found.has("--timings"),
         trace_file: found.last("--trace-file").map(PathBuf::from),
     })
@@ -911,6 +936,17 @@ fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scope_production_is_read_and_anything_else_is_rejected() {
+        assert_eq!(check("check").scope, ScopeFilter::All);
+        assert_eq!(check("check --scope production").scope, ScopeFilter::Production);
+        assert_eq!(check("check --scope=ALL").scope, ScopeFilter::All);
+        assert_eq!(
+            message("check --scope loud"),
+            "Invalid value for option '--scope': cannot convert 'loud' to Scope (java.lang.IllegalArgumentException: expected all or production)"
+        );
+    }
 
     #[test]
     fn the_document_commands_read_directory_output_scopes_and_the_sbom_name() {

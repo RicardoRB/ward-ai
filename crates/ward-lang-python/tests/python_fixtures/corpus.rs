@@ -1,9 +1,12 @@
-//! The Python rules over the pinned corpora (Healthchecks and CTFd), compared with the committed
+//! The Python rules over the pinned corpora (Healthchecks, CTFd, Flask and httpx), compared with the committed
 //! per-rule counts of `testdata/benchmark/*-corpus-report.txt`. Each test is
 //! skipped unless `WARD_CORPUS_PYTHON` is set; the sources sit in the fixed folder
 //! `target/corpus/out` of the repository, like the other corpus tests. A rule whose check is not registered yet is listed as not run and left out
 //! of the comparison; every other rule must report the committed count.
 
+#[path = "../../../ward-analysis-engine/tests/support/precision.rs"]
+mod precision;
+use precision::{found_places, label_problems, read_corpus, rule_line};
 use super::common::{check_of, dependencies, engine, repository, rules};
 use std::collections::BTreeMap;
 use std::fs;
@@ -32,7 +35,7 @@ fn selected() -> Vec<RuleDefinition> {
     chosen
 }
 
-fn sources(root: &Path) -> Vec<SourceUnit> {
+fn sources(root: &Path, prefix: &str) -> Vec<SourceUnit> {
     let mut files = Vec::new();
     collect(root, &mut files);
     files.sort();
@@ -41,7 +44,7 @@ fn sources(root: &Path) -> Vec<SourceUnit> {
         .map(|file| {
             let name = file.strip_prefix(root).expect("below root");
             let text = fs::read_to_string(file).expect("utf-8 source");
-            let path = name.to_string_lossy().replace('\\', "/");
+            let path = format!("{prefix}{}", name.to_string_lossy().replace('\\', "/"));
             SourceUnit::new(&path, AnalysisLanguage::Python, &text).expect("unit")
         })
         .collect()
@@ -87,7 +90,10 @@ fn committed(report: &str) -> (usize, BTreeMap<String, usize>) {
     let mut files = 0;
     let mut counts = BTreeMap::new();
     for line in report.lines().filter(|line| !line.starts_with('#')) {
-        let fields: Vec<_> = line.split(" | ").collect();
+        let mut fields: Vec<_> = line.split(" | ").collect();
+        if fields[0] == "security" {
+            fields.remove(0);
+        }
         if let Some(rest) = fields[0].strip_prefix("files ") {
             files = rest.parse().expect("file count");
         } else if let Some(count) = fields.get(1).and_then(|f| f.strip_prefix("findings ")) {
@@ -97,29 +103,25 @@ fn committed(report: &str) -> (usize, BTreeMap<String, usize>) {
     (files, counts)
 }
 
-/// The reviewed differences: `missing-function-docstring` also reports a method that overrides a
-/// method of a base class imported from another module of the project, because the resolved-imports
-/// view that exempts it is not ported yet. The number is how many findings more than the committed
-/// report, so a fix or a regression changes it and fails the test.
-const KNOWN_EXTRA: [(&str, &str, usize); 2] = [
-    (
-        "python-corpus-report.txt",
-        "ward:python/missing-function-docstring",
-        49,
-    ),
-    (
-        "flask-corpus-report.txt",
-        "ward:python/missing-function-docstring",
-        3,
-    ),
-];
+/// Rewrites the report from this run: its comment header, the file and finding totals, then one line per rule.
+fn write_report(report: &str, old: &str, files: usize, places: &std::collections::BTreeSet<precision::Place>, lines: &[String]) {
+    let mut text: String = old.lines().filter(|line| line.starts_with('#')).map(|line| format!("{line}\n")).collect();
+    text.push_str(&format!("files {files} | findings {}\n", places.len()));
+    lines.iter().for_each(|line| text.push_str(&format!("{line}\n")));
+    fs::write(repository().join("testdata/benchmark").join(report), text).expect("report written");
+}
 
 fn verify(folder: &str, report: &str) {
+    verify_all(&[("", folder)], report);
+}
+
+/// One report over several projects: a project with a name has its files listed as `<name>/<path>`.
+fn verify_all(projects: &[(&str, &str)], report: &str) {
     if std::env::var_os("WARD_CORPUS_PYTHON").is_none() {
         return;
     }
-    let root = repository().join("target/corpus/out").join(folder);
-    let units = sources(&root);
+    let roots: Vec<_> = projects.iter().map(|(name, folder)| (if name.is_empty() { String::new() } else { format!("{name}/") }, repository().join("target/corpus/out").join(folder))).collect();
+    let units: Vec<SourceUnit> = roots.iter().flat_map(|(prefix, root)| sources(root, prefix)).collect();
     let rules = selected();
     let registry = CheckRegistry::new(python_providers()).expect("registry");
     let (runner, frontends) = engine(registry);
@@ -138,7 +140,7 @@ fn verify(folder: &str, report: &str) {
         &frontends,
         &dependencies(),
         &symbol_rules,
-        &templates(&root),
+        &roots.iter().flat_map(|(prefix, root)| templates(root).into_iter().map(move |(name, text)| (format!("{prefix}{name}"), text))).collect(),
     );
     let duplicates = runner.run_duplicates(&units, &frontends, &rules);
     if std::env::var_os("WARD_CORPUS_MESSAGES").is_some() {
@@ -146,13 +148,8 @@ fn verify(folder: &str, report: &str) {
             eprintln!("  message {}: {}", finding.rule_id(), finding.message());
         }
     }
-    for finding in result
-        .findings()
-        .iter()
-        .chain(&project)
-        .chain(&symbols)
-        .chain(&duplicates)
-    {
+    let all = || result.findings().iter().chain(&project).chain(&symbols).chain(&duplicates);
+    for finding in all() {
         found
             .entry(finding.rule_id().to_owned())
             .or_default()
@@ -205,10 +202,7 @@ fn verify(folder: &str, report: &str) {
             .get(rule.id())
             .map_or(0, std::collections::BTreeSet::len);
         let theirs = counts.get(rule.id()).copied().unwrap_or(0);
-        let known = KNOWN_EXTRA
-            .iter()
-            .any(|(file, id, extra)| *file == report && *id == rule.id() && ours == theirs + extra);
-        if ours == theirs || known {
+        if ours == theirs {
             matching += 1;
         } else {
             differing.push(format!("{} ours {ours} committed {theirs}", rule.id()));
@@ -232,6 +226,18 @@ fn verify(folder: &str, report: &str) {
         .iter()
         .filter(|error| error.path.is_none())
         .for_each(|error| eprintln!("  not compiled: {error:?}"));
+    // The labels of a rule that did not run, or of rules left out by `WARD_CORPUS_RULES`, name no finding.
+    let (labels, approximations) = read_corpus(&repository().join("testdata/benchmark"), report.trim_end_matches("-report.txt"));
+    let (places, low) = found_places(all());
+    rules.iter().for_each(|rule| eprintln!("{}", rule_line(rule, &places, &low, &labels)));
+    if std::env::var_os("WARD_CORPUS_WRITE").is_some() {
+        write_report(report, &text, units.len(), &places, &rules.iter().map(|rule| rule_line(rule, &places, &low, &labels)).collect::<Vec<_>>());
+    }
+    let unmet = if std::env::var_os("WARD_CORPUS_RULES").is_some() {
+        Vec::new()
+    } else {
+        label_problems(&rules, &places, &low, &labels, &approximations, |_| true)
+    };
     assert_eq!(units.len(), files, "files analysed");
     assert!(
         result
@@ -246,6 +252,7 @@ fn verify(folder: &str, report: &str) {
             .take(5)
             .collect::<Vec<_>>()
     );
+    assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
     assert!(differing.is_empty(), "rules that differ: {differing:?}");
 }
 
@@ -257,4 +264,9 @@ fn healthchecks_reports_the_committed_counts() {
 #[test]
 fn ctfd_reports_the_committed_counts() {
     verify("flask/CTFd-3.8.9", "flask-corpus-report.txt");
+}
+
+#[test]
+fn flask_and_httpx_report_the_committed_counts() {
+    verify_all(&[("flask", "python/flask-3.1.3"), ("httpx", "python/httpx-0.29.0")], "python-libraries-corpus-report.txt");
 }

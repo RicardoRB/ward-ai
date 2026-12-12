@@ -185,7 +185,35 @@ impl RuleCheck for ConfusingLabelsCheck {
     }
 }
 
-/// Reports a statement that starts on the line where the one before it ends.
+/// Whether only the `;` that guards a statement against a missing semicolon before it stands in
+/// front of the statement on its line.
+fn guarded(source: &[u16], item: &SyntaxNode) -> bool {
+    let start = item.span.start_offset().min(source.len());
+    let line_start = source[..start]
+        .iter()
+        .rposition(|unit| *unit == u16::from(b'\n'))
+        .map_or(0, |at| at + 1);
+    let before = String::from_utf16_lossy(&source[line_start..start]);
+    matches!(before.trim(), "" | ";")
+}
+
+/// The line where a statement ends, not counting a terminating `;` that sits on a later line, as in
+/// a statement that a leading `;` of the next line terminates.
+fn statement_end_line(node: &SyntaxNode) -> usize {
+    match node.children.as_slice() {
+        [.., before, last] if last.kind == "eos" => statement_end_line(before),
+        [.., last] => statement_end_line(last),
+        [] => node.span.end_line(),
+    }
+}
+
+/// Whether `node` is a bare `;`, which holds no statement of its own.
+fn is_empty_statement(node: &SyntaxNode) -> bool {
+    node.kind == "emptyStatement_" || matches!(node.children.as_slice(), [only] if is_empty_statement(only))
+}
+
+/// Reports a statement that starts on the line where the one before it ends; a bare `;` is no
+/// statement.
 #[derive(Debug, Clone)]
 pub struct OneStatementPerLineCheck {
     message: String,
@@ -198,30 +226,33 @@ impl OneStatementPerLineCheck {
         Self { message }
     }
 
-    fn collect(&self, node: &SyntaxNode, matches: &mut Vec<RuleMatch>) {
+    fn collect(&self, source: &[u16], node: &SyntaxNode, matches: &mut Vec<RuleMatch>) {
         if matches!(node.kind.as_str(), "statementList" | "sourceElements") {
             let items = node
                 .children
                 .iter()
                 .filter(|child| matches!(child.kind.as_str(), "statement" | "sourceElement"));
             let mut previous: Option<&SyntaxNode> = None;
-            for item in items {
-                if previous.is_some_and(|p| item.span.start_line() == p.span.end_line()) {
+            for item in items.filter(|item| !is_empty_statement(item)) {
+                if previous.is_some_and(|p| item.span.start_line() == statement_end_line(p))
+                    && !guarded(source, item)
+                {
                     matches.push(RuleMatch::at(item.span, self.message.clone()));
                 }
                 previous = Some(item);
             }
         }
         for child in &node.children {
-            self.collect(child, matches);
+            self.collect(source, child, matches);
         }
     }
 }
 
 impl RuleCheck for OneStatementPerLineCheck {
-    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        let source: Vec<u16> = unit.text().encode_utf16().collect();
         let mut matches = Vec::new();
-        self.collect(root, &mut matches);
+        self.collect(&source, root, &mut matches);
         matches
     }
 }
@@ -288,10 +319,12 @@ impl RuleCheck for ConstructorReturnCheck {
     }
 }
 
-/// Reports the `else` of an `if` whose branch always ends in a `return` or `throw`.
+/// Reports the `else` of an `if` whose branch always ends in a `return`; a `throw` is not a
+/// return, so an `else` after it stays.
 #[derive(Debug, Clone)]
 pub struct ElseAfterJumpCheck {
     allow_else_if: bool,
+    jumps: BTreeSet<String>,
     message: String,
 }
 
@@ -314,11 +347,13 @@ fn rules(node: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 impl ElseAfterJumpCheck {
-    /// The check; with `allow_else_if` an `else if` is never reported.
+    /// The check; with `allow_else_if` an `else if` is never reported, and only a branch that ends
+    /// in one of the `jumps` statement kinds (`returnStatement`, `throwStatement`) counts.
     #[must_use]
-    pub const fn new(allow_else_if: bool, message: String) -> Self {
+    pub const fn new(allow_else_if: bool, jumps: BTreeSet<String>, message: String) -> Self {
         Self {
             allow_else_if,
+            jumps,
             message,
         }
     }
@@ -339,7 +374,7 @@ impl ElseAfterJumpCheck {
             return None;
         }
         let else_if = Self::only_rule(found[at + 1]).kind == "ifStatement";
-        if else_if && self.allow_else_if || !Self::always_jumps(found[at - 1]) {
+        if else_if && self.allow_else_if || !self.always_jumps(found[at - 1]) {
             return None;
         }
         Some(RuleMatch::at(found[at].span, self.message.clone()))
@@ -357,17 +392,14 @@ impl ElseAfterJumpCheck {
         }
     }
 
-    fn always_jumps(statement: &SyntaxNode) -> bool {
-        if matches!(
-            statement.kind.as_str(),
-            "returnStatement" | "throwStatement"
-        ) {
+    fn always_jumps(&self, statement: &SyntaxNode) -> bool {
+        if self.jumps.contains(&statement.kind) {
             return true;
         }
         JUMP_WRAPPERS.contains(&statement.kind.as_str())
             && rules(statement)
                 .last()
-                .is_some_and(|last| Self::always_jumps(last))
+                .is_some_and(|last| self.always_jumps(last))
     }
 }
 
@@ -607,6 +639,111 @@ impl RuleCheck for ExtraLabelCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         let mut matches = Vec::new();
         self.walk(root, None, &mut Vec::new(), &mut matches);
+        matches
+    }
+}
+
+/// The builtin constructors that check their arguments and throw on a bad one, so a bare
+/// `new` of one of them is a validity test and not a discarded object.
+const VALIDATING_BUILTINS: [&str; 8] = [
+    "URL",
+    "URLPattern",
+    "Request",
+    "Response",
+    "Headers",
+    "RegExp",
+    "Function",
+    "TextDecoder",
+];
+
+/// Reports an expression statement that only creates an object with `new`, like ESLint `no-new`.
+/// A `new` of a builtin that validates its arguments, one in the `try` block of a statement that
+/// catches the error, and one of a class or constructor the file declares itself, whose
+/// constructor the author wrote to run, are not discarded objects and are left alone.
+#[derive(Debug, Clone)]
+pub struct UnusedInstantiationCheck {
+    message: String,
+}
+
+/// The names the file declares itself, as a class or a variable.
+fn declared_names(node: &SyntaxNode, names: &mut BTreeSet<String>) {
+    let name = match node.kind.as_str() {
+        "classDeclaration" => node.children.iter().find(|child| child.kind == "identifier"),
+        "variableDeclaration" => node.children.first(),
+        _ => None,
+    };
+    names.extend(name.map(text));
+    for child in &node.children {
+        declared_names(child, names);
+    }
+}
+
+impl UnusedInstantiationCheck {
+    /// The check.
+    #[must_use]
+    pub const fn new(message: String) -> Self {
+        Self { message }
+    }
+
+    /// The `new` expression a statement consists of, when it is nothing else.
+    fn instantiation(statement: &SyntaxNode) -> Option<&SyntaxNode> {
+        let sequence = statement
+            .children
+            .first()
+            .filter(|child| child.kind == "expressionSequence")?;
+        let [expression] = sequence.children.as_slice() else {
+            return None;
+        };
+        let parts = &expression.children;
+        let new = parts
+            .first()
+            .is_some_and(|first| first.children.is_empty() && text(first) == "new");
+        let called = parts.last().is_some_and(|last| last.kind == "arguments");
+        (new && called && parts.len() > 2).then_some(expression)
+    }
+
+    /// Whether the constructed type is one whose construction is its own point: a builtin that
+    /// throws on a bad argument, or a type the file declares.
+    fn constructs_for_effect(expression: &SyntaxNode, declared: &BTreeSet<String>) -> bool {
+        let callee = expression.children.get(1).map(text).unwrap_or_default();
+        VALIDATING_BUILTINS.contains(&callee.as_str())
+            || callee.starts_with("Intl.")
+            || declared.contains(&callee)
+    }
+
+    fn collect(
+        &self,
+        node: &SyntaxNode,
+        probe: bool,
+        declared: &BTreeSet<String>,
+        matches: &mut Vec<RuleMatch>,
+    ) {
+        if node.kind == "expressionStatement"
+            && !probe
+            && let Some(expression) = Self::instantiation(node)
+            && !Self::constructs_for_effect(expression, declared)
+        {
+            matches.push(RuleMatch::at(node.span, self.message.clone()));
+        }
+        let mut try_block = node.kind == "tryStatement";
+        for child in &node.children {
+            let inside = if try_block && child.kind == "block" {
+                try_block = false;
+                true
+            } else {
+                probe && child.kind != "functionBody"
+            };
+            self.collect(child, inside, declared, matches);
+        }
+    }
+}
+
+impl RuleCheck for UnusedInstantiationCheck {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        let mut declared = BTreeSet::new();
+        declared_names(root, &mut declared);
+        let mut matches = Vec::new();
+        self.collect(root, false, &declared, &mut matches);
         matches
     }
 }

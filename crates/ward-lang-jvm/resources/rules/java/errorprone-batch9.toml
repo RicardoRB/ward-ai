@@ -1,0 +1,274 @@
+# Java rules on declarations that reuse a platform name, on AutoValue classes, on library calls with a
+# simpler form, and on Android preference activities. A rule that needs a library is limited to files
+# that import it, and a rule that cannot see types reports with low certainty.
+
+[[rules]]
+id = "ward:java/avoid-common-type-names"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration"]
+shape = [
+  "(classDeclaration 'class' (identifier #Object|String|Integer|Long|Short|Byte|Character|Boolean|Double|Float|Number|Math|Class|Void|Thread|Runnable|Exception|RuntimeException|Error|Throwable|System|Iterable|Comparable|Enum|Record|Override|Deprecated|StringBuilder|StringBuffer|Process|Runtime|CharSequence|AutoCloseable|Cloneable|Package|Module|Appendable|Readable) ..)",
+  "(interfaceDeclaration 'interface' (identifier #Object|String|Integer|Long|Short|Byte|Character|Boolean|Double|Float|Number|Math|Class|Void|Thread|Runnable|Exception|RuntimeException|Error|Throwable|System|Iterable|Comparable|Enum|Record|Override|Deprecated|StringBuilder|StringBuffer|Process|Runtime|CharSequence|AutoCloseable|Cloneable|Package|Module|Appendable|Readable) ..)",
+  "(enumDeclaration 'enum' (identifier #Object|String|Integer|Long|Short|Byte|Character|Boolean|Double|Float|Number|Math|Class|Void|Thread|Runnable|Exception|RuntimeException|Error|Throwable|System|Iterable|Comparable|Enum|Record|Override|Deprecated|StringBuilder|StringBuffer|Process|Runtime|CharSequence|AutoCloseable|Cloneable|Package|Module|Appendable|Readable) ..)",
+  "(recordDeclaration 'record' (identifier #Object|String|Integer|Long|Short|Byte|Character|Boolean|Double|Float|Number|Math|Class|Void|Thread|Runnable|Exception|RuntimeException|Error|Throwable|System|Iterable|Comparable|Enum|Record|Override|Deprecated|StringBuilder|StringBuffer|Process|Runtime|CharSequence|AutoCloseable|Cloneable|Package|Module|Appendable|Readable) ..)",
+]
+message = "this type has the name of a java.lang type, so every file that reads it must tell the two apart; choose another name"
+'''
+
+[[rules]]
+id = "ward:java/robolectric-shadow-directly-on"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #robolectric '.' #shadow '.' #api '.' #Shadow) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #robolectric '.' #shadow '.' #api) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression (expression #Shadow) '.' (methodCall #directlyOn (arguments '(' (expressionList _ ',' (expression (primary (typeTypeOrVoid ..) '.' 'class')) ..) ')')))",
+]
+message = "this overload of Shadow.directlyOn is deprecated; call the shadowed method through a reflector interface instead"
+'''
+
+[[rules]]
+id = "ward:java/joda-date-time-constants"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #joda '.' #time '.' #DateTimeConstants) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #joda '.' #time) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression (expression #DateTimeConstants) '.' (identifier IDENTIFIER/_PER_/))",
+]
+message = "a _PER_ constant invites hand-written date arithmetic that ignores time zones and daylight saving; use Joda's Duration or Period methods"
+'''
+
+[[rules]]
+id = "ward:java/guice-nested-combine"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #inject '.' #util '.' #Modules) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #inject '.' #util) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression (expression #Modules) '.' (methodCall #combine (arguments '(' (expressionList .. (expression (expression #Modules) '.' (methodCall #combine ..)) ..) ')')))",
+]
+message = "Modules.combine accepts any number of modules, so a nested combine adds nothing; pass the inner modules to the outer call"
+'''
+
+[[rules]]
+id = "ward:java/expensive-lenient-format-string"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #base '.' #Preconditions|Verify ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #base) '.' '*' ';') ..)",
+]
+shape = [
+  "(methodCall #checkArgument|checkState|checkNotNull|verify (arguments '(' (expressionList _ ',' (expression (expression #String) '.' (methodCall #format ..)) ..) ')'))",
+]
+message = "the check formats its message itself with %s placeholders and only when it fails; pass the format and its arguments instead of calling String.format on every call"
+'''
+
+[[rules]]
+id = "ward:java/auto-value-subclass-leaked"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["identifier"]
+certainty = "low"
+ancestor-kinds = ["typeDeclaration"]
+every-ancestor-kinds = ["typeDeclaration", "classBodyDeclaration"]
+every-ancestor-not-shape = [
+  "(typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName (identifier #AutoValue)))) ..)",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName (identifier #AutoValue))))) ..)",
+]
+shape = [
+  "(identifier IDENTIFIER/^AutoValue_/)",
+]
+message = "the generated AutoValue_ class is named outside a class annotated @AutoValue; expose a static factory on the annotated class and call that"
+'''
+
+[[rules]]
+id = "ward:java/auto-value-boxed-values"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["typeDeclaration", "classBodyDeclaration"]
+ancestor-shape = [
+  "(typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName (identifier #AutoValue)) ..)) ..)",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName (identifier #AutoValue)) ..))) ..)",
+]
+every-ancestor-kinds = ["typeDeclaration", "classBodyDeclaration"]
+every-ancestor-not-shape = [
+  "(typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName (identifier #AutoValue) '.' (identifier #Builder)) ..)) ..)",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName (identifier #AutoValue) '.' (identifier #Builder)) ..))) ..)",
+]
+shape = [
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'abstract')) .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType (typeIdentifier #Integer|Long|Short|Byte|Character|Boolean|Double|Float))))) _ (formalParameters '(' ')') ..)))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. (identifier #Nullable)) ..))) ..)",
+]
+message = "this AutoValue property is a boxed type that can never be null here, so a caller may get a null from an unboxing; use the primitive type or annotate the property @Nullable"
+'''
+
+[[rules]]
+id = "ward:java/auto-value-immutable-fields"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["typeDeclaration", "classBodyDeclaration"]
+ancestor-shape = [
+  "(typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName (identifier #AutoValue)) ..)) ..)",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName (identifier #AutoValue)) ..))) ..)",
+]
+every-ancestor-kinds = ["typeDeclaration", "classBodyDeclaration"]
+every-ancestor-not-shape = [
+  "(typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName (identifier #AutoValue) '.' (identifier #Builder)) ..)) ..)",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName (identifier #AutoValue) '.' (identifier #Builder)) ..))) ..)",
+]
+shape = [
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'abstract')) .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType (typeIdentifier #Collection|List|Set|Map|SortedSet|SortedMap|NavigableSet|NavigableMap) ..)))) _ (formalParameters '(' ')') ..)))",
+]
+message = "this AutoValue property is a mutable collection type, so the value can change after it is built; return the immutable collection type, such as ImmutableList"
+'''
+
+[[rules]]
+id = "ward:java/auto-value-final-methods"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["typeDeclaration", "classBodyDeclaration"]
+ancestor-shape = [
+  "(typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName (identifier #AutoValue)) ..)) ..)",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName (identifier #AutoValue)) ..))) ..)",
+]
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration _ (identifier #toString|hashCode|equals) (formalParameters ..) .. (methodBody (block ..)))))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'final')) ..)",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. (identifier #Memoized)) ..))) ..)",
+]
+message = "AutoValue generates a subclass that readers do not see; make this method final to show the generated class will not override it"
+'''
+
+[[rules]]
+id = "ward:java/fragment-injection"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration", "methodDeclaration"]
+shape = [
+  "(classDeclaration 'class' _ .. 'extends' (typeType (classOrInterfaceType (classType (typeIdentifier #PreferenceActivity)))) (classBody ..))",
+  "(methodDeclaration _ (identifier #isValidFragment) (formalParameters ..) (methodBody (block '{' (blockStatement (statement 'return' (expression (primary (literal BOOL_LITERAL/^true$/))) ';')) '}')))",
+]
+not-descendant-shape = [
+  "(methodDeclaration _ (identifier #isValidFragment) ..)",
+]
+message = "a PreferenceActivity accepts any fragment name unless isValidFragment checks it, which lets another app load an arbitrary fragment; override it and accept only the fragments you expect"
+'''
+
+[[rules]]
+id = "ward:java/mockito-do-setup"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+certainty = "low"
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #org '.' #mockito ..) ..) ..)",
+]
+shape = [
+  "(expression (expression (expression (methodCall #doReturn (arguments ..))) '.' (methodCall (identifier 'when') (arguments ..))) '.' (methodCall _ (arguments ..)))",
+]
+message = "when(mock.call()).thenReturn(value) checks the value type at compile time and reads better than doReturn; keep doReturn only for a spy or a call that throws"
+'''
+
+[[rules]]
+id = "ward:java/avoid-object-arrays"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration", "formalParameter"]
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType ..) '[' ']' ..)) _ ..)",
+  "(formalParameter (typeType (classOrInterfaceType ..) '[' ']' ..) (variableDeclaratorId ..))",
+]
+every-ancestor-kinds = ["methodDeclaration"]
+every-ancestor-not-shape = [
+  "(methodDeclaration _ (identifier #main) (formalParameters '(' (formalParameter (typeType (classOrInterfaceType (classType (typeIdentifier #String))) '[' ']') _) ')') ..)",
+]
+not-shape = [
+  "(methodDeclaration _ (identifier #main) (formalParameters '(' (formalParameter (typeType (classOrInterfaceType (classType (typeIdentifier #String))) '[' ']') _) ')') ..)",
+]
+message = "an array of objects is mutable and has no useful equals or toString; accept an Iterable and return an immutable collection"
+'''

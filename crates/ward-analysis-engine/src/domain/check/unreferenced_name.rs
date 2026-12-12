@@ -7,12 +7,12 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 
 static JAVADOC_REFERENCE: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new(r"(?:\{@(?:link|linkplain|value)|@see|@throws|@exception)\s+([\w.$]+)").expect("valid pattern"));
+    LazyLock::new(|| JavaRegex::new(r"(?:\{@(?:link|linkplain|value)|@see|@throws|@exception)\s+((?:[\w.$]+)?(?:#[\w$]+(?:\([^)]*\))?)?)").expect("valid pattern"));
 static KDOC_REFERENCE: LazyLock<JavaRegex> = LazyLock::new(|| JavaRegex::new(r"\[([\w.$]+)]").expect("valid pattern"));
 /// The operator and delegate names Kotlin calls without naming them.
 static CONVENTION_NAME: LazyLock<JavaRegex> = LazyLock::new(|| {
     JavaRegex::new(
-        "getValue|setValue|provideDelegate|component\\d+|plus|minus|times|div|rem|mod|rangeTo|rangeUntil|unaryPlus|unaryMinus|not|inc|dec|get|set|contains|invoke|iterator|hasNext|next|compareTo|equals|plusAssign|minusAssign|timesAssign|divAssign|remAssign",
+        "getValue|setValue|provideDelegate|component\\d+|plus|minus|times|div|rem|mod|rangeTo|rangeUntil|unaryPlus|unaryMinus|not|inc|dec|get|set|contains|invoke|iterator|hasNext|next|compareTo|equals|assign|plusAssign|minusAssign|timesAssign|divAssign|remAssign",
     )
     .expect("valid pattern")
 });

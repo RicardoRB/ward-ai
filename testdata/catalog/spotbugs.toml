@@ -249,6 +249,7 @@ spotbugs = ["CWO_CLOSED_WITHOUT_OPENED"]
 [[rule]]
 name = "db-duplicate-branches"
 spotbugs = ["DB_DUPLICATE_BRANCHES"]
+errorprone = ["DuplicateBranches"]
 
 [[rule]]
 name = "db-duplicate-switch-clauses"
@@ -493,7 +494,7 @@ spotbugs = ["DM_DEFAULT_ENCODING"]
 
 [[rule]]
 name = "dm-exit"
-category = "correctness"
+category = "style"
 spotbugs = ["DM_EXIT"]
 
 [[rule]]
@@ -1098,6 +1099,7 @@ spotbugs = ["ME_ENUM_FIELD_SETTER"]
 name = "me-mutable-enum-field"
 category = "correctness"
 spotbugs = ["ME_MUTABLE_ENUM_FIELD"]
+errorprone = ["ImmutableEnumChecker"]
 
 [[rule]]
 name = "mf-class-masks-field"
@@ -1196,7 +1198,7 @@ spotbugs = ["NM_BAD_EQUAL"]
 
 [[rule]]
 name = "nm-class-naming-convention"
-category = "correctness"
+category = "style"
 spotbugs = ["NM_CLASS_NAMING_CONVENTION"]
 
 [[rule]]
@@ -1229,17 +1231,17 @@ spotbugs = ["NM_METHOD_CONSTRUCTOR_CONFUSION"]
 
 [[rule]]
 name = "nm-method-naming-convention"
-category = "correctness"
+category = "style"
 spotbugs = ["NM_METHOD_NAMING_CONVENTION"]
 
 [[rule]]
 name = "nm-same-simple-name-as-interface"
-category = "correctness"
+category = "style"
 spotbugs = ["NM_SAME_SIMPLE_NAME_AS_INTERFACE"]
 
 [[rule]]
 name = "nm-same-simple-name-as-superclass"
-category = "correctness"
+category = "style"
 spotbugs = ["NM_SAME_SIMPLE_NAME_AS_SUPERCLASS"]
 
 [[rule]]
@@ -1263,30 +1265,6 @@ spotbugs = ["NM_WRONG_PACKAGE_INTENTIONAL"]
 [[rule]]
 name = "nn-naked-notify"
 spotbugs = ["NN_NAKED_NOTIFY"]
-
-[[rule]]
-name = "noise-field-reference"
-presets = ["strict"]
-category = "correctness"
-spotbugs = ["NOISE_FIELD_REFERENCE"]
-
-[[rule]]
-name = "noise-method-call"
-presets = ["strict"]
-category = "correctness"
-spotbugs = ["NOISE_METHOD_CALL"]
-
-[[rule]]
-name = "noise-null-dereference"
-presets = ["strict"]
-category = "correctness"
-spotbugs = ["NOISE_NULL_DEREFERENCE"]
-
-[[rule]]
-name = "noise-operation"
-presets = ["strict"]
-category = "correctness"
-spotbugs = ["NOISE_OPERATION"]
 
 [[rule]]
 name = "no-notify-not-notifyall"
@@ -1432,6 +1410,7 @@ spotbugs = ["NP_SYNC_AND_NULL_CHECK_FIELD"]
 name = "np-tostring-could-return-null"
 category = "correctness"
 spotbugs = ["NP_TOSTRING_COULD_RETURN_NULL"]
+errorprone = ["ToStringReturnsNull"]
 
 [[rule]]
 name = "np-unwritten-field"
@@ -1485,7 +1464,7 @@ spotbugs = ["OVERRIDING_METHODS_MUST_INVOKE_SUPER"]
 
 [[rule]]
 name = "pa-public-array-attribute"
-category = "correctness"
+category = "style"
 spotbugs = ["PA_PUBLIC_ARRAY_ATTRIBUTE"]
 
 [[rule]]
@@ -1494,7 +1473,7 @@ spotbugs = ["PA_PUBLIC_MUTABLE_OBJECT_ATTRIBUTE"]
 
 [[rule]]
 name = "pa-public-primitive-attribute"
-category = "correctness"
+category = "style"
 spotbugs = ["PA_PUBLIC_PRIMITIVE_ATTRIBUTE"]
 
 [[rule]]
@@ -1714,6 +1693,7 @@ spotbugs = ["RV_RETURN_VALUE_OF_PUTIFABSENT_IGNORED"]
 name = "rp-c-repeated-conditional-test"
 category = "correctness"
 spotbugs = ["RpC_REPEATED_CONDITIONAL_TEST"]
+errorprone = ["AlreadyChecked"]
 
 [[rule]]
 name = "sa-field-double-assignment"
@@ -1808,7 +1788,7 @@ spotbugs = ["SE_NONSTATIC_SERIALVERSIONID"]
 
 [[rule]]
 name = "se-no-serialversionid"
-category = "correctness"
+category = "style"
 spotbugs = ["SE_NO_SERIALVERSIONID"]
 
 [[rule]]
@@ -1870,6 +1850,7 @@ spotbugs = ["SF_SWITCH_NO_DEFAULT"]
 [[rule]]
 name = "sic-inner-should-be-static"
 spotbugs = ["SIC_INNER_SHOULD_BE_STATIC"]
+errorprone = ["ClassCanBeStatic"]
 
 [[rule]]
 name = "sic-inner-should-be-static-anon"
@@ -1926,12 +1907,6 @@ name = "si-instance-before-finals-assigned"
 presets = ["standard", "strict"]
 category = "correctness"
 spotbugs = ["SI_INSTANCE_BEFORE_FINALS_ASSIGNED"]
-
-[[rule]]
-name = "skipped-class-too-big"
-presets = ["strict"]
-category = "experimental"
-spotbugs = ["SKIPPED_CLASS_TOO_BIG"]
 
 [[rule]]
 name = "sp-spin-on-field"
@@ -2011,42 +1986,18 @@ category = "correctness"
 spotbugs = ["SW_SWING_METHODS_INVOKED_IN_SWING_THREAD"]
 
 [[rule]]
-name = "testing"
-presets = ["strict"]
-category = "experimental"
-spotbugs = ["TESTING"]
-
-[[rule]]
-name = "testing1"
-presets = ["strict"]
-category = "experimental"
-spotbugs = ["TESTING1"]
-
-[[rule]]
-name = "testing2"
-presets = ["strict"]
-category = "experimental"
-spotbugs = ["TESTING2"]
-
-[[rule]]
-name = "testing3"
-presets = ["strict"]
-category = "experimental"
-spotbugs = ["TESTING3"]
-
-[[rule]]
 name = "throws-method-throws-clause-basic-exception"
-category = "correctness"
+category = "style"
 spotbugs = ["THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"]
 
 [[rule]]
 name = "throws-method-throws-clause-throwable"
-category = "correctness"
+category = "style"
 spotbugs = ["THROWS_METHOD_THROWS_CLAUSE_THROWABLE"]
 
 [[rule]]
 name = "throws-method-throws-runtimeexception"
-category = "correctness"
+category = "style"
 spotbugs = ["THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"]
 
 [[rule]]
@@ -2165,12 +2116,6 @@ category = "performance"
 spotbugs = ["UM_UNNECESSARY_MATH"]
 
 [[rule]]
-name = "unknown"
-presets = ["strict"]
-category = "experimental"
-spotbugs = ["UNKNOWN"]
-
-[[rule]]
 name = "upm-uncalled-private-method"
 category = "performance"
 spotbugs = ["UPM_UNCALLED_PRIVATE_METHOD"]
@@ -2207,12 +2152,6 @@ name = "usm-useless-abstract-method"
 presets = ["strict"]
 category = "style"
 spotbugs = ["USM_USELESS_ABSTRACT_METHOD"]
-
-[[rule]]
-name = "usm-useless-subclass-method"
-presets = ["strict"]
-category = "style"
-spotbugs = ["USM_USELESS_SUBCLASS_METHOD"]
 
 [[rule]]
 name = "uuf-unused-field"
@@ -2267,17 +2206,12 @@ spotbugs = ["VA_PRIMITIVE_ARRAY_PASSED_TO_OBJECT_VARARG"]
 name = "vo-volatile-increment"
 category = "concurrency"
 spotbugs = ["VO_VOLATILE_INCREMENT"]
+errorprone = ["NonAtomicVolatileUpdate"]
 
 [[rule]]
 name = "vo-volatile-reference-to-array"
 category = "concurrency"
 spotbugs = ["VO_VOLATILE_REFERENCE_TO_ARRAY"]
-
-[[rule]]
-name = "vr-unresolvable-reference"
-presets = ["strict"]
-category = "correctness"
-spotbugs = ["VR_UNRESOLVABLE_REFERENCE"]
 
 [[rule]]
 name = "vsc-vulnerable-security-check-methods"

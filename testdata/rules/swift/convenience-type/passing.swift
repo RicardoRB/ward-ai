@@ -1,0 +1,18 @@
+struct Point {
+    static let zero = Point(x: 0, y: 0)
+    var x: Int
+    var y: Int
+}
+
+enum Namespace {
+    static let name = "x"
+}
+
+struct Marked: Equatable {
+    static let name = "x"
+}
+
+struct Empty {}
+
+// struct Constants { static let a = 1 } in a comment
+let note = "struct Constants { static let a = 1 }"

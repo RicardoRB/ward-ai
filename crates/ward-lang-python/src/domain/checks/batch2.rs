@@ -8,7 +8,7 @@ use super::shapes::{blocks, matching_close, statements, top_level_arguments};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::check::text;
 
 /// `pass` or `...` next to other statements of a block.
 pub fn statement_list(ellipsis: bool) -> FindBoxed {
@@ -36,7 +36,7 @@ pub fn try_body_length(max: usize) -> FindBoxed {
             .into_iter()
             .filter_map(|visit| {
                 let body = *blocks(visit.node).first()?;
-                let count = visits(body, &|k| k == "simple_stmt" || k == "compound_stmt").len();
+                let count = statements(body).len();
                 (count > max).then(|| Hit::with(visit.node.span, count.to_string()))
             })
             .collect()
@@ -104,14 +104,17 @@ pub fn too_many_public_methods(max: usize) -> FindBoxed {
         of_kinds(root, &["classdef"])
             .into_iter()
             .filter_map(|visit| {
+                // A property's getter and setter share one public name.
                 let count = own(visit.node, &["funcdef"], &["funcdef", "classdef"])
                     .into_iter()
-                    .filter(|m| {
+                    .filter_map(|m| {
                         METHOD_NAME
                             .captures(&text(m))
-                            .is_some_and(|name| !name.text(1).starts_with('_'))
+                            .map(|name| name.text(1).to_owned())
+                            .filter(|name| !name.starts_with('_'))
                     })
-                    .count();
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len();
                 (count > max).then(|| Hit::with(visit.node.span, count.to_string()))
             })
             .collect()

@@ -1,11 +1,11 @@
 # Status of the checkstyle-sizes rows in python: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
 anon-inner-length = "not-applicable"
-executable-statement-count = { status = "planned", issue = "#297" }
+executable-statement-count = "not-applicable"
 file-length = "implemented"
-lambda-body-length = { status = "planned", issue = "#297" }
+lambda-body-length = "not-applicable"
 line-length = "implemented"
-method-count = { status = "planned", issue = "#297" }
+method-count = "implemented"
 method-length = "implemented"
 outer-type-number = "not-applicable"
 parameter-number = "implemented"

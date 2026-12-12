@@ -1,0 +1,115 @@
+# KDoc rules on the block tags of a comment: their order, their descriptions and the parameters they
+# name. The layout checks are the shared Javadoc checks, which read the same comment rows; the rest
+# are Kotlin checks, since they need the function a comment documents.
+
+[[rules]]
+id = "ward:kotlin/atclause-order"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["standard", "strict"]
+body = '''
+check = "kotlin-kdoc-atclause-order"
+message = "block tag '{value}' is out of the order of the block tags"
+'''
+
+[[rules]]
+id = "ward:kotlin/javadoc-missing-whitespace-after-asterisk"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "javadoc-missing-whitespace-after-asterisk"
+message = "the leading asterisk is not followed by a space"
+'''
+
+[[rules]]
+id = "ward:kotlin/javadoc-param-order"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-param-order"
+message = "the @param tag of '{value}' is out of the order of the parameters"
+'''
+
+[[rules]]
+id = "ward:kotlin/javadoc-tag-continuation-indentation"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+options.offset = { type = "integer", min = 0 }
+body = '''
+check = "javadoc-tag-continuation-indentation"
+offset = 4
+message = "continuation line of a block tag must be indented by at least {max} spaces"
+'''
+
+[[rules]]
+id = "ward:kotlin/non-empty-atclause-description"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["standard", "strict"]
+options.javadoc-tokens = { type = "string-list" }
+body = '''
+check = "non-empty-atclause-description"
+javadoc-tokens = ["@param", "@return", "@throws", "@exception", "@since"]
+message = "block tag '{value}' has no description"
+'''
+
+[[rules]]
+id = "ward:kotlin/deprecated-block-tag"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-deprecated-tag"
+message = "the @deprecated tag does not mark the declaration as deprecated; use the Deprecated annotation"
+'''
+
+[[rules]]
+id = "ward:kotlin/outdated-documentation"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-outdated-param"
+message = "the @param tag names '{value}', which the function does not declare"
+'''
+
+[[rules]]
+id = "ward:kotlin/comment-over-private-function"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-on-private-function"
+message = "a private function carries a KDoc comment; the name should say what it does, and a plain comment holds the rest"
+'''
+
+[[rules]]
+id = "ward:kotlin/comment-over-private-property"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-on-private-property"
+message = "a private property carries a KDoc comment; the name should say what it holds, and a plain comment holds the rest"
+'''

@@ -47,4 +47,15 @@ class Headers {
   void describe(HttpServletResponse response, byte[] data) {
     response.setHeader("X-Data", new String(data));
   }
+
+  // The MIME encoder breaks its lines with CRLF, and a raw value next to a hex text is still raw.
+  void mime(HttpServletRequest request, HttpServletResponse response) {
+    byte[] body = request.getParameter("payload").getBytes();
+    response.setHeader("X-Mime", java.util.Base64.getMimeEncoder().encodeToString(body));
+  }
+
+  void rawBesideHex(HttpServletRequest request, HttpServletResponse response) {
+    String origin = request.getParameter("origin");
+    response.setHeader("X-Mixed", origin + java.util.HexFormat.of().formatHex(origin.getBytes()));
+  }
 }

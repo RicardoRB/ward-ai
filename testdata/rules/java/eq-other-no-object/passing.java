@@ -26,4 +26,6 @@ final class Builder {
   public boolean equals(final Builder other) {
     return other != null;
   }
+  String wardText133 = "boolean equals(A other) { return true; }";
+  // boolean equals(A other) { return true; }
 }

@@ -1,0 +1,205 @@
+# Statement and expression shapes of TypeScript and JavaScript (issue #1088).
+
+[[rules]]
+id = "ward:typescript/empty-statement"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["emptyStatement_"]
+shape = [
+  "(emptyStatement_ ';')",
+]
+next-of = "statement"
+not-next-token = ["(", "[", "`", "+", "-", "<"]
+message = "remove the empty statement"
+'''
+
+[[rules]]
+id = "ward:javascript/empty-statement"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["emptyStatement_"]
+shape = [
+  "(emptyStatement_ ';')",
+]
+next-of = "statement"
+not-next-token = ["(", "[", "`", "+", "-", "<"]
+message = "remove the empty statement"
+'''
+
+[[rules]]
+id = "ward:typescript/simplify-boolean-return"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement"]
+shape = [
+  "(ifStatement 'if' '(' _ ')' (| (returnStatement 'return' BooleanLiteral/^true$/ ..) (block '{' (statementList (returnStatement 'return' BooleanLiteral/^true$/ ..)) '}')) 'else' (| (returnStatement 'return' BooleanLiteral/^false$/ ..) (block '{' (statementList (returnStatement 'return' BooleanLiteral/^false$/ ..)) '}')))",
+  "(ifStatement 'if' '(' _ ')' (| (returnStatement 'return' BooleanLiteral/^false$/ ..) (block '{' (statementList (returnStatement 'return' BooleanLiteral/^false$/ ..)) '}')) 'else' (| (returnStatement 'return' BooleanLiteral/^true$/ ..) (block '{' (statementList (returnStatement 'return' BooleanLiteral/^true$/ ..)) '}')))",
+]
+message = "return the condition itself instead of branching to return a boolean literal"
+'''
+
+[[rules]]
+id = "ward:javascript/simplify-boolean-return"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement"]
+shape = [
+  "(ifStatement 'if' '(' _ ')' (| (returnStatement 'return' BooleanLiteral/^true$/ ..) (block '{' (statementList (returnStatement 'return' BooleanLiteral/^true$/ ..)) '}')) 'else' (| (returnStatement 'return' BooleanLiteral/^false$/ ..) (block '{' (statementList (returnStatement 'return' BooleanLiteral/^false$/ ..)) '}')))",
+  "(ifStatement 'if' '(' _ ')' (| (returnStatement 'return' BooleanLiteral/^false$/ ..) (block '{' (statementList (returnStatement 'return' BooleanLiteral/^false$/ ..)) '}')) 'else' (| (returnStatement 'return' BooleanLiteral/^true$/ ..) (block '{' (statementList (returnStatement 'return' BooleanLiteral/^true$/ ..)) '}')))",
+]
+message = "return the condition itself instead of branching to return a boolean literal"
+'''
+
+[[rules]]
+id = "ward:typescript/simplify-boolean-expression"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression '!' BooleanLiteral)",
+  "(singleExpression (singleExpression '!' _) '&&'|'||' BooleanLiteral)",
+  "(singleExpression (singleExpression _ '=='|'==='|'!='|'!=='|'<'|'>'|'<='|'>='|'instanceof'|'in' _) '&&'|'||' BooleanLiteral)",
+  "(singleExpression BooleanLiteral '&&'|'||' _)",
+]
+message = "drop the boolean literal from the expression"
+'''
+
+[[rules]]
+id = "ward:javascript/simplify-boolean-expression"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression '!' BooleanLiteral)",
+  "(singleExpression (singleExpression '!' _) '&&'|'||' BooleanLiteral)",
+  "(singleExpression (singleExpression _ '=='|'==='|'!='|'!=='|'<'|'>'|'<='|'>='|'instanceof'|'in' _) '&&'|'||' BooleanLiteral)",
+  "(singleExpression _ '&&' BooleanLiteral/false/)",
+  "(singleExpression _ '||' BooleanLiteral/true/)",
+  "(singleExpression BooleanLiteral '&&'|'||' _)",
+]
+message = "drop the boolean literal from the expression"
+'''
+
+[[rules]]
+id = "ward:typescript/empty-block"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["block"]
+parent-shape = [
+  "(statement ..)",
+  "(tryStatement ..)",
+  "(finallyProduction ..)",
+]
+shape = [
+  "(block '{' '}')",
+]
+message = "this block holds no statement; add one or remove the block"
+'''
+
+[[rules]]
+id = "ward:javascript/empty-block"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["block"]
+parent-shape = [
+  "(statement ..)",
+  "(tryStatement ..)",
+  "(finallyProduction ..)",
+]
+shape = [
+  "(block '{' '}')",
+]
+message = "this block holds no statement; add one or remove the block"
+'''
+
+[[rules]]
+id = "ward:typescript/method-signature-style"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodSignature"]
+shape = [
+  "(methodSignature ..)",
+]
+message = "write the member as a property with a function type"
+'''
+
+[[rules]]
+id = "ward:typescript/use-unknown-in-catch-callback-variable"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' (| #catch 'catch')) (arguments '(' (argument (| (anonymousFunction 'function' '(' (formalParameterList (formalParameterArg (assignable _))) ')' ..) (anonymousFunction (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable _))) ')') ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable _))) ')') ..)) (anonymousFunction (arrowFunctionParameters _) ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters _) ..)))) ')'))",
+  "(singleExpression (singleExpression _ '.' #then) (arguments '(' (argument _) ',' (argument (| (anonymousFunction 'function' '(' (formalParameterList (formalParameterArg (assignable _))) ')' ..) (anonymousFunction (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable _))) ')') ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable _))) ')') ..)) (anonymousFunction (arrowFunctionParameters _) ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters _) ..)))) ')'))",
+  "(singleExpression (singleExpression _ '.' #then) (arguments '(' (argumentList (argument _) ',' (argument (| (anonymousFunction 'function' '(' (formalParameterList (formalParameterArg (assignable _))) ')' ..) (anonymousFunction (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable _))) ')') ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable _))) ')') ..)) (anonymousFunction (arrowFunctionParameters _) ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters _) ..))))) ')'))",
+]
+certainty = "low"
+message = "type the rejection reason of the callback as unknown"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-reduce-type-parameter"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #reduce) (arguments '(' (argument _) ',' (argument (singleExpression _ 'as' (asExpression ..))) ')'))",
+  "(singleExpression (singleExpression _ '.' #reduce) (arguments '(' (argumentList (argument _) ',' (argument (singleExpression _ 'as' (asExpression ..)))) ')'))",
+]
+message = "pass the accumulator type to reduce as a type argument instead of asserting the initial value"
+'''

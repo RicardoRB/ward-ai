@@ -27,3 +27,14 @@ class Passing {
 
   void use(String value) {}
 }
+
+final class Regrow {
+  int[] grow(int count) {
+    int[] buffer;
+    do {
+      buffer = new int[count];
+      count = count * 2;
+    } while (count < buffer.length);
+    return buffer;
+  }
+}

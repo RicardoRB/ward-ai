@@ -48,7 +48,7 @@ pub fn suspicious_equals_name() -> FindBoxed {
             .filter(|method| name(method) == "equals")
             .filter(|method| {
                 let types = parameter_types(method);
-                !types.is_empty() && !(types.len() == 1 && is_object(&types[0]))
+                types.len() == 1 && !is_object(&types[0])
             })
             .map(|method| Hit::at(method.span))
             .collect()

@@ -3,3 +3,7 @@ final class T {
       a\s
       """;
 }
+
+final class QuotedJavaMisleadingEscapedSpace {
+  // String s = """
+}

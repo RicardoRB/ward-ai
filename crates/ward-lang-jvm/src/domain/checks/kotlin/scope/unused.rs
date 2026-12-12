@@ -113,6 +113,7 @@ pub(super) fn private_members<'a>(scopes: &'a UnitScopes, source: &Source) -> Ve
 fn unused_member(binding: &Binding, source: &Source) -> bool {
     let prefix = source.prefix_on_line(binding.declaration);
     binding.kind == BindingKind::Function
+        && binding.name != "main"
         && has_word(&prefix, "private")
         && !has_word(&prefix, "operator")
         && !source.annotated_besides(binding.declaration, "Composable")
@@ -133,4 +134,27 @@ pub(super) fn private_classes<'a>(scopes: &'a UnitScopes, source: &Source) -> Ve
                 && !source.used_elsewhere(&binding.name, binding.declaration)
         })
         .collect()
+}
+
+/// Each private property of a class or a file that its file never mentions again. Annotated
+/// properties and `serialVersionUID` are left alone.
+pub(super) fn private_properties<'a>(scopes: &'a UnitScopes, source: &Source) -> Vec<&'a Binding> {
+    scopes
+        .scopes()
+        .iter()
+        .filter(|scope| matches!(scope.kind, ScopeKind::Class | ScopeKind::Module))
+        .flat_map(|scope| &scope.bindings)
+        .filter(|binding| unused_property(binding, source))
+        .collect()
+}
+
+fn unused_property(binding: &Binding, source: &Source) -> bool {
+    let prefix = source.prefix_on_line(binding.declaration);
+    matches!(binding.kind, BindingKind::Variable | BindingKind::Constant)
+        && binding.name != "serialVersionUID"
+        && has_word(&prefix, "private")
+        && (has_word(&prefix, "val") || has_word(&prefix, "var"))
+        && !source.annotated(binding.declaration)
+        && !source.used_elsewhere(&binding.name, binding.declaration)
+        && !source.used_in_template(&binding.name, binding.declaration)
 }

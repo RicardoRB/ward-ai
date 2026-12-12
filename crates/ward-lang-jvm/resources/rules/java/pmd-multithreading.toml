@@ -26,7 +26,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^synchronized\('
+shape = [
+  "(statement 'synchronized' ..)",
+]
 message = "synchronized block; a ReentrantLock gives explicit lock and unlock calls"
 '''
 
@@ -40,7 +42,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:java\.lang\.)?ThreadGroup\([^()]*+(?:\([^()]*\)[^()]*+)*+\)$|^[\w.()]*\.getThreadGroup\(\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #ThreadGroup) (createdName #java '.' #lang '.' #ThreadGroup)) (classCreatorRest (arguments ..))))",
+  "(expression _ '.' (methodCall #getThreadGroup (arguments '(' ')')))",
+]
 message = "ThreadGroup is not thread-safe; use an ExecutorService instead"
 '''
 
@@ -82,7 +87,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement>'if'"]
-text = '^if\((\w+)==null\)\{synchronized\(.*?\)\{if\(\1==null\)'
+shape = [
+  "(statement 'if' '(' (expression $x:IDENTIFIER '==' 'null') ')' (statement (block '{' (blockStatement (statement 'synchronized' '(' _ ')' (block '{' (blockStatement (statement 'if' '(' (expression $x '==' 'null') ')' ..)) ..))) ..)) ..)",
+]
 message = "double-checked locking is not thread-safe; use a volatile field or a holder class"
 '''
 
@@ -109,7 +116,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["static"]
-text = '^(?:java\.text\.)?(?:SimpleDateFormat|DateFormat|DecimalFormat|NumberFormat|MessageFormat|ChoiceFormat)\w*[=;]'
+shape = [
+  "(fieldDeclaration (typeType (| (classType (typeIdentifier #SimpleDateFormat|DateFormat|DecimalFormat|NumberFormat|MessageFormat|ChoiceFormat)) (classType (packageName #java '.' #text) '.' (typeIdentifier #SimpleDateFormat|DateFormat|DecimalFormat|NumberFormat|MessageFormat|ChoiceFormat)))) ..)",
+]
 message = "a static formatter is shared across threads but is not thread-safe; synchronize its use"
 '''
 
@@ -123,7 +132,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^notify\(\)$'
+shape = [
+  "(methodCall #notify (arguments '(' ')'))",
+]
 message = "notify wakes one arbitrary waiting thread; call notifyAll unless exactly one is intended"
 '''
 

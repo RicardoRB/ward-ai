@@ -6,14 +6,14 @@ kind = "call"
 name = "send"
 qualifier = "res"
 arguments = [0]
-except-calls = ["<text-response>"]
+except-calls = ["<text-response>", "<structured-body>"]
 
 [[sinks]]
 kind = "call"
 name = "send"
 qualifier = "response"
 arguments = [0]
-except-calls = ["<text-response>"]
+except-calls = ["<text-response>", "<structured-body>"]
 
 [[sinks]]
 kind = "call"
@@ -147,3 +147,26 @@ name = "getElementsByTagName"
 [[sanitizers]]
 kind = "call"
 name = "closest"
+
+# The arguments of these calls are positions, not content: a list or text that the code holds
+# already is cut at them, so an untrusted index adds no markup (the receiver is still followed).
+
+[[sanitizers]]
+kind = "call"
+name = "slice"
+
+[[sanitizers]]
+kind = "call"
+name = "substring"
+
+[[sanitizers]]
+kind = "call"
+name = "substr"
+
+[[sanitizers]]
+kind = "call"
+name = "charAt"
+
+[[sanitizers]]
+kind = "call"
+name = "at"

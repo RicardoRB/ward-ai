@@ -36,7 +36,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classElement"]
-text = '^static\{\}$'
+shape = [
+  "(classElement 'static' (block '{' '}'))",
+]
 message = "unexpected empty static block"
 '''
 
@@ -50,7 +52,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classElement"]
-text = '^static\{\}$'
+shape = [
+  "(classElement #static (block '{' '}'))",
+]
 message = "unexpected empty static block"
 '''
 
@@ -76,7 +80,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["RegularExpressionLiteral"]
-text = '(?<!\\) {2,}'
+shape = [
+  "RegularExpressionLiteral/(?<!\\\\) {2,}/",
+]
 message = "multiple spaces in regular expression; use a quantifier"
 '''
 
@@ -89,7 +95,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["RegularExpressionLiteral"]
-text = '(?<!\\) {2,}'
+shape = [
+  "RegularExpressionLiteral/(?<!\\\\) {2,}/",
+]
 message = "multiple spaces in regular expression; use a quantifier"
 '''
 
@@ -103,7 +111,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["tryStatement"]
-text = '^(?!.*finally)[\s\S]*catch\(([\w$]+)\)\{throw\1;?\}$'
+shape = [
+  "(tryStatement 'try' block (catchProduction 'catch' '(' $e@chain ')' (block '{' (statementList (statement (throwStatement 'throw' (expressionSequence $e) ..))) '}')))",
+]
 message = "unnecessary try/catch wraps the block"
 '''
 
@@ -117,7 +127,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["tryStatement"]
-text = '^(?!.*finally)[\s\S]*catch\(([\w$]+)\)\{throw\1;?\}$'
+shape = [
+  "(tryStatement 'try' block (catchProduction 'catch' '(' $e@chain ')' (block '{' (statementList (statement (throwStatement 'throw' (expressionSequence $e) ..))) '}')))",
+]
 message = "unnecessary try/catch wraps the block"
 '''
 
@@ -148,6 +160,7 @@ check = "required-node"
 kinds = ["functionDeclaration>'*'", "anonymousFunction>'*'"]
 descendant = ["'yield'"]
 skip = ["functionDeclaration", "anonymousFunction"]
+empty-body = ["functionBody"]
 message = "generator function has no yield"
 '''
 
@@ -161,7 +174,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["assignable", "identifierOrKeyWord"]
-text = '^(NaN|Infinity|undefined|eval|arguments)$'
+shape = [
+  "(| #NaN|Infinity|undefined|eval|arguments 'undefined')",
+]
 message = "shadowing of a restricted name"
 '''
 
@@ -175,7 +190,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["assignable", "identifierOrKeyWord"]
-text = '^(NaN|Infinity|undefined|eval|arguments)$'
+shape = [
+  "(| #NaN|Infinity|undefined|eval|arguments 'undefined')",
+]
 message = "shadowing of a restricted name"
 '''
 
@@ -190,7 +207,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'='"]
-text = '^(undefined|NaN|Infinity|Object|Array|String|Number|Boolean|Math|JSON|Date|Symbol|Promise|Map|Set)='
+shape = [
+  "(singleExpression (| #undefined|NaN|Infinity|Object|Array|String|Number|Boolean|Math|JSON|Date|Symbol|Promise|Map|Set 'undefined') '=' _)",
+]
 message = "assignment to a global"
 '''
 
@@ -205,7 +224,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'='"]
-text = '^(undefined|NaN|Infinity|Object|Array|String|Number|Boolean|Math|JSON|Date|Symbol|Promise|Map|Set)='
+shape = [
+  "(singleExpression (| #undefined|NaN|Infinity|Object|Array|String|Number|Boolean|Math|JSON|Date|Symbol|Promise|Map|Set 'undefined') '=' _)",
+]
 message = "assignment to a global"
 '''
 
@@ -220,7 +241,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'delete'"]
-text = '^delete[\w$]+$'
+shape = [
+  "(singleExpression 'delete' identifier)",
+]
 message = "variables should not be deleted"
 '''
 
@@ -235,7 +258,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'delete'"]
-text = '^delete[\w$]+$'
+shape = [
+  "(singleExpression 'delete' identifier)",
+]
 message = "variables should not be deleted"
 '''
 
@@ -249,7 +274,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(window\.)?(alert|confirm|prompt)\('
+shape = [
+  "(singleExpression (| #alert|confirm|prompt (singleExpression #window '.' #alert|confirm|prompt)) arguments)",
+]
 message = "unexpected alert"
 '''
 
@@ -263,7 +290,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(window\.)?(alert|confirm|prompt)\('
+shape = [
+  "(singleExpression (| #alert|confirm|prompt (singleExpression #window '.' #alert|confirm|prompt)) arguments)",
+]
 message = "unexpected alert"
 '''
 
@@ -278,7 +307,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["identifierName"]
-text = '\.(caller|callee)$'
+shape = [
+  "(singleExpression _ '.' #caller|callee)",
+]
 message = "do not use arguments.callee or fn.caller"
 '''
 
@@ -293,7 +324,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["identifierName"]
-text = '\.(caller|callee)$'
+shape = [
+  "(singleExpression _ '.' #caller|callee)",
+]
 message = "do not use arguments.callee or fn.caller"
 '''
 
@@ -307,7 +340,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(window\.)?eval\('
+shape = [
+  "(singleExpression (| #eval (singleExpression #window '.' #eval)) arguments)",
+]
 message = "eval can be harmful"
 '''
 
@@ -321,7 +356,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(window\.)?eval\('
+shape = [
+  "(singleExpression (| #eval (singleExpression #window '.' #eval)) arguments)",
+]
 message = "eval can be harmful"
 '''
 
@@ -336,7 +373,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'='"]
-text = '^(Object|Array|String|Number|Boolean|Function|Date|RegExp|Symbol|Map|Set|Promise)\.prototype\.'
+shape = [
+  "(singleExpression (^ (singleExpression (singleExpression #Object|Array|String|Number|Boolean|Function|Date|RegExp|Symbol|Map|Set|Promise '.' #prototype) '.' _)) '=' _)",
+]
 message = "do not extend a native prototype"
 '''
 
@@ -351,7 +390,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'='"]
-text = '^(Object|Array|String|Number|Boolean|Function|Date|RegExp|Symbol|Map|Set|Promise)\.prototype\.'
+shape = [
+  "(singleExpression (^ (singleExpression (singleExpression #Object|Array|String|Number|Boolean|Function|Date|RegExp|Symbol|Map|Set|Promise '.' #prototype) '.' _)) '=' _)",
+]
 message = "do not extend a native prototype"
 '''
 
@@ -366,7 +407,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["identifierName"]
-text = '\.__iterator__$'
+shape = [
+  "(singleExpression _ '.' #__iterator__)",
+]
 message = "do not use __iterator__"
 '''
 
@@ -381,7 +424,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["identifierName"]
-text = '\.__iterator__$'
+shape = [
+  "(singleExpression _ '.' #__iterator__)",
+]
 message = "do not use __iterator__"
 '''
 
@@ -396,7 +441,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["identifierName"]
-text = '\.__proto__$'
+shape = [
+  "(singleExpression _ '.' #__proto__)",
+]
 message = "use Object.getPrototypeOf instead of __proto__"
 '''
 
@@ -411,7 +458,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["identifierName"]
-text = '\.__proto__$'
+shape = [
+  "(singleExpression _ '.' #__proto__)",
+]
 message = "use Object.getPrototypeOf instead of __proto__"
 '''
 
@@ -426,7 +475,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^(new)?Function\('
+shape = [
+  "(singleExpression 'new' #Function arguments)",
+  "(singleExpression #Function arguments)",
+]
 message = "the Function constructor is not allowed"
 '''
 
@@ -441,7 +493,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^(new)?Function\('
+shape = [
+  "(singleExpression 'new' #Function arguments)",
+  "(singleExpression #Function arguments)",
+]
 message = "the Function constructor is not allowed"
 '''
 
@@ -456,7 +511,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'new'"]
-text = '^new(String|Number|Boolean)\('
+shape = [
+  "(singleExpression 'new' #String|Number|Boolean arguments)",
+]
 message = "do not use String, Number or Boolean as constructors"
 '''
 
@@ -471,7 +528,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'new'"]
-text = '^new(String|Number|Boolean)\('
+shape = [
+  "(singleExpression 'new' #String|Number|Boolean arguments)",
+]
 message = "do not use String, Number or Boolean as constructors"
 '''
 
@@ -485,7 +544,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["StringLiteral"]
-text = '(?i)^["\x27\x60]javascript:'
+shape = [
+  "StringLiteral/^[\"'](?i:javascript:)/",
+]
 message = "javascript: URLs are not allowed"
 '''
 
@@ -499,7 +560,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["StringLiteral"]
-text = '(?i)^["\x27\x60]javascript:'
+shape = [
+  "StringLiteral/^[\"'](?i:javascript:)/",
+]
 message = "javascript: URLs are not allowed"
 '''
 
@@ -513,7 +576,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["throwStatement"]
-text = '^throw(["\x27\x60\d]|null|undefined|true|false)'
+shape = [
+  "(throwStatement 'throw' (expressionSequence (| literal BooleanLiteral #undefined 'undefined' 'null'|NullLiteral)) ..)",
+]
 message = "throw an Error object, not a literal"
 '''
 
@@ -527,7 +592,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["throwStatement"]
-text = '^throw(["\x27\x60\d]|null|undefined|true|false)'
+shape = [
+  "(throwStatement 'throw' (expressionSequence (| literal BooleanLiteral #undefined 'undefined' 'null'|NullLiteral)) ..)",
+]
 message = "throw an Error object, not a literal"
 '''
 
@@ -541,7 +608,14 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variableDeclaration"]
-text = '(?<![=!<>])=undefined$'
+shape = [
+  "(variableDeclaration .. '=' (| #undefined 'undefined'))",
+]
+ancestor-kinds = ["variableStatement", "forVariableDeclarationList"]
+not-ancestor-shape = [
+  "(variableStatement (varModifier 'const') ..)",
+  "(forVariableDeclarationList (varModifier 'const') ..)",
+]
 message = "do not initialize a variable to undefined"
 '''
 
@@ -555,7 +629,15 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variableDeclaration"]
-text = '(?<![=!<>])=undefined$'
+shape = [
+  "(variableDeclaration .. '=' (| #undefined 'undefined'))",
+]
+ancestor-kinds = ["variableStatement", "variableDeclarationList", "forVariableDeclarationList"]
+not-ancestor-shape = [
+  "(variableStatement (varModifier 'const') ..)",
+  "(variableDeclarationList (varModifier 'const') ..)",
+  "(forVariableDeclarationList (varModifier 'const') ..)",
+]
 message = "do not initialize a variable to undefined"
 '''
 
@@ -569,7 +651,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^Symbol\(\)$'
+shape = [
+  "(singleExpression #Symbol (arguments '(' ')'))",
+]
 message = "Symbol needs a description"
 '''
 
@@ -583,7 +667,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^Symbol\(\)$'
+shape = [
+  "(singleExpression #Symbol (arguments '(' ')'))",
+]
 message = "Symbol needs a description"
 '''
 
@@ -598,7 +684,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^([\w$]+)(?:\.[\w$]+)*\.(call|apply)\(\1[,)]'
+shape = [
+  "(singleExpression (singleExpression $a '.' #call|apply) (arguments '(' (argumentList (argument $a) ..) ')'))",
+  "(singleExpression (singleExpression (singleExpression $a '.' _) '.' #call|apply) (arguments '(' (argumentList (argument $a) ..) ')'))",
+]
 message = "unnecessary call; call the function directly"
 '''
 
@@ -613,7 +702,12 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^([\w$]+)(?:\.[\w$]+)*\.(call|apply)\(\1[,)]'
+shape = [
+  "(singleExpression (singleExpression $a '.' #call) (arguments '(' (argument $a) ..))",
+  "(singleExpression (singleExpression (singleExpression $a '.' _) '.' #call) (arguments '(' (argument $a) ..))",
+  "(singleExpression (singleExpression $a '.' #apply) (arguments '(' (argument $a) ',' (argument (singleExpression (arrayLiteral ..))) ..))",
+  "(singleExpression (singleExpression (singleExpression $a '.' _) '.' #apply) (arguments '(' (argument $a) ',' (argument (singleExpression (arrayLiteral ..))) ..))",
+]
 message = "unnecessary call; call the function directly"
 '''
 
@@ -628,7 +722,12 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^(new)?Array\(\)$|^(new)?Array\([^,()]*,'
+shape = [
+  "(singleExpression #Array (arguments '(' ')'))",
+  "(singleExpression 'new' #Array (arguments '(' ')'))",
+  "(singleExpression #Array (arguments '(' (argumentList (argument _) ',' (argument _) ..) ')'))",
+  "(singleExpression 'new' #Array (arguments '(' (argumentList (argument _) ',' (argument _) ..) ')'))",
+]
 message = "use an array literal instead of Array()"
 '''
 
@@ -643,7 +742,12 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^(new)?Array\(\)$|^(new)?Array\([^,()]*,'
+shape = [
+  "(singleExpression #Array (arguments '(' ')'))",
+  "(singleExpression 'new' #Array (arguments '(' ')'))",
+  "(singleExpression #Array (arguments '(' (argument _) ',' (argument _) ..))",
+  "(singleExpression 'new' #Array (arguments '(' (argument _) ',' (argument _) ..))",
+]
 message = "use an array literal instead of Array()"
 '''
 
@@ -657,7 +761,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["RegularExpressionLiteral"]
-text = '^/='
+shape = [
+  "RegularExpressionLiteral/^\\/=/",
+]
 message = "do not write a regex that looks like a division"
 '''
 
@@ -671,7 +777,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["RegularExpressionLiteral"]
-text = '^/='
+shape = [
+  "RegularExpressionLiteral/^\\/=/",
+]
 message = "do not write a regex that looks like a division"
 '''
 
@@ -686,7 +794,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^Object\.prototype\.hasOwnProperty\.call\('
+shape = [
+  "(singleExpression (singleExpression (singleExpression (singleExpression #Object '.' #prototype) '.' #hasOwnProperty) '.' #call) arguments)",
+]
 message = "use Object.hasOwn() instead"
 '''
 
@@ -701,7 +811,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^Object\.prototype\.hasOwnProperty\.call\('
+shape = [
+  "(singleExpression (singleExpression (singleExpression (singleExpression #Object '.' #prototype) '.' #hasOwnProperty) '.' #call) arguments)",
+]
 message = "use Object.hasOwn() instead"
 '''
 
@@ -716,7 +828,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^[\w$.]+\.apply\((undefined|null),'
+shape = [
+  "(singleExpression (singleExpression @chain '.' #apply) (arguments '(' (argumentList (argument (| #undefined 'undefined' 'null'|NullLiteral)) ..) ')'))",
+]
 message = "use the spread operator instead of .apply()"
 '''
 
@@ -731,7 +845,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
-text = '^[\w$.]+\.apply\((undefined|null),'
+shape = [
+  "(singleExpression (singleExpression @chain '.' #apply) (arguments '(' (argument (| #undefined 'undefined' 'null'|NullLiteral)) ..))",
+]
 message = "use the spread operator instead of .apply()"
 '''
 
@@ -745,7 +861,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^process\.env(\.|\[)'
+shape = [
+  "(singleExpression (singleExpression #process '.' #env) '.' _)",
+  "(singleExpression (singleExpression #process '.' #env) '[' ..)",
+]
 message = "read configuration through the project's config, not process.env"
 '''
 
@@ -759,7 +878,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^process\.env(\.|\[)'
+shape = [
+  "(singleExpression (singleExpression #process '.' #env) '.' _)",
+  "(singleExpression (singleExpression #process '.' #env) '[' ..)",
+]
 message = "read configuration through the project's config, not process.env"
 '''
 
@@ -773,7 +895,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.substr\('
+shape = [
+  "(singleExpression (singleExpression _ '.' #substr) arguments)",
+]
 message = "use slice instead of the deprecated substr"
 '''
 
@@ -787,7 +911,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.substr\('
+shape = [
+  "(singleExpression (singleExpression _ '.' #substr) arguments)",
+]
 message = "use slice instead of the deprecated substr"
 '''
 
@@ -801,7 +927,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'delete'"]
-text = '^delete'
+shape = [
+  "(singleExpression 'delete' _)",
+]
 message = "do not use the delete operator; it changes the object's shape"
 '''
 
@@ -815,7 +943,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["'delete'"]
-text = '^delete'
+shape = [
+  "(singleExpression 'delete' _)",
+]
 message = "do not use the delete operator; it changes the object's shape"
 '''
 
@@ -829,7 +959,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.flatMap\(\s*(\w+)\s*=>\s*\1\s*\)'
+shape = [
+  "(singleExpression (singleExpression _ '.' #flatMap) (arguments '(' (argumentList (argument (| (arrowFunctionDeclaration $p '=>' $p) (arrowFunctionDeclaration (arrowFunctionParameters '(' $p ')') '=>' $p)))) ')'))",
+]
 message = "flatMap with an identity callback; use flat instead"
 '''
 
@@ -843,7 +975,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.flatMap\(\s*(\w+)\s*=>\s*\1\s*\)'
+shape = [
+  "(singleExpression (singleExpression _ '.' #flatMap) (arguments '(' (argument (| (anonymousFunction $p '=>' $p) (anonymousFunction (arrowFunctionParameters '(' $p ')') '=>' $p))) ')'))",
+]
 message = "flatMap with an identity callback; use flat instead"
 '''
 
@@ -857,7 +991,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^newDate\(\)\.getTime\(\)$'
+shape = [
+  "(singleExpression (singleExpression (singleExpression 'new' #Date (arguments '(' ')')) '.' #getTime) (arguments '(' ')'))",
+]
 message = "use Date.now() instead of new Date().getTime()"
 '''
 
@@ -871,7 +1007,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^newDate\(\)\.getTime\(\)$'
+shape = [
+  "(singleExpression (singleExpression (singleExpression 'new' #Date (arguments '(' ')')) '.' #getTime) (arguments '(' ')'))",
+]
 message = "use Date.now() instead of new Date().getTime()"
 '''
 
@@ -885,7 +1023,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.map\(.*\)\.flat\(\)$'
+shape = [
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' #map) arguments) '.' #flat) (arguments '(' ')'))",
+]
 message = "use flatMap instead of map followed by flat"
 '''
 
@@ -899,7 +1039,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.map\(.*\)\.flat\(\)$'
+shape = [
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' #map) arguments) '.' #flat) (arguments '(' ')'))",
+]
 message = "use flatMap instead of map followed by flat"
 '''
 
@@ -913,7 +1055,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.filter\(.*\)\[0\]$'
+shape = [
+  "(singleExpression (singleExpression (singleExpression _ '.' #filter) arguments) '[' (expressionSequence DecimalLiteral/^0$/) ']')",
+]
 message = "use find instead of filter followed by the first element"
 '''
 
@@ -927,7 +1071,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.filter\(.*\)\[0\]$'
+shape = [
+  "(singleExpression (singleExpression (singleExpression _ '.' #filter) arguments) '[' (expressionSequence DecimalLiteral/^0$/) ']')",
+]
 message = "use find instead of filter followed by the first element"
 '''
 
@@ -941,7 +1087,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^String\.raw`[^\\`$]*`$'
+shape = [
+  "(singleExpression (singleExpression #String '.' #raw) templateStringLiteral)",
+]
+not-shape = [
+  "(singleExpression .. (^ (| TemplateStringEscapeAtom TemplateStringStartExpression TemplateStringAtom/[`$\\\\]/)))",
+]
 message = "String.raw is useless without escape sequences"
 '''
 
@@ -955,7 +1106,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^String\.raw`[^\\`$]*`$'
+shape = [
+  "(singleExpression (singleExpression #String '.' #raw) templateStringLiteral)",
+]
+not-shape = [
+  "(singleExpression .. (^ (| TemplateStringEscapeAtom TemplateStringStartExpression TemplateStringAtom/[`$\\\\]/)))",
+]
 message = "String.raw is useless without escape sequences"
 '''
 
@@ -969,7 +1125,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.reduce\(\(?([\w$]+),[\w$]+\)?=>[\w$]*\(?\{\.\.\.\1'
+shape = [
+  "(singleExpression (singleExpression _ '.' #reduce) (arguments '(' (argumentList (argument (arrowFunctionDeclaration (arrowFunctionParameters '(' (formalParameterList (formalParameterArg $a) ',' _) ')') '=>' (arrowFunctionBody (^ (objectLiteral '{' (propertyAssignment '...' $a) ..))))) ..) ')'))",
+]
 message = "do not spread the accumulator in reduce; it copies it on every step"
 '''
 
@@ -983,7 +1141,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.reduce\(\(?([\w$]+),[\w$]+\)?=>[\w$]*\(?\{\.\.\.\1'
+shape = [
+  "(singleExpression (singleExpression _ '.' #reduce) (arguments '(' (argument (anonymousFunction (arrowFunctionParameters '(' (formalParameterList (formalParameterArg $a) ',' _) ')') '=>' (arrowFunctionBody (^ (objectLiteral '{' (propertyAssignment '...' $a) ..))))) ..))",
+]
 message = "do not spread the accumulator in reduce; it copies it on every step"
 '''
 
@@ -997,7 +1157,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.findIndex\(\(?([\w$]+)\)?=>\1===[\w$.]+\)$'
+shape = [
+  "(singleExpression (singleExpression _ '.' #findIndex) (arguments '(' (argumentList (argument (| (arrowFunctionDeclaration $p '=>' (arrowFunctionBody (singleExpression $p '===' @chain))) (arrowFunctionDeclaration (arrowFunctionParameters '(' $p ')') '=>' (arrowFunctionBody (singleExpression $p '===' @chain)))))) ')'))",
+]
 message = "use indexOf instead of findIndex with a strict equality check"
 '''
 
@@ -1011,7 +1173,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '\.findIndex\(\(?([\w$]+)\)?=>\1===[\w$.]+\)$'
+shape = [
+  "(singleExpression (singleExpression _ '.' #findIndex) (arguments '(' (argument (| (anonymousFunction $p '=>' (arrowFunctionBody (singleExpression $p '===' @chain))) (anonymousFunction (arrowFunctionParameters '(' $p ')') '=>' (arrowFunctionBody (singleExpression $p '===' @chain))))) ')'))",
+]
 message = "use indexOf instead of findIndex with a strict equality check"
 '''
 
@@ -1025,7 +1189,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["iterationStatement"]
-text = '^for\(;[^;]+;\)'
+shape = [
+  "(iterationStatement 'for' '(' ';' expressionSequence ';' ')' ..)",
+]
 message = "a for loop with only a condition is a while loop; use while"
 '''
 
@@ -1039,7 +1205,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["iterationStatement"]
-text = '^for\(;[^;]+;\)'
+shape = [
+  "(iterationStatement 'for' '(' ';' expressionSequence ';' ')' ..)",
+]
 message = "a for loop with only a condition is a while loop; use while"
 '''
 
@@ -1053,7 +1221,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["catchProduction"]
-text = '(?s)^catch\(([\w$]+)\)\{(throw\1;?|(?!.*(?:(?<![\w$.])|(?<=throw|return|typeof|await|void|delete|yield|case|new|in|of))\1(?:(?![\w$])|(?=as|satisfies|instanceof|in|of))).*)\}$'
+shape = [
+  "(catchProduction 'catch' '(' $e@chain ')' (block '{' (statementList (statement (throwStatement 'throw' (expressionSequence $e) ..))) '}'))",
+  "(catchProduction 'catch' '(' $e@chain ')' (block '{' (! (^ $e)) '}'))",
+  "(catchProduction 'catch' '(' $e@chain ')' (block '{' '}'))",
+]
 message = "the catch binding is never read; use catch without a binding or read the error"
 '''
 
@@ -1067,7 +1239,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["catchProduction"]
-text = '(?s)^catch\(([\w$]+)\)\{(throw\1;?|(?!.*(?:(?<![\w$.])|(?<=throw|return|typeof|await|void|delete|yield|case|new|in|of))\1(?:(?![\w$])|(?=as|satisfies|instanceof|in|of))).*)\}$'
+shape = [
+  "(catchProduction 'catch' '(' $e@chain ')' (block '{' (statementList (statement (throwStatement 'throw' (expressionSequence $e) ..))) '}'))",
+  "(catchProduction 'catch' '(' $e@chain ')' (block '{' (! (^ $e)) '}'))",
+  "(catchProduction 'catch' '(' $e@chain ')' (block '{' '}'))",
+]
 message = "the catch binding is never read; use catch without a binding or read the error"
 '''
 
@@ -1081,7 +1257,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeReference"]
-text = '^(String|Boolean|Number|Symbol|BigInt|Object|Function)$'
+shape = [
+  "(typeReference #String|Boolean|Number|Symbol|BigInt|Object|Function)",
+]
 message = "use the primitive type (string, boolean, number, ...) instead of its wrapper object type"
 '''
 
@@ -1095,7 +1273,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["RegularExpressionLiteral"]
-text = '^/[^/]*  '
+shape = [
+  "RegularExpressionLiteral/^\\/[^\\/]*  /",
+]
 message = "use a quantifier such as {2} instead of repeated spaces in a regular expression"
 '''
 
@@ -1109,7 +1289,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["RegularExpressionLiteral"]
-text = '^/[^/]*  '
+shape = [
+  "RegularExpressionLiteral/^\\/[^\\/]*  /",
+]
 message = "use a quantifier such as {2} instead of repeated spaces in a regular expression"
 '''
 
@@ -1137,7 +1319,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["iterationStatement"]
-text = '^(for|while)\(.*continue;?\}$'
+shape = [
+  "(iterationStatement 'for'|'while' .. ')' (statement (block '{' (statementList .. (statement (| (continueStatement 'continue') (continueStatement 'continue' eos)))) '}')))",
+]
 message = "the final continue of a loop body has no effect; remove it"
 '''
 
@@ -1151,7 +1335,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["iterationStatement"]
-text = '^(for|while)\(.*continue;?\}$'
+shape = [
+  "(iterationStatement 'for'|'while' .. ')' (statement (block '{' (statementList .. (statement (| (continueStatement 'continue') (continueStatement 'continue' eos)))) '}')))",
+]
 message = "the final continue of a loop body has no effect; remove it"
 '''
 
@@ -1165,7 +1351,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["switchStatement"]
-text = 'case[^:;{}]+:default:'
+shape = [
+  "(switchStatement .. (caseBlock .. (caseClauses .. (caseClause 'case' _ ':')) defaultClause ..) ..)",
+]
 message = "a case that falls straight into default is useless; remove it"
 '''
 
@@ -1179,7 +1367,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["switchStatement"]
-text = 'case[^:;{}]+:default:'
+shape = [
+  "(switchStatement .. (caseBlock .. (caseClauses .. (caseClause 'case' _ ':')) defaultClause ..) ..)",
+]
 message = "a case that falls straight into default is useless; remove it"
 '''
 
@@ -1193,7 +1383,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classElement"]
-text = '^static(async)?[\w$]+\(.*this[.\[]'
+shape = [
+  "(classElement (propertyMemberDeclaration (propertyMemberBase .. 'static' ..) .. (^ (| (singleExpression 'this' '.' _) (singleExpression 'this' '[' ..))) ..))",
+]
 message = "use the class name instead of this in a static method"
 '''
 
@@ -1207,7 +1399,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classElement"]
-text = '^static(async)?[\w$]+\(.*this[.\[]'
+shape = [
+  "(classElement #static (methodDefinition .. (^ (| (singleExpression 'this' '.' _) (singleExpression 'this' '[' ..))) ..))",
+]
 message = "use the class name instead of this in a static method"
 '''
 
@@ -1221,7 +1415,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^[\w$.]+\.forEach\('
+shape = [
+  "(singleExpression (singleExpression @chain '.' #forEach) arguments)",
+]
 message = "use a for...of loop instead of forEach"
 '''
 
@@ -1235,7 +1431,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^[\w$.]+\.forEach\('
+shape = [
+  "(singleExpression (singleExpression @chain '.' #forEach) arguments)",
+]
 message = "use a for...of loop instead of forEach"
 '''
 
@@ -1250,7 +1448,6 @@ body = '''
 check = "forbidden-node"
 kinds = ["iterationStatement"]
 with-child = ["'in'"]
-text = '^for'
 message = "use for...of over Object.keys instead of for...in"
 '''
 
@@ -1265,7 +1462,6 @@ body = '''
 check = "forbidden-node"
 kinds = ["iterationStatement"]
 with-child = ["'in'"]
-text = '^for'
 message = "use for...of over Object.keys instead of for...in"
 '''
 
@@ -1279,7 +1475,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["importStatement"]
-text = '^import\*as'
+shape = [
+  "(importStatement 'import' (^ (importNamespace '*' 'as' _)) ..)",
+]
 message = "import only the names you use instead of the whole namespace"
 '''
 
@@ -1293,7 +1491,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["importStatement"]
-text = '^import\*as'
+shape = [
+  "(importStatement 'import' (^ (importNamespace '*' 'as' _)) ..)",
+]
 message = "import only the names you use instead of the whole namespace"
 '''
 
@@ -1307,7 +1507,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["exportStatement"]
-text = '^export\*from'
+shape = [
+  "(exportStatement 'export' (^ (importNamespace '*')) ..)",
+]
 message = "re-export the names explicitly instead of export *"
 '''
 
@@ -1321,7 +1523,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["exportStatement"]
-text = '^export\*from'
+shape = [
+  "(exportStatement 'export' (^ (importNamespace '*')) ..)",
+]
 message = "re-export the names explicitly instead of export *"
 '''
 
@@ -1335,7 +1539,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^[\w$.]+\.trim(Left|Right)\(\)$'
+shape = [
+  "(singleExpression (singleExpression @chain '.' #trimLeft|trimRight) (arguments '(' ')'))",
+]
 message = "use trimStart or trimEnd instead of trimLeft or trimRight"
 '''
 
@@ -1349,7 +1555,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^[\w$.]+\.trim(Left|Right)\(\)$'
+shape = [
+  "(singleExpression (singleExpression @chain '.' #trimLeft|trimRight) (arguments '(' ')'))",
+]
 message = "use trimStart or trimEnd instead of trimLeft or trimRight"
 '''
 
@@ -1363,7 +1571,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["throwStatement"]
-text = '^throw(Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError)\('
+shape = [
+  "(throwStatement 'throw' (expressionSequence (singleExpression #Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError arguments)) ..)",
+]
 message = "throw an error created with new"
 '''
 
@@ -1377,7 +1587,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["throwStatement"]
-text = '^throw(Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError)\('
+shape = [
+  "(throwStatement 'throw' (expressionSequence (singleExpression #Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError arguments)) ..)",
+]
 message = "throw an error created with new"
 '''
 
@@ -1391,7 +1603,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["importStatement"]
-text = 'from[\"\x27](assert|buffer|child_process|cluster|crypto|dns|events|fs|http|https|net|os|path|readline|stream|url|util|zlib|worker_threads)(/[\w/]+)?[\"\x27]'
+shape = [
+  "(importStatement .. (^ (importFrom 'from' StringLiteral/^[\"'](?:assert|buffer|child_process|cluster|crypto|dns|events|fs|http|https|net|os|path|readline|stream|url|util|zlib|worker_threads)(?:\\/[\\w\\/]+)?[\"']$/)) ..)",
+]
 message = "import Node.js built-in modules with the node: protocol"
 '''
 
@@ -1405,7 +1619,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["importStatement"]
-text = 'from[\"\x27](assert|buffer|child_process|cluster|crypto|dns|events|fs|http|https|net|os|path|readline|stream|url|util|zlib|worker_threads)(/[\w/]+)?[\"\x27]'
+shape = [
+  "(importStatement .. (^ (importFrom 'from' StringLiteral/^[\"'](?:assert|buffer|child_process|cluster|crypto|dns|events|fs|http|https|net|os|path|readline|stream|url|util|zlib|worker_threads)(?:\\/[\\w\\/]+)?[\"']$/)) ..)",
+]
 message = "import Node.js built-in modules with the node: protocol"
 '''
 
@@ -1419,7 +1635,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["importStatement"]
-text = 'from[\"\x27][^\"\x27]+\.json[\"\x27];?$'
+shape = [
+  "(importStatement .. (^ (importFrom 'from' StringLiteral/^[\"'][^\"']+\\.json[\"']$/)) ..)",
+]
+not-shape = [
+  "(importStatement .. (^ importAttributes) ..)",
+]
 message = "import JSON modules with the type json import attribute"
 '''
 
@@ -1433,7 +1654,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["importStatement"]
-text = 'from[\"\x27][^\"\x27]+\.json[\"\x27];?$'
+shape = [
+  "(importStatement .. (^ (importFrom 'from' StringLiteral/^[\"'][^\"']+\\.json[\"']$/)) ..)",
+]
+not-shape = [
+  "(importStatement .. (^ importAttributes) ..)",
+]
 message = "import JSON modules with the type json import attribute"
 '''
 
@@ -1473,7 +1699,14 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["interfaceDeclaration"]
-text = '^(export)?interface[\w$]+(<[^{]*>)?\{\([^)]*\):[^;,}]+;?\}$'
+shape = [
+  "(interfaceDeclaration 'interface' _ .. (objectType '{' (typeBody (typeMemberList (typeMember (callSignature .. typeAnnotation))) ..) '}') ..)",
+]
+ancestor-kinds = ["namespaceDeclaration"]
+not-ancestor-shape = [
+  "(namespaceDeclaration .. 'module' StringLiteral ..)",
+  "(namespaceDeclaration .. 'global' ..)",
+]
 message = "use a function type instead of an interface with one call signature"
 '''
 
@@ -1487,7 +1720,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^`[^`$\\\r\n"\x27]*`$'
+shape = [
+  "(singleExpression templateStringLiteral)",
+]
+not-shape = [
+  "(singleExpression (^ (| TemplateStringEscapeAtom TemplateStringStartExpression TemplateStringAtom/[\"'$\\\\\\r\\n]/)))",
+]
 message = "use a plain string; the template literal has no placeholders"
 '''
 
@@ -1501,7 +1739,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^`[^`$\\\r\n"\x27]*`$'
+shape = [
+  "(singleExpression templateStringLiteral)",
+]
+not-shape = [
+  "(singleExpression (^ (| TemplateStringEscapeAtom TemplateStringStartExpression TemplateStringAtom/[\"'$\\\\\\r\\n]/)))",
+]
 message = "use a plain string; the template literal has no placeholders"
 '''
 [[rules]]
@@ -1515,7 +1758,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["variableStatement", "classDeclaration", "functionDeclaration"]
 parent-path = "statement>statementList>caseClause|defaultClause"
-text = '^(let|const|class|function|async)'
+shape = [
+  "(variableStatement (varModifier 'const'|'let') ..)",
+  "classDeclaration",
+  "functionDeclaration",
+]
 message = "lexical declaration in a case clause; wrap the clause in a block"
 '''
 
@@ -1530,7 +1777,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["variableStatement", "classDeclaration", "functionDeclaration"]
 parent-path = "statement>statementList>caseClause|defaultClause"
-text = '^(let|const|class|function|async)'
+shape = [
+  "(variableStatement (variableDeclarationList (varModifier 'const'|let_) ..) ..)",
+  "classDeclaration",
+  "functionDeclaration",
+]
 message = "lexical declaration in a case clause; wrap the clause in a block"
 '''
 [[rules]]
@@ -1556,8 +1807,10 @@ category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["singleExpression", "variableDeclaration"]
-text = '^(Number\.)?parseInt\([^,]*\)$'
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #parseInt (singleExpression #Number '.' #parseInt)) (| (arguments '(' ')') (arguments '(' (argumentList (argument _)) ')')))",
+]
 message = "missing radix parameter"
 '''
 
@@ -1570,8 +1823,10 @@ category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["singleExpression", "variableDeclaration"]
-text = '^(window\.|globalThis\.)?(setTimeout|setInterval|setImmediate)\(("|\x27|\x60)'
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #setTimeout|setInterval|setImmediate (singleExpression #window|globalThis '.' #setTimeout|setInterval|setImmediate)) (arguments '(' (argumentList (argument StringLiteral|templateStringLiteral) ..) ')'))",
+]
 message = "implied eval; pass a function instead of a string"
 '''
 
@@ -1599,7 +1854,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(Number\.)?parseInt\([^,]*\)$'
+shape = [
+  "(singleExpression (| #parseInt (singleExpression #Number '.' #parseInt)) (| (arguments '(' ')') (arguments '(' (argument _) ')')))",
+]
 message = "missing radix parameter"
 '''
 
@@ -1613,7 +1870,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(window\.|globalThis\.)?(setTimeout|setInterval|setImmediate)\(("|\x27|\x60)'
+shape = [
+  "(singleExpression (| #setTimeout|setInterval|setImmediate (singleExpression #window|globalThis '.' #setTimeout|setInterval|setImmediate)) (arguments '(' (argument StringLiteral|templateStringLiteral) ..))",
+]
 message = "implied eval; pass a function instead of a string"
 '''
 [[rules]]
@@ -1626,7 +1885,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["namespaceDeclaration"]
-text = '^module[A-Za-z_$]'
+shape = [
+  "(namespaceDeclaration 'module' namespaceName ..)",
+]
 message = "use the namespace keyword instead of module for namespaces"
 '''
 
@@ -1640,7 +1901,15 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["objectType"]
-text = '^\{\}$'
+shape = [
+  "(objectType '{' '}')",
+]
+previous-of = "unionOrIntersectionOrPrimaryType"
+not-previous-shape = [
+  "'&'",
+]
+next-of = "unionOrIntersectionOrPrimaryType"
+not-next-token = ["&"]
 message = "the empty object type {} accepts any non-nullish value; use a specific type"
 '''
 
@@ -1654,7 +1923,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression", "importEqualsDeclaration"]
-text = '^(require\(|import[\w$]+=require\()'
+shape = [
+  "(singleExpression 'require' arguments)",
+  "(importEqualsDeclaration 'import' _ '=' 'require' ..)",
+]
+not-root-shape = [
+  "(^ (variableDeclaration (| #require 'require') ..))",
+]
 message = "use an ES import instead of require()"
 '''
 
@@ -1668,7 +1943,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^Math\.pow\('
+shape = [
+  "(singleExpression (singleExpression #Math '.' #pow) arguments)",
+]
 message = "use the ** operator instead of Math.pow()"
 '''
 
@@ -1682,7 +1959,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^Math\.pow\('
+shape = [
+  "(singleExpression (singleExpression #Math '.' #pow) arguments)",
+]
 message = "use the ** operator instead of Math.pow()"
 '''
 
@@ -1696,7 +1975,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(Number\.)?parseInt\((?:[\"\x27][01]+[\"\x27],2|[\"\x27][0-7]+[\"\x27],8|[\"\x27][0-9a-fA-F]+[\"\x27],16)\)$'
+shape = [
+  "(singleExpression (| #parseInt (singleExpression #Number '.' #parseInt)) (| (arguments '(' (argumentList (argument StringLiteral/^[\"'][01]+[\"']$/) ',' (argument DecimalLiteral/^2$/)) ')') (arguments '(' (argumentList (argument StringLiteral/^[\"'][0-7]+[\"']$/) ',' (argument DecimalLiteral/^8$/)) ')') (arguments '(' (argumentList (argument StringLiteral/^[\"'][0-9a-fA-F]+[\"']$/) ',' (argument DecimalLiteral/^16$/)) ')')))",
+]
 message = "use a binary, octal or hexadecimal literal instead of parseInt()"
 '''
 
@@ -1710,7 +1991,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(Number\.)?parseInt\((?:[\"\x27][01]+[\"\x27],2|[\"\x27][0-7]+[\"\x27],8|[\"\x27][0-9a-fA-F]+[\"\x27],16)\)$'
+shape = [
+  "(singleExpression (| #parseInt (singleExpression #Number '.' #parseInt)) (| (arguments '(' (argument StringLiteral/^[\"'][01]+[\"']$/) ',' (argument DecimalLiteral/^2$/) ')') (arguments '(' (argument StringLiteral/^[\"'][0-7]+[\"']$/) ',' (argument DecimalLiteral/^8$/) ')') (arguments '(' (argument StringLiteral/^[\"'][0-9a-fA-F]+[\"']$/) ',' (argument DecimalLiteral/^16$/) ')')))",
+]
 message = "use a binary, octal or hexadecimal literal instead of parseInt()"
 '''
 
@@ -1724,7 +2007,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^.+\?(true:false|false:true)$'
+shape = [
+  "(singleExpression _ '?' BooleanLiteral/^true$/ ':' BooleanLiteral/^false$/)",
+  "(singleExpression _ '?' BooleanLiteral/^false$/ ':' BooleanLiteral/^true$/)",
+]
 message = "unnecessary conditional expression; use the condition itself"
 '''
 
@@ -1738,7 +2024,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^.+\?(true:false|false:true)$'
+shape = [
+  "(singleExpression _ '?' BooleanLiteral/^true$/ ':' BooleanLiteral/^false$/)",
+  "(singleExpression _ '?' BooleanLiteral/^false$/ ':' BooleanLiteral/^true$/)",
+]
 message = "unnecessary conditional expression; use the condition itself"
 '''
 
@@ -1804,7 +2093,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["labelledStatement"]
-text = '^(\w+):(?![\s\S]*(?:break|continue)\1(?![\w$]))'
+not-shape = [
+  "(labelledStatement $l ':' (^ (| (breakStatement 'break' $l ..) (continueStatement 'continue' $l ..))))",
+]
 message = "label is defined but never used"
 '''
 
@@ -1818,7 +2109,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["labelledStatement"]
-text = '^(\w+):(?![\s\S]*(?:break|continue)\1(?![\w$]))'
+not-shape = [
+  "(labelledStatement $l ':' (^ (| (breakStatement 'break' $l ..) (continueStatement 'continue' $l ..))))",
+]
 message = "label is defined but never used"
 '''
 

@@ -14,4 +14,6 @@ final class Holder {
         };
     assertEquals(1, 1);
   }
+  String wardText179 = "public void run() { assertTrue(ok); }";
+  // public void run() { assertTrue(ok); }
 }

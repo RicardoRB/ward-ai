@@ -1,6 +1,7 @@
 module
   function compute @1:6
   function run @2:6
+  constant ward1032_0 @6:5
   function @1:1
     block @1:23
   function @2:1
@@ -8,3 +9,4 @@ module
 references
   3:5 _ write -> unresolved
   3:9 compute read -> module function compute @1:6
+  6:5 ward1032_0 write -> module constant ward1032_0 @6:5

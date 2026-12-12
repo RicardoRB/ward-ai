@@ -77,6 +77,10 @@ from = ["receiver", 0]
   nosniff` before the sink on every path, and nothing else set another content type, a type that is
   not a literal, or removed one of the two headers. A function that does this on every path to a
   parameter counts for the response its caller passes it.
+- The marker `"<structured-body>"` in `except-calls` makes the guarded argument clean when it is an
+  object or array literal, which the response serialises as JSON, unless the function set the
+  content type `text/plain` or another type than JSON on that response. TypeScript and JavaScript
+  provide the literal sites.
 - TypeScript and JavaScript treat a value that an allow-list accepted as clean: `LIST.includes(x)`
   or `LIST.has(x)` where `LIST` is a literal array or a constant table of the file, inside the
   branch that holds, past a branch that exits when it does not, and in `LIST.includes(x) ? x :
@@ -173,8 +177,8 @@ place through several flows, a proven one wins, so an assumed step never hides a
 
 By default every taint rule reports only `proven` findings. The rule option `min-confidence =
 "possible"` in [`ward-rules.toml`](/configuration/ward-rules/) reports the `possible` ones too.
-Each finding carries its confidence, and a `possible` one its assumed steps, in the
-[JSON output](/reference/json-output/) and in the SARIF `properties` of each result.
+Each finding carries its flow confidence as `flowConfidence`, and a `possible` one its assumed steps,
+in the [JSON output](/reference/json-output/) and in the SARIF `properties` of each result.
 
 ## Bundled specifications
 
@@ -201,6 +205,11 @@ no declared type, so the SQL sinks match the method name on any receiver.
 
 ## Limits
 
+- A rule body that sets `project-flows = true` (the bundled Java taint rules do) also follows a
+  value from the caller into the method it reaches: the file of that method is reported at the
+  sink, as well as the file of the call. It also follows static fields of one class read in another
+  and getters of a field that another method sets (confidence `possible`). Other languages follow
+  neither.
 - A taint rule follows calls between the functions of one file, and into the files it depends on
   when the rule has the `TAINT` capability (the bundled Java taint rules do), to a depth of four
   calls: a function that returns a source value is a source for its callers, and a function whose

@@ -1,5 +1,5 @@
 # Rust rules mapped to Clippy lints of the groups that Clippy enables by default. Each rule is a generic check over
-# the syntax tree; a regular expression matches the compact text of a node (its tokens without spaces).
+# the syntax tree; a `shape` pattern matches the children of a node, never the text of the code.
 # shortcut: a rule that Clippy decides with types matches the shape of the code only; upgrade it when Rust has type facts.
 
 [[rules]]
@@ -12,7 +12,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["FLOAT_LITERAL"]
-text = '^(3\.14(1(59?)?)?|3\.142|3\.1416|3\.14159(2|3)?|2\.718(2|3)?|2\.7183|6\.28(3|32)?|6\.2832)(f32|f64)?$'
+shape = [
+  "FLOAT_LITERAL/^(3\\.14(1(59?)?)?|3\\.142|3\\.1416|3\\.14159(2|3)?|2\\.718(2|3)?|2\\.7183|6\\.28(3|32)?|6\\.2832)(f32|f64)?$/",
+]
 message = "the literal approximates a constant of std::f64::consts; use the constant"
 '''
 
@@ -26,7 +28,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^([A-Za-z_][\w.]*(==|!=)(true|false)|(true|false)(==|!=)[A-Za-z_][\w.]*)$'
+shape = [
+  "(expression @chain (comparisonOperator '=='|'!=') 'true'|'false')",
+  "(expression 'true'|'false' (comparisonOperator '=='|'!=') @chain)",
+]
 message = "comparing a boolean with a literal; use the value or its negation"
 '''
 
@@ -40,7 +45,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^Box::new\((Default::default\(\)|[A-Za-z_][\w.]*::default\(\))\)$'
+shape = [
+  "(expression (pathInExpression #Box '::' #new) '(' (expression (pathInExpression _ '::' #default) '(' ')') ')')",
+]
 message = "use Box::default instead of boxing a default value"
 '''
 
@@ -54,7 +61,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.bytes\(\)\.nth\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)$'
+shape = [
+  "(expression (expression _ '.' #bytes '('  ')') '.' #nth '(' .. ')')",
+]
 message = "index the bytes instead of walking an iterator"
 '''
 
@@ -68,7 +77,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\x27(\\[nrt0\\\x27\x22]|[ -&(-\[\]-~])\x27asu8$'
+shape = [
+  "(expression CHAR_LITERAL/^\\x27(\\\\[nrt0\\\\\\x27\\x22]|[ -&(-\\[\\]-~])\\x27$/ 'as' #u8)",
+]
 message = "use a byte literal instead of casting a character"
 '''
 
@@ -82,7 +93,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.chars\(\)\.next\(\)==Some\(\x27(?:\\.|[^\x27\\])+\x27\)$'
+shape = [
+  "(expression (expression (expression _ '.' #chars '('  ')') '.' #next '('  ')') (comparisonOperator '==') (expression #Some '(' CHAR_LITERAL/^\\x27(?:\\\\.|[^\\x27\\\\])+\\x27$/ ')'))",
+]
 message = "use starts_with instead of comparing the first character"
 '''
 
@@ -96,7 +109,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\*&(mut)?[A-Za-z_][\w.]*$'
+shape = [
+  "(expression '*' (expression '&' @chain))",
+  "(expression '*' (expression '&' 'mut' @chain))",
+]
 message = "dereferencing a fresh reference gives the value back; remove both"
 '''
 
@@ -110,7 +126,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\(\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)\)$'
+shape = [
+  "(expression '(' (expression '(' .. ')') ')')",
+]
 message = "the expression is wrapped in two pairs of parentheses"
 '''
 
@@ -124,7 +142,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["infiniteLoopExpression"]
-text = '^loop\{\}$'
+shape = [
+  "(infiniteLoopExpression 'loop' (blockExpression '{' '}'))",
+]
 message = "an empty loop wastes the processor; wait on something or call a spin hint"
 '''
 
@@ -138,7 +158,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^([A-Za-z_][\w.]*)(==|!=|<=|>=|<|>|-|/|%|&&|\|\||\^)\1$'
+shape = [
+  "(expression $a@chain comparisonOperator|'-'|'/'|'%'|'&&'|'||'|'^' $a)",
+]
 message = "both sides of the operator are the same expression"
 '''
 
@@ -152,7 +174,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^([A-Za-z_][\w.]*\*0|0\*[A-Za-z_][\w.]*|[A-Za-z_][\w.]*&0|0&[A-Za-z_][\w.]*|0/[A-Za-z_][\w.]*)$'
+shape = [
+  "(expression @chain '*'|'&' INTEGER_LITERAL/^0$/)",
+  "(expression INTEGER_LITERAL/^0$/ '*'|'&'|'/' @chain)",
+]
 message = "the operation always gives zero"
 '''
 
@@ -166,7 +191,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.err\(\)\.expect\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)$'
+shape = [
+  "(expression (expression _ '.' #err '('  ')') '.' #expect '(' .. ')')",
+]
 message = "use expect_err instead of err followed by expect"
 '''
 
@@ -180,7 +207,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.expect\(&format!\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)\)$'
+shape = [
+  "(expression _ '.' #expect '(' (expression '&' (macroInvocation #format '!' ..)) ')')",
+]
 message = "the message is built even when there is no error; use unwrap_or_else with panic"
 '''
 
@@ -194,7 +223,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.filter\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)\.next\(\)$'
+shape = [
+  "(expression (expression _ '.' #filter '(' .. ')') '.' #next '('  ')')",
+]
 message = "use find instead of filter followed by next"
 '''
 
@@ -220,7 +251,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^([A-Za-z_][\w.]*(\+0|-0|\*1|/1|\|0|\^0|<<0|>>0)|(0\+|1\*)[A-Za-z_][\w.]*)$'
+shape = [
+  "(expression @chain '+'|'-'|'|'|'^' INTEGER_LITERAL/^0$/)",
+  "(expression @chain '*'|'/' INTEGER_LITERAL/^1$/)",
+  "(expression @chain shl|shr INTEGER_LITERAL/^0$/)",
+  "(expression INTEGER_LITERAL/^0$/ '+' @chain)",
+  "(expression INTEGER_LITERAL/^1$/ '*' @chain)",
+]
 message = "the operation has no effect"
 '''
 
@@ -234,7 +271,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^([A-Za-z_][\w.]*>=[A-Za-z_][\w.]*\+1|[A-Za-z_][\w.]*\+1<=[A-Za-z_][\w.]*|[A-Za-z_][\w.]*-1>=[A-Za-z_][\w.]*|[A-Za-z_][\w.]*<=[A-Za-z_][\w.]*-1)$'
+shape = [
+  "(expression @chain (comparisonOperator '>=') (expression @chain '+' INTEGER_LITERAL/^1$/))",
+  "(expression (expression @chain '+' INTEGER_LITERAL/^1$/) (comparisonOperator '<=') @chain)",
+  "(expression (expression @chain '-' INTEGER_LITERAL/^1$/) (comparisonOperator '>=') @chain)",
+  "(expression @chain (comparisonOperator '<=') (expression @chain '-' INTEGER_LITERAL/^1$/))",
+]
 message = "compare with a strict inequality instead of adding one"
 '''
 
@@ -248,7 +290,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.iter\(\)\.cloned\(\)\.collect::<Vec<[^>]*>>\(\)$'
+shape = [
+  "(expression (expression (expression _ '.' #iter '(' ')') '.' #cloned '(' ')') '.' (pathExprSegment #collect '::' (genericArgs '<' (typePathSegment #Vec genericArgs) '>')) '(' ')')",
+]
 message = "use to_vec instead of cloning an iterator into a vector"
 '''
 
@@ -262,7 +306,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.nth\(0\)$'
+shape = [
+  "(expression _ '.' #nth '(' INTEGER_LITERAL/^0$/ ')')",
+]
 message = "use next instead of nth(0)"
 '''
 
@@ -276,7 +322,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.skip\(0\)$'
+shape = [
+  "(expression _ '.' #skip '(' INTEGER_LITERAL/^0$/ ')')",
+]
 message = "skip(0) skips nothing; remove it"
 '''
 
@@ -302,7 +350,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^([A-Za-z_][\w.]*)>=(?:-?\d[\w.]*|[A-Z][A-Z0-9_]*(?:::[A-Z][A-Z0-9_]*)*)&&\1<=?(?:-?\d[\w.]*|[A-Z][A-Z0-9_]*(?:::[A-Z][A-Z0-9_]*)*)$|^([A-Za-z_][\w.]*)<(?:-?\d[\w.]*|[A-Z][A-Z0-9_]*(?:::[A-Z][A-Z0-9_]*)*)\|\|\2>=?(?:-?\d[\w.]*|[A-Z][A-Z0-9_]*(?:::[A-Z][A-Z0-9_]*)*)$'
+shape = [
+  "(expression (expression $x@chain (comparisonOperator '>=') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))) '&&' (expression $x (comparisonOperator '<'|'<=') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))))",
+  "(expression (expression $x@chain (comparisonOperator '<') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))) '||' (expression $x (comparisonOperator '>='|'>') (| INTEGER_LITERAL|FLOAT_LITERAL (expression '-' INTEGER_LITERAL|FLOAT_LITERAL) NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ (pathInExpression NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/ '::' NON_KEYWORD_IDENTIFIER/^[A-Z][A-Z0-9_]*$/))))",
+]
 message = "use the contains method of a range"
 '''
 
@@ -328,7 +379,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.map\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)\.flatten\(\)$'
+shape = [
+  "(expression (expression _ '.' #map '(' .. ')') '.' #flatten '('  ')')",
+]
 message = "use flat_map instead of map followed by flatten"
 '''
 
@@ -342,7 +395,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(std::)?mem::replace\((&mut)?[A-Za-z_][\w.]*,None\)$'
+shape = [
+  "(expression (| (pathInExpression #mem '::' #replace) (pathInExpression #std '::' #mem '::' #replace)) '(' (callParams (| @chain (expression '&' 'mut' @chain)) ',' #None) ')')",
+]
 message = "use Option::take instead of replacing with None"
 '''
 
@@ -356,7 +411,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(std::)?mem::replace\((&mut)?[A-Za-z_][\w.]*,(Default::default\(\)|(Vec|String|HashMap|HashSet|BTreeMap|BTreeSet|VecDeque)::new\(\)|vec!\[\])\)$'
+shape = [
+  "(expression (| (pathInExpression #mem '::' #replace) (pathInExpression #std '::' #mem '::' #replace)) '(' (callParams (| @chain (expression '&' 'mut' @chain)) ',' (| (expression (pathInExpression #Default '::' #default) '(' ')') (expression (pathInExpression #Vec|String|HashMap|HashSet|BTreeMap|BTreeSet|VecDeque '::' #new) '(' ')') (macroInvocation #vec '!' (delimTokenTree '[' ']')))) ')')",
+]
 message = "use mem::take instead of replacing with a default value"
 '''
 
@@ -370,7 +427,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["INTEGER_LITERAL"]
-text = '^0x(?=[0-9a-fA-F_]*[a-f])(?=[0-9a-fA-F_]*[A-F])'
+shape = [
+  "INTEGER_LITERAL/^0x(?=[0-9a-fA-F_]*[a-f])(?=[0-9a-fA-F_]*[A-F])/",
+]
 message = "the hexadecimal digits mix lower and upper case"
 '''
 
@@ -384,7 +443,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[A-Za-z_][\w.]*%1$'
+shape = [
+  "(expression @chain '%' INTEGER_LITERAL/^1$/)",
+]
 message = "a remainder by one is always zero"
 '''
 
@@ -398,7 +459,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["ifExpression"]
-text = '^if[^{}]*\{(?:(?:true|false)\}else\{(?:true|false)|return(?:true|false);?\}else\{return(?:true|false);?)\}$'
+shape = [
+  "(ifExpression 'if' _ (blockExpression '{' 'true'|'false' '}') 'else' (blockExpression '{' 'true'|'false' '}'))",
+  "(ifExpression 'if' _ (blockExpression '{' (| (expressionStatement (expression 'return' 'true'|'false') ';') (expression 'return' 'true'|'false')) '}') 'else' (blockExpression '{' (| (expressionStatement (expression 'return' 'true'|'false') ';') (expression 'return' 'true'|'false')) '}'))",
+]
 message = "the condition can be returned instead of the two literals"
 '''
 
@@ -412,7 +476,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["ifExpression"]
-text = '\}else\{\}$'
+shape = [
+  "(ifExpression .. 'else' (blockExpression '{' '}'))",
+]
 message = "the else branch is empty; remove it"
 '''
 
@@ -426,7 +492,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["ifExpression"]
-text = '^if[^{}]*\{\}$'
+shape = [
+  "(ifExpression 'if' _ (blockExpression '{' '}'))",
+]
 message = "the if has an empty body; remove it"
 '''
 
@@ -440,7 +508,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["visibility"]
-text = '^pub\(self\)$'
+shape = [
+  "(visibility 'pub' '(' 'self' ')')",
+]
 message = "pub(self) is the default visibility; remove it"
 '''
 
@@ -454,7 +524,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^return'
+shape = [
+  "(expression 'return' ..)",
+]
 parent-path = "expressionStatement>statement>statements>blockExpression>function_"
 last-in = "statement"
 message = "the return is the last thing the function does; the value alone is enough"
@@ -470,7 +542,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^([A-Za-z_][\w.]*\*-1|-1\*[A-Za-z_][\w.]*)$'
+shape = [
+  "(expression @chain '*' (expression '-' INTEGER_LITERAL/^1$/))",
+  "(expression (expression '-' INTEGER_LITERAL/^1$/) '*' @chain)",
+]
 message = "multiplying by minus one; negate the value"
 '''
 
@@ -484,7 +559,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.ok\(\)\.expect\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)$'
+shape = [
+  "(expression (expression _ '.' #ok '('  ')') '.' #expect '(' .. ')')",
+]
+not-shape = [
+  "(expression (expression (expression (pathExpression (pathInExpression .. '::' #try_unwrap)) '(' .. ')') '.' #ok '(' ')') '.' #expect '(' .. ')')",
+]
+certainty = "low"
 message = "call expect on the result itself instead of converting it with ok"
 '''
 
@@ -498,7 +579,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.map_or\(None,(?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)$'
+shape = [
+  "(expression _ '.' #map_or '(' (callParams #None ',' ..) ')')",
+]
 message = "use and_then instead of map_or with None"
 '''
 
@@ -512,7 +595,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^([A-Za-z_][\w.]*(==|!=)None|None(==|!=)[A-Za-z_][\w.]*)$'
+shape = [
+  "(expression @chain (comparisonOperator '=='|'!=') #None)",
+  "(expression #None (comparisonOperator '=='|'!=') @chain)",
+]
 message = "compare with is_none or is_some instead of None"
 '''
 
@@ -526,7 +612,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
-text = '^(print|println|eprint|eprintln)!\(\"(?:[^\"\\{]++|\\.|\{\{)*+\{\}(?:[^\"\\]++|\\.)*+\",\"(?:[^\"\\]++|\\.)*+\"\);?$'
+shape = [
+  "(macroInvocationSemi #print|println|eprint|eprintln '!' '(' STRING_LITERAL/^\"(?:[^\"\\\\{]++|\\\\.|\\{\\{)*+\\{\\}(?:[^\"\\\\]++|\\\\.)*+\"$/ ',' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\.)*+\"$/ ')' ';')",
+  "(macroInvocation #print|println|eprint|eprintln '!' (delimTokenTree '(' STRING_LITERAL/^\"(?:[^\"\\\\{]++|\\\\.|\\{\\{)*+\\{\\}(?:[^\"\\\\]++|\\\\.)*+\"$/ ',' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\.)*+\"$/ ')'))",
+]
 message = "the literal argument can be written in the format string"
 '''
 
@@ -540,7 +629,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
-text = '^print!\(\"(?:[^\"\\]++|\\[^nr\"]|\\r(?!\\n\"))*+\\n\"(?:,.*)?\);?$'
+shape = [
+  "(macroInvocationSemi #print '!' '(' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\[^nr\"]|\\\\r(?!\\\\n\"))*+\\\\n\"$/ .. ')' ';')",
+  "(macroInvocation #print '!' (delimTokenTree '(' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\[^nr\"]|\\\\r(?!\\\\n\"))*+\\\\n\"$/ .. ')'))",
+]
 message = "use println instead of print with a trailing newline"
 '''
 
@@ -554,7 +646,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
-text = '^println!\(\"\"\);?$'
+shape = [
+  "(macroInvocationSemi #println '!' '(' STRING_LITERAL/^\"\"$/ ')' ';')",
+  "(macroInvocation #println '!' (delimTokenTree '(' STRING_LITERAL/^\"\"$/ ')'))",
+]
 message = "println with an empty string; call println without arguments"
 '''
 
@@ -580,7 +675,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["structExprField"]
-text = '^(\w+):\1$'
+shape = [
+  "(structExprField $a ':' $a)",
+]
 message = "the field name is repeated; use the shorthand"
 '''
 
@@ -594,7 +691,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["ifExpression", "predicateLoopExpression"]
-text = '^(if|while)let(Some\(_\)|Ok\(_\)|Err\(_\)|None)='
+shape = [
+  "(ifExpression|predicateLoopExpression 'if'|'while' (expression 'let' (| (tupleStructPattern #Some|Ok|Err '(' '_' ')') #None) '=' _) ..)",
+]
 message = "use is_some, is_ok, is_err or is_none instead of matching a pattern that binds nothing"
 '''
 
@@ -609,7 +708,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["constantItem", "staticItem"]
 not-parent-path = "associatedItem"
-text = '^(const|static)[^=]*:&\x27static'
+shape = [
+  "(constantItem|staticItem _ _ ':' (referenceType '&' lifetime/^\\x27static$/ ..) ..)",
+  "(staticItem 'static' 'mut' _ ':' (referenceType '&' lifetime/^\\x27static$/ ..) ..)",
+]
 message = "constants and statics are already 'static; drop the lifetime"
 '''
 
@@ -623,7 +725,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.(find|position|rposition)\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)\.(is_some|is_none)\(\)$'
+shape = [
+  "(expression (expression _ '.' #find|position|rposition '(' .. ')') '.' #is_some|is_none '('  ')')",
+]
 message = "use any or all instead of searching and testing the result"
 '''
 
@@ -637,7 +741,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^([A-Za-z_][\w.]*)=\1$'
+shape = [
+  "(expression $a@chain '=' $a)",
+]
 message = "a variable is assigned to itself"
 '''
 
@@ -651,7 +757,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.push_str\(\"(\\.|[^\"\\])\"\)$'
+shape = [
+  "(expression _ '.' #push_str '(' STRING_LITERAL/^\"(\\\\.|[^\"\\\\])\"$/ ')')",
+]
 message = "push a character instead of a one-character string"
 '''
 
@@ -665,8 +773,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["useDeclaration"]
-spaced-text = '^use \w+ ;$'
-not-parent-text = '^pub'
+shape = [
+  "(useDeclaration 'use' NON_KEYWORD_IDENTIFIER|'self'|'crate'|'super' ';')",
+]
+not-parent-shape = [
+  "(visItem visibility ..)",
+]
 message = "a single-component import is redundant since the 2018 edition"
 '''
 
@@ -682,6 +794,7 @@ body = '''
 check = "count"
 kinds = ["function_"]
 counted = ["functionParam"]
+skip = ["function_"]
 max = 7
 message = "the function has {value} parameters; at most {max} are allowed"
 '''
@@ -696,7 +809,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["functionReturnType"]
-text = '^->\(\)$'
+shape = [
+  "(functionReturnType '->' (tupleType '(' ')'))",
+]
 message = "the unit return type is the default; remove it"
 '''
 
@@ -710,7 +825,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.unwrap_or_else\((Default::default|(Vec|String|HashMap|HashSet|BTreeMap|BTreeSet|VecDeque)::new)\)$'
+shape = [
+  "(expression _ '.' #unwrap_or_else '(' (| (pathInExpression #Default '::' #default) (pathInExpression #Vec|String|HashMap|HashSet|BTreeMap|BTreeSet|VecDeque '::' #new)) ')')",
+]
 message = "use unwrap_or_default instead of building the default by hand"
 '''
 
@@ -724,7 +841,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
-text = '^format!\((?:\"(?:[^\"{}\\]++|\\.|\{\{|\}\})*+\"|r(#*)\"(?:(?!\"\1)[^{}]|\{\{|\}\})*+\"\1)\);?$'
+shape = [
+  "(macroInvocationSemi #format '!' '(' (| STRING_LITERAL/^\"(?:[^\"{}\\\\]++|\\\\.|\\{\\{|\\}\\})*+\"$/ RAW_STRING_LITERAL/^r(#*)\"(?:(?!\"\\1)[^{}]|\\{\\{|\\}\\})*+\"\\1$/) ')' ';')",
+  "(macroInvocation #format '!' (delimTokenTree '(' (| STRING_LITERAL/^\"(?:[^\"{}\\\\]++|\\\\.|\\{\\{|\\}\\})*+\"$/ RAW_STRING_LITERAL/^r(#*)\"(?:(?!\"\\1)[^{}]|\\{\\{|\\}\\})*+\"\\1$/) ')'))",
+]
 message = "formatting a literal without arguments; use to_string or to_owned"
 '''
 
@@ -738,7 +858,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
-text = '^write!\([A-Za-z_][\w.]*,\"(?:[^\"\\]++|\\[^nr\"]|\\r(?!\\n\"))*+\\n\"(?:,.*)?\);?$'
+shape = [
+  "(macroInvocationSemi #write '!' '(' @chain ',' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\[^nr\"]|\\\\r(?!\\\\n\"))*+\\\\n\"$/ .. ')' ';')",
+  "(macroInvocation #write '!' (delimTokenTree '(' @chain ',' STRING_LITERAL/^\"(?:[^\"\\\\]++|\\\\[^nr\"]|\\\\r(?!\\\\n\"))*+\\\\n\"$/ .. ')'))",
+]
 message = "use writeln instead of write with a trailing newline"
 '''
 
@@ -752,7 +875,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
-text = '^writeln!\([A-Za-z_][\w.]*,\"\"\);?$'
+shape = [
+  "(macroInvocationSemi #writeln '!' '(' @chain ',' STRING_LITERAL/^\"\"$/ ')' ';')",
+  "(macroInvocation #writeln '!' (delimTokenTree '(' @chain ',' STRING_LITERAL/^\"\"$/ ')'))",
+]
 message = "writeln with an empty string; call writeln with the writer alone"
 '''
 
@@ -766,7 +892,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["INTEGER_LITERAL"]
-text = '^0(?=[0-9_]*[1-9])[0-9][0-9_]*'
+shape = [
+  "INTEGER_LITERAL/^0(?=[0-9_]*[1-9])[0-9][0-9_]*/",
+]
 message = "a leading zero looks like an octal literal; remove it"
 '''
 
@@ -780,6 +908,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^0as\*(const|mut)'
+shape = [
+  "(expression INTEGER_LITERAL/^0$/ 'as' (rawPointerType '*' 'const'|'mut' ..))",
+]
 message = "use a null pointer function instead of casting zero"
 '''

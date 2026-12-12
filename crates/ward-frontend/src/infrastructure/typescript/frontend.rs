@@ -48,14 +48,20 @@ impl TypeScriptFrontend {
         if plain.is_ok() {
             return plain;
         }
-        let mut masked = separate_call_from_block(&mask_generic_import_type(&mask_type_query_import(&mask_export_type_star(text))));
-        if jsx {
-            masked = flow::repair_jsx_ampersands(&masked);
+        let repaired = mask_generic_import_type(&mask_type_query_import(&mask_export_type_star(
+            &separate_generic_signature(&mask_variance_modifiers(text)),
+        )));
+        // The statement-fragment repair turns each `name (args) {` line into a call and a block,
+        // which breaks the methods of a whole file, so it is tried second.
+        for candidate in [repaired.clone(), separate_call_from_block(&repaired)] {
+            let masked = if jsx { flow::repair_jsx_ampersands(&candidate) } else { candidate };
+            if masked != text
+                && let Ok(shaped) = shape_with(text, &masked, &language, Dialect::TypeScript)
+            {
+                return Ok(shaped);
+            }
         }
-        if masked == text {
-            return plain;
-        }
-        shape_with(text, &masked, &language, Dialect::TypeScript).or(plain)
+        plain
     }
 }
 
@@ -113,6 +119,74 @@ fn mask_export_type_star(text: &str) -> String {
         }
     }
     out
+}
+
+/// Returns the text with each variance modifier (`in`, `out`) of a type parameter overwritten by
+/// spaces: tree-sitter-typescript 0.23 has no variance modifiers. The word stands after `<`, `,` or
+/// another modifier and before a name, as in `interface Box<in out T>`. Every byte offset stays; the
+/// builder reads the words from the original text (see `type_parameter`).
+fn mask_variance_modifiers(text: &str) -> String {
+    let mut out = text.as_bytes().to_vec();
+    let bytes = text.as_bytes();
+    let word = |c: u8| c.is_ascii_alphanumeric() || c == b'_' || c == b'$';
+    for (at, _) in text.match_indices("in").chain(text.match_indices("out")) {
+        let end = at + if text[at..].starts_with("out") { 3 } else { 2 };
+        let after = &text[end..];
+        let spaced = after.starts_with(|c: char| c.is_ascii_whitespace());
+        let named = after.trim_start().starts_with(|c: char| c.is_alphabetic() || c == '_' || c == '$');
+        let separated = bytes.get(at.wrapping_sub(1)).is_none_or(|c| !word(*c));
+        let head = code_before(&text[..at]);
+        let opens = match head.as_bytes().last() {
+            Some(b'<' | b',') => true,
+            Some(c) => c.is_ascii_alphabetic() && is_variance_word(head),
+            None => false,
+        };
+        if spaced && named && separated && opens {
+            out[at..end].fill(b' ');
+        }
+    }
+    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
+}
+
+/// `head` without the blanks and block comments at its end.
+fn code_before(head: &str) -> &str {
+    let mut head = head.trim_end();
+    while let Some(open) = head.strip_suffix("*/").and_then(|body| body.rfind("/*")) {
+        head = head[..open].trim_end();
+    }
+    head
+}
+
+/// Whether `head` ends with the word `in` or `out` that is itself a masked modifier candidate.
+fn is_variance_word(head: &str) -> bool {
+    ["in", "out"].iter().any(|w| {
+        head.strip_suffix(w).is_some_and(|rest| {
+            code_before(rest).ends_with(['<', ','])
+        })
+    })
+}
+
+/// Returns the text with a `;` at the first indent byte of each line that starts with `<` and
+/// follows a member that has no separator (`<T>(x: T): T` after `(): Foo` in an interface):
+/// tree-sitter reads the `<` as the start of an operator and rejects the missing separator, while
+/// TypeScript inserts one. The builder drops the `;` (see `is_semicolon`).
+fn separate_generic_signature(text: &str) -> String {
+    let mut out = text.as_bytes().to_vec();
+    let mut offset = 0;
+    let mut previous: Option<u8> = None;
+    for line in text.split_inclusive('\n') {
+        let body = line.trim_start();
+        let indent = line.len() - body.len();
+        let breaks = body.starts_with('<') && indent > 0;
+        if breaks && previous.is_some_and(|c| !b"{;,(=&|?:+-*%!<[".contains(&c)) {
+            out[offset] = b';';
+        }
+        if let Some(last) = line.trim_end().as_bytes().last() {
+            previous = Some(*last);
+        }
+        offset += line.len();
+    }
+    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
 }
 
 /// What tree-sitter reads in place of the `import` of `typeof import(`: a name of the same length.

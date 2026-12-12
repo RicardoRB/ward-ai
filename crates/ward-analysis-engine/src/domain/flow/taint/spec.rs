@@ -1,8 +1,9 @@
 //! The sources, sinks, sanitizers and propagators of one or more taint specification files.
 
 use super::entry::TaintEntry;
+use super::overlay::Overlay;
 use std::collections::{BTreeMap, HashMap};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind};
 
 /// The entries of a taint specification.
@@ -16,8 +17,10 @@ pub struct TaintSpec {
     pub sanitizers: Vec<TaintEntry>,
     /// The entries that carry taint to their results.
     pub propagators: Vec<TaintEntry>,
+    /// The entries that the summaries of methods give, read after the entries above.
+    overlay: Option<Overlay>,
     /// The entries of each list by kind and name, built on the first lookup.
-    lookup: OnceLock<[Lookup; 4]>,
+    lookup: Arc<OnceLock<[Lookup; 4]>>,
 }
 
 impl Clone for TaintSpec {
@@ -27,7 +30,8 @@ impl Clone for TaintSpec {
             sinks: self.sinks.clone(),
             sanitizers: self.sanitizers.clone(),
             propagators: self.propagators.clone(),
-            lookup: OnceLock::new(),
+            overlay: self.overlay.clone(),
+            lookup: Arc::default(),
         }
     }
 }
@@ -50,7 +54,43 @@ impl TaintSpec {
         sanitizers: Vec<TaintEntry>,
         propagators: Vec<TaintEntry>,
     ) -> Self {
-        Self { sources, sinks, sanitizers, propagators, lookup: OnceLock::new() }
+        Self { sources, sinks, sanitizers, propagators, overlay: None, lookup: Arc::default() }
+    }
+
+    /// The specification with the derived entries of `overlay` after its own; the entries of its
+    /// lists are the same, so it reads the lookup of them that this one builds.
+    pub(super) fn with_overlay(&self, overlay: Overlay) -> Self {
+        Self { overlay: Some(overlay), lookup: Arc::clone(&self.lookup), ..self.clone() }
+    }
+
+    /// The specification with `sources` after all its other source entries.
+    pub(super) fn with_sources_after(&self, sources: impl IntoIterator<Item = TaintEntry>) -> Self {
+        let mut widened = self.clone();
+        match &mut widened.overlay {
+            Some(overlay) => overlay.add_last(sources),
+            None => widened.sources.extend(sources),
+        }
+        widened
+    }
+
+    #[cfg(test)]
+    /// How many entries this specification holds of its own: its lists and what an overlay adds
+    /// beyond the entries it shares with the project.
+    pub(super) fn stored(&self) -> usize {
+        let lists = [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators];
+        lists.iter().map(|entries| self.list(*entries).len()).sum::<usize>()
+            + self.overlay.as_ref().map_or(0, Overlay::own_len)
+    }
+
+    #[cfg(any(test, feature = "verify-shared"))]
+    /// Every entry of every list, in order, for a comparison of two specifications.
+    pub(super) fn dump(&self) -> String {
+        let all = [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators].map(|entries| {
+            let mut found: Vec<&TaintEntry> = self.list(entries).iter().collect();
+            found.extend(self.overlay.iter().flat_map(|overlay| overlay.entries(entries)));
+            found
+        });
+        format!("{all:?}")
     }
 
     /// Joins specifications, keeping the entries of each in file order.
@@ -77,6 +117,11 @@ impl TaintSpec {
 
     /// The entries of one list that match `site`, in list order.
     pub(super) fn matching<'a, 's>(&'a self, entries: Entries, site: &'s FlowSite) -> impl Iterator<Item = &'a TaintEntry> + use<'a, 's> {
+        let derived = self.overlay.as_ref().map(|overlay| overlay.matching(entries, site)).into_iter().flatten();
+        self.listed(entries, site).chain(derived)
+    }
+
+    fn listed<'a, 's>(&'a self, entries: Entries, site: &'s FlowSite) -> impl Iterator<Item = &'a TaintEntry> + use<'a, 's> {
         let list = self.list(entries);
         let lookup = &self.lookup.get_or_init(|| {
             [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators].map(|e| Lookup::of(self.list(e)))
@@ -85,7 +130,7 @@ impl TaintSpec {
         let candidates = if lookup.len == list.len() {
             lookup.candidates(site)
         } else {
-            Merged { left: &[], right: &[], rest: 0..list.len() }
+            Merged { lists: [&[], &[], &[]], rest: 0..list.len() }
         };
         candidates.map(move |index| &list[index]).filter(move |entry| entry.matches(site))
     }
@@ -99,37 +144,59 @@ impl TaintSpec {
 /// The positions of the entries of one list that can match a site of a kind and name: those named
 /// so, and those that match by something other than the name (patterns, annotations, prefixes).
 #[derive(Debug, Default)]
-struct Lookup {
+pub(super) struct Lookup {
     len: usize,
-    named: BTreeMap<FlowSiteKind, HashMap<String, Vec<usize>>>,
+    named: BTreeMap<FlowSiteKind, HashMap<String, Named>>,
     other: BTreeMap<FlowSiteKind, Vec<usize>>,
 }
 
+/// The positions of the entries of one kind and name, by the receiver type they require: a site
+/// whose receiver type is known matches only entries of that receiver or with none, so the many
+/// entries that several methods of one name give (one per owner) are not all read for it.
+#[derive(Debug, Default)]
+struct Named {
+    bare: Vec<usize>,
+    by_receiver: HashMap<String, Vec<usize>>,
+    receivered: Vec<usize>,
+}
+
 impl Lookup {
-    fn of(entries: &[TaintEntry]) -> Self {
+    pub(super) fn of(entries: &[TaintEntry]) -> Self {
         let mut lookup = Self { len: entries.len(), ..Self::default() };
         for (index, entry) in entries.iter().enumerate() {
-            if entry.matches_by_name() {
-                lookup.named.entry(entry.kind).or_default().entry(entry.name.clone()).or_default().push(index);
-            } else {
+            if !entry.matches_by_name() {
                 lookup.other.entry(entry.kind).or_default().push(index);
+                continue;
+            }
+            let named = lookup.named.entry(entry.kind).or_default().entry(entry.name.clone()).or_default();
+            match &entry.receiver {
+                Some(receiver) => {
+                    named.by_receiver.entry(receiver.clone()).or_default().push(index);
+                    named.receivered.push(index);
+                }
+                None => named.bare.push(index),
             }
         }
         lookup
     }
 
     /// The candidates for `site`, ascending.
-    fn candidates(&self, site: &FlowSite) -> Merged<'_> {
-        let named = self.named.get(&site.kind).and_then(|names| names.get(site.name.as_str())).map_or(&[][..], Vec::as_slice);
+    pub(super) fn candidates(&self, site: &FlowSite) -> Merged<'_> {
         let other = self.other.get(&site.kind).map_or(&[][..], Vec::as_slice);
-        Merged { left: named, right: other, rest: 0..0 }
+        let Some(named) = self.named.get(&site.kind).and_then(|names| names.get(site.name.as_str())) else {
+            return Merged { lists: [other, &[], &[]], rest: 0..0 };
+        };
+        let by_receiver = match &site.receiver_type {
+            Some(found) => named.by_receiver.get(found.as_str()).map_or(&[][..], Vec::as_slice),
+            None => named.receivered.as_slice(),
+        };
+        Merged { lists: [by_receiver, named.bare.as_slice(), other], rest: 0..0 }
     }
 }
 
-/// Two ascending lists of positions read as one, then `rest`.
-struct Merged<'a> {
-    left: &'a [usize],
-    right: &'a [usize],
+/// Ascending lists of positions read as one, then `rest`.
+pub(super) struct Merged<'a> {
+    lists: [&'a [usize]; 3],
     rest: std::ops::Range<usize>,
 }
 
@@ -137,15 +204,18 @@ impl Iterator for Merged<'_> {
     type Item = usize;
 
     fn next(&mut self) -> Option<usize> {
-        let take_left = match (self.left.first(), self.right.first()) {
-            (Some(left), Some(right)) => left < right,
-            (Some(_), None) => true,
-            (None, Some(_)) => false,
-            (None, None) => return self.rest.next(),
+        let side = self
+            .lists
+            .iter()
+            .enumerate()
+            .filter_map(|(at, list)| list.first().map(|first| (*first, at)))
+            .min()
+            .map(|(_, at)| at);
+        let Some(at) = side else {
+            return self.rest.next();
         };
-        let side = if take_left { &mut self.left } else { &mut self.right };
-        let (first, rest) = side.split_first()?;
-        *side = rest;
+        let (first, rest) = self.lists[at].split_first()?;
+        self.lists[at] = rest;
         Some(*first)
     }
 }
@@ -198,5 +268,24 @@ mod tests {
         spec.sources.push(entry(FlowSiteKind::Call, "read"));
         assert!(spec.first(Entries::Sources, &read).is_some());
         assert!(spec.clone().first(Entries::Sources, &read).is_some());
+    }
+
+    #[test]
+    fn entries_of_other_receivers_are_not_read_for_a_site_of_a_known_receiver() {
+        let owned = |owner: &str| TaintEntry::new(FlowSiteKind::Call, "run", Some(owner.to_owned()), Some(owner.to_owned()), Vec::new());
+        let mut sinks: Vec<TaintEntry> = (0..50).map(|at| owned(&format!("Owner{at}"))).collect();
+        sinks.insert(7, entry(FlowSiteKind::Call, "run"));
+        let spec = TaintSpec::new(Vec::new(), sinks, Vec::new(), Vec::new());
+        let typed = FlowSite { receiver_type: Some("Owner20".to_owned()), ..site(FlowSiteKind::Call, "run", 1) };
+        let read = |site: &FlowSite| {
+            let lookup = spec.lookup.get_or_init(|| [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators].map(|e| Lookup::of(spec.list(e))));
+            lookup[Entries::Sinks as usize].candidates(site).count()
+        };
+        assert_eq!(read(&typed), 2, "the entry without a receiver and the one of Owner20");
+        let found: Vec<Option<&str>> = spec.matching(Entries::Sinks, &typed).map(|e| e.receiver.as_deref()).collect();
+        assert_eq!(found, [None, Some("Owner20")], "in list order");
+        let untyped = site(FlowSiteKind::Call, "run", 1);
+        assert_eq!(read(&untyped), 51, "a site of no known receiver reads every entry of the name");
+        assert_eq!(spec.matching(Entries::Sinks, &untyped).count(), 1, "only the entry without a receiver matches");
     }
 }

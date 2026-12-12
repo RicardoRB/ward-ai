@@ -50,30 +50,32 @@ fn positions(
     file: &Path,
 ) -> Result<Vec<String>, String> {
     let text = fs::read_to_string(file).expect("fixture");
-    let name = file
-        .file_name()
-        .expect("name")
-        .to_string_lossy()
-        .into_owned();
+    let name = unit_path(file);
     let mut units = vec![SourceUnit::new(&name, AnalysisLanguage::Python, &text).expect("unit")];
     units.extend(peers(file));
-    let result = engine.0.run(&units, &engine.1, std::slice::from_ref(rule));
+    // a fixture with a peer file is a project: the frontends learn what the files declare
+    let supports: Vec<FrontendSupport> = if units.len() > 1 {
+        engine.1.iter().map(|support| support.for_units(&units, &BTreeMap::new())).collect()
+    } else {
+        engine.1.clone()
+    };
+    let result = engine.0.run(&units, &supports, std::slice::from_ref(rule));
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err("not run".to_owned());
     }
     let project = engine
         .0
-        .run_project(&units, &engine.1, std::slice::from_ref(rule));
+        .run_project(&units, &supports, std::slice::from_ref(rule));
     let symbols = engine.0.run_symbols(
         &units,
-        &engine.1,
+        &supports,
         &dependencies(),
         std::slice::from_ref(rule),
         &BTreeMap::new(),
     );
     let duplicates = engine
         .0
-        .run_duplicates(&units, &engine.1, std::slice::from_ref(rule));
+        .run_duplicates(&units, &supports, std::slice::from_ref(rule));
     Ok(result
         .findings()
         .iter()
@@ -84,6 +86,15 @@ fn positions(
         .filter(|f| f.rule_id() == rule.id())
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect())
+}
+
+/// The path the file is analysed under: the line of `path-<stem>.txt` beside it for a rule that
+/// reads the path of a file, else its own name.
+fn unit_path(file: &Path) -> String {
+    let stem = file.file_stem().expect("stem").to_string_lossy().into_owned();
+    fs::read_to_string(file.with_file_name(format!("path-{stem}.txt")))
+        .map(|text| text.trim().to_owned())
+        .unwrap_or_else(|_| file.file_name().expect("name").to_string_lossy().into_owned())
 }
 
 /// The files `<stem>_peer.py` beside `file`: the other half of a project rule's fixture.

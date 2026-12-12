@@ -18,3 +18,8 @@ cache: dict[str, "Y"] = {}
 
 def encode(path: os.PathLike, item: "Y") -> "Optional[str]":
     return json.dumps(os.fspath(path)) + email.policy.default.linesep
+import glob  # noqa: F401
+from stat import (  # NOQA:E501,F401
+    S_IRUSR,
+)
+import tempfile  # noqa

@@ -1,9 +1,16 @@
 //! The declarative checks that only Java rules use, and the providers a Java run registers.
 mod api;
+mod bugs;
+mod bugs_declared;
+mod companions;
 mod compat;
+mod contracts;
+mod declaration_rules;
 mod declared_state;
 mod flowed;
+mod javadoc_tags;
 mod kotlin;
+mod member_rules;
 pub mod kotlin_taint;
 mod leftovers;
 mod misc;
@@ -13,7 +20,9 @@ mod nullness;
 mod numeric;
 mod serial_types;
 mod singles;
+mod source_style;
 mod statements;
+mod style;
 mod targets;
 pub mod taint;
 mod typed;
@@ -36,6 +45,7 @@ impl CheckProvider for JvmCheckProvider {
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
         let mut all = BTreeMap::new();
         all.extend(typed::checks());
+        all.extend(companions::checks());
         all.extend(flowed::checks());
         all.extend(kotlin::checks());
         all.extend(declared_state::checks());
@@ -44,12 +54,20 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(singles::checks());
         all.extend(modules::checks());
         all.extend(leftovers::checks());
+        all.extend(javadoc_tags::checks());
+        all.extend(declaration_rules::checks());
+        all.extend(contracts::checks());
+        all.extend(member_rules::checks());
         all.extend(targets::checks());
         all.extend(compat::checks());
         all.extend(numeric::checks());
         all.extend(api::checks());
         all.extend(misc::checks());
+        all.extend(style::checks());
+        all.extend(bugs::checks());
+        all.extend(bugs_declared::checks());
         all.extend(modifiers::checks());
+        all.extend(source_style::checks());
         all
     }
 }

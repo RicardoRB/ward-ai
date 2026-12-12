@@ -483,6 +483,8 @@ fn binary_operand_type(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         types: ranges,
         both: body.boolean_or("both", false)?,
         skip_non_negative_constants: body.boolean_or("skip-nonnegative-constants", false)?,
+        either_operand: body.boolean_or("either-operand", false)?,
+        skip_narrowing_cast: body.boolean_or("skip-narrowing-cast", false)?,
     });
     let check = TypedCheck::new(body.required("message")?, operands::binary_need(), find);
     Ok(BuiltCheck::Unit(Box::new(check)))
@@ -721,11 +723,19 @@ const ILLEGAL_TYPES: [&str; 12] = [
     "java.util.TreeSet",
 ];
 
+/// A check over a finder; a body with `certainty = "low"` reports every finding with low certainty.
 pub(super) fn built(body: &RuleBody, find: FindBoxed) -> Result<BuiltCheck, BodyError> {
-    Ok(BuiltCheck::Unit(Box::new(FindCheck::new(
-        body.required("message")?,
-        find,
-    ))))
+    let check = FindCheck::new(body.required("message")?, find);
+    let check = match body.string_or("certainty", "high")?.as_str() {
+        "high" => check,
+        "low" => check.low(),
+        other => {
+            return Err(BodyError::Invalid(format!(
+                "certainty must be high or low, not {other}"
+            )));
+        }
+    };
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
 fn illegal_import(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
@@ -838,6 +848,12 @@ fn block_checks() -> Vec<(String, CheckFactory)> {
                     }
                 };
                 built(body, blocks::empty_block(text_allowed))
+            }),
+        ),
+        (
+            "uncommented-empty-body".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(body, blocks::uncommented_empty_body(body.required("owner")?))
             }),
         ),
         (

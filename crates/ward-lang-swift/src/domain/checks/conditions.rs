@@ -1,5 +1,5 @@
 //! Checks of repeated conditions, dictionary keys and SwiftLint commands.
-use super::trees::{child, compact, descendants, token};
+use super::trees::{child, children, compact, descendants, leaves, token};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -177,10 +177,18 @@ pub fn blanket_disable_command(root: &SyntaxNode) -> Vec<Span> {
             continue;
         }
         let disable = captures.text(1) == "disable";
-        let (rules_start, _) = captures.range(4).unwrap_or((text.len(), text.len()));
-        for (start, end) in identifier.find_all(&text[rules_start..]) {
-            let rule = text[rules_start + start..rules_start + end].to_owned();
-            let index = text[..rules_start + start].encode_utf16().count();
+        // the offsets of the regex are code points, not bytes
+        let chars: Vec<char> = text.chars().collect();
+        let (rules_start, _) = captures.range(4).unwrap_or((chars.len(), chars.len()));
+        let tail: String = chars[rules_start..].iter().collect();
+        for (start, end) in identifier.find_all(&tail) {
+            let rule: String = chars[rules_start + start..rules_start + end]
+                .iter()
+                .collect();
+            let index: usize = chars[..rules_start + start]
+                .iter()
+                .map(|c| c.len_utf16())
+                .sum();
             let span = written(comment.span, index);
             if disable {
                 if disabled.contains_key(&rule) {
@@ -208,4 +216,43 @@ fn written(start: Span, index: usize) -> Span {
         offset,
     )
     .unwrap_or(start)
+}
+
+/// One operand of a flat operator sequence, with the operator in front of it (empty for the first).
+struct Operand<'a> {
+    operator: String,
+    text: String,
+    node: &'a SyntaxNode,
+}
+
+fn operands(expression: &SyntaxNode) -> Option<Vec<Operand<'_>>> {
+    let first = child(expression, "prefix_expression")?;
+    let mut items = vec![Operand { operator: String::new(), text: compact(first), node: first }];
+    for part in children(child(expression, "binary_expressions")?, "binary_expression") {
+        let item = match child(part, "type_casting_operator") {
+            Some(cast) => Operand { operator: leaves(cast).first().copied().and_then(token)?.to_owned(), text: String::new(), node: part },
+            None => Operand { operator: compact(child(part, "binary_operator")?), text: compact(child(part, "prefix_expression")?), node: part },
+        };
+        items.push(item);
+    }
+    Some(items)
+}
+
+/// `swift-unnecessary-nil-check-with-type-test`: `x != nil && x is T`, where the type test is
+/// already false for `nil`.
+#[must_use]
+pub fn unnecessary_nil_check_with_type_test(root: &SyntaxNode) -> Vec<Span> {
+    let expressions = std::iter::once(root).filter(|node| node.kind == "expression").chain(descendants(root, "expression"));
+    expressions.filter_map(operands).flat_map(nil_checks_before_type_tests).collect()
+}
+
+fn nil_checks_before_type_tests(items: Vec<Operand<'_>>) -> Vec<Span> {
+    items
+        .windows(4)
+        .filter(|window| {
+            let [before, check, joined, test] = window else { return false };
+            check.operator == "!=" && check.text == "nil" && joined.operator == "&&" && joined.text == before.text && test.operator == "is"
+        })
+        .map(|window| window[1].node.span)
+        .collect()
 }

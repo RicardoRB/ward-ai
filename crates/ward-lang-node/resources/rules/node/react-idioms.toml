@@ -1,0 +1,119 @@
+# JSX idioms of TypeScript and JavaScript (issue #1088).
+
+[[rules]]
+id = "ward:typescript/no-react-forward-ref"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-react-forward-ref"
+message = "pass ref as a prop instead of wrapping the component in forwardRef"
+'''
+
+[[rules]]
+id = "ward:javascript/no-react-forward-ref"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-react-forward-ref"
+message = "pass ref as a prop instead of wrapping the component in forwardRef"
+'''
+
+[[rules]]
+id = "ward:typescript/use-fragment-syntax"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxOpeningElement"]
+shape = [
+  "(jsxOpeningElement JsxOpenLt (jsxElementName JsxIdentifier/^Fragment$/) JsxTagEnd)",
+  "(jsxOpeningElement JsxOpenLt (jsxElementName JsxIdentifier/^React$/ '.' JsxIdentifier/^Fragment$/) JsxTagEnd)",
+]
+message = "use the <>...</> fragment syntax"
+'''
+
+[[rules]]
+id = "ward:javascript/use-fragment-syntax"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxOpeningElement"]
+shape = [
+  "(jsxOpeningElement JsxOpenLt (jsxElementName JsxIdentifier/^Fragment$/) JsxTagEnd)",
+  "(jsxOpeningElement JsxOpenLt (jsxElementName JsxIdentifier/^React$/ '.' JsxIdentifier/^Fragment$/) JsxTagEnd)",
+]
+message = "use the <>...</> fragment syntax"
+'''
+
+[[rules]]
+id = "ward:typescript/use-self-closing-elements"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxElement"]
+shape = [
+  "(jsxElement (jsxOpeningElement ..) (jsxClosingElement ..))",
+]
+message = "an element without children is written self-closing"
+'''
+
+[[rules]]
+id = "ward:javascript/use-self-closing-elements"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxElement"]
+shape = [
+  "(jsxElement (jsxOpeningElement ..) (jsxClosingElement ..))",
+]
+message = "an element without children is written self-closing"
+'''
+
+[[rules]]
+id = "ward:typescript/use-iframe-sandbox"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "node-jsx-required-attribute"
+elements = ["iframe"]
+attribute = "sandbox"
+message = "give the iframe a sandbox attribute that limits what the framed page may do"
+'''
+
+[[rules]]
+id = "ward:javascript/use-iframe-sandbox"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "node-jsx-required-attribute"
+elements = ["iframe"]
+attribute = "sandbox"
+message = "give the iframe a sandbox attribute that limits what the framed page may do"
+'''

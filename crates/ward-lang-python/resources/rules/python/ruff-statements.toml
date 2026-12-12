@@ -1,0 +1,180 @@
+# Python rules over statement and expression shapes that have a plainer spelling.
+
+[[rules]]
+id = "ward:python/list-reverse-copy"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt $x@chain '=' (atom_expr $x@chain (trailer '[' (subscript_ ':' (sliceop ':' (expr '-' NUMBER/^1$/))) ']')))",
+]
+certainty = "low"
+message = "the name is assigned its own reversed copy; if it is a list, call reverse() on it"
+'''
+
+[[rules]]
+id = "ward:python/f-string-number-format"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #bin|oct|hex (trailer '(' _ ')') (trailer '[' (subscript_ NUMBER/^2$/ ':') ']'))",
+]
+message = "the prefix of bin(), oct() or hex() is sliced off; use the format specifier (f\"{value:b}\", :o or :x)"
+'''
+
+[[rules]]
+id = "ward:python/int-on-sliced-str"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #int (trailer '(' (arglist (atom_expr _ .. (trailer '[' (subscript_ NUMBER/^2$/ ':') ']')) ',' NUMBER/^(2|8|16)$/) ')'))",
+]
+certainty = "low"
+message = "the prefix of the string is sliced off before int() with a base; int() accepts the prefix when the base is the same"
+'''
+
+[[rules]]
+id = "ward:python/return-in-try-except-finally"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["try_stmt"]
+shape = [
+  "(try_stmt .. (block .. (simple_stmts (return_stmt ..) ..) ..) .. 'finally' ':' (block .. (simple_stmts (return_stmt ..) ..) ..))",
+  "(try_stmt .. (except_clause ..) ':' (block .. (simple_stmts (return_stmt ..) ..) ..) .. 'finally' ':' (block .. (simple_stmts (return_stmt ..) ..) ..))",
+]
+message = "the finally block returns, and so does the try or an except block; the return in finally replaces the other result and hides exceptions"
+'''
+
+[[rules]]
+id = "ward:python/try-consider-else"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "error-handling"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["try_stmt"]
+shape = [
+  "(try_stmt 'try' ':' (block NEWLINE INDENT _ .. (simple_stmts (| (return_stmt 'return') (return_stmt 'return' (| @chain NUMBER STRING 'None' 'True' 'False'))) NEWLINE) DEDENT) (except_clause ..) ..)",
+]
+not-shape = [
+  "(try_stmt .. 'else' ..)",
+]
+message = "the try block ends in a return; move it to an else block so the try holds only the code that can raise"
+'''
+
+[[rules]]
+id = "ward:python/type-check-without-type-error"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "error-handling"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_stmt"]
+shape = [
+  "(if_stmt 'if' (| (atom_expr #isinstance|issubclass|callable (trailer '(' ..)) (not_test 'not' (atom_expr #isinstance|issubclass|callable (trailer '(' ..)))) ':' (block NEWLINE INDENT (simple_stmts (raise_stmt 'raise' (| (atom_expr !#TypeError (trailer '(' ..)) NAME/^(?!TypeError$)/)) NEWLINE) DEDENT) ..)",
+]
+message = "the condition checks a type and the branch raises something other than TypeError; raise TypeError"
+'''
+
+[[rules]]
+id = "ward:python/useless-if-else"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["test"]
+shape = [
+  "(test $v 'if' _ 'else' $v)",
+]
+message = "both branches of the conditional expression are the same; the condition changes nothing"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-assign"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "unnecessary-assign"
+message = "the value is assigned to a variable that the next statement returns; return the value directly"
+'''
+
+[[rules]]
+id = "ward:python/repeated-append"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "repeated-append"
+certainty = "low"
+message = "append is called on the same name in consecutive statements; if it is a list, call extend with the values once"
+'''
+
+[[rules]]
+id = "ward:python/unsorted-dunder-all"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "unsorted-dunder-all"
+message = "the names of __all__ are not in order; list constants first, then classes, then the other names, each group alphabetically"
+'''
+
+[[rules]]
+id = "ward:python/unsorted-dunder-slots"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "unsorted-dunder-slots"
+message = "the names of __slots__ are not in alphabetical order"
+'''
+
+[[rules]]
+id = "ward:python/return-in-generator"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "return-in-generator"
+message = "the generator returns a value; the caller of next() never sees it except as the value of StopIteration"
+'''

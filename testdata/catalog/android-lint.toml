@@ -9,7 +9,7 @@ vulture = ["V101"]
 
 [[rule]]
 name = "hardcoded-text"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 android-lint = ["HardcodedText"]
 

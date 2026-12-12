@@ -3,10 +3,13 @@
 //! `expected.txt`, as `RuleCatalogFixturesTest` checks them on the Java side.
 
 use std::fs;
+#[path = "../../ward-analysis-engine/tests/support/precision.rs"]
+mod precision;
+use precision::{found_places, label_problems, read_corpus, rule_line};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
@@ -107,7 +110,10 @@ fn positions(
         .iter()
         .chain(duplicates.iter())
         .filter(|f| f.rule_id() == rule.id())
-        .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
+        .map(|f| {
+            let low = if f.certainty() == Certainty::Low { ":low" } else { "" };
+            format!("{}:{}{low}", f.line().unwrap_or(0), f.column().unwrap_or(0))
+        })
         .collect())
 }
 
@@ -179,12 +185,12 @@ fn every_csharp_rule_matches_its_fixtures() {
             failures.push(format!("{}: {why}", rule.id()));
         }
     }
-    assert_eq!(ran, 37, "every C# rule has fixtures");
+    assert_eq!(ran, 290, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
 }
 
-/// The `.cs` files below `root`, as units named by their path from it.
-fn corpus_units(root: &Path) -> Vec<SourceUnit> {
+/// The `.cs` files below `root`, as units named `<corpus>/<path from root>`.
+fn corpus_units(corpus: &str, root: &Path) -> Vec<SourceUnit> {
     let mut files = Vec::new();
     let mut pending = vec![root.to_path_buf()];
     while let Some(dir) = pending.pop() {
@@ -201,14 +207,14 @@ fn corpus_units(root: &Path) -> Vec<SourceUnit> {
     files
         .iter()
         .map(|file| {
-            let name = file.strip_prefix(root).expect("below root").to_string_lossy().replace('\\', "/");
+            let name = format!("{corpus}/{}", file.strip_prefix(root).expect("below root").to_string_lossy().replace('\\', "/"));
             let text = fs::read_to_string(file).expect("utf-8 source");
             SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit")
         })
         .collect()
 }
 
-/// Every C# rule over the eShop and Newtonsoft.Json corpora gives the committed per-rule counts
+/// Every C# rule over the eShop, Newtonsoft.Json, Clean Architecture and FluentValidation corpora gives the committed per-rule counts
 /// (distinct lines)
 /// and file counts of `benchmark/csharp-corpus-report.txt` (`CSharpCorpusSmokeTest`). Skipped
 /// unless `WARD_CORPUS_CSHARP` is set; the sources sit in `target/corpus/out/csharp` of the
@@ -229,19 +235,23 @@ fn the_corpora_give_the_committed_counts() {
     let projects = [
         ("newtonsoft-json", "Newtonsoft.Json-13.0.4"),
         ("eshop", "eShop-ab10e4c68fd26369578ebfb3fd1ccf3b867d0444"),
+        ("clean-architecture", "CleanArchitecture-12.0.1"),
+        ("fluentvalidation", "FluentValidation-12.2.0"),
     ];
     let engine = engine();
     let rules = rules();
     let mut counts: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
     let mut lines = Vec::new();
+    let mut findings = Vec::new();
     for (name, folder) in projects {
-        let units = corpus_units(&repository().join("target/corpus/out/csharp").join(folder));
+        let units = corpus_units(name, &repository().join("target/corpus/out/csharp").join(folder));
         let result = engine.0.run(&units, &engine.1, &rules);
         // `CorpusRun` calls `run` only, so the clone detector of `duplicate-code` reports nothing.
         assert!(result.execution_errors().is_empty(), "{name}: {:?}", result.execution_errors());
         assert!(result.not_run().is_empty(), "{name}: {:?}", result.not_run());
         let syntax = result.findings().iter().filter(|f| f.rule_id() == "syntax").count();
         lines.push(format!("{name} | files {} | not analysed {syntax}", units.len()));
+        findings.extend(result.findings().iter().cloned());
         // As `CorpusRun`: one finding per rule and line.
         let places: std::collections::BTreeSet<(&str, &str, usize)> = result
             .findings()
@@ -252,6 +262,11 @@ fn the_corpora_give_the_committed_counts() {
             *counts.entry(rule.to_owned()).or_default() += 1;
         }
     }
+    let (labels, approximations) = read_corpus(&repository().join("testdata/benchmark"), "csharp-corpus");
+    let (places, low) = found_places(&findings);
+    rules.iter().for_each(|rule| eprintln!("{}", rule_line(rule, &places, &low, &labels)));
+    let unmet = label_problems(&rules, &places, &low, &labels, &approximations, |_| true);
+    assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
     for rule in &rules {
         lines.push(format!("{} | findings {}", rule.id(), counts.get(rule.id()).copied().unwrap_or(0)));
     }
@@ -261,6 +276,6 @@ fn the_corpora_give_the_committed_counts() {
         .map(|line| line.split(" | labelled").next().unwrap_or(line).to_owned())
         .collect();
     let mut ours = lines;
-    ours[2..].sort();
+    ours[4..].sort();
     assert_eq!(ours, committed);
 }

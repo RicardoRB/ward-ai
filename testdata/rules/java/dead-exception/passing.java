@@ -62,4 +62,6 @@ final class Guard {
       super(message);
     }
   }
+  String wardText71 = "new IllegalStateException(\"x\");";
+  // new IllegalStateException("x");
 }

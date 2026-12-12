@@ -1,0 +1,169 @@
+# Rust rules about paths, imports, names and format strings, decided by the shape of the syntax tree alone.
+# These are restriction rules for projects that pin one import or naming style; no preset enables them.
+
+[[rules]]
+id = "ward:rust/std-instead-of-core"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["useDeclaration"]
+shape = [
+  "(useDeclaration 'use' (useTree (simplePath #std '::' #any|array|cell|char|clone|cmp|convert|default|fmt|future|hint|iter|marker|mem|num|ops|option|pin|ptr|result|slice|str|task ..) ..) ';')",
+  "(useDeclaration 'use' (useTree (simplePath #std '::' #hash '::' #Hash|Hasher|BuildHasher) ..) ';')",
+]
+message = "the item is also in core; import it from core so the crate keeps working without std"
+'''
+
+[[rules]]
+id = "ward:rust/std-instead-of-alloc"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["useDeclaration"]
+shape = [
+  "(useDeclaration 'use' (useTree (simplePath #std '::' #vec|string|boxed|rc ..) ..) ';')",
+  "(useDeclaration 'use' (useTree (simplePath #std '::' #borrow '::' #Cow|ToOwned) ..) ';')",
+  "(useDeclaration 'use' (useTree (simplePath #std '::' #collections '::' #BTreeMap|BTreeSet|BinaryHeap|LinkedList|VecDeque ..) ..) ';')",
+  "(useDeclaration 'use' (useTree (simplePath #std '::' #sync '::' #Arc|Weak) ..) ';')",
+]
+message = "the item is also in alloc; import it from alloc so the crate needs only the allocator, not std"
+'''
+
+[[rules]]
+id = "ward:rust/alloc-instead-of-core"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["useDeclaration"]
+shape = [
+  "(useDeclaration 'use' (useTree (simplePath #alloc '::' #alloc '::' #Layout|LayoutError ..) ..) ';')",
+  "(useDeclaration 'use' (useTree (simplePath #alloc '::' #borrow '::' #Borrow|BorrowMut ..) ..) ';')",
+  "(useDeclaration 'use' (useTree (simplePath #alloc '::' #fmt '::' #Debug|Display|Write|Formatter|Arguments ..) ..) ';')",
+  "(useDeclaration 'use' (useTree (simplePath #alloc '::' #str '::' #FromStr) ..) ';')",
+]
+message = "the item lives in core; import it from core, which alloc only re-exports"
+'''
+
+[[rules]]
+id = "ward:rust/absolute-paths"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["pathInExpression", "typePath"]
+shape = [
+  "(pathInExpression (pathExprSegment ..) '::' (pathExprSegment ..) '::' (pathExprSegment ..) ..)",
+  "(typePath (typePathSegment ..) '::' (typePathSegment ..) '::' (typePathSegment ..) ..)",
+]
+not-shape = [
+  "(pathInExpression (pathExprSegment (pathIdentSegment 'crate'|'self'|'super'|'Self')) ..)",
+  "(typePath (typePathSegment (pathIdentSegment 'crate'|'self'|'super'|'Self')) ..)",
+  "(pathInExpression '::' ..)",
+  "(typePath '::' ..)",
+]
+message = "the path names three or more segments inline; import the item with use and write the short name"
+'''
+
+[[rules]]
+id = "ward:rust/min-ident-chars"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["identifierPattern"]
+shape = [
+  "(identifierPattern .. NON_KEYWORD_IDENTIFIER/^[a-hk-mo-vA-Z]$/)",
+]
+message = "the binding name is one character; give it a name that says what it holds (i, j, n, w, x, y and z are allowed)"
+'''
+
+[[rules]]
+id = "ward:rust/items-after-test-module"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (outerAttribute '#' '[' (attr #cfg (attrInput (delimTokenTree '(' #test ')'))) ']') .. (visItem (module 'mod' _ '{' .. '}')))",
+]
+next-of = "item"
+not-next-token = ["<EOF>"]
+message = "an item follows the test module; keep the test module last in the file so tools and readers find it"
+'''
+
+[[rules]]
+id = "ward:rust/crate-in-macro-def"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (outerAttribute '#' '[' (attr #macro_export) ']') .. (macroItem (macroRulesDefinition .. (^ (tokenTree .. 'crate' '::' ..)) ..)))",
+]
+message = "an exported macro names crate:: in its body, which resolves in the crate that calls it; write $crate::"
+'''
+
+[[rules]]
+id = "ward:rust/pointer-format"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #print|println|eprint|eprintln|panic '!' '(' STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)*(?<!\\{)\\{[A-Za-z0-9_]*:[^}]*p\\}.*\"$/ .. ')' ';')",
+  "(macroInvocation #print|println|eprint|eprintln|format|panic '!' (delimTokenTree '(' STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)*(?<!\\{)\\{[A-Za-z0-9_]*:[^}]*p\\}.*\"$/ .. ')'))",
+  "(macroInvocationSemi #write|writeln '!' '(' _ ',' STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)*(?<!\\{)\\{[A-Za-z0-9_]*:[^}]*p\\}.*\"$/ .. ')' ';')",
+  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)*(?<!\\{)\\{[A-Za-z0-9_]*:[^}]*p\\}.*\"$/ .. ')'))",
+]
+certainty = "low"
+message = "the format string prints a raw pointer address with {:p}; addresses are not stable between runs"
+'''
+
+[[rules]]
+id = "ward:rust/use-debug"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #print|println|eprint|eprintln|panic '!' '(' STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)*(?<!\\{)\\{[A-Za-z0-9_.]*:[^}]*\\?\\}.*\"$/ .. ')' ';')",
+  "(macroInvocation #print|println|eprint|eprintln|format|panic '!' (delimTokenTree '(' STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)*(?<!\\{)\\{[A-Za-z0-9_.]*:[^}]*\\?\\}.*\"$/ .. ')'))",
+  "(macroInvocationSemi #write|writeln '!' '(' _ ',' STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)*(?<!\\{)\\{[A-Za-z0-9_.]*:[^}]*\\?\\}.*\"$/ .. ')' ';')",
+  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)*(?<!\\{)\\{[A-Za-z0-9_.]*:[^}]*\\?\\}.*\"$/ .. ')'))",
+]
+message = "the format string uses Debug formatting, which is meant for debugging output; implement Display for the type and use {}"
+'''

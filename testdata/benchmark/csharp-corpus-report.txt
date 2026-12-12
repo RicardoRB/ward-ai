@@ -1,46 +1,167 @@
-# Ward's CSharp rules of the strict preset and every CSharp security rule, with default options, over every .cs file of 2 pinned projects (both MIT).
+# Ward's CSharp rules of the strict preset and every CSharp security rule, with default options, over every .cs file of 4 pinned projects (both MIT).
 # newtonsoft-json 13.0.4, archive sha-256 71fb8eda5ee37ab3405ea5df6c2a9490716e411db82e6c0878132bdf29aedb17.
 # eshop ab10e4c68fd26369578ebfb3fd1ccf3b867d0444, archive sha-256 e9eb4454c1fcb46dc39f425d0d510ab242af5cddf53570d7de47da9bcb68438c.
+# clean-architecture 12.0.1, archive sha-256 95dcc09be3f41a653e0be83336e5cf403eab4312cc4d1b624a078dcda5698657.
+# fluentvalidation 12.2.0, archive sha-256 032d72c9ba72cc915fbccee8bb5cabe9d61329285269ebbc9f6dbe4326dd68ad.
 # A labelled finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in csharp-corpus-labels.txt. A rule with more than 3 findings has a sample of at least 3 labelled, so its tp, fp and un describe the sample.
 # The cost of the run is in csharp-corpus-cost.txt.
 # Regenerate: ./mvnw -pl ward-cli -am -Dtest=CSharpCorpusSmokeTest -Dward.corpus.csharp=<dir> -Djacoco.skip=true -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
 newtonsoft-json | files 944 | not analysed 0
 eshop | files 547 | not analysed 0
-rules 37 | not run (need type facts) 0 | findings 7573
-ward:csharp/anonymous-method-delegate | findings 9 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/attribute-list-split | findings 64 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/braces-required | findings 170 | labelled 3 | tp 2 | fp 0 | un 1
-ward:csharp/command-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:csharp/const-field-name-pascal-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:csharp/constant-on-left-of-comparison | findings 10 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/duplicate-code | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:csharp/empty-single-line-comment | findings 2743 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/field-name-camel-case | findings 48 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/field-not-private | findings 391 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/field-underscore-prefix | findings 639 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/file-scoped-namespace | findings 945 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/general-exception-catch | findings 39 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/identifier-underscore | findings 666 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/interface-name-prefix | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:csharp/local-name-camel-case | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/method-complexity | findings 93 | labelled 3 | tp 1 | fp 0 | un 2
-ward:csharp/mutable-static-field-visible | findings 37 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/nullable-shorthand | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:csharp/one-class-per-file | findings 93 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/one-namespace-per-file | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:csharp/parameter-name-camel-case | findings 6 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/path-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:csharp/prefer-predefined-type | findings 28 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/record-parameter-name-pascal-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:csharp/region-directive | findings 696 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/reserved-exception-type | findings 57 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/single-line-comment-spacing | findings 318 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/sql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:csharp/string-empty-literal | findings 117 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/tls-verification-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:csharp/type-name-pascal-case | findings 83 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/untrusted-deserialization | findings 104 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/using-outside-namespace | findings 10 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/visible-instance-field | findings 203 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/weak-cipher | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:csharp/weak-hash | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+clean-architecture | files 369 | not analysed 0
+fluentvalidation | files 219 | not analysed 0
+rules 154 | not run (need type facts) 0 | findings 34479
+ward:csharp/access-modifier-declared | findings 161
+ward:csharp/accessible-field-name-pascal-case | findings 138
+ward:csharp/alias-using-last | findings 4
+ward:csharp/anonymous-method-delegate | findings 9
+ward:csharp/arithmetic-precedence | findings 2
+ward:csharp/attribute-list-split | findings 64
+ward:csharp/attribute-parentheses | findings 124
+ward:csharp/block-header-comment | findings 6
+ward:csharp/braces-required | findings 196
+ward:csharp/cdk-open-security-group | findings 0
+ward:csharp/cdk-public-bucket | findings 0
+ward:csharp/cdk-unencrypted-storage | findings 0
+ward:csharp/cdk-wildcard-iam-policy | findings 0
+ward:csharp/cleartext-transport | findings 3
+ward:csharp/cleartext-url | findings 5
+ward:csharp/code-injection | findings 0
+ward:csharp/combined-field-declaration | findings 0
+ward:csharp/command-injection | findings 0
+ward:csharp/conditional-precedence | findings 0
+ward:csharp/const-field-name-pascal-case | findings 4
+ward:csharp/constant-gcm-nonce | findings 0
+ward:csharp/constant-on-left-of-comparison | findings 10
+ward:csharp/constructor-summary-standard-text | findings 37
+ward:csharp/cookie-broad-scope | findings 0
+ward:csharp/cookie-missing-http-only | findings 0
+ward:csharp/cookie-missing-same-site | findings 0
+ward:csharp/cookie-missing-secure | findings 0
+ward:csharp/copied-parameter-documentation | findings 0
+ward:csharp/csrf-protection-disabled | findings 0
+ward:csharp/debug-message-required | findings 0
+ward:csharp/declaration-modifier-order | findings 19
+ward:csharp/default-value-type-constructor | findings 0
+ward:csharp/delegate-parentheses | findings 0
+ward:csharp/destructor-summary-standard-text | findings 0
+ward:csharp/documentation-default-summary | findings 0
+ward:csharp/documentation-slashes-in-code | findings 0
+ward:csharp/documentation-summary-required | findings 8
+ward:csharp/documentation-summary-text-required | findings 3
+ward:csharp/documentation-text-not-empty | findings 3
+ward:csharp/documentation-text-period-end | findings 387
+ward:csharp/documentation-valid-xml | findings 1
+ward:csharp/duplicate-code | findings 0
+ward:csharp/ecb-mode | findings 0
+ward:csharp/element-documentation-required | findings 13657
+ward:csharp/empty-single-line-comment | findings 3567
+ward:csharp/enum-member-documentation-required | findings 342
+ward:csharp/environment-injection | findings 0
+ward:csharp/event-accessor-order | findings 0
+ward:csharp/expression-injection | findings 0
+ward:csharp/extern-alias-name-lower-case | findings 0
+ward:csharp/field-name-camel-case | findings 48
+ward:csharp/field-name-prefix | findings 5
+ward:csharp/field-name-underscore | findings 61
+ward:csharp/field-not-private | findings 402
+ward:csharp/field-underscore-prefix | findings 857
+ward:csharp/file-name-first-type | findings 135
+ward:csharp/file-scoped-namespace | findings 966
+ward:csharp/general-exception-catch | findings 45
+ward:csharp/hard-coded-credential | findings 1
+ward:csharp/hard-coded-password | findings 0
+ward:csharp/hard-coded-secret | findings 3
+ward:csharp/header-injection | findings 0
+ward:csharp/identifier-latin-letters | findings 0
+ward:csharp/identifier-underscore | findings 1521
+ward:csharp/include-documentation-attributes | findings 0
+ward:csharp/inheritdoc-without-inheritance | findings 0
+ward:csharp/insecure-cookie | findings 0
+ward:csharp/insecure-random | findings 0
+ward:csharp/interface-name-prefix | findings 0
+ward:csharp/jwt-without-verification | findings 0
+ward:csharp/ldap-injection | findings 0
+ward:csharp/literal-suffix-notation | findings 20
+ward:csharp/local-name-camel-case | findings 6
+ward:csharp/log-forging | findings 1
+ward:csharp/member-access-order | findings 2079
+ward:csharp/member-kind-order | findings 3200
+ward:csharp/method-complexity | findings 97
+ward:csharp/missing-frame-protection | findings 13
+ward:csharp/multiline-trailing-comma | findings 1509
+ward:csharp/mutable-static-field-visible | findings 39
+ward:csharp/nosql-injection | findings 0
+ward:csharp/nullable-shorthand | findings 0
+ward:csharp/one-class-per-file | findings 152
+ward:csharp/one-namespace-per-file | findings 1
+ward:csharp/parameter-documentation-name-required | findings 0
+ward:csharp/parameter-documentation-order | findings 8
+ward:csharp/parameter-documentation-required | findings 278
+ward:csharp/parameter-documentation-text-required | findings 90
+ward:csharp/parameter-name-camel-case | findings 11
+ward:csharp/partial-element-access | findings 23
+ward:csharp/partial-element-documentation-required | findings 138
+ward:csharp/path-injection | findings 0
+ward:csharp/permissive-cors | findings 0
+ward:csharp/placeholder-documentation-element | findings 0
+ward:csharp/prefer-predefined-type | findings 30
+ward:csharp/property-accessor-order | findings 1
+ward:csharp/property-summary-accessors | findings 178
+ward:csharp/property-summary-restricted-accessor | findings 0
+ward:csharp/protected-internal-order | findings 0
+ward:csharp/readonly-field-name-pascal-case | findings 13
+ward:csharp/readonly-field-order | findings 35
+ward:csharp/record-parameter-name-pascal-case | findings 0
+ward:csharp/redundant-parentheses | findings 128
+ward:csharp/regex-injection | findings 0
+ward:csharp/region-directive | findings 869
+ward:csharp/reserved-exception-type | findings 61
+ward:csharp/return-documentation-required | findings 255
+ward:csharp/return-documentation-text-required | findings 182
+ward:csharp/rsa-without-padding | findings 0
+ward:csharp/server-side-request-forgery | findings 0
+ward:csharp/session-attribute-injection | findings 0
+ward:csharp/single-line-comment-spacing | findings 365
+ward:csharp/sql-built-from-parameter | findings 0
+ward:csharp/sql-injection | findings 0
+ward:csharp/sql-string-formatting | findings 0
+ward:csharp/static-iv | findings 0
+ward:csharp/static-member-order | findings 146
+ward:csharp/static-readonly-field-name-pascal-case | findings 35
+ward:csharp/static-using-before-namespace | findings 0
+ward:csharp/stray-semicolon-statement | findings 10
+ward:csharp/string-empty-literal | findings 143
+ward:csharp/suppression-justification | findings 1
+ward:csharp/system-using-first | findings 502
+ward:csharp/template-injection | findings 0
+ward:csharp/tls-verification-disabled | findings 0
+ward:csharp/tuple-element-name-pascal-case | findings 1
+ward:csharp/tuple-element-names-required | findings 0
+ward:csharp/tuple-syntax | findings 7
+ward:csharp/type-name-pascal-case | findings 86
+ward:csharp/type-parameter-documentation-name-required | findings 0
+ward:csharp/type-parameter-documentation-order | findings 2
+ward:csharp/type-parameter-documentation-required | findings 221
+ward:csharp/type-parameter-documentation-text-required | findings 28
+ward:csharp/type-parameter-name-prefix | findings 15
+ward:csharp/unauthenticated-cbc | findings 0
+ward:csharp/unsafe-framework-trust | findings 0
+ward:csharp/unsafe-reflection | findings 0
+ward:csharp/untrusted-deserialization | findings 54
+ward:csharp/untrusted-redirect | findings 0
+ward:csharp/using-alias-alphabetical | findings 1
+ward:csharp/using-namespace-alphabetical | findings 410
+ward:csharp/using-outside-namespace | findings 31
+ward:csharp/using-static-alphabetical | findings 0
+ward:csharp/visible-instance-field | findings 210
+ward:csharp/void-return-documented | findings 0
+ward:csharp/weak-argon2-parameters | findings 0
+ward:csharp/weak-cipher | findings 0
+ward:csharp/weak-gcm-tag-length | findings 0
+ward:csharp/weak-hash | findings 0
+ward:csharp/weak-key-size | findings 0
+ward:csharp/weak-password-hash | findings 0
+ward:csharp/weak-tls-protocol | findings 0
+ward:csharp/xml-external-entities | findings 0
+ward:csharp/xpath-injection | findings 0

@@ -9,3 +9,6 @@ export function sessions(session: any) {
 export function forwarded(res: any, options: any) {
   res.cookie('id', '1', options);
 }
+// res.cookie('id', '1', { secure: true });
+const quoted1032 = "res.cookie('id', '1', { secure: true });";
+const templated1032 = `res.cookie('id', '1', { secure: true });`; // ward #1032

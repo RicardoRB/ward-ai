@@ -11,3 +11,8 @@ class Passing {
   void go() {
   }
 }
+
+final class QuotedJavaUnnecessaryReturn {
+  // void run() {
+  private String quoted = "void run() {";
+}

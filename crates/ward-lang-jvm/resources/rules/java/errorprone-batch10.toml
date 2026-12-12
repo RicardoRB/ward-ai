@@ -1,0 +1,571 @@
+# Java rules on injection modules, loggers and assertion libraries, on threading and time conversions, and on a few
+# declarations whose meaning is easy to get wrong. A rule that needs a library is limited to files that import it, and
+# a rule that guesses from names reports with low certainty.
+
+[[rules]]
+id = "ward:java/identity-hash-map-usage"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["localVariableDeclaration", "fieldDeclaration"]
+shape = [
+  "(& (| (localVariableDeclaration (typeType (classOrInterfaceType (classType (typeIdentifier #Map|ConcurrentMap|SortedMap|NavigableMap) ..))) ..) (fieldDeclaration (typeType (classOrInterfaceType (classType (typeIdentifier #Map|ConcurrentMap|SortedMap|NavigableMap) ..))) ..)) (^ (expression 'new' (creator (createdName (identifier #IdentityHashMap) ..) ..))))",
+]
+message = "an IdentityHashMap compares keys by reference, against the contract of Map; declare the variable as IdentityHashMap so the difference stays visible"
+'''
+
+[[rules]]
+id = "ward:java/preconditions-check-not-null-repeated"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #base ..) ..) ..)",
+]
+shape = [
+  "(methodCall #checkNotNull|verifyNotNull (arguments '(' (expressionList $a ',' $a ..) ')'))",
+]
+message = "the checked value is also the failure message, but it is always null when the check fails; pass a message that names the value"
+'''
+
+[[rules]]
+id = "ward:java/using-jsr305-check-return-value"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importDeclaration", "annotation"]
+shape = [
+  "(importDeclaration 'import' (qualifiedName #javax '.' #annotation '.' #CheckReturnValue) ';')",
+  "(annotation '@' (qualifiedName #javax '.' #annotation '.' #CheckReturnValue) ..)",
+]
+message = "the JSR-305 CheckReturnValue annotation is not supported by every tool and is retired with the library; use the CheckReturnValue annotation of the Error Prone annotations"
+'''
+
+[[rules]]
+id = "ward:java/flogger-required-modifiers"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #flogger ..) ..) ..)",
+]
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (fieldDeclaration (typeType ..) (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression (expression #FluentLogger) '.' (methodCall #forEnclosingClass (arguments '(' ')'))))) ..) ..)))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'private')) .. (modifier (classOrInterfaceModifier 'static')) .. (modifier (classOrInterfaceModifier 'final')) .. (memberDeclaration ..))",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'private')) .. (modifier (classOrInterfaceModifier 'final')) .. (modifier (classOrInterfaceModifier 'static')) .. (memberDeclaration ..))",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'static')) .. (modifier (classOrInterfaceModifier 'private')) .. (modifier (classOrInterfaceModifier 'final')) .. (memberDeclaration ..))",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'static')) .. (modifier (classOrInterfaceModifier 'final')) .. (modifier (classOrInterfaceModifier 'private')) .. (memberDeclaration ..))",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'final')) .. (modifier (classOrInterfaceModifier 'private')) .. (modifier (classOrInterfaceModifier 'static')) .. (memberDeclaration ..))",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'final')) .. (modifier (classOrInterfaceModifier 'static')) .. (modifier (classOrInterfaceModifier 'private')) .. (memberDeclaration ..))",
+]
+message = "a logger made with forEnclosingClass reads the class of its caller, so it must be saved in a private static final field"
+'''
+
+[[rules]]
+id = "ward:java/flogger-message-format"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #flogger ..) ..) ..)",
+]
+shape = [
+  "(methodCall #log (arguments '(' (expressionList (expression (primary (literal STRING_LITERAL/\\{[0-9]+\\}/))) ..) ')'))",
+]
+message = "Flogger formats with printf specifiers such as %s, so a {0} placeholder is printed as it is; write the message with %s or %d"
+'''
+
+[[rules]]
+id = "ward:java/flogger-log-with-cause"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["catchClause"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #flogger ..) ..) ..)",
+]
+shape = [
+  "(& (catchClause 'catch' '(' .. $e ')' (block ..)) (^ (expression (expression _ '.' (methodCall #atSevere|atWarning|atInfo|atConfig|atFine|atFiner|atFinest|at (arguments ..))) '.' (methodCall #log (arguments ..)))) (! (^ (methodCall #log (arguments '(' (expressionList .. $e ..) ')')))))",
+]
+message = "the exception is caught and logged without being attached to the log statement; call withCause on it so the stack trace reaches the log"
+'''
+
+[[rules]]
+id = "ward:java/flogger-without-cause"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["catchClause"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #flogger ..) ..) ..)",
+]
+shape = [
+  "(& (catchClause 'catch' '(' .. $e ')' (block ..)) (^ (methodCall #atSevere|atWarning|atInfo|atConfig|atFine|atFiner|atFinest|at (arguments ..))) (^ (methodCall #log (arguments '(' (expressionList .. ',' .. $e ..) ')'))) (! (^ (methodCall #withCause (arguments ..)))))",
+]
+message = "the exception is passed to log as an argument, which records only its name and message; call withCause to log its stack trace"
+'''
+
+[[rules]]
+id = "ward:java/truth-contains-exactly-elements-in-usage"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #truth ..) ..) ..)",
+]
+shape = [
+  "(methodCall #containsExactlyElementsIn (arguments '(' (expressionList (expression (expression #ImmutableList|ImmutableSet|Arrays|Lists|Sets|List|Set|ImmutableMultiset|ImmutableSortedSet) '.' (methodCall #of|asList|newArrayList|newHashSet|newLinkedHashSet (arguments ..)))) ')'))",
+]
+message = "the elements are built only to be passed in; call containsExactly with them directly"
+'''
+
+[[rules]]
+id = "ward:java/truth-get-or-default"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #truth ..) ..) ..)",
+]
+shape = [
+  "(methodCall #assertThat (arguments '(' (expressionList (expression _ '.' (methodCall #getOrDefault (arguments ..)))) ')'))",
+]
+message = "the assertion passes when the key is missing and the expected value equals the default, so it proves nothing about the entry; assert on get, containsEntry or doesNotContainKey"
+'''
+
+[[rules]]
+id = "ward:java/truth-assert-expected"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #truth ..) ..) ..)",
+]
+shape = [
+  "(expression (methodCall #assertThat (arguments '(' (expressionList (expression (primary (identifier IDENTIFIER/^expected([A-Z0-9_].*)?$/)))) ')')) '.' (methodCall #isEqualTo (arguments ..)))",
+  "(expression (expression _ '.' (methodCall #assertThat (arguments '(' (expressionList (expression (primary (identifier IDENTIFIER/^expected([A-Z0-9_].*)?$/)))) ')'))) '.' (methodCall #isEqualTo (arguments ..)))",
+]
+not-shape = [
+  "(expression .. '.' (methodCall #isEqualTo (arguments '(' (expressionList (expression (primary (identifier IDENTIFIER/^expected([A-Z0-9_].*)?$/)))) ')')))",
+]
+message = "the expected value is the subject of the assertion; Truth reports the subject as the actual value, so put the value under test inside assertThat and the expected one in isEqualTo"
+'''
+
+[[rules]]
+id = "ward:java/j-unit4-class-used-in-j-unit3"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #junit '.' #framework ..) ..) ..)",
+]
+shape = [
+  "(& (classDeclaration 'class' _ .. 'extends' (typeType (classOrInterfaceType (classType (typeIdentifier #TestCase)))) (classBody ..)) (^ (annotation '@' (qualifiedName .. (identifier #Test|Before|After|BeforeClass|AfterClass|Rule|ClassRule|Ignore)) ..)))",
+]
+message = "this class is run by JUnit 3 because it extends TestCase, which ignores JUnit 4 annotations; remove the superclass to run it with JUnit 4"
+'''
+
+[[rules]]
+id = "ward:java/empty-set-multibinding-contributions"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #dagger ..) ..) ..)",
+]
+shape = [
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. (identifier #ElementsIntoSet)) ..))) .. (memberDeclaration (methodDeclaration _ _ (formalParameters '(' ')') .. (methodBody (block '{' (blockStatement (statement 'return' (| (expression 'new' (creator (createdName (identifier #HashSet|LinkedHashSet|TreeSet) ..) (classCreatorRest (arguments '(' ')')))) (expression (expression #Collections) '.' (methodCall #emptySet (arguments '(' ')'))) (expression (expression #ImmutableSet|Set) '.' (methodCall #of (arguments '(' ')')))) ';')) '}')))))",
+]
+message = "a method that only returns an empty set declares the set binding the long way; declare it with an abstract method annotated @Multibinds"
+'''
+
+[[rules]]
+id = "ward:java/closeable-provides"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+certainty = "low"
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #dagger ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #javax '.' #inject ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #jakarta '.' #inject ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #inject ..) ..) ..)",
+]
+shape = [
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. (identifier #Provides)) ..))) .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType (typeIdentifier #InputStream|OutputStream|Reader|Writer|Closeable|AutoCloseable|FileInputStream|FileOutputStream|FileReader|FileWriter|BufferedReader|BufferedWriter|BufferedInputStream|BufferedOutputStream|PrintStream|PrintWriter|Socket|ServerSocket|Connection|Statement|ResultSet|FileChannel|ZipFile|JarFile|Scanner|RandomAccessFile|ObjectInputStream|ObjectOutputStream) ..)))) ..)))",
+]
+message = "no class owns the closing of a resource that the injector provides, so it is closed by none or by many; provide a factory and let the caller close what it opens"
+'''
+
+[[rules]]
+id = "ward:java/qualifier-or-scope-on-inject-method"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #dagger ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #javax '.' #inject ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #jakarta '.' #inject ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #inject ..) ..) ..)",
+]
+shape = [
+  "(& (classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. (identifier #Inject)) ..))) .. (memberDeclaration (methodDeclaration ..))) (classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. (identifier #Singleton|Named|Qualifier|RequestScoped|SessionScoped|ApplicationScoped|ThreadScoped)) ..))) ..))",
+]
+message = "a scope or qualifier on a method that the injector calls has no effect, because the method binds nothing; put it on the injected parameter or on the class"
+'''
+
+[[rules]]
+id = "ward:java/injected-constructor-annotations"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #inject ..) ..) ..)",
+]
+shape = [
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. (identifier #Inject)) .. (annotationFieldValues .. (annotationFieldValue (identifier #optional) '=' (annotationValue (expression (primary (literal BOOL_LITERAL/^true$/))))) ..) ..))) .. (memberDeclaration (constructorDeclaration ..)))",
+  "(& (classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. (identifier #Inject)) ..))) .. (memberDeclaration (constructorDeclaration ..))) (classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. (identifier #Named)) ..))) ..))",
+]
+message = "the injector rejects an optional constructor injection and a binding annotation on the constructor itself at run time; annotate the parameters instead"
+'''
+
+[[rules]]
+id = "ward:java/time-unit-conversion-checker"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #java '.' #util '.' #concurrent '.' #TimeUnit ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util '.' #concurrent) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression (expression (expression #TimeUnit) '.' (identifier #NANOSECONDS)) '.' (methodCall #toNanos (arguments ..)))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MICROSECONDS)) '.' (methodCall #toMicros (arguments ..)))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MILLISECONDS)) '.' (methodCall #toMillis (arguments ..)))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #SECONDS)) '.' (methodCall #toSeconds (arguments ..)))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MINUTES)) '.' (methodCall #toMinutes (arguments ..)))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #HOURS)) '.' (methodCall #toHours (arguments ..)))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #DAYS)) '.' (methodCall #toDays (arguments ..)))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #NANOSECONDS)) '.' (methodCall #toMicros (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #NANOSECONDS)) '.' (methodCall #toMillis (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #NANOSECONDS)) '.' (methodCall #toSeconds (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #NANOSECONDS)) '.' (methodCall #toMinutes (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #NANOSECONDS)) '.' (methodCall #toHours (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #NANOSECONDS)) '.' (methodCall #toDays (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MICROSECONDS)) '.' (methodCall #toMillis (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MICROSECONDS)) '.' (methodCall #toSeconds (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MICROSECONDS)) '.' (methodCall #toMinutes (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MICROSECONDS)) '.' (methodCall #toHours (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MICROSECONDS)) '.' (methodCall #toDays (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MILLISECONDS)) '.' (methodCall #toSeconds (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MILLISECONDS)) '.' (methodCall #toMinutes (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MILLISECONDS)) '.' (methodCall #toHours (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MILLISECONDS)) '.' (methodCall #toDays (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #SECONDS)) '.' (methodCall #toMinutes (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #SECONDS)) '.' (methodCall #toHours (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #SECONDS)) '.' (methodCall #toDays (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MINUTES)) '.' (methodCall #toHours (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #MINUTES)) '.' (methodCall #toDays (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+  "(expression (expression (expression #TimeUnit) '.' (identifier #HOURS)) '.' (methodCall #toDays (arguments '(' (expressionList (expression (primary (literal (integerLiteral _))))) ')')))",
+]
+message = "this TimeUnit conversion converts a unit into itself, or converts a constant from a smaller unit to a larger one; check the units"
+'''
+
+[[rules]]
+id = "ward:java/unsafe-locale-usage"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+# every Locale constructor is reported, also one whose arguments are safe constants
+certainty = "low"
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #java '.' #util '.' #Locale ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression 'new' (creator (createdName (identifier #Locale)) (classCreatorRest (arguments ..))))",
+  "(expression (expression #Locale) '.' (methodCall #of (arguments ..)))",
+]
+message = "the Locale constructors and Locale.of accept any text without checking it, and cannot give the script of a tag; build the locale with Locale.forLanguageTag or Locale.Builder"
+'''
+
+[[rules]]
+id = "ward:java/bad-comparable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+certainty = "low"
+shape = [
+  "(methodDeclaration _ (identifier #compareTo|compare) (formalParameters ..) .. (methodBody (^ (statement 'return' (expression '(' (typeType 'int') ')' (expression (primary '(' (expression _ '-' _) ')'))) ';'))))",
+]
+message = "narrowing a difference to int can flip its sign when the values are long or far apart, which gives an inconsistent order; compare with Integer.compare, Long.compare or Double.compare"
+'''
+
+[[rules]]
+id = "ward:java/orphaned-format-string"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'new' (creator (createdName (identifier IDENTIFIER/(Exception|Error)$/)) (classCreatorRest (arguments '(' (expressionList (expression (primary (literal STRING_LITERAL/%(?:[0-9]+\\$)?[-#+0,]*[0-9]*(?:\\.[0-9]+)?[sdfxXbBcoeEgGhH]/)))) ')'))))",
+]
+message = "the message holds a format specifier but this constructor does not format it, so it is printed as written; format the message with String.format first"
+'''
+
+[[rules]]
+id = "ward:java/rethrow-reflective-operation-exception-as-linkage-error"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["catchClause"]
+shape = [
+  "(& (catchClause 'catch' '(' .. (catchType .. (qualifiedName .. (identifier #ReflectiveOperationException|ClassNotFoundException|NoSuchMethodException|NoSuchFieldException|InstantiationException|IllegalAccessException|InvocationTargetException)) ..) $e ')' (block ..)) (^ (statement 'throw' (expression 'new' (creator (createdName (identifier #AssertionError)) (classCreatorRest (arguments '(' (expressionList $e) ')')))) ';')))",
+]
+message = "an AssertionError hides that reflection failed because the classpath changed; rethrow the exception as a LinkageError"
+'''
+
+[[rules]]
+id = "ward:java/erroneous-thread-pool-constructor-checker"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #java '.' #util '.' #concurrent ..) ..) ..)",
+]
+shape = [
+  "(& (expression 'new' (creator (createdName (identifier #ThreadPoolExecutor)) (classCreatorRest (arguments '(' (expressionList (expression (primary (literal (integerLiteral _)))) ',' (expression (primary (literal (integerLiteral _)))) ',' _ ',' _ ',' (expression 'new' (creator (createdName (identifier #LinkedBlockingQueue|LinkedBlockingDeque|PriorityBlockingQueue|LinkedTransferQueue) ..) (classCreatorRest (arguments '(' ')')))) ..) ')')))) (! (^ (expressionList $a ',' $a ..))))",
+]
+message = "a pool with an unbounded queue never grows beyond its core size, so a larger maximum has no effect; give the queue a capacity or make the two sizes equal"
+'''
+
+[[rules]]
+id = "ward:java/j-unit3-floating-point-comparison-without-delta"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #junit '.' #framework ..) ..) ..)",
+]
+shape = [
+  "(methodCall #assertEquals (arguments '(' (expressionList (expression (primary (literal FLOAT_LITERAL))) ',' _) ')'))",
+  "(methodCall #assertEquals (arguments '(' (expressionList _ ',' (expression (primary (literal FLOAT_LITERAL)))) ')'))",
+]
+message = "two floating-point values are compared for exact equality because no delta is given; pass the largest difference that still counts as equal"
+'''
+
+[[rules]]
+id = "ward:java/for-each-iterable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement 'for' '(' (forControl (forInit (localVariableDeclaration (typeType (classOrInterfaceType (classType (typeIdentifier #Iterator) ..))) (variableDeclarators (variableDeclarator (variableDeclaratorId $it) '=' (variableInitializer (expression _ '.' (methodCall #iterator (arguments '(' ')'))))))) ) ';' (expression $it '.' (methodCall #hasNext (arguments '(' ')'))) ';') ')' _)",
+]
+not-shape = [
+  "(statement 'for' .. (^ (expression $r '.' (methodCall #remove (arguments ..)))))",
+]
+message = "the loop only walks an iterator; use an enhanced for loop over the iterable"
+'''
+
+[[rules]]
+id = "ward:java/private-constructor-for-noninstantiable-module"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #dagger ..) ..) ..)",
+]
+shape = [
+  "(& (typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName .. (identifier #Module)) ..)) .. (classDeclaration ..)) (^ (annotation '@' (qualifiedName .. (identifier #Binds|Multibinds)) ..)) (! (^ (constructorDeclaration ..))) (! (^ (annotation '@' (qualifiedName .. (identifier #Provides)) ..))) (! (^ (fieldDeclaration ..))))",
+]
+message = "the injector never creates this module, because it only holds abstract binding methods; give it a private constructor to show that"
+'''
+
+[[rules]]
+id = "ward:java/mixed-mutability-return-type"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(& (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType (typeIdentifier #List|Set|Map|Collection|SortedSet|SortedMap) ..)))) ..) (^ (statement 'return' (| (expression (expression #Collections) '.' (methodCall #emptyList|emptySet|emptyMap|singletonList|singleton|singletonMap|unmodifiableList|unmodifiableSet|unmodifiableMap|unmodifiableCollection (arguments ..))) (expression (expression #ImmutableList|ImmutableSet|ImmutableMap|List|Set|Map) '.' (methodCall #of|copyOf (arguments ..)))) ';')) (^ (statement 'return' (| (expression 'new' (creator (createdName (identifier #ArrayList|LinkedList|HashSet|LinkedHashSet|TreeSet|HashMap|LinkedHashMap|TreeMap) ..) ..)) (expression (expression #Lists|Sets|Maps) '.' (methodCall #newArrayList|newLinkedList|newHashSet|newLinkedHashSet|newTreeSet|newHashMap|newLinkedHashMap|newTreeMap (arguments ..)))) ';')))",
+]
+message = "this method returns an immutable collection on one path and a mutable one on another, so a caller cannot tell whether it may change the result; return the same kind on every path"
+'''
+
+[[rules]]
+id = "ward:java/optional-not-present"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+certainty = "low"
+shape = [
+  "(statement 'if' '(' (expression '!' (expression $o '.' (methodCall #isPresent (arguments '(' ')')))) ')' (statement (^ (expression $o '.' (methodCall #get|orElseThrow (arguments '(' ')'))))) ..)",
+  "(statement 'if' '(' (expression $o '.' (methodCall #isEmpty (arguments '(' ')'))) ')' (statement (^ (expression $o '.' (methodCall #get|orElseThrow (arguments '(' ')'))))) ..)",
+]
+message = "the value is checked to be absent and then read, so the read always fails; the condition is probably the wrong way round"
+'''
+
+[[rules]]
+id = "ward:java/public-api-named-stream-should-return-stream"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'public')) .. (memberDeclaration (methodDeclaration (typeTypeOrVoid _) (identifier #stream) (formalParameters '(' ')') ..)))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (^ (typeIdentifier IDENTIFIER/Stream$/))) ..)))",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. (identifier #Override)) ..))) ..)",
+]
+message = "callers expect a method named stream to return a stream type; name this method for what it returns"
+'''

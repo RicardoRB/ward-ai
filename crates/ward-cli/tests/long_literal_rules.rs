@@ -48,14 +48,25 @@ class LongLiteral(private val builder: StringBuilder) {
 }
 "#;
 
-const CSHARP: &str = r#"using System;
+const CSHARP: &str = r#"// <copyright file="LongLiteral.cs" company="Demo">
+// Copyright (c) Demo. All rights reserved.
+// </copyright>
+// <summary>Holds very long literals.</summary>
+
+using System;
+using System.Globalization;
 
 namespace Demo;
 
+/// <summary>Holds very long literals.</summary>
 public sealed class LongLiteral
 {
     private readonly string data = LITERAL;
 
+    /// <summary>Reads the literals.</summary>
+    /// <param name="input">The text to compare.</param>
+    /// <param name="other">Any object.</param>
+    /// <returns>Whether the literals were read.</returns>
     public bool Run(string input, object other)
     {
         var parts = new System.Collections.Generic.List<string> { LITERAL, LITERAL + input };
@@ -63,7 +74,7 @@ public sealed class LongLiteral
         {
             return input.Contains(LITERAL);
         }
-        Console.WriteLine(string.Format(LITERAL, input));
+        Console.WriteLine(string.Format(CultureInfo.InvariantCulture, LITERAL, input));
         var raw = RAW;
         return Send(LITERAL) && Send(LITERAL.Length) && data.Length > 0 && raw.Length > 0;
     }

@@ -1,0 +1,241 @@
+//! Struct and enum definitions of one file read against the code that builds, names or accesses them: constructors
+//! in another field order, getters that return another field, field and variant names that repeat a word.
+use super::derives::{derived, last_segment};
+use super::Found;
+use crate::domain::trees::{child, children, find, text};
+use ward_analysis_api::domain::ir::SyntaxNode;
+
+/// A struct with named fields, or a unit struct, defined in the file.
+struct Def<'a> {
+    name: String,
+    item: &'a SyntaxNode,
+    derives: Vec<String>,
+    unit: bool,
+    /// The fields in declaration order with the text of their types.
+    fields: Vec<(String, String)>,
+}
+
+/// Every node of `kind` at or below `node`, in source order.
+fn nodes<'a>(node: &'a SyntaxNode, kind: &str, found: &mut Vec<&'a SyntaxNode>) {
+    if node.kind == kind {
+        found.push(node);
+    }
+    node.children.iter().for_each(|c| nodes(c, kind, found));
+}
+
+fn all<'a>(root: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
+    let mut found = Vec::new();
+    nodes(root, kind, &mut found);
+    found
+}
+
+fn name_of(node: &SyntaxNode) -> Option<String> {
+    child(node, "identifier").map(text)
+}
+
+fn field_list(fields: &SyntaxNode) -> Vec<(String, String)> {
+    children(fields, "structField")
+        .filter_map(|f| Some((name_of(f)?, child(f, "type_").map(text)?)))
+        .collect()
+}
+
+/// The structs of the file whose name no other struct of the file shares.
+fn definitions(root: &SyntaxNode) -> Vec<Def<'_>> {
+    let defs: Vec<Def> = all(root, "item")
+        .into_iter()
+        .filter_map(|item| {
+            let definition = child(child(item, "visItem")?, "struct_")?;
+            let shape = child(definition, "structStruct")?;
+            let name = name_of(shape)?;
+            let fields = child(shape, "structFields").map(field_list).unwrap_or_default();
+            let unit = child(shape, "structFields").is_none() && child(shape, "'{'").is_none();
+            Some(Def { name, item, derives: derived(item), unit, fields })
+        })
+        .collect();
+    defs.iter()
+        .filter(|d| defs.iter().filter(|o| o.name == d.name).count() == 1)
+        .map(|d| Def { name: d.name.clone(), item: d.item, derives: d.derives.clone(), unit: d.unit, fields: d.fields.clone() })
+        .collect()
+}
+
+/// A struct literal whose fields are all written as bare names, in a different order than the definition.
+pub(super) fn inconsistent_struct_constructor(root: &SyntaxNode) -> Vec<Found> {
+    let defs = definitions(root);
+    all(root, "structExprStruct")
+        .into_iter()
+        .filter_map(|literal| {
+            let name = last_segment(&text(child(literal, "pathInExpression")?));
+            let fields = child(literal, "structExprFields")?;
+            let written: Vec<_> = children(fields, "structExprField").collect();
+            let bare = written.iter().all(|f| f.children.len() == 1);
+            let names: Vec<String> = written.iter().filter_map(|f| name_of(f)).collect();
+            let def = defs.iter().find(|d| d.name == name)?;
+            let declared: Vec<&str> = def.fields.iter().map(|(n, _)| n.as_str()).collect();
+            let permuted = names.len() == declared.len() && names.iter().all(|n| declared.contains(&n.as_str()));
+            let in_order = names.iter().map(String::as_str).eq(declared.iter().copied());
+            (bare && permuted && !in_order).then(|| Found::sure(literal.span))
+        })
+        .collect()
+}
+
+/// `Name::default()` for a unit struct of the file that derives `Default`.
+pub(super) fn default_constructed_unit_structs(root: &SyntaxNode) -> Vec<Found> {
+    let defs = definitions(root);
+    let units: Vec<String> =
+        defs.iter().filter(|d| d.unit && d.derives.iter().any(|x| x == "Default")).map(|d| d.name.clone()).collect();
+    all(root, "expression")
+        .into_iter()
+        .filter(|call| {
+            let [callee, open, close] = call.children.as_slice() else { return false };
+            open.kind == "'('"
+                && close.kind == "')'"
+                && callee.kind == "expression"
+                && units.iter().any(|unit| text(callee) == format!("{unit}::default"))
+        })
+        .map(|call| Found::sure(call.span))
+        .collect()
+}
+
+const NOT_SEND: [&str; 5] = ["Rc", "NonNull", "MutexGuard", "RwLockReadGuard", "RwLockWriteGuard"];
+
+/// Whether the type text names a type that is not `Send`: a pointer, or one of the `NOT_SEND` types.
+fn not_send(written: &str) -> bool {
+    if written.contains("*const") || written.contains("*mut") {
+        return true;
+    }
+    NOT_SEND.iter().any(|name| {
+        written.match_indices(name).any(|(at, _)| {
+            let before = written[..at].chars().next_back();
+            let after = written[at + name.len()..].chars().next();
+            before.is_none_or(|c| !c.is_alphanumeric() && c != '_') && after.is_some_and(|c| c == '<')
+        })
+    })
+}
+
+/// An `unsafe impl Send` for a struct of the file that holds a field of a type that is not `Send`.
+pub(super) fn non_send_fields_in_send_ty(root: &SyntaxNode) -> Vec<Found> {
+    let defs = definitions(root);
+    all(root, "traitImpl")
+        .into_iter()
+        .filter_map(|block| {
+            let unsafe_impl = child(block, "'unsafe'").is_some();
+            let sends = child(block, "typePath").is_some_and(|p| last_segment(&text(p)) == "Send");
+            let on = last_segment(&text(child(block, "type_")?));
+            let def = defs.iter().find(|d| d.name == on)?;
+            (unsafe_impl && sends && def.fields.iter().any(|(_, ty)| not_send(ty))).then(|| Found::unsure(block.span))
+        })
+        .collect()
+}
+
+/// A getter `fn a(&self) -> &T { &self.b }` of a struct that has a field `a` and a different field `b`.
+pub(super) fn misnamed_getters(root: &SyntaxNode) -> Vec<Found> {
+    let defs = definitions(root);
+    all(root, "inherentImpl")
+        .into_iter()
+        .filter_map(|block| {
+            let on = last_segment(&text(child(block, "type_")?));
+            Some((block, defs.iter().find(|d| d.name == on)?))
+        })
+        .flat_map(|(block, def)| {
+            children(block, "associatedItem").filter_map(|m| child(m, "function_")).filter(|f| misnamed(f, def)).map(|f| Found::sure(f.span)).collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+fn misnamed(function: &SyntaxNode, def: &Def) -> bool {
+    let Some(method) = name_of(function) else { return false };
+    let Some(body) = child(function, "blockExpression").map(text) else { return false };
+    let parameters = child(function, "functionParameters");
+    let receiver = parameters.map(text).unwrap_or_default();
+    let (field, base) = match receiver.as_str() {
+        "&self" => (body.strip_prefix("{&self.").or_else(|| body.strip_prefix("{self.")), method.as_str()),
+        "&mutself" => (body.strip_prefix("{&mutself."), method.strip_suffix("_mut").unwrap_or(&method)),
+        _ => return false,
+    };
+    let Some(field) = field.and_then(|f| f.strip_suffix('}')) else { return false };
+    let has = |n: &str| def.fields.iter().any(|(f, _)| f == n);
+    is_name(field) && field != base && has(field) && has(base)
+}
+
+fn is_name(text: &str) -> bool {
+    !text.is_empty() && text.chars().all(|c| c.is_alphanumeric() || c == '_')
+}
+
+/// The words of a snake case or camel case name, in lower case.
+fn words(name: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for part in name.split('_').filter(|p| !p.is_empty()) {
+        let mut word = String::new();
+        for c in part.chars() {
+            if c.is_uppercase() && !word.is_empty() && !word.chars().all(char::is_uppercase) {
+                out.push(std::mem::take(&mut word));
+            }
+            word.extend(c.to_lowercase());
+        }
+        out.push(word);
+    }
+    out
+}
+
+/// The first word, or the last, that every one of `names` begins or ends with, when there are at least three names.
+fn shared_word(names: &[Vec<String>]) -> bool {
+    if names.len() < 3 || names.iter().any(|n| n.len() < 2) {
+        return false;
+    }
+    let first = names.iter().all(|n| n[0] == names[0][0]);
+    let last = names.iter().all(|n| n.last() == names[0].last());
+    first || last
+}
+
+/// A struct whose fields all begin or end with one word, or a field that repeats the name of its struct.
+pub(super) fn struct_field_names(root: &SyntaxNode) -> Vec<Found> {
+    definitions(root)
+        .iter()
+        .filter(|def| {
+            let names: Vec<Vec<String>> = def.fields.iter().map(|(n, _)| words(n)).collect();
+            let own = words(&def.name);
+            let repeats = |w: &Vec<String>| {
+                w.len() > own.len() && (w.starts_with(&own) || w.ends_with(&own))
+            };
+            shared_word(&names) || names.iter().any(repeats)
+        })
+        .map(|def| Found::sure(def.item.span))
+        .collect()
+}
+
+/// An enum whose variants all begin or end with one word, or a variant that repeats the name of its enum.
+pub(super) fn enum_variant_names(root: &SyntaxNode) -> Vec<Found> {
+    all(root, "enumeration")
+        .into_iter()
+        .filter(|definition| {
+            let own = name_of(definition).map(|n| words(&n)).unwrap_or_default();
+            let variants: Vec<Vec<String>> = find(definition, "enumItems")
+                .map(|items| children(items, "enumItem").filter_map(name_of).map(|n| words(&n)).collect())
+                .unwrap_or_default();
+            let repeats = |w: &Vec<String>| w.len() > own.len() && (w.starts_with(&own) || w.ends_with(&own));
+            shared_word(&variants) || variants.iter().any(repeats)
+        })
+        .map(|definition| Found::sure(definition.span))
+        .collect()
+}
+
+/// A public item of an inline module whose name begins or ends with the name of the module.
+pub(super) fn module_name_repetitions(root: &SyntaxNode) -> Vec<Found> {
+    const KINDS: [&str; 6] = ["struct_", "enumeration", "trait_", "function_", "typeAlias", "union_"];
+    all(root, "module")
+        .into_iter()
+        .flat_map(|module| {
+            let own = name_of(module).map(|n| words(&n)).unwrap_or_default();
+            children(module, "item")
+                .filter_map(|item| child(item, "visItem"))
+                .filter(|visible| child(visible, "visibility").is_some_and(|v| text(v) == "pub"))
+                .filter_map(|visible| KINDS.iter().find_map(|k| child(visible, k)).map(|definition| (visible, definition)))
+                .filter(|(_, definition)| {
+                    let item = words(&find(definition, "identifier").map(text).unwrap_or_default());
+                    !own.is_empty() && item.len() > own.len() && (item.starts_with(&own) || item.ends_with(&own))
+                })
+                .map(|(visible, _)| Found::sure(visible.span))
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}

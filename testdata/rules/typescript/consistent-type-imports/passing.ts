@@ -16,3 +16,7 @@ export const options = new Options({} as Settings);
 import type * as T from "x";
 
 export const f = (v: typeof T) => v;
+
+import { Gadget } from './gadget';
+
+export const build = (): Gadget<string> => new Gadget<string>();

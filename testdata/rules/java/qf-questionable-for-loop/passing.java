@@ -5,3 +5,8 @@ class LoopOk {
     }
   }
 }
+
+final class QuotedJavaQfQuestionableForLoop {
+  // for (int i = 0; i < n; n++) {
+  private String quoted = "for (int i = 0; i < n; n++) {";
+}

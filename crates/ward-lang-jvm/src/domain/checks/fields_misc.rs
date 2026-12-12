@@ -1,5 +1,7 @@
 //! Checks on static initialization order, assisted parameters, nested class fields and static writes.
-use super::jnodes::{field_names, holder_modifiers, kid, kids, members_of, modifiers};
+use super::jnodes::{
+    field_names, holder_modifiers, kid, kids, members_of, modifiers, parameter_types,
+};
 use super::jsyntax::{assignment_target, assignments};
 use super::junit_serial::{annotation_name, annotations};
 use super::members::{self, FIELD};
@@ -43,18 +45,76 @@ fn initializer(member: &SyntaxNode) -> String {
         .unwrap_or_default()
 }
 
-fn names_in_set_up(class: &SyntaxNode) -> BTreeSet<String> {
+/// The number of arguments of the call that follows the first `opening` (`new Type(`, `{this(`) in
+/// `written`, the compact text of a node.
+fn call_arity(written: &str, opening: &str) -> Option<usize> {
+    let rest = &written[written.find(opening)? + opening.len()..];
+    let (mut depth, mut commas, mut empty, mut quoted) = (0_usize, 0_usize, true, false);
+    let mut chars = rest.chars();
+    while let Some(c) = chars.next() {
+        if quoted {
+            match c {
+                '\\' => {
+                    chars.next();
+                }
+                '"' => quoted = false,
+                _ => {}
+            }
+            continue;
+        }
+        match c {
+            '"' => quoted = true,
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' if depth == 0 => return Some(if empty { 0 } else { commas + 1 }),
+            ')' | ']' | '}' => depth -= 1,
+            ',' if depth == 0 => commas += 1,
+            _ => {}
+        }
+        empty = false;
+    }
+    None
+}
+
+/// Whether the constructor takes `arity` arguments (a variable arity one: `arity` or more, less one).
+fn takes(constructor: &SyntaxNode, arity: usize) -> bool {
+    let types = parameter_types(constructor);
+    match types.last() {
+        Some(last) if last.ends_with("...") => arity + 1 >= types.len(),
+        _ => types.len() == arity,
+    }
+}
+
+fn leaf_names(member: &SyntaxNode, names: &mut BTreeSet<String>) {
+    names.extend(leaves(member).into_iter().map(|l| leaf_text(l).to_owned()));
+}
+
+/// The names read by the instance blocks and by the constructors that `new Type(...)` with `arity`
+/// arguments runs, the ones they reach with `this(...)` included.
+fn names_in_set_up(class: &SyntaxNode, arity: Option<usize>) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
     let Some(body) = members::body(class) else {
-        return BTreeSet::new();
+        return names;
     };
-    members::members(body)
-        .into_iter()
-        .filter(|m| {
-            members::declaration_of(m).kind == members::CONSTRUCTOR || kid(m, "block").is_some()
-        })
-        .flat_map(leaves)
-        .map(|l| leaf_text(l).to_owned())
-        .collect()
+    let members = members::members(body);
+    for member in &members {
+        if kid(member, "block").is_some() && kid(member, "'static'").is_none() {
+            leaf_names(member, &mut names);
+        }
+    }
+    let (mut reached, mut seen) = (arity.into_iter().collect::<Vec<_>>(), BTreeSet::new());
+    while let Some(arity) = reached.pop() {
+        if !seen.insert(arity) {
+            continue;
+        }
+        for member in &members {
+            let declaration = members::declaration_of(member);
+            if declaration.kind == members::CONSTRUCTOR && takes(declaration, arity) {
+                leaf_names(member, &mut names);
+                reached.extend(call_arity(&text(member), "{this("));
+            }
+        }
+    }
+    names
 }
 
 fn late_final(later: &[(&SyntaxNode, &SyntaxNode)], set_up: &BTreeSet<String>) -> Option<String> {
@@ -77,13 +137,13 @@ pub fn static_init_order() -> FindBoxed {
         for visit in visits(root, &|k| k == CLASS) {
             let instance = format!("new{}(", super::jnodes::name(visit.node));
             let fields = field_members(visit.node);
-            let set_up = names_in_set_up(visit.node);
             for (index, (member, _)) in fields.iter().enumerate() {
-                if has_modifier(member, "static")
-                    && initializer(member).starts_with(&instance)
-                    && let Some(late) = late_final(&fields[index + 1..], &set_up)
-                {
-                    hits.push(Hit::with(member.span, late));
+                let written = initializer(member);
+                if has_modifier(member, "static") && written.starts_with(&instance) {
+                    let set_up = names_in_set_up(visit.node, call_arity(&written, &instance));
+                    if let Some(late) = late_final(&fields[index + 1..], &set_up) {
+                        hits.push(Hit::with(member.span, late));
+                    }
                 }
             }
         }

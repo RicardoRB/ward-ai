@@ -8,3 +8,6 @@ function h(a, b) {
   }
   return b ? a : 0;
 }
+// if (true) {
+const quoted1032 = "if (true) {";
+const templated1032 = `if (true) {`; // ward #1032

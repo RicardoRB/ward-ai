@@ -21,3 +21,8 @@
 # Clippy parity (RustCorpusClippyParityTest, local only: it needs clippy-driver): the corpus is never built, so Clippy reads
 # each file as a library crate of its own and only the files it compiles without an error are compared; see
 # rust-corpus-parity-report.txt for their number.
+
+# Round 2 (#1033): fd 10.5.2 (25 files) and zoxide 0.11.0 (25 files) added; 961 files in all.
+# Measured 2026-12-11 with cargo test --release in the test process (no cache, not the native binary), other sessions building at
+# the same time (1-minute load average above 20), so the time is an upper bound: 22 to 53 s for the whole test (analysis, label
+# check, report) over the four projects. Files without analysis: 0 of 961.

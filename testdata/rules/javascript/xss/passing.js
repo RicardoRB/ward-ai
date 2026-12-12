@@ -52,3 +52,38 @@ export function pickClosest(req, node) {
   const card = node.closest(req.query.selector);
   cardTitle.innerHTML = card.dataset.label;
 }
+
+// An object or array literal is serialised as JSON by the response, not written as markup.
+export function structuredObject(req, res) {
+  res.status(200).send({user: JSON.stringify(req.query.user, null, 2), note: 'exported'});
+}
+
+export function structuredArray(req, res) {
+  res.send([req.query.first, req.query.second]);
+}
+
+// A whole request object (not one member of it) and an array built by map are JSON too.
+export function wholeObjects(req, res) {
+  res.send(req.params);
+  res.send(req.query);
+}
+
+export function mapped(req, res) {
+  res.send(Object.keys(req.params).map((key) => [key, req.params[key]]));
+}
+
+// An untrusted position only picks which part of the page's own list is written.
+export function slicePositions(req, res, names) {
+  res.send('users ' + names.slice(req.params.from, req.params.to).join(', '));
+}
+
+// A param callback that converts the id with Number leaves handlers a number.
+export function numberedParam(app) {
+  app.param('id', (req, res, next, id) => {
+    req.params.id = Number(id);
+    next();
+  });
+  app.get('/post/:id', (req, res) => {
+    res.send('post ' + req.params.id);
+  });
+}

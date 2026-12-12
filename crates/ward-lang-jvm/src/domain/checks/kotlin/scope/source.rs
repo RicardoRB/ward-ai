@@ -47,6 +47,21 @@ impl Source {
         }
     }
 
+    /// The modifiers of a type written before its `class`, `interface` or `object` keyword, from
+    /// its start; a modifier of the primary constructor does not count.
+    #[must_use]
+    pub fn modifiers_before_type(&self, start: usize) -> String {
+        let header = self.header(start);
+        let keyword = ["class", "interface", "object"]
+            .iter()
+            .filter_map(|word| word_starts(&header, word).first().copied())
+            .min();
+        match keyword {
+            Some(at) => header.chars().take(at).collect(),
+            None => header,
+        }
+    }
+
     /// Whether the declaration has an annotation on its line or on the line before it.
     #[must_use]
     pub fn annotated(&self, name: Span) -> bool {
@@ -84,6 +99,18 @@ impl Source {
         word_starts_in(&self.chars, name)
             .into_iter()
             .any(|at| at < declaration.start_offset() || at >= declaration.end_offset())
+    }
+
+    /// Whether the text writes `$name` as a string template outside the declaration, which the
+    /// whole-word search of `used_elsewhere` does not see since it counts `$` as a word character.
+    #[must_use]
+    pub fn used_in_template(&self, name: &str, declaration: Span) -> bool {
+        let written: Vec<char> = format!("${name}").chars().collect();
+        self.chars.windows(written.len()).enumerate().any(|(at, window)| {
+            window == written.as_slice()
+                && self.chars.get(at + written.len()).is_none_or(|&c| !is_word(c))
+                && (at < declaration.start_offset() || at >= declaration.end_offset())
+        })
     }
 
     fn line_start(&self, offset: usize) -> usize {

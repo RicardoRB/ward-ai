@@ -2,18 +2,21 @@
 
 [[rule]]
 name = "header"
+not-applicable = { javascript = "The row checks a file header that a project supplies in its own configuration and has no header that applies to TypeScript and JavaScript code", kotlin = "The row checks a file header that a project supplies in its own configuration and has no header that applies to Kotlin code", swift = "The row checks a file header that a project supplies in its own configuration and has no header that applies to Swift code", typescript = "The row checks a file header that a project supplies in its own configuration and has no header that applies to TypeScript and JavaScript code", python = "The row checks a file header that a project supplies in its own configuration and has no header that applies to Python code" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["Header"]
 
 [[rule]]
 name = "multi-file-regexp-header"
+not-applicable = { javascript = "The row checks a file header that a project supplies in its own configuration and has no header that applies to TypeScript and JavaScript code", kotlin = "The row checks a file header that a project supplies in its own configuration and has no header that applies to Kotlin code", swift = "The row checks a file header that a project supplies in its own configuration and has no header that applies to Swift code", typescript = "The row checks a file header that a project supplies in its own configuration and has no header that applies to TypeScript and JavaScript code", python = "The row checks a file header that a project supplies in its own configuration and has no header that applies to Python code" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["MultiFileRegexpHeader"]
 
 [[rule]]
 name = "regexp-header"
+not-applicable = { javascript = "The row checks a file header that a project supplies in its own configuration and has no header that applies to TypeScript and JavaScript code", kotlin = "The row checks a file header that a project supplies in its own configuration and has no header that applies to Kotlin code", swift = "The row checks a file header that a project supplies in its own configuration and has no header that applies to Swift code", typescript = "The row checks a file header that a project supplies in its own configuration and has no header that applies to TypeScript and JavaScript code", python = "The row checks a file header that a project supplies in its own configuration and has no header that applies to Python code" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["RegexpHeader"]

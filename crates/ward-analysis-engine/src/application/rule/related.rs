@@ -18,13 +18,16 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSumm
 use ward_analysis_api::domain::port::DependencySupport;
 use crate::domain::check::RelatedFile;
 use crate::domain::flow::RelatedGraphs;
-use crate::domain::flow::taint::{ComponentShared, FileShared, FileSurface, ProjectCalls, may_vouch};
+use crate::domain::flow::taint::{ComponentShared, FileShared, GraphCatalog, FileSurface, ProjectCalls, may_vouch};
 
 /// What one file gives the units that read it: the digest of its read surface for each language
 /// of those units, and whether a proof of its graphs reads whole bodies.
 pub(super) struct Surface {
     digests: Vec<(AnalysisLanguage, String)>,
     whole: bool,
+    /// The digest of what the rules of the file's own language read about it from the whole
+    /// project (see `RuleCheck::write_reads`); empty when none reads anything.
+    reads: String,
 }
 
 impl Surface {
@@ -64,6 +67,8 @@ pub(super) struct Related {
     /// The files of each component (the closure of any of its files with that file), and its
     /// shared parts, built by the first of its files that is analysed.
     components: Vec<Members>,
+    /// What each graph holds that no file changes, read by every file around it.
+    catalog: Arc<GraphCatalog>,
 }
 
 /// The files of a dependency component and its shared parts, built once.
@@ -118,12 +123,21 @@ impl Related {
             components.len(),
             component.iter().filter(|id| id.is_some()).count()
         );
+        log::debug!(
+            "event=related-retained files={} graphs={} trees={}",
+            names.len(),
+            graphs.values().map(Vec::len).sum::<usize>(),
+            trees.len()
+        );
         let language: BTreeMap<&str, AnalysisLanguage> = units.iter().map(|unit| (unit.path(), unit.language())).collect();
         let mut texts: BTreeMap<&str, String> = units.iter().map(|unit| (unit.path(), sha256(unit.text()))).collect();
+        let graphs: Vec<Vec<ControlFlowGraph>> = names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect();
+        let catalog = Arc::new(GraphCatalog::of(&graphs.concat()));
         Self {
+            catalog,
             texts: names.iter().map(|name| texts.remove(name.as_str())).collect(),
             languages: names.iter().map(|name| language.get(name.as_str()).copied()).collect(),
-            graphs: names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect(),
+            graphs,
             trees: names.iter().map(|name| trees.remove(name)).collect(),
             ids,
             names,
@@ -197,7 +211,19 @@ impl Related {
                 (language, read.hex())
             })
             .collect();
-        Surface { digests, whole: surface.whole() }
+        Surface { digests, whole: surface.whole(), reads: self.reads_of(file, &surface, rules) }
+    }
+
+    /// What the rules of the language of the file numbered `file` read about it from the whole
+    /// project, as a digest; empty when they read nothing.
+    fn reads_of(&self, file: usize, surface: &FileSurface<'_>, rules: &[PreparedRule]) -> String {
+        let Some(language) = self.languages[file] else { return String::new() };
+        let mut hasher = DigestHasher::default();
+        let mut wrote = false;
+        for compiled in rules.iter().filter(|rule| rule.runnable.contains(&language)).filter_map(|rule| rule.rule.as_ref()) {
+            wrote |= compiled.write_reads(surface, &mut hasher);
+        }
+        if wrote { hasher.hex() } else { String::new() }
     }
 
     /// The languages of the units that read the file numbered `file`: its own and those of the
@@ -233,13 +259,26 @@ impl Related {
         ReadKeys { surfaces, components }
     }
 
-    /// What the unit at `path` reads from other files, for the key of its cached outcome: the read
-    /// surfaces of the files it depends on (a dependency component as one digest of its files),
+    /// What the unit at `path` reads from other files, for the key of its cached outcome: what its
+    /// rules read about it from the whole project (the values that callers pass its methods, the
+    /// tainted fields it names), and the read surfaces of the files it depends on (a dependency component as one digest of its files),
     /// so an edit that changes no surface, such as a method body whose summaries stay the same,
     /// leaves the key as it was. A TypeScript or JavaScript unit reads the trees and the types of
     /// the files around, and a unit whose proofs read whole bodies reads the files that depend on
     /// them too: they key on the text.
     pub(super) fn read_key(&self, keys: &ReadKeys, path: &str) -> String {
+        let key = self.read_key_of_files(keys, path);
+        let reads = self.ids.get(path).and_then(|id| keys.surfaces.get(*id as usize)).map_or("", |surface| surface.reads.as_str());
+        if reads.is_empty() {
+            return key;
+        }
+        let mut hasher = DigestHasher::default();
+        (&key, reads).hash(&mut hasher);
+        hasher.hex()
+    }
+
+    /// The part of `read_key` that the files the unit depends on give.
+    fn read_key_of_files(&self, keys: &ReadKeys, path: &str) -> String {
         let Some(&id) = self.ids.get(path) else { return String::new() };
         let closure = self.closure[id as usize].ids();
         if keys.surfaces.is_empty() {
@@ -297,10 +336,11 @@ impl Related {
         let Some(&id) = self.ids.get(path) else {
             return (RelatedGraphs::default(), FileShared::default());
         };
-        if let Some(found) = self.in_component(id, own) {
+        if let Some((related, shared)) = self.in_component(id, own) {
+            let shared = shared.with_catalog(Arc::clone(&self.catalog));
             #[cfg(any(test, feature = "verify-shared"))]
-            found.1.verify(path, own, &found.0, &FileShared::default(), &RelatedGraphs::new(self.graphs_of(&self.closure[id as usize].ids())));
-            return found;
+            shared.verify(path, own, &related, &FileShared::default(), &RelatedGraphs::new(self.graphs_of(&self.closure[id as usize].ids())));
+            return (related, shared);
         }
         let closure = self.closure[id as usize].ids();
         let mut related = self.graphs_of(&closure);
@@ -308,7 +348,11 @@ impl Related {
             let around = self.dependents_around(path, &closure);
             related.extend(self.graphs_of(&around));
         }
-        (RelatedGraphs::new(related), FileShared::default())
+        let related = RelatedGraphs::new(related);
+        let shared = FileShared::default().with_catalog(Arc::clone(&self.catalog));
+        #[cfg(any(test, feature = "verify-shared"))]
+        shared.verify(path, own, &related, &FileShared::default(), &RelatedGraphs::new(related.iter().cloned().collect()));
+        (related, shared)
     }
 
     /// The component's graphs without the unit's own and the parts it shares, when the unit is in a
@@ -489,6 +533,13 @@ type Parsed = (
     BTreeMap<String, Arc<RelatedFile>>,
 );
 
+/// Whether the rules of `language` read the syntax trees of the files a unit depends on. Only
+/// TypeScript and JavaScript do; keeping the tree of every other file holds the whole project's
+/// trees in memory for the length of the run (#1207).
+fn reads_related_trees(language: AnalysisLanguage) -> bool {
+    matches!(language, AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)
+}
+
 fn parsed(units: &[SourceUnit], frontends: &[FrontendSupport], dependencies: &[DependencySupport]) -> Parsed {
     let mut summaries = BTreeMap::new();
     let mut graphs = BTreeMap::new();
@@ -513,11 +564,10 @@ fn parsed(units: &[SourceUnit], frontends: &[FrontendSupport], dependencies: &[D
         }
         if let Some(lowering) = lowering {
             graphs.insert(unit.path().to_owned(), lowering.lower(unit, &parsed.tree).graphs);
-            let file = RelatedFile {
-                unit: unit.clone(),
-                tree: parsed.tree,
-            };
-            trees.insert(unit.path().to_owned(), Arc::new(file));
+            if reads_related_trees(unit.language()) {
+                let file = RelatedFile { unit: unit.clone(), tree: parsed.tree };
+                trees.insert(unit.path().to_owned(), Arc::new(file));
+            }
         }
     }
     (summaries, graphs, trees)
@@ -672,6 +722,20 @@ mod tests {
     }
 
     #[test]
+    fn a_java_file_keeps_no_syntax_tree_for_the_units_that_depend_on_it() {
+        let related = lowered(&[("A.java", "class A {}"), ("B.java", "class B {}")], vec![("A.java", "B.java")]);
+        assert!(related.trees.iter().all(Option::is_none), "no rule of Java reads the tree of a related file");
+        assert!(related.files_of("A.java").is_empty());
+        assert!(!related.is_empty(), "the graphs are still kept");
+    }
+
+    #[test]
+    fn only_typescript_and_javascript_read_the_trees_of_related_files() {
+        assert!(reads_related_trees(AnalysisLanguage::TypeScript) && reads_related_trees(AnalysisLanguage::JavaScript));
+        assert!(!reads_related_trees(AnalysisLanguage::Java) && !reads_related_trees(AnalysisLanguage::Kotlin));
+    }
+
+    #[test]
     fn a_file_whose_graphs_differ_from_the_ones_read_for_it_reads_its_own_related_graphs() {
         let related = lowered(&[("A.java", "class A {}"), ("B.java", "class B {}")], vec![("A.java", "B.java"), ("B.java", "A.java")]);
         let (around, shared) = related.of("A.java", &own(&related, "B.java"));
@@ -702,7 +766,7 @@ mod tests {
 
     #[test]
     fn a_surface_gives_the_digest_of_each_reading_language_and_none_for_another() {
-        let surface = Surface { digests: vec![(AnalysisLanguage::Java, "j".to_owned()), (AnalysisLanguage::Kotlin, "k".to_owned())], whole: false };
+        let surface = Surface { digests: vec![(AnalysisLanguage::Java, "j".to_owned()), (AnalysisLanguage::Kotlin, "k".to_owned())], reads: String::new(), whole: false };
         assert_eq!(surface.digest(AnalysisLanguage::Java), "j");
         assert_eq!(surface.digest(AnalysisLanguage::Kotlin), "k");
         assert_eq!(surface.digest(AnalysisLanguage::Python), "");

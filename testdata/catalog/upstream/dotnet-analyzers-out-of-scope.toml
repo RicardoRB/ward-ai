@@ -3,3 +3,11 @@
 [[group]]
 reason = "platform compatibility needs the platform attributes of referenced assemblies, which Ward has no source for"
 rules = ["CA1416", "CA1417", "CA1418", "CA1419", "CA1420", "CA1421", "CA1422"]
+
+[[group]]
+reason = "a setting of the build or of an analyzer configuration file, not a construct of the source"
+rules = ["CA1509", "CA2252"]
+
+[[group]]
+reason = "the compiler already rejects the code (CS0216: a comparison operator needs its pair)"
+rules = ["CA2226"]

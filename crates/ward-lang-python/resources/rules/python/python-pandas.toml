@@ -1,0 +1,237 @@
+# Python rules over pandas calls; each needs an import of pandas in the file.
+
+[[rules]]
+id = "ward:python/pandas-use-of-dot-ix"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #ix) (trailer '[' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pandas)) (import_from 'from' (| #pandas (dotted_name #pandas '.' ..)) 'import' ..))))",
+]
+message = "the .ix indexer was removed from pandas; use .loc or .iloc"
+'''
+
+[[rules]]
+id = "ward:python/pandas-use-of-dot-at"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #at) (trailer '[' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pandas)) (import_from 'from' (| #pandas (dotted_name #pandas '.' ..)) 'import' ..))))",
+]
+message = "the .at indexer is a label lookup that is easy to take for .loc; use .loc"
+'''
+
+[[rules]]
+id = "ward:python/pandas-use-of-dot-iat"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #iat) (trailer '[' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pandas)) (import_from 'from' (| #pandas (dotted_name #pandas '.' ..)) 'import' ..))))",
+]
+message = "the .iat indexer is a position lookup that is easy to take for .iloc; use .iloc"
+'''
+
+[[rules]]
+id = "ward:python/pandas-use-of-dot-is-null"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #isnull) (trailer '(' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pandas)) (import_from 'from' (| #pandas (dotted_name #pandas '.' ..)) 'import' ..))))",
+]
+message = "isnull is an alias of isna; use isna"
+'''
+
+[[rules]]
+id = "ward:python/pandas-use-of-dot-not-null"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #notnull) (trailer '(' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pandas)) (import_from 'from' (| #pandas (dotted_name #pandas '.' ..)) 'import' ..))))",
+]
+message = "notnull is an alias of notna; use notna"
+'''
+
+[[rules]]
+id = "ward:python/pandas-use-of-dot-values"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #values))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pandas)) (import_from 'from' (| #pandas (dotted_name #pandas '.' ..)) 'import' ..))))",
+]
+certainty = "low"
+message = "values may give a copy or a view and loses the extension types; use to_numpy() or the array property"
+'''
+
+[[rules]]
+id = "ward:python/pandas-use-of-dot-read-table"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #pd|pandas (trailer '.' #read_table) (trailer '(' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pandas)) (import_from 'from' (| #pandas (dotted_name #pandas '.' ..)) 'import' ..))))",
+]
+message = "read_table is deprecated; use read_csv with a sep argument"
+'''
+
+[[rules]]
+id = "ward:python/pandas-use-of-dot-stack"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #stack) (trailer '(' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pandas)) (import_from 'from' (| #pandas (dotted_name #pandas '.' ..)) 'import' ..))))",
+]
+certainty = "low"
+not-shape = [
+  "(atom_expr #np|numpy|torch|jnp|tf (trailer '.' #stack) ..)",
+]
+message = "stack changes the shape of the frame in a way that is hard to follow; use melt"
+'''
+
+[[rules]]
+id = "ward:python/pandas-use-of-dot-pivot-or-unstack"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #pivot|unstack) (trailer '(' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pandas)) (import_from 'from' (| #pandas (dotted_name #pandas '.' ..)) 'import' ..))))",
+]
+certainty = "low"
+message = "pivot and unstack reshape the frame in a way that is hard to follow; use pivot_table"
+'''
+
+[[rules]]
+id = "ward:python/pandas-use-of-inplace-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["argument"]
+shape = [
+  "(argument #inplace '=' 'True')",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pandas)) (import_from 'from' (| #pandas (dotted_name #pandas '.' ..)) 'import' ..))))",
+]
+message = "inplace=True does not save memory and blocks method chaining; assign the result"
+'''
+
+[[rules]]
+id = "ward:python/pandas-use-of-pd-merge"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #pd|pandas (trailer '.' #merge) (trailer '(' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pandas)) (import_from 'from' (| #pandas (dotted_name #pandas '.' ..)) 'import' ..))))",
+]
+message = "pd.merge wraps the DataFrame.merge method; call merge on the left frame"
+'''
+
+[[rules]]
+id = "ward:python/pandas-nunique-constant-series-check"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comparison"]
+shape = [
+  "(comparison (atom_expr .. (trailer '.' #nunique) (trailer '(' ')')) (comp_op '=='|'!=') NUMBER/^1$/)",
+  "(comparison (atom_expr .. (trailer '.' #nunique) (trailer '(' ')')) (comp_op '>') NUMBER/^1$/)",
+  "(comparison (atom_expr .. (trailer '.' #nunique) (trailer '(' ')')) (comp_op '<') NUMBER/^2$/)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pandas)) (import_from 'from' (| #pandas (dotted_name #pandas '.' ..)) 'import' ..))))",
+]
+message = "nunique counts every value to find out whether a series is constant; compare the series with its first value instead"
+'''

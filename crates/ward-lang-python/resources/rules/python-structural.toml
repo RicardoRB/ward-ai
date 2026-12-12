@@ -19,7 +19,7 @@ severity = "error"
 category = "complexity"
 presets = ["standard", "strict"]
 options.max = { type = "integer", min = 0 }
-body = "measure=parameters; node=funcdef; max=5; name=name; path=parameters/typedargslist/tfpdef; receivers=self,cls; message=function {name} has {value} parameters, the limit is {max}"
+body = "measure=parameters; node=funcdef; max=5; name=name; path=parameters/typedargslist/tfpdef; receivers=self,cls; skip-after=*,**; message=function {name} has {value} parameters, the limit is {max}"
 
 [[rules]]
 id = "ward:python/complexity"

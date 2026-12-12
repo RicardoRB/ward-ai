@@ -116,6 +116,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeDeclaration"]
-text = '(?s)^(?:public|protected|private|final|static|strictfp|@\w+(?:\([^()]*\))?)*class\w+(?:<[^{]*>)?(?:extends[\w.<>,?]+)?implements[^{]*Parcelable(?![\w])[^{]*\{(?!.*CREATOR)'
+shape = [
+  "(typeDeclaration .. (classDeclaration 'class' _ .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Parcelable) ..) (classType (packageName ..) '.' (typeIdentifier #Parcelable) ..))) ..) ..))",
+]
+not-shape = [
+  "(^ #CREATOR)",
+  "(typeDeclaration .. (classOrInterfaceModifier 'abstract') ..)",
+]
 message = "a Parcelable class needs a public static CREATOR field"
 '''

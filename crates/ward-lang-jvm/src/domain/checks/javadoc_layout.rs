@@ -43,10 +43,22 @@ fn paragraph_hits(comment: &SyntaxNode, markdown: bool) -> Vec<Hit> {
     let rows = rows_of(comment);
     let mut content = !rows[0].content().is_empty();
     let mut hits = Vec::new();
+    let mut in_pre = false;
     for index in 1..rows.len() {
         let written = rows[index].content();
         if written.starts_with('@') && !written.starts_with("{@") {
             break;
+        }
+        // A code sample keeps its own empty lines and indentation.
+        let was_in_pre = in_pre;
+        if written.contains("<pre") && !written.contains("</pre>") {
+            in_pre = true;
+        } else if written.contains("</pre>") {
+            in_pre = false;
+        }
+        if was_in_pre {
+            content |= !written.is_empty();
+            continue;
         }
         if let Some(problem) = paragraph_problem(&rows, index, content, markdown) {
             let at = char_index(&rows[index].text, &written);

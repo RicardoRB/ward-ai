@@ -1,0 +1,20 @@
+# Redirect targets of Rust programs, written for Ward from the axum Redirect documentation on docs.rs: to, temporary
+# and permanent take the URI the browser is sent to, so a URI taken from input sends visitors to any site.
+
+[[sinks]]
+kind = "call"
+name = "to"
+receiver = "Redirect"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "temporary"
+receiver = "Redirect"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "permanent"
+receiver = "Redirect"
+arguments = [0]

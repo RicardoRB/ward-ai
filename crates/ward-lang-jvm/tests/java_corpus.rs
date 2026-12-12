@@ -1,12 +1,13 @@
-//! The Java rules of the `strict` preset and every Java security rule over the six pinned corpora
-//! (Commons Lang, PetClinic, Spring Data Examples, RuoYi, mall and eladmin), compared with the
+//! The Java rules of the `strict` preset and every Java security rule over the eight pinned corpora
+//! (Commons Lang, PetClinic, Spring Data Examples, RuoYi, mall, eladmin, jsoup and PetClinic Microservices), compared with the
 //! committed per-rule counts of `testdata/benchmark/java-corpus-report.txt`, as
-//! `JavaCorpusSmokeTest` runs them: one run over every file, no type facts (the rules that need
-//! them are listed as not run), each finding counted once per line. The report holds the totals of
-//! all six projects, so the test runs all six; it compares every line but the `#` header.
-//! It also fails when a file is left without analysis, when a label names no finding, when a rule
-//! has fewer than 3 labels (or fewer than its findings) and when a finding labelled fp is not
-//! listed with an open issue in `java-corpus-approximations.txt`.
+//! `JavaCorpusSmokeTest` runs them: one run over every file (the rules that need
+//! them run over the native type facts of the JDK classes, as the gate gives them without a `java-classpath`; without a JDK they are listed as not run), each finding counted once per line. The report holds the totals of
+//! all eight projects, so the test runs all eight; it compares every line but the `#` header.
+//! It also fails when a file is left without analysis, when a label names no finding, when a finding of the
+//! seeded sample of 20 per rule has no label, when a label has no reason, when a finding labelled fp is
+//! not listed in `java-corpus-approximations.txt` and when a rule is below its precision minimum
+//! (`tests/support/precision.rs` of `ward-analysis-engine`).
 //!
 //! Skipped unless `WARD_CORPUS_JAVA` is set. The sources sit in the folder `target/corpus/out/java`
 //! of the repository (see `ward-frontend/tests/java_corpus.rs`):
@@ -15,6 +16,9 @@
 //! WARD_CORPUS_JAVA=1 cargo test --release -p ward-lang-jvm --test java_corpus -- --nocapture
 //! ```
 
+#[path = "../../ward-analysis-engine/tests/support/precision.rs"]
+mod precision;
+use precision::{found_places, label_problems, read_corpus, rule_line};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -26,8 +30,11 @@ use ward_analysis_engine::application::rule::{
     parse_modifier_table,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
-use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
+use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RulePreset};
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_frontend::infrastructure::kotlin::KotlinFrontend;
+use ward_lang_jvm::domain::types::JavaTypeFacts;
+use ward_lang_jvm::infrastructure::types::jdk_for_release;
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::infrastructure::support::java_support;
 use ward_lang_jvm::application::JVM_RULE_FILES;
@@ -35,20 +42,20 @@ use ward_lang_jvm::application::JVM_RULE_FILES;
 const SECURITY: &str = "security";
 const SYNTAX: &str = "syntax";
 const DIFFERENTIAL: [&str; 7] = ["ruoyi", "mall", "eladmin", "ktor-samples", "fastapi-template", "nest", "vapor"];
-const SAMPLE: usize = 3;
-const LABELS: [&str; 3] = ["tp", "fp", "un"];
 /// Rules added after the committed report was written (the Java commit that added them did not
 /// regenerate it): the report does not list them, so the test leaves them out of the comparison.
 const NOT_IN_REPORT: [&str; 1] = ["ward:java/inverted-length-guard"];
 const BENCHMARK: &str = "testdata/benchmark";
 /// The report name of each project and the folder its archive extracts to, in report order.
-const CORPORA: [(&str, &str); 6] = [
+const CORPORA: [(&str, &str); 8] = [
     ("commons-lang", "commons-lang-rel-commons-lang-3.22.0"),
     ("spring-petclinic", "spring-petclinic-500158f732419217507c7656904b8e6aa1bcc0d6"),
     ("spring-data-examples", "spring-data-examples-7747029e6157cb780862826b6ae87c88d7a4df3c"),
     ("ruoyi", "RuoYi-4.8.3"),
     ("mall", "mall-1.0.3"),
     ("eladmin", "eladmin-2.7"),
+    ("jsoup", "jsoup-jsoup-1.24.1"),
+    ("spring-petclinic-microservices", "spring-petclinic-microservices-4.2.0"),
 ];
 
 fn repository() -> PathBuf {
@@ -88,14 +95,22 @@ impl ModifierTables for JavaModifiers {
     }
 }
 
-/// An engine over the Java frontend and its control flow, without type facts.
+/// An engine over the Java frontend and its control flow. As the gate does for a project with no
+/// `java-classpath`, it gives the frontend the native type facts over the JDK classes; the corpora
+/// hold no build output, so no library jars are known and the release is the JDK's own.
+/// Without a JDK there are no facts and the rules that need them are not run.
 fn engine() -> (RuleEngine, Vec<FrontendSupport>) {
     let path = repository().join("crates/ward-lang-jvm/resources/rules/modifiers/java.toml");
     let text = fs::read_to_string(&path).expect("the modifier table");
     let table = parse_modifier_table("java.toml", &text).expect("modifier table");
     let registry = CheckRegistry::new(java_providers()).expect("registry");
     let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(JavaModifiers(table)));
-    (RuleEngine::new(Arc::new(matcher)), vec![java_support(Arc::new(JavaFrontend))])
+    let support = java_support(Arc::new(JavaFrontend));
+    let support = match jdk_for_release(None) {
+        Some(jdk) => support.with_type_facts(Arc::new(JavaTypeFacts::new(jdk, Arc::new(KotlinFrontend)))),
+        None => support,
+    };
+    (RuleEngine::new(Arc::new(matcher)), vec![support])
 }
 
 /// `WARD_CORPUS_RULE=a,b` runs only the rules with those ids and prints each of their findings
@@ -139,43 +154,8 @@ fn sources(base: &Path) -> Vec<SourceUnit> {
         .collect()
 }
 
-/// A finding's rule and its `file:line`.
-type Place = (String, String);
-
 fn benchmark(name: &str) -> String {
     fs::read_to_string(repository().join(BENCHMARK).join(name)).unwrap_or_default()
-}
-
-/// The rows of a `rule | file:line | ...` file, `#` lines left out.
-fn rows(text: &str) -> Vec<Vec<String>> {
-    text.lines()
-        .filter(|line| !line.starts_with('#') && !line.trim().is_empty())
-        .map(|line| line.splitn(4, " | ").map(|part| part.trim().to_owned()).collect())
-        .collect()
-}
-
-fn labels() -> BTreeMap<Place, String> {
-    rows(&benchmark("java-corpus-labels.txt"))
-        .into_iter()
-        .filter(|row| row.len() >= SAMPLE)
-        .map(|row| ((row[0].clone(), row[1].clone()), row[2].clone()))
-        .collect()
-}
-
-/// The places an approximation lists with a reason and an issue number.
-fn approximated() -> BTreeSet<Place> {
-    rows(&benchmark("java-corpus-approximations.txt"))
-        .into_iter()
-        .filter(|row| row.len() == 4 && row[3].split('#').skip(1).any(|n| n.starts_with(|c: char| c.is_ascii_digit())))
-        .map(|row| (row[0].clone(), row[1].clone()))
-        .collect()
-}
-
-fn rule_line(rule: &RuleDefinition, found: &BTreeSet<Place>, labels: &BTreeMap<Place, String>) -> String {
-    let places: Vec<&Place> = found.iter().filter(|place| place.0 == rule.id()).collect();
-    let count = |label: &str| places.iter().filter(|place| labels.get(**place).is_some_and(|l| l == label)).count();
-    let [tp, fp, un] = LABELS.map(count);
-    format!("{} | findings {} | labelled {} | tp {tp} | fp {fp} | un {un}", rule.id(), places.len(), tp + fp + un)
 }
 
 /// The files of one corpus that no analysis reached: a unit-wide error or a syntax finding.
@@ -202,8 +182,13 @@ fn the_corpora_give_the_committed_report() {
     let rules = only(rules);
     let units = sources(&repository().join("target/corpus/out/java"));
     let (runner, frontends) = engine();
-    let result = runner.run(&units, &frontends, &rules);
-    let project = runner.run_project(&units, &frontends, &rules);
+    // Without facts a rule that reads types would report every place it asked about as `low`
+    // (#1030), which says nothing about the rule. Its row is `not run`, as the header says.
+    let has_facts = frontends.iter().all(|support| support.type_facts().is_some());
+    let typed: BTreeSet<String> = rules.iter().filter(|rule| !has_facts && rule.capability() == RuleCapability::Types).map(|rule| rule.id().to_owned()).collect();
+    let runnable: Vec<RuleDefinition> = rules.iter().filter(|rule| !typed.contains(rule.id())).cloned().collect();
+    let result = runner.run(&units, &frontends, &runnable);
+    let project = runner.run_project(&units, &frontends, &runnable);
     eprintln!("run: {} files, {:.1}s", units.len(), start.elapsed().as_secs_f64());
     let errors: BTreeSet<String> =
         result.execution_errors().iter().filter_map(|e| Some(format!("{} | {}", e.rule_id.as_ref()?, e.reason))).collect();
@@ -214,12 +199,7 @@ fn the_corpora_give_the_committed_report() {
         }
         return;
     }
-    let found: BTreeSet<Place> = result
-        .findings()
-        .iter()
-        .chain(&project)
-        .map(|f| (f.rule_id().to_owned(), format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0))))
-        .collect();
+    let (found, low) = found_places(result.findings().iter().chain(&project));
     let failed: BTreeSet<String> = result
         .execution_errors()
         .iter()
@@ -233,8 +213,11 @@ fn the_corpora_give_the_committed_report() {
                 .filter_map(|f| f.file().map(str::to_owned)),
         )
         .collect();
-    let labels = labels();
-    let not_run: BTreeSet<&str> = result.not_run().iter().map(|rule| rule.rule_id.as_str()).collect();
+    let (labels, approximations) = read_corpus(&repository().join(BENCHMARK), "java-corpus");
+    let not_run: BTreeSet<&str> = typed.iter().map(String::as_str).collect();
+    // The places of the run, for the one who labels them: `rule | file:line | low or high`.
+    let dump: Vec<String> = found.iter().map(|place| format!("{} | {} | {}", place.0, place.1, if low.contains(place) { "low" } else { "high" })).collect();
+    fs::write(repository().join("target/java-corpus-findings.txt"), dump.join("\n") + "\n").expect("write the findings");
     let mut report: Vec<String> = CORPORA
         .iter()
         .map(|(name, _)| {
@@ -245,12 +228,12 @@ fn the_corpora_give_the_committed_report() {
         .collect();
     report.push(format!("rules {} | not run (need type facts) {} | findings {}", rules.len(), not_run.len(), found.len()));
     report.extend(rules.iter().map(|rule| {
-        if not_run.contains(rule.id()) { format!("{} | not run", rule.id()) } else { rule_line(rule, &found, &labels) }
+        if not_run.contains(rule.id()) { format!("{} | not run", rule.id()) } else { rule_line(rule, &found, &low, &labels) }
     }));
     let committed: Vec<String> =
         benchmark("java-corpus-report.txt").lines().filter(|line| !line.starts_with('#')).map(str::to_owned).collect();
     fs::write(repository().join("target/java-corpus-report.txt"), report.join("\n") + "\n").expect("write the report");
-    let key = |line: &str| line.split(" | ").next().unwrap_or_default().to_owned();
+    let key = |line: &str| line.split(" | findings").next().unwrap_or_default().to_owned();
     let theirs: BTreeMap<String, &String> = committed.iter().map(|line| (key(line), line)).collect();
     let differing: Vec<String> = report
         .iter()
@@ -258,30 +241,13 @@ fn the_corpora_give_the_committed_report() {
         .map(|ours| format!("ours {ours} | committed {}", theirs.get(&key(ours)).map_or("-", |line| line.as_str())))
         .collect();
     differing.iter().for_each(|line| eprintln!("  differs: {line}"));
-    let without_finding: Vec<&Place> = labels.keys().filter(|place| !found.contains(*place)).collect();
-    let security: BTreeSet<&str> =
-        rules.iter().filter(|rule| rule.category() == "security").map(RuleDefinition::id).collect();
     // A finding of another rule in a differential project needs no label: its report shows a human the change.
-    let sampled: Vec<&Place> = found
-        .iter()
-        .filter(|place| {
-            security.contains(place.0.as_str()) || !DIFFERENTIAL.iter().any(|project| place.1.starts_with(&format!("{project}/")))
-        })
-        .collect();
-    let under_labelled: Vec<&str> = rules
-        .iter()
-        .map(RuleDefinition::id)
-        .filter(|id| {
-            let labelled = labels.keys().filter(|place| place.0 == *id).count();
-            labelled < SAMPLE.min(sampled.iter().filter(|place| place.0 == *id).count())
-        })
-        .collect();
-    let listed = approximated();
-    let unlisted: Vec<&Place> =
-        found.iter().filter(|place| labels.get(*place).is_some_and(|l| l == "fp") && !listed.contains(*place)).collect();
+    let security: BTreeSet<&str> = rules.iter().filter(|rule| rule.category() == SECURITY).map(RuleDefinition::id).collect();
+    let unmet = label_problems(&rules, &found, &low, &labels, &approximations, |place| {
+        security.contains(place.0.as_str())
+            || !DIFFERENTIAL.iter().any(|project| place.1.starts_with(&format!("{project}/")))
+    });
     assert!(failed.is_empty(), "files left without analysis: {failed:?}");
-    assert!(without_finding.is_empty(), "labels without a finding: {without_finding:?}");
-    assert!(under_labelled.is_empty(), "rules with too few labels: {under_labelled:?}");
-    assert!(unlisted.is_empty(), "false positives without an approximation with a reason and an open issue: {unlisted:?}");
+    assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
     assert!(differing.is_empty() && report.len() == committed.len(), "{} report lines differ: {differing:?}", differing.len());
 }

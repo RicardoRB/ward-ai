@@ -3,4 +3,6 @@ final class Counter {
     count = count + 1;
     return count;
   }
+  String wardText78 = "x = x++";
+  // x = x++;
 }

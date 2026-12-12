@@ -26,6 +26,19 @@ const MINUS: &str = "-";
 const CONST: &str = "const";
 const OPEN_BRACKET: &str = "[";
 const PARSE_INT: [&str; 2] = ["parseInt", "Number.parseInt"];
+/// The calls whose callback is a test case or its set-up: a number inside is data of the test.
+const TEST_CALLS: [&str; 10] = [
+    "it",
+    "test",
+    "describe",
+    "suite",
+    "beforeEach",
+    "afterEach",
+    "beforeAll",
+    "afterAll",
+    "Deno.test",
+    "bench",
+];
 
 /// The role a number literal plays: the ESTree parent that ESLint's rule reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -121,6 +134,35 @@ impl<'t> Roles<'t> {
             current = self.parent(found);
         }
         None
+    }
+
+    /// Whether the node is inside a type, where a number is a literal type and no runtime value.
+    pub(super) fn in_type(&self, node: &SyntaxNode) -> bool {
+        let mut current = self.parent(node);
+        while let Some(found) = current {
+            if matches!(found.kind.as_str(), "type_" | "primaryType") {
+                return true;
+            }
+            current = self.parent(found);
+        }
+        false
+    }
+
+    /// Whether the node is in the arguments of a test-framework call such as `it(...)`.
+    pub(super) fn in_test_case(&self, node: &SyntaxNode) -> bool {
+        let mut current = self.parent(node);
+        while let Some(found) = current {
+            if found.kind == ARGUMENTS
+                && self
+                    .parent(found)
+                    .and_then(|call| call.children.first())
+                    .is_some_and(|callee| is_test_call(&text(callee)))
+            {
+                return true;
+            }
+            current = self.parent(found);
+        }
+        false
     }
 
     /// The usage of the number literal leaf.
@@ -258,6 +300,15 @@ impl<'t> Roles<'t> {
             values.len() > 1 && std::ptr::eq(values[1], argument) && is_parse_int_call(call);
         if radix { Role::Radix } else { Role::Other }
     }
+}
+
+/// Whether the callee names a test-framework function, with a modifier such as `.only` or `.each`.
+fn is_test_call(callee: &str) -> bool {
+    TEST_CALLS.iter().any(|name| {
+        callee
+            .strip_prefix(name)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('.') || rest.starts_with('('))
+    })
 }
 
 /// Whether the call's callee is `parseInt` or `Number.parseInt`.

@@ -23,8 +23,7 @@ pub struct NodeDependencyAdapters;
 
 impl DependencyAdapters for NodeDependencyAdapters {
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport> {
-        let files: BTreeSet<String> =
-            units.iter().filter(|unit| matches!(unit.language(), AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)).map(|unit| unit.path().to_owned()).collect();
+        let files = node_files(units);
         if files.is_empty() {
             return Vec::new();
         }
@@ -35,6 +34,15 @@ impl DependencyAdapters for NodeDependencyAdapters {
             .map(|language| DependencySupport { language, summarizer: summarizer.clone(), resolver: resolver.clone() })
             .collect()
     }
+
+    fn layout_digest(&self, root: &Path, units: &[SourceUnit]) -> String {
+        let files = node_files(units);
+        if files.is_empty() { String::new() } else { format!("{:?}", layout(root, files)) }
+    }
+}
+
+fn node_files(units: &[SourceUnit]) -> BTreeSet<String> {
+    units.iter().filter(|unit| matches!(unit.language(), AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)).map(|unit| unit.path().to_owned()).collect()
 }
 
 /// The layout of the project at `root` made of `files`, as 0.12.x's `NodeLayouts.read` reads it.

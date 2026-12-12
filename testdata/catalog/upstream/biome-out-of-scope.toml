@@ -81,10 +81,14 @@ rules = [
 [[group]]
 reason = "HTML files are not an engine language"
 rules = [
+  "noAstroConflictingSetDirectives",
+  "noAstroSetHtmlDirective",
   "noDuplicateAttributes",
   "noSvelteAtDebugTags",
   "noSvelteAtHtmlTags",
+  "noSvelteExportLet",
   "noSvelteLegacyConst",
+  "noSvelteUnnecessaryStateWrap",
   "noVueUndeclaredDirectives",
   "noVueVIfWithVFor",
   "noVueVOnNumberValues",
@@ -108,4 +112,23 @@ rules = [
   "useVueValidVPre",
   "useVueValidVText",
   "useVueVapor",
+]
+
+[[group]]
+reason = "the rule reports only the names, patterns or syntax that the project lists in its own configuration and has no default list, so it has nothing to report without that list"
+rules = [
+  "noRestrictedGlobals",
+  "noRestrictedTypes",
+]
+
+[[group]]
+reason = "the native secrets gate reads the text of every file of the project for secrets, so a rule on string literals of one language would report the same text twice"
+rules = [
+  "noSecrets",
+]
+
+[[group]]
+reason = "the naming rules type-name, method-name, member-name, parameter-name, local-variable-name, constant-name and class-type-parameter-name report each kind of name in the naming category; this check is style, and Ward does not report one finding under two categories"
+rules = [
+  "useNamingConvention",
 ]

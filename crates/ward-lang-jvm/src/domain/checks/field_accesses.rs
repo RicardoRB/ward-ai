@@ -270,6 +270,18 @@ fn is_scope(node: &SyntaxNode) -> bool {
     node.kind == "lambdaExpression" || node.kind == "classCreatorRest"
 }
 
+/// A node that opens a block scope: a block, a `catch` clause, a `for` or a `try` statement. The
+/// names declared in it hide fields only inside it, not in the blocks next to it.
+fn is_block_scope(node: &SyntaxNode) -> bool {
+    node.kind == "block"
+        || node.kind == "catchClause"
+        || (node.kind == "statement"
+            && node
+            .children
+            .first()
+            .is_some_and(|c| c.kind == "'for'" || c.kind == "'try'"))
+}
+
 fn collect_names(node: &SyntaxNode, names: &mut BTreeSet<String>) {
     for child in &node.children {
         if child.kind == "variableDeclaratorId" {
@@ -283,13 +295,14 @@ fn collect_names(node: &SyntaxNode, names: &mut BTreeSet<String>) {
                     .map(text),
             );
             collect_names(child, names);
-        } else if !is_scope(child) {
+        } else if !is_scope(child) && !is_block_scope(child) {
             collect_names(child, names);
         }
     }
 }
 
-/// The names `node` declares itself, without those of the lambdas and anonymous classes in it.
+/// The names `node` declares itself, without those of the lambdas, anonymous classes and block
+/// scopes in it.
 fn local_names(node: &SyntaxNode) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     collect_names(node, &mut names);
@@ -353,6 +366,11 @@ fn walk<'a>(
             walk(child, Some(node), names, &inner, &mut later);
         }
         out.extend(later.into_iter().map(|a| Access { deferred: true, ..a }));
+    } else if is_block_scope(node) {
+        let inner: BTreeSet<String> = locals.union(&local_names(node)).cloned().collect();
+        for child in &node.children {
+            walk(child, Some(node), names, &inner, out);
+        }
     } else if is_assignment(node) {
         assignment(node, names, locals, out);
     } else if is_step(node) {

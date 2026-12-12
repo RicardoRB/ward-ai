@@ -6,3 +6,8 @@ final class Assign {
     count = this.count + value;
   }
 }
+
+final class QuotedJavaSelfAssignment {
+  // value = value;
+  private String quoted = "value = value;";
+}

@@ -1,0 +1,169 @@
+# Python rules that a syntax shape decides: calls to URL openers and markup builders, assert
+# messages, subscript tuples, trio calls that are not awaited, mock members that do not exist,
+# import aliases and a semicolon that ends a line. A rule that names a module only reports in a file
+# that imports the module.
+
+[[rules]]
+id = "ward:python/suspicious-url-open-usage"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #urlopen (trailer '(' (arglist (! STRING/^[rRuU]?[\"']https?:/) ..) ')'))",
+  "(atom_expr #request (trailer '.' #urlopen) (trailer '(' (arglist (! STRING/^[rRuU]?[\"']https?:/) ..) ')'))",
+  "(atom_expr #urllib (trailer '.' #request) (trailer '.' #urlopen) (trailer '(' (arglist (! STRING/^[rRuU]?[\"']https?:/) ..) ')'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #urllib)) (import_from 'from' (^ #urllib) 'import' ..))))",
+]
+message = "urlopen accepts any scheme, file: included; check the scheme of a URL that is not a literal http or https address before it opens"
+'''
+
+[[rules]]
+id = "ward:python/unsafe-markup-use"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Markup (trailer '(' (arglist (! STRING) ..) ')'))",
+  "(atom_expr #markupsafe (trailer '.' #Markup) (trailer '(' (arglist (! STRING) ..) ')'))",
+  "(atom_expr #flask (trailer '.' #Markup) (trailer '(' (arglist (! STRING) ..) ')'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #markupsafe|flask|jinja2)) (import_from 'from' (^ #markupsafe|flask|jinja2) 'import' ..))))",
+]
+message = "Markup marks a value that is not a literal as safe, so it is not escaped; build the markup with format_html or escape the parts"
+'''
+
+[[rules]]
+id = "ward:python/invalid-assert-message-literal-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["assert_stmt"]
+shape = [
+  "(assert_stmt 'assert' _ ',' (| NUMBER 'None' 'True' 'False'))",
+]
+message = "the message of an assert is a number or a constant that is not a string; pass a string"
+'''
+
+[[rules]]
+id = "ward:python/incorrectly-parenthesized-tuple-in-subscript"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["trailer"]
+shape = [
+  "(trailer '[' (subscript_ (atom '(' (testlist_comp _ ',' ..) ')')) ']')",
+]
+message = "the tuple that indexes the subscript is parenthesized; write the elements without parentheses"
+'''
+
+[[rules]]
+id = "ward:python/trio-sync-call"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt (atom_expr #trio (trailer '.' #aclose_forcefully|open_file|open_ssl_over_tcp_listeners|open_ssl_over_tcp_stream|open_tcp_listeners|open_tcp_stream|open_unix_socket|run_process|serve_listeners|serve_ssl_over_tcp|serve_tcp|sleep|sleep_forever|sleep_until) (trailer '(' ..)))",
+  "(expr_stmt (atom_expr #trio (trailer '.' #lowlevel) (trailer '.' #cancel_shielded_checkpoint|checkpoint|checkpoint_if_cancelled|open_process|wait_readable|wait_writable|wait_task_rescheduled) (trailer '(' ..)))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #trio)) (import_from 'from' (^ #trio) 'import' ..))))",
+]
+message = "a trio coroutine is called and dropped, so it never runs; await it"
+'''
+
+[[rules]]
+id = "ward:python/invalid-mock-access"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #not_called|called_once|called_with|called_once_with|has_calls|not_called_with) (trailer '(' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #mock)) (import_from 'from' (^ #mock) 'import' ..) (import_from 'from' _ 'import' (^ #mock)))))",
+]
+message = "this is not a member of a mock, so the call checks nothing; use an assert_ method such as assert_called_once_with"
+'''
+
+[[rules]]
+id = "ward:python/camelcase-imported-as-acronym"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_as_name"]
+shape = [
+  "(import_as_name NAME/^[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+$/ 'as' NAME/^[A-Z][A-Z0-9]+$/)",
+]
+message = "a CamelCase name is imported under an all-uppercase alias; keep the CamelCase name"
+'''
+
+[[rules]]
+id = "ward:python/empty-statement"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["simple_stmts"]
+shape = [
+  "(simple_stmts .. ';')",
+  "(simple_stmts .. ';' NEWLINE)",
+]
+message = "the line ends in a semicolon; drop it"
+'''
+
+[[rules]]
+id = "ward:python/fast-api-non-annotated-dependency"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typedargslist"]
+shape = [
+  "(typedargslist .. '=' (atom_expr #Depends|Query|Path|Body|Header|Cookie|Form|File|Security (trailer '(' ..)) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #fastapi)) (import_from 'from' (^ #fastapi) 'import' ..))))",
+]
+message = "a FastAPI parameter takes its dependency or marker as a default value; declare it with Annotated instead"
+'''

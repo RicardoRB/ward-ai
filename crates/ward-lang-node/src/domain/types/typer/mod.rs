@@ -177,8 +177,10 @@ impl<'t> Typer<'t> {
         let Some(member) = self.find_member(&if optional { non_null(receiver) } else { receiver }, &name) else {
             return TsType::Unknown;
         };
+        // an optional property may be missing, so its value is also `undefined`
+        let may_be_missing = member.member.has(Member::OPTIONAL) && member.sigs.is_empty();
         let ty = member.sigs.first().map_or(member.ty, |sig| TsType::Fn(Box::new(sig.clone())));
-        if optional && ty.is_known() { TsType::Union(vec![ty, TsType::named("undefined")]) } else { ty }
+        if (optional || may_be_missing) && ty.is_known() { TsType::Union(vec![ty, TsType::named("undefined")]) } else { ty }
     }
 
     fn element(&self, found: &[&'t SyntaxNode]) -> TsType {

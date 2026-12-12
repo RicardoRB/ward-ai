@@ -80,7 +80,18 @@ fn normalise(text: &str, root: &Path) -> String {
         result.push('0');
         rest = tail.trim_start_matches(|c: char| c.is_ascii_digit());
     }
-    result + rest
+    without_file_counts(&(result + rest))
+}
+
+/// The text without the file counts of the `ward` gate (#1199): the goldens are the 0.12.4 output,
+/// which has none, and the counts of a run depend on its cache (`agent.rs` tests them).
+fn without_file_counts(text: &str) -> String {
+    let patterns = [
+        r#",\s*"files":\{"analysed":\d+,"fromCache":\d+,"skipped":\d+,"skippedByReason":\{[^}]*\}\}"#,
+        r#"(?m)^[A-Za-z][^\n:]*: \d+ file\(s\) analysed[^\n]*\n"#,
+        r#", \d+ file\(s\) analysed, \d+ read from the cache(, \d+ skipped \([^)]*\))?"#,
+    ];
+    patterns.iter().fold(text.to_owned(), |text, pattern| regex::Regex::new(pattern).expect("pattern").replace_all(&text, "").into_owned())
 }
 
 /// The root as the test made it and as the binary prints it: Windows runners give the
@@ -831,11 +842,13 @@ fn java_project_over_a_library_jar(classpath: bool) -> Option<Project> {
     Some(project)
 }
 
-fn ignored_size_reports(project: &Project) -> bool {
+/// Whether the rule reports the ignored `size()` with certainty, and whether it reports it as `low`.
+fn ignored_size_reports(project: &Project) -> (bool, bool) {
     let out = project.ward(&["check", "--gate", "ward", "--format", "json"]);
     let report = stdout(&out);
     assert!(!report.contains("\"status\":\"ERROR\"") && !report.contains("not run") &&!report.contains("execution error"), "{report}{}", stderr(&out));
-    report.contains("rv-return-value-ignored-no-side-effect")
+    let low = report.contains("\"confidence\":\"low\"");
+    (report.contains("rv-return-value-ignored-no-side-effect") && !low, low)
 }
 
 #[test]
@@ -844,8 +857,8 @@ fn a_java_classpath_jar_lets_a_type_rule_see_the_types_of_its_classes() {
         eprintln!("SKIPPED: no javac and jar in JAVA_HOME or on the PATH");
         return;
     };
-    assert!(!ignored_size_reports(&without), "without the jar the type of Names is unknown, so the rule must stay silent");
-    assert!(ignored_size_reports(&with), "with the jar Names is a List, so the ignored size() is reported");
+    assert_eq!(ignored_size_reports(&without), (false, true), "without the jar the type of Names is unknown, so the rule reports low");
+    assert_eq!(ignored_size_reports(&with), (true, false), "with the jar Names is a List, so the ignored size() is reported");
 }
 
 #[test]

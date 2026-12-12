@@ -1,0 +1,115 @@
+//! The checks of where braces and decorators stand: the opening brace of a block on a line of its
+//! own, `else`, `catch` and `finally` below the closing brace, and a decorator on or off the line
+//! of the declaration it decorates.
+
+use std::collections::BTreeMap;
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_engine::domain::check::{leaves, visits};
+
+/// The nodes whose `{` opens a block of statements, a class body or a list of members.
+const BLOCK_OWNERS: [&str; 16] = [
+    "caseBlock",
+    "namespaceDeclaration",
+    "arrowFunctionBody",
+    "anonymousFunction",
+    "block",
+    "classTail",
+    "functionDeclaration",
+    "propertyMemberDeclaration",
+    "constructorDeclaration",
+    "methodDefinition",
+    "getAccessor",
+    "setAccessor",
+    "objectType",
+    "enumDeclaration",
+    "interfaceDeclaration",
+    "functionBody",
+];
+
+/// The index of each token by the start of its source text.
+fn index_of(tokens: &[&SyntaxNode]) -> BTreeMap<usize, usize> {
+    tokens
+        .iter()
+        .enumerate()
+        .map(|(position, token)| (token.span.start_offset(), position))
+        .collect()
+}
+
+/// Each opening brace of a block that stands on a line after the token before it.
+#[must_use]
+pub fn left_curly(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
+    let tokens = leaves(root);
+    let index = index_of(&tokens);
+    visits(root, &|kind| kind == "'{'")
+        .into_iter()
+        .filter(|visit| visit.parent().is_some_and(|parent| BLOCK_OWNERS.contains(&parent.kind.as_str())))
+        .filter(|visit| {
+            let position = index[&visit.node.span.start_offset()];
+            position > 0 && tokens[position - 1].span.end_line() < visit.node.span.start_line()
+        })
+        .map(|visit| visit.node.span)
+        .collect()
+}
+
+/// Each `else`, `catch` and `finally` that starts a line after the closing brace it follows.
+#[must_use]
+pub fn right_curly(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
+    let tokens = leaves(root);
+    tokens
+        .windows(2)
+        .filter(|pair| matches!(pair[1].kind.as_str(), "'else'" | "'catch'" | "'finally'"))
+        .filter(|pair| pair[0].kind == "'}'" && pair[0].span.end_line() < pair[1].span.start_line())
+        .map(|pair| pair[1].span)
+        .collect()
+}
+
+/// The decorators of the lists that sit on a class or on a class member, each with the token that
+/// follows it.
+fn decorators_before_declarations<'t>(
+    root: &'t SyntaxNode,
+    tokens: &[&'t SyntaxNode],
+) -> Vec<(&'t SyntaxNode, &'t SyntaxNode)> {
+    let index = index_of(tokens);
+    visits(root, &|kind| kind == "decorator")
+        .into_iter()
+        .filter(|visit| {
+            visit
+                .parent()
+                .is_some_and(|list| list.kind == "decoratorList")
+                && visit
+                .ancestors
+                .iter()
+                .rev()
+                .nth(1)
+                .is_some_and(|owner| matches!(owner.kind.as_str(), "classElement" | "classDeclaration" | "exportStatement"))
+        })
+        .filter_map(|visit| {
+            let last = leaves(visit.node).last().copied()?;
+            let next = tokens.get(index.get(&last.span.start_offset())? + 1)?;
+            Some((visit.node, *next))
+        })
+        .collect()
+}
+
+/// Each decorator that stands on the line of the token after it, which is a decorator or the
+/// declaration.
+#[must_use]
+pub fn decorator_shares_line(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
+    let tokens = leaves(root);
+    decorators_before_declarations(root, &tokens)
+        .into_iter()
+        .filter(|(decorator, next)| decorator.span.end_line() == next.span.start_line())
+        .map(|(decorator, _)| decorator.span)
+        .collect()
+}
+
+/// Each decorator that ends on a line before the token after it.
+#[must_use]
+pub fn decorator_alone_on_line(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
+    let tokens = leaves(root);
+    decorators_before_declarations(root, &tokens)
+        .into_iter()
+        .filter(|(decorator, next)| decorator.span.end_line() < next.span.start_line())
+        .map(|(decorator, _)| decorator.span)
+        .collect()
+}

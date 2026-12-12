@@ -1,0 +1,16 @@
+package fixture
+
+class Cache(private val used: Int, other: Int) {
+    private val limit = 10
+    private val shown = 1
+    @Inject private val injected = 2
+    val visible = 3
+    private val serialVersionUID = 1L
+
+    fun size() = used + limit + other
+
+    fun show() = "value $shown"
+}
+
+val text = "private val unused = 1"
+// private val unused = 1

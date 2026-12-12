@@ -24,3 +24,16 @@ export async function spreadModule(g: () => Promise<object>) {
   const module: any = await g();
   return { ...module };
 }
+
+export function probe() {
+  const first = makeSchema();
+  type first = Parsed<typeof first>;
+  const check: first = makeValue();
+  return check;
+}
+export function describeShape() {
+  const plain = makeSchema();
+  type PlainBody = Parsed<ReturnType<typeof wrap<typeof plain>>>;
+  const body: PlainBody = makeValue();
+  return body;
+}

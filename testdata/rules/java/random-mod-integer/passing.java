@@ -3,3 +3,8 @@ final class T {
     int x = r.nextInt(n);
   }
 }
+
+final class QuotedJavaRandomModInteger {
+  // int x = r.nextInt() % n;
+  private String quoted = "int x = r.nextInt() % n;";
+}

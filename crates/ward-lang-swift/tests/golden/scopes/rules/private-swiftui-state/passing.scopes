@@ -1,6 +1,7 @@
 module
   class Counter @1:8
   class Model @5:8
+  constant ward1032_0 @10:5
   class @1:1
     variable count @2:24
   class @5:1
@@ -11,3 +12,4 @@ references
   6:30 store write -> class variable store @6:30
   6:38 Store read -> unresolved
   7:28 open write -> class variable open @7:28
+  10:5 ward1032_0 write -> module constant ward1032_0 @10:5

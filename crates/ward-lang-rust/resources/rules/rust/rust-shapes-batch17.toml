@@ -1,0 +1,457 @@
+# Rust rules decided by the shape of the syntax tree: loops over open ranges, chains over infinite iterators, operators
+# in the operator impls, format impls that call themselves, constructors written by hand and counters kept by hand.
+# A rule that decides from a method or path name the shape cannot resolve reports with low certainty.
+
+[[rules]]
+id = "ward:rust/for-unbounded-range"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iteratorLoopExpression"]
+shape = [
+  "(iteratorLoopExpression 'for' _ 'in' (expression _ '..') _)",
+]
+message = "the loop counts over a range with no end, so it runs until the integer overflows; give the range an end or stop it with break"
+'''
+
+[[rules]]
+id = "ward:rust/maybe-infinite-iter"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression '(' (expression _ '..') ')') '.' #take_while|skip_while|filter|filter_map '(' (callParams ..) ')') '.' (| #count|last|sum|product|collect|max|min (pathExprSegment #count|last|sum|product|collect|max|min ..)) '(' ..)",
+  "(expression (expression (expression (expression (pathInExpression .. #repeat|repeat_with)) '(' (callParams ..) ')') '.' #take_while|skip_while|filter|filter_map '(' (callParams ..) ')') '.' (| #count|last|sum|product|collect|max|min (pathExprSegment #count|last|sum|product|collect|max|min ..)) '(' ..)",
+  "(expression (expression (expression (expression ..) '.' #cycle '(' ')') '.' #take_while|skip_while|filter|filter_map '(' (callParams ..) ')') '.' (| #count|last|sum|product|collect|max|min (pathExprSegment #count|last|sum|product|collect|max|min ..)) '(' ..)",
+]
+certainty = "low"
+message = "the iterator is endless and the adapter before this call may never stop it, so the call may never return; limit the iterator with take first"
+'''
+
+[[rules]]
+id = "ward:rust/diverging-sub-expression"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '+'|'-'|'*'|'/'|'%'|'&'|'|'|'^'|'<<'|'>>' (expression 'return'|'break'|'continue' ..))",
+  "(expression _ (comparisonOperator ..) (expression 'return'|'break'|'continue' ..))",
+  "(expression (expression 'return'|'break'|'continue' ..) (comparisonOperator ..) _)",
+  "(expression (expression 'return'|'break'|'continue' ..) '+'|'-'|'*'|'/'|'%'|'&'|'|'|'^'|'<<'|'>>'|'&&'|'||' _)",
+  "(expression _ '(' (callParams .. (expression 'return'|'break'|'continue' ..) ..) ')')",
+]
+message = "the expression leaves the function or the loop before the rest of it is computed, so the rest never runs; move the jump to its own statement"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-arithmetic-impl"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '+'|'-'|'*'|'/'|'%' _)",
+]
+ancestor-kinds = ["traitImpl"]
+ancestor-shape = [
+  "(& (traitImpl 'impl' .. (typePath .. (typePathSegment #Add ..)) 'for' ..) (^ (function_ .. 'fn' #add ..)) (! (^ (expression _ '+' _))))",
+  "(& (traitImpl 'impl' .. (typePath .. (typePathSegment #Sub ..)) 'for' ..) (^ (function_ .. 'fn' #sub ..)) (! (^ (expression _ '-' _))))",
+  "(& (traitImpl 'impl' .. (typePath .. (typePathSegment #Mul ..)) 'for' ..) (^ (function_ .. 'fn' #mul ..)) (! (^ (expression _ '*' _))))",
+  "(& (traitImpl 'impl' .. (typePath .. (typePathSegment #Div ..)) 'for' ..) (^ (function_ .. 'fn' #div ..)) (! (^ (expression _ '/' _))))",
+  "(& (traitImpl 'impl' .. (typePath .. (typePathSegment #Rem ..)) 'for' ..) (^ (function_ .. 'fn' #rem ..)) (! (^ (expression _ '%' _))))",
+]
+certainty = "low"
+message = "the operator impl computes with another operator than the one it implements and never uses its own; check that the operator is the one that is meant"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-op-assign-impl"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ (compoundAssignOperator '+='|'-='|'*='|'/='|'%=') _)",
+  "(expression _ '+'|'-'|'*'|'/'|'%' _)",
+]
+ancestor-kinds = ["traitImpl"]
+ancestor-shape = [
+  "(& (traitImpl 'impl' .. (typePath .. (typePathSegment #AddAssign ..)) 'for' ..) (^ (function_ .. 'fn' #add_assign ..)) (! (^ (expression _ (compoundAssignOperator '+=') _))) (! (^ (expression _ '+' _))))",
+  "(& (traitImpl 'impl' .. (typePath .. (typePathSegment #SubAssign ..)) 'for' ..) (^ (function_ .. 'fn' #sub_assign ..)) (! (^ (expression _ (compoundAssignOperator '-=') _))) (! (^ (expression _ '-' _))))",
+  "(& (traitImpl 'impl' .. (typePath .. (typePathSegment #MulAssign ..)) 'for' ..) (^ (function_ .. 'fn' #mul_assign ..)) (! (^ (expression _ (compoundAssignOperator '*=') _))) (! (^ (expression _ '*' _))))",
+  "(& (traitImpl 'impl' .. (typePath .. (typePathSegment #DivAssign ..)) 'for' ..) (^ (function_ .. 'fn' #div_assign ..)) (! (^ (expression _ (compoundAssignOperator '/=') _))) (! (^ (expression _ '/' _))))",
+  "(& (traitImpl 'impl' .. (typePath .. (typePathSegment #RemAssign ..)) 'for' ..) (^ (function_ .. 'fn' #rem_assign ..)) (! (^ (expression _ (compoundAssignOperator '%=') _))) (! (^ (expression _ '%' _))))",
+]
+certainty = "low"
+message = "the compound assignment impl computes with another operator than the one it implements and never uses its own; check that the operator is the one that is meant"
+'''
+
+[[rules]]
+id = "ward:rust/recursive-format-impl"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi", "expression"]
+shape = [
+  "(macroInvocation #write|writeln|format|print|println '!' (delimTokenTree '(' .. (expression (literalExpression STRING_LITERAL/^\"([^{}]|\\{\\{|\\}\\})*\\{\\}([^{}]|\\{\\{|\\}\\})*\"$/)) ',' .. (expression 'self') ..))",
+  "(macroInvocationSemi #write|writeln|format|print|println '!' '(' .. (expression (literalExpression STRING_LITERAL/^\"([^{}]|\\{\\{|\\}\\})*\\{\\}([^{}]|\\{\\{|\\}\\})*\"$/)) ',' .. (expression 'self') ..)",
+  "(expression (expression 'self') '.' #to_string '(' ')')",
+]
+ancestor-kinds = ["traitImpl"]
+ancestor-shape = [
+  "(traitImpl 'impl' .. (typePath .. (typePathSegment #Display)) 'for' ..)",
+]
+message = "the Display impl formats self with Display, which calls this impl again, so it recurses until the stack ends; format a field of self instead"
+'''
+
+[[rules]]
+id = "ward:rust/fallible-impl-from"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(expression _ '.' #unwrap|expect '(' ..)",
+  "(macroInvocation #panic|unreachable|todo|unimplemented ..)",
+  "(macroInvocationSemi #panic|unreachable|todo|unimplemented ..)",
+]
+ancestor-kinds = ["traitImpl"]
+ancestor-shape = [
+  "(traitImpl 'impl' .. (typePath .. (typePathSegment #From (genericArgs ..))) 'for' ..)",
+]
+certainty = "low"
+message = "From must not fail, but the impl can panic; implement TryFrom and return the error"
+'''
+
+[[rules]]
+id = "ward:rust/duration-suboptimal-units"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #Duration '::' #from_secs) '(' (callParams (expression (literalExpression INTEGER_LITERAL/^(?:60|120|180|240|300|360|420|480|540|600|900|1200|1800|3600|7200|10800|14400|86400|604800)(?:_?u64)?$/))) ')')",
+  "(expression (pathInExpression .. #Duration '::' #from_millis|from_micros|from_nanos) '(' (callParams (expression (literalExpression INTEGER_LITERAL/^[1-9][0-9_]*000(?:_?u64)?$/))) ')')",
+]
+certainty = "low"
+message = "the duration is a whole number of a larger unit; build it with the larger unit so the number is the one a reader expects"
+'''
+
+[[rules]]
+id = "ward:rust/manual-option-as-slice"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #map_or '(' (callParams (expression '&' (expression '[' ']')) ',' (expression (pathInExpression .. #slice '::' #from_ref))) ')')",
+  "(expression (expression _ '.' #map '(' (callParams (expression (pathInExpression .. #slice '::' #from_ref))) ')') '.' #unwrap_or_default '(' ')')",
+  "(expression (expression _ '.' #map '(' (callParams (expression (pathInExpression .. #slice '::' #from_ref))) ')') '.' #unwrap_or '(' (callParams (expression '&' (expression '[' ']'))) ')')",
+]
+message = "the Option is turned into a slice by hand; call as_slice on the Option"
+'''
+
+[[rules]]
+id = "ward:rust/mut-range-bound"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iteratorLoopExpression"]
+shape = [
+  "(iteratorLoopExpression 'for' _ 'in' (expression _ '..'|'..=' $n@chain) (blockExpression '{' (^ (expression $n (compoundAssignOperator ..) _)) '}'))",
+  "(iteratorLoopExpression 'for' _ 'in' (expression _ '..'|'..=' $n@chain) (blockExpression '{' (^ (expression $n '=' _)) '}'))",
+  "(iteratorLoopExpression 'for' _ 'in' (expression $n@chain '..'|'..=' _) (blockExpression '{' (^ (expression $n (compoundAssignOperator ..) _)) '}'))",
+  "(iteratorLoopExpression 'for' _ 'in' (expression $n@chain '..'|'..=' _) (blockExpression '{' (^ (expression $n '=' _)) '}'))",
+]
+message = "the loop changes a variable that is a bound of its range, but the range is fixed when the loop starts, so the change does not move the bound; use a while loop or copy the bound"
+'''
+
+[[rules]]
+id = "ward:rust/manual-take"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' $x@chain (blockExpression '{' (statements (expressionStatement (expression $x '=' (expression 'false')) ';') (expression 'true')) '}') 'else' (blockExpression '{' (statements (expression 'false')) '}'))",
+]
+message = "the condition reads a flag and clears it; call take on the flag, which gives the old value and leaves false"
+'''
+
+[[rules]]
+id = "ward:rust/manual-checked-ops"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression $b@chain (comparisonOperator '!='|'>') (expression (literalExpression INTEGER_LITERAL/^0(?:_?[iu](?:8|16|32|64|128|size))?$/))) (blockExpression '{' (statements (expression _ '/'|'%' $b)) '}') ..)",
+  "(ifExpression 'if' (expression $b@chain (comparisonOperator '==') (expression (literalExpression INTEGER_LITERAL/^0(?:_?[iu](?:8|16|32|64|128|size))?$/))) _ 'else' (blockExpression '{' (statements (expression _ '/'|'%' $b)) '}'))",
+]
+certainty = "low"
+message = "the division is guarded by a test of the divisor against zero; call checked_div or checked_rem and handle the None"
+'''
+
+[[rules]]
+id = "ward:rust/explicit-counter-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $i@chain) '=' (expression (literalExpression INTEGER_LITERAL/^0(?:_?[iu](?:8|16|32|64|128|size))?$/)) ';') (iteratorLoopExpression 'for' _ 'in' _ (blockExpression '{' (statements .. (expressionStatement (expression $i (compoundAssignOperator '+=') (expression (literalExpression INTEGER_LITERAL/^1(?:_?[iu](?:8|16|32|64|128|size))?$/))) ';')) '}')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $i@chain) ':' _ '=' (expression (literalExpression INTEGER_LITERAL/^0(?:_?[iu](?:8|16|32|64|128|size))?$/)) ';') (iteratorLoopExpression 'for' _ 'in' _ (blockExpression '{' (statements .. (expressionStatement (expression $i (compoundAssignOperator '+=') (expression (literalExpression INTEGER_LITERAL/^1(?:_?[iu](?:8|16|32|64|128|size))?$/))) ';')) '}')) ..)",
+]
+message = "the counter is started before the loop and raised by one at its end; call enumerate on the iterator"
+'''
+
+[[rules]]
+id = "ward:rust/debug-assert-with-mut-call"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocationSemi", "macroInvocation"]
+shape = [
+  "(macroInvocationSemi #debug_assert|debug_assert_eq|debug_assert_ne '!' '(' .. (^ (expression _ '.' #push|push_str|pop|insert|remove|clear|drain|truncate|retain|swap_remove|extend|append|next|next_back|resize|dedup|reverse|fill ..)) ..)",
+  "(macroInvocation #debug_assert|debug_assert_eq|debug_assert_ne '!' (delimTokenTree '(' .. (^ (expression _ '.' #push|push_str|pop|insert|remove|clear|drain|truncate|retain|swap_remove|extend|append|next|next_back|resize|dedup|reverse|fill ..)) ..))",
+  "(macroInvocationSemi #debug_assert|debug_assert_eq|debug_assert_ne '!' '(' .. (^ (expression '&' 'mut' _)) ..)",
+  "(macroInvocation #debug_assert|debug_assert_eq|debug_assert_ne '!' (delimTokenTree '(' .. (^ (expression '&' 'mut' _)) ..))",
+]
+certainty = "low"
+message = "the assertion changes its operand, so a release build, which drops debug assertions, runs the program without that change; do the change before the assertion"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-operation"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (expression (expression _ '(' ..) '+'|'-'|'*'|'/'|'%'|'^'|'&'|'|'|'<<'|'>>' _) ';')",
+  "(expressionStatement (expression (expression _ '.' _ '(' ..) '+'|'-'|'*'|'/'|'%'|'^'|'&'|'|'|'<<'|'>>' _) ';')",
+  "(expressionStatement (expression _ '+'|'-'|'*'|'/'|'%'|'^'|'&'|'|'|'<<'|'>>' (expression _ '(' ..)) ';')",
+  "(expressionStatement (expression _ '+'|'-'|'*'|'/'|'%'|'^'|'&'|'|'|'<<'|'>>' (expression _ '.' _ '(' ..)) ';')",
+  "(expressionStatement (expression (expression _ '(' ..) (comparisonOperator ..) _) ';')",
+  "(expressionStatement (expression _ (comparisonOperator ..) (expression _ '(' ..)) ';')",
+  "(expressionStatement (& (expression '(' (tupleElements .. ',' ..) ')') (^ (expression _ '(' ..))) ';')",
+  "(expressionStatement (& (expression '[' (arrayElements ..) ']') (^ (expression _ '(' ..))) ';')",
+  "(expressionStatement (expression '!'|'-' (expression _ '(' ..)) ';')",
+  "(expressionStatement (expression (expression _ '(' ..) '.' _) ';')",
+]
+certainty = "low"
+message = "the statement only combines values and drops the result, so only the calls inside it have an effect; run the calls on their own"
+'''
+
+[[rules]]
+id = "ward:rust/cognitive-complexity"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "cognitive-complexity"
+kinds = ["function_"]
+structures = ["'if'", "'for'", "'while'", "'loop'", "'match'"]
+flat = ["'&&'", "'||'"]
+chaining = ["'else'"]
+max = 25
+message = "cognitive complexity is {value}; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:rust/excessive-nesting"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = []
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "depth"
+kinds = ["blockExpression"]
+reset = ["function_"]
+max = 6
+message = "the block is nested {value} deep; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:rust/manual-hash-one"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $h@chain) '=' (| (expression (pathInExpression .. #DefaultHasher '::' #new|default) '(' ')') (expression _ '.' #build_hasher '(' ')')) ';') (expressionStatement (expression _ '.' #hash '(' (callParams (expression '&' 'mut' $h)) ')') ';') (expression $h '.' #finish '(' ')'))",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $h@chain) '=' (| (expression (pathInExpression .. #DefaultHasher '::' #new|default) '(' ')') (expression _ '.' #build_hasher '(' ')')) ';') (expressionStatement (expression _ '.' #hash '(' (callParams (expression '&' 'mut' $h)) ')') ';') (letStatement 'let' _ '=' (expression $h '.' #finish '(' ')') ';') ..)",
+]
+message = "the value is hashed with a hasher that is made, fed and finished by hand; call hash_one on the hasher builder"
+'''
+
+[[rules]]
+id = "ward:rust/match-same-arms"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-match-same-arms"
+message = "the arm has the same body as an earlier arm; join the two patterns with | in one arm"
+'''
+
+[[rules]]
+id = "ward:rust/min-max"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-min-max"
+message = "the min and max bounds are in the wrong order, so the result is always the outer bound; swap them"
+'''
+
+[[rules]]
+id = "ward:rust/new-ret-no-self"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-new-ret-no-self"
+message = "the constructor new does not return Self; give it a name that says what it makes, or return Self"
+'''
+
+[[rules]]
+id = "ward:rust/too-long-first-doc-paragraph"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-too-long-first-doc-paragraph"
+message = "the first paragraph of the doc comment is long; start with a short summary line and move the detail to later paragraphs"
+'''
+
+[[rules]]
+id = "ward:rust/doc-paragraphs-missing-punctuation"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-doc-paragraphs-missing-punctuation"
+message = "a paragraph of the doc comment does not end with punctuation; end each sentence with a period"
+'''
+
+[[rules]]
+id = "ward:rust/manual-strip"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression $s@chain '.' #starts_with '(' (callParams (expression (literalExpression STRING_LITERAL))) ')') (blockExpression '{' (^ (expression $s '[' (expression _ '..') ']')) '}') ..)",
+  "(ifExpression 'if' (expression $s@chain '.' #ends_with '(' (callParams (expression (literalExpression STRING_LITERAL))) ')') (blockExpression '{' (^ (expression $s '[' (expression '..' _) ']')) '}') ..)",
+]
+message = "the branch cuts the checked prefix or suffix off by index; call strip_prefix or strip_suffix and use the rest it returns"
+'''
+
+[[rules]]
+id = "ward:rust/impossible-comparisons"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression $x@chain (comparisonOperator '>') $a@chain) '&&' (expression $x (comparisonOperator '<') $a))",
+  "(expression (expression $x@chain (comparisonOperator '<') $a@chain) '&&' (expression $x (comparisonOperator '>') $a))",
+  "(expression (expression $x@chain (comparisonOperator '>') $a@chain) '&&' (expression $x (comparisonOperator '<=') $a))",
+  "(expression (expression $x@chain (comparisonOperator '<=') $a@chain) '&&' (expression $x (comparisonOperator '>') $a))",
+  "(expression (expression $x@chain (comparisonOperator '>=') $a@chain) '&&' (expression $x (comparisonOperator '<') $a))",
+  "(expression (expression $x@chain (comparisonOperator '<') $a@chain) '&&' (expression $x (comparisonOperator '>=') $a))",
+  "(expression (expression $x@chain (comparisonOperator '==') $a@chain) '&&' (expression $x (comparisonOperator '!=') $a))",
+  "(expression (expression $x@chain (comparisonOperator '!=') $a@chain) '&&' (expression $x (comparisonOperator '==') $a))",
+]
+message = "the two comparisons of the same values contradict each other, so the condition is never true; correct one of the operators"
+'''

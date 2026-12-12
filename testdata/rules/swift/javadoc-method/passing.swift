@@ -18,3 +18,9 @@ func convert(value: Double, clamped: Bool) throws -> Double { value }
 // MARK: Not documented
 
 func undocumented(count: Int) throws -> Int { count }
+
+/// Scales the value.
+///
+/// - parameter value: The value to scale
+/// - returns: The scaled value.
+func scale(value: Double) -> Double { value }

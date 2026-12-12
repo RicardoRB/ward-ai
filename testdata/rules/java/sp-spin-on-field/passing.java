@@ -6,3 +6,8 @@ final class Sample {
     }
   }
 }
+
+final class QuotedJavaSpSpinOnField {
+  // while (!done) {
+  private String quoted = "while (!done) {";
+}

@@ -47,11 +47,13 @@ capability = "SYNTAX"
 severity = "error"
 category = "error-handling"
 presets = ["standard", "strict"]
-options.text = { type = "regex" }
 body = '''
 check = "forbidden-node"
 kinds = ["object_creation_expression"]
-text = '^new(?:System\.)?(?:Exception|SystemException|ApplicationException|IndexOutOfRangeException|NullReferenceException|OutOfMemoryException|ExecutionEngineException)\('
+shape = [
+  "(object_creation_expression 'new' #Exception|SystemException|ApplicationException|IndexOutOfRangeException|NullReferenceException|OutOfMemoryException|ExecutionEngineException '(' ..)",
+  "(object_creation_expression 'new' (namespace_or_type_name #System '.' #Exception|SystemException|ApplicationException|IndexOutOfRangeException|NullReferenceException|OutOfMemoryException|ExecutionEngineException) '(' ..)",
+]
 message = "do not throw a reserved or too general exception type: {value}"
 '''
 
@@ -62,11 +64,17 @@ capability = "SYNTAX"
 severity = "warning"
 category = "error-handling"
 presets = ["standard", "strict"]
-options.text = { type = "regex" }
 body = '''
 check = "forbidden-node"
 kinds = ["specific_catch_clause", "general_catch_clause"]
-text = '^catch(?:\((?:System\.)?Exception(?:[a-z_]\w*)?\))?\{(?!.*throw)'
+shape = [
+  "(general_catch_clause 'catch' block)",
+  "(specific_catch_clause 'catch' (exception_specifier '(' (| #Exception (namespace_or_type_name #System '.' #Exception)) ')') block)",
+  "(specific_catch_clause 'catch' (exception_specifier '(' (| #Exception (namespace_or_type_name #System '.' #Exception)) identifier/^[a-z_]/ ')') block)",
+]
+not-shape = [
+  "(^ 'throw')",
+]
 message = "do not catch general exception types without rethrowing"
 '''
 
@@ -75,15 +83,26 @@ id = "ward:csharp/mutable-static-field-visible"
 language = "csharp"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
-options.text = { type = "regex" }
 body = '''
 check = "forbidden-node"
 kinds = ["member_declaration>member_body>field_declaration"]
-text = '^(?:\[[^\]]*\])*(?:new|volatile|unsafe|required)*(?:public(?:new|volatile|unsafe|required)*static|static(?:new|volatile|unsafe|required)*public)(?!(?:new|volatile|unsafe|required)*readonly)'
+shape = [
+  "(member_declaration .. 'public' .. 'static' ..)",
+  "(member_declaration .. 'static' .. 'public' ..)",
+]
+not-shape = [
+  "(member_declaration .. 'readonly' ..)",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
 every-ancestor-kinds = ["member_declaration", "type_declaration"]
-every-ancestor-text = '^(?:\[[^\]]*\])*(?:new|unsafe|sealed|abstract|static|partial|readonly|ref|file|virtual|override|extern|async|volatile|required)*+(?:public|protectedinternal|internalprotected|protected)'
 message = "public static field is mutable; make it readonly, a constant or a property"
 '''
 
@@ -92,15 +111,27 @@ id = "ward:csharp/visible-instance-field"
 language = "csharp"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
-options.text = { type = "regex" }
 body = '''
 check = "forbidden-node"
 kinds = ["member_declaration>member_body>field_declaration"]
-text = '^(?:\[[^\]]*\])*(?:new|volatile|unsafe|required|readonly)*+(?:public|protectedinternal|internalprotected|protected)(?:new|volatile|unsafe|required|readonly)*+(?!static)'
+shape = [
+  "(member_declaration .. 'public' ..)",
+  "(member_declaration .. 'protected' ..)",
+]
+not-shape = [
+  "(member_declaration .. 'static' ..)",
+  "(member_declaration .. 'private' ..)",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
 every-ancestor-kinds = ["member_declaration", "type_declaration"]
-every-ancestor-text = '^(?:\[[^\]]*\])*(?:new|unsafe|sealed|abstract|static|partial|readonly|ref|file)*+(?:public|protectedinternal|internalprotected|protected)'
 message = "visible instance field should be a property"
 '''
 
@@ -109,14 +140,20 @@ id = "ward:csharp/field-not-private"
 language = "csharp"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
-options.text = { type = "regex" }
 body = '''
 check = "forbidden-node"
 kinds = ["member_declaration>member_body>field_declaration"]
 not-parent-path = "class_body>struct_declaration"
-text = '^(?:\[[^\]]*\])*(?!(?:new|volatile|unsafe|required|public|protected|internal)*+(?:staticreadonly|readonlystatic))(?:static|readonly|new|volatile|unsafe|required)*+(?:public|protected|internal)'
+shape = [
+  "(member_declaration .. 'public'|'protected'|'internal' ..)",
+]
+not-shape = [
+  "(member_declaration .. 'private' ..)",
+  "(member_declaration .. 'static' .. 'readonly' ..)",
+  "(member_declaration .. 'readonly' .. 'static' ..)",
+]
 message = "field should be private"
 '''
 
@@ -137,12 +174,13 @@ capability = "SYNTAX"
 severity = "warning"
 category = "style"
 presets = ["standard", "strict"]
-options.text = { type = "regex" }
 body = '''
 check = "forbidden-node"
 kinds = ["embedded_statement"]
 parent = ["if_statement", "while_statement", "do_statement", "for_statement", "foreach_statement", "lock_statement", "using_statement"]
-text = '^(?!\{|if\()'
+not-shape = [
+  "(embedded_statement block|if_statement|using_statement|checked_statement|unchecked_statement)",
+]
 message = "the body of this statement needs braces"
 '''
 
@@ -180,11 +218,13 @@ capability = "SYNTAX"
 severity = "warning"
 category = "style"
 presets = ["strict"]
-options.text = { type = "regex" }
 body = '''
 check = "forbidden-node"
 kinds = ["namespace_or_type_name"]
-text = '^(?:System\.)?(?:Boolean|Byte|SByte|Char|Decimal|Double|Single|Int16|UInt16|Int32|UInt32|Int64|UInt64|Object|String)$'
+shape = [
+  "(namespace_or_type_name #Boolean|Byte|SByte|Char|Decimal|Double|Single|Int16|UInt16|Int32|UInt32|Int64|UInt64|Object|String)",
+  "(namespace_or_type_name #System '.' #Boolean|Byte|SByte|Char|Decimal|Double|Single|Int16|UInt16|Int32|UInt32|Int64|UInt64|Object|String)",
+]
 message = "use the language keyword instead of the type name {value}"
 '''
 
@@ -198,7 +238,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '^""$'
+shape = [
+  "String_Literal/^\"\"$/",
+]
 not-inside = ["constant_declaration", "attribute", "default_argument"]
 message = "use string.Empty instead of an empty string literal"
 '''
@@ -334,11 +376,12 @@ capability = "SYNTAX"
 severity = "warning"
 category = "style"
 presets = ["strict"]
-options.text = { type = "regex" }
 body = '''
 check = "forbidden-node"
 kinds = ["operator_expression"]
-text = '^(?:\d[\w.]*|"(?:[^"\\]++|\\.)*+"|null|true|false)(?:==|!=|<=|>=|<(?!<)|>(?!>))(?!.*(?:&&|\|\|))'
+shape = [
+  "(operator_expression Integer_Literal|Real_Literal|String_Literal|'null'|'true'|'false' '=='|'!='|'<='|'>='|'<'|'>' _)",
+]
 message = "put the constant on the right-hand side of the comparison"
 '''
 
@@ -466,4 +509,56 @@ skip = ["attributes", "type_", "default_argument"]
 not-inside = ["primary_parameters"]
 pattern = '@?_*[a-z]\w*'
 message = "parameter name '{value}' should start with a lowercase letter"
+'''
+
+[[rules]]
+id = "ward:csharp/property-expression-body"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["property_body"]
+shape = [
+  "(property_body '{' (accessor_declaration (accessor_keyword 'get') (accessor_body (block '{' (statement_list (statement (embedded_statement (jump_statement (return_statement 'return' expression ';'))))) '}'))) '}')",
+]
+message = "the property only returns a value; use an expression body"
+'''
+
+[[rules]]
+id = "ward:csharp/redundant-boolean-comparison"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression _ '=='|'!=' 'true'|'false')",
+  "(operator_expression 'true'|'false' '=='|'!=' _)",
+]
+message = "the comparison with a boolean literal is redundant; use the value itself or its negation"
+'''
+
+[[rules]]
+id = "ward:csharp/reference-equals-null"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (| #ReferenceEquals (primary_expression _ '.' #ReferenceEquals)) '(' (argument_list _ ',' (argument 'null')) ')')",
+  "(primary_expression (| #ReferenceEquals (primary_expression _ '.' #ReferenceEquals)) '(' (argument_list (argument 'null') ',' _) ')')",
+]
+message = "use 'is null' instead of ReferenceEquals with null"
 '''

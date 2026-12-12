@@ -10,7 +10,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(java\.lang\.)?Boolean\('
+shape = [
+  "(expression 'new' (creator (| (createdName #Boolean) (createdName #java '.' #lang '.' #Boolean)) (classCreatorRest ..)))",
+]
 message = "Boolean constructor allocates a new object; use Boolean.valueOf or the TRUE and FALSE constants"
 '''
 
@@ -24,7 +26,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(java\.lang\.)?(Byte|Short|Integer|Long|Character)\('
+shape = [
+  "(expression 'new' (creator (| (createdName #Byte|Short|Integer|Long|Character) (createdName #java '.' #lang '.' #Byte|Short|Integer|Long|Character)) (classCreatorRest ..)))",
+]
 message = "boxed number constructor allocates a new object; use valueOf"
 '''
 
@@ -38,7 +42,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(java\.lang\.)?(Float|Double)\('
+shape = [
+  "(expression 'new' (creator (| (createdName #Float|Double) (createdName #java '.' #lang '.' #Float|Double)) (classCreatorRest ..)))",
+]
 message = "floating-point wrapper constructor allocates a new object; use valueOf"
 '''
 
@@ -52,7 +58,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(java\.lang\.)?String\("'
+shape = [
+  "(expression 'new' (creator (| (createdName #String) (createdName #java '.' #lang '.' #String)) (classCreatorRest (arguments '(' (expressionList STRING_LITERAL|TEXT_BLOCK ..) ')'))))",
+]
 message = "new String(literal) allocates a copy of an interned string; use the literal"
 '''
 
@@ -66,7 +74,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(java\.lang\.)?String\(\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #String) (createdName #java '.' #lang '.' #String)) (classCreatorRest (arguments '(' ')'))))",
+]
 message = "new String() allocates an empty string; use the empty literal"
 '''
 
@@ -79,7 +89,9 @@ category = "performance"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(System|Runtime\.getRuntime\(\))\.gc\(\)$'
+shape = [
+  "(expression (| #System (expression (expression #Runtime) '.' (methodCall #getRuntime (arguments '(' ')')))) '.' (methodCall #gc (arguments '(' ')')))",
+]
 message = "explicit garbage collection call; remove it and let the JVM decide"
 '''
 
@@ -92,7 +104,9 @@ category = "performance"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new[\w.]+\(.*\)\.getClass\(\)$'
+shape = [
+  "(expression (expression 'new' (creator (createdName ..) (classCreatorRest ..))) '.' (methodCall #getClass (arguments '(' ')')))",
+]
 message = "object created only to call getClass; use the class literal"
 '''
 
@@ -106,7 +120,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\(int\)\(?[\w.]*\.nextDouble\(\)\*'
+shape = [
+  "(expression (expression '(' (typeType (primitiveType 'int')) ')' (expression @chain '.' (methodCall #nextDouble (arguments '(' ')')))) '*' _)",
+  "(expression '(' (typeType (primitiveType 'int')) ')' (primary '(' (expression (expression @chain '.' (methodCall #nextDouble (arguments '(' ')'))) '*' _) ')'))",
+]
 message = "nextDouble scaled and cast to int; call nextInt(bound)"
 '''
 
@@ -119,7 +136,9 @@ category = "performance"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(new(Byte|Short|Integer|Long|Character|Float|Double|Boolean)\(|(Byte|Short|Integer|Long|Character|Float|Double|Boolean)\.valueOf\().*\)\.toString\(\)$'
+shape = [
+  "(expression (| (expression 'new' (creator (| (createdName #Byte|Short|Integer|Long|Character|Float|Double|Boolean) (createdName #java '.' #lang '.' #Byte|Short|Integer|Long|Character|Float|Double|Boolean)) ..)) (expression (expression #Byte|Short|Integer|Long|Character|Float|Double|Boolean) '.' (methodCall #valueOf ..))) '.' (methodCall #toString (arguments '(' ')')))",
+]
 message = "primitive boxed only to call toString; use the static toString"
 '''
 
@@ -133,7 +152,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(new(Byte|Short|Integer|Long|Character|Float|Double|Boolean)\(|(Byte|Short|Integer|Long|Character|Float|Double|Boolean)\.valueOf\().*\)\.compareTo\('
+shape = [
+  "(expression (| (expression 'new' (creator (| (createdName #Byte|Short|Integer|Long|Character|Float|Double|Boolean) (createdName #java '.' #lang '.' #Byte|Short|Integer|Long|Character|Float|Double|Boolean)) ..)) (expression (expression #Byte|Short|Integer|Long|Character|Float|Double|Boolean) '.' (methodCall #valueOf ..))) '.' (methodCall #compareTo ..))",
+]
 message = "primitive boxed only to compare; use the static compare"
 '''
 
@@ -147,7 +168,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(new(Byte|Short|Integer|Long|Character|Float|Double|Boolean)\(|(Byte|Short|Integer|Long|Character|Float|Double|Boolean)\.valueOf\().*\)\.(byte|short|int|long|char|float|double|boolean)Value\(\)$'
+shape = [
+  "(expression (| (expression 'new' (creator (| (createdName #Byte|Short|Integer|Long|Character|Float|Double|Boolean) (createdName #java '.' #lang '.' #Byte|Short|Integer|Long|Character|Float|Double|Boolean)) ..)) (expression (expression #Byte|Short|Integer|Long|Character|Float|Double|Boolean) '.' (methodCall #valueOf ..))) '.' (methodCall #byteValue|shortValue|intValue|longValue|charValue|floatValue|doubleValue|booleanValue (arguments '(' ')')))",
+]
 message = "primitive boxed and immediately unboxed; use the primitive directly"
 '''
 
@@ -161,7 +184,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^Math\.(ceil|floor|rint|sqrt|exp|log|sin|cos|tan)\(-?\d+(\.\d*)?[dDfF]?\)$'
+shape = [
+  "(expression #Math '.' (methodCall #ceil|floor|rint|sqrt|exp|log|sin|cos|tan (arguments '(' DECIMAL_LITERAL|FLOAT_LITERAL/^\\d+(?:\\.\\d*)?[dDfF]?$/ ')')))",
+  "(expression #Math '.' (methodCall #ceil|floor|rint|sqrt|exp|log|sin|cos|tan (arguments '(' (expression '-' DECIMAL_LITERAL|FLOAT_LITERAL/^\\d+(?:\\.\\d*)?[dDfF]?$/) ')')))",
+]
 message = "Math method called on a constant; write the result as a literal"
 '''
 
@@ -175,7 +201,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(java\.lang\.)?Thread\(\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #Thread) (createdName #java '.' #lang '.' #Thread)) (classCreatorRest (arguments '(' ')'))))",
+]
 message = "Thread created without a Runnable and without a run override does nothing"
 '''
 
@@ -189,7 +217,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType"]
-text = '^(java\.util\.)?\w*(Set|Map)<(java\.net\.)?URL[,>]'
+shape = [
+  "(typeType (classOrInterfaceType (classType .. IDENTIFIER/(?:Set|Map)$/ (typeArguments '<' (typeArgument (typeType (| (classOrInterfaceType (classType #URL ..)) (classOrInterfaceType (classType (packageName #java '.' #net) '.' #URL ..))))) ..))))",
+]
 message = "URLs as set elements or map keys block on name resolution; use URI"
 '''
 
@@ -203,7 +233,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement>'synchronized'"]
-text = '^synchronized\((this\.)?getClass\(\)\)'
+shape = [
+  "(statement 'synchronized' '(' (| (expression (methodCall #getClass (arguments '(' ')'))) (expression 'this' '.' (methodCall #getClass (arguments '(' ')')))) ')' ..)",
+]
 message = "synchronized on getClass() locks a different monitor in each subclass; use the class literal"
 '''
 
@@ -217,7 +249,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement>'synchronized'"]
-text = '^synchronized\("'
+shape = [
+  "(statement 'synchronized' '(' STRING_LITERAL ')' ..)",
+]
 message = "synchronized on a string literal shares the lock with unrelated code; lock a private object"
 '''
 
@@ -230,7 +264,9 @@ category = "concurrency"
 body = '''
 check = "forbidden-node"
 kinds = ["statement>'synchronized'"]
-text = '^synchronized\([^)]*\)\{\}$'
+shape = [
+  "(statement 'synchronized' '(' _ ')' (block '{' '}'))",
+]
 message = "empty synchronized block; it does nothing useful"
 '''
 
@@ -244,7 +280,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(this\.)?notify\(\)$'
+shape = [
+  "(expression (methodCall #notify (arguments '(' ')')))",
+  "(expression 'this' '.' (methodCall #notify (arguments '(' ')')))",
+]
 message = "notify wakes one arbitrary waiter; use notifyAll"
 '''
 
@@ -259,7 +298,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["static"]
-text = '^(java\.util\.)?(Gregorian)?Calendar[a-z_]'
+shape = [
+  "(fieldDeclaration (typeType (| (classType (typeIdentifier #Calendar|GregorianCalendar)) (classType (packageName #java '.' #util) '.' (typeIdentifier #Calendar|GregorianCalendar)))) (variableDeclarators (variableDeclarator (variableDeclaratorId IDENTIFIER/^[a-z_]/) ..) ..) ..)",
+]
 message = "Calendar stored in a static field is not thread safe; create one per use"
 '''
 
@@ -274,7 +315,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["static"]
-text = '^(java\.text\.)?(Simple)?DateFormat[a-z_]'
+shape = [
+  "(fieldDeclaration (typeType (| (classType (typeIdentifier #SimpleDateFormat|DateFormat)) (classType (packageName #java '.' #text) '.' (typeIdentifier #SimpleDateFormat|DateFormat)))) (variableDeclarators (variableDeclarator (variableDeclaratorId IDENTIFIER/^[a-z_]/) ..) ..) ..)",
+]
 message = "DateFormat stored in a static field is not thread safe; create one per use"
 '''
 

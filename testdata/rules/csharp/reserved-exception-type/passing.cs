@@ -10,3 +10,9 @@ public class Service
         throw new CustomException();
     }
 }
+
+// throw new Exception("failed");
+public class Ward1032
+{
+    public const string InAString = "throw new Exception(\"failed\");";
+}

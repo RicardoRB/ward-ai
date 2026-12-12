@@ -10,6 +10,8 @@ const MAX_DEPTH: usize = 8;
 
 /// The reference of a known type: an array prints its element and counts its depth.
 pub fn type_ref(ty: &TsType) -> Option<TypeRef> {
+    let settled = settle(ty, 0)?;
+    let ty = &settled;
     if !ty.is_known() {
         return None;
     }
@@ -23,6 +25,38 @@ pub fn type_ref(ty: &TsType) -> Option<TypeRef> {
         current = element;
     }
     Some(TypeRef { name: current.print(), arguments: Vec::new(), array_depth: depth, primitive: current.is_primitive() })
+}
+
+/// The type names that need no declaration.
+const BUILT_IN_NAMES: [&str; 6] = ["any", "unknown", "never", "object", "true", "false"];
+
+/// `ty` with each type alias replaced by the type it names, so that `type Family = 4 | 6` reads as
+/// `4 | 6`; `None` when a name of it resolves to no declaration (an unresolved import, a package
+/// without its types), which is a type the facts do not know, not a type called by that name.
+fn settle(ty: &TsType, depth: usize) -> Option<TsType> {
+    match ty {
+        TsType::Named(name, args, Some(reference)) if !BUILT_IN_NAMES.contains(&name.as_str()) => {
+            let Some(sym) = reference.sym() else {
+                return reference.is_declared().then(|| ty.clone());
+            };
+            match sym.of(DeclKind::Alias).first() {
+                Some(alias) if args.is_empty() && alias.decl.header.type_params.is_empty() && depth < MAX_DEPTH => {
+                    settle(&apply(&alias.decl.ty, &Subst::new(), Some(&alias.scope)), depth + 1)
+                }
+                _ => settled_all(args, depth).map(|args| TsType::Named(name.clone(), args, Some(reference.clone()))),
+            }
+        }
+        TsType::Named(name, args, reference) => settled_all(args, depth).map(|args| TsType::Named(name.clone(), args, reference.clone())),
+        TsType::Union(parts) => settled_all(parts, depth).map(TsType::Union),
+        TsType::Inter(parts) => settled_all(parts, depth).map(TsType::Inter),
+        TsType::Tuple(parts) => settled_all(parts, depth).map(TsType::Tuple),
+        TsType::Arr(element) => settle(element, depth).map(|element| TsType::Arr(Box::new(element))),
+        TsType::Fn(_) | TsType::Obj(_) | TsType::Typeof(..) | TsType::Unknown => Some(ty.clone()),
+    }
+}
+
+fn settled_all(types: &[TsType], depth: usize) -> Option<Vec<TsType>> {
+    types.iter().map(|ty| settle(ty, depth)).collect()
 }
 
 /// The call target of `name` on `owner` with `sig`; its parameters are left out when one is not
@@ -135,12 +169,53 @@ pub fn members_of(ty: &TsType) -> Option<TypeMembers> {
     let mut methods = Vec::new();
     let mut fields = Vec::new();
     for base in type_bases(ty) {
-        let inherited = flattened(&base, 1)?;
-        ancestors.extend(type_ref(&base));
+        let inherited = flattened(&base, 1).or_else(|| builtin_error(&base))?;
+        ancestors.extend(ancestor_ref(&base));
+        collect_ancestors(&base, 1, &mut ancestors);
         methods.extend(inherited.methods);
         fields.extend(inherited.fields);
     }
     Some(TypeMembers { methods: own.methods, fields: own.fields, ancestors, inherited_methods: methods, inherited_fields: fields, ..TypeMembers::default() })
+}
+
+/// The supertypes of `ty` above its direct bases, all the way up.
+fn collect_ancestors(ty: &TsType, depth: usize, found: &mut Vec<TypeRef>) {
+    if depth > MAX_DEPTH {
+        return;
+    }
+    for base in type_bases(ty) {
+        found.extend(ancestor_ref(&base));
+        collect_ancestors(&base, depth + 1, found);
+    }
+}
+
+/// The standard error classes, which no source declares: a class that extends one is known by its
+/// ancestors, whose members are left out.
+const ERROR_CLASSES: [&str; 8] = [
+    "Error",
+    "AggregateError",
+    "EvalError",
+    "RangeError",
+    "ReferenceError",
+    "SyntaxError",
+    "TypeError",
+    "URIError",
+];
+
+fn builtin_error_name(ty: &TsType) -> Option<&str> {
+    match ty {
+        TsType::Named(name, args, _) if args.is_empty() && ERROR_CLASSES.contains(&name.as_str()) => Some(name),
+        _ => None,
+    }
+}
+
+fn builtin_error(ty: &TsType) -> Option<Own> {
+    builtin_error_name(ty).map(|_| Own { methods: Vec::new(), fields: Vec::new() })
+}
+
+/// The reference of a base type: a standard error class has one although no source declares it.
+fn ancestor_ref(base: &TsType) -> Option<TypeRef> {
+    type_ref(base).or_else(|| TypeRef::of(builtin_error_name(base)?).ok())
 }
 
 fn flattened(ty: &TsType, depth: usize) -> Option<Own> {
@@ -149,7 +224,7 @@ fn flattened(ty: &TsType, depth: usize) -> Option<Own> {
     }
     let mut own = declared(ty)?;
     for base in type_bases(ty) {
-        let inherited = flattened(&base, depth + 1)?;
+        let inherited = flattened(&base, depth + 1).or_else(|| builtin_error(&base))?;
         own.methods.extend(inherited.methods);
         own.fields.extend(inherited.fields);
     }

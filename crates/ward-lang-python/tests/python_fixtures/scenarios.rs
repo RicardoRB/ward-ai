@@ -1,6 +1,6 @@
 //! The scenarios of the Java `PythonWebFrameworkScenariosTest`, and the whole-run symbols rules.
 
-use super::common::{lines, project_lines, repository, symbol_places};
+use super::common::{lines, project_lines, repository, symbol_certainties, symbol_places};
 use std::fs;
 
 #[test]
@@ -76,4 +76,50 @@ fn a_later_handler_of_a_base_class_declared_in_another_file_hides_the_finding() 
     assert!(project_lines("try-except-raise", &first).is_empty());
     let second = [("errors.py", errors), ("wrong.py", wrong_way)];
     assert_eq!(project_lines("try-except-raise", &second), vec!["wrong.py:7"]);
+}
+
+#[test]
+fn an_attribute_stored_on_a_foreign_object_is_reported_with_low_certainty() {
+    use ward_analysis_api::domain::ir::Certainty;
+    let own = "class Box:\n    def __init__(self):\n        self.size = 1\n";
+    let foreign = "def open_store(g, sqlite3):\n    g.db = sqlite3.connect(\"x\")\n    g.db.row_factory = sqlite3.Row\n    return g.db\n";
+    assert_eq!(
+        symbol_certainties("unused-attribute", &[("own.py", own)], &[]),
+        vec![("own.py:3".to_owned(), Certainty::High)]
+    );
+    assert_eq!(
+        symbol_certainties("unused-attribute", &[("store.py", foreign)], &[]),
+        vec![("store.py:3".to_owned(), Certainty::Low)]
+    );
+}
+
+#[test]
+fn the_folder_a_project_was_scanned_in_is_no_first_party_module() {
+    let sources = [
+        ("flask/src/flask/__init__.py", ""),
+        ("flask/examples/demo/views.py", "from flask import g\nfrom werkzeug import utils\n"),
+        ("flask/examples/demo/widgets/__init__.py", ""),
+        ("flask/examples/demo/tests/test_views.py", "import pytest\nfrom flask import g\n\nfrom widgets import show\n"),
+        ("flask/tests/__init__.py", ""),
+        ("flask/tests/helpers.py", ""),
+        ("flask/examples/celery/make_celery.py", ""),
+        ("flask/examples/celery/src/task_app/views.py", "from celery import Task\nfrom flask import g\n"),
+        ("flask/tests/test_ok.py", "import pytest\nimport flask\nfrom tests.helpers import build\n"),
+        ("flask/tests/test_late.py", "from tests.helpers import build\nimport pytest\n"),
+    ];
+    assert_eq!(project_lines("wrong-import-order", &sources), vec!["flask/tests/test_late.py:2"]);
+}
+
+#[test]
+fn a_definition_in_a_tests_folder_is_reported_with_low_certainty() {
+    let sources = [
+        ("app/tests/support/factory.py", "def create():\n    return 1\n"),
+        ("app/tools/plain.py", "def create_plain():\n    return 1\n"),
+    ];
+    let low = ward_analysis_api::domain::ir::Certainty::Low;
+    let high = ward_analysis_api::domain::ir::Certainty::High;
+    assert_eq!(
+        symbol_certainties("unused-function", &sources, &[]),
+        vec![("app/tests/support/factory.py:1".to_owned(), low), ("app/tools/plain.py:1".to_owned(), high)]
+    );
 }

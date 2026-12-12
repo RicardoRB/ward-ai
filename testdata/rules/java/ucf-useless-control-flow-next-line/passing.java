@@ -5,3 +5,8 @@ class UselessOk {
     }
   }
 }
+
+final class QuotedJavaUcfUselessControlFlowNextLine {
+  // if (a) ;
+  private String quoted = "if (a) ;";
+}

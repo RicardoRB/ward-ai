@@ -1,8 +1,9 @@
 //! Turns a run of the `ward` gate into its gate result: status, summary, details, sections and
 //! findings.
 
-use crate::domain::finding::{Finding, FindingSeverity, FindingStep, GateFindings, GateSection};
-use crate::domain::gate::{GateResult, GateStatus, SkippedFile};
+use super::suppressed::Suppressed;
+use crate::domain::finding::{Certainty, Finding, FindingSeverity, FindingStep, GateFindings, GateSection, SuppressedFinding};
+use crate::domain::gate::{FileCounts, GateResult, GateStatus, SkippedFile};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity};
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleExecutionError, RuleNotRun, RuleRunResult};
@@ -37,13 +38,33 @@ pub fn result(name: &str, run: &RuleRunResult, rules: &[RuleDefinition]) -> Gate
     }
 }
 
-/// `result` with the files the gate left out, counted in its summary.
-pub fn with_skipped(result: GateResult, skipped: Vec<SkippedFile>) -> GateResult {
-    if skipped.is_empty() {
+/// `run` with more execution errors, such as the files that were not analysed.
+pub fn with_errors(run: RuleRunResult, more: Vec<RuleExecutionError>) -> RuleRunResult {
+    if more.is_empty() {
+        return run;
+    }
+    let errors = run.execution_errors().iter().cloned().chain(more).collect();
+    RuleRunResult::new(run.findings().to_vec(), errors, run.not_run().to_vec())
+}
+
+/// `result` with the files the run analysed, took from the cache and left out, all counted in its
+/// summary: `, 12 file(s) analysed, 30 read from the cache, 3 skipped (2 minified, 1 over the size
+/// limit)`.
+pub fn with_files(result: GateResult, counts: FileCounts, skipped: Vec<SkippedFile>) -> GateResult {
+    let counted = counts.describe(&skipped);
+    let summary = result.summary.map(|summary| format!("{summary}, {counted}"));
+    GateResult { summary, skipped_files: skipped, files: Some(counts), ..result }
+}
+
+/// `result` with the findings the project suppressed itself, which stay out of its counts and
+/// status and are listed apart.
+pub fn with_suppressed(result: GateResult, suppressed: &[Suppressed]) -> GateResult {
+    if suppressed.is_empty() {
         return result;
     }
-    let summary = result.summary.map(|summary| format!("{summary}, {} minified file(s) skipped", skipped.len()));
-    GateResult { summary, skipped_files: skipped, ..result }
+    let listed = suppressed.iter().map(|(finding, comment)| SuppressedFinding { finding: to_finding(finding), by: comment.directive.to_owned(), reason: comment.reason.clone() }).collect();
+    let summary = result.summary.map(|summary| format!("{summary}, {} suppressed by the project", suppressed.len()));
+    GateResult { summary, suppressed: listed, ..result }
 }
 
 /// Unanalysed code is never a pass: errors, then rules that cannot run, then the findings.
@@ -70,7 +91,8 @@ fn summary(run: &RuleRunResult, rules: usize, findings: &[Finding]) -> String {
     syntax_files.sort_unstable();
     syntax_files.dedup();
     let syntax = findings.iter().filter(|finding| finding.rule_id == SYNTAX_RULE_ID).count();
-    let counted = format!("{rules} rule(s), {} finding(s)", findings.len() - syntax);
+    let confident = findings.iter().filter(|finding| finding.certainty == Certainty::High).count();
+    let counted = format!("{rules} rule(s), {} finding(s)", confident - syntax);
     if syntax_files.is_empty() { counted } else { format!("{counted}, {} file(s) without analysis", syntax_files.len()) }
 }
 
@@ -108,7 +130,7 @@ fn sections(findings: &[AnalysisFinding], rules: &[RuleDefinition]) -> Vec<GateS
         categories.entry(rule.id()).or_insert(category);
     }
     let mut sections: BTreeMap<String, (u32, u32)> = categories.values().map(|name| ((*name).to_owned(), (0, 0))).collect();
-    for finding in findings {
+    for finding in findings.iter().filter(|finding| finding.certainty() == Certainty::High) {
         let name = categories.get(finding.rule_id()).copied().unwrap_or(NO_CATEGORY);
         let (errors, warnings) = sections.entry(name.to_owned()).or_default();
         match finding.severity() {
@@ -121,7 +143,7 @@ fn sections(findings: &[AnalysisFinding], rules: &[RuleDefinition]) -> Vec<GateS
 }
 
 fn count(findings: &[Finding], severity: FindingSeverity) -> u32 {
-    u32::try_from(findings.iter().filter(|finding| finding.severity == severity).count()).unwrap_or(u32::MAX)
+    u32::try_from(findings.iter().filter(|finding| finding.certainty == Certainty::High && finding.severity == severity).count()).unwrap_or(u32::MAX)
 }
 
 fn to_finding(finding: &AnalysisFinding) -> Finding {
@@ -135,8 +157,9 @@ fn to_finding(finding: &AnalysisFinding) -> Finding {
         column: finding.column().and_then(|column| u32::try_from(column).ok()),
         help_uri: finding.help_uri().map(str::to_owned),
         path: finding.path().iter().map(|step| step_of(finding, step)).collect(),
-        confidence: finding.confidence().map(|confidence| confidence.key().to_owned()),
+        flow_confidence: finding.confidence().map(|confidence| confidence.key().to_owned()),
         assumptions: finding.assumptions().to_vec(),
+        certainty: finding.certainty(),
     }
 }
 
@@ -163,12 +186,27 @@ mod tests {
     use ward_analysis_api::domain::ir::{AnalysisLanguage, Confidence, FindingDetail, FlowStep, Span};
 
     #[test]
-    fn skipped_files_are_kept_and_counted_in_the_summary() {
+    fn files_are_counted_by_what_happened_to_them_in_the_summary() {
         let passed = GateResult { summary: Some("2 rule(s), 0 finding(s)".to_owned()), ..GateResult::new("ward", GateStatus::Passed) };
-        let skipped = vec![SkippedFile { path: "a.min.js".to_owned(), reason: "minified" }];
-        let result = with_skipped(passed.clone(), skipped.clone());
-        assert_eq!((result.summary.as_deref(), result.skipped_files), (Some("2 rule(s), 0 finding(s), 1 minified file(s) skipped"), skipped));
-        assert_eq!(with_skipped(passed.clone(), Vec::new()), passed);
+        let skipped = vec![SkippedFile::minified("a.min.js")];
+        let counts = FileCounts { analysed: 12, from_cache: 30 };
+        let result = with_files(passed.clone(), counts, skipped.clone());
+        assert_eq!(
+            (result.summary.as_deref(), result.skipped_files, result.files),
+            (Some("2 rule(s), 0 finding(s), 12 file(s) analysed, 30 read from the cache, 1 skipped (1 minified)"), skipped, Some(counts))
+        );
+        let none = with_files(passed.clone(), counts, Vec::new());
+        assert_eq!(none.summary.as_deref(), Some("2 rule(s), 0 finding(s), 12 file(s) analysed, 30 read from the cache"));
+        let both = with_files(passed, counts, vec![SkippedFile::minified("a.min.js"), SkippedFile::too_large("B.java", 5_000_000), SkippedFile::too_large("C.java", 6_000_000)]);
+        assert_eq!(both.summary.as_deref(), Some("2 rule(s), 0 finding(s), 12 file(s) analysed, 30 read from the cache, 3 skipped (1 minified, 2 over the size limit)"));
+    }
+
+    #[test]
+    fn vendored_files_are_counted_apart_from_minified_ones() {
+        let passed = GateResult { summary: Some("2 rule(s), 0 finding(s)".to_owned()), ..GateResult::new("ward", GateStatus::Passed) };
+        let skipped = ["a.min.js", "vendor/b.js", "third_party/c.py"].map(|path| SkippedFile::new(path, if path.ends_with(".min.js") { "minified" } else { "vendored" }));
+        let result = with_files(passed, FileCounts { analysed: 1, from_cache: 0 }, skipped.to_vec());
+        assert_eq!(result.summary.as_deref(), Some("2 rule(s), 0 finding(s), 1 file(s) analysed, 0 read from the cache, 3 skipped (1 minified, 2 vendored)"));
     }
 
     fn finding(rule: &str, severity: AnalysisSeverity, file: &str, line: usize) -> AnalysisFinding {
@@ -199,6 +237,17 @@ mod tests {
         let sections: Vec<(&str, u32, u32)> = result.sections.iter().map(|s| (s.name.as_str(), s.errors, s.warnings)).collect();
         assert_eq!(sections, [("naming", 1, 0), ("other", 0, 0), ("style", 0, 1)]);
         assert_eq!(result.findings.visible(crate::domain::finding::SeverityThreshold::Info).items.len(), 2);
+    }
+
+    #[test]
+    fn a_low_confidence_error_finding_never_fails_the_gate_and_is_not_counted() {
+        let rules = [rule("ward:python/a", "naming")];
+        let guess = finding("ward:python/a", AnalysisSeverity::Error, "x.py", 1).with_certainty(Certainty::Low);
+        let result = result("ward", &run(vec![guess]), &rules);
+        assert_eq!((result.status, result.errors, result.warnings), (GateStatus::Passed, Some(0), Some(0)));
+        assert_eq!(result.summary.as_deref(), Some("1 rule(s), 0 finding(s)"));
+        assert_eq!((result.sections[0].errors, result.findings.low().count(), result.findings.confident().count()), (0, 1, 0));
+        assert_eq!(result.findings.items()[0].certainty, Certainty::Low);
     }
 
     #[test]
@@ -248,7 +297,7 @@ mod tests {
             .with_flow(vec![step, other], Some(Confidence::Possible), vec!["assumed".to_owned()]);
         let mapped = to_finding(&flow);
         assert_eq!(mapped.severity, FindingSeverity::Note);
-        assert_eq!((mapped.help_uri.as_deref(), mapped.confidence.as_deref()), (Some("https://help"), Some("possible")));
+        assert_eq!((mapped.help_uri.as_deref(), mapped.flow_confidence.as_deref()), (Some("https://help"), Some("possible")));
         assert_eq!(mapped.path[0], FindingStep { file: "x.py".to_owned(), line: 1, column: 3, message: "source".to_owned() });
         assert_eq!(mapped.path[1].file, "lib.py");
         assert_eq!(mapped.assumptions, ["assumed"]);

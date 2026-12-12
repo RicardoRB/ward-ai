@@ -4,3 +4,24 @@
 ward:java/interface-member-implied-modifier | ward:java/redundant-modifier | one asks for the modifier the other calls redundant
 ward:java/array-trailing-comma | ward:java/no-array-trailing-comma | one requires the trailing comma, the other forbids it
 ward:java/call-super-in-constructor | ward:java/avoid-no-argument-super-constructor-call | one requires an explicit super() call, the other forbids it
+ward:rust/separated-literal-suffix | ward:rust/unseparated-literal-suffix | one asks for an underscore before the type suffix, the other forbids it
+ward:rust/pub-with-shorthand | ward:rust/pub-without-shorthand | one asks for pub(crate), the other for pub(in crate)
+ward:swift/array-trailing-comma | ward:swift/no-array-trailing-comma | one requires the trailing comma, the other forbids it
+ward:python/multi-line-summary-first-line | ward:python/multi-line-summary-second-line | one starts the summary of a multi-line docstring on the first line, the other on the second line
+ward:kotlin/array-trailing-comma | ward:kotlin/no-array-trailing-comma | one requires the trailing comma, the other forbids it
+ward:kotlin/annotation-location | ward:kotlin/annotation-on-same-line | one asks for annotations on their own line, the other for the line of the declaration
+ward:kotlin/import-order | ward:kotlin/custom-import-order | one sorts every import by character, the other puts java, javax and kotlin after the others
+ward:swift/annotation-location | ward:swift/annotation-on-same-line | one asks for attributes on their own line, the other for the line of the declaration
+ward:swift/annotation-on-same-line | ward:swift/attributes | one asks for the attributes of a function on the line of its declaration, the other on a line above it
+ward:swift/extension-access-modifier | ward:swift/no-extension-access-modifier | one asks for the access level on the extension, the other on each member
+ward:swift/contrasted-opening-brace | ward:swift/left-curly | one asks for the opening brace on a line of its own, the other on the line of the declaration
+ward:swift/object-literal | ward:swift/discouraged-object-literal | one asks for an object literal, the other forbids it
+ward:rust/semicolon-inside-block | ward:rust/semicolon-outside-block | one asks for the semicolon inside the block, the other for it outside
+ward:typescript/array-trailing-comma | ward:typescript/no-array-trailing-comma | one requires the trailing comma, the other forbids it
+ward:javascript/array-trailing-comma | ward:javascript/no-array-trailing-comma | one requires the trailing comma, the other forbids it
+ward:typescript/annotation-location | ward:typescript/annotation-on-same-line | one asks for decorators on their own line, the other for the line of the declaration
+ward:javascript/annotation-location | ward:javascript/annotation-on-same-line | one asks for decorators on their own line, the other for the line of the declaration
+ward:typescript/import-order | ward:typescript/custom-import-order | one sorts every import by module name, the other puts packages before relative paths
+ward:javascript/import-order | ward:javascript/custom-import-order | one sorts every import by module name, the other puts packages before relative paths
+ward:rust/implicit-return | ward:rust/needless-return | one asks for an explicit return at the end of a function, the other forbids it
+ward:python/incorrect-blank-line-before-class | ward:python/blank-line-before-class | one asks for a blank line between the class header and its docstring, the other forbids it

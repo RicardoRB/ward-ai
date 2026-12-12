@@ -5,3 +5,8 @@ class Counter {
 
   static int count;
 }
+
+final class QuotedJavaNonStaticInitializer {
+  // {
+  private String quoted = "{";
+}

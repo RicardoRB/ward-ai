@@ -1,6 +1,6 @@
 # How Swift spells the modifiers that rule filters name. `class` on a member makes it type-level
 # like `static`.
-kinds = ["declaration_modifier", "declaration_modifiers", "attributes"]
+kinds = ["declaration_modifier", "declaration_modifiers", "attributes", "variable_declaration_head"]
 
 [texts]
 static = ["static", "class"]

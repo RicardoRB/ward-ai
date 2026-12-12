@@ -23,3 +23,9 @@ internal class Hidden
 {
     public static int Count;
 }
+
+// public static int Count;
+public class Ward1032
+{
+    public const string InAString = "public static int Count;";
+}

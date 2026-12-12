@@ -1,23 +1,57 @@
-# Label of the sampled findings of the got run, decided by reading the code at the line.
+# Every finding of a rule of category security is here; of another rule, a sample of 20 drawn with the fixed seed of precision.rs.
 # Format: rule | file:line | tp, fp or un | reason.
-# tp: the line is a real instance of what the rule names. fp: it is not. un: it cannot be decided
+# Label of the sampled findings of the got run, decided by reading the code at the line.
 # from the code, or it is true by the letter of the rule and of no consequence in a test.
-# Every finding of a rule of category security is here; of another rule, the first three in path order.
+# tp: the line is a real instance of what the rule names. fp: it is not. un: it cannot be decided
+ward:javascript/class-methods-use-this | documentation/examples/uppercase-headers.js:46 | tp | transformHeader in class TransformHeadersAgent only uses its header argument, never this
 ward:javascript/hard-coded-secret | documentation/examples/advanced-creation.js:139 | tp | a string literal is the value of a secret option, in an example
+ward:javascript/id-length | documentation/examples/uppercase-headers.js:77 | tp | the for-loop counter is the one-character identifier i
+ward:javascript/id-length | documentation/examples/uppercase-headers.js:78 | tp | the loop counter i is read again as a one-character index into rawHeaders
+ward:javascript/init-declarations | documentation/examples/advanced-creation.js:52 | tp | let controller is declared with no initial value and assigned later
 ward:javascript/line-length | documentation/examples/advanced-creation.js:10 | tp | the line is longer than the limit of the rule
 ward:javascript/line-length | documentation/examples/advanced-creation.js:108 | tp | the line is longer than the limit of the rule
 ward:javascript/line-length | documentation/examples/advanced-creation.js:155 | tp | the line is longer than the limit of the rule
 ward:javascript/magic-number | documentation/examples/gh-got.js:12 | tp | a number other than 0 or 1 is written in an expression, with no named constant
 ward:javascript/magic-number | documentation/examples/pagination.js:4 | tp | a number other than 0 or 1 is written in an expression, with no named constant
+ward:javascript/max-classes-per-file | documentation/examples/uppercase-headers.js:1 | tp | the file declares two classes, WrappedAgent and TransformHeadersAgent, limit is one
 ward:javascript/multiline-comment-leading-asterisk-presence | documentation/examples/advanced-creation.js:7 | tp | the lines of the block comment have no leading asterisk
+ward:javascript/no-console | documentation/examples/advanced-creation.js:143 | tp | console.log(headers) prints the result in an example script
+ward:javascript/no-console | documentation/examples/advanced-creation.js:163 | tp | console.log(error.message) in a catch of the example script
+ward:javascript/no-console | documentation/examples/advanced-creation.js:24 | tp | console.log inside a got handler prints the method and url
+ward:javascript/no-console | documentation/examples/h2c.js:49 | tp | console.log(headers, body) prints the response in the example
+ward:javascript/no-console | documentation/examples/pagination.js:54 | tp | console.log of a heading line in the example
+ward:javascript/no-console | documentation/examples/pagination.js:56 | tp | console.log of each commit message inside the loop
+ward:javascript/no-console | documentation/examples/runkit-example.js:7 | tp | console.log(issPosition) is a real console call
+ward:javascript/no-console | documentation/examples/uppercase-headers.js:67 | tp | console.log(headers) is a real console call
+ward:javascript/no-continue | documentation/examples/h2c.js:23 | tp | continue statement in the for-in loop over sessions
 ward:javascript/no-default-export | documentation/examples/gh-got.js:78 | tp | the module has a default export
 ward:javascript/no-delete | documentation/examples/gh-got.js:30 | tp | the delete operator removes a property
 ward:javascript/no-delete | documentation/examples/h2c.js:12 | tp | the delete operator removes a property
 ward:javascript/no-for-in | documentation/examples/h2c.js:21 | tp | a for-in loop
+ward:javascript/no-nodejs-modules | documentation/examples/advanced-creation.js:1 | tp | imports the Node built-in node:process (package is Node-only, but the import is literally a built-in)
+ward:javascript/no-nodejs-modules | documentation/examples/advanced-creation.js:2 | tp | imports the Node built-in node:crypto
+ward:javascript/no-nodejs-modules | documentation/examples/gh-got.js:1 | tp | imports the Node built-in node:process
+ward:javascript/no-nodejs-modules | documentation/examples/h2c.js:1 | tp | imports the Node built-in node:http2
+ward:javascript/no-nodejs-modules | documentation/examples/uppercase-headers.js:1 | tp | imports the Node built-in node:http
 ward:javascript/no-process-env | documentation/examples/advanced-creation.js:113 | tp | process.env is read directly
 ward:javascript/no-process-env | documentation/examples/gh-got.js:23 | tp | process.env is read directly
+ward:javascript/no-undefined | documentation/examples/advanced-creation.js:99 | tp | the user-agent header value is the bare identifier undefined
 ward:javascript/no-use-before-define | documentation/examples/uppercase-headers.js:58 | tp | the name is used in a function that is written above the declaration of the name
 ward:javascript/no-use-before-define | documentation/examples/uppercase-headers.js:70 | tp | the name is used in a function that is written above the declaration of the name
+ward:typescript/class-literal-property-style | source/core/utils/http2-client.ts:693 | tp | getter protocol returns only the literal 'https:' and could be a readonly field
+ward:typescript/class-methods-use-this | source/core/index.ts:2126 | tp | _stripCrossOriginState only touches its options and urlToClear parameters, no this
+ward:typescript/class-methods-use-this | source/core/index.ts:2138 | tp | _stripUnchangedCrossOriginState works only on its parameters and state argument, no this
+ward:typescript/class-methods-use-this | source/core/index.ts:2182 | tp | _assertMethodCanHaveBody uses only options and changedState, never this
+ward:typescript/class-methods-use-this | source/core/index.ts:2307 | tp | _prepareCache body has no this, only the cache parameter and module-level store (the word appears just in a message and a comment)
+ward:typescript/class-methods-use-this | source/core/index.ts:2447 | tp | _createCacheableRequest uses only url and options parameters; the only this is not read in the method
+ward:typescript/class-methods-use-this | source/core/options.ts:3815 | tp | private #resolveFallbackRequestResult just awaits its argument and checks undefined, no this
+ward:typescript/class-methods-use-this | source/core/utils/dns-cache.ts:607 | tp | private #expiresFor reads only the entries parameter, no this
+ward:typescript/class-methods-use-this | source/core/utils/dns-cache.ts:621 | tp | private #filterEntries works from its entries and options parameters, no this
+ward:typescript/class-methods-use-this | source/core/utils/http2-client.ts:1222 | tp | getter isGotHttp2Request returns a constant true without this
+ward:typescript/class-methods-use-this | source/core/utils/http2-client.ts:1448 | tp | setNoDelay is an empty no-op stub with no this (kept for the socket interface)
+ward:typescript/class-methods-use-this | source/core/utils/http2-client.ts:1450 | tp | setSocketKeepAlive is an empty no-op stub with no this (kept for the socket interface)
+ward:typescript/class-methods-use-this | source/core/utils/http2-client.ts:693 | tp | getter protocol returns a constant string without this
+ward:typescript/class-methods-use-this | source/core/utils/http2-client.ts:746 | tp | normalizeOptions in Http2Agent uses only its origin and options parameters
 ward:typescript/cleartext-transport | test/abort.ts:494 | un | a plain HTTP URL of a host that the test never reaches or that does not exist
 ward:typescript/cleartext-transport | test/abort.ts:516 | un | a plain HTTP URL of a host that the test never reaches or that does not exist
 ward:typescript/cleartext-transport | test/abort.ts:629 | un | a plain HTTP URL of a host that the test never reaches or that does not exist
@@ -30,108 +64,967 @@ ward:typescript/cleartext-transport | test/timeout.ts:527 | un | a plain HTTP UR
 ward:typescript/complexity | source/core/index.ts:1155 | tp | the function has more branches than the limit of the rule
 ward:typescript/complexity | source/core/index.ts:2548 | tp | the function has more branches than the limit of the rule
 ward:typescript/complexity | source/core/index.ts:550 | tp | the function has more branches than the limit of the rule
+ward:typescript/complexity | source/core/options.ts:1526 | tp | cloneRaw has many if/for branches with && conditions, about 21 paths, over the limit of 20
+ward:typescript/complexity | source/create.ts:210 | tp | paginateEach is a long async generator with dozens of branches, loops and early returns
+ward:typescript/consistent-return | source/core/options.ts:3776 | tp | #getFallbackRequestFunction has a bare return; for a missing url and returns a function here
+ward:typescript/consistent-return | source/core/options.ts:3780 | tp | same function: bare return; earlier, a value returned here
+ward:typescript/consistent-return | source/core/options.ts:3783 | tp | same function: returns http.request while an earlier path is a bare return;
+ward:typescript/consistent-return | source/core/utils/http2-client.ts:815 | tp | getAvailableSession has bare return; when no sessions are found and returns find() result here
+ward:typescript/consistent-return | test/arguments.ts:1278 | tp | the createConnection callback does a bare return; in the callback branch and returns socket here
+ward:typescript/consistent-type-definitions | source/core/diagnostics-channel.ts:59 | tp | DiagnosticResponseEnd is an object type alias that could be an interface
+ward:typescript/consistent-type-definitions | source/core/diagnostics-channel.ts:72 | tp | DiagnosticRequestRetry is a plain object type alias
+ward:typescript/consistent-type-definitions | source/core/diagnostics-channel.ts:98 | tp | DiagnosticResponseRedirect is a plain object type alias
+ward:typescript/consistent-type-definitions | source/core/index.ts:84 | tp | Progress is a plain object type alias
+ward:typescript/consistent-type-definitions | source/core/options.ts:1083 | tp | UrlPrefixBoundary is a plain object type alias
+ward:typescript/consistent-type-definitions | source/core/options.ts:791 | tp | generic PaginateData is an object type alias, no union or mapped form
+ward:typescript/consistent-type-definitions | source/core/options.ts:99 | tp | PromiseCookieJar is a plain object type alias of method-like members
+ward:typescript/consistent-type-definitions | source/core/standard-schema.ts:16 | tp | StandardSchemaV1FailureResult is a plain object type alias
+ward:typescript/consistent-type-definitions | source/core/standard-schema.ts:23 | tp | generic StandardSchemaV1Types is a plain object type alias
+ward:typescript/consistent-type-definitions | source/core/standard-schema.ts:6 | tp | StandardSchemaV1Issue is a plain object type alias
+ward:typescript/consistent-type-definitions | source/core/timed-out.ts:14 | tp | Delays is a plain object type alias
+ward:typescript/consistent-type-definitions | source/core/timed-out.ts:8 | tp | TimedOutOptions is a plain object type alias
+ward:typescript/consistent-type-definitions | source/core/utils/dns-cache.ts:23 | tp | ResolverRecord is a plain object type alias
+ward:typescript/consistent-type-definitions | source/core/utils/http2-client.ts:59 | tp | AgentRequestResult is a plain object type alias
+ward:typescript/consistent-type-definitions | source/core/utils/http2-client.ts:80 | tp | PendingJob is a plain object type alias
+ward:typescript/consistent-type-definitions | source/core/utils/http2-client.ts:85 | tp | AgentObject is a plain object type alias
+ward:typescript/consistent-type-definitions | source/types.ts:15 | tp | InstanceDefaults is an object type alias
+ward:typescript/consistent-type-definitions | test/abort.ts:27 | tp | LimitProgressRequest is a local object type alias (self-referential, but still an object type)
+ward:typescript/consistent-type-definitions | test/pagination.ts:594 | tp | local type Page is an object type alias
+ward:typescript/consistent-type-definitions | test/pagination.ts:640 | tp | local type Page is an object type alias
+ward:typescript/empty-block | source/core/index.ts:2806 | tp | the if branch holds only a comment about a hook and no statement
+ward:typescript/empty-block | source/core/index.ts:2826 | tp | the else-if branch holds only a comment about the Cookie header and no statement
+ward:typescript/empty-block | test/https.ts:744 | tp | the else branch holds only a comment about the first response and no statement
+ward:typescript/empty-block | test/pagination-options.ts:470 | tp | the for-await body holds only a comment, the loop just drains the iterator
+ward:typescript/empty-block | test/pagination.ts:451 | tp | the else branch holds only a comment about a request without a length
+ward:typescript/empty-block | test/redirects.ts:331 | tp | the else branch holds only a comment about the first response and no statement
 ward:typescript/empty-catch-block | source/core/index.ts:1748 | tp | the catch block is empty
 ward:typescript/empty-catch-block | source/core/index.ts:1753 | tp | the catch block is empty
 ward:typescript/empty-catch-block | source/core/index.ts:1873 | tp | the catch block is empty
+ward:typescript/empty-catch-block | source/core/index.ts:2263 | tp | catch {} with nothing inside, errors silently swallowed
+ward:typescript/empty-catch-block | source/core/index.ts:2429 | tp | catch {} around request.once with no body and no comment
+ward:typescript/empty-catch-block | source/core/index.ts:567 | tp | catch {} after decodeUint8Array with no handling and no comment
+ward:typescript/empty-catch-block | test/abort.ts:90 | tp | catch {} after the pipeline with nothing inside and no comment
+ward:typescript/empty-catch-block | test/create.ts:1424 | tp | catch {} swallowing the merge error with no comment
+ward:typescript/empty-catch-block | test/https.ts:1388 | tp | catch {} after await flushPromise, empty and uncommented
+ward:typescript/empty-catch-block | test/https.ts:1830 | tp | catch {} after await promise, empty and uncommented
+ward:typescript/empty-catch-block | test/progress.ts:62 | tp | catch {} around the pipeline with nothing inside
+ward:typescript/empty-catch-block | test/progress.ts:80 | tp | catch {} around the pipeline with nothing inside
+ward:typescript/executable-statement-count | source/as-promise/index.ts:97 | tp | the async response handler holds well over 30 statements counting the nested hook callback
+ward:typescript/executable-statement-count | source/core/index.ts:1088 | tp | _finalizeBody has about 31 statements counting nested ifs and assignments, just over 30
+ward:typescript/executable-statement-count | source/core/index.ts:1155 | tp | _onResponseBase is a roughly 560-line method with far more than 30 statements
+ward:typescript/executable-statement-count | source/core/index.ts:2020 | tp | the async IIFE in the chunk writer has about 36 statements including the nested finalizeIfStale
+ward:typescript/executable-statement-count | source/core/index.ts:2548 | tp | _makeRequest is a roughly 370-line method with far more than 30 statements
+ward:typescript/executable-statement-count | source/core/index.ts:550 | tp | the async IIFE in _beforeError is about 200 lines with many statements
+ward:typescript/executable-statement-count | source/core/options.ts:1526 | tp | cloneRaw has about 32 statements counting branches and assignments
+ward:typescript/executable-statement-count | source/core/timed-out.ts:55 | tp | timedOut is a roughly 180-line function with far more than 30 statements
+ward:typescript/executable-statement-count | source/core/utils/http2-client.ts:905 | tp | createSession is a roughly 240-line method with far more than 30 statements
+ward:typescript/executable-statement-count | source/create.ts:210 | tp | paginateEach generator has well over 30 statements
+ward:typescript/executable-statement-count | test/https.ts:2048 | tp | the test body is about 127 lines with many statements
+ward:typescript/executable-statement-count | test/timeout.ts:2205 | tp | the test body is about 84 lines with well over 30 statements
+ward:typescript/executable-statement-count | test/timeout.ts:2451 | tp | the test body is about 75 lines with well over 30 statements
+ward:typescript/executable-statement-count | test/timeout.ts:2590 | tp | the test body is about 82 lines with well over 30 statements
+ward:typescript/explicit-function-return-type | source/core/index.ts:1933 | tp | private method _sendBody() declares no return type
+ward:typescript/explicit-function-return-type | source/core/index.ts:2091 | tp | _finalizeStaleChunkedWrite(...) has no return type annotation
+ward:typescript/explicit-function-return-type | source/core/index.ts:2126 | tp | _stripCrossOriginState(...) has no return type annotation
+ward:typescript/explicit-function-return-type | source/core/index.ts:2240 | tp | _destroyBody(body) has no return type annotation
+ward:typescript/explicit-function-return-type | source/core/index.ts:488 | tp | async flush() has no return type annotation
+ward:typescript/explicit-function-return-type | source/core/options.ts:1739 | tp | merge(options?) has no return type annotation
+ward:typescript/explicit-function-return-type | source/core/options.ts:3494 | tp | toJSON() has no return type annotation
+ward:typescript/explicit-function-return-type | source/core/options.ts:3499 | tp | the Symbol.for inspect.custom method has no return type annotation
+ward:typescript/explicit-function-return-type | source/core/options.ts:3503 | tp | createNativeRequestOptions() has no return type annotation
+ward:typescript/explicit-function-return-type | source/core/parse-link-header.ts:40 | tp | exported function parseLinkHeader(link) has no return type annotation
+ward:typescript/explicit-function-return-type | test/helpers/test.ts:105 | tp | the implementation signature of runTestSkipping has no return type (overloads above declare void)
+ward:typescript/explicit-function-return-type | test/helpers/test.ts:115 | tp | the implementation signature of failingTest has no return type
+ward:typescript/explicit-function-return-type | test/helpers/test.ts:92 | tp | the implementation signature of runTest has no return type
+ward:typescript/explicit-function-return-type | test/hooks.ts:4610 | tp | async generator function generateData has no return type
+ward:typescript/explicit-function-return-type | test/post.ts:495 | tp | async generator function generateData has no return type
+ward:typescript/explicit-function-return-type | test/post.ts:528 | tp | async generator function body has no return type
+ward:typescript/explicit-function-return-type | test/post.ts:554 | tp | generator function generate has no return type
+ward:typescript/explicit-function-return-type | test/post.ts:793 | tp | generator function generateData has no return type
+ward:typescript/explicit-function-return-type | test/timer-utils.ts:22 | tp | helper createMockSocket has no return type annotation
+ward:typescript/explicit-function-return-type | test/timer-utils.ts:33 | tp | helper createMockResponse has no return type annotation
+ward:typescript/explicit-member-accessibility | source/core/errors.ts:168 | tp | declare readonly request field in a class has no public/protected/private
+ward:typescript/explicit-member-accessibility | source/core/errors.ts:291 | tp | override name field in SchemaValidationError has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/errors.ts:57 | tp | readonly timings field in RequestError has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/index.ts:345 | tp | requestUrl field in the Request class has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/options.ts:2325 | tp | getter searchParams in class Options has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/options.ts:2438 | tp | setter dnsCache has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/options.ts:2585 | tp | setter cache has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/options.ts:2605 | tp | getter throwHttpErrors has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/options.ts:2845 | tp | method syncCookieHeaderAfterMerge has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/options.ts:2850 | tp | method stripUnchangedCrossOriginState has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/options.ts:3046 | tp | getter dnsLookupIpVersion has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/options.ts:3277 | tp | setter cacheOptions has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/options.ts:3354 | tp | getter resolveBodyOnly has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/options.ts:3487 | tp | setter strictContentLength has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/utils/http2-client.ts:1423 | tp | method getHeaderNames in Http2ClientRequest has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/utils/http2-client.ts:598 | tp | statusMessage field in Http2IncomingMessage has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/utils/http2-client.ts:605 | tp | getter isCompleteAfterNoErrorReset has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/utils/http2-client.ts:674 | tp | readonly sessions field in Http2Agent has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/utils/http2-client.ts:679 | tp | sessionCount field in Http2Agent has no accessibility keyword
+ward:typescript/explicit-member-accessibility | source/core/utils/weakable-map.ts:13 | tp | method get in the WeakableMap class has no accessibility keyword
 ward:typescript/file-length | source/as-promise/index.ts:1 | tp | the file is longer than the limit of the rule
 ward:typescript/file-length | source/core/index.ts:1 | tp | the file is longer than the limit of the rule
 ward:typescript/file-length | source/core/options.ts:1 | tp | the file is longer than the limit of the rule
+ward:typescript/file-length | test/abort.ts:1 | tp | file is 990 lines, over the 300-line default
+ward:typescript/file-length | test/agent.ts:1 | tp | file is 326 lines, over the 300-line default
+ward:typescript/file-length | test/cookies.ts:1 | tp | file is 1096 lines
+ward:typescript/file-length | test/create.ts:1 | tp | file is 1428 lines
+ward:typescript/file-length | test/diagnostics-channel.ts:1 | tp | file is 983 lines
+ward:typescript/file-length | test/dns-cache-integration.ts:1 | tp | file is 349 lines, over the 300-line default
+ward:typescript/file-length | test/early-307-redirects.ts:1 | tp | file is 739 lines
+ward:typescript/file-length | test/error.ts:1 | tp | file is 1097 lines
+ward:typescript/file-length | test/gzip.ts:1 | tp | file is 350 lines, over the 300-line default
+ward:typescript/file-length | test/hooks.ts:1 | tp | file is 5822 lines
+ward:typescript/file-length | test/http.ts:1 | tp | file is 622 lines
+ward:typescript/file-length | test/https.ts:1 | tp | file is 5638 lines
+ward:typescript/file-length | test/pagination-options.ts:1 | tp | file is 487 lines
+ward:typescript/file-length | test/parse-link-header.ts:1 | tp | file is 427 lines
+ward:typescript/file-length | test/progress.ts:1 | tp | file is 700 lines
+ward:typescript/file-length | test/retry.ts:1 | tp | file is 3391 lines
+ward:typescript/file-length | test/stream.ts:1 | tp | file is 2245 lines
+ward:typescript/file-length | test/unix-socket.ts:1 | tp | file is 578 lines
+ward:typescript/func-names | source/as-promise/index.ts:277 | tp | anonymous function expression assigned to promise[method], member assignment gives it no name
+ward:typescript/func-names | source/as-promise/index.ts:320 | tp | anonymous function expression assigned to promise.json
+ward:typescript/func-names | source/as-promise/index.ts:332 | tp | anonymous function expression assigned to promise.buffer
+ward:typescript/func-names | source/as-promise/index.ts:336 | tp | anonymous function expression assigned to promise.text
+ward:typescript/func-names | test/dns-cache-integration.ts:157 | tp | anonymous function assigned to cache.lookup, uses this
+ward:typescript/func-names | test/error.ts:444 | tp | anonymous function assigned to TextDecoder.prototype.decode
+ward:typescript/func-names | test/hooks.ts:5223 | tp | anonymous async generator function expression in a body option
+ward:typescript/func-names | test/https.ts:4211 | tp | anonymous function callback to request.setTimeout, uses this
+ward:typescript/func-names | test/https.ts:4277 | tp | anonymous function callback to response.setTimeout, uses this
+ward:typescript/func-names | test/response-parse.ts:430 | tp | anonymous function assigned to TextDecoder.prototype.decode
+ward:typescript/func-names | test/response-parse.ts:469 | tp | anonymous function assigned to TextDecoder.prototype.decode
+ward:typescript/func-names | test/response-parse.ts:566 | tp | anonymous function assigned to TextDecoder.prototype.decode
+ward:typescript/func-names | test/retry.ts:2481 | tp | anonymous sync generator function expression for a body
+ward:typescript/func-names | test/retry.ts:2489 | tp | anonymous async generator function expression for a body
+ward:typescript/func-names | test/retry.ts:2608 | tp | anonymous sync generator function expression invoked immediately
+ward:typescript/func-names | test/retry.ts:2611 | tp | anonymous async generator function expression invoked immediately
+ward:typescript/func-names | test/retry.ts:2668 | tp | anonymous async generator function expression in a body option
+ward:typescript/func-names | test/retry.ts:2699 | tp | anonymous async generator function expression in a body option
+ward:typescript/func-names | test/retry.ts:272 | tp | anonymous async generator function expression returned and invoked
+ward:typescript/func-names | test/stream.ts:1704 | tp | anonymous function assigned to response._read, uses this
 ward:typescript/function-length | source/as-promise/index.ts:58 | tp | the function is longer than the limit of the rule
 ward:typescript/function-length | source/as-promise/index.ts:64 | tp | the function is longer than the limit of the rule
 ward:typescript/function-length | source/as-promise/index.ts:65 | tp | the function is longer than the limit of the rule
+ward:typescript/function-length | source/core/index.ts:1933 | tp | _sendBody method spans about 76 lines, over the 50-line limit
+ward:typescript/function-length | source/core/index.ts:2548 | tp | _makeRequest is an async method of roughly 370 lines
+ward:typescript/function-length | source/core/parse-link-header.ts:40 | tp | parseLinkHeader function body runs about 54 lines including the signature
+ward:typescript/function-length | source/core/utils/http2-client.ts:905 | tp | createSession method is about 240 lines long
+ward:typescript/function-length | source/create.ts:66 | tp | makeRequest arrow function assigned to a const spans about 99 lines
+ward:typescript/function-length | test/cookies.ts:173 | tp | the test callback runs from line 173 to 225, 53 lines
+ward:typescript/function-length | test/dns-cache.ts:715 | tp | async test callback with pending resolvers is about 59 lines
+ward:typescript/function-length | test/dns-cache.ts:775 | tp | async test callback for stale cache set values is about 54 lines
+ward:typescript/function-length | test/error.ts:502 | tp | the custom stack trace test callback is about 67 lines
+ward:typescript/function-length | test/hooks.ts:3398 | tp | the beforeRetry test callback runs 3398 to 3448, 51 lines, just over the limit
+ward:typescript/function-length | test/https.ts:1673 | tp | async test callback building a net server and probe is about 62 lines
+ward:typescript/function-length | test/https.ts:1885 | tp | async test callback for agent destroy during session setup is about 58 lines
+ward:typescript/function-length | test/https.ts:2589 | tp | the pseudo-header test callback is about 53 lines
+ward:typescript/function-length | test/https.ts:3205 | tp | the session pool lookup identity test callback is about 87 lines
+ward:typescript/function-length | test/redirects.ts:2138 | tp | the nested withServer callback with the inner server and handlers is about 54 lines
+ward:typescript/function-length | test/retry.ts:1219 | tp | createRetryStream test callback is about 56 lines
+ward:typescript/function-length | test/stream.ts:421 | tp | the nested withServer callback for hop-by-hop headers is about 53 lines
+ward:typescript/function-length | test/timeout.ts:2064 | tp | the beforeRedirect hook timeout test callback is about 86 lines
+ward:typescript/function-length | test/timeout.ts:2205 | tp | the beforeRequest setup timeout test callback is about 85 lines
+ward:typescript/function-length | test/timeout.ts:804 | tp | the http2 socket timeout test callback is about 61 lines
 ward:typescript/header-injection | test/headers.ts:760 | un | a test server copies a request header into a response header
 ward:typescript/hidden-field | source/core/errors.ts:154 | tp | the constructor parameter has the name of a field the class declares
 ward:typescript/hidden-field | source/core/errors.ts:170 | tp | the constructor parameter has the name of a field the class declares
 ward:typescript/hidden-field | source/core/errors.ts:184 | tp | the constructor parameter has the name of a field the class declares
+ward:typescript/hidden-field | source/core/errors.ts:213 | tp | TimeoutError constructor parameter timings hides the declared readonly timings field (request is also a declared field)
+ward:typescript/hidden-field | source/core/errors.ts:294 | tp | constructor parameter issues has the same name as the readonly issues field
+ward:typescript/hidden-field | source/core/index.ts:1063 | tp | the options parameter hides the Request class field options
+ward:typescript/hidden-field | source/core/index.ts:1089 | tp | const {options} = this declares a local that hides the options field
+ward:typescript/hidden-field | source/core/index.ts:1161 | tp | the destructured local options hides the options field of Request
+ward:typescript/hidden-field | source/core/index.ts:1760 | tp | the parameter response has the name of the response field of the same class
+ward:typescript/hidden-field | source/core/index.ts:2170 | tp | the options parameter of _hasBodyForRedirect hides the options field
+ward:typescript/hidden-field | source/core/index.ts:2182 | tp | the options parameter of _assertMethodCanHaveBody hides the options field
+ward:typescript/hidden-field | source/core/index.ts:2549 | tp | the local options from destructuring this has the name of the options field
+ward:typescript/hidden-field | source/core/index.ts:385 | tp | the constructor takes an options parameter while the class declares an options field
+ward:typescript/hidden-field | source/core/index.ts:537 | tp | destructuring response and options from this creates locals that hide those two fields
+ward:typescript/hidden-field | source/core/index.ts:755 | tp | const {response} = this creates a local hiding the optional response field
+ward:typescript/hidden-field | source/core/index.ts:955 | tp | the parameter options has the name of the options field of the class
+ward:typescript/hidden-field | source/core/utils/http2-client.ts:1226 | tp | _write parameter callback hides the private callback field of Http2ClientRequest
+ward:typescript/hidden-field | source/core/utils/http2-client.ts:1237 | tp | the parameter callback has the name of the callback field declared at the top of the class
+ward:typescript/hidden-field | source/core/utils/http2-client.ts:1314 | tp | the destructured reusedSocket has the name of the field assigned on the next line
+ward:typescript/hidden-field | source/core/utils/http2-client.ts:1329 | tp | const trailers hides the private optional trailers field of Http2ClientRequest
+ward:typescript/hidden-field | source/core/utils/http2-client.ts:1386 | tp | setHeaders parameter headers hides the private readonly headers field
+ward:typescript/hidden-field | source/core/utils/http2-client.ts:775 | tp | loop variable sessions hides the readonly sessions field of Http2Agent
+ward:typescript/id-length | source/create.ts:381 | tp | generic type parameters T and R are one-character identifiers (conventional, but literally under two characters)
+ward:typescript/id-length | source/types.ts:179 | tp | call signature declares the one-letter type parameter T
+ward:typescript/id-length | test/abort.ts:629 | tp | local const named p holds the request promise
+ward:typescript/id-length | test/create.ts:102 | tp | locals named x and y are one-character names
+ward:typescript/id-length | test/diagnostics-channel.ts:725 | tp | the test callback parameter is the single-letter t
+ward:typescript/id-length | test/https.ts:428 | tp | async t => callback parameter is one character
+ward:typescript/id-length | test/https.ts:4717 | tp | the test callback parameter t is one character
+ward:typescript/id-length | test/https.ts:5289 | tp | t.after is called on the one-letter test context parameter t
+ward:typescript/id-length | test/https.ts:5342 | tp | the test callback parameter t is one character
+ward:typescript/id-length | test/https.ts:5353 | tp | t.after uses the single-letter context name t
+ward:typescript/id-length | test/https.ts:5507 | tp | the test callback parameter t is one character
+ward:typescript/id-length | test/no-body-status-codes.ts:106 | tp | the (t, server, got) callback has the one-letter parameter t
+ward:typescript/id-length | test/redirects.ts:1429 | tp | t is passed to withServer, the one-letter test context parameter
+ward:typescript/id-length | test/redirects.ts:2611 | tp | t is passed along to withServer, a one-character identifier
+ward:typescript/id-length | test/redirects.ts:2650 | tp | t is passed along to withServer, a one-character identifier
+ward:typescript/id-length | test/redirects.ts:3554 | tp | t is passed along to withServer, a one-character identifier
+ward:typescript/id-length | test/redirects.ts:3776 | tp | t is passed along to withServer, a one-character identifier
+ward:typescript/id-length | test/stream.ts:1786 | tp | t.after on the single-letter test context parameter
+ward:typescript/id-length | test/timed-out.ts:34 | tp | the arrow function takes the one-letter parameter t
+ward:typescript/id-length | test/unix-socket.ts:92 | tp | t.after on the one-character test context identifier
+ward:typescript/init-declarations | source/as-promise/index.ts:59 | tp | let globalRequest is declared with a type but no initial value
+ward:typescript/init-declarations | source/core/index.ts:2664 | tp | let request is declared with only a type annotation and assigned later
+ward:typescript/init-declarations | source/core/index.ts:572 | tp | let backoff: number is declared without a value before the try block
+ward:typescript/init-declarations | source/core/options.ts:3510 | tp | let agent has neither type nor initializer
+ward:typescript/init-declarations | source/core/utils/http2-client.ts:1133 | tp | let stream is declared uninitialized and assigned inside the try
+ward:typescript/init-declarations | source/create.ts:100 | tp | let promise is declared with a type and no initializer
+ward:typescript/init-declarations | test/helpers/rejects.ts:13 | tp | let rejection: any has no initial value
+ward:typescript/init-declarations | test/hooks.ts:1064 | tp | let capturedPrefixUrl is declared without a value and set from a hook
+ward:typescript/init-declarations | test/hooks.ts:2017 | tp | let capturedError2 is declared without an initializer
+ward:typescript/init-declarations | test/hooks.ts:4025 | tp | let evilReceivedAuth is declared uninitialized and assigned in a handler
+ward:typescript/init-declarations | test/https.ts:1592 | tp | let clientSocket has only a type annotation
+ward:typescript/init-declarations | test/https.ts:2973 | tp | let sessionClose is declared without a value
+ward:typescript/init-declarations | test/https.ts:4596 | tp | let response is declared with a type and no initial value
+ward:typescript/init-declarations | test/https.ts:536 | tp | let firstStream is declared without an initializer
+ward:typescript/init-declarations | test/progress.ts:494 | tp | let responseBody: string is assigned only in later branches
+ward:typescript/init-declarations | test/promise.ts:1072 | tp | let receivedValue is declared with no initial value
+ward:typescript/init-declarations | test/promise.ts:893 | tp | let receivedValue is declared with no initial value
+ward:typescript/init-declarations | test/retry.ts:1291 | tp | let writeStream is declared uninitialized inside the promise executor
+ward:typescript/init-declarations | test/retry.ts:720 | tp | let lastTried413TimestampAccess has a type and no value
+ward:typescript/init-declarations | test/timeout.ts:1065 | tp | let alpnProtocol is declared with no initializer
 ward:typescript/invalid-javadoc-position | source/core/index.ts:101 | un | the documentation comment is inside a type alias, before one function type of a union; no declaration follows it, though editors show it as the documentation of that member
 ward:typescript/invalid-javadoc-position | source/core/index.ts:116 | un | the documentation comment is inside a type alias, before one function type of a union; no declaration follows it, though editors show it as the documentation of that member
 ward:typescript/invalid-javadoc-position | source/core/index.ts:123 | un | the documentation comment is inside a type alias, before one function type of a union; no declaration follows it, though editors show it as the documentation of that member
+ward:typescript/invalid-javadoc-position | source/core/index.ts:128 | tp | doc comment sits between operands of an intersection type, before an & member, not before a declaration
+ward:typescript/invalid-javadoc-position | source/core/index.ts:158 | tp | doc comment placed in the middle of the & chain of function types, followed by & and no declaration
+ward:typescript/invalid-javadoc-position | test/helpers/test.ts:1 | tp | file-header doc comment is followed by an import statement, not a declaration
 ward:typescript/javadoc-leading-asterisk-align | source/as-promise/types.ts:12 | un | the comment has no leading asterisks at all, so the alignment of its closing line follows a convention this code does not use
 ward:typescript/javadoc-leading-asterisk-align | source/as-promise/types.ts:35 | un | the comment has no leading asterisks at all, so the alignment of its closing line follows a convention this code does not use
 ward:typescript/javadoc-leading-asterisk-align | source/as-promise/types.ts:43 | un | the comment has no leading asterisks at all, so the alignment of its closing line follows a convention this code does not use
+ward:typescript/javadoc-leading-asterisk-align | source/core/errors.ts:162 | tp | no-asterisk doc comment closes with */ under the slash instead of under the first asterisk
+ward:typescript/javadoc-leading-asterisk-align | source/core/index.ts:3009 | tp | closing */ of the isAborted doc starts at the column of /** rather than one to the right
+ward:typescript/javadoc-leading-asterisk-align | source/core/index.ts:3027 | tp | closing */ is at the same column as the opening slash, not aligned with the asterisks
+ward:typescript/javadoc-leading-asterisk-align | source/core/options.ts:1146 | tp | closing */ in column 0 under the opening slash of the safeObjectAssign doc
+ward:typescript/javadoc-leading-asterisk-align | source/core/options.ts:2157 | tp | long url doc ends with */ aligned to the slash column
+ward:typescript/javadoc-leading-asterisk-align | source/core/options.ts:2580 | tp | closing */ of the cache doc sits at the slash column
+ward:typescript/javadoc-leading-asterisk-align | source/core/options.ts:2985 | tp | closing */ of the headers doc sits at the slash column
+ward:typescript/javadoc-leading-asterisk-align | source/core/options.ts:3237 | tp | closing */ of the method doc sits at the slash column
+ward:typescript/javadoc-leading-asterisk-align | source/core/options.ts:712 | tp | closing */ of the serverName doc sits at the slash column
+ward:typescript/javadoc-leading-asterisk-align | source/core/options.ts:728 | tp | closing */ of the certificateAuthority doc sits at the slash column
+ward:typescript/javadoc-leading-asterisk-align | source/core/options.ts:738 | tp | closing */ of the key doc sits at the slash column
+ward:typescript/javadoc-leading-asterisk-align | source/core/options.ts:749 | tp | closing */ of the certificate doc sits at the slash column
+ward:typescript/javadoc-leading-asterisk-align | source/core/options.ts:922 | tp | closing */ in column 0 under the slash of the wrapAssertionWithContext doc
+ward:typescript/javadoc-leading-asterisk-align | source/core/response.ts:61 | tp | closing */ of the url doc sits at the slash column
+ward:typescript/javadoc-leading-asterisk-align | source/core/timed-out.ts:52 | tp | closing */ of the isArmableTimerDelay doc sits at the slash column
+ward:typescript/javadoc-leading-asterisk-align | source/types.ts:18 | tp | closing */ of the options doc sits at the slash column
+ward:typescript/javadoc-leading-asterisk-align | test/abort.ts:841 | tp | closing */ of the retry scenario doc sits at the slash column
+ward:typescript/javadoc-leading-asterisk-align | test/diagnostics-channel.ts:809 | tp | closing */ of the captureAllDiagnostics doc sits at the slash column
+ward:typescript/javadoc-leading-asterisk-align | test/helpers/test.ts:83 | tp | closing */ of the runTest doc sits at the slash column
+ward:typescript/javadoc-leading-asterisk-align | test/helpers/throws.ts:8 | tp | closing */ of the throws helper doc sits at the slash column
 ward:typescript/javadoc-method | source/core/options.ts:1144 | un | the documentation comment has no parameter tags; the types are in the signature, as is usual in TypeScript
 ward:typescript/javadoc-method | source/core/options.ts:920 | un | the documentation comment has no parameter tags; the types are in the signature, as is usual in TypeScript
 ward:typescript/javadoc-method | source/core/options.ts:935 | un | the documentation comment has no parameter tags; the types are in the signature, as is usual in TypeScript
+ward:typescript/javadoc-method | source/core/options.ts:954 | tp | assertPlainObject takes two parameters and returns void, but the doc has no @param tags
+ward:typescript/javadoc-method | source/core/utils/is-unix-socket-url.ts:5 | tp | getUnixSocketPath(url) returns a value but the doc has no @param or @returns tag
+ward:typescript/javadoc-method | test/diagnostics-channel.ts:807 | tp | captureAllDiagnostics has parameters and a return type, the doc lists neither
+ward:typescript/javadoc-method | test/helpers/closed.ts:1 | tp | closed(emitter) returns a Promise but its doc has no @param or @returns
+ward:typescript/javadoc-method | test/helpers/error-matching.ts:3 | tp | errorMatching has two parameters and a result, none documented with tags
+ward:typescript/javadoc-method | test/helpers/test.ts:109 | tp | failingTest overloads take title, macro and body but the doc has no @param tags
+ward:typescript/javadoc-method | test/helpers/test.ts:77 | tp | runTest has parameters (title, macro, body) with no @param tags in its doc
+ward:typescript/javadoc-method | test/helpers/test.ts:85 | tp | the second runTest overload documents its arguments in prose only, no @param tags
+ward:typescript/javadoc-method | test/helpers/test.ts:96 | tp | runTestSkipping has parameters and no @param tags
+ward:typescript/javadoc-method | test/helpers/throws.ts:3 | tp | throws(block, expectation) returns the error but has no @param or @returns tags
 ward:typescript/javadoc-missing-leading-asterisk | source/as-promise/types.ts:15 | tp | the lines of the documentation comment have no leading asterisk
 ward:typescript/javadoc-missing-leading-asterisk | source/as-promise/types.ts:39 | tp | the lines of the documentation comment have no leading asterisk
 ward:typescript/javadoc-missing-leading-asterisk | source/as-promise/types.ts:46 | tp | the lines of the documentation comment have no leading asterisk
+ward:typescript/javadoc-missing-leading-asterisk | source/core/diagnostics-channel.ts:29 | tp | /** block for the request-start message has body lines with no leading asterisk
+ward:typescript/javadoc-missing-leading-asterisk | source/core/index.ts:123 | tp | the redirect event doc line starts with plain text, no asterisk
+ward:typescript/javadoc-missing-leading-asterisk | source/core/index.ts:3063 | tp | doc line "Whether the response was retrieved from the cache" has no asterisk
+ward:typescript/javadoc-missing-leading-asterisk | source/core/options.ts:111 | tp | doc of the hook-state type has unprefixed lines
+ward:typescript/javadoc-missing-leading-asterisk | source/core/options.ts:1144 | tp | safeObjectAssign doc line lacks a leading asterisk
+ward:typescript/javadoc-missing-leading-asterisk | source/core/options.ts:2040 | tp | body option note lines carry no asterisks
+ward:typescript/javadoc-missing-leading-asterisk | source/core/options.ts:2138 | tp | url doc lines carry no asterisks
+ward:typescript/javadoc-missing-leading-asterisk | source/core/options.ts:2635 | tp | http2 doc lines carry no asterisks
+ward:typescript/javadoc-missing-leading-asterisk | source/core/options.ts:2871 | tp | cross-origin header stripping doc lines have no asterisks
+ward:typescript/javadoc-missing-leading-asterisk | source/core/options.ts:3036 | tp | DNS family doc lines have no asterisks
+ward:typescript/javadoc-missing-leading-asterisk | source/core/options.ts:401 | tp | beforeRetry hook doc lines have no asterisks
+ward:typescript/javadoc-missing-leading-asterisk | source/core/options.ts:741 | tp | certificate chain doc lines have no asterisks
+ward:typescript/javadoc-missing-leading-asterisk | source/core/options.ts:822 | tp | anchor-parameter pagination doc lines have no asterisks
+ward:typescript/javadoc-missing-leading-asterisk | source/core/options.ts:905 | tp | allItems doc lines have no asterisks
+ward:typescript/javadoc-missing-leading-asterisk | source/core/response.ts:166 | tp | ParseError doc lines have no asterisks
+ward:typescript/javadoc-missing-leading-asterisk | source/core/response.ts:95 | tp | retryCount doc line has no asterisk
+ward:typescript/javadoc-missing-leading-asterisk | source/types.ts:63 | tp | mutableDefaults doc lines have no asterisks
+ward:typescript/javadoc-missing-leading-asterisk | test/helpers/error-matching.ts:3 | tp | errorMatching doc paragraphs have no asterisks
+ward:typescript/javadoc-missing-leading-asterisk | test/helpers/test.ts:153 | tp | hook registration doc lines have no asterisks
+ward:typescript/javadoc-missing-leading-asterisk | test/https.ts:83 | tp | h2c server doc line is plain text inside /** */ with no asterisk
 ward:typescript/line-length | benchmark/index.ts:1 | tp | the line is longer than the limit of the rule
 ward:typescript/line-length | benchmark/index.ts:20 | tp | the line is longer than the limit of the rule
 ward:typescript/line-length | source/as-promise/index.ts:100 | tp | the line is longer than the limit of the rule
+ward:typescript/line-length | source/core/index.ts:1416 | tp | comment line is 115 characters, over 100
+ward:typescript/line-length | source/core/index.ts:2447 | tp | _createCacheableRequest signature is 114 characters
+ward:typescript/line-length | source/core/index.ts:716 | tp | the if condition on the native FormData body is 106 characters
+ward:typescript/line-length | source/core/options.ts:3022 | tp | doc note line is 187 characters
+ward:typescript/line-length | source/core/options.ts:8 | tp | comment about destructuring https.request is 102 characters
+ward:typescript/line-length | source/core/utils/http2-client.ts:713 | tp | the const session line is 119 characters
+ward:typescript/line-length | test/arguments.ts:1007 | tp | DataView test title line is 113 characters
+ward:typescript/line-length | test/diagnostics-channel.ts:236 | tp | test declaration line is 101 characters, one over the limit
+ward:typescript/line-length | test/dns-cache-integration.ts:213 | tp | lookup tuple line is 150 characters
+ward:typescript/line-length | test/error.ts:1068 | tp | assert.match line with the regex is 127 characters
+ward:typescript/line-length | test/gzip.ts:162 | tp | socket.end line with the raw HTTP response is 169 characters
+ward:typescript/line-length | test/hooks.ts:422 | tp | test declaration line is 107 characters
+ward:typescript/line-length | test/hooks.ts:5762 | tp | init hook test declaration is 123 characters
+ward:typescript/line-length | test/pagination-options.ts:399 | tp | pagination searchParams test declaration is 121 characters
+ward:typescript/line-length | test/post.ts:339 | tp | test declaration line is 103 characters
+ward:typescript/line-length | test/post.ts:581 | tp | const error rejects line is 125 characters
+ward:typescript/line-length | test/redirects.ts:4113 | tp | test declaration line is 111 characters
+ward:typescript/line-length | test/redirects.ts:4214 | tp | RFC comment line is 125 characters
+ward:typescript/line-length | test/redirects.ts:4648 | tp | followRedirect test declaration is 130 characters
+ward:typescript/line-length | test/response-parse.ts:78 | tp | template-literal test title line is 136 characters
 ward:typescript/local-variable-name | test/error.ts:504 | tp | the local name starts with an upper-case letter
 ward:typescript/local-variable-name | test/http.ts:27 | tp | the local name starts with an upper-case letter
 ward:typescript/magic-number | benchmark/server.ts:10 | tp | a number other than 0 or 1 is written in an expression, with no named constant
 ward:typescript/magic-number | source/as-promise/index.ts:104 | tp | a number other than 0 or 1 is written in an expression, with no named constant
 ward:typescript/magic-number | source/core/calculate-retry-delay.ts:34 | tp | a number other than 0 or 1 is written in an expression, with no named constant
+ward:typescript/magic-number | source/core/utils/dns-cache.ts:239 | tp | the default value 3600 for fallbackDuration is a bare number in a parameter default
+ward:typescript/magic-number | test/arguments.ts:1030 | tp | the byte array literal [1, 2, 3] holds bare numbers 2 and 3
+ward:typescript/magic-number | test/early-307-redirects.ts:409 | tp | the literal 307 status code is passed straight to writeHead
+ward:typescript/magic-number | test/http.ts:467 | tp | 404 is compared inline in strictEqual
+ward:typescript/magic-number | test/https.ts:3273 | tp | the literal 4 (IP family) is passed to createLookup
+ward:typescript/magic-number | test/https.ts:4332 | tp | the literal 60 is the timer delay of a setTimeout
+ward:typescript/magic-number | test/pagination.ts:2842 | tp | the literal 3 is passed to attachHandler as a page count
+ward:typescript/magic-number | test/pagination.ts:580 | tp | the expected array [1, 2, 3] has bare numbers
+ward:typescript/magic-number | test/promise.ts:469 | tp | the literal 302 is compared with statusCode
+ward:typescript/magic-number | test/redirects.ts:1282 | tp | the literal 307 status code is passed to writeHead
+ward:typescript/magic-number | test/redirects.ts:2325 | tp | the literal 307 status code is passed to writeHead
+ward:typescript/magic-number | test/redirects.ts:3200 | tp | the literal 302 status code is passed to writeHead
+ward:typescript/magic-number | test/redirects.ts:4146 | tp | the literal 307 status code is passed to writeHead
+ward:typescript/magic-number | test/redirects.ts:4918 | tp | the literal 302 status code is passed to writeHead
+ward:typescript/magic-number | test/request-timeout.ts:251 | tp | the literal 302 status code is passed to writeHead
+ward:typescript/magic-number | test/request-timeout.ts:333 | tp | the literal 302 status code is passed to writeHead
+ward:typescript/magic-number | test/retry.ts:3306 | tp | the literal 3 is the expected request event count
+ward:typescript/magic-number | test/stream.ts:1934 | tp | the literal 50 is a delay in milliseconds
+ward:typescript/magic-number | test/stream.ts:81 | tp | the literal 5000 is a timeout in milliseconds
+ward:typescript/magic-number | test/timeout.ts:2746 | tp | the literal 2000 is the clock.tick argument
+ward:typescript/max-classes-per-file | source/core/errors.ts:1 | tp | the file declares ten classes (RequestError and its nine subclasses), far over one
+ward:typescript/max-classes-per-file | source/core/utils/http2-client.ts:2 | tp | the file declares three classes (Http2IncomingMessage, Http2Agent, Http2ClientRequest)
+ward:typescript/max-classes-per-file | test/error.ts:1 | tp | the file declares three classes in test bodies (CustomObject, SocksProxyAgent, SocksClientError)
+ward:typescript/max-classes-per-file | test/hooks.ts:1 | tp | the file declares several classes (MyAgent, CustomError, MyCustomError, FirstError, SecondError)
+ward:typescript/method-signature-style | source/core/index.ts:2242 | tp | the inline type literal declares destroy(): void as a method signature
+ward:typescript/method-signature-style | source/core/index.ts:365 | tp | the type literal declares a computed [Symbol.dispose](): void method signature
+ward:typescript/method-signature-style | source/core/utils/dns-cache.ts:29 | tp | resolve4 is declared as a method signature in the Resolver type
+ward:typescript/method-signature-style | source/core/utils/dns-cache.ts:30 | tp | resolve6 is declared as a method signature in the Resolver type
+ward:typescript/method-signature-style | source/core/utils/dns-cache.ts:51 | tp | get(key) is a method signature in the DnsCacheStore type
+ward:typescript/method-signature-style | source/core/utils/dns-cache.ts:52 | tp | set(key, value) is a method signature in the DnsCacheStore type
+ward:typescript/method-signature-style | source/core/utils/dns-cache.ts:53 | tp | delete(key) is a method signature in the DnsCacheStore type
+ward:typescript/method-signature-style | source/core/utils/dns-cache.ts:67 | tp | optional clear?(hostname) is a method signature in DnsCacheLookup
+ward:typescript/method-signature-style | source/types.ts:311 | tp | extend() overload is written as a method signature in the Got type literal
+ward:typescript/method-signature-style | source/types.ts:312 | tp | the generic extend overload is a method signature in the Got type literal
+ward:typescript/method-signature-style | test/https.ts:1375 | tp | the cast type literal declares flushHeaders(): Promise<void> as a method signature
 ward:typescript/missing-frame-protection | test/helpers/create-http-test-server.ts:1 | un | an HTTP server of a test helper sets no frame header; no browser loads its pages
+ward:typescript/missing-frame-protection | test/helpers/create-https-test-server.ts:1 | un | an express app of a test helper that sets no frame header; no browser loads its pages, as for the HTTP twin
 ward:typescript/missing-javadoc-type | source/as-promise/types.ts:56 | tp | the exported type has line comments but no documentation comment
 ward:typescript/missing-javadoc-type | source/core/diagnostics-channel.ts:16 | tp | the exported type has no documentation comment
 ward:typescript/missing-javadoc-type | source/core/index.ts:100 | un | the documentation comments are inside the alias, before the members of the union, and none stands before the alias itself
+ward:typescript/missing-javadoc-type | source/core/options.ts:1208 | tp | exported type InternalsType has no doc comment above it
+ward:typescript/missing-javadoc-type | source/core/options.ts:140 | tp | exported type BeforeRequestHookContext has no doc comment above it
+ward:typescript/missing-javadoc-type | source/core/options.ts:152 | tp | exported hook type BeforeRetryHook is documented by no comment
+ward:typescript/missing-javadoc-type | source/core/options.ts:153 | tp | exported hook type BeforeCacheHook is documented by no comment
+ward:typescript/missing-javadoc-type | source/core/options.ts:50 | tp | exported type RequestFunction has no doc comment above it
+ward:typescript/missing-javadoc-type | source/core/options.ts:593 | tp | exported type StringifyJsonFunction has no doc comment above it
+ward:typescript/missing-javadoc-type | source/core/options.ts:620 | tp | exported type RetryObject has no doc comment above it
+ward:typescript/missing-javadoc-type | source/core/options.ts:628 | tp | exported type RetryFunction has no doc comment above it
+ward:typescript/missing-javadoc-type | source/core/options.ts:68 | tp | exported type Agents has no doc comment above it
+ward:typescript/missing-javadoc-type | source/core/options.ts:74 | tp | exported type Headers has no doc comment above it
+ward:typescript/missing-javadoc-type | source/core/options.ts:92 | tp | exported type ToughCookieJar has no doc comment above it
+ward:typescript/missing-javadoc-type | source/core/utils/dns-cache.ts:65 | tp | exported type DnsCacheLookup has no doc comment above it
+ward:typescript/missing-javadoc-type | source/core/utils/timer.ts:42 | tp | exported type ClientRequestWithTimings has no doc comment above it
+ward:typescript/missing-javadoc-type | source/types.ts:142 | tp | exported type OptionsOfTextResponseBodyOnly has no doc comment above it
+ward:typescript/missing-javadoc-type | source/types.ts:145 | tp | exported type OptionsOfJSONResponseBody has no doc comment above it
+ward:typescript/missing-javadoc-type | source/types.ts:150 | tp | exported type OptionsOfBufferResponseBodyOnly has no doc comment above it
+ward:typescript/missing-javadoc-type | source/types.ts:317 | tp | exported conditional type ExtractExtendOptions has no doc comment above it
+ward:typescript/missing-javadoc-type | test/helpers/create-https-test-server.ts:10 | tp | exported type HttpsServerOptions has no doc comment above it
+ward:typescript/missing-javadoc-type | test/helpers/types.ts:15 | tp | exported alias GlobalClock has no doc comment (only a plain comment sits above its neighbour)
 ward:typescript/multiline-comment-leading-asterisk-presence | source/core/index.ts:1324 | tp | the lines of the block comment have no leading asterisk
 ward:typescript/multiline-comment-leading-asterisk-presence | source/core/index.ts:1812 | tp | the lines of the block comment have no leading asterisk
 ward:typescript/multiline-comment-leading-asterisk-presence | source/core/index.ts:1819 | tp | the lines of the block comment have no leading asterisk
+ward:typescript/multiline-comment-leading-asterisk-presence | source/core/index.ts:2010 | tp | a plain block comment whose continuation lines have no leading asterisk
+ward:typescript/multiline-comment-leading-asterisk-presence | source/core/index.ts:679 | tp | a plain block comment spanning several lines without leading asterisks
+ward:typescript/multiline-comment-leading-asterisk-presence | source/core/utils/strip-url-auth.ts:1 | tp | a three-line block comment whose text line has no leading asterisk
+ward:typescript/multiline-comment-leading-asterisk-presence | test/early-307-redirects.ts:102 | tp | a multi-line block comment with unstarred text lines
+ward:typescript/multiline-comment-leading-asterisk-presence | test/early-307-redirects.ts:29 | tp | a multi-line block comment with unstarred text lines
+ward:typescript/multiline-comment-leading-asterisk-presence | test/https.ts:362 | tp | a multi-line block comment whose text lines have no leading asterisk
+ward:typescript/nested-for-depth | source/core/index.ts:282 | tp | a for-of over split tokens sits inside two for-of loops (headers, connection values)
+ward:typescript/nested-if-depth | source/core/index.ts:1107 | tp | the if on the FormData check is inside if (isBody), which is inside if (isForm || isJSON || isBody)
+ward:typescript/nested-if-depth | source/core/index.ts:1113 | tp | if (noContentType) sits in the else-if branch of a chain that is itself inside the outer body-type if
+ward:typescript/nested-if-depth | source/core/index.ts:1122 | tp | if (noContentType) sits in the final else of the chain inside the outer body-type if
+ward:typescript/nested-if-depth | source/core/index.ts:1527 | tp | if (hookChangedOrigin) is inside if (!isDifferentOrigin) inside if (shouldFollowRedirect)
+ward:typescript/nested-if-depth | source/core/index.ts:1528 | tp | the h2session check is three ifs deep (shouldFollowRedirect, !isDifferentOrigin, hookChangedOrigin)
+ward:typescript/nested-if-depth | source/core/index.ts:1532 | tp | the multi-line canRewrite if is three ifs deep under hookChangedOrigin
+ward:typescript/nested-if-depth | source/core/index.ts:1572 | tp | the bodyUnchangedByHooks if is inside _hasBodyForRedirect, which is inside shouldFollowRedirect
+ward:typescript/nested-if-depth | source/core/index.ts:2073 | tp | if (!didFinalize) is inside isInitialRequest, which is inside isTransientWriteError
+ward:typescript/nested-if-depth | source/core/index.ts:2823 | tp | the cookie check is inside cookieWasExplicitlyOmitted, which is inside request === undefined
+ward:typescript/nested-if-depth | source/core/index.ts:586 | tp | the retryAfter check is inside the retry-after header if, inside the listenerCount if
+ward:typescript/nested-if-depth | source/core/index.ts:635 | tp | if (this.destroyed) is inside the backoff if, inside the listenerCount if
+ward:typescript/nested-if-depth | source/core/index.ts:685 | tp | if (bodyWasReassigned) is inside the backoff if, inside the listenerCount if
+ward:typescript/nested-if-depth | source/core/index.ts:686 | tp | content-length check is three ifs deep under the backoff and bodyWasReassigned ifs
+ward:typescript/nested-if-depth | source/core/index.ts:697 | tp | the oldBody comparison is three ifs deep under bodyWasReassigned
+ward:typescript/nested-if-depth | source/core/index.ts:775 | tp | the decodedChunk length check is inside the incrementalDecode if, inside the response read if
+ward:typescript/nested-if-depth | source/core/timed-out.ts:173 | tp | the hasPath check is inside if (hasConnect), inside if (socket.connecting)
+ward:typescript/nested-if-depth | source/core/utils/timer.ts:127 | tp | the tls timing check is inside initialConnectionTimings, inside socketAlreadyConnected
+ward:typescript/nested-if-depth | source/create.ts:149 | tp | the key-in-result check is inside if (result !== promise), inside the is.promise if
+ward:typescript/nested-if-depth | source/create.ts:322 | tp | the boundary check is inside if (previousUrl && nextUrl), inside if (optionsToMerge === requestOptions)
+ward:typescript/nested-if-depth | source/create.ts:359 | tp | if (!hasExplicitBody) is inside the cross-origin if, inside the else of the optionsToMerge if
 ward:typescript/nesting-depth | source/core/index.ts:1358 | tp | the block is nested deeper than the limit of the rule
 ward:typescript/nesting-depth | source/core/index.ts:1528 | tp | the block is nested deeper than the limit of the rule
 ward:typescript/nesting-depth | source/core/index.ts:1536 | tp | the block is nested deeper than the limit of the rule
-ward:typescript/no-confusing-void-type | benchmark/index.ts:20 | tp | void is a member of a union type
+ward:typescript/nesting-depth | source/core/index.ts:1743 | tp | the block is the fifth nested statement (try, if, if, try, if) in _setRawBody
+ward:typescript/nesting-depth | source/core/index.ts:2934 | tp | the instanceof check is nested five deep (try, if, if, for, if) in _error
+ward:typescript/nesting-depth | source/core/index.ts:686 | tp | content-length check is five deep (if, if, try, if, if) in the retry callback
+ward:typescript/nesting-depth | source/core/index.ts:697 | tp | the oldBody check is five levels deep under the retry listener-count if
+ward:typescript/nesting-depth | source/core/index.ts:702 | tp | the nodeStream check is five levels deep in the retry callback
+ward:typescript/nesting-depth | source/core/index.ts:775 | tp | the decodedChunk check is five deep (if, while, if, try, if) in _read
+ward:typescript/nesting-depth | source/create.ts:190 | tp | the handler check is five deep (for, else, if, for, if) in got.extend
+ward:typescript/new-cap | test/cache.ts:666 | tp | new is applied to the lowercase identifier cacheConstructor
+ward:typescript/no-await-in-loop | benchmark/index.ts:90 | tp | await run() inside a for loop over operations
+ward:typescript/no-await-in-loop | source/as-promise/index.ts:139 | tp | await of trackStateMutations inside the for-of over afterResponse hooks
+ward:typescript/no-await-in-loop | source/core/index.ts:1489 | tp | await of each beforeRedirect hook in a for-of loop
+ward:typescript/no-await-in-loop | source/core/index.ts:1968 | tp | await _asyncWrite in the body of a for-await loop over body chunks
+ward:typescript/no-await-in-loop | source/core/index.ts:2290 | tp | await of a write Promise inside the for-of over body chunks
+ward:typescript/no-await-in-loop | source/core/index.ts:2672 | tp | await of each beforeRequest hook in a for-of loop
+ward:typescript/no-await-in-loop | source/core/index.ts:2931 | tp | await of each beforeError hook in a for-of loop
+ward:typescript/no-await-in-loop | source/create.ts:239 | tp | await delay for pagination backoff inside the while loop
+ward:typescript/no-await-in-loop | source/create.ts:252 | tp | await got(...) for the next page inside the pagination while loop
+ward:typescript/no-await-in-loop | source/create.ts:255 | tp | await pagination.transform inside the pagination while loop
+ward:typescript/no-await-in-loop | source/create.ts:296 | tp | await trackStateMutations inside the pagination while loop
+ward:typescript/no-await-in-loop | test/agent.ts:139 | tp | await got request in a 20-iteration for loop
+ward:typescript/no-await-in-loop | test/cache.ts:329 | tp | await assert.doesNotReject inside a for loop of two iterations
+ward:typescript/no-await-in-loop | test/cache.ts:376 | tp | await delay(100) inside the for loop of the server handler
+ward:typescript/no-await-in-loop | test/https.ts:4987 | tp | await of a stream Promise inside a three-iteration for loop
+ward:typescript/no-await-in-loop | test/post.ts:606 | tp | await delay(1) inside a while (true) loop of an async generator
+ward:typescript/no-await-in-loop | test/promise.ts:929 | tp | await got(...).json() inside a for-of loop over values
+ward:typescript/no-await-in-loop | test/response-parse.ts:1144 | tp | await request inside the for-of loop over cookie jars in the test body
+ward:typescript/no-await-in-loop | test/response-parse.ts:661 | tp | await promise.json() inside a for-of loop over values
+ward:typescript/no-await-in-loop | test/response-parse.ts:663 | tp | await promise.text() inside a for-of loop over values
+ward:typescript/no-bitwise | source/core/utils/dns-cache.ts:102 | tp | hasFlag uses the bitwise AND operator on the flag value
+ward:typescript/no-bitwise | test/https.ts:113 | tp | readUInt32BE(5) is masked with the bitwise AND operator
+ward:typescript/no-bitwise | test/https.ts:116 | tp | flags & http2FlagAck uses the bitwise AND operator
 ward:typescript/no-confusing-void-type | source/core/options.ts:149 | tp | void is a member of a union type
 ward:typescript/no-confusing-void-type | source/core/options.ts:153 | tp | void is a member of a union type
+ward:typescript/no-confusing-void-type | source/core/options.ts:670 | tp | return type Socket | void mixes void into a union with a real type
+ward:typescript/no-confusing-void-type | source/core/options.ts:671 | tp | return type ErrnoException | void mixes void into a union with a real type
+ward:typescript/no-console | benchmark/server.ts:12 | tp | console.log call in the benchmark server listener
+ward:typescript/no-console | source/core/index.ts:2389 | tp | console.error call in library code of the beforeCache error path
+ward:typescript/no-console | test/cache.ts:546 | tp | console.log call in a test
+ward:typescript/no-console | test/cache.ts:587 | tp | console.log call in a test
+ward:typescript/no-console | test/cache.ts:617 | tp | console.log call in a test
+ward:typescript/no-console | test/cache.ts:644 | tp | console.log call in a test
+ward:typescript/no-continue | source/core/index.ts:272 | tp | a continue statement skips non-connection headers in the loop
+ward:typescript/no-continue | source/core/options.ts:1150 | tp | a continue statement skips the __proto__ key
+ward:typescript/no-continue | source/core/options.ts:1767 | tp | a continue statement skips non-mergeable keys
+ward:typescript/no-continue | source/core/options.ts:1777 | tp | a continue statement skips undefined option values
+ward:typescript/no-continue | source/core/options.ts:1914 | tp | a continue statement skips the __proto__ key
+ward:typescript/no-continue | source/core/options.ts:2509 | tp | a continue statement skips the __proto__ hook event
+ward:typescript/no-continue | source/core/options.ts:2523 | tp | a continue statement skips an undefined hooks value
+ward:typescript/no-continue | source/core/options.ts:3661 | tp | a continue statement skips non-array https values
+ward:typescript/no-continue | source/core/parse-link-header.ts:26 | tp | a continue statement after pushing a parsed value
+ward:typescript/no-continue | source/core/utils/decompress-response.ts:35 | tp | a continue statement when the source is the native response
+ward:typescript/no-continue | source/core/utils/dns-cache.ts:612 | tp | a continue statement for entries without an expiry
+ward:typescript/no-continue | source/core/utils/http2-client.ts:1343 | tp | a continue statement in the header loop after handling a pseudo-header case
+ward:typescript/no-continue | source/core/utils/http2-client.ts:1347 | tp | a continue statement for dropped connection headers
+ward:typescript/no-continue | source/core/utils/http2-client.ts:522 | tp | a continue statement for keys starting with a colon
+ward:typescript/no-continue | source/core/utils/http2-client.ts:837 | tp | a continue statement after resolving a queued entry with a reused socket
+ward:typescript/no-continue | source/core/utils/http2-client.ts:844 | tp | a continue statement after index++ for pending session keys
+ward:typescript/no-continue | source/core/utils/http2-client.ts:852 | tp | a continue statement after index++ when max sessions is reached
+ward:typescript/no-continue | test/helpers/error-matching.ts:24 | tp | a continue statement after the RegExp match assertion
+ward:typescript/no-continue | test/helpers/error-matching.ts:29 | tp | a continue statement after the function match assertion
+ward:typescript/no-continue | test/https.ts:121 | tp | a continue statement for non-headers HTTP/2 frames
 ward:typescript/no-default-export | source/as-promise/index.ts:58 | tp | the module has a default export
 ward:typescript/no-default-export | source/core/calculate-retry-delay.ts:44 | tp | the module has a default export
 ward:typescript/no-default-export | source/core/index.ts:336 | tp | the module has a default export
+ward:typescript/no-default-export | source/core/options.ts:1663 | tp | export default class Options
+ward:typescript/no-default-export | source/core/parse-link-header.ts:40 | tp | export default function parseLinkHeader
+ward:typescript/no-default-export | source/core/timed-out.ts:55 | tp | export default function timedOut
+ward:typescript/no-default-export | source/core/utils/decompress-response.ts:7 | tp | export default function decompressResponseBody
+ward:typescript/no-default-export | source/core/utils/dns-cache.ts:217 | tp | export default class DnsCache
+ward:typescript/no-default-export | source/core/utils/get-body-size.ts:5 | tp | export default function getBodySize
+ward:typescript/no-default-export | source/core/utils/http2-client.ts:1741 | tp | export default http2Client
+ward:typescript/no-default-export | source/core/utils/is-client-request.ts:8 | tp | export default isClientRequest
+ward:typescript/no-default-export | source/core/utils/is-non-replayable-body.ts:5 | tp | export default function isNonReplayableBody
+ward:typescript/no-default-export | source/core/utils/proxy-events.ts:3 | tp | export default function proxyEvents
+ward:typescript/no-default-export | source/core/utils/strip-url-auth.ts:4 | tp | export default function stripUrlAuth
+ward:typescript/no-default-export | source/core/utils/timer.ts:257 | tp | export default timer
+ward:typescript/no-default-export | source/core/utils/weakable-map.ts:1 | tp | export default class WeakableMap
+ward:typescript/no-default-export | source/create.ts:414 | tp | export default create
+ward:typescript/no-default-export | source/index.ts:13 | tp | export default got
 ward:typescript/no-delete | source/core/index.ts:2796 | tp | the delete operator removes a property
 ward:typescript/no-delete | source/core/index.ts:2824 | tp | the delete operator removes a property
 ward:typescript/no-delete | source/core/options.ts:2792 | tp | the delete operator removes a property
+ward:typescript/no-delete | source/core/options.ts:2838 | tp | delete this.headers.cookie uses the delete operator
+ward:typescript/no-delete | source/core/utils/http2-client.ts:1655 | tp | delete options.timeout uses the delete operator
+ward:typescript/no-delete | source/core/utils/http2-client.ts:1656 | tp | delete options._socketTimeout uses the delete operator
+ward:typescript/no-delete | source/core/utils/http2-client.ts:1657 | tp | delete options._timeoutPhase uses the delete operator
+ward:typescript/no-delete | source/core/utils/http2-client.ts:243 | tp | delete options._reuseSocket uses the delete operator
+ward:typescript/no-delete | source/core/utils/http2-client.ts:407 | tp | delete options._alpnSocket uses the delete operator
+ward:typescript/no-delete | source/core/utils/http2-client.ts:408 | tp | delete sourceOptions._alpnSocket uses the delete operator
+ward:typescript/no-delete | source/core/utils/http2-client.ts:832 | tp | delete entry.options._cancelSessionSetup uses the delete operator
+ward:typescript/no-delete | source/core/utils/http2-client.ts:931 | tp | delete options._reuseSocket uses the delete operator
+ward:typescript/no-delete | source/core/utils/http2-client.ts:974 | tp | delete entry.options._cancelSessionSetup uses the delete operator
+ward:typescript/no-delete | source/create.ts:151 | tp | delete descriptors[key] uses the delete operator
+ward:typescript/no-delete | test/hooks.ts:2365 | tp | delete options.headers.authorization in a hook uses the delete operator
+ward:typescript/no-delete | test/hooks.ts:2497 | tp | delete options.headers.authorization in a hook uses the delete operator
+ward:typescript/no-delete | test/hooks.ts:2522 | tp | delete options.headers.authorization in a hook uses the delete operator
+ward:typescript/no-delete | test/hooks.ts:5774 | tp | delete on the secret property of a plain object cast uses the delete operator
+ward:typescript/no-delete | test/progress.ts:535 | tp | delete options.headers['content-length'] uses the delete operator
+ward:typescript/no-delete | test/retry.ts:2403 | tp | delete process.env.TZ uses the delete operator
+ward:typescript/no-dynamic-delete | source/core/options.ts:2792 | tp | delete on headers[name.toLowerCase()] with a computed key
+ward:typescript/no-dynamic-delete | source/create.ts:151 | tp | delete descriptors[key] with a variable key
+ward:typescript/no-empty-function | source/core/index.ts:2273 | tp | an async arrow function assigned to this.flush has an empty body
+ward:typescript/no-empty-function | test/cookies.ts:1091 | tp | the setCookie method of the cookie jar stub has an empty body
+ward:typescript/no-empty-function | test/create.ts:1190 | tp | the error listener is an arrow function with an empty body
+ward:typescript/no-empty-function | test/hooks.ts:163 | tp | the afterResponse hook is an empty arrow function
+ward:typescript/no-empty-function | test/https.ts:2019 | tp | the error listener is an arrow function with an empty body
+ward:typescript/no-empty-function | test/normalize-arguments.ts:990 | tp | const hook is an arrow function with an empty body
+ward:typescript/no-empty-function | test/normalize-arguments.ts:999 | tp | the beforeRequest hook is an empty arrow function
+ward:typescript/no-empty-function | test/pagination-options.ts:51 | tp | the async setCookie method of the jar stub has an empty body
+ward:typescript/no-empty-function | test/request-timeout.ts:282 | tp | the server route handler is an arrow function with an empty body (never responds)
+ward:typescript/no-empty-function | test/response-parse.ts:720 | tp | the async setCookie method of the jar stub has an empty body
+ward:typescript/no-empty-function | test/retry.ts:870 | tp | the POST route handler is an arrow function with an empty body
+ward:typescript/no-empty-function | test/stream.ts:1443 | tp | the POST route handler is an arrow function with an empty body
+ward:typescript/no-empty-function | test/stream.ts:1745 | tp | the default value of notifyFirstWrite is an empty arrow function
+ward:typescript/no-empty-function | test/timeout.ts:2486 | tp | the async setCookie method of the jar stub has an empty body
+ward:typescript/no-empty-function | test/timeout.ts:3059 | tp | the /slow route handler is an arrow function with an empty body
+ward:typescript/no-empty-function | test/timeout.ts:3128 | tp | the /slow route handler is an arrow function with an empty body
+ward:typescript/no-empty-function | test/timeout.ts:752 | tp | the stream error listener is an arrow function with an empty body
+ward:typescript/no-empty-function | test/timer-utils.ts:334 | tp | the error listener is an arrow function with an empty body
+ward:typescript/no-empty-function | test/timings.ts:401 | tp | the route handler is an arrow function with an empty body
+ward:typescript/no-empty-function | test/types/extend.ts:155 | tp | the lookup constant is an arrow function with an empty body
 ward:typescript/no-explicit-any | source/as-promise/index.ts:277 | tp | the type any is written
 ward:typescript/no-explicit-any | source/core/calculate-retry-delay.ts:3 | tp | the type any is written
 ward:typescript/no-explicit-any | source/core/index.ts:1908 | tp | the type any is written
+ward:typescript/no-explicit-any | source/core/index.ts:2406 | tp | requestOptions is cast to any to reach the private _request
+ward:typescript/no-explicit-any | source/core/options.ts:1278 | tp | wrapQuickLruIfNeeded takes and returns any
+ward:typescript/no-explicit-any | source/core/options.ts:1287 | tp | cacheValue parameter of the wrapper set is typed any
+ward:typescript/no-explicit-any | source/core/utils/http2-client.ts:65 | tp | agent property in NormalizedRequestOptions is typed any
+ward:typescript/no-explicit-any | test/cache.ts:798 | tp | beforeCache hook parameter response is annotated any
+ward:typescript/no-explicit-any | test/diagnostics-channel.ts:106 | tp | startEvents is declared as any[]
+ward:typescript/no-explicit-any | test/diagnostics-channel.ts:767 | tp | handler message parameter is typed any
+ward:typescript/no-explicit-any | test/diagnostics-channel.ts:805 | tp | CapturedDiagnostic uses Record<string, any>
+ward:typescript/no-explicit-any | test/dns-cache-fallback.ts:87 | tp | lookup stub has _options and callback typed any
+ward:typescript/no-explicit-any | test/dns-cache-integration.ts:12 | tp | createLookup stub has options and callback typed any
+ward:typescript/no-explicit-any | test/dns-cache.ts:1403 | tp | lookup stub has _options and callback typed any
+ward:typescript/no-explicit-any | test/helpers/test.ts:61 | tp | rest parameter is typed any[]
+ward:typescript/no-explicit-any | test/hooks.ts:2848 | tp | afterResponse hook parameter response is annotated any
+ward:typescript/no-explicit-any | test/http.ts:395 | tp | customStringify takes object: any
+ward:typescript/no-explicit-any | test/https.ts:3961 | tp | request.socket is cast to any to read authorized
+ward:typescript/no-explicit-any | test/pagination.ts:767 | tp | options object is cast as any to bypass the url typing
+ward:typescript/no-explicit-any | test/retry.ts:1785 | tp | emitter is cast to any to assign an end override
+ward:typescript/no-explicit-any | test/retry.ts:1828 | tp | emitter is cast to any to assign an end stub
+ward:typescript/no-explicit-any | test/retry.ts:360 | tp | request is cast to any to set writable
+ward:typescript/no-explicit-any | test/retry.ts:361 | tp | request is cast to any to set writableEnded
+ward:typescript/no-floating-promises | source/core/index.ts:2415 | tp | async IIFE returns a promise that is neither awaited, caught nor voided (handler call in catch could reject)
+ward:typescript/no-floating-promises | source/core/index.ts:2425 | tp | async IIFE promise is left unhandled, though its body has an empty catch
+ward:typescript/no-floating-promises | test/abort.ts:84 | tp | async IIFE statement is not awaited or voided, although body is wrapped in try/catch
+ward:typescript/no-floating-promises | test/https.ts:3871 | tp | async IIFE awaits a warning and asserts; its promise is dropped so a failed assert becomes unhandled rejection
+ward:typescript/no-floating-promises | test/pagination.ts:516 | tp | async IIFE awaiting a promise is started and not awaited or voided
+ward:typescript/no-floating-promises | test/progress.ts:55 | tp | async IIFE around streamPipeline is not awaited or voided
+ward:typescript/no-floating-promises | test/progress.ts:74 | tp | async IIFE around streamPipeline is not awaited or voided
+ward:typescript/no-floating-promises | test/types/exports.ts:6 | fp | expectTypeOf(...).toBeFunction() is a type assertion returning void, not a promise
+ward:typescript/no-floating-promises | test/types/exports.ts:7 | fp | expectTypeOf(...).toBeNullable() is a type assertion returning void, not a promise
+ward:typescript/no-floating-promises | test/types/headers.ts:10 | fp | expectTypeOf(...).toEqualTypeOf() is a type assertion, not a promise
+ward:typescript/no-floating-promises | test/types/headers.ts:6 | fp | expectTypeOf(...).toEqualTypeOf() is a type assertion, not a promise
+ward:typescript/no-floating-promises | test/types/headers.ts:9 | fp | expectTypeOf(...).toEqualTypeOf() is a type assertion, not a promise
 ward:typescript/no-for-in | source/core/index.ts:1686 | tp | a for-in loop
 ward:typescript/no-for-in | source/core/index.ts:2587 | tp | a for-in loop
 ward:typescript/no-for-in | source/create.ts:145 | tp | a for-in loop
 ward:typescript/no-implicit-any-let | source/core/index.ts:575 | tp | a let declaration has neither a type nor a value
 ward:typescript/no-implicit-any-let | source/core/index.ts:763 | tp | a let declaration has neither a type nor a value
 ward:typescript/no-implicit-any-let | source/core/options.ts:2365 | tp | a let declaration has neither a type nor a value
+ward:typescript/no-implicit-any-let | source/core/options.ts:3510 | tp | let agent has no annotation or initializer and is assigned in branches
+ward:typescript/no-implicit-any-let | test/cache.ts:657 | tp | let cacheConstructor has no annotation or initializer
+ward:typescript/no-import-type-side-effects | source/as-promise/index.ts:30 | tp | import with only an inline type specifier RequestPromise, should be import type
+ward:typescript/no-import-type-side-effects | source/as-promise/types.ts:1 | tp | only specifier RequestEvents is inline type, import stays as side-effect import
+ward:typescript/no-import-type-side-effects | source/types.ts:5 | tp | both specifiers are inline type so whole import should be import type
+ward:typescript/no-import-type-side-effects | test/progress.ts:19 | tp | Progress and NormalizedOptions are both inline type specifiers
+ward:typescript/no-import-type-side-effects | test/types/extend.ts:13 | tp | every specifier in this block is an inline type specifier
+ward:typescript/no-import-type-side-effects | test/types/headers.ts:2 | tp | Headers and OptionsInit are both inline type specifiers
+ward:typescript/no-inferrable-types | test/normalize-arguments.ts:810 | un | the string annotation on a const widens the literal on purpose and the project suppresses this very rule on the line above
+ward:typescript/no-misused-promises | test/timeout.ts:1594 | tp | async callback passed where onStream is typed to return void
+ward:typescript/no-misused-promises | test/timeout.ts:814 | tp | async callback passed where onStream is typed to return void
+ward:typescript/no-misused-promises | test/types/exports.ts:6 | fp | expectTypeOf type assertion call, no promise involved
+ward:typescript/no-misused-promises | test/types/exports.ts:7 | fp | expectTypeOf type assertion call, no promise involved
+ward:typescript/no-misused-promises | test/types/headers.ts:10 | fp | expectTypeOf type assertion call, no promise involved
+ward:typescript/no-misused-promises | test/types/headers.ts:6 | fp | expectTypeOf type assertion call, no promise involved
+ward:typescript/no-misused-promises | test/types/headers.ts:9 | fp | expectTypeOf type assertion call, no promise involved
 ward:typescript/no-namespace-import | test/cookies.ts:4 | tp | a namespace import
 ward:typescript/no-namespace-import | test/https.ts:18 | tp | a namespace import
 ward:typescript/no-namespace-import | test/stream.ts:26 | tp | a namespace import
+ward:typescript/no-new | test/arguments.ts:845 | tp | new Options(...) used as a bare statement inside assert.throws callback
+ward:typescript/no-new | test/arguments.ts:853 | tp | new Options(...) used as a bare statement inside assert.throws callback
+ward:typescript/no-new | test/arguments.ts:861 | tp | new Options(...) used as a bare statement inside assert.throws callback
+ward:typescript/no-new | test/arguments.ts:869 | tp | new Options(...) used as a bare statement inside assert.throws callback
+ward:typescript/no-new | test/arguments.ts:877 | tp | new Options(...) used as a bare statement inside assert.doesNotThrow callback
+ward:typescript/no-nodejs-modules | source/core/diagnostics-channel.ts:2 | tp | imports node:diagnostics_channel
+ward:typescript/no-nodejs-modules | source/core/index.ts:3 | tp | imports node:stream
+ward:typescript/no-nodejs-modules | source/core/index.ts:5 | tp | imports node:http
+ward:typescript/no-nodejs-modules | source/core/options.ts:16 | tp | multi-line import ends from node:http
+ward:typescript/no-nodejs-modules | source/core/response.ts:1 | tp | imports node:buffer
+ward:typescript/no-nodejs-modules | source/core/utils/http2-client.ts:3 | tp | imports node:events
+ward:typescript/no-nodejs-modules | test/diagnostics-channel.ts:5 | tp | imports node:buffer
+ward:typescript/no-nodejs-modules | test/diagnostics-channel.ts:6 | tp | imports node:assert/strict
+ward:typescript/no-nodejs-modules | test/headers.ts:6 | tp | type-only import from node:test, still a Node built-in module specifier
+ward:typescript/no-nodejs-modules | test/helpers/error-matching.ts:1 | tp | imports node:assert/strict
+ward:typescript/no-nodejs-modules | test/hooks.ts:5 | tp | import block ends from node:http
+ward:typescript/no-nodejs-modules | test/http.ts:1 | tp | imports node:assert/strict
+ward:typescript/no-nodejs-modules | test/https.ts:4 | tp | imports node:fs/promises
+ward:typescript/no-nodejs-modules | test/https.ts:9 | tp | imports node:process
+ward:typescript/no-nodejs-modules | test/no-body-status-codes.ts:1 | tp | imports node:http
+ward:typescript/no-nodejs-modules | test/request-timeout.ts:1 | tp | imports node:stream
+ward:typescript/no-nodejs-modules | test/request-timeout.ts:2 | tp | imports node:assert/strict
+ward:typescript/no-nodejs-modules | test/stream.ts:16 | tp | imports node:stream/promises
+ward:typescript/no-nodejs-modules | test/timings.ts:3 | tp | imports node:https
+ward:typescript/no-nodejs-modules | test/unix-socket.ts:2 | tp | imports node:buffer
 ward:typescript/no-non-null-assertion | source/as-promise/index.ts:161 | tp | a non-null assertion
 ward:typescript/no-non-null-assertion | source/core/errors.ts:171 | tp | a non-null assertion
 ward:typescript/no-non-null-assertion | source/core/index.ts:1165 | tp | a non-null assertion
+ward:typescript/no-non-null-assertion | source/core/index.ts:577 | tp | trailing ! on response.headers['retry-after']
+ward:typescript/no-non-null-assertion | source/create.ts:265 | tp | pagination.filter! non-null assertion
+ward:typescript/no-non-null-assertion | source/create.ts:269 | tp | pagination.shouldContinue! non-null assertion
+ward:typescript/no-non-null-assertion | test/arguments.ts:1435 | tp | error.options.url! non-null assertion
+ward:typescript/no-non-null-assertion | test/arguments.ts:901 | tp | options.url! non-null assertion before cast to URL
+ward:typescript/no-non-null-assertion | test/error.ts:922 | tp | lines[1]! indexed-access non-null assertion
+ward:typescript/no-non-null-assertion | test/hooks.ts:671 | tp | options.url! non-null assertion
+ward:typescript/no-non-null-assertion | test/https.ts:1712 | tp | clientSocket! non-null assertion
+ward:typescript/no-non-null-assertion | test/https.ts:4131 | tp | stableCiphers[0]! non-null assertion
+ward:typescript/no-non-null-assertion | test/https.ts:5235 | tp | headers[':method']! non-null assertion
+ward:typescript/no-non-null-assertion | test/https.ts:857 | tp | stream.session! non-null assertion
+ward:typescript/no-non-null-assertion | test/pagination.ts:3398 | tp | currentItems.at(-1)! non-null assertion
+ward:typescript/no-non-null-assertion | test/redirects.ts:3493 | tp | options.url! non-null assertion
+ward:typescript/no-non-null-assertion | test/redirects.ts:4878 | tp | hops[1]! non-null assertion
+ward:typescript/no-non-null-assertion | test/redirects.ts:4905 | tp | received[0]! non-null assertion
+ward:typescript/no-non-null-assertion | test/request-timeout.ts:49 | tp | error.request! non-null assertion
+ward:typescript/no-non-null-assertion | test/response-parse.ts:659 | tp | codePointAt(0)! non-null assertion
+ward:typescript/no-non-null-assertion | test/timings.ts:267 | tp | timings.response! and timings.end! non-null assertions
+ward:typescript/no-non-null-assertion | test/timings.ts:31 | tp | timings.end! non-null assertion
+ward:typescript/no-non-null-assertion | test/unix-socket.ts:210 | tp | options.url! non-null assertion
+ward:typescript/no-plusplus | source/core/utils/http2-client.ts:762 | tp | closedCount++ postfix increment
+ward:typescript/no-plusplus | test/cache.ts:967 | tp | requestCount++ postfix increment
+ward:typescript/no-plusplus | test/cookies.ts:484 | tp | beforeRetryCallCount++ postfix increment
+ward:typescript/no-plusplus | test/create.ts:339 | tp | explicitLookupCalls++ postfix increment
+ward:typescript/no-plusplus | test/dns-cache-fallback.ts:60 | tp | lookupCallCount++ postfix increment
+ward:typescript/no-plusplus | test/dns-cache.ts:104 | tp | resolve6CallCount++ postfix increment
+ward:typescript/no-plusplus | test/dns-cache.ts:1550 | tp | resolve4CallCount++ postfix increment
+ward:typescript/no-plusplus | test/dns-cache.ts:1767 | tp | lookupCallCount++ postfix increment
+ward:typescript/no-plusplus | test/dns-cache.ts:979 | tp | resolve4CallCount++ postfix increment
+ward:typescript/no-plusplus | test/hooks.ts:2161 | tp | calls++ postfix increment
+ward:typescript/no-plusplus | test/hooks.ts:2871 | tp | beforeHookCountAdditional++ postfix increment
+ward:typescript/no-plusplus | test/http.ts:536 | tp | metadataRequests++ postfix increment
+ward:typescript/no-plusplus | test/https.ts:3681 | tp | createConnectionCount++ postfix increment
+ward:typescript/no-plusplus | test/pagination.ts:3212 | tp | ++requests prefix increment inside comparison
+ward:typescript/no-plusplus | test/pagination.ts:79 | tp | nextPageRequests++ postfix increment
+ward:typescript/no-plusplus | test/redirects.ts:1547 | tp | index++ postfix increment
+ward:typescript/no-plusplus | test/redirects.ts:1607 | tp | index++ postfix increment
+ward:typescript/no-plusplus | test/retry.ts:1636 | tp | requestCount++ postfix increment
+ward:typescript/no-plusplus | test/retry.ts:2295 | tp | ++requests prefix increment inside comparison
+ward:typescript/no-plusplus | test/retry.ts:408 | tp | calls++ postfix increment
 ward:typescript/no-process-env | test/cache.ts:603 | tp | process.env is read directly
 ward:typescript/no-process-env | test/cache.ts:631 | tp | process.env is read directly
 ward:typescript/no-process-env | test/http.ts:30 | tp | process.env is read directly
+ward:typescript/no-process-env | test/retry.ts:2399 | tp | reads process.env.TZ
+ward:typescript/no-process-env | test/retry.ts:2400 | tp | assigns process.env.TZ
+ward:typescript/no-process-env | test/retry.ts:2403 | tp | deletes process.env.TZ
+ward:typescript/no-process-env | test/retry.ts:2405 | tp | restores process.env.TZ
+ward:typescript/no-process-env | test/timeout.ts:729 | tp | reads process.env.CI
 ward:typescript/no-re-export-all | source/index.ts:16 | tp | an export of every name of another module
 ward:typescript/no-re-export-all | source/index.ts:17 | tp | an export of every name of another module
 ward:typescript/no-re-export-all | source/index.ts:19 | tp | an export of every name of another module
+ward:typescript/no-re-export-all | source/index.ts:20 | tp | export * from errors.js
+ward:typescript/no-re-export-all | source/index.ts:22 | tp | export * from diagnostics-channel.js
 ward:typescript/no-redundant-type-constituents | test/helpers/test.ts:157 | tp | unknown in a union absorbs the other member
 ward:typescript/no-script-url | test/redirects.ts:5141 | tp | a string literal is a javascript: URL; the test passes it as a redirect target that must be refused
 ward:typescript/no-skipped-tests | test/cache.ts:595 | tp | the test is skipped
 ward:typescript/no-skipped-tests | test/cache.ts:626 | tp | the test is skipped
 ward:typescript/no-skipped-tests | test/stream.ts:941 | tp | the test is skipped
+ward:typescript/no-skipped-tests | test/zstd.ts:108 | tp | test.skip registers a skipped test in the else branch
+ward:typescript/no-ternary | source/core/index.ts:1343 | tp | multi-line conditional expression assigned to responseRawBodyPromise
+ward:typescript/no-ternary | source/core/index.ts:2800 | tp | multi-line conditional expression for authorizationHeader
+ward:typescript/no-ternary | source/core/index.ts:2986 | tp | typeof chunk === 'string' ? ... : chunk
+ward:typescript/no-ternary | source/core/index.ts:471 | tp | instanceof check ternary choosing requestError
+ward:typescript/no-ternary | source/core/index.ts:582 | tp | regex test ternary choosing date string
+ward:typescript/no-ternary | source/core/utils/http2-client.ts:1650 | tp | typeof options ternary in return
+ward:typescript/no-ternary | source/core/utils/http2-client.ts:290 | tp | ternary in arrow body of stripIpv6Brackets
+ward:typescript/no-ternary | source/core/utils/http2-client.ts:294 | tp | ternary choosing defaultPort
+ward:typescript/no-ternary | test/cache.ts:1218 | tp | ternary argument inside assert call
+ward:typescript/no-ternary | test/create.ts:640 | tp | ternary assigned to statusCode
+ward:typescript/no-ternary | test/hooks.ts:4470 | tp | ternary in a return statement
+ward:typescript/no-ternary | test/https.ts:252 | tp | ternary choosing Headers or Map
+ward:typescript/no-ternary | test/pagination.ts:3582 | tp | ternary argument in deepStrictEqual
+ward:typescript/no-ternary | test/promise.ts:452 | tp | ternary argument in strictEqual
+ward:typescript/no-ternary | test/retry-attempt-count.ts:322 | tp | ternary as arrow body
+ward:typescript/no-ternary | test/retry-attempt-count.ts:475 | tp | ternary as arrow body
+ward:typescript/no-ternary | test/retry-attempt-count.ts:572 | tp | ternary as arrow body
+ward:typescript/no-ternary | test/retry.ts:1364 | tp | multi-line ternary assigning headers
+ward:typescript/no-ternary | test/retry.ts:3168 | tp | ternary in return
+ward:typescript/no-ternary | test/timings.ts:184 | tp | ternary in return
 ward:typescript/no-throw-literal | test/arguments.ts:1429 | tp | a string is thrown
 ward:typescript/no-throw-literal | test/arguments.ts:1486 | tp | a string is thrown
 ward:typescript/no-throw-literal | test/response-parse.ts:785 | tp | a string is thrown
 ward:typescript/no-undef-init | test/agent.ts:214 | tp | a constant is initialised with undefined
+ward:typescript/no-undefined | source/core/index.ts:1398 | tp | undefined passed as first constructor argument
+ward:typescript/no-undefined | source/core/index.ts:2858 | tp | comparison against undefined
+ward:typescript/no-undefined | source/core/options.ts:1429 | tp | property initialised to undefined
+ward:typescript/no-undefined | source/core/options.ts:2946 | tp | url === undefined comparison
+ward:typescript/no-undefined | source/core/timed-out.ts:226 | tp | delays.read !== undefined comparison
+ward:typescript/no-undefined | source/core/utils/timer.ts:59 | tp | property initialised to undefined
+ward:typescript/no-undefined | test/early-307-redirects.ts:544 | tp | encoding assigned undefined
+ward:typescript/no-undefined | test/early-307-redirects.ts:89 | tp | encoding assigned undefined
+ward:typescript/no-undefined | test/helpers/server-tools.ts:30 | tp | undefined as string | undefined initial value
+ward:typescript/no-undefined | test/normalize-arguments.ts:1083 | tp | undefined used as option value and expected value
+ward:typescript/no-undefined | test/normalize-arguments.ts:755 | tp | backoffLimit set to undefined
+ward:typescript/no-undefined | test/pagination-options.ts:11 | tp | undefined literal in the cookie array
+ward:typescript/no-undefined | test/pagination.ts:2994 | tp | countLimit set to undefined
+ward:typescript/no-undefined | test/pagination.ts:3719 | tp | undefined element in the expected array
+ward:typescript/no-undefined | test/promise.ts:927 | tp | undefined element in the values array
+ward:typescript/no-undefined | test/redirects.ts:1374 | tp | comparison argument undefined in strictEqual
+ward:typescript/no-undefined | test/response-parse.ts:792 | tp | undefined element in the thrown array
+ward:typescript/no-undefined | test/stream.ts:469 | tp | comparison argument undefined in strictEqual
+ward:typescript/no-undefined | test/timings.ts:87 | tp | comparison argument undefined in strictEqual
+ward:typescript/no-undefined | test/unix-socket.ts:334 | tp | comparison argument undefined in strictEqual
+ward:typescript/no-underscore-dangle | source/as-promise/index.ts:278 | tp | the argument name function_ ends in an underscore, which the rule forbids even when it only dodges a keyword
+ward:typescript/no-underscore-dangle | source/core/index.ts:1322 | tp | this._requestTimeout is a dangling-underscore member access
+ward:typescript/no-underscore-dangle | source/core/index.ts:1347 | tp | the call reads a member named with a leading underscore through this, which the default options flag
+ward:typescript/no-underscore-dangle | source/core/index.ts:1492 | tp | the condition reads this._stopReading, a leading-underscore member behind this
+ward:typescript/no-underscore-dangle | source/core/index.ts:1584 | tp | the call goes through this._beforeError, a leading-underscore method behind this
+ward:typescript/no-underscore-dangle | source/core/index.ts:1736 | tp | the assignment writes this._downloadedSize, a leading-underscore member behind this
+ward:typescript/no-underscore-dangle | source/core/index.ts:2118 | tp | the call goes through this._emitUploadComplete, a leading-underscore method behind this
+ward:typescript/no-underscore-dangle | source/core/index.ts:2208 | tp | the call goes through this._destroyBody, a leading-underscore method behind this
+ward:typescript/no-underscore-dangle | source/core/index.ts:2851 | tp | the assignment writes this._requestOptions, a leading-underscore member behind this
+ward:typescript/no-underscore-dangle | source/core/index.ts:372 | tp | the class declares a field named _expectedContentLength with a leading underscore
+ward:typescript/no-underscore-dangle | source/core/index.ts:716 | tp | the condition reads this._nativeFormDataBody, a leading-underscore member behind this
+ward:typescript/no-underscore-dangle | source/core/index.ts:722 | tp | the object literal reads this._requestId, a leading-underscore member behind this
+ward:typescript/no-underscore-dangle | source/core/index.ts:799 | tp | the condition reads this._dispatchingOwnBody, a leading-underscore member behind this
+ward:typescript/no-underscore-dangle | source/core/index.ts:859 | tp | the assignment writes this._hasWritableBody, a leading-underscore member behind this
+ward:typescript/no-underscore-dangle | source/core/index.ts:965 | tp | this._pipedServerResponses is a dangling-underscore member access
+ward:typescript/no-underscore-dangle | source/core/utils/http2-client.ts:1657 | tp | the delete targets options._timeoutPhase, a property with a leading underscore
+ward:typescript/no-underscore-dangle | source/core/utils/http2-client.ts:407 | tp | the delete targets options._alpnSocket, a property with a leading underscore
+ward:typescript/no-underscore-dangle | source/core/utils/http2-client.ts:73 | tp | the interface declares a property named _reuseSocketShouldPool with a leading underscore
+ward:typescript/no-underscore-dangle | source/core/utils/proxy-events.ts:4 | tp | the rest parameter arguments_ ends in an underscore, which the rule forbids
+ward:typescript/no-underscore-dangle | test/helpers/test.ts:133 | tp | the spread reads arguments_, a name ending in an underscore
+ward:typescript/no-unsafe-argument | source/core/index.ts:2981 | tp | the encoding is cast to any to pass where the write signature wants a buffer encoding
+ward:typescript/no-unsafe-argument | test/arguments.ts:363 | tp | an object literal cast to any is handed to extend, whose parameter is a typed options object
+ward:typescript/no-unsafe-argument | test/diagnostics-channel.ts:247 | fp | the array is declared as any[], so pushing an any message is what its type allows
+ward:typescript/no-unsafe-argument | test/diagnostics-channel.ts:415 | fp | the array is declared as any[], so pushing an any message is what its type allows
+ward:typescript/no-unsafe-argument | test/diagnostics-channel.ts:82 | fp | the events array is any[] too, so the push takes an any message
+ward:typescript/no-unsafe-argument | test/dns-cache-integration.ts:279 | tp | options and callback are declared any and go to a lookup function whose parameters are typed
+ward:typescript/no-unsafe-argument | test/dns-cache-integration.ts:337 | tp | options and callback are declared any and go to a lookup function whose parameters are typed
+ward:typescript/no-unsafe-argument | test/early-307-redirects.ts:127 | fp | the chunk is declared any and the write method it goes to takes any for the chunk
+ward:typescript/no-unsafe-argument | test/helpers/rejects.ts:34 | tp | the expectation is cast to any to fit the typed validation parameter of the assertion
+ward:typescript/no-unsafe-argument | test/helpers/throws.ts:28 | tp | the expectation is cast to any to fit the typed validation parameter of the assertion
+ward:typescript/no-unsafe-argument | test/timeout.ts:1637 | fp | assert.ok takes unknown for its value, so an any variable is accepted safely
+ward:typescript/no-unsafe-argument | test/timer-utils.ts:121 | tp | the mock request is any and goes to timer, whose parameter is a typed client request
+ward:typescript/no-unsafe-argument | test/timer-utils.ts:265 | tp | the mock request is any and goes to timer, whose parameter is a typed client request
+ward:typescript/no-unsafe-argument | test/timer-utils.ts:280 | tp | the mock request is any and goes to timer, whose parameter is a typed client request
+ward:typescript/no-unsafe-argument | test/timer-utils.ts:291 | tp | the mock request is any and goes to timer, whose parameter is a typed client request
+ward:typescript/no-unsafe-argument | test/timer-utils.ts:42 | tp | the mock request is any and goes to timer, whose parameter is a typed client request
+ward:typescript/no-unsafe-argument | test/timer-utils.ts:43 | tp | the mock request is any and goes to timer, whose parameter is a typed client request
+ward:typescript/no-unsafe-argument | test/timer-utils.ts:75 | tp | the mock request is any and goes to timer, whose parameter is a typed client request
+ward:typescript/no-unsafe-argument | test/types/exports.ts:6 | fp | no argument is passed; the chain from the type-test library is untyped only because the corpus has no installed packages
+ward:typescript/no-unsafe-argument | test/types/exports.ts:7 | fp | no argument is passed; the chain is untyped only because the library is not installed in the corpus
+ward:typescript/no-unsafe-argument | test/types/headers.ts:10 | fp | no argument is passed to toEqualTypeOf, a type-only call whose callee is untyped without installed packages
+ward:typescript/no-unsafe-argument | test/types/headers.ts:6 | fp | type-only assertion call with untyped callee because the library is not installed in the corpus
+ward:typescript/no-unsafe-argument | test/types/headers.ts:9 | fp | type-only assertion call with untyped callee because the library is not installed in the corpus
+ward:typescript/no-unsafe-call | test/cookies.ts:518 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/dns-cache-fallback.ts:129 | tp | callback parameter is annotated any and is invoked inside an async IIFE
+ward:typescript/no-unsafe-call | test/dns-cache-fallback.ts:23 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/dns-cache-fallback.ts:27 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/dns-cache-integration.ts:19 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/dns-cache.ts:1063 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/dns-cache.ts:1365 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/dns-cache.ts:1405 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/dns-cache.ts:1442 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/dns-cache.ts:1446 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/dns-cache.ts:1824 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/dns-cache.ts:839 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/dns-cache.ts:843 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/dns-cache.ts:922 | tp | callback parameter is annotated any and is invoked inside an async IIFE
+ward:typescript/no-unsafe-call | test/dns-cache.ts:926 | tp | callback parameter is annotated any and is invoked inside an async IIFE
+ward:typescript/no-unsafe-call | test/early-307-redirects.ts:551 | tp | originalCallback is copied from the any-typed callback and then called
+ward:typescript/no-unsafe-call | test/https.ts:2110 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/https.ts:3253 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/https.ts:3257 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/https.ts:3471 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/types/exports.ts:6 | fp | expectTypeOf comes from the typed expect-type package; any only arises because the corpus has no node_modules
+ward:typescript/no-unsafe-call | test/types/exports.ts:7 | fp | expectTypeOf comes from the typed expect-type package; any only arises because the corpus has no node_modules
+ward:typescript/no-unsafe-call | test/types/headers.ts:10 | fp | expectTypeOf comes from the typed expect-type package; any only arises because the corpus has no node_modules
+ward:typescript/no-unsafe-call | test/types/headers.ts:6 | fp | expectTypeOf comes from the typed expect-type package; any only arises because the corpus has no node_modules
+ward:typescript/no-unsafe-call | test/types/headers.ts:9 | fp | expectTypeOf comes from the typed expect-type package; any only arises because the corpus has no node_modules
 ward:typescript/no-unsafe-finally | source/core/options.ts:1723 | tp | a throw statement inside a finally block
+ward:typescript/no-unsafe-member-access | source/core/utils/http2-client.ts:1255 | tp | member _dump is read from this.res cast to any
+ward:typescript/no-unsafe-member-access | test/cache.ts:1427 | tp | response hook parameter is any and its headers property is written
+ward:typescript/no-unsafe-member-access | test/cache.ts:767 | tp | response hook parameter is any and its headers property is written
+ward:typescript/no-unsafe-member-access | test/diagnostics-channel.ts:168 | tp | event comes from an any[] element and headers is read from it
+ward:typescript/no-unsafe-member-access | test/diagnostics-channel.ts:184 | tp | handler parameter message is any and url is read from it
+ward:typescript/no-unsafe-member-access | test/diagnostics-channel.ts:285 | tp | handler parameter message is any and url is read from it
+ward:typescript/no-unsafe-member-access | test/diagnostics-channel.ts:338 | tp | handler parameter message is any and fromUrl is read from it
+ward:typescript/no-unsafe-member-access | test/dns-cache.ts:921 | tp | options parameter is annotated any and its all property is read
+ward:typescript/no-unsafe-member-access | test/helpers/with-server.ts:71 | tp | InstalledClock is aliased to any in the helper types, so uninstall is accessed on any
+ward:typescript/no-unsafe-member-access | test/https.ts:4065 | tp | request.socket is cast to any before getPeerCertificate is accessed
+ward:typescript/no-unsafe-member-access | test/normalize-arguments.ts:1097 | tp | property x is read from an empty object literal cast to any
+ward:typescript/no-unsafe-member-access | test/retry.ts:1599 | tp | property accept is read from body cast to any
+ward:typescript/no-unsafe-member-access | test/retry.ts:1785 | tp | property end is assigned on an emitter cast to any
+ward:typescript/no-unsafe-member-access | test/retry.ts:507 | tp | property destroy is assigned on an emitter cast to any
+ward:typescript/no-unsafe-member-access | test/timer-utils.ts:257 | tp | socket is an any-typed mock and its timings property is read
+ward:typescript/no-unsafe-member-access | test/timer-utils.ts:279 | tp | writableFinished is assigned on the any-typed mock request
+ward:typescript/no-unsafe-member-access | test/timer-utils.ts:297 | tp | emit is accessed on the any-typed mock request
+ward:typescript/no-unsafe-member-access | test/timer-utils.ts:363 | tp | emit is accessed on the any-typed mock request
+ward:typescript/no-unsafe-member-access | test/timer-utils.ts:383 | tp | emit is accessed on the any-typed mock response
+ward:typescript/no-unsafe-member-access | test/timer-utils.ts:400 | tp | emit is accessed on the any-typed mock request
+ward:typescript/no-unsafe-member-access | test/types/exports.ts:6 | fp | expectTypeOf comes from the typed expect-type package; any only arises because the corpus has no node_modules
+ward:typescript/no-unsafe-member-access | test/types/exports.ts:7 | fp | expectTypeOf comes from the typed expect-type package; any only arises because the corpus has no node_modules
+ward:typescript/no-unsafe-return | test/hooks.ts:2850 | tp | afterResponse hook returns its any parameter where the hook type expects a response result
+ward:typescript/no-unsafe-return | test/hooks.ts:2877 | tp | afterResponse hook returns its any parameter where the hook type expects a response result
+ward:typescript/no-unsafe-return | test/hooks.ts:2916 | tp | afterResponse hook returns its any parameter where the hook type expects a response result
+ward:typescript/no-unsafe-return | test/hooks.ts:2965 | tp | a standalone arrow with an any parameter and no return annotation returns that any value
+ward:typescript/no-unsafe-return | test/hooks.ts:2993 | tp | a standalone arrow with an any parameter and no return annotation returns that any value
+ward:typescript/no-unsafe-return | test/hooks.ts:3035 | tp | afterResponse hook returns its any parameter where the hook type expects a response result
+ward:typescript/no-unsafe-return | test/timer-utils.ts:18 | tp | the helper has no return annotation and returns a value cast to any
+ward:typescript/no-unsafe-return | test/timer-utils.ts:29 | tp | the helper has no return annotation and returns a value cast to any
+ward:typescript/no-unsafe-return | test/timer-utils.ts:37 | tp | the helper has no return annotation and returns a value cast to any
 ward:typescript/no-unused-function-parameters | test/types/events.ts:18 | tp | the parameter of the callback is not used
 ward:typescript/no-unused-instantiation | test/arguments.ts:845 | un | the object is created for the exception its constructor throws, inside an assertion
 ward:typescript/no-unused-instantiation | test/arguments.ts:853 | un | the object is created for the exception its constructor throws, inside an assertion
 ward:typescript/no-unused-instantiation | test/arguments.ts:861 | un | the object is created for the exception its constructor throws, inside an assertion
+ward:typescript/no-unused-instantiation | test/arguments.ts:869 | tp | new Options(...) as a bare statement inside the assert callback, result discarded
+ward:typescript/no-unused-instantiation | test/arguments.ts:877 | tp | new Options(...) as a bare statement inside the assert callback, result discarded
 ward:typescript/no-use-before-define | source/core/options.ts:1770 | tp | the name is used in a function that is written above the declaration of the name
 ward:typescript/no-use-before-define | source/core/options.ts:2866 | tp | the name is used in a function that is written above the declaration of the name
 ward:typescript/no-use-before-define | source/core/options.ts:2892 | tp | the name is used in a function that is written above the declaration of the name
+ward:typescript/no-use-before-define | source/core/options.ts:3844 | tp | cloneCrossOriginBodyValue is a const arrow declared a few lines below its use
+ward:typescript/no-use-before-define | source/core/timed-out.ts:83 | tp | timeoutHandler const arrow is declared later in the same function than this setTimeout call
+ward:typescript/no-use-before-define | source/core/utils/http2-client.ts:1311 | tp | globalAgent const is declared near the end of the file, after this method that reads it
+ward:typescript/no-use-before-define | source/core/utils/http2-client.ts:398 | tp | onSecureConnect const is declared further down in the same scope than this cleanup use
+ward:typescript/no-use-before-define | source/core/utils/http2-client.ts:400 | tp | onClose const is declared further down in the same scope than this cleanup use
+ward:typescript/no-use-before-define | source/core/utils/http2-client.ts:401 | tp | applySocketTimeout const is declared further down than this cleanup use
+ward:typescript/no-use-before-define | source/core/utils/http2-client.ts:402 | tp | onSocketTimeout const is declared further down than this cleanup use
+ward:typescript/no-use-before-define | source/core/utils/http2-client.ts:957 | tp | applySocketTimeout const is declared later in the method than this reference
+ward:typescript/no-use-before-define | source/core/utils/http2-client.ts:963 | tp | onSocketTimeout const is declared later in the method than this reference
+ward:typescript/no-use-before-define | test/error.ts:490 | tp | SocksClientError class is declared after the class that throws it, and classes are checked
+ward:typescript/no-use-before-define | test/https.ts:383 | tp | waitForCondition const is declared later in the module than this test body
+ward:typescript/no-use-before-define | test/https.ts:419 | tp | waitForCondition const is declared later in the module than this test body
+ward:typescript/no-use-before-define | test/https.ts:443 | tp | waitForCondition const is declared later in the module than this test body
+ward:typescript/no-use-before-define | test/https.ts:476 | tp | waitForCondition const is declared later in the module than this test body
+ward:typescript/no-use-before-define | test/https.ts:560 | tp | waitForCondition const is declared later in the module than this test body
+ward:typescript/no-use-before-define | test/https.ts:574 | tp | withTimeout const is declared later in the module than this test body
+ward:typescript/no-use-before-define | test/https.ts:607 | tp | waitForCondition const is declared later in the module than this test body
+ward:typescript/no-use-before-define | test/https.ts:620 | tp | withTimeout const is declared later in the module than this test body
+ward:typescript/no-useless-undefined | test/cache.ts:194 | tp | get method of a stub cache whose only statement is return undefined
+ward:typescript/no-useless-undefined | test/cache.ts:827 | tp | hook sets a flag then returns undefined as its only return
+ward:typescript/no-useless-undefined | test/cache.ts:849 | tp | hook sets a flag then returns undefined as its only return
+ward:typescript/no-useless-undefined | test/cache.ts:942 | tp | hook mutates headers then returns undefined as its only return
+ward:typescript/no-useless-undefined | test/https.ts:2934 | tp | checkServerIdentity stub returns undefined as its only return
+ward:typescript/no-useless-undefined | test/https.ts:388 | un | the catch handler returns undefined as its only value so the promise keeps undefined rather than void, which the next line compares against; true by the letter of the rule
+ward:typescript/no-useless-undefined | test/timeout.ts:1335 | tp | async request stub awaits then returns undefined as its only return
+ward:typescript/no-useless-undefined | test/timeout.ts:1360 | tp | async request stub awaits a delay then returns undefined as its only return
+ward:typescript/no-useless-undefined | test/timeout.ts:1425 | tp | request stub records options then returns undefined as its only return
+ward:typescript/no-useless-undefined | test/timeout.ts:1466 | tp | request stub asserts then returns undefined as its only return
+ward:typescript/no-useless-undefined | test/timeout.ts:1519 | tp | async request stub awaits then returns undefined as its only return
+ward:typescript/no-useless-undefined | test/timeout.ts:2622 | tp | async IIFE awaits then returns undefined as its only return
+ward:typescript/no-void | source/core/index.ts:1791 | tp | void operator applied to the promise from _onResponse
+ward:typescript/no-void | source/core/index.ts:1872 | tp | void operator applied to a reader cancel promise chain
+ward:typescript/no-void | source/core/index.ts:2249 | tp | void operator applied to a body cancel promise chain
+ward:typescript/no-void | source/core/index.ts:2905 | tp | void operator applied to the promise from _onResponse
+ward:typescript/no-void | source/core/index.ts:550 | tp | void operator applied to an immediately invoked async function
+ward:typescript/no-void | source/create.ts:122 | tp | void operator applied to request.flush promise
+ward:typescript/no-void | test/arguments.ts:339 | tp | void operator applied to a got call inside an assert.throws callback
+ward:typescript/no-void | test/arguments.ts:354 | tp | void operator applied to a got call inside a throws helper callback
+ward:typescript/no-void | test/arguments.ts:640 | tp | void operator applied to a got call inside a throws helper callback
+ward:typescript/no-void | test/dns-cache-fallback.ts:124 | tp | void operator applied to an immediately invoked async function
+ward:typescript/no-void | test/dns-cache.ts:1726 | tp | void operator applied to an immediately invoked async function
+ward:typescript/no-void | test/dns-cache.ts:916 | tp | void operator applied to an immediately invoked async function
+ward:typescript/no-void | test/headers.ts:274 | tp | void operator applied to the close call in a t.after callback
+ward:typescript/no-void | test/headers.ts:436 | tp | void operator applied to the close call in a t.after callback
+ward:typescript/no-void | test/https.ts:5233 | tp | void operator applied to an immediately invoked async function
+ward:typescript/no-void | test/progress.ts:311 | tp | void operator applied to the promise.off call in a listener
+ward:typescript/no-void | test/progress.ts:314 | tp | void operator applied to the promise.on call
+ward:typescript/no-void | test/timeout.ts:55 | tp | void operator applied to the streamPipeline promise in a setImmediate callback
+ward:typescript/no-void | test/types/events.ts:21 | tp | void operator applied to a got call chained with once
+ward:typescript/no-void | test/unix-socket.ts:111 | tp | void operator applied to the server.on registration call
+ward:typescript/object-shorthand | test/https.ts:4026 | tp | property clientKey is written as clientKey: clientKey in an object literal
+ward:typescript/object-shorthand | test/https.ts:4080 | tp | property clientKey is written as clientKey: clientKey in an object literal
+ward:typescript/only-throw-error | test/arguments.ts:1429 | tp | throws a string literal instead of an Error
+ward:typescript/only-throw-error | test/arguments.ts:1486 | tp | throws a string literal instead of an Error
+ward:typescript/only-throw-error | test/arguments.ts:1502 | tp | throws a plain object literal variable instead of an Error
+ward:typescript/only-throw-error | test/error.ts:887 | tp | throws a plain object literal variable with a code field, not an Error
+ward:typescript/only-throw-error | test/response-parse.ts:785 | tp | throws a string literal instead of an Error
 ward:typescript/parameter-count | source/core/index.ts:2973 | tp | the function has more parameters than the limit of the rule
 ward:typescript/parameter-count | source/core/response.ts:186 | tp | the function has more parameters than the limit of the rule
 ward:typescript/parameter-count | source/core/utils/dns-cache.ts:521 | tp | the function has more parameters than the limit of the rule
+ward:typescript/parameter-count | source/core/utils/http2-client.ts:697 | tp | request method declares four parameters, over the limit of three
+ward:typescript/parameter-count | test/abort.ts:436 | tp | test callback declares four parameters (t, server, got, clock)
+ward:typescript/parameter-count | test/abort.ts:653 | tp | test callback declares four parameters (t, server, got, clock)
+ward:typescript/parameter-count | test/abort.ts:842 | tp | helper arrow declares four parameters including a destructured scenario
+ward:typescript/parameter-count | test/helpers/test.ts:101 | tp | overload signature declares four named parameters plus a rest parameter
+ward:typescript/parameter-count | test/helpers/test.ts:90 | tp | overload signature declares four named parameters plus a rest parameter
+ward:typescript/parameter-count | test/https.ts:74 | tp | writeHttp2Frame arrow declares five parameters
+ward:typescript/parameter-count | test/timeout.ts:131 | tp | test callback declares four parameters (t, server, got, clock)
+ward:typescript/parameter-count | test/timeout.ts:182 | tp | test callback declares four parameters (t, server, got, clock)
+ward:typescript/parameter-count | test/timeout.ts:259 | tp | test callback declares four parameters (t, server, got, clock)
+ward:typescript/parameter-count | test/timeout.ts:281 | tp | test callback declares four parameters (t, server, got, clock)
+ward:typescript/parameter-count | test/timeout.ts:354 | tp | test callback declares four parameters (t, server, got, clock)
+ward:typescript/parameter-count | test/timeout.ts:401 | tp | test callback declares four parameters (t, server, got, clock)
+ward:typescript/parameter-count | test/timeout.ts:426 | tp | test callback declares four parameters (t, server, got, clock)
+ward:typescript/parameter-count | test/timeout.ts:473 | tp | test callback declares four parameters (t, server, got, clock)
+ward:typescript/parameter-count | test/timeout.ts:547 | tp | test callback declares four parameters (t, server, got, clock)
+ward:typescript/parameter-count | test/timeout.ts:59 | tp | test callback declares four parameters (t, server, got, clock)
+ward:typescript/parameter-count | test/timeout.ts:671 | tp | test callback declares four parameters (t, server, got, clock)
+ward:typescript/parameter-count | test/timeout.ts:75 | tp | test callback declares four parameters (t, server, got, clock)
 ward:typescript/parameter-name | test/agent.ts:9 | tp | the parameter name starts with an upper-case letter
 ward:typescript/parameter-name | test/hooks.ts:90 | tp | the parameter name starts with an upper-case letter
-ward:typescript/parameter-name | test/promise.ts:493 | un | the parameter is a single underscore, the usual mark of an unused parameter
+ward:typescript/prefer-destructuring | test/https.ts:3902 | tp | const clientKey assigned from clientResult.clientKey, same name as property, could be destructured
+ward:typescript/prefer-destructuring | test/https.ts:3941 | tp | const clientKey read from clientResult.clientKey, destructuring possible
+ward:typescript/prefer-destructuring | test/https.ts:3983 | tp | const clientKey read from clientResult.clientKey, destructuring possible
 ward:typescript/prefer-template | test/hooks.ts:3840 | tp | a string is built with the plus operator
 ward:typescript/prefer-template | test/hooks.ts:4038 | tp | a string is built with the plus operator
 ward:typescript/prefer-template | test/hooks.ts:4085 | tp | a string is built with the plus operator
+ward:typescript/prefer-template | test/hooks.ts:4119 | tp | trustedServer.url + '/api' is a string concatenation passed to got.post
+ward:typescript/prefer-template | test/hooks.ts:4155 | tp | url + '/api' concatenation as first argument of got
+ward:typescript/prefer-template | test/hooks.ts:4614 | tp | url + '/api' concatenation in got.post call
+ward:typescript/prefer-template | test/hooks.ts:4829 | tp | url + '/api' concatenation in got call
+ward:typescript/prefer-template | test/hooks.ts:4989 | tp | url + '/api' concatenation in got call
+ward:typescript/prefer-template | test/hooks.ts:5047 | tp | url + '/api' concatenation in got call
+ward:typescript/prefer-template | test/hooks.ts:5272 | tp | url + '/api' concatenation in got.post call
+ward:typescript/prefer-template | test/pagination.ts:1880 | tp | url + '/api' concatenation in paginate.all
+ward:typescript/prefer-template | test/pagination.ts:1933 | tp | url + '/items' concatenation in paginate.all
+ward:typescript/prefer-template | test/pagination.ts:2009 | tp | url + '/items' concatenation in paginate.all
+ward:typescript/prefer-template | test/pagination.ts:2022 | tp | evilServer.url + '/items' concatenation inside new URL(...)
+ward:typescript/prefer-template | test/pagination.ts:2414 | tp | url + '/items' concatenation in paginate.all
+ward:typescript/prefer-template | test/pagination.ts:2447 | tp | url + '/items' concatenation in paginate.all
+ward:typescript/prefer-template | test/pagination.ts:2517 | tp | url + '/items' concatenation in paginate.all
+ward:typescript/prefer-template | test/pagination.ts:2665 | tp | evilServer.url + '/items' concatenation inside new URL(...)
+ward:typescript/prefer-template | test/pagination.ts:2694 | tp | evilServer.url + '/items' concatenation inside new URL(...)
+ward:typescript/prefer-template | test/pagination.ts:808 | tp | url + '/items' concatenation in paginate.all
+ward:typescript/prefer-template | test/pagination.ts:936 | tp | url + '/items' concatenation in paginate.all
+ward:typescript/prefer-template | test/pagination.ts:986 | tp | evilServer.url + '/items' concatenation inside new URL(...)
 ward:typescript/require-await | source/as-promise/index.ts:139 | tp | the async callback returns a call without await
 ward:typescript/require-await | source/core/index.ts:1088 | tp | the async method has no await
 ward:typescript/require-await | source/core/index.ts:1908 | tp | the async function has no await; it returns a promise it builds itself
+ward:typescript/require-await | source/core/index.ts:2272 | tp | async arrow assigned to this.flush has no await in its body
+ward:typescript/require-await | test/agent.ts:180 | tp | async afterResponse hook only returns values, no await
+ward:typescript/require-await | test/arguments.ts:497 | tp | async arrow with expression body instance('') and no await
+ward:typescript/require-await | test/arguments.ts:511 | tp | async arrow with expression body instance('') and no await
+ward:typescript/require-await | test/arguments.ts:723 | tp | async request stub just returns undefined, no await
+ward:typescript/require-await | test/cookies.ts:189 | tp | async toArray wrapper increments a counter and returns, no await
+ward:typescript/require-await | test/helpers/create-http-test-server.ts:53 | tp | async close returns a new Promise without await
+ward:typescript/require-await | test/helpers/create-https-test-server.ts:102 | tp | async close returns a new Promise without await
+ward:typescript/require-await | test/hooks.ts:205 | tp | async hook body only throws, no await
+ward:typescript/require-await | test/hooks.ts:244 | tp | async hook body only throws, no await
+ward:typescript/require-await | test/https.ts:5483 | tp | async arrow returns got(...) with no await
+ward:typescript/require-await | test/pagination.ts:241 | tp | async transform returns an array literal, no await
+ward:typescript/require-await | test/post.ts:449 | tp | async afterResponse hook returns without await
+ward:typescript/require-await | test/promise.ts:392 | tp | async map callback returns rejects(...) without await
+ward:typescript/require-await | test/stream.ts:977 | tp | async getCookieString returns empty string, no await
+ward:typescript/require-await | test/timeout.ts:2243 | tp | async hook only increments a counter, no await
+ward:typescript/require-await | test/timings.ts:178 | tp | async resolve4 stub has no await
+ward:typescript/require-await | test/timings.ts:182 | tp | async resolve6 stub has no await
+ward:typescript/require-await | test/timings.ts:316 | tp | async arrow returns new Promise without await
+ward:typescript/require-await | test/timings.ts:332 | tp | async request stub returns new Promise without await
 ward:typescript/tls-verification-disabled | benchmark/index.ts:25 | tp | certificate verification is turned off, for a test server with a self-signed certificate
 ward:typescript/tls-verification-disabled | benchmark/index.ts:36 | tp | certificate verification is turned off, for a test server with a self-signed certificate
 ward:typescript/tls-verification-disabled | benchmark/index.ts:47 | tp | certificate verification is turned off in the options of another HTTP library, for a benchmark against a local server
@@ -296,9 +1189,71 @@ ward:typescript/tls-verification-disabled | test/timings.ts:57 | tp | certificat
 ward:typescript/todo-comment | source/core/index.ts:2408 | tp | a TODO comment
 ward:typescript/todo-comment | source/core/index.ts:2469 | tp | a TODO comment
 ward:typescript/todo-comment | source/core/response.ts:198 | tp | a TODO comment
-ward:typescript/variable-declaration-usage-distance | source/as-promise/index.ts:59 | tp | the variable is declared more statements before its first use than the limit of the rule
-ward:typescript/variable-declaration-usage-distance | source/as-promise/index.ts:60 | tp | the variable is declared more statements before its first use than the limit of the rule
-ward:typescript/variable-declaration-usage-distance | source/core/index.ts:1787 | tp | the variable is declared more statements before its first use than the limit of the rule
+ward:typescript/todo-comment | test/helpers/with-server.ts:132 | tp | line comment starts with "TODO:" as the rule names
+ward:typescript/use-consistent-array-type | source/core/index.ts:363 | tp | field typed Array<() => void> instead of T[] form
+ward:typescript/use-consistent-array-type | source/types.ts:332 | tp | infer Rest extends Array<...> uses generic Array form
+ward:typescript/use-consistent-array-type | test/arguments.ts:1537 | tp | cast to Array<[string, Record<...>]> generic form
+ward:typescript/use-consistent-array-type | test/cookies.ts:891 | tp | const typed Array<string | undefined>
+ward:typescript/use-consistent-array-type | test/create.ts:1244 | tp | cast to Array<[string, fn]> generic form
+ward:typescript/use-consistent-array-type | test/dns-cache.ts:1763 | tp | const typed Array<() => void>
+ward:typescript/use-consistent-array-type | test/early-307-redirects.ts:199 | tp | const typed Array<{...}> generic form
+ward:typescript/use-consistent-array-type | test/early-307-redirects.ts:234 | tp | const typed Array<{...}> generic form
+ward:typescript/use-consistent-array-type | test/hooks.ts:5241 | tp | cast to Array<[string, ArrayBufferView]>
+ward:typescript/use-consistent-array-type | test/normalize-arguments.ts:1023 | tp | cast to Array<[...]> generic form
+ward:typescript/use-consistent-array-type | test/normalize-arguments.ts:1045 | tp | cast to Array<[string, string, string]>
+ward:typescript/use-consistent-array-type | test/normalize-arguments.ts:59 | tp | cast to Array<typeof pfx> generic form
+ward:typescript/use-consistent-array-type | test/normalize-arguments.ts:88 | tp | cast to Array<typeof key> generic form
+ward:typescript/use-consistent-array-type | test/pagination-options.ts:240 | tp | const typed Array<string | undefined>
+ward:typescript/use-consistent-array-type | test/pagination.ts:3592 | tp | const typed Array<[number, number[]]>
+ward:typescript/use-consistent-array-type | test/redirects.ts:110 | tp | Array<{address; family}> inside a callback parameter union
+ward:typescript/use-consistent-array-type | test/retry.ts:2958 | tp | const typed Array<[number, string, number | undefined]>
+ward:typescript/use-consistent-array-type | test/stream.ts:1843 | tp | cast to Array<[string, number]>
+ward:typescript/use-consistent-array-type | test/timed-out.ts:17 | tp | const typed Array<Error | undefined>
+ward:typescript/use-consistent-array-type | test/types/extend.ts:253 | tp | const typed Array<{responseType: 'buffer'}>
+ward:typescript/use-number-namespace | source/core/index.ts:601 | tp | bare Infinity used as fallback value
+ward:typescript/use-number-namespace | source/core/options.ts:1402 | tp | bare Infinity as backoffLimit default
+ward:typescript/use-number-namespace | source/core/options.ts:1474 | tp | bare Infinity as countLimit default
+ward:typescript/use-number-namespace | source/core/options.ts:947 | tp | comparison against bare Infinity
+ward:typescript/use-number-namespace | source/core/utils/dns-cache.ts:608 | tp | let expires = Infinity uses the global
+ward:typescript/use-number-namespace | source/core/utils/dns-cache.ts:618 | tp | comparison against bare Infinity
+ward:typescript/use-number-namespace | source/core/utils/http2-client.ts:685 | tp | default parameter value Infinity
+ward:typescript/use-number-namespace | source/core/utils/http2-client.ts:753 | tp | default parameter value Infinity
+ward:typescript/use-number-namespace | test/arguments.ts:863 | tp | noise: Infinity bare global
+ward:typescript/use-number-namespace | test/arguments.ts:871 | tp | noise: -Infinity bare global
+ward:typescript/use-number-namespace | test/normalize-arguments.ts:1021 | tp | maxRedirects: Infinity bare global
+ward:typescript/use-number-namespace | test/normalize-arguments.ts:1022 | tp | limit: Infinity bare global
+ward:typescript/use-number-namespace | test/normalize-arguments.ts:1025 | tp | expected value Infinity bare global
+ward:typescript/use-number-namespace | test/retry.ts:62 | tp | Infinity element in array literal
+ward:typescript/use-number-namespace | test/timeout.ts:3209 | tp | request: Infinity bare global
+ward:typescript/use-number-namespace | test/timeout.ts:3210 | tp | response: Infinity bare global
+ward:typescript/use-number-namespace | test/timeout.ts:3211 | tp | connect: Infinity bare global
+ward:typescript/use-number-namespace | test/timeout.ts:3212 | tp | send: Infinity bare global
+ward:typescript/use-number-namespace | test/timeout.ts:3213 | tp | socket: Infinity bare global
+ward:typescript/use-number-namespace | test/timeout.ts:3231 | tp | read: Infinity bare global
+ward:typescript/use-top-level-regex | source/core/index.ts:578 | tp | regex literal inside method body, built on each call
+ward:typescript/use-top-level-regex | source/core/options.ts:1010 | tp | regex literal inside arrow function body
+ward:typescript/use-top-level-regex | source/core/options.ts:3547 | tp | regex literal with named groups inside method body
+ward:typescript/use-top-level-regex | source/core/utils/is-unix-socket-url.ts:21 | tp | regex literal inside function body
+ward:typescript/use-top-level-regex | test/create.ts:1266 | tp | regex literal inside test callback body
+ward:typescript/use-top-level-regex | test/create.ts:1272 | tp | regex literal inside assertion callback body
+ward:typescript/use-top-level-regex | test/error.ts:133 | tp | regex literal inside test callback body
+ward:typescript/use-top-level-regex | test/error.ts:270 | tp | regex literal inside test callback body
+ward:typescript/use-top-level-regex | test/error.ts:411 | tp | regex literal inside test callback body
+ward:typescript/use-top-level-regex | test/headers.ts:486 | tp | regex literal inside test callback body
+ward:typescript/use-top-level-regex | test/hooks.ts:1451 | tp | regex route literal inside test callback body
+ward:typescript/use-top-level-regex | test/https.ts:5150 | tp | regex literal inside test callback body
+ward:typescript/use-top-level-regex | test/normalize-arguments.ts:1072 | tp | regex in replace inside test callback within loop
+ward:typescript/use-top-level-regex | test/normalize-arguments.ts:723 | tp | regex literal inside test callback body
+ward:typescript/use-top-level-regex | test/pagination.ts:3419 | tp | regex literal inside test callback body
+ward:typescript/use-top-level-regex | test/pagination.ts:3421 | tp | regex literal inside test callback body
+ward:typescript/use-top-level-regex | test/post.ts:332 | tp | regex literal inside test callback body
+ward:typescript/use-top-level-regex | test/response-parse.ts:1251 | tp | regex literal inside test callback body
+ward:typescript/use-top-level-regex | test/stream.ts:1240 | tp | regex literal inside test callback body
+ward:typescript/use-top-level-regex | test/timeout.ts:796 | tp | regex literal inside test callback body
+ward:typescript/variable-declaration-usage-distance | source/core/index.ts:2664 | tp | request is declared, then four statements pass before its first use in the hooks callback
+ward:typescript/variable-declaration-usage-distance | source/core/index.ts:2697 | tp | flag declared at 2697, first assigned about 95 lines later after many statements
+ward:typescript/variable-declaration-usage-distance | source/core/utils/http2-client.ts:950 | tp | settled first used in rejectSessionSetup, after about six intervening statements
+ward:typescript/variable-declaration-usage-distance | source/core/utils/http2-client.ts:951 | tp | sessionSetupTimeout first used in clearSessionSetup, after four intervening statements
 ward:typescript/weak-key-size | test/create.ts:254 | tp | an RSA key of 512 bits is generated, for a test
 ward:typescript/weak-key-size | test/create.ts:255 | tp | an RSA key of 512 bits is generated, for a test
 ward:typescript/xss | test/arguments.ts:1095 | un | a test server writes a request header or the request URL to the response; no browser renders it
@@ -313,11 +1268,13 @@ ward:typescript/xss | test/arguments.ts:833 | un | a test server writes a reques
 ward:typescript/xss | test/arguments.ts:918 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/cache.ts:1121 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/cache.ts:1283 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/cache.ts:296 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/cookies.ts:1014 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/cookies.ts:541 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/cookies.ts:581 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/cookies.ts:63 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/cookies.ts:660 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/cookies.ts:711 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/cookies.ts:727 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/cookies.ts:739 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/cookies.ts:759 | un | a test server writes a request header or the request URL to the response; no browser renders it
@@ -325,42 +1282,10 @@ ward:typescript/xss | test/cookies.ts:778 | un | a test server writes a request 
 ward:typescript/xss | test/cookies.ts:793 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/cookies.ts:864 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/cookies.ts:868 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/headers.ts:705 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:310 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:40 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:405 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:424 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:4356 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:4388 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:44 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:4428 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:4462 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:5111 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:5133 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:5764 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:72 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/hooks.ts:86 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/https.ts:2270 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/https.ts:2357 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/https.ts:5190 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/redirects.ts:2333 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/redirects.ts:2371 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/redirects.ts:2411 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/redirects.ts:2456 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/redirects.ts:3161 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/redirects.ts:4124 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/redirects.ts:4193 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/redirects.ts:4631 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/redirects.ts:4722 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/retry.ts:140 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/retry.ts:2078 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/stream.ts:161 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/stream.ts:535 | un | a test server writes a request header or the request URL to the response; no browser renders it
-ward:typescript/xss | test/cache.ts:296 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
-ward:typescript/xss | test/cookies.ts:711 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/create.ts:34 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/diagnostics-channel.ts:42 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/headers.ts:20 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
+ward:typescript/xss | test/headers.ts:705 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/hooks.ts:2247 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/hooks.ts:2277 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/hooks.ts:2308 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
@@ -381,7 +1306,24 @@ ward:typescript/xss | test/hooks.ts:2737 | un | a test server writes JSON built 
 ward:typescript/xss | test/hooks.ts:2758 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/hooks.ts:2782 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/hooks.ts:2804 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
+ward:typescript/xss | test/hooks.ts:310 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/hooks.ts:32 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
+ward:typescript/xss | test/hooks.ts:40 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/hooks.ts:405 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/hooks.ts:424 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/hooks.ts:4356 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/hooks.ts:4388 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/hooks.ts:44 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/hooks.ts:4428 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/hooks.ts:4462 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/hooks.ts:5111 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/hooks.ts:5133 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/hooks.ts:5764 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/hooks.ts:72 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/hooks.ts:86 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/https.ts:2270 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/https.ts:2357 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/https.ts:5190 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/merge-instances.ts:8 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/pagination.ts:1743 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/pagination.ts:1774 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
@@ -398,6 +1340,10 @@ ward:typescript/xss | test/redirects.ts:1247 | un | a test server writes JSON bu
 ward:typescript/xss | test/redirects.ts:1346 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/redirects.ts:2015 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/redirects.ts:2165 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
+ward:typescript/xss | test/redirects.ts:2333 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/redirects.ts:2371 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/redirects.ts:2411 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/redirects.ts:2456 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/redirects.ts:2501 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/redirects.ts:2545 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/redirects.ts:2630 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
@@ -411,6 +1357,7 @@ ward:typescript/xss | test/redirects.ts:3054 | un | a test server writes JSON bu
 ward:typescript/xss | test/redirects.ts:3107 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/redirects.ts:3125 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/redirects.ts:3143 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
+ward:typescript/xss | test/redirects.ts:3161 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/redirects.ts:3243 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/redirects.ts:3279 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/redirects.ts:3310 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
@@ -428,6 +1375,10 @@ ward:typescript/xss | test/redirects.ts:3754 | un | a test server writes JSON bu
 ward:typescript/xss | test/redirects.ts:3786 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/redirects.ts:3822 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/redirects.ts:3857 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
+ward:typescript/xss | test/redirects.ts:4124 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/redirects.ts:4193 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/redirects.ts:4631 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/redirects.ts:4722 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/redirects.ts:501 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/redirects.ts:896 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/redirects.ts:937 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
@@ -436,12 +1387,16 @@ ward:typescript/xss | test/response-parse.ts:272 | un | a test server writes JSO
 ward:typescript/xss | test/retry.ts:1230 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/retry.ts:1287 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/retry.ts:1348 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
+ward:typescript/xss | test/retry.ts:140 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/retry.ts:1404 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/retry.ts:1460 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/retry.ts:1517 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/retry.ts:1594 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
+ward:typescript/xss | test/retry.ts:2078 | un | a test server writes a request header or the request URL to the response; no browser renders it
+ward:typescript/xss | test/stream.ts:161 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/stream.ts:480 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/stream.ts:507 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
+ward:typescript/xss | test/stream.ts:535 | un | a test server writes a request header or the request URL to the response; no browser renders it
 ward:typescript/xss | test/stream.ts:583 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/stream.ts:64 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/xss | test/unix-socket.ts:273 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server

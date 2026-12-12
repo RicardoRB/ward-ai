@@ -7,3 +7,5 @@ fun load(path: String) {
         logger.warn("failed", e)
     }
 }
+// e.printStackTrace()
+val ward1032_0 = "e.printStackTrace()"

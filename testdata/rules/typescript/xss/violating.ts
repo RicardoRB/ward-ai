@@ -144,3 +144,9 @@ export function shortHtml(req, res) {
   res.header('X-Content-Type-Options', 'nosniff');
   res.send(req.query.name);
 }
+
+// An object literal is markup when the response was typed as HTML before it is sent.
+export function structuredHtml(req, res) {
+  res.type('html');
+  res.send({name: req.query.name});
+}

@@ -20,3 +20,15 @@ object Registry : Person() {
 val anonymous = object : Person() {
     val size = 1
 }
+
+class Binding
+
+infix fun Binding.with(value: () -> Int) = value()
+
+fun singleton(block: () -> Int) = block
+
+fun bind() = Binding()
+
+fun wire() {
+    bind() with singleton { 1 }
+}

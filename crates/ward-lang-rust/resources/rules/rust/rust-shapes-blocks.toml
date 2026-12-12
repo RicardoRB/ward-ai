@@ -1,0 +1,77 @@
+# Rust rules about blocks, patterns and bounds, decided by the shape of the syntax tree alone.
+
+[[rules]]
+id = "ward:rust/semicolon-inside-block"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (expressionWithBlock (| (unsafeBlockExpression 'unsafe' (blockExpression '{' (statements .. (expression ..)) '}')) (blockExpression '{' (statements .. (expression ..)) '}'))) ';')",
+]
+certainty = "low"
+message = "the semicolon sits after the closing brace of the block; move it inside, after the last expression"
+'''
+
+[[rules]]
+id = "ward:rust/semicolon-outside-block"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (expressionWithBlock (| (unsafeBlockExpression 'unsafe' (blockExpression '{' (statements (statement (expressionStatement (expression ..) ';'))) '}')) (blockExpression '{' (statements (statement (expressionStatement (expression ..) ';'))) '}'))))",
+]
+message = "the semicolon closes the only statement inside the block; leave it off there and put it after the closing brace"
+'''
+
+[[rules]]
+id = "ward:rust/match-ref-pats"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms .. (matchArm (referencePattern ..)) ..) '}')",
+]
+not-descendant-shape = [
+  "(matchArm (! (| (referencePattern ..) '_')) ..)",
+]
+message = "every arm matches through a reference; match on the dereferenced value and drop the ampersands"
+'''
+
+[[rules]]
+id = "ward:rust/implied-bounds-in-impls"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["implTraitType"]
+shape = [
+  "(& (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #Ord ..))) ..)) (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #PartialOrd ..))) ..)))",
+  "(& (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #Ord ..))) ..)) (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #Eq ..))) ..)))",
+  "(& (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #Ord ..))) ..)) (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #PartialEq ..))) ..)))",
+  "(& (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #Eq ..))) ..)) (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #PartialEq ..))) ..)))",
+  "(& (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #PartialOrd ..))) ..)) (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #PartialEq ..))) ..)))",
+  "(& (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #Copy ..))) ..)) (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #Clone ..))) ..)))",
+  "(& (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #DerefMut ..))) ..)) (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #Deref ..))) ..)))",
+  "(& (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #DoubleEndedIterator ..))) ..)) (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #Iterator ..))) ..)))",
+  "(& (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #ExactSizeIterator ..))) ..)) (implTraitType 'impl' (typeParamBounds .. (typeParamBound (^ (typePathSegment #Iterator ..))) ..)))",
+]
+message = "the impl type names a trait and a trait that the first one already requires; name only the first"
+'''

@@ -3,6 +3,7 @@
 
 use crate::domain::checks::project::binaries::UnlistedBinaryCheck;
 use crate::domain::checks::project::catalog::CatalogCheck;
+use crate::domain::checks::project::cycles::ImportCycleCheck;
 use crate::domain::checks::project::dependencies::UnusedDependencyCheck;
 use crate::domain::checks::project::duplicates::DuplicateExportCheck;
 use crate::domain::checks::project::members::UnusedMemberCheck;
@@ -12,11 +13,13 @@ use crate::domain::checks::project::unresolved::UnresolvedImportCheck;
 use crate::domain::checks::project::unused_exports::UnusedExportCheck;
 use crate::domain::checks::project::unused_files::UnusedFileCheck;
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
+use crate::domain::checks::project::framework::FrameworkNodeCheck;
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody, forbidden_node};
 use ward_analysis_engine::domain::check::ProjectCheck;
 
 const MESSAGE: &str = "message";
 const SECTION: &str = "section";
+const FRAMEWORK: &str = "framework";
 
 /// A factory of a project check built from its message alone.
 fn from_message<C: ProjectCheck + 'static>(
@@ -29,12 +32,32 @@ fn from_message<C: ProjectCheck + 'static>(
     })
 }
 
+/// A `forbidden-node` rule whose advice holds only in the packages that declare the dependency
+/// `framework` of its body.
+fn framework_forbidden_node() -> CheckFactory {
+    CheckFactory::with_modifiers(|body: &RuleBody, table| {
+        let mut rest = body.clone();
+        let framework = rest
+            .take_string(FRAMEWORK)
+            .ok_or_else(|| BodyError::Invalid(format!("{FRAMEWORK} is required")))?;
+        let inner = forbidden_node(&rest, table.clone())?;
+        Ok(BuiltCheck::Project(Box::new(FrameworkNodeCheck::new(
+            framework,
+            Box::new(inner),
+        ))))
+    })
+}
+
 /// The checks of this family by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         (
             "node-unresolved-import".to_owned(),
             from_message(UnresolvedImportCheck::new),
+        ),
+        (
+            "node-import-cycle".to_owned(),
+            from_message(ImportCycleCheck::new),
         ),
         (
             "node-unlisted-import".to_owned(),
@@ -49,6 +72,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
                 ))))
             }),
         ),
+        ("node-framework-forbidden-node".to_owned(), framework_forbidden_node()),
         (
             "node-optional-peer".to_owned(),
             from_message(OptionalPeerCheck::new),

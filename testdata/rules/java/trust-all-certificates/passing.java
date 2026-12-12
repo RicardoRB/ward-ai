@@ -10,3 +10,8 @@ class Trust {
     return TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
   }
 }
+
+final class QuotedJavaTrustAllCertificates {
+  // return builder.loadTrustMaterial(null, (chain, authType) -> true);
+  private String quoted = "return builder.loadTrustMaterial(null, (chain, authType) -> true);";
+}

@@ -1,8 +1,10 @@
 module
   class ParserTests @1:7
+  constant ward1032_0 @7:5
   class @1:1 open
     function testParses @2:10
     function @2:5
       block @2:23
 references
   3:9 XCTAssertTrue read -> unresolved open
+  7:5 ward1032_0 write -> module constant ward1032_0 @7:5

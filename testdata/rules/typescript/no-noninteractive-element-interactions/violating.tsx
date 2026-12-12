@@ -3,7 +3,7 @@ const b = <div onClick={go} />;
 const c = <p onKeyDown={go} />;
 const d = <h1 onFocus={go} />;
 const e = <img onClick={go} />;
-const f = <img alt="x" onLoad={go} />;
+const f = <img alt="x" onKeyDown={go} />;
 const g = <li onClick={go} />;
 const k = <div aria-hidden="false" onClick={go} />;
 const o = <section onClick={go} />;

@@ -161,12 +161,17 @@ id = "ward:python/logging-string-format"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(?:(?:\\w+\\.)*(?:logging|log|logger|_logger|LOGGER|LOG)|(?:\\w+\\.)*(?:logging\\.)?getLogger\\([^()]*\\))\\.(?:debug|info|warning|warn|error|exception|critical|fatal)\\(\\s*(?:\"[^\"\\n]*\"|'[^'\\n]*')\\.format\\("
+shape = [
+  "(atom_expr #logging|log|logger|_logger|LOGGER|LOG (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) (arglist (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #logging|log|logger|_logger|LOGGER|LOG) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) (arglist (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #getLogger) (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) (arglist (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) ',' ..)) ..) ..)",
+  "(atom_expr #getLogger (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) (arglist (atom_expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ (trailer '.' #format) (trailer '(' ..) ..) ',' ..)) ..) ..)",
+]
 message = "logging call formats its message with str.format(); pass the arguments to the logger instead"
 '''
 
@@ -175,12 +180,17 @@ id = "ward:python/logging-percent-format"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(?:(?:\\w+\\.)*(?:logging|log|logger|_logger|LOGGER|LOG)|(?:\\w+\\.)*(?:logging\\.)?getLogger\\([^()]*\\))\\.(?:debug|info|warning|warn|error|exception|critical|fatal)\\(\\s*(?:\"[^\"\\n]*\"|'[^'\\n]*')\\s*%(?!=)"
+shape = [
+  "(atom_expr #logging|log|logger|_logger|LOGGER|LOG (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) (arglist (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #logging|log|logger|_logger|LOGGER|LOG) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) (arglist (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #getLogger) (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) (arglist (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) ',' ..)) ..) ..)",
+  "(atom_expr #getLogger (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) (arglist (expr STRING/^(?:\"[^\"\\n]*\"|'[^'\\n]*')$/ '%' ..) ',' ..)) ..) ..)",
+]
 message = "logging call formats its message with %; pass the arguments to the logger instead"
 '''
 
@@ -189,12 +199,17 @@ id = "ward:python/logging-f-string"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(?:(?:\\w+\\.)*(?:logging|log|logger|_logger|LOGGER|LOG)|(?:\\w+\\.)*(?:logging\\.)?getLogger\\([^()]*\\))\\.(?:debug|info|warning|warn|error|exception|critical|fatal)\\(\\s*[fF][rRbB]?[\"']"
+shape = [
+  "(atom_expr #logging|log|logger|_logger|LOGGER|LOG (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| STRING/^[fF][rRbB]?[\"']/ (arglist STRING/^[fF][rRbB]?[\"']/ ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #logging|log|logger|_logger|LOGGER|LOG) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| STRING/^[fF][rRbB]?[\"']/ (arglist STRING/^[fF][rRbB]?[\"']/ ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #getLogger) (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| STRING/^[fF][rRbB]?[\"']/ (arglist STRING/^[fF][rRbB]?[\"']/ ',' ..)) ..) ..)",
+  "(atom_expr #getLogger (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| STRING/^[fF][rRbB]?[\"']/ (arglist STRING/^[fF][rRbB]?[\"']/ ',' ..)) ..) ..)",
+]
 message = "logging call uses an f-string; pass the arguments to the logger instead"
 '''
 
@@ -220,7 +235,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^\\*[\\w.\\[\\]]+=(?!=)"
+shape = [
+  "(expr_stmt star_expr '=' ..)",
+]
 message = "starred expression cannot be the only assignment target; put it in a list or tuple"
 '''
 
@@ -235,7 +252,13 @@ body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
 inside = ["classdef"]
-text = "^__match_args__=(?!(?:\\(\\s*\\)|\\((?:\\s*(?:\"[^\"\\\\]*\"|\\'[^\\'\\\\]*\\')\\s*,)+(?:\\s*(?:\"[^\"\\\\]*\"|\\'[^\\'\\\\]*\\')\\s*)?\\))$)"
+shape = [
+  "(expr_stmt #__match_args__ '=' ..)",
+]
+not-shape = [
+  "(expr_stmt _ '=' (atom '(' ')'))",
+  "(expr_stmt _ '=' (atom '(' (testlist_comp STRING/^(?:\"[^\"\\\\]*\"|'[^'\\\\]*')$/ ',' (| STRING/^(?:\"[^\"\\\\]*\"|'[^'\\\\]*')$/ ',')*) ')'))",
+]
 message = "__match_args__ must be a tuple of strings"
 '''
 
@@ -249,7 +272,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^isinstance\\(\\s*[\\w.\\[\\]]+\\s*,\\s*(?:\\d|\\\"|'|None\\b|\\[|\\{)"
+shape = [
+  "(atom_expr #isinstance (trailer '(' (arglist _ ',' (| NUMBER STRING 'None' (atom '['|'{' ..)) ..) ..) ..)",
+]
 message = "second argument of isinstance must be a class or a tuple of classes"
 '''
 
@@ -263,7 +288,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^[\\w.\\[\\]()]*\\.__name__=(?:\\d|None\\b|True\\b|False\\b|\\[|\\{)"
+shape = [
+  "(expr_stmt (atom_expr .. (trailer '.' #__name__)) '=' (| NUMBER 'True' 'False' (atom '['|'{' ..)) ..)",
+]
 message = "__name__ must be assigned a string"
 '''
 
@@ -278,7 +305,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
 inside = ["classdef"]
-text = "^__slots__=(?:-?\\d|None\\b|True\\b|False\\b)"
+shape = [
+  "(expr_stmt #__slots__ '=' (| NUMBER 'None' 'True' 'False' (expr '-' NUMBER)) ..)",
+]
 message = "__slots__ must be a string, an iterable or a sequence of names"
 '''
 
@@ -293,7 +322,13 @@ body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
 inside = ["classdef"]
-text = "^__slots__=[\\[(](?!(?:\\s*(?:\"[^\"\\\\]+\"|\\'[^\\'\\\\]+\\')\\s*,)*\\s*(?:(?:\"[^\"\\\\]+\"|\\'[^\\'\\\\]+\\')\\s*)?[\\])]$)"
+shape = [
+  "(expr_stmt #__slots__ '=' (atom '['|'(' ..) ..)",
+]
+not-shape = [
+  "(expr_stmt _ '=' (atom '['|'(' ']'|')'))",
+  "(expr_stmt _ '=' (atom '['|'(' (testlist_comp STRING/^(?:\"[^\"\\\\]+\"|'[^'\\\\]+')$/ (| ',' STRING/^(?:\"[^\"\\\\]+\"|'[^'\\\\]+')$/)*) ']'|')'))",
+]
 message = "__slots__ must contain only non-empty strings"
 '''
 
@@ -346,7 +381,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^[\\w.\\[\\]()]*\\.__class__=(?:\\d|None\\b|True\\b|False\\b|\\[|\\{|['\\\"])"
+shape = [
+  "(expr_stmt (atom_expr .. (trailer '.' #__class__)) '=' (| NUMBER STRING 'None' 'True' 'False' (atom '['|'{' ..)) ..)",
+]
 message = "__class__ must be assigned a class"
 '''
 
@@ -360,7 +397,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^__all__\\+?=[\\[(].*?[\\[(,](?:\\d|None\\b|True\\b|False\\b)"
+shape = [
+  "(expr_stmt #__all__ (| '=' (augassign '+=')) (atom '['|'(' (testlist_comp .. (| NUMBER 'None' 'True' 'False') ..) ..) ..)",
+]
 message = "__all__ must contain only strings"
 '''
 
@@ -375,7 +414,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["decorated"]
 inside = ["classdef"]
-text = "(?s)^(?:(?!def\\b|async\\b)[\\s\\S])*?@(?:functools\\.)?(?:lru_cache\\((?:maxsize\\s*=\\s*)?None\\)|cache(?![\\w.]))"
+shape = [
+  "(decorated (| (decorator '@' (| #cache (atom_expr #cache (trailer '(' ')')) (atom_expr #functools (trailer '.' #cache)) (atom_expr #lru_cache (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')')) (atom_expr #functools (trailer '.' #lru_cache) (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')'))) NEWLINE) (decorators .. (decorator '@' (| #cache (atom_expr #cache (trailer '(' ')')) (atom_expr #functools (trailer '.' #cache)) (atom_expr #lru_cache (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')')) (atom_expr #functools (trailer '.' #lru_cache) (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')'))) NEWLINE) ..)) ..)",
+]
 message = "lru_cache(maxsize=None) or cache on a method keeps self alive; give the cache a maxsize"
 '''
 
@@ -397,7 +438,7 @@ id = "ward:python/no-else-raise"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "else-after-jump"
@@ -410,7 +451,7 @@ id = "ward:python/no-else-break"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "else-after-jump"
@@ -423,7 +464,7 @@ id = "ward:python/no-else-continue"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "else-after-jump"
@@ -503,7 +544,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(?:\\d[\\d_.]*|\"[^\"]*\"|\\'[^\\']*\\'|None|True|False)\\("
+shape = [
+  "(atom_expr NUMBER|STRING|'None'|'True'|'False' (trailer '(' ..) ..)",
+]
 message = "literal value is not callable"
 '''
 
@@ -517,7 +560,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["for_stmt"]
-text = "^for[^:]*?in(?:\\d|None\\b|True\\b|False\\b)"
+shape = [
+  "(for_stmt 'for' _ 'in' NUMBER|'None'|'True'|'False' ':' ..)",
+]
 message = "literal value is not iterable"
 '''
 
@@ -531,7 +576,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "[(,]\\*\\*(?:\\d|\"|\\'|None\\b|True\\b|False\\b|\\[)"
+shape = [
+  "(atom_expr .. (trailer '(' (^ (argument '**' (| NUMBER STRING 'None' 'True' 'False' (atom '[' ..)))) ..) ..)",
+]
 message = "literal value is not a mapping in **unpacking"
 '''
 
@@ -545,7 +592,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "(?:^|=)[-+~](?:\"|\\'|None\\b|\\[|\\{)"
+shape = [
+  "(expr_stmt (expr '-'|'+'|'~' (| STRING 'None' (atom '['|'{' ..))))",
+  "(expr_stmt .. '=' (expr '-'|'+'|'~' (| STRING 'None' (atom '['|'{' ..))) ..)",
+]
 message = "unary operator applied to a literal that does not support it"
 '''
 
@@ -559,7 +609,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(?:\\[[^\\]\\[]*\\]|\"[^\"]*\"|\\'[^\\']*\\')\\[(?:\"|\\'|None\\b|-?\\d+\\.\\d+)"
+shape = [
+  "(atom_expr (| (atom '[' ..) STRING) (trailer '[' (| STRING 'None' NUMBER/^\\d+\\.\\d+$/ (expr '-' NUMBER/^\\d+\\.\\d+$/)) ']') ..)",
+]
 message = "sequence indexed with a literal that is not an int or a slice"
 '''
 
@@ -573,7 +625,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(?:\\[[^\\]\\[]*\\]|\"[^\"]*\"|\\'[^\\']*\\')\\[(?:(?:\"|\\'|\\d+\\.\\d+)[^\\]\\[]*:|[^\\]\\[]*:(?:\"|\\'|\\d+\\.\\d+))"
+shape = [
+  "(atom_expr (| (atom '[' ..) STRING) (trailer '[' (| (subscript_ .. (| STRING NUMBER/^\\d+\\.\\d+$/) .. ':' ..) (subscript_ .. ':' .. (| STRING NUMBER/^\\d+\\.\\d+$/) ..) (subscript_ .. (sliceop ':' (| STRING NUMBER/^\\d+\\.\\d+$/)))) ']') ..)",
+]
 message = "slice bound is a literal that is not an int or None"
 '''
 
@@ -587,7 +641,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(?:\\[[^\\]\\[]*\\]|\"[^\"]*\"|\\'[^\\']*\\'|\\([^)(]*\\))\\[[^\\]\\[]*::0\\]"
+shape = [
+  "(atom_expr (| (atom '[' ..) (atom '(' ..) STRING) (trailer '[' (subscript_ .. (sliceop ':' NUMBER/^0$/)) ']') ..)",
+]
 message = "slice step is 0"
 '''
 
@@ -601,7 +657,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^print\\((?:[^()]|\\([^()]*\\))*\\)\\.format\\("
+shape = [
+  "(atom_expr #print (trailer '(' ..) (trailer '.' #format) ..)",
+]
 message = "format function is called on the result of print()"
 '''
 
@@ -615,7 +673,16 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(?:os\\.)?(?:getenv|environ\\.get)\\((?:\\d|True\\b|False\\b|\\[|\\{|[^(),]*,(?:\\d|True\\b|False\\b|\\[|\\{))"
+shape = [
+  "(atom_expr #getenv (trailer '(' (| (| NUMBER 'True' 'False' (atom '['|'{' ..)) (arglist (| NUMBER 'True' 'False' (atom '['|'{' ..)) ',' ..)) ..) ..)",
+  "(atom_expr #getenv (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (atom '['|'{' ..)) ..) ..) ..)",
+  "(atom_expr #os (trailer '.' #getenv) (trailer '(' (| (| NUMBER 'True' 'False' (atom '['|'{' ..)) (arglist (| NUMBER 'True' 'False' (atom '['|'{' ..)) ',' ..)) ..) ..)",
+  "(atom_expr #os (trailer '.' #getenv) (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (atom '['|'{' ..)) ..) ..) ..)",
+  "(atom_expr #environ (trailer '.' #get) (trailer '(' (| (| NUMBER 'True' 'False' (atom '['|'{' ..)) (arglist (| NUMBER 'True' 'False' (atom '['|'{' ..)) ',' ..)) ..) ..)",
+  "(atom_expr #environ (trailer '.' #get) (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (atom '['|'{' ..)) ..) ..) ..)",
+  "(atom_expr #os (trailer '.' #environ) (trailer '.' #get) (trailer '(' (| (| NUMBER 'True' 'False' (atom '['|'{' ..)) (arglist (| NUMBER 'True' 'False' (atom '['|'{' ..)) ',' ..)) ..) ..)",
+  "(atom_expr #os (trailer '.' #environ) (trailer '.' #get) (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (atom '['|'{' ..)) ..) ..) ..)",
+]
 message = "environment variable key or default is a literal that is not a string"
 '''
 
@@ -837,7 +904,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["class_pattern"]
-text = "^(?:bool|bytearray|bytes|dict|float|frozenset|int|list|set|str|tuple)\\(\\w+\\)$"
+shape = [
+  "(class_pattern #bool|bytearray|bytes|dict|float|frozenset|int|list|set|str|tuple '(' capture_pattern ')')",
+]
 message = "builtin class pattern binds its subject to a name; use the name as a capture instead"
 '''
 
@@ -851,7 +920,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["class_pattern"]
-text = "^\\w+\\((?:[^()]*,)?(\\w+)=[^()]*,(?:[^()]*,)?\\1="
+shape = [
+  "(class_pattern _ '(' (keyword_patterns .. (keyword_pattern $k:NAME '=' _) .. (keyword_pattern $k:NAME '=' _) ..) ..)",
+]
 message = "class pattern names the same attribute more than once"
 '''
 
@@ -909,7 +980,7 @@ id = "ward:python/possibly-unused-variable"
 language = "python"
 capability = "SCOPES"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "possibly-unused-variable"

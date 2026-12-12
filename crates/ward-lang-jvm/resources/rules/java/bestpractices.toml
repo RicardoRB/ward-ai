@@ -26,8 +26,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType"]
+shape = [
+  "(typeType (| (classOrInterfaceType (classType #MessageDigest ..)) (classOrInterfaceType (classType (packageName #java '.' #security) '.' #MessageDigest ..))))",
+]
 parent = ["fieldDeclaration"]
-text = '^(java\.security\.)?MessageDigest(<.*)?$'
 message = "field of type MessageDigest; create the digest where it is used"
 '''
 
@@ -41,7 +43,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^printStackTrace\(\)$'
+shape = [
+  "(methodCall #printStackTrace (arguments '(' ')'))",
+]
 message = "printStackTrace() writes to standard error; log the exception with its logger"
 '''
 
@@ -55,8 +59,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType"]
+shape = [
+  "(typeType (| (classOrInterfaceType (classType #StringBuffer ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #StringBuffer ..))))",
+]
 parent = ["fieldDeclaration"]
-text = '^(java\.lang\.)?StringBuffer(<.*)?$'
 message = "field of type StringBuffer; use a local builder instead"
 '''
 
@@ -70,7 +76,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '^"(?:(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)|(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?=[^"]*\d)(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?::(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?)"$'
+shape = [
+  "STRING_LITERAL/^\"(?:(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)|(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?=[^\"]*\\d)(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?::(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?)\"$/",
+]
 message = "string {value} looks like a hard-coded IP address; read it from configuration"
 '''
 
@@ -96,7 +104,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^\w+\s*:(?!:)'
+shape = [
+  "(statement IDENTIFIER ':' ..)",
+]
 message = "labeled statement; restructure the loop without a label"
 '''
 
@@ -110,7 +120,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^.+\.equals\("[^"]*"\)$'
+shape = [
+  "(expression (& expression (! (expression (primary (literal STRING_LITERAL))))) '.' (methodCall #equals (arguments '(' STRING_LITERAL ')')))",
+]
 message = "compare with the literal as the receiver: \"literal\".equals(value)"
 '''
 
@@ -126,7 +138,9 @@ check = "forbidden-node"
 kinds = ["typeType"]
 not-inside = ["expression>'::'", "primary>'class'"]
 not-parent-path = "classDeclaration"
-text = '^(java\.util\.)?(ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList)(<|$)'
+shape = [
+  "(typeType (| (classType (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList)) (classType (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList)) (classType (packageName #java '.' #util) '.' (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList) typeArguments)))",
+]
 message = "declared as the implementation type; declare it as its interface"
 '''
 
@@ -140,7 +154,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["creator"]
-text = '^(new\s+)?(Boolean|Byte|Character|Double|Float|Integer|Long|Short)\('
+shape = [
+  "(creator (| (createdName #Boolean|Byte|Character|Double|Float|Integer|Long|Short ..) (createdName #java '.' #lang '.' #Boolean|Byte|Character|Double|Float|Integer|Long|Short ..)) classCreatorRest)",
+]
 message = "wrapper created with a constructor; use valueOf or the literal instead"
 '''
 
@@ -171,7 +187,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["typeType"]
 parent-path = "typeList>classDeclaration|enumDeclaration|recordDeclaration"
-text = '^(java\.util\.)?Enumeration(<|$)'
+shape = [
+  "(typeType (| (classType (typeIdentifier #Enumeration)) (classType (typeIdentifier #Enumeration) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #Enumeration)) (classType (packageName #java '.' #util) '.' (typeIdentifier #Enumeration) typeArguments)))",
+]
 message = "Enumeration is a legacy interface; use Iterator"
 '''
 
@@ -185,7 +203,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType", "creator"]
-text = '^(new\s+)?(java\.util\.)?Hashtable\b'
+shape = [
+  "(typeType (classType (typeIdentifier #Hashtable) ..) ..)",
+  "(typeType (classType (packageName #java '.' #util) '.' (typeIdentifier #Hashtable) ..) ..)",
+  "(creator (| (createdName #Hashtable ..) (createdName #java '.' #util '.' #Hashtable ..)) ..)",
+]
 message = "Hashtable is synchronized and legacy; use Map"
 '''
 
@@ -199,8 +221,15 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType", "creator"]
-text = '^(new\s+)?(java\.util\.)?Vector\b'
-not-root-text = 'import(?!java\.util\.)[\w.]*\.Vector;'
+shape = [
+  "(typeType (classType (typeIdentifier #Vector) ..))",
+  "(typeType (classType (packageName #java '.' #util) '.' (typeIdentifier #Vector) ..))",
+  "(creator (createdName #Vector ..) ..)",
+  "(creator (createdName #java '.' #util '.' #Vector ..) ..)",
+]
+not-root-shape = [
+  "(^ (& (importDeclaration .. (qualifiedName .. #Vector) ..) (! (importDeclaration .. (qualifiedName #java '.' #util '.' #Vector) ..))))",
+]
 message = "Vector is synchronized and legacy; use List"
 '''
 
@@ -214,7 +243,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^(assertTrue\((?!.*(?:\|\||&&)).*(==|!=)|assertFalse\((?!.*(?:\|\||&&)).*(==|!=)|assertTrue\(!|assertFalse\(!|assertEquals\((true|false),)'
+shape = [
+  "(methodCall #assertTrue|assertFalse (| (arguments '(' (expression _ '=='|'!=' _) ')') (arguments '(' (expressionList (expression _ '=='|'!=' _) ',' ..) ')')))",
+  "(methodCall #assertTrue|assertFalse (| (arguments '(' (expression '!' _) ')') (arguments '(' (expressionList (expression '!' _) ',' ..) ')')))",
+  "(methodCall #assertEquals (| (arguments '(' BOOL_LITERAL ')') (arguments '(' (expressionList BOOL_LITERAL ',' ..) ')')))",
+]
 message = "assertion can be simplified to a more specific assertion"
 '''
 
@@ -228,7 +261,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^System\.(out|err)\.(print|println|printf)\('
+shape = [
+  "(expression (expression #System '.' #out|err) '.' (methodCall #print|println|printf ..))",
+]
 message = "console output; log through the logger instead"
 '''
 
@@ -242,7 +277,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^(assertTrue|assertFalse|assertNull|assertNotNull)\([^,]*\)$|^(assertEquals|assertNotEquals|assertSame|assertNotSame)\([^,]*,[^,]*\)$'
+shape = [
+  "(methodCall #assertTrue|assertFalse|assertNull|assertNotNull (arguments '(' (expression ..) ')'))",
+  "(methodCall #assertEquals|assertNotEquals|assertSame|assertNotSame (arguments '(' (expressionList _ ',' _) ')'))",
+]
 message = "assertion has no failure message"
 '''
 
@@ -256,7 +294,18 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.]+\.size\(\)\s*(==\s*0|!=\s*0|>\s*0|>=\s*1|<\s*1|<=\s*0)$'
+shape = [
+  "(expression (expression $v:@chain '.' (methodCall #size (arguments '(' ')'))) '=='|'!='|'>'|'<=' DECIMAL_LITERAL/^0$/)",
+  "(expression (expression $v:@chain '.' (methodCall #size (arguments '(' ')'))) '>='|'<' DECIMAL_LITERAL/^1$/)",
+]
+# A receiver declared as one of these JDK types has size() but no isEmpty().
+not-scope-shape = [
+  "(^ (localVariableDeclaration .. (typeType (classType (typeIdentifier #ByteArrayOutputStream|FileChannel|SeekableByteChannel|ZipFile|JarFile))) (^ (variableDeclaratorId $v)) ..))",
+  "(^ (formalParameter .. (typeType (classType (typeIdentifier #ByteArrayOutputStream|FileChannel|SeekableByteChannel|ZipFile|JarFile))) (variableDeclaratorId $v)))",
+]
+not-root-shape = [
+  "(^ (fieldDeclaration .. (typeType (classType (typeIdentifier #ByteArrayOutputStream|FileChannel|SeekableByteChannel|ZipFile|JarFile))) (^ (variableDeclaratorId $v)) ..))",
+]
 message = "size() compared with zero; use isEmpty() or !isEmpty()"
 '''
 
@@ -268,10 +317,21 @@ capability = "SYNTAX"
 severity = "error"
 category = "style"
 presets = ["standard", "strict"]
+# Known limit (#1031): only the calls and constructors listed below are reported, because a string equal to a charset name is otherwise ordinary
+# text (compared, asserted, written into a document). The cost: a charset name given to a call that is not listed, or kept in a variable, is not reported.
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '^"(UTF-8|UTF8|ISO-8859-1|US-ASCII|UTF-16|UTF-16BE|UTF-16LE)"$'
+shape = [
+  "(literal STRING_LITERAL/^\"(?:UTF-8|UTF8|ISO-8859-1|US-ASCII|UTF-16|UTF-16BE|UTF-16LE)\"$/)",
+]
+# Only where the string names a charset: an argument of a JDK call or constructor that takes one,
+# not text that is compared, asserted or written into a document.
+ancestor-kinds = ["methodCall", "creator"]
+ancestor-shape = [
+  "(methodCall #forName|isSupported|getBytes|toString|encode|decode ..)",
+  "(creator (createdName #String|InputStreamReader|OutputStreamWriter|PrintStream|PrintWriter|Scanner) ..)",
+]
 message = "charset name {value} as a string; use StandardCharsets"
 '''
 
@@ -322,7 +382,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '(?s)^(?:while\s*\(\s*false\s*\)|do\s*\{.*\}\s*while\s*\(\s*(?:true|false)\s*\)\s*;$)'
+shape = [
+  "(statement 'while' '(' BOOL_LITERAL/^false$/ ')' ..)",
+  "(statement 'do' _ 'while' '(' BOOL_LITERAL ')' ';')",
+]
 message = "while loop with a literal condition"
 '''
 
@@ -336,7 +399,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^Testsuite\('
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType #Test ..)))) #suite ..)",
+]
 message = "JUnit 3 suite() method; declare the suite with @RunWith(Suite.class)"
 '''
 
@@ -350,7 +415,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^try\b[\s\S]*(?<![\w.])(?:(?:Assert|Assertions)\.)?fail\s*\('
+shape = [
+  "(& (statement 'try' ..) (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..)))))",
+]
 message = "test checks for an exception with try and fail(); use the expected attribute of @Test"
 '''
 
@@ -364,7 +431,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^@Test(\([^)]*\))?public'
+shape = [
+  "(classBodyDeclaration (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName #Test) ..))) (modifier (classOrInterfaceModifier 'public')) ..)",
+]
 message = "test method is public; JUnit Jupiter test methods are package-private"
 '''
 

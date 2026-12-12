@@ -1,0 +1,389 @@
+# C# rules for the Roslyn code-style rules (IDE) that the syntax tree decides: simpler conditional,
+# negation, interpolation, null-check and assignment forms. Written from scratch from the .NET
+# documentation of each rule; each one matches nodes and tokens, so the same characters in a string
+# literal or a comment never report.
+
+[[rules]]
+id = "ward:csharp/conditional-boolean-literals"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["conditional_expression"]
+shape = [
+  "(conditional_expression _ '?' 'true' ':' 'false')",
+  "(conditional_expression _ '?' 'false' ':' 'true')",
+]
+message = "the conditional expression only yields a boolean literal; use the condition itself or its negation"
+'''
+
+[[rules]]
+id = "ward:csharp/negated-pattern-check"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["unary_expression"]
+shape = [
+  "(unary_expression (logical_negation_operator '!') (parenthesized_expression '(' (operator_expression _ 'is' _) ')'))",
+]
+message = "use the 'is not' pattern instead of negating an 'is' check"
+'''
+
+[[rules]]
+id = "ward:csharp/interpolation-to-string"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["regular_interpolation"]
+shape = [
+  "(regular_interpolation (primary_expression (primary_expression _ '.' #ToString) '(' ')'))",
+]
+message = "an interpolation already calls ToString; drop the explicit call"
+'''
+
+[[rules]]
+id = "ward:csharp/utf8-string-literal"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (primary_expression #Encoding '.' #UTF8) '.' #GetBytes) '(' (argument_list (argument String_Literal)) ')')",
+]
+message = "use a UTF-8 string literal (\"text\"u8) instead of encoding a literal at run time"
+'''
+
+[[rules]]
+id = "ward:csharp/null-coalescing-expression"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["conditional_expression"]
+shape = [
+  "(conditional_expression (operator_expression $a '==' 'null') '?' _ ':' $a)",
+  "(conditional_expression (operator_expression $a '!=' 'null') '?' $a ':' _)",
+]
+message = "use the null-coalescing operator (??) instead of testing the value against null"
+'''
+
+[[rules]]
+id = "ward:csharp/null-propagation"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["conditional_expression"]
+shape = [
+  "(conditional_expression (operator_expression $a '!=' 'null') '?' (primary_expression $a '.' _) ':' 'null')",
+  "(conditional_expression (operator_expression $a '!=' 'null') '?' (primary_expression (primary_expression $a '.' _) '(' .. ')') ':' 'null')",
+  "(conditional_expression (operator_expression $a '==' 'null') '?' 'null' ':' (primary_expression $a '.' _))",
+  "(conditional_expression (operator_expression $a '==' 'null') '?' 'null' ':' (primary_expression (primary_expression $a '.' _) '(' .. ')'))",
+]
+message = "use null propagation (?.) instead of testing the value against null"
+'''
+
+[[rules]]
+id = "ward:csharp/compound-assignment"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $a (assignment_operator '=') (shift_expression $a '+'|'-'|'*'|'/'|'%'|'<<'|'>>' _))",
+  "(expression $a (assignment_operator '=') (operator_expression $a '&'|'|'|'^'|'??' _))",
+]
+message = "use the compound assignment operator instead of repeating the target"
+'''
+
+[[rules]]
+id = "ward:csharp/target-typed-new"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["local_variable_declaration", "field_declaration"]
+shape = [
+  "(local_variable_declaration (local_variable_type $t) (local_variable_declarator _ '=' (local_variable_initializer (object_creation_expression 'new' $t '(' .. ')' ..))))",
+  "(field_declaration $t (variable_declarators (variable_declarator _ '=' (variable_initializer (object_creation_expression 'new' $t '(' .. ')' ..)))) ';')",
+]
+message = "the type is written twice; use new() with the declared type"
+'''
+
+[[rules]]
+id = "ward:csharp/simple-using-statement"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["using_statement"]
+shape = [
+  "(using_statement 'using' '(' (non_ref_local_variable_declaration ..) ')' (block ..))",
+]
+last-in = "statement"
+message = "use a using declaration instead of a using block that ends the scope"
+'''
+
+# Expression-bodied members and the modern forms of expressions that the syntax tree decides.
+
+[[rules]]
+id = "ward:csharp/method-expression-body"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["method_body"]
+shape = [
+  "(method_body (block '{' (statement_list (return_statement 'return' _ ';')) '}'))",
+  "(method_body (block '{' (statement_list (expression_statement _ ';')) '}'))",
+]
+parent-shape = [
+  "(method_declaration|local_function_declaration|operator_declaration ..)",
+]
+message = "the body is one statement; use an expression body"
+'''
+
+[[rules]]
+id = "ward:csharp/constructor-expression-body"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["method_body"]
+shape = [
+  "(method_body (block '{' (statement_list (expression_statement _ ';')) '}'))",
+]
+parent-shape = [
+  "(constructor_declaration ..)",
+]
+message = "the constructor body is one statement; use an expression body"
+'''
+
+[[rules]]
+id = "ward:csharp/accessor-expression-body"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["accessor_body"]
+shape = [
+  "(accessor_body (block '{' (statement_list (return_statement 'return' _ ';')) '}'))",
+  "(accessor_body (block '{' (statement_list (expression_statement _ ';')) '}'))",
+]
+parent-shape = [
+  "(accessor_declaration ..)",
+]
+message = "the accessor body is one statement; use an expression body"
+'''
+
+[[rules]]
+id = "ward:csharp/indexer-expression-body"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["property_body"]
+shape = [
+  "(property_body '{' (accessor_declaration (accessor_keyword 'get') (accessor_body (block '{' (statement_list (return_statement 'return' _ ';')) '}'))) '}')",
+]
+parent-shape = [
+  "(indexer_declaration ..)",
+]
+message = "the indexer only returns a value; use an expression body"
+'''
+
+[[rules]]
+id = "ward:csharp/lambda-expression-body"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["anonymous_function_body"]
+shape = [
+  "(anonymous_function_body (block '{' (statement_list (return_statement 'return' _ ';')) '}'))",
+  "(anonymous_function_body (block '{' (statement_list (expression_statement _ ';')) '}'))",
+]
+parent-shape = [
+  "(lambda_expression ..)",
+]
+message = "the lambda body is one statement; use an expression body"
+'''
+
+[[rules]]
+id = "ward:csharp/or-pattern-equality-chain"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression (operator_expression $a:Simple_Identifier '==' Integer_Literal|String_Literal|Character_Literal) '||' (operator_expression $a:Simple_Identifier '==' Integer_Literal|String_Literal|Character_Literal))",
+  "(operator_expression (operator_expression $a:Simple_Identifier '!=' Integer_Literal|String_Literal|Character_Literal) '&&' (operator_expression $a:Simple_Identifier '!=' Integer_Literal|String_Literal|Character_Literal))",
+]
+message = "use a pattern with 'or' instead of comparing the same value with each constant (x is 1 or 2, or x is not (1 or 2))"
+'''
+
+[[rules]]
+id = "ward:csharp/if-else-assignment-conditional"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' _ ')' (embedded_statement (| (expression_statement (expression $a (assignment_operator '=') _) ';') (block '{' (statement_list (expression_statement (expression $a (assignment_operator '=') _) ';')) '}'))) 'else' (embedded_statement (| (expression_statement (expression $a (assignment_operator '=') _) ';') (block '{' (statement_list (expression_statement (expression $a (assignment_operator '=') _) ';')) '}'))))",
+]
+message = "both branches assign the same target; assign once with a conditional expression"
+'''
+
+[[rules]]
+id = "ward:csharp/if-else-return-conditional"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' _ ')' (embedded_statement (| (return_statement 'return' _ ';') (block '{' (statement_list (return_statement 'return' _ ';')) '}'))) 'else' (embedded_statement (| (return_statement 'return' _ ';') (block '{' (statement_list (return_statement 'return' _ ';')) '}'))))",
+]
+message = "both branches return a value; return one conditional expression"
+'''
+
+[[rules]]
+id = "ward:csharp/index-from-end"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression $a '[' (argument_list (shift_expression (primary_expression $a '.' #Length|Count) '-' Integer_Literal)) ']')",
+]
+message = "use the index-from-end operator (a[^1]) instead of subtracting from the length"
+'''
+
+[[rules]]
+id = "ward:csharp/anonymous-member-name-inferrable"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declarator", "tuple_element"]
+shape = [
+  "(member_declarator $n '=' $n)",
+  "(tuple_element $n ':' $n)",
+]
+message = "the name is inferred from the expression; leave out the explicit name"
+'''
+
+[[rules]]
+id = "ward:csharp/where-then-terminal-linq"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (primary_expression (primary_expression _ '.' #Where) '(' (argument_list (argument _)) ')') '.' #Any|First|FirstOrDefault|Single|SingleOrDefault|Last|LastOrDefault|Count|LongCount) '(' ')')",
+]
+message = "pass the predicate to the last method instead of filtering with Where first"
+'''
+
+[[rules]]
+id = "ward:csharp/object-type-check"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression _ 'is' 'object')",
+]
+message = "'is object' only tests for null; write 'is not null' for the opposite or use a null check"
+'''
+
+[[rules]]
+id = "ward:csharp/redundant-lambda"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["lambda_expression"]
+shape = [
+  "(lambda_expression $x '=>' (primary_expression Simple_Identifier '(' (argument_list $x) ')'))",
+]
+message = "the lambda only passes its parameter on; pass the method itself"
+'''

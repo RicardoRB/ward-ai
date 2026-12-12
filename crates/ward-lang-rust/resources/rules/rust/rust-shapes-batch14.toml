@@ -1,0 +1,374 @@
+# Rust rules decided by the shape of the syntax tree (overflow checks, extreme comparisons, conversions, docs) and checks
+# that read the struct and enum definitions of one file.
+# A rule that decides from a method or path name the shape cannot resolve reports with low certainty.
+
+[[rules]]
+id = "ward:rust/panicking-overflow-checks"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression $a@chain '+' $b@chain) (comparisonOperator '<') $a)",
+  "(expression (expression $a@chain '+' $b@chain) (comparisonOperator '<') $b)",
+  "(expression $a@chain (comparisonOperator '>') (expression $a '+' _))",
+  "(expression $b@chain (comparisonOperator '>') (expression _ '+' $b))",
+]
+certainty = "low"
+message = "the sum is compared with one of its operands to detect an overflow, but the addition panics in a debug build before the comparison runs; use checked_add or overflowing_add"
+'''
+
+[[rules]]
+id = "ward:rust/absurd-extreme-comparisons"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ (comparisonOperator '>'|'<=') (expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize '::' #MAX)))",
+  "(expression _ (comparisonOperator '<'|'>=') (expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize '::' #MIN)))",
+  "(expression (expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize '::' #MAX)) (comparisonOperator '<'|'>=') _)",
+  "(expression (expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize '::' #MIN)) (comparisonOperator '>'|'<=') _)",
+]
+certainty = "low"
+message = "the comparison with the largest or smallest value of an integer type is always true or always false when the other side has that type; compare for equality, or drop it"
+'''
+
+[[rules]]
+id = "ward:rust/tuple-array-conversions"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '[' (arrayElements (expression $t@chain '.' (tupleIndex INTEGER_LITERAL/^0$/)) ',' (expression $t '.' (tupleIndex INTEGER_LITERAL/^1$/))) ']')",
+  "(expression '[' (arrayElements (expression $t@chain '.' (tupleIndex INTEGER_LITERAL/^0$/)) ',' (expression $t '.' (tupleIndex INTEGER_LITERAL/^1$/)) ',' (expression $t '.' (tupleIndex INTEGER_LITERAL/^2$/))) ']')",
+]
+certainty = "low"
+message = "the array is built from the fields of one tuple; convert the tuple with into when its fields have one type"
+'''
+
+[[rules]]
+id = "ward:rust/ptr-cast-constness"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ 'as' (rawPointerType '*' 'const'|'mut' (inferredType '_')))",
+]
+not-shape = [
+  "(expression (expression '&' ..) 'as' _)",
+  "(expression (| INTEGER_LITERAL FLOAT_LITERAL CHAR_LITERAL BYTE_LITERAL 'true' 'false') 'as' _)",
+]
+certainty = "low"
+message = "the cast only changes the constness of the pointer; call cast_mut or cast_const, which keep the pointee type"
+'''
+
+[[rules]]
+id = "ward:rust/same-length-and-capacity"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression #Vec|String '::' #from_raw_parts) '(' (callParams _ ',' $n@chain ',' $n) ')')",
+]
+message = "the length and the capacity are the same value, which is true only for a buffer that was shrunk to fit; take both from the vector or string the pointer came from"
+'''
+
+[[rules]]
+id = "ward:rust/default-numeric-fallback"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+shape = [
+  "(letStatement 'let' _ '=' (expression (literalExpression INTEGER_LITERAL/^[0-9][0-9_]*$/)) ';')",
+  "(letStatement 'let' _ '=' (expression (literalExpression FLOAT_LITERAL/^[0-9][0-9_]*\\.[0-9][0-9_]*$/)) ';')",
+]
+message = "the literal has neither a type nor a suffix, so it falls back to i32 or f64; write the type of the binding or a suffix on the literal"
+'''
+
+[[rules]]
+id = "ward:rust/checked-conversions"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ (comparisonOperator '<=') (expression (expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize '::' #MAX)) 'as' _))",
+  "(expression _ (comparisonOperator '>=') (expression (expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize '::' #MIN)) 'as' _))",
+  "(expression (expression (expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize '::' #MAX)) 'as' _) (comparisonOperator '>=') _)",
+  "(expression (expression (expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize '::' #MIN)) 'as' _) (comparisonOperator '<=') _)",
+]
+message = "the comparison with a limit of another integer type checks whether the value fits; convert with try_from, which states it"
+'''
+
+[[rules]]
+id = "ward:rust/needless-lifetimes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-needless-lifetimes"
+message = "the lifetime parameter can be left out, because the elision rules give the returned reference the lifetime of the only input"
+'''
+
+[[rules]]
+id = "ward:rust/needless-maybe-sized"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeParamBounds"]
+shape = [
+  "(typeParamBounds .. (typeParamBound (traitBound (typePath (typePathSegment #Sized)))) .. (typeParamBound (traitBound '?' (typePath (typePathSegment #Sized)))) ..)",
+  "(typeParamBounds .. (typeParamBound (traitBound '?' (typePath (typePathSegment #Sized)))) .. (typeParamBound (traitBound (typePath (typePathSegment #Sized)))) ..)",
+]
+message = "the bounds name Sized and ?Sized for the same parameter, so the ?Sized bound has no effect; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/useless-conversion"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #into_iter '(' ')') '.' #into_iter '(' ')')",
+  "(expression (expression _ '.' #iter '(' ')') '.' #into_iter '(' ')')",
+]
+certainty = "low"
+message = "an iterator is turned into an iterator again; the second conversion returns its receiver, so remove it"
+'''
+
+[[rules]]
+id = "ward:rust/implicit-return"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["blockExpression"]
+shape = [
+  "(blockExpression '{' (statements .. (expression ..)) '}')",
+  "(blockExpression '{' (statements .. (statement (expressionStatement (expressionWithBlock (ifExpression 'if' _ _ 'else' ..))))) '}')",
+  "(blockExpression '{' (statements .. (statement (expressionStatement (expressionWithBlock (matchExpression ..))))) '}')",
+]
+not-shape = [
+  "(blockExpression '{' (statements .. (expression 'return' ..)) '}')",
+  "(blockExpression '{' (statements .. (expression (macroInvocation ..))) '}')",
+]
+parent-shape = [
+  "(function_ ..)",
+]
+certainty = "low"
+message = "the function ends with an expression whose value is returned without the return keyword; write return"
+'''
+
+[[rules]]
+id = "ward:rust/missing-docs-in-private-items"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (visItem (| (function_ ..) (struct_ ..) (enumeration ..) (trait_ ..) (constantItem ..) (staticItem ..) (typeAlias ..) (union_ ..))))",
+]
+not-shape = [
+  "(item .. (visItem (visibility ..) ..))",
+  "(item .. (outerAttribute '#' '[' (attr #test|no_mangle|cfg ..) ']') ..)",
+  "(item .. (visItem (function_ _ 'fn' #main '(' ..)))",
+]
+previous-of = "item"
+not-previous-shape = [
+  "comment/^\\/\\/\\/(?:[^\\/]|$)/",
+  "comment/^\\/\\*\\*(?:[^*\\/])/",
+]
+certainty = "low"
+message = "the private item has no doc comment; say what it is for"
+'''
+
+[[rules]]
+id = "ward:rust/copy-iterator"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-copy-iterator"
+message = "the type is Copy and implements Iterator, so a copy silently restarts the iteration; drop Copy, or return an iterator from a method"
+'''
+
+[[rules]]
+id = "ward:rust/unsafe-derive-deserialize"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unsafe-derive-deserialize"
+message = "the type derives Deserialize and has unsafe code in its impls, so deserialized input can build a value that the unsafe code does not expect; write the Deserialize impl by hand and check the invariants"
+'''
+
+[[rules]]
+id = "ward:rust/non-send-fields-in-send-ty"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-non-send-fields-in-send-ty"
+message = "the type is marked Send by an unsafe impl but holds a field that is not Send; make the field Send, or do not implement Send"
+'''
+
+[[rules]]
+id = "ward:rust/inconsistent-struct-constructor"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-inconsistent-struct-constructor"
+message = "the fields of the struct literal are in another order than in the definition; write them in the order of the definition"
+'''
+
+[[rules]]
+id = "ward:rust/default-constructed-unit-structs"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-default-constructed-unit-structs"
+message = "a unit struct is built through default; write its name"
+'''
+
+[[rules]]
+id = "ward:rust/misnamed-getters"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-misnamed-getters"
+message = "the getter returns a field other than the one its name says, and a field with the name of the getter exists; return that field or rename the getter"
+'''
+
+[[rules]]
+id = "ward:rust/struct-field-names"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-struct-field-names"
+message = "the field names of the struct repeat a word, or a field repeats the name of the struct; drop the repeated word"
+'''
+
+[[rules]]
+id = "ward:rust/enum-variant-names"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-enum-variant-names"
+message = "the variant names of the enum repeat a word, or a variant repeats the name of the enum; drop the repeated word"
+'''
+
+[[rules]]
+id = "ward:rust/module-name-repetitions"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-module-name-repetitions"
+message = "the public item repeats the name of the module it sits in, so its path stutters; drop the repeated word"
+'''
+
+[[rules]]
+id = "ward:rust/inline-trait-bounds"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["typeParam"]
+shape = [
+  "(typeParam _ ':' ..)",
+]
+message = "the bound is written inline on the type parameter; move it to a where clause, so the signature reads apart from its bounds"
+'''
+
+[[rules]]
+id = "ward:rust/single-option-map"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["function_"]
+shape = [
+  "(function_ .. 'fn' _ '(' (functionParameters (functionParam (functionParamPattern (pattern $x@chain) ':' (type_ (typePathSegment #Option (genericArgs ..)))))) ')' .. (blockExpression '{' (statements (expression $x '.' #map '(' (callParams ..) ')')) '}'))",
+]
+message = "the function takes one Option and only maps it; take the plain value and let the caller map the Option"
+'''

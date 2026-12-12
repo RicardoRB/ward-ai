@@ -11,7 +11,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["import_from"]
-text = '^from__future__import(?!(annotations|generator_stop|nested_scopes|generators|division|absolute_import|with_statement|print_function|unicode_literals|barry_as_FLUFL))'
+shape = [
+  "(import_from 'from' #__future__ 'import' (| NAME/^(?!(?:annotations|generator_stop|nested_scopes|generators|division|absolute_import|with_statement|print_function|unicode_literals|barry_as_FLUFL)$)/ (import_as_name NAME/^(?!(?:annotations|generator_stop|nested_scopes|generators|division|absolute_import|with_statement|print_function|unicode_literals|barry_as_FLUFL)$)/ 'as' _) (import_as_names .. (| NAME/^(?!(?:annotations|generator_stop|nested_scopes|generators|division|absolute_import|with_statement|print_function|unicode_literals|barry_as_FLUFL)$)/ (import_as_name NAME/^(?!(?:annotations|generator_stop|nested_scopes|generators|division|absolute_import|with_statement|print_function|unicode_literals|barry_as_FLUFL)$)/ 'as' _)) ..)))",
+]
 message = "__future__ import of a feature that Python does not define"
 '''
 
@@ -25,7 +27,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom"]
-text = "^[fF][rR]?(?:'[^'{]*'|\"[^\"{]*\")$"
+shape = [
+  "(atom STRING/^[fF][rR]?(?:'[^'{]*'|\"[^\"{]*\")$/)",
+]
 message = "f-string without any placeholders; drop the f prefix"
 '''
 
@@ -39,7 +43,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["assert_stmt"]
-text = '^assert\s*\([^()]*,[^()]*\)\s*(,[\s\S]*)?$'
+shape = [
+  "(assert_stmt 'assert' (atom '(' (testlist_comp _ ',' ..) ')') ..)",
+]
 message = "assert on a non-empty tuple is always true"
 '''
 
@@ -53,7 +59,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["if_stmt"]
-text = '^if\s*\(\s*[^()]*,[^()]*\)\s*:'
+shape = [
+  "(if_stmt 'if' (atom '(' (testlist_comp _ ',' ..) ')') ':' ..)",
+]
 message = "if on a non-empty tuple is always true"
 '''
 
@@ -67,7 +75,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
-text = '^raiseNotImplemented(\(\))?$'
+shape = [
+  "(raise_stmt 'raise' #NotImplemented)",
+  "(raise_stmt 'raise' (atom_expr #NotImplemented (trailer '(' ')')))",
+]
 message = "NotImplemented is not an exception; raise NotImplementedError"
 '''
 
@@ -81,7 +92,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom"]
-text = "\\{(?:[^{},]*,)*?(\"[^\"]*\"|'[^']*'):(?:[^{},]*,)*?\\1:"
+shape = [
+  "(atom '{' (dictorsetmaker .. $\"k:STRING ':' .. $\"k:STRING ':' ..) ..)",
+]
 message = "dictionary key repeated; the first value is lost"
 '''
 
@@ -95,7 +108,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^print>>'
+shape = [
+  "(expr_stmt (| (expr #print '>>' ..) (testlist_star_expr (expr #print '>>' ..) ..)))",
+]
 message = "print >> is invalid with the print function"
 '''
 
@@ -109,7 +124,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^\*[^=]*\*[^=]*='
+shape = [
+  "(expr_stmt (testlist_star_expr star_expr .. star_expr ..) '=' ..)",
+]
 message = "two starred expressions in an assignment"
 '''
 
@@ -426,7 +443,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom"]
-text = '^\{(?:[^{},]*,)*?([A-Za-z_]\w*):(?:[^{},]*,)*?\1:'
+shape = [
+  "(atom '{' (dictorsetmaker .. $k@chain ':' .. $k@chain ':' ..) ..)",
+]
 message = "dictionary key repeated; the first value is lost"
 '''
 
@@ -514,7 +533,7 @@ id = "ward:python/unused-annotation"
 language = "python"
 capability = "SCOPES"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "unused-annotation"

@@ -1,0 +1,141 @@
+# Style rules for Kotlin, from the Checkstyle categories, that read the shape of the syntax tree alone.
+
+[[rules]]
+id = "ward:kotlin/no-enum-trailing-comma"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enumEntries"]
+shape = ["(enumEntries .. (enumEntry .. ',') NL*)"]
+message = "the last enum entry is followed by a comma; remove it"
+'''
+
+[[rules]]
+id = "ward:kotlin/no-array-trailing-comma"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression", "collectionLiteral"]
+shape = [
+  "(postfixUnaryExpression #arrayOf|intArrayOf|longArrayOf|shortArrayOf|byteArrayOf|doubleArrayOf|floatArrayOf|charArrayOf|booleanArrayOf (valueArguments .. ',' RPAREN) ..)",
+  "(collectionLiteral .. ',' RSQUARE)",
+]
+message = "the last element of this array is followed by a comma; remove it"
+'''
+
+[[rules]]
+id = "ward:kotlin/illegal-throws"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "error-handling"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["annotation"]
+shape = ["(annotation LabelReference/^@Throws$/ (valueArguments '(' .. (valueArgument (callableReference #Error|RuntimeException|Throwable '::' 'class')) .. RPAREN))"]
+message = "the function declares a generic exception type; declare the specific exception it throws"
+'''
+
+[[rules]]
+id = "ward:kotlin/unnecessary-null-check-with-instance-of"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["conjunction"]
+shape = ["(conjunction .. (equalityComparison $x (equalityOperation '!=') 'null') '&&' (namedInfix $x (isOperator 'is') (type userType)) ..)"]
+message = "an is check is false for null, so the null check before it is not needed"
+'''
+
+[[rules]]
+id = "ward:kotlin/unnecessary-parentheses"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jumpExpression", "propertyDeclaration", "valueArgument"]
+shape = [
+  "(jumpExpression 'return' parenthesizedExpression)",
+  "(propertyDeclaration .. '=' parenthesizedExpression)",
+  "(valueArgument parenthesizedExpression)",
+]
+message = "the parentheses around this whole expression change nothing; remove them"
+'''
+
+[[rules]]
+id = "ward:kotlin/empty-statement"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["anysemi"]
+shape = ["(anysemi ';')"]
+previous-of = "anysemi"
+not-previous-shape = ["(! anysemi)"]
+message = "this semicolon stands alone and ends an empty statement; remove it"
+'''
+
+[[rules]]
+id = "ward:kotlin/numerical-prefixes-infixes-suffixes-character-case"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literalConstant"]
+shape = ["(literalConstant HexLiteral|BinLiteral/^0[XB]/)"]
+message = "the prefix of this number is uppercase; write 0x or 0b in lowercase"
+'''
+
+[[rules]]
+id = "ward:kotlin/redundant-modifier"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["visibilityModifier"]
+shape = ["(visibilityModifier 'public')"]
+# A file whose top-level declarations all state a visibility (or are `actual`) is written for
+# explicit API mode, which needs `public`; the build file that turns the mode on is not a source.
+scope-shape = [
+  "(kotlinFile .. (topLevelObject (& (classDeclaration|objectDeclaration|functionDeclaration|propertyDeclaration|typeAlias ..) (! (_ .. (modifierList|functionModifierList .. visibilityModifier|platformModifier ..) ..)))) ..)",
+]
+message = "public is the default visibility in Kotlin; leave the modifier out"
+'''
+
+[[rules]]
+id = "ward:kotlin/avoid-no-argument-super-constructor-call"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["constructorDelegationCall"]
+shape = ["(constructorDelegationCall 'super' (valueArguments '(' RPAREN))"]
+message = "the call to the no-argument super constructor is implicit; leave it out"
+'''

@@ -1,0 +1,112 @@
+# Java rules on the fluent logger. Each reads the shape of a log chain and is limited to files
+# that import the logger package.
+
+[[rules]]
+id = "ward:java/flogger-string-concatenation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger '.' #FluentLogger) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger) '.' '*' ';') ..)",
+]
+shape = [
+  "(methodCall #log (arguments '(' (expressionList (& (expression _ '+' _) (^ STRING_LITERAL))) ')'))",
+]
+message = "the message is built by concatenation before the logger can skip it; pass a format string with %s placeholders and the values as arguments"
+'''
+
+[[rules]]
+id = "ward:java/flogger-argument-to-string"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger '.' #FluentLogger) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger) '.' '*' ';') ..)",
+]
+shape = [
+  "(methodCall #log (arguments '(' (expressionList _ ',' .. (expression _ '.' (methodCall #toString (arguments '(' ')'))) ..) ')'))",
+  "(methodCall #log (arguments '(' (expressionList _ ',' .. (expression (expression #String) '.' (methodCall #valueOf (arguments ..))) ..) ')'))",
+]
+message = "the argument is turned into a String before the logger sees it; pass the value itself so the logger formats it only when the message is written"
+'''
+
+[[rules]]
+id = "ward:java/flogger-redundant-is-enabled"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger '.' #FluentLogger) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger) '.' '*' ';') ..)",
+]
+shape = [
+  "(statement 'if' '(' (expression (expression _ '.' (methodCall #atSevere|atWarning|atInfo|atConfig|atFine|atFiner|atFinest|at (arguments ..))) '.' (methodCall #isEnabled (arguments '(' ')'))) ')' (statement (block '{' (blockStatement (statement (expression (expression ..) '.' (methodCall #log (arguments ..))) ';')) '}')))",
+  "(statement 'if' '(' (expression (expression _ '.' (methodCall #atSevere|atWarning|atInfo|atConfig|atFine|atFiner|atFinest|at (arguments ..))) '.' (methodCall #isEnabled (arguments '(' ')'))) ')' (statement (expression (expression ..) '.' (methodCall #log (arguments ..))) ';'))",
+]
+message = "the log call already checks the level, so the if only repeats it; remove the check"
+'''
+
+[[rules]]
+id = "ward:java/flogger-per-without-rate-limit"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger '.' #FluentLogger) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression (^ (methodCall #per (arguments ..))) '.' (methodCall #log (arguments ..)))",
+]
+not-shape = [
+  "(expression (^ (methodCall #every|atMostEvery|onAverageEvery (arguments ..))) '.' (methodCall #log (arguments ..)))",
+]
+message = "per() only changes how a rate limit counts; without every, atMostEvery or onAverageEvery in the chain this call logs every time"
+'''
+
+[[rules]]
+id = "ward:java/flogger-with-cause"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger '.' #FluentLogger) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger) '.' '*' ';') ..)",
+]
+shape = [
+  "(methodCall #withCause (arguments '(' (expressionList (expression 'new' (creator ..))) ')'))",
+]
+message = "a throwable made only to be passed as the cause has a stack trace that points at the logging line; use withStackTrace to log a stack on purpose"
+'''

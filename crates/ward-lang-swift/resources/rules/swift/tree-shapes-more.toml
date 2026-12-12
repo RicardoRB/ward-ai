@@ -1,0 +1,260 @@
+# More style and correctness rules of epic #1092 that match a shape of the syntax tree.
+
+[[rules]]
+id = "ward:swift/simplify-boolean-expression"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["binary_expression"]
+shape = [
+  "(binary_expression (binary_operator (operator_ '=' '=')) boolean_literal)",
+  "(binary_expression (binary_operator (operator_ '!' '=')) boolean_literal)",
+  "(binary_expression (binary_operator (operator_ '&' '&')) boolean_literal)",
+  "(binary_expression (binary_operator (operator_ '|' '|')) boolean_literal)",
+]
+ancestor-kinds = ["expression"]
+not-ancestor-shape = [
+  "(expression .. (^ (postfix_operator '?')) ..)",
+]
+message = "simplify the boolean expression; do not compare or combine with a boolean literal"
+'''
+
+[[rules]]
+id = "ward:swift/unnecessary-parentheses"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["condition"]
+shape = [
+  "(condition parenthesized_expression)",
+]
+message = "remove the parentheses around the condition"
+'''
+
+[[rules]]
+id = "ward:swift/hex-literal-case"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["integer_literal"]
+shape = [
+  "(integer_literal Hexadecimal_literal/^0x[0-9a-fA-F_]*[a-f]/)",
+]
+message = "write the digits of a hexadecimal literal in upper case"
+'''
+
+[[rules]]
+id = "ward:swift/number-separator"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["integer_literal"]
+shape = [
+  "(integer_literal Decimal_literal/^[0-9]{5,}$/)",
+]
+message = "separate the digits of a long number with underscores"
+'''
+
+[[rules]]
+id = "ward:swift/no-empty-block"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_body", "initializer_body", "deinitializer_declaration", "closure_expression"]
+shape = [
+  "(function_body (code_block '{' '}'))",
+  "(initializer_body (code_block '{' '}'))",
+  "(deinitializer_declaration 'deinit' (code_block '{' '}'))",
+  "(closure_expression '{' '}')",
+  "(closure_expression '{' closure_signature '}')",
+]
+message = "put a statement in the empty body of the function or closure"
+'''
+
+[[rules]]
+id = "ward:swift/empty-control-block"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement", "else_clause", "while_statement", "for_in_statement", "do_statement", "repeat_while_statement"]
+shape = [
+  "(if_statement .. (code_block '{' '}') ..)",
+  "(else_clause 'else' (code_block '{' '}'))",
+  "(while_statement .. (code_block '{' '}'))",
+  "(for_in_statement .. (code_block '{' '}'))",
+  "(do_statement 'do' (code_block '{' '}') ..)",
+  "(repeat_while_statement 'repeat' (code_block '{' '}') ..)",
+]
+message = "the block of this statement is empty"
+'''
+
+[[rules]]
+id = "ward:swift/default-comes-last"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["switch_cases"]
+shape = [
+  "(switch_cases (switch_case default_label ..) switch_cases)",
+]
+message = "put the default case last in the switch"
+'''
+
+[[rules]]
+id = "ward:swift/prefer-key-path"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["closure_expression"]
+shape = [
+  "(closure_expression '{' (postfix_expression Identifier/^\\$0$/ '.' _) '}')",
+]
+message = "use a key path instead of a closure that only reads a property of its argument"
+'''
+
+[[rules]]
+id = "ward:swift/avoid-inline-conditionals"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["conditional_operator"]
+shape = [
+  "(conditional_operator '?' ..)",
+]
+message = "avoid the ternary operator; write an if statement"
+'''
+
+[[rules]]
+id = "ward:swift/prefer-condition-list"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["condition"]
+shape = [
+  "(condition (expression _ (binary_expressions .. (binary_expression (binary_operator (operator_ '&' '&')) _) ..)))",
+]
+not-shape = [
+  "(^ (operator_ '|' '|'))",
+]
+message = "separate the conditions with commas instead of &&"
+'''
+
+[[rules]]
+id = "ward:swift/overridden-super-call"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_declaration"]
+shape = [
+  "(function_declaration (^ 'override') (function_name #viewDidLoad|viewWillAppear|viewDidAppear|viewWillDisappear|viewDidDisappear|setUp|tearDown) ..)",
+]
+not-shape = [
+  "(^ superclass_method_expression)",
+]
+message = "call super in this overriding method"
+'''
+
+[[rules]]
+id = "ward:swift/prohibited-super-call"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["superclass_method_expression"]
+shape = [
+  "(superclass_method_expression 'super' '.' #loadView)",
+]
+message = "do not call super in loadView"
+'''
+
+[[rules]]
+id = "ward:swift/self-binding"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["optional_binding_condition"]
+shape = [
+  "(optional_binding_condition 'let'|'var' pattern (initializer '=' self_expression))",
+]
+not-shape = [
+  "(optional_binding_condition 'let'|'var' (pattern 'self') ..)",
+]
+message = "bind self to a constant named self"
+'''
+
+[[rules]]
+id = "ward:swift/discarded-notification-center-observer"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement (postfix_expression (postfix_expression (postfix_expression _ '.' #addObserver) (function_call_argument_clause '(' (function_call_argument_list (function_call_argument #forName ':' ..) ..) ')')) trailing_closure))",
+  "(statement (postfix_expression (postfix_expression _ '.' #addObserver) (function_call_argument_clause '(' (function_call_argument_list (function_call_argument #forName ':' ..) ..) ')')))",
+]
+message = "keep the token that addObserver(forName:) returns, or the observer cannot be removed"
+'''
+
+[[rules]]
+id = "ward:swift/closure-body-length"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = "measure=lines; node=closure_expression; max=30; message=closure spans {value} lines, the limit is {max}"

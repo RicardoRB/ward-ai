@@ -1,5 +1,6 @@
 module
   function check @1:6
+  constant ward1032_0 @6:5
   function @1:1
     parameter x @1:12
     block @1:20
@@ -7,3 +8,4 @@ references
   2:5 assert read -> unresolved
   2:12 x read -> function parameter x @1:12
   3:5 assertionFailure read -> unresolved
+  6:5 ward1032_0 write -> module constant ward1032_0 @6:5

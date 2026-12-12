@@ -249,6 +249,39 @@ impl MapCloneCheck {
     }
 }
 
+static KEY_OR_VALUE_ONLY: LazyLock<Regex> =
+    LazyLock::new(|| ascii(r"^\((?:_,[A-Za-z]\w*|[A-Za-z]\w*,_)\)$"));
+static MAP_SOURCE: LazyLock<Regex> = LazyLock::new(|| {
+    ascii(r"^(?:&(?:mut)?\*?([A-Za-z_]\w*)((?:\.\w+)*)|([A-Za-z_]\w*)((?:\.\w+)*)\.(?:iter|iter_mut)\(\))$")
+});
+const MAPS: [&str; 2] = ["HashMap", "BTreeMap"];
+
+/// Reports `for (_, v) in map.iter()` and `for (k, _) in &map` where the source is a map that the
+/// file states: a loop over a `Vec` of pairs, a slice or a map of another library has no `values`.
+pub struct ForKvMapCheck;
+
+impl ForKvMapCheck {
+    /// The check with the message of each finding.
+    pub fn boxed(message: String) -> Box<dyn RuleCheck> {
+        typed(message, KvMapTarget)
+    }
+}
+
+struct KvMapTarget;
+
+impl Target for KvMapTarget {
+    fn target(&self, node: &SyntaxNode, scope: &Scope) -> Option<Span> {
+        if node.kind != "iteratorLoopExpression" {
+            return None;
+        }
+        KEY_OR_VALUE_ONLY.is_match(&text(child(node, "pattern")?)).then_some(())?;
+        let source = text(child(node, "expression")?);
+        let call = MAP_SOURCE.captures(&source)?;
+        let (head, path) = call.get(1).map_or_else(|| (&call[3], &call[4]), |head| (head.as_str(), &call[2]));
+        MAPS.contains(&scope.receiver(head, path).ty.as_str()).then_some(node.span)
+    }
+}
+
 const CALLEE: &str = r"([A-Za-z_]\w*)";
 static ANNOTATED: LazyLock<Regex> =
     LazyLock::new(|| ascii(&format!(r"^\|(\w+):([^|]+)\|{CALLEE}\((\w+)\)$")));

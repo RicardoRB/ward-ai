@@ -288,15 +288,24 @@ fn assigned_once(later: &[&SyntaxNode], name: &str) -> bool {
     let [only] = assigning.as_slice() else {
         return false;
     };
-    all_descendants(only)
-        .iter()
-        .filter(|n| changes(n, name))
-        .count()
-        == 1
+    // A value written inside a loop is written again on each round, so the variable cannot be final.
+    let in_loop = all_descendants(only).into_iter().any(|n| {
+        n.kind == "statement"
+            && n.children
+                .first()
+                .is_some_and(|c| matches!(c.kind.as_str(), "'do'" | "'while'" | "'for'"))
+                && reassigns(n, name)
+    });
+    !in_loop
         && all_descendants(only)
-        .into_iter()
-        .find(|n| n.kind == EXPRESSION)
-        .is_some_and(|n| assigns(n, name))
+            .iter()
+            .filter(|n| changes(n, name))
+            .count()
+            == 1
+            && all_descendants(only)
+            .into_iter()
+            .find(|n| n.kind == EXPRESSION)
+            .is_some_and(|n| assigns(n, name))
 }
 
 fn declarators(node: &SyntaxNode) -> Vec<&SyntaxNode> {

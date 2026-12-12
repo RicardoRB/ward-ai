@@ -1,0 +1,266 @@
+# Style, correctness and naming rules for Kotlin that read the shape of the syntax tree alone.
+
+[[rules]]
+id = "ward:kotlin/exit-outside-main"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #exitProcess (valueArguments ..) ..)",
+  "(postfixUnaryExpression #System (postfixUnaryOperation '.' (postfixUnaryExpression #exit (valueArguments ..) ..)) ..)",
+  "(postfixUnaryExpression #Runtime (postfixUnaryOperation '.' (postfixUnaryExpression #getRuntime (valueArguments ..) (postfixUnaryOperation '.' (postfixUnaryExpression #exit|halt (valueArguments ..) ..)) ..)) ..)",
+]
+every-ancestor-kinds = ["functionDeclaration"]
+every-ancestor-not-shape = ["(functionDeclaration .. 'fun' #main ..)"]
+message = "the process ends here, outside main; throw an exception or return and let main decide to exit"
+'''
+
+[[rules]]
+id = "ward:kotlin/throwing-exception-in-main"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "error-handling"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jumpExpression"]
+shape = ["(jumpExpression 'throw' ..)"]
+inside = ["functionDeclaration"]
+every-ancestor-kinds = ["functionDeclaration"]
+every-ancestor-shape = ["(functionDeclaration .. 'fun' #main ..)"]
+message = "main throws an exception, which ends the program with a stack trace; report the failure and exit with a status code"
+'''
+
+[[rules]]
+id = "ward:kotlin/data-class-contains-functions"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration"]
+shape = ["(functionDeclaration .. 'fun' Identifier/^(?!to[A-Z]).*$/ ..)"]
+not-shape = ["(functionDeclaration (functionModifierList .. 'override' ..) ..)"]
+parent = ["classMemberDeclaration"]
+every-ancestor-kinds = ["classDeclaration"]
+every-ancestor-shape = ["(classDeclaration (modifierList .. 'data' ..) ..)"]
+ancestor-kinds = ["classDeclaration"]
+ancestor-shape = ["(classDeclaration (modifierList .. 'data' ..) ..)"]
+message = "a data class holds data; move this function out of it (conversion functions named toX and overrides are allowed)"
+'''
+
+[[rules]]
+id = "ward:kotlin/nullable-boolean-check"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression", "whileExpression", "doWhileExpression"]
+shape = [
+  "(ifExpression 'if' '(' (elvisExpression _ '?:' BooleanLiteral) RPAREN ..)",
+  "(whileExpression 'while' '(' (elvisExpression _ '?:' BooleanLiteral) RPAREN ..)",
+  "(doWhileExpression 'do' _ 'while' '(' (elvisExpression _ '?:' BooleanLiteral) RPAREN)",
+]
+message = "a nullable Boolean is defaulted with ?: in a condition; compare it with == true or == false"
+'''
+
+[[rules]]
+id = "ward:kotlin/cast-to-nullable-type"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeRHS"]
+shape = ["(typeRHS _ (typeOperation 'as') nullableType)"]
+message = "the cast to a nullable type still throws when the value has another type; use the safe cast as?"
+'''
+
+[[rules]]
+id = "ward:kotlin/unnecessary-backticks"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["simpleIdentifier"]
+shape = ["(simpleIdentifier Identifier/^`(?!(?:as|break|class|continue|do|else|false|for|fun|if|in|interface|is|null|object|package|return|super|this|throw|true|try|typealias|typeof|val|var|when|while)`$)[A-Za-z_][A-Za-z0-9_]*`$/)"]
+message = "the backticks around this name are not needed; write it without them"
+'''
+
+[[rules]]
+id = "ward:kotlin/redundant-explicit-type"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyDeclaration"]
+shape = [
+  "(propertyDeclaration .. (variableDeclaration _ ':' (type #Int)) '=' IntegerLiteral)",
+  "(propertyDeclaration .. (variableDeclaration _ ':' (type #Long)) '=' LongLiteral)",
+  "(propertyDeclaration .. (variableDeclaration _ ':' (type #Boolean)) '=' BooleanLiteral)",
+  "(propertyDeclaration .. (variableDeclaration _ ':' (type #Char)) '=' CharacterLiteral)",
+  "(propertyDeclaration .. (variableDeclaration _ ':' (type #String)) '=' (lineStringLiteral ..))",
+  "(propertyDeclaration .. (variableDeclaration _ ':' (type #Double)) '=' RealLiteral/^[^fF]*$/)",
+  "(propertyDeclaration .. (variableDeclaration _ ':' (type #Float)) '=' RealLiteral/[fF]$/)",
+]
+inside = ["statements"]
+not-shape = ["(propertyDeclaration (modifierList .. 'override' ..) ..)"]
+message = "the type of this local variable follows from its value; leave the explicit type out"
+'''
+
+[[rules]]
+id = "ward:kotlin/suspend-fun-swallowed-cancellation"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = ["(postfixUnaryExpression #runCatching ..)"]
+inside = ["functionDeclaration"]
+every-ancestor-kinds = ["functionDeclaration"]
+every-ancestor-shape = ["(functionDeclaration (functionModifierList .. 'suspend' ..) ..)"]
+# Without types the rule cannot prove that the block suspends, and a block that does not suspend
+# cannot swallow a cancellation, so it reports with low certainty.
+certainty = "low"
+message = "runCatching in a suspend function catches CancellationException and so swallows the cancellation; use try and catch, and rethrow CancellationException"
+'''
+
+[[rules]]
+id = "ward:kotlin/trim-multiline-raw-string"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = ["(postfixUnaryExpression (literalConstant (stringLiteral (multiLineStringLiteral .. (multiLineStringContent MultiLineStrText/\\n/) ..))) ..)"]
+not-shape = ["(postfixUnaryExpression literalConstant (postfixUnaryOperation '.' (postfixUnaryExpression #trimIndent|trimMargin ..)) ..)"]
+message = "this raw string spans several lines and keeps the indentation of the source; call trimIndent() or trimMargin() on it"
+'''
+
+[[rules]]
+id = "ward:kotlin/unnecessary-let"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #let (functionLiteral '{' (postfixUnaryExpression #it (postfixUnaryOperation '.' (postfixUnaryExpression _ (valueArguments '(' RPAREN)))) '}') ..)",
+  "(postfixUnaryExpression #let (functionLiteral '{' (postfixUnaryExpression #it (postfixUnaryOperation '.' (postfixUnaryExpression _))) '}') ..)",
+]
+message = "let only calls a member of its receiver; call the member directly"
+'''
+
+[[rules]]
+id = "ward:kotlin/boolean-property-naming"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyDeclaration", "classParameter"]
+shape = [
+  "(propertyDeclaration .. (variableDeclaration Identifier/^(?!(?:is|has|are)).*$/ ':' (type #Boolean)) ..)",
+  "(classParameter .. (| 'val' 'var') Identifier/^(?!(?:is|has|are)).*$/ ':' (type #Boolean) ..)",
+]
+not-shape = [
+  "(propertyDeclaration (modifierList .. 'override' ..) ..)",
+  "(classParameter (modifierList .. 'override' ..) ..)",
+]
+not-inside = ["functionBody", "functionLiteral"]
+message = "a Boolean property reads as a question; start its name with is, has or are"
+'''
+
+[[rules]]
+id = "ward:kotlin/non-boolean-property-prefixed-with-is"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyDeclaration", "classParameter"]
+shape = [
+  "(propertyDeclaration .. (variableDeclaration Identifier/^is[A-Z].*$/ ':' (type Identifier/^(?!Boolean$).*$/)) ..)",
+  "(classParameter .. (| 'val' 'var') Identifier/^is[A-Z].*$/ ':' (type Identifier/^(?!Boolean$).*$/) ..)",
+]
+not-shape = [
+  "(propertyDeclaration (modifierList .. 'override' ..) ..)",
+  "(classParameter (modifierList .. 'override' ..) ..)",
+]
+not-inside = ["functionBody", "functionLiteral"]
+message = "the name starts with is, which readers take for a Boolean, but the type is not Boolean"
+'''
+
+[[rules]]
+id = "ward:kotlin/nested-scope-functions"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = ["(postfixUnaryExpression #let|run|apply|also (functionLiteral .. (^ (postfixUnaryExpression #let|run|apply|also (functionLiteral ..) ..)) ..) ..)"]
+message = "a scope function sits inside the lambda of another one, so it is unclear which this or it is meant; name the inner value or move the inner call out"
+'''
+
+[[rules]]
+id = "ward:kotlin/use-if-empty-or-if-blank"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = ["(ifExpression 'if' '(' (postfixUnaryExpression $x (postfixUnaryOperation '.' (postfixUnaryExpression #isEmpty|isBlank (valueArguments '(' RPAREN)))) RPAREN _ 'else' $x)"]
+message = "the value is returned unchanged when it is not empty; use ifEmpty or ifBlank"
+'''
+
+[[rules]]
+id = "ward:kotlin/missing-package-declaration"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["preamble"]
+shape = ["(preamble .. (packageHeader) ..)"]
+message = "the file declares no package, so its declarations sit in the root package; add a package declaration"
+'''

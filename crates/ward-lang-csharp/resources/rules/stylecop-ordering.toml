@@ -1,0 +1,234 @@
+# C# ordering rules of the StyleCop family. Written from scratch; each rule is a generic check
+# of the engine over the Ward-owned C# grammar.
+
+[[rules]]
+id = "ward:csharp/member-kind-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "order"
+kinds = ["class_body"]
+order = [
+  "member_declaration>member_body>constant_declaration",
+  "member_declaration>member_body>field_declaration",
+  "member_declaration>member_body>constructor_declaration",
+  "member_declaration>member_body>finalizer_declaration",
+  "member_declaration>member_body>type_declaration_body>delegate_declaration",
+  "member_declaration>member_body>event_declaration",
+  "member_declaration>member_body>type_declaration_body>enum_declaration",
+  "member_declaration>member_body>type_declaration_body>interface_declaration",
+  "member_declaration>member_body>property_declaration",
+  "member_declaration>member_body>indexer_declaration",
+  "member_declaration>member_body>conversion_operator_declaration",
+  "member_declaration>member_body>operator_declaration",
+  "member_declaration>member_body>method_declaration",
+  "member_declaration>member_body>type_declaration_body>struct_declaration",
+  "member_declaration>member_body>type_declaration_body>class_declaration",
+]
+message = "this member is declared after a kind of member that belongs below it"
+'''
+
+[[rules]]
+id = "ward:csharp/partial-element-access"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_declaration", "member_declaration"]
+shape = [
+  "(type_declaration .. 'partial' ..)",
+  "(member_declaration .. 'partial' .. (type_declaration_body ..))",
+]
+not-shape = [
+  "(type_declaration|member_declaration .. 'public'|'private'|'protected'|'internal'|'file' ..)",
+]
+message = "declare the access of a partial type"
+'''
+
+[[rules]]
+id = "ward:csharp/declaration-modifier-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_declaration", "member_declaration"]
+shape = [
+  "(type_declaration|member_declaration .. 'static'|'abstract'|'virtual'|'override'|'sealed'|'readonly'|'const'|'extern'|'unsafe'|'volatile'|'async'|'new'|'partial'|'required'|'ref' .. 'public'|'private'|'protected'|'internal'|'file' ..)",
+  "(type_declaration|member_declaration .. 'abstract'|'virtual'|'override'|'sealed'|'readonly'|'const'|'extern'|'unsafe'|'volatile'|'async'|'new'|'partial'|'required'|'ref' .. 'static' ..)",
+]
+message = "write the access modifier first, then static, then the other modifiers"
+'''
+
+[[rules]]
+id = "ward:csharp/protected-internal-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_declaration", "member_declaration"]
+shape = [
+  "(type_declaration|member_declaration .. 'internal' .. 'protected' ..)",
+]
+message = "write protected internal, not internal protected"
+'''
+
+[[rules]]
+id = "ward:csharp/property-accessor-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["property_body"]
+shape = [
+  "(property_body .. (accessor_declaration .. 'set'|'init' ..) .. (accessor_declaration .. 'get' ..) ..)",
+]
+message = "declare the get accessor before the set or init accessor"
+'''
+
+[[rules]]
+id = "ward:csharp/event-accessor-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["event_declaration"]
+shape = [
+  "(event_declaration .. (accessor_declaration .. 'remove' ..) .. (accessor_declaration .. 'add' ..) ..)",
+]
+message = "declare the add accessor before the remove accessor"
+'''
+
+[[rules]]
+id = "ward:csharp/member-access-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "member-access-order"
+message = "declare the more accessible members of a kind before the less accessible ones"
+'''
+
+[[rules]]
+id = "ward:csharp/static-member-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "static-member-order"
+message = "declare static members before the instance members of the same kind and access"
+'''
+
+[[rules]]
+id = "ward:csharp/readonly-field-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "readonly-field-order"
+message = "declare read-only fields before the other fields of the same access"
+'''
+
+[[rules]]
+id = "ward:csharp/system-using-first"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "system-using-first"
+message = "place the System using directives before the other using directives"
+'''
+
+[[rules]]
+id = "ward:csharp/alias-using-last"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "alias-using-last"
+message = "place alias using directives after the other using directives"
+'''
+
+[[rules]]
+id = "ward:csharp/static-using-before-namespace"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "static-using-before-namespace"
+message = "place static using directives after the namespace using directives"
+'''
+
+[[rules]]
+id = "ward:csharp/using-namespace-alphabetical"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "using-namespace-alphabetical"
+message = "order the using directives alphabetically"
+'''
+
+[[rules]]
+id = "ward:csharp/using-alias-alphabetical"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "using-alias-alphabetical"
+message = "order the alias using directives alphabetically by alias"
+'''
+
+[[rules]]
+id = "ward:csharp/using-static-alphabetical"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "using-static-alphabetical"
+message = "order the static using directives alphabetically"
+'''

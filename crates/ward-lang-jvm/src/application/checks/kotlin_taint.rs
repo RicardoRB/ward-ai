@@ -18,6 +18,14 @@ fn bundled(path: &str) -> Option<String> {
             env!("CARGO_MANIFEST_DIR"),
             "/../../crates/ward-lang-jvm/resources/taint/kotlin/ward-ktor-client.toml"
         )),
+        "taint/kotlin/ward-nosql-injection.toml" => include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../crates/ward-lang-jvm/resources/taint/kotlin/ward-nosql-injection.toml"
+        )),
+        "taint/kotlin/ward-template-injection.toml" => include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../crates/ward-lang-jvm/resources/taint/kotlin/ward-template-injection.toml"
+        )),
         "taint/kotlin/ward-ktor-redirect.toml" => include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../crates/ward-lang-jvm/resources/taint/kotlin/ward-ktor-redirect.toml"

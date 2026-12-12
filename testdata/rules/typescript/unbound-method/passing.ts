@@ -35,3 +35,6 @@ declare const host: { label: string; reset?(): void };
 host.reset?.('x');
 host.reset?.('x')?.toString();
 host.reset?.();
+const kept = counter.reset.bind(counter);
+expect(counter.reset).toBe(1);
+counter.reset = kept;

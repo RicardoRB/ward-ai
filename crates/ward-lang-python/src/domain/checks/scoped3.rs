@@ -123,16 +123,20 @@ fn within(outer: &Span, inner: &Span) -> bool {
     outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }
 
-/// A closure that reads the target of the `for` loop around it, which the loop rebinds.
+/// A closure defined inside a `for` loop that reads the target of that loop, which the loop
+/// rebinds. A function defined before the loop is not a closure of one iteration.
 pub fn loop_closure(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
     let scopes = view.scopes_in(&BTreeSet::new());
-    let targets: Vec<Span> = visits(root, &|kind| kind == "for_stmt")
+    let loops: Vec<(Span, Span)> = visits(root, &|kind| kind == "for_stmt")
         .iter()
-        .map(|visit| visit.node.children[1].span)
+        .map(|visit| (visit.node.children[1].span, visit.node.span))
         .collect();
-    let closure = |id: usize| {
+    let closure_in = |id: usize, target: &Span, whole: &Span| {
         scopes.scopes().iter().any(|scope| {
-            scope.id == id && matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda)
+            scope.id == id
+                && matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda)
+                && within(whole, &scope.span)
+                && target.end_offset() <= scope.span.start_offset()
         })
     };
     scopes
@@ -140,11 +144,11 @@ pub fn loop_closure(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
         .iter()
         .filter(|reference| {
             reference.resolved.as_ref().is_some_and(|binding| {
-                targets
-                    .iter()
-                    .any(|target| within(target, &binding.declaration))
-                    && reference.scope != binding.scope
-                    && closure(reference.scope)
+                reference.scope != binding.scope
+                    && loops.iter().any(|(target, whole)| {
+                        within(target, &binding.declaration)
+                            && closure_in(reference.scope, target, whole)
+                    })
             })
         })
         .map(|reference| Hit::with(reference.span, reference.name.clone()))
@@ -192,18 +196,30 @@ fn assigns_literal(root: &SyntaxNode, binding: &Binding) -> bool {
         .is_some_and(|visit| value_is_literal(visit.node))
 }
 
+/// The names an Alembic migration module must define for Alembic to read them.
+const MIGRATION_NAMES: [&str; 4] = ["revision", "down_revision", "branch_labels", "depends_on"];
+
+/// Whether the module is a migration script, which defines both `upgrade` and `downgrade`.
+fn is_migration(module: &[Binding]) -> bool {
+    ["upgrade", "downgrade"]
+        .iter()
+        .all(|name| module.iter().any(|binding| binding.kind == BindingKind::Function && binding.name == *name))
+}
+
 /// A module variable that is assigned one literal and is not named like a constant.
 pub fn module_constant_name(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
     let scopes = view.scopes();
     if unit.path().ends_with(".conf.py") {
         return Vec::new();
     }
+    let migration = is_migration(&scopes.module().bindings);
     let mut found: Vec<Hit> = scopes
         .module()
         .bindings
         .iter()
         .filter(|binding| {
             binding.kind == BindingKind::Variable
+                && !(migration && MIGRATION_NAMES.contains(&binding.name.as_str()))
                 && !CONSTANT.is_whole_match(&binding.name)
                 && scopes
                     .uses_of(binding)

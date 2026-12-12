@@ -57,8 +57,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "identifier-pattern"
 kinds = ["tfpdef"]
-name = "NAME"
-pattern = "^_*[a-z][a-z0-9_]*$"
+# `_`, `type`, `match` and `case` are soft keywords: their token is not a NAME.
+name = "NAME|'_'|'type'|'match'|'case'"
+pattern = "^(_+|_*[a-z][a-z0-9_]*)$"
 message = "parameter name '{value}' must be snake_case"
 '''
 
@@ -72,7 +73,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["import_from"]
-text = '\*$'
+shape = [
+  "(import_from .. 'import' '*')",
+]
 message = "star import hides the names it binds; import them by name"
 '''
 
@@ -141,7 +144,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["except_clause"]
-text = '^except(Exception|BaseException)(as\w+)?$'
+shape = [
+  "(except_clause 'except' #Exception|BaseException)",
+  "(except_clause 'except' #Exception|BaseException 'as' _)",
+]
 message = "catching Exception or BaseException is too broad; name the exceptions to handle"
 '''
 
@@ -153,10 +159,7 @@ severity = "error"
 category = "naming"
 presets = ["standard", "strict"]
 body = '''
-check = "identifier-pattern"
-kinds = ["expr_stmt>'='", "expr_stmt>annassign"]
-inside = ["funcdef"]
-name = "NAME"
+check = "local-variable-name"
 pattern = "^_*[a-z][a-z0-9_]*$"
 message = "local variable name '{value}' must be snake_case"
 '''
@@ -171,8 +174,13 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["NUMBER"]
-inside = ["comparison>comp_op"]
-text = "^(?!(?:0|1|2)$)"
+ancestor-kinds = ["comparison"]
+ancestor-shape = [
+  "(comparison .. (comp_op ..) ..)",
+]
+shape = [
+  "NUMBER/^(?!(?:0|1|2)$)/",
+]
 message = "magic number in a comparison; name it as a constant"
 '''
 
@@ -185,7 +193,13 @@ category = "docs"
 body = '''
 check = "forbidden-node"
 kinds = ["funcdef"]
-text = "^def(?!_)\\w+\\((?:[^()]|\\([^()]*\\))*\\)(?:->[^:]*)?:(?![\\s]*['\"])"
+shape = [
+  "(funcdef 'def' NAME/^[^_]/ ..)",
+]
+not-shape = [
+  "(funcdef .. (block NEWLINE INDENT (simple_stmts (expr_stmt STRING) ..) ..))",
+  "(funcdef .. (block (simple_stmts (expr_stmt STRING) ..)))",
+]
 message = "public function has no docstring"
 '''
 
@@ -198,7 +212,13 @@ category = "docs"
 body = '''
 check = "forbidden-node"
 kinds = ["classdef"]
-text = "^class(?!_)\\w+(?:\\((?:[^()]|\\([^()]*\\))*\\))?:(?![\\s]*['\"])"
+shape = [
+  "(classdef 'class' NAME/^[^_]/ ..)",
+]
+not-shape = [
+  "(classdef .. (block NEWLINE INDENT (simple_stmts (expr_stmt STRING) ..) ..))",
+  "(classdef .. (block (simple_stmts (expr_stmt STRING) ..)))",
+]
 message = "public class has no docstring"
 '''
 
@@ -212,7 +232,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["NUMBER", "INTEGER"]
-text = "^0[xX][0-9a-fA-F]*[a-f]"
+shape = [
+  "NUMBER|INTEGER/^0[xX][0-9a-fA-F]*[a-f]/",
+]
 message = "hex digits must be upper case"
 '''
 
@@ -226,7 +248,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["NUMBER", "INTEGER"]
-text = "^(?:0X|0O|0B|[0-9.]+E)"
+shape = [
+  "NUMBER|INTEGER/^(?:0X|0O|0B|[0-9.]+E)/",
+]
 message = "numeric prefix or exponent has the wrong character case"
 '''
 
@@ -239,8 +263,8 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "text-pattern"
-target = "lines"
-pattern = "^(?:[^'\"#]|'[^']*'|\"[^\"]*\")*[^\\s#'\"](?:[^'\"#]|'[^']*'|\"[^\"]*\")*#"
+target = "trailing-comments"
+pattern = "#"
 message = "trailing comment; put the comment on its own line"
 '''
 
@@ -254,7 +278,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["test"]
-text = "if.*else"
+shape = [
+  "(test _ 'if' _ 'else' _)",
+]
 message = "inline conditional; use an if statement"
 '''
 
@@ -282,7 +308,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["if_stmt"]
-text = "^if[^:]*:(?:\\s*return(?:True|False)\\s*else:\\s*return(?:True|False)|\\s*(\\w[\\w.]*)\\s*=\\s*(?:True|False)\\s*else\\s*:\\s*\\1\\s*=\\s*(?:True|False))"
+shape = [
+  "(if_stmt 'if' _ ':' (| (block NEWLINE INDENT (simple_stmts (return_stmt 'return' 'True'|'False') NEWLINE) DEDENT) (block (simple_stmts (return_stmt 'return' 'True'|'False') NEWLINE))) 'else' ':' (| (block NEWLINE INDENT (simple_stmts (return_stmt 'return' 'True'|'False') NEWLINE) DEDENT) (block (simple_stmts (return_stmt 'return' 'True'|'False') NEWLINE))))",
+  "(if_stmt 'if' _ ':' (| (block NEWLINE INDENT (simple_stmts (expr_stmt $v@chain '=' 'True'|'False') NEWLINE) DEDENT) (block (simple_stmts (expr_stmt $v@chain '=' 'True'|'False') NEWLINE))) 'else' ':' (| (block NEWLINE INDENT (simple_stmts (expr_stmt $v@chain '=' 'True'|'False') NEWLINE) DEDENT) (block (simple_stmts (expr_stmt $v@chain '=' 'True'|'False') NEWLINE))))",
+]
 message = "if statement returns boolean literals; return the condition instead"
 '''
 
@@ -295,7 +324,7 @@ category = "naming"
 presets = ["strict"]
 body = '''
 check = "identifier-pattern"
-kinds = ["lambdef"]
+kinds = ["vfpdef"]
 name = "NAME"
 pattern = "^_*[a-z][a-z0-9_]*$"
 message = "lambda parameter name '{value}' must be snake_case"
@@ -369,7 +398,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^self\.(?!_*[a-z][a-z0-9_]*=)\w+='
+shape = [
+  "(expr_stmt (atom_expr #self (trailer '.' NAME/^(?!_*[a-z][a-z0-9_]*$)/)) '=' ..)",
+]
 message = "attribute name '{value}' should be snake_case"
 '''
 
@@ -385,6 +416,8 @@ check = "forbidden-node"
 kinds = ["expr_stmt"]
 inside = ["classdef"]
 not-inside = ["funcdef"]
-text = '^(?![a-z_][a-z0-9_]*=|[A-Z_][A-Z0-9_]*=|__\w*__=)[A-Za-z_]\w*='
+shape = [
+  "(expr_stmt NAME/^(?![a-z_][a-z0-9_]*$|[A-Z_][A-Z0-9_]*$|__\\w*__$)/ '=' ..)",
+]
 message = "class attribute name '{value}' should be snake_case or UPPER_CASE"
 '''

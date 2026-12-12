@@ -1,0 +1,230 @@
+# Outgoing requests of C# code, written for Ward from the System.Net.Http HttpClient, System.Net WebClient and
+# WebRequest documentation: the address of a request decides which server the process calls, so an address that
+# comes from a request lets the sender reach internal hosts. HttpClient, WebClient and WebRequest are found by the type
+# of their receiver (see CSharpFlowSites).
+
+[[sinks]]
+kind = "call"
+name = "GetAsync"
+receiver = "HttpClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "GetStringAsync"
+receiver = "HttpClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "GetStreamAsync"
+receiver = "HttpClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "GetByteArrayAsync"
+receiver = "HttpClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "PostAsync"
+receiver = "HttpClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "PutAsync"
+receiver = "HttpClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "DeleteAsync"
+receiver = "HttpClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "PatchAsync"
+receiver = "HttpClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "GetFromJsonAsync"
+receiver = "HttpClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "DownloadString"
+receiver = "WebClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "DownloadStringAsync"
+receiver = "WebClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "DownloadStringTaskAsync"
+receiver = "WebClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "DownloadData"
+receiver = "WebClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "DownloadFile"
+receiver = "WebClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "DownloadFileAsync"
+receiver = "WebClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "OpenRead"
+receiver = "WebClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "UploadString"
+receiver = "WebClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "UploadData"
+receiver = "WebClient"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Create"
+receiver = "WebRequest"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Create"
+receiver = "HttpWebRequest"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "HttpRequestMessage"
+arguments = [1]
+
+[[sinks]]
+kind = "member-write"
+name = "BaseAddress"
+receiver = "HttpClient"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "short"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "double"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "decimal"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "byte"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "bool"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "Guid"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt32"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt64"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt16"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDouble"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDecimal"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToBoolean"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToByte"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "Guid"

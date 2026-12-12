@@ -1,0 +1,1247 @@
+# Labels of the sampled findings of the Flask and httpx corpus run, decided by reading the code at the line.
+# Format: rule | file:line | tp, fp or un | reason.
+ward:python/abbreviation-as-word-in-name | flask/src/flask/json/provider.py:19 | tp | class JSONProvider starts with the capital run JSON
+ward:python/abbreviation-as-word-in-name | flask/src/flask/json/tag.py:191 | tp | class TagUUID ends with the capital run UUID
+ward:python/abbreviation-as-word-in-name | flask/src/flask/json/tag.py:60 | tp | class JSONTag starts with the capital run JSON
+ward:python/abbreviation-as-word-in-name | flask/tests/test_helpers.py:25 | tp | class PyBytesIO ends with the capital run IO
+ward:python/abbreviation-as-word-in-name | flask/tests/test_json.py:341 | tp | class ObjectWithHTML ends with the capital run HTML
+ward:python/abbreviation-as-word-in-name | flask/tests/test_testing.py:354 | tp | class NS is two consecutive capitals
+ward:python/abbreviation-as-word-in-name | flask/tests/type_check/typing_route.py:41 | tp | class StatusJSON ends with the capital run JSON
+ward:python/abbreviation-as-word-in-name | httpx/httpx/_decoders.py:161 | tp | class ZStandardDecoder begins with Z then S, two consecutive capitals
+ward:python/abbreviation-as-word-in-name | httpx/httpx/_exceptions.py:258 | tp | class HTTPStatusError contains the capital run HTTP
+ward:python/abbreviation-as-word-in-name | httpx/httpx/_exceptions.py:74 | tp | class HTTPError contains the capital run HTTP
+ward:python/abbreviation-as-word-in-name | httpx/httpx/_transports/asgi.py:55 | tp | class ASGIResponseStream starts with the capital run ASGI
+ward:python/abbreviation-as-word-in-name | httpx/httpx/_transports/asgi.py:63 | tp | class ASGITransport starts with the capital run ASGI
+ward:python/abbreviation-as-word-in-name | httpx/httpx/_transports/default.py:279 | tp | class AsyncHTTPTransport contains the capital run HTTP
+ward:python/abbreviation-as-word-in-name | httpx/httpx/_transports/wsgi.py:44 | tp | class WSGITransport starts with the capital run WSGI
+ward:python/abbreviation-as-word-in-name | httpx/httpx/_urls.py:15 | tp | class URL is an all-capital name
+ward:python/abbreviation-as-word-in-name | httpx/httpx/_utils.py:120 | tp | class URLPattern starts with the capital run URL
+ward:python/abbreviation-as-word-in-name | httpx/tests/models/test_url.py:463 | tp | nested class ExternalURLClass contains the capital run URL
+ward:python/abbreviation-as-word-in-name | httpx/tests/test_content.py:67 | tp | nested class AsyncBytesIO ends with the capital run IO
+ward:python/abbreviation-as-word-in-name | httpx/tests/test_multipart.py:367 | tp | function name contains StringIO, whose IO is two consecutive capitals
+ward:python/abbreviation-as-word-in-name | httpx/tests/test_multipart.py:389 | tp | nested class IteratorIO ends with the capital run IO
+ward:python/any-eq-ne-annotation | httpx/httpx/_config.py:140 | tp | Timeout __eq__ annotates its operand as typing.Any instead of object
+ward:python/any-eq-ne-annotation | httpx/httpx/_config.py:184 | tp | Limits __eq__ annotates its operand as typing.Any instead of object
+ward:python/any-eq-ne-annotation | httpx/httpx/_models.py:356 | tp | Headers __eq__ annotates its operand as typing.Any instead of object
+ward:python/any-eq-ne-annotation | httpx/httpx/_urls.py:371 | tp | URL __eq__ annotates its operand as typing.Any instead of object
+ward:python/any-eq-ne-annotation | httpx/httpx/_urls.py:618 | tp | QueryParams __eq__ annotates its operand as typing.Any instead of object
+ward:python/any-eq-ne-annotation | httpx/httpx/_utils.py:225 | tp | URLPattern __eq__ annotates its operand as typing.Any instead of object
+ward:python/any-type | httpx/httpx/_config.py:184 | tp | parameter other of __eq__ is annotated typing.Any
+ward:python/any-type | httpx/httpx/_content.py:176 | tp | parameter json of encode_json is annotated Any
+ward:python/any-type | httpx/httpx/_main.py:273 | tp | validate_json declares a typing.Any return type and a typing.Any value parameter
+ward:python/any-type | httpx/httpx/_main.py:276 | tp | parameter value of validate_json is annotated typing.Any
+ward:python/any-type | httpx/httpx/_main.py:287 | tp | validate_auth declares a typing.Any return type and a typing.Any value parameter
+ward:python/any-type | httpx/httpx/_main.py:290 | tp | parameter value of validate_auth is annotated typing.Any
+ward:python/any-type | httpx/httpx/_models.py:242 | tp | method get has a typing.Any default parameter and a typing.Any return type
+ward:python/any-type | httpx/httpx/_models.py:356 | tp | parameter other of __eq__ is annotated typing.Any
+ward:python/any-type | httpx/httpx/_models.py:524 | tp | parameter json of the Response initializer is annotated typing.Any
+ward:python/any-type | httpx/httpx/_urls.py:345 | tp | parameter value of copy_add_param is annotated typing.Any
+ward:python/any-type | httpx/httpx/_urls.py:425 | tp | variadic keyword parameter kwargs is annotated typing.Any
+ward:python/any-type | httpx/httpx/_urls.py:512 | tp | method get annotates key, default and the return value as typing.Any
+ward:python/any-type | httpx/httpx/_urls.py:552 | tp | parameter value of method add is annotated typing.Any
+ward:python/any-type | httpx/httpx/_urls.py:618 | tp | parameter other of __eq__ is annotated typing.Any
+ward:python/any-type | httpx/httpx/_urls.py:77 | tp | variadic keyword parameter kwargs of the URL initializer is annotated typing.Any
+ward:python/any-type | httpx/httpx/_utils.py:225 | tp | parameter other of __eq__ is annotated typing.Any
+ward:python/any-type | httpx/httpx/_utils.py:95 | tp | parameter stream of peek_filelike_length is annotated typing.Any
+ward:python/any-type | httpx/tests/test_config.py:23 | tp | parameter monkeypatch of the test function is annotated typing.Any
+ward:python/any-type | httpx/tests/test_multipart.py:208 | tp | parameter tmp_path of the test function is annotated typing.Any
+ward:python/any-type | httpx/tests/test_multipart.py:393 | tp | variadic parameter args of read is annotated typing.Any
+ward:python/assert | flask/src/flask/app.py:268 | tp | assert on static_host and host_matching in the app initializer, library code outside any test
+ward:python/assert | flask/src/flask/ctx.py:373 | tp | assert that the session is not None in a library property, vanishes under -O
+ward:python/assert | flask/src/flask/debughelpers.py:59 | tp | isinstance assert on the routing exception in a library initializer, not a test
+ward:python/assert | flask/src/flask/sansio/scaffold.py:705 | tp | assert that view_func is not None in a library helper, not a test
+ward:python/assert | flask/src/flask/testing.py:59 | tp | argument-validity assert in the test client builder, which is library code not a test function
+ward:python/assert | flask/src/flask/views.py:190 | tp | assert that the method handler is not None in dispatch_request, removed under -O
+ward:python/assert | httpx/httpx/_auth.py:235 | tp | assert on the auth scheme being digest in library code
+ward:python/assert | httpx/httpx/_client.py:1016 | tp | isinstance assert on the response stream in the sync client send path
+ward:python/assert | httpx/httpx/_client.py:1732 | tp | isinstance assert on the response stream in the async client send path
+ward:python/assert | httpx/httpx/_config.py:100 | tp | assert that pool is UNSET in the Timeout initializer, argument validation in library code
+ward:python/assert | httpx/httpx/_config.py:97 | tp | assert that connect is UNSET in the Timeout initializer, argument validation in library code
+ward:python/assert | httpx/httpx/_config.py:98 | tp | assert that read is UNSET in the Timeout initializer, argument validation in library code
+ward:python/assert | httpx/httpx/_config.py:99 | tp | assert that write is UNSET in the Timeout initializer, argument validation in library code
+ward:python/assert | httpx/httpx/_decoders.py:181 | tp | assert that the optional zstandard module is imported, guard removed under -O
+ward:python/assert | httpx/httpx/_models.py:1201 | tp | assert that domain is not None before using path in the cookie clear method
+ward:python/assert | httpx/httpx/_models.py:473 | tp | isinstance assert on the request stream in Request.read
+ward:python/assert | httpx/httpx/_models.py:487 | tp | isinstance assert on the request stream in Request.aread
+ward:python/assert | httpx/httpx/_transports/asgi.py:103 | tp | isinstance assert on the request stream in the ASGI transport
+ward:python/assert | httpx/httpx/_transports/asgi.py:152 | tp | assert not response_started inside the nested send callback, library code
+ward:python/assert | httpx/httpx/_transports/asgi.py:159 | tp | assert on response_complete state inside the nested send callback, library code
+ward:python/assert | httpx/httpx/_transports/asgi.py:181 | tp | assert that the response completed after the app call, library code
+ward:python/assert | httpx/httpx/_transports/asgi.py:182 | tp | assert that status_code is not None, a narrowing assert in library code
+ward:python/assert | httpx/httpx/_transports/asgi.py:183 | tp | assert that response_headers is not None, a narrowing assert in library code
+ward:python/assert | httpx/httpx/_transports/default.py:234 | tp | isinstance assert on the request stream in the sync transport
+ward:python/assert | httpx/httpx/_transports/default.py:252 | tp | isinstance assert on the response stream in the sync transport
+ward:python/assert | httpx/httpx/_transports/default.py:378 | tp | isinstance assert on the request stream in the async transport
+ward:python/assert | httpx/httpx/_transports/default.py:396 | tp | isinstance assert on the response stream in the async transport
+ward:python/assert | httpx/httpx/_transports/wsgi.py:138 | tp | assert that seen_status is not None after the WSGI app call, library code
+ward:python/assert | httpx/httpx/_transports/wsgi.py:139 | tp | assert that seen_response_headers is not None after the WSGI app call, library code
+ward:python/assert | httpx/httpx/_urlparse.py:290 | tp | assert that the URL regex match is not None in the parser, library code
+ward:python/assert | httpx/httpx/_urlparse.py:306 | tp | assert that the authority regex match is not None in the parser, library code
+ward:python/assert | httpx/httpx/_urls.py:426 | tp | argument-count validation assert in the QueryParams initializer, library code
+ward:python/assert | httpx/httpx/_urls.py:427 | tp | argument-mix validation assert in the QueryParams initializer, library code
+ward:python/attribute-defined-outside-init | flask/src/flask/app.py:628 | fp | debug is a property with a setter declared in the sansio base class, so this assignment calls the setter and defines no new attribute
+ward:python/attribute-defined-outside-init | flask/src/flask/app.py:632 | fp | debug is a property with a setter declared in the sansio base class, so this assignment calls the setter and defines no new attribute
+ward:python/attribute-defined-outside-init | flask/src/flask/app.py:667 | fp | _got_first_request is already set in the base class __init__ (sansio app.py:411), this only resets it
+ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:649 | tp | _text is first created inside the text property behind a hasattr guard and never set in __init__
+ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:718 | tp | _decoder is first created in _get_content_decoder behind a hasattr guard and never set in __init__
+ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:720 | tp | _decoder is first created in _get_content_decoder behind a hasattr guard and never set in __init__
+ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:837 | tp | _cookies is first created in the cookies property behind a hasattr guard and never set in __init__
+ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:979 | tp | _content is first created in the async read method behind a hasattr guard, not in __init__
+ward:python/attribute-defined-outside-init | httpx/httpx/_multipart.py:101 | tp | _data is a lazy cache created in render_data behind a hasattr guard and never set in __init__
+ward:python/attribute-defined-outside-init | httpx/httpx/_multipart.py:199 | tp | _headers is a lazy cache created in render_headers behind a hasattr guard and never set in __init__
+ward:python/attribute-defined-outside-init | httpx/httpx/_multipart.py:93 | tp | _headers is a lazy cache created in render_headers behind a hasattr guard and never set in __init__
+ward:python/attribute-defined-outside-init | httpx/tests/conftest.py:236 | tp | restart_requested is first created in serve, TestServer has no __init__ and the file defines it nowhere else
+ward:python/attribute-defined-outside-init | httpx/tests/conftest.py:251 | fp | started is initialised by the uvicorn Server base class __init__ (from memory, base not in file), restart only resets it
+ward:python/avoid-inline-conditionals | flask/examples/celery/src/task_app/views.py:17 | tp | conditional expression choosing between result.get() and result.result inside a dict literal
+ward:python/avoid-inline-conditionals | flask/src/flask/cli.py:1079 | tp | conditional expression selecting rule.host or rule.subdomain inside a generator argument
+ward:python/avoid-inline-conditionals | flask/src/flask/cli.py:1098 | tp | conditional expression choosing the header label inside an append call
+ward:python/avoid-inline-conditionals | flask/src/flask/sansio/blueprints.py:307 | tp | conditional expression assigned to bp_desc picking between two words
+ward:python/avoid-inline-conditionals | flask/src/flask/sansio/blueprints.py:385 | tp | conditional expression rebinding key to name or a dotted name
+ward:python/avoid-inline-conditionals | flask/tests/test_basic.py:1551 | tp | conditional expression used as the context manager of a with statement
+ward:python/avoid-inline-conditionals | httpx/httpx/_auth.py:247 | tp | conditional expression assigning qop from the header dict or None
+ward:python/avoid-inline-conditionals | httpx/httpx/_client.py:204 | tp | conditional expression defaulting event_hooks to an empty dict
+ward:python/avoid-inline-conditionals | httpx/httpx/_client.py:373 | tp | multi-line conditional expression choosing self.timeout or a new Timeout
+ward:python/avoid-inline-conditionals | httpx/httpx/_content.py:113 | tp | conditional expression choosing a Content-Length dict or an empty dict
+ward:python/avoid-inline-conditionals | httpx/httpx/_main.py:137 | tp | multi-line conditional expression choosing between the default reason phrase and the decoded one
+ward:python/avoid-inline-conditionals | httpx/httpx/_models.py:401 | tp | conditional expression defaulting extensions to an empty dict
+ward:python/avoid-inline-conditionals | httpx/httpx/_models.py:541 | tp | conditional expression defaulting history to an empty list
+ward:python/avoid-inline-conditionals | httpx/httpx/_urlparse.py:205 | tp | conditional expression inside a list element producing the authority prefix or an empty string
+ward:python/avoid-inline-conditionals | httpx/httpx/_urlparse.py:207 | tp | conditional expression inside a list element producing the query part or an empty string
+ward:python/avoid-inline-conditionals | httpx/httpx/_urls.py:387 | tp | conditional expression wrapping an IPv6 host in brackets
+ward:python/avoid-inline-conditionals | httpx/httpx/_urls.py:397 | tp | conditional expression inside a list element producing the fragment part or an empty string
+ward:python/avoid-inline-conditionals | httpx/httpx/_utils.py:174 | tp | conditional expression mapping the scheme all to an empty string
+ward:python/avoid-inline-conditionals | httpx/httpx/_utils.py:92 | tp | conditional expression in a return statement that strips surrounding quotes
+ward:python/avoid-inline-conditionals | httpx/tests/models/test_whatwg.py:37 | tp | conditional expression mapping a missing port to an empty string
+ward:python/avoid-star-import | httpx/httpx/__init__.py:10 | tp | real wildcard import of the _transports module
+ward:python/avoid-star-import | httpx/httpx/__init__.py:11 | tp | real wildcard import of the _types module
+ward:python/avoid-star-import | httpx/httpx/__init__.py:12 | tp | real wildcard import of the _urls module
+ward:python/avoid-star-import | httpx/httpx/__init__.py:2 | tp | real wildcard import of the _api module
+ward:python/avoid-star-import | httpx/httpx/__init__.py:3 | tp | real wildcard import of the _auth module
+ward:python/avoid-star-import | httpx/httpx/__init__.py:4 | tp | real wildcard import of the _client module
+ward:python/avoid-star-import | httpx/httpx/__init__.py:5 | tp | real wildcard import of the _config module
+ward:python/avoid-star-import | httpx/httpx/__init__.py:6 | tp | real wildcard import of the _content module
+ward:python/avoid-star-import | httpx/httpx/__init__.py:7 | tp | real wildcard import of the _exceptions module
+ward:python/avoid-star-import | httpx/httpx/__init__.py:8 | tp | real wildcard import of the _models module
+ward:python/avoid-star-import | httpx/httpx/__init__.py:9 | tp | real wildcard import of the _status_codes module
+ward:python/avoid-star-import | httpx/httpx/_transports/__init__.py:1 | tp | real wildcard import of the asgi submodule
+ward:python/avoid-star-import | httpx/httpx/_transports/__init__.py:2 | tp | real wildcard import of the base submodule
+ward:python/avoid-star-import | httpx/httpx/_transports/__init__.py:3 | tp | real wildcard import of the default submodule
+ward:python/avoid-star-import | httpx/httpx/_transports/__init__.py:4 | tp | real wildcard import of the mock submodule
+ward:python/avoid-star-import | httpx/httpx/_transports/__init__.py:5 | tp | real wildcard import of the wsgi submodule
+ward:python/bad-builtin | flask/src/flask/helpers.py:388 | tp | call to filter with a lambda that a list comprehension would replace
+ward:python/bad-dunder-name | flask/tests/test_json.py:342 | tp | __html__ is not in the standard special method list, though it is the markupsafe protocol method used on purpose
+ward:python/bare-except | flask/src/flask/app.py:1515 | tp | handler is a bare except clause with no exception type, followed by a re-raise
+ward:python/blanket-noqa | flask/src/flask/blueprints.py:11 | tp | noqa comment with no rule codes on a re-export import
+ward:python/blanket-noqa | httpx/httpx/__init__.py:106 | tp | noqa comment with no rule codes on a setattr call
+ward:python/blanket-noqa | httpx/httpx/_client.py:1392 | tp | noqa comment with no rule codes on the h2 import
+ward:python/blanket-noqa | httpx/httpx/_client.py:678 | tp | noqa comment with no rule codes on the h2 import
+ward:python/blanket-noqa | httpx/httpx/_transports/default.py:189 | tp | noqa comment with no rule codes on the socksio import
+ward:python/blanket-noqa | httpx/httpx/_transports/default.py:333 | tp | noqa comment with no rule codes on the socksio import
+ward:python/blanket-type-ignore | flask/src/flask/app.py:278 | tp | type ignore comment with no bracketed error code on the lambda view_func line
+ward:python/blanket-type-ignore | flask/src/flask/app.py:742 | tp | type ignore comment with no bracketed error code on the cls call
+ward:python/blanket-type-ignore | flask/src/flask/ctx.py:362 | tp | type ignore comment with no bracketed error code on the url_adapter match call
+ward:python/blanket-type-ignore | flask/src/flask/ctx.py:406 | tp | type ignore comment with no bracketed error code on the pop signature
+ward:python/blanket-type-ignore | flask/src/flask/logging.py:45 | tp | type ignore comment with no bracketed error code on the current assignment
+ward:python/blanket-type-ignore | flask/src/flask/logging.py:52 | tp | type ignore comment with no bracketed error code on the StreamHandler line
+ward:python/blanket-type-ignore | flask/src/flask/sansio/app.py:614 | tp | type ignore comment with no bracketed error code on the endpoint assignment
+ward:python/blanket-type-ignore | flask/src/flask/views.py:129 | tp | type ignore comment with no bracketed error code on the view_class assignment
+ward:python/blanket-type-ignore | flask/src/flask/views.py:134 | tp | type ignore comment with no bracketed error code on the provide_automatic_options assignment
+ward:python/blanket-type-ignore | httpx/httpx/_decoders.py:33 | tp | type ignore comment with no bracketed error code on the zstandard fallback
+ward:python/blanket-type-ignore | httpx/httpx/_models.py:1140 | tp | type ignore comment with no bracketed error code on the Cookie call
+ward:python/blanket-type-ignore | httpx/httpx/_models.py:1143 | tp | type ignore comment with no bracketed error code on the get definition
+ward:python/blanket-type-ignore | httpx/httpx/_models.py:1205 | tp | type ignore comment with no bracketed error code on the update definition
+ward:python/blanket-type-ignore | httpx/httpx/_status_codes.py:41 | tp | type ignore comment with no bracketed error code on the phrase return
+ward:python/blanket-type-ignore | httpx/tests/client/test_auth.py:350 | tp | type ignore comment with no bracketed error code on the bad auth argument
+ward:python/blanket-type-ignore | httpx/tests/client/test_headers.py:185 | tp | type ignore comment with no bracketed error code on the Headers call with None
+ward:python/blanket-type-ignore | httpx/tests/models/test_url.py:467 | tp | type ignore comment with no bracketed error code on the URL call
+ward:python/blanket-type-ignore | httpx/tests/test_content.py:361 | tp | type ignore comment with no bracketed error code on the content=123 call
+ward:python/blanket-type-ignore | httpx/tests/test_content.py:364 | tp | type ignore comment with no bracketed error code on the content dict call
+ward:python/blanket-type-ignore | httpx/tests/test_content.py:41 | tp | type ignore comment with no bracketed error code on the data bytes request
+ward:python/boolean-default-value-positional-argument | flask/examples/tutorial/flaskr/blog.py:28 | tp | parameter check_author takes default True and is positional in get_post
+ward:python/boolean-default-value-positional-argument | flask/src/flask/app.py:669 | tp | test_client has use_cookies bool default True before the kwargs catch-all
+ward:python/boolean-default-value-positional-argument | flask/src/flask/app.py:925 | tp | finalize_request parameter from_error_handler defaults to False and is positional
+ward:python/boolean-default-value-positional-argument | flask/src/flask/cli.py:242 | tp | locate_app parameter raise_if_not_found defaults to True with no keyword-only marker
+ward:python/boolean-default-value-positional-argument | flask/src/flask/config.py:102 | tp | from_envvar parameter silent defaults to False and is positional
+ward:python/boolean-default-value-positional-argument | flask/src/flask/config.py:261 | tp | from_file parameter text defaults to True and sits after silent without a star
+ward:python/boolean-default-value-positional-argument | flask/src/flask/config.py:324 | tp | get_namespace parameter trim_namespace defaults to True and is positional
+ward:python/boolean-default-value-positional-argument | flask/src/flask/helpers.py:353 | tp | get_flashed_messages parameter with_categories defaults to False and is positional
+ward:python/boolean-default-value-positional-argument | flask/src/flask/helpers.py:412 | tp | send_file parameter conditional defaults to True and is positional
+ward:python/boolean-default-value-positional-argument | httpx/httpx/_client.py:1436 | tp | async _init_transport parameter trust_env defaults to True and is positional
+ward:python/boolean-default-value-positional-argument | httpx/httpx/_client.py:1457 | tp | verify has a union type including bool but its default True is a boolean on a positional parameter
+ward:python/boolean-default-value-positional-argument | httpx/httpx/_client.py:1459 | tp | async _init_proxy_transport parameter trust_env defaults to True and is positional
+ward:python/boolean-default-value-positional-argument | httpx/httpx/_client.py:723 | tp | sync _init_transport parameter http1 defaults to True and is positional
+ward:python/boolean-default-value-positional-argument | httpx/httpx/_client.py:724 | tp | sync _init_transport parameter http2 defaults to False and is positional
+ward:python/boolean-default-value-positional-argument | httpx/httpx/_client.py:745 | tp | sync _init_proxy_transport parameter trust_env defaults to True and is positional
+ward:python/boolean-default-value-positional-argument | httpx/httpx/_client.py:746 | tp | sync _init_proxy_transport parameter http1 defaults to True and is positional
+ward:python/boolean-default-value-positional-argument | httpx/httpx/_client.py:747 | tp | sync _init_proxy_transport parameter http2 defaults to False and is positional
+ward:python/boolean-default-value-positional-argument | httpx/httpx/_config.py:24 | tp | create_ssl_context parameter verify defaults to True with no star before it
+ward:python/boolean-default-value-positional-argument | httpx/httpx/_config.py:26 | tp | create_ssl_context parameter trust_env defaults to True and is positional
+ward:python/boolean-default-value-positional-argument | httpx/httpx/_main.py:147 | tp | print_request_headers parameter http2 defaults to False and is positional
+ward:python/boolean-positional-value-in-call | flask/tests/conftest.py:28 | tp | delenv is given False as a bare second argument, the raising flag
+ward:python/boolean-positional-value-in-call | httpx/httpx/_decoders.py:318 | tp | decode is called with True as bare second argument, the final flag
+ward:python/boolean-type-hint-positional-argument | flask/src/flask/app.py:551 | tp | run parameter load_dotenv is annotated bool and positional before the options catch-all
+ward:python/boolean-type-hint-positional-argument | flask/src/flask/app.py:925 | tp | finalize_request parameter from_error_handler is annotated bool and positional
+ward:python/boolean-type-hint-positional-argument | flask/src/flask/cli.py:242 | tp | locate_app parameter raise_if_not_found is annotated bool and positional
+ward:python/boolean-type-hint-positional-argument | flask/src/flask/cli.py:468 | tp | _set_debug parameter value is annotated bool and positional although it is a click callback signature
+ward:python/boolean-type-hint-positional-argument | flask/src/flask/cli.py:774 | tp | show_server_banner parameter debug is annotated bool and positional
+ward:python/boolean-type-hint-positional-argument | flask/src/flask/cli.py:948 | tp | run_command parameter debugger is annotated bool and positional though filled by click
+ward:python/boolean-type-hint-positional-argument | flask/src/flask/cli.py:949 | tp | run_command parameter with_threads is annotated bool and positional though filled by click
+ward:python/boolean-type-hint-positional-argument | flask/src/flask/config.py:188 | tp | from_pyfile parameter silent is annotated bool and positional
+ward:python/boolean-type-hint-positional-argument | flask/src/flask/config.py:324 | tp | get_namespace parameter lowercase is annotated bool and positional
+ward:python/boolean-type-hint-positional-argument | flask/tests/test_basic.py:1524 | tp | test function parameter subdomain_matching is annotated bool and positional though supplied by pytest parametrize
+ward:python/boolean-type-hint-positional-argument | httpx/httpx/_client.py:1438 | tp | async _init_transport parameter http2 is annotated bool and positional
+ward:python/boolean-type-hint-positional-argument | httpx/httpx/_client.py:1459 | tp | async _init_proxy_transport parameter trust_env is annotated bool and positional
+ward:python/boolean-type-hint-positional-argument | httpx/httpx/_client.py:1460 | tp | async _init_proxy_transport parameter http1 is annotated bool and positional
+ward:python/boolean-type-hint-positional-argument | httpx/httpx/_client.py:240 | tp | _get_proxy_map parameter allow_env_proxies is annotated bool and positional
+ward:python/boolean-type-hint-positional-argument | httpx/httpx/_client.py:746 | tp | sync _init_proxy_transport parameter http1 is annotated bool and positional
+ward:python/boolean-type-hint-positional-argument | httpx/httpx/_config.py:26 | tp | create_ssl_context parameter trust_env is annotated bool and positional
+ward:python/boolean-type-hint-positional-argument | httpx/httpx/_main.py:147 | tp | print_request_headers parameter http2 is annotated bool and positional
+ward:python/boolean-type-hint-positional-argument | httpx/httpx/_main.py:213 | tp | trace parameter verbose is annotated bool and positional
+ward:python/boolean-type-hint-positional-argument | httpx/httpx/_main.py:465 | tp | main parameter follow_redirects is annotated bool and positional though filled by click
+ward:python/boolean-type-hint-positional-argument | httpx/httpx/_urlparse.py:422 | tp | validate_path parameters has_scheme and has_authority are annotated bool and positional
+ward:python/broad-exception-raised | flask/tests/test_appctx.py:101 | tp | view function index raises the base Exception class
+ward:python/broad-exception-raised | flask/tests/test_appctx.py:65 | tp | try body raises the base Exception class
+ward:python/broad-exception-raised | flask/tests/test_appctx.py:84 | tp | try body inside app context raises the base Exception class
+ward:python/broad-exception-raised | flask/tests/test_cli.py:430 | tp | create_app factory raises the base Exception class
+ward:python/broad-exception-raised | flask/tests/test_logging.py:89 | tp | view function index raises the base Exception class
+ward:python/broad-exception-raised | flask/tests/test_reqctx.py:38 | tp | try body raises the base Exception class
+ward:python/broad-exception-raised | flask/tests/test_reqctx.py:57 | tp | try body inside request context raises the base Exception class
+ward:python/broad-exception-raised | flask/tests/test_subclassing.py:16 | tp | view function index raises the base Exception class
+ward:python/builtin-argument-shadowing | flask/examples/celery/src/task_app/views.py:11 | tp | parameter id of result shadows the builtin id
+ward:python/builtin-argument-shadowing | flask/examples/tutorial/flaskr/blog.py:115 | tp | parameter id of delete shadows the builtin id
+ward:python/builtin-argument-shadowing | flask/examples/tutorial/flaskr/blog.py:28 | tp | parameter id of get_post shadows the builtin id
+ward:python/builtin-argument-shadowing | flask/examples/tutorial/flaskr/blog.py:88 | tp | parameter id of update shadows the builtin id
+ward:python/builtin-argument-shadowing | flask/tests/test_helpers.py:147 | tp | method get has parameter id shadowing the builtin id
+ward:python/builtin-open | flask/examples/tutorial/tests/conftest.py:11 | tp | builtin open called on a joined data.sql path
+ward:python/builtin-open | flask/src/flask/app.py:359 | tp | builtin open called on a resource path in binary mode
+ward:python/builtin-open | flask/src/flask/app.py:361 | tp | builtin open called on a resource path with an encoding
+ward:python/builtin-open | flask/src/flask/app.py:381 | tp | builtin open called on an instance path in binary mode
+ward:python/builtin-open | flask/src/flask/app.py:383 | tp | builtin open called on an instance path with an encoding
+ward:python/builtin-open | flask/src/flask/blueprints.py:126 | tp | builtin open called on a resource path in binary mode
+ward:python/builtin-open | flask/src/flask/blueprints.py:128 | tp | builtin open called on a resource path with an encoding
+ward:python/builtin-open | flask/src/flask/cli.py:1030 | tp | builtin open called on the startup script path
+ward:python/builtin-open | flask/src/flask/config.py:208 | tp | builtin open called on filename to read a config file
+ward:python/builtin-open | flask/src/flask/config.py:293 | tp | builtin open called on filename with text or binary mode
+ward:python/builtin-open | httpx/tests/models/test_whatwg.py:13 | tp | builtin open called on a literal json file path
+ward:python/builtin-open | httpx/tests/test_main.py:177 | tp | builtin open called on the downloaded index.txt path
+ward:python/builtin-open | httpx/tests/test_multipart.py:210 | tp | builtin open called on a tmp path for writing
+ward:python/builtin-open | httpx/tests/test_multipart.py:223 | tp | builtin open called on a tmp path for reading
+ward:python/builtin-variable-shadowing | httpx/tests/models/test_whatwg.py:43 | tp | local variable hash assigned inside a test function shadows the builtin hash
+ward:python/call-datetime-without-tzinfo | flask/tests/test_json.py:134 | tp | datetime.datetime built from six positional values with no tzinfo
+ward:python/call-datetime-without-tzinfo | flask/tests/test_json.py:215 | tp | datetime.datetime built from five positional values with no tzinfo
+ward:python/collapsible-else-if | flask/src/flask/cli.py:344 | tp | the else of create_app check holds only one if with its own else, so elif applies
+ward:python/collapsible-else-if | flask/src/flask/cli.py:869 | tp | final else holds only a single if that raises BadParameter
+ward:python/collapsible-if | httpx/httpx/_models.py:1156 | tp | body of the cookie name test is only another if on domain
+ward:python/collapsible-if | httpx/httpx/_models.py:1157 | tp | body of the domain test is only another if on path
+ward:python/collapsible-if | httpx/httpx/_urlparse.py:429 | tp | body of the has_authority test is only an if on the path prefix with no else
+ward:python/collection-literal-concatenation | flask/src/flask/cli.py:346 | tp | split result is added to a one-element list holding None
+ward:python/collection-literal-concatenation | httpx/httpx/_client.py:1705 | tp | async redirect loop adds a one-element list literal to history
+ward:python/collection-literal-concatenation | httpx/httpx/_client.py:989 | tp | sync redirect loop adds a one-element list literal to history
+ward:python/collection-literal-concatenation | httpx/httpx/_decoders.py:361 | tp | one-element list literal is added to a slice of lines
+ward:python/collection-literal-concatenation | httpx/httpx/_urls.py:564 | tp | get_list result is added to a one-element list literal
+ward:python/compare-to-empty-string | flask/tests/test_basic.py:272 | tp | assert compares the response text attribute to an empty string literal with ==
+ward:python/compare-to-empty-string | flask/tests/test_testing.py:106 | tp | assert compares script_root to an empty string literal with ==
+ward:python/compare-to-empty-string | httpx/httpx/_urlparse.py:323 | tp | has_scheme is computed by comparing parsed_scheme with != to an empty string literal
+ward:python/compare-to-empty-string | httpx/httpx/_urlparse.py:325 | tp | parsed_userinfo != "" and parsed_host != "" are two comparisons to an empty string literal
+ward:python/compare-to-empty-string | httpx/httpx/_urlparse.py:405 | tp | port == "" after the None check is a comparison to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/client/test_async_client.py:143 | tp | assert compares response.text to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/client/test_redirects.py:179 | tp | assert compares response.text to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/client/test_redirects.py:332 | tp | assert compares the json body field to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/models/test_queryparams.py:55 | tp | assert compares str(q) to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/models/test_responses.py:340 | tp | assert compares response.text to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/models/test_responses.py:375 | tp | assert compares response.text to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/models/test_responses.py:785 | tp | assert compares reason_phrase to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/models/test_responses.py:786 | tp | assert compares response.text to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/models/test_url.py:392 | tp | assert compares url.fragment to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/models/test_url.py:58 | tp | assert compares url.scheme to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/models/test_url.py:66 | tp | assert compares url.host to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/test_decoders.py:285 | tp | assert compares response.text to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/test_decoders.py:289 | tp | assert compares response.text to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/test_status_codes.py:27 | tp | assert compares the get_reason_phrase result to an empty string literal
+ward:python/compare-to-empty-string | httpx/tests/test_wsgi.py:147 | tp | assert compares response.text to an empty string literal
+ward:python/complexity | flask/src/flask/app.py:1003 | tp | url_for has about ten ifs plus an and and an except, complexity near 12 over the limit of 10
+ward:python/complexity | flask/src/flask/app.py:1129 | tp | make_response has many if/elif branches, an or, a callable test and an except, complexity about 17
+ward:python/complexity | flask/src/flask/app.py:546 | tp | run has a dozen ifs, an elif, an or and a try, complexity above 10
+ward:python/complexity | flask/src/flask/cli.py:1069 | tp | routes_command has several ifs, ternaries, comprehension for clauses, loops and an except, complexity about 18
+ward:python/complexity | flask/src/flask/cli.py:120 | tp | find_app_by_string has thirteen decision points (ifs, elif, excepts, comprehension clauses), complexity 14
+ward:python/complexity | flask/src/flask/cli.py:41 | tp | find_best_app has two loops, ifs, elif, a comprehension filter and an except, complexity 12
+ward:python/complexity | flask/src/flask/cli.py:706 | tp | load_dotenv has an except, two for loops, several ifs and and/or operators, complexity 13
+ward:python/complexity | flask/src/flask/debughelpers.py:124 | tp | explain_template_loading_attempts has ifs, elifs, two loops and an and, eleven decisions so complexity 12
+ward:python/complexity | flask/src/flask/sansio/app.py:605 | tp | add_url_rule has seven ifs with and/or operators and a comprehension, complexity 13
+ward:python/complexity | flask/src/flask/sansio/blueprints.py:273 | tp | register has many ifs, elifs, ternaries and a loop over nested blueprints, complexity well above 10
+ward:python/complexity | httpx/httpx/_config.py:23 | tp | create_ssl_context has ten decision points (if/elif chain with and operators), complexity 11 just over the limit
+ward:python/complexity | httpx/httpx/_config.py:86 | tp | Timeout __init__ has an if/elif chain, three or operators and seven ternaries, complexity about 14
+ward:python/complexity | httpx/httpx/_main.py:212 | tp | trace has a long elif chain where most tests include an and, complexity about 14
+ward:python/complexity | httpx/httpx/_urlparse.py:213 | tp | urlparse has many ifs, a loop, comprehensions, or operators and ternaries, complexity far above 10
+ward:python/complexity | httpx/httpx/_urls.py:425 | tp | QueryParams __init__ has ifs, elif, ternaries, or and many comprehension clauses, complexity above 14
+ward:python/complexity | httpx/httpx/_urls.py:77 | tp | URL __init__ has ten decision points (loop, several ifs, an and, a ternary, an elif), complexity 11 just over the limit
+ward:python/complexity | httpx/httpx/_utils.py:30 | tp | get_environment_proxies has two loops, a comprehension, a ternary and an if/elif chain, complexity 12
+ward:python/complexity | httpx/tests/client/test_redirects.py:8 | tp | the test helper redirects is a long elif chain on the URL path with nested ifs, complexity about 25
+ward:python/confusing-consecutive-elif | httpx/httpx/_config.py:41 | tp | the elif verify is False follows a branch whose last statement is an if/elif/else chain
+ward:python/confusing-consecutive-elif | httpx/httpx/_main.py:235 | tp | the elif follows the start_tls branch whose last statement is the if on server_cert
+ward:python/confusing-consecutive-elif | httpx/httpx/_models.py:1090 | tp | the elif isinstance list follows a branch whose last statement is an if on isinstance dict
+ward:python/confusing-consecutive-elif | httpx/tests/client/test_redirects.py:105 | tp | the elif follows the cross_subdomain branch whose last statement is an if/else
+ward:python/consider-math-not-float | httpx/tests/test_content.py:508 | tp | float of the string nan is used instead of math.nan (done on purpose for a JSON test)
+ward:python/consider-math-not-float | httpx/tests/test_content.py:509 | tp | float of the string inf is used instead of math.inf (done on purpose for a JSON test)
+ward:python/consider-merging-isinstance | flask/src/flask/app.py:1220 | tp | two isinstance calls on rv joined by or, one with a tuple and one with Iterator, can be one call
+ward:python/consider-ternary-expression | flask/docs/conf.py:83 | tp | both branches only assign url, so a conditional expression fits
+ward:python/consider-ternary-expression | flask/examples/tutorial/flaskr/auth.py:38 | tp | both branches only assign g.user, one None and one a query result
+ward:python/consider-ternary-expression | flask/src/flask/app.py:1069 | tp | inner if/else only assigns endpoint in both branches
+ward:python/consider-ternary-expression | flask/src/flask/app.py:1084 | tp | both branches only assign url_adapter
+ward:python/consider-ternary-expression | flask/src/flask/app.py:641 | tp | both branches only assign host
+ward:python/consider-ternary-expression | flask/src/flask/config.py:357 | tp | both branches only assign key
+ward:python/consider-ternary-expression | flask/src/flask/sansio/blueprints.py:99 | tp | both branches only assign rule
+ward:python/consider-ternary-expression | httpx/httpx/_auth.py:279 | tp | both branches only assign digest_data a list
+ward:python/consider-ternary-expression | httpx/httpx/_content.py:123 | tp | both branches only assign headers a dict
+ward:python/consider-ternary-expression | httpx/httpx/_decoders.py:129 | tp | both branches only assign self._decompress (a bound method attribute)
+ward:python/consider-ternary-expression | httpx/httpx/_models.py:808 | tp | both branches only assign message a parenthesized string
+ward:python/consider-ternary-expression | httpx/tests/client/test_redirects.py:373 | tp | both branches only assign content a bytes literal
+ward:python/consider-using-assignment-expr | flask/examples/tutorial/flaskr/db.py:29 | tp | db is assigned on the line before and then tested with is not None
+ward:python/consider-using-assignment-expr | flask/src/flask/app.py:1084 | tp | app_ctx assigned just before (only comments between) and tested with is not None
+ward:python/consider-using-assignment-expr | flask/src/flask/app.py:300 | tp | value assigned just before and tested with is None
+ward:python/consider-using-assignment-expr | flask/src/flask/app.py:739 | tp | cls assigned just before and tested with is None
+ward:python/consider-using-assignment-expr | flask/src/flask/app.py:775 | tp | handler assigned just before and tested with is None
+ward:python/consider-using-assignment-expr | flask/src/flask/app.py:806 | tp | handler assigned two lines before (blank line between) and tested with is None
+ward:python/consider-using-assignment-expr | flask/src/flask/cli.py:1073 | tp | rules assigned just before and tested with not rules
+ward:python/consider-using-assignment-expr | flask/src/flask/cli.py:355 | tp | app assigned just before in the loop and tested with is not None
+ward:python/consider-using-assignment-expr | flask/src/flask/cli.py:623 | tp | rv assigned just before and tested with is not None
+ward:python/consider-using-assignment-expr | flask/src/flask/cli.py:816 | tp | value reassigned just before and compared in the if condition
+ward:python/consider-using-assignment-expr | flask/src/flask/helpers.py:45 | tp | val assigned just before and tested with not val
+ward:python/consider-using-assignment-expr | flask/src/flask/sansio/app.py:621 | tp | methods assigned by pop just before (comments between) and tested with is None
+ward:python/consider-using-assignment-expr | flask/src/flask/templating.py:115 | tp | loader assigned just before and tested with is not None
+ward:python/consider-using-assignment-expr | flask/src/flask/wrappers.py:192 | tp | name assigned just before and tested with is None
+ward:python/consider-using-assignment-expr | httpx/httpx/_models.py:299 | tp | items assigned by a comprehension just before and tested for truthiness
+ward:python/consider-using-assignment-expr | httpx/httpx/_models.py:377 | tp | no_duplicate_keys assigned just before and tested as the if condition
+ward:python/consider-using-assignment-expr | httpx/httpx/_models.py:645 | tp | content assigned just before and tested with not content
+ward:python/consider-using-assignment-expr | httpx/httpx/_models.py:694 | tp | content_type assigned just before and tested with is None
+ward:python/consider-using-assignment-expr | httpx/httpx/_multipart.py:275 | tp | field_length assigned just before in the loop and tested with is None
+ward:python/consider-using-assignment-expr | httpx/tests/client/test_redirects.py:373 | tp | cookie assigned just before and tested with is not None
+ward:python/consider-using-f-string | httpx/httpx/_multipart.py:239 | tp | string literal formatted with the percent operator
+ward:python/consider-using-f-string | httpx/httpx/_multipart.py:26 | tp | string literal formatted with the format method inside a dict comprehension
+ward:python/consider-using-f-string | httpx/tests/client/test_auth.py:76 | tp | string literal formatted with the format method on key and value
+ward:python/consider-using-f-string | httpx/tests/models/test_headers.py:176 | tp | string literal formatted with the percent operator and a variable
+ward:python/consider-using-join | httpx/tests/models/test_responses.py:608 | tp | content starts as an empty string and parts are appended with += in a for loop
+ward:python/consider-using-join | httpx/tests/models/test_responses.py:643 | tp | content starts as an empty string and parts are appended with += in an async for loop
+ward:python/consider-using-tuple | httpx/httpx/_models.py:173 | tp | for loop iterates an inline list literal of two encoding names
+ward:python/constant-name | flask/docs/conf.py:14 | tp | default_role is a lowercase module variable assigned one string literal; Sphinx mandates the name but the rule's condition holds
+ward:python/constant-name | flask/docs/conf.py:23 | tp | autodoc_member_order is a lowercase module variable assigned one string literal (Sphinx-mandated name)
+ward:python/constant-name | flask/docs/conf.py:24 | tp | autodoc_typehints is a lowercase module variable assigned one string literal (Sphinx-mandated name)
+ward:python/constant-name | flask/docs/conf.py:25 | tp | autodoc_preserve_defaults is a lowercase module variable assigned the literal True (Sphinx-mandated name)
+ward:python/constant-name | flask/docs/conf.py:44 | tp | html_theme is a lowercase module variable assigned one string literal (Sphinx-mandated name)
+ward:python/constant-name | flask/docs/conf.py:61 | tp | html_favicon is a lowercase module variable assigned one string literal (Sphinx-mandated name)
+ward:python/constant-name | flask/docs/conf.py:62 | tp | html_logo is a lowercase module variable assigned one string literal (Sphinx-mandated name)
+ward:python/constant-name | flask/docs/conf.py:64 | tp | html_show_sourcelink is a lowercase module variable assigned the literal False (Sphinx-mandated name)
+ward:python/constant-name | flask/docs/conf.py:66 | tp | gettext_uuid is a lowercase module variable assigned the literal True (Sphinx-mandated name)
+ward:python/constant-name | flask/docs/conf.py:67 | tp | gettext_compact is a lowercase module variable assigned the literal False (Sphinx-mandated name)
+ward:python/constant-name | flask/docs/conf.py:7 | tp | project is a lowercase module variable assigned one string literal (Sphinx-mandated name)
+ward:python/constant-name | flask/docs/conf.py:8 | tp | copyright is a lowercase module variable assigned one string literal (Sphinx-mandated name)
+ward:python/constant-name | flask/docs/conf.py:9 | tp | author is a lowercase module variable assigned one string literal (Sphinx-mandated name)
+ward:python/constant-name | flask/src/flask/globals.py:17 | tp | _no_app_msg is a private module-level string literal never reassigned, named in lowercase
+ward:python/constant-name | flask/src/flask/globals.py:35 | tp | _no_req_msg is a private module-level string literal never reassigned, named in lowercase
+ward:python/constant-name | httpx/tests/test_content.py:8 | tp | method is a test-module variable assigned the literal "POST" once, lowercase name
+ward:python/constant-name | httpx/tests/test_content.py:9 | tp | url is a test-module variable assigned one string literal once, lowercase name
+ward:python/disallowed-name | flask/tests/test_apps/cliapp/factory.py:8 | tp | parameters foo and bar of create_app2 are on the disallowed list
+ward:python/disallowed-name | flask/tests/test_basic.py:1738 | tp | the view function is named foo, a disallowed placeholder name
+ward:python/disallowed-name | flask/tests/test_basic.py:203 | tp | the nested function is named bar, a disallowed placeholder name
+ward:python/disallowed-name | flask/tests/test_basic.py:225 | tp | the endpoint function is named bar, a disallowed placeholder name
+ward:python/disallowed-name | flask/tests/test_basic.py:765 | tp | the after-request hook is named foo, a disallowed placeholder name
+ward:python/disallowed-name | flask/tests/test_blueprints.py:135 | tp | function foo takes parameters bar and baz, all disallowed placeholder names
+ward:python/disallowed-name | flask/tests/test_blueprints.py:139 | tp | function bar with a parameter also called bar, a disallowed placeholder name
+ward:python/disallowed-name | flask/tests/test_blueprints.py:299 | tp | the view function is named foo, a disallowed placeholder name
+ward:python/disallowed-name | flask/tests/test_cli.py:122 | tp | parameters foo and bar of the static create_app are disallowed placeholder names
+ward:python/duplicate-code | flask/src/flask/app.py:279 | tp | get_send_file_max_age and send_static_file are copied almost verbatim into blueprints.py (the docstrings say so)
+ward:python/duplicate-code | flask/src/flask/app.py:65 | tp | the TypeVar block plus _make_timedelta and the class docstring repeat the same text in sansio/app.py
+ward:python/duplicate-code | flask/tests/test_basic.py:140 | tp | the request-dispatching assertions are repeated token for token in the url-mapping test near line 178
+ward:python/duplicate-code | httpx/httpx/_api.py:282 | tp | the post signature repeats the same long parameter list as put and patch in the same file
+ward:python/duplicate-code | httpx/httpx/_api.py:39 | tp | request signature shares its long parameter list with stream and the other module-level helpers
+ward:python/duplicate-code | httpx/httpx/_client.py:1123 | tp | Client.post repeats the same parameter list and body shape as put and patch
+ward:python/duplicate-code | httpx/httpx/_client.py:1160 | tp | Client.put repeats the same parameter list and body shape as post and patch
+ward:python/duplicate-code | httpx/httpx/_client.py:1197 | tp | Client.patch repeats the same parameter list and body shape as post and put
+ward:python/duplicate-code | httpx/httpx/_client.py:659 | tp | the Client constructor parameters repeat in the AsyncClient constructor
+ward:python/duplicate-code | httpx/httpx/_client.py:697 | tp | the _mounts proxy-map setup block is repeated in the AsyncClient constructor (near line 1412)
+ward:python/duplicate-code | httpx/httpx/_client.py:771 | tp | Client.request shares its long parameter list and body with the stream method and the async client
+ward:python/duplicate-code | httpx/httpx/_client.py:828 | tp | Client.stream shares its long parameter list with request and the async counterparts
+ward:python/duplicate-code | httpx/httpx/_decoders.py:237 | tp | ByteChunker.decode body is identical to TextChunker.decode
+ward:python/duplicate-code | httpx/httpx/_models.py:884 | tp | iter_bytes shares its docstring and first branch plus decoder setup with aiter_bytes at line 982
+ward:python/duplicate-code | httpx/httpx/_transports/default.py:135 | tp | HTTPTransport constructor repeats the async transport constructor with the same parameters
+ward:python/duplicate-code | httpx/tests/client/test_auth.py:432 | tp | the digest-auth response parsing and assertions repeat in the neighbouring digest tests
+ward:python/duplicate-code | httpx/tests/client/test_auth.py:646 | tp | async auth-history test body is repeated by the sync twin right after it
+ward:python/duplicate-code | httpx/tests/client/test_client.py:410 | tp | the long french text literal and mock transport setup repeat in the explicit-encoding test
+ward:python/duplicate-code | httpx/tests/client/test_cookies.py:49 | tp | the Cookie(...) construction with all keyword fields repeats in the next cookie-jar test
+ward:python/duplicate-code | httpx/tests/client/test_event_hooks.py:138 | tp | the redirect event-hook test and its expected events repeat in the async variant near line 195
+ward:python/duplicate-isinstance-call | flask/src/flask/app.py:1220 | tp | isinstance(rv, ...) is called twice on rv joined by or; a tuple of classes would do
+ward:python/eq-without-hash | httpx/httpx/_config.py:159 | tp | Limits defines __eq__ at line 184 and no __hash__
+ward:python/eq-without-hash | httpx/httpx/_config.py:72 | tp | Timeout defines __eq__ at line 140 and no __hash__
+ward:python/eq-without-hash | httpx/httpx/_models.py:139 | tp | Headers defines __eq__ at line 356 and no __hash__
+ward:python/exec-builtin | flask/src/flask/config.py:209 | tp | from_pyfile calls the exec builtin on compiled file contents; deliberate but still runs arbitrary code
+ward:python/expression-not-assigned | httpx/tests/models/test_responses.py:506 | tp | a list comprehension over aiter_raw is evaluated as a bare statement and its list is discarded (used only to trigger the error)
+ward:python/f-string-in-exception | flask/src/flask/cli.py:131 | tp | NoAppException is raised with an inline f-string message
+ward:python/f-string-in-exception | flask/src/flask/cli.py:142 | tp | NoAppException is raised with an inline f-string message
+ward:python/f-string-in-exception | flask/src/flask/cli.py:159 | tp | NoAppException is raised with an inline f-string message
+ward:python/f-string-in-exception | flask/src/flask/cli.py:163 | tp | NoAppException is raised with an inline f-string message
+ward:python/f-string-in-exception | flask/src/flask/cli.py:170 | tp | NoAppException is raised with an inline f-string message
+ward:python/f-string-in-exception | flask/src/flask/cli.py:255 | tp | NoAppException is raised with an inline f-string message
+ward:python/f-string-in-exception | flask/src/flask/ctx.py:268 | tp | AssertionError is raised with an inline f-string message
+ward:python/f-string-in-exception | flask/src/flask/json/provider.py:121 | tp | TypeError is raised with an inline f-string message
+ward:python/f-string-in-exception | flask/src/flask/json/tag.py:280 | tp | KeyError is raised with an inline f-string message
+ward:python/f-string-in-exception | httpx/httpx/_client.py:455 | tp | TypeError is raised with an inline f-string message
+ward:python/f-string-in-exception | httpx/httpx/_client.py:526 | tp | RemoteProtocolError is raised with an f-string as its first argument
+ward:python/f-string-in-exception | httpx/httpx/_config.py:214 | tp | ValueError is raised with an inline f-string message
+ward:python/f-string-in-exception | httpx/httpx/_content.py:133 | tp | TypeError is raised with an inline f-string message
+ward:python/f-string-in-exception | httpx/httpx/_models.py:81 | tp | TypeError is raised with an inline f-string message
+ward:python/f-string-in-exception | httpx/httpx/_multipart.py:77 | tp | TypeError is raised with an inline f-string message
+ward:python/f-string-in-exception | httpx/httpx/_urlparse.py:269 | tp | InvalidURL is raised with an inline f-string message
+ward:python/f-string-in-exception | httpx/httpx/_urlparse.py:361 | tp | InvalidURL is raised with an inline f-string message
+ward:python/f-string-in-exception | httpx/httpx/_urlparse.py:376 | tp | InvalidURL is raised with an inline f-string message
+ward:python/f-string-in-exception | httpx/httpx/_urlparse.py:392 | tp | InvalidURL is raised with an inline f-string message
+ward:python/f-string-in-exception | httpx/tests/client/test_redirects.py:10 | tp | UnsupportedProtocol is raised with an inline f-string message
+ward:python/file-length | flask/src/flask/app.py:1 | tp | file has 1536 lines, over the 500 limit
+ward:python/file-length | flask/src/flask/cli.py:1 | tp | file has 1135 lines, over the 500 limit
+ward:python/file-length | flask/src/flask/helpers.py:1 | tp | file has 641 lines, over the 500 limit
+ward:python/file-length | flask/src/flask/sansio/app.py:1 | tp | file has 964 lines, over the 500 limit
+ward:python/file-length | flask/src/flask/sansio/blueprints.py:1 | tp | file has 632 lines, over the 500 limit
+ward:python/file-length | flask/src/flask/sansio/scaffold.py:1 | tp | file has 792 lines, over the 500 limit
+ward:python/file-length | flask/tests/test_basic.py:1 | tp | test module has 1965 lines, over the 500 limit
+ward:python/file-length | flask/tests/test_blueprints.py:1 | tp | test module has 1046 lines, over the 500 limit
+ward:python/file-length | flask/tests/test_cli.py:3 | tp | test module has 702 lines, over the 500 limit
+ward:python/file-length | httpx/httpx/_client.py:1 | tp | file has 2019 lines, over the 500 limit
+ward:python/file-length | httpx/httpx/_main.py:1 | tp | file has 506 lines, just over the 500 limit
+ward:python/file-length | httpx/httpx/_models.py:1 | tp | file has 1277 lines, over the 500 limit
+ward:python/file-length | httpx/httpx/_urlparse.py:1 | tp | file has 527 lines, over the 500 limit
+ward:python/file-length | httpx/httpx/_urls.py:1 | tp | file has 641 lines, over the 500 limit
+ward:python/file-length | httpx/tests/client/test_auth.py:1 | tp | test module has 772 lines, over the 500 limit
+ward:python/file-length | httpx/tests/models/test_responses.py:1 | tp | test module has 1040 lines, over the 500 limit
+ward:python/file-length | httpx/tests/models/test_url.py:1 | tp | test module has 863 lines, over the 500 limit
+ward:python/file-length | httpx/tests/test_content.py:1 | tp | test module has 518 lines, over the 500 limit
+ward:python/flask-debug-true | flask/tests/test_basic.py:1894 | tp | app.run called with debug=True; werkzeug run_simple is mocked in this test but the call is the construct named
+ward:python/flask-debug-true | flask/tests/test_templating.py:403 | tp | app.run called with debug=True in a test of jinja auto_reload; real instance of the call
+ward:python/flask-insecure-config | flask/tests/test_basic.py:313 | tp | app.config.update sets SESSION_COOKIE_HTTPONLY=False among the keyword arguments
+ward:python/flask-insecure-config | flask/tests/test_basic.py:413 | tp | app.secret_key assigned a hardcoded string literal (test key rotation)
+ward:python/flask-insecure-config | flask/tests/test_reqctx.py:243 | tp | app.secret_key assigned a hardcoded string literal in a test
+ward:python/float-equality-comparison | flask/tests/test_config.py:63 | tp | assert compares config FLOAT with == against literal 1.2
+ward:python/function-length | flask/src/flask/app.py:1003 | tp | url_for spans 125 lines (mostly docstring), over the 60 limit
+ward:python/function-length | flask/src/flask/app.py:546 | tp | run spans 122 lines (mostly docstring), over the 60 limit
+ward:python/function-length | flask/src/flask/helpers.py:407 | tp | send_file spans 124 lines (mostly docstring), over the 60 limit
+ward:python/function-length | flask/src/flask/helpers.py:63 | tp | stream_with_context spans 81 lines (large docstring), over the 60 limit
+ward:python/function-length | flask/src/flask/sansio/app.py:282 | tp | __init__ spans 130 lines (docstring plus many attribute setups), over the 60 limit
+ward:python/function-length | flask/src/flask/sansio/blueprints.py:273 | tp | register spans 105 lines, over the 60 limit
+ward:python/function-length | flask/src/flask/sansio/scaffold.py:368 | tp | add_url_rule spans 67 lines with decorator, over the 60 limit
+ward:python/function-length | flask/src/flask/sansio/scaffold.py:75 | tp | __init__ spans 141 lines (docstring plus attribute setups), over the 60 limit
+ward:python/function-length | flask/tests/test_basic.py:1143 | tp | test_response_types spans 92 lines, over the 60 limit
+ward:python/function-length | flask/tests/test_basic.py:628 | tp | test_extended_flashing spans 79 lines, over the 60 limit
+ward:python/function-length | flask/tests/test_blueprints.py:842 | tp | test_nested_callback_order spans 78 lines, over the 60 limit
+ward:python/function-length | flask/tests/test_cli.py:48 | tp | test_find_best_app spans 85 lines of repeated class cases, over the 60 limit
+ward:python/function-length | flask/tests/test_json.py:270 | tp | test_json_key_sorting spans 68 lines, over the 60 limit
+ward:python/function-length | httpx/httpx/_client.py:1353 | tp | __init__ spans 78 lines (long parameter list), over the 60 limit
+ward:python/function-length | httpx/httpx/_client.py:639 | tp | __init__ spans 78 lines (long parameter list), over the 60 limit
+ward:python/function-length | httpx/httpx/_transports/asgi.py:99 | tp | handle_async_request spans 89 lines, over the 60 limit
+ward:python/function-length | httpx/httpx/_transports/default.py:136 | tp | __init__ spans 80 lines, over the 60 limit
+ward:python/function-length | httpx/httpx/_transports/default.py:280 | tp | __init__ spans 80 lines, over the 60 limit
+ward:python/function-length | httpx/httpx/_urlparse.py:213 | tp | urlparse spans 133 lines, over the 60 limit
+ward:python/function-length | httpx/tests/client/test_redirects.py:8 | tp | redirects test handler spans 106 lines of path branches, over the 60 limit
+ward:python/function-redefined | flask/tests/test_cli.py:100 | tp | class Module defined again in the same function; first at line 49
+ward:python/function-redefined | flask/tests/test_cli.py:109 | tp | class Module defined again in the same function; first at line 49
+ward:python/function-redefined | flask/tests/test_cli.py:114 | tp | class Module defined again in the same function; first at line 49
+ward:python/function-redefined | flask/tests/test_cli.py:120 | tp | class Module defined again in the same function; first at line 49
+ward:python/function-redefined | flask/tests/test_cli.py:127 | tp | class Module defined again in the same function; first at line 49
+ward:python/function-redefined | flask/tests/test_cli.py:54 | tp | class Module defined again in the same function; first at line 49
+ward:python/function-redefined | flask/tests/test_cli.py:59 | tp | class Module defined again in the same function; first at line 49
+ward:python/function-redefined | flask/tests/test_cli.py:64 | tp | class Module defined again in the same function; first at line 49
+ward:python/function-redefined | flask/tests/test_cli.py:73 | tp | class Module defined again in the same function; first at line 49
+ward:python/function-redefined | flask/tests/test_cli.py:82 | tp | class Module defined again in the same function; first at line 49
+ward:python/function-redefined | flask/tests/test_cli.py:91 | tp | class Module defined again in the same function; first at line 49
+ward:python/global-statement | flask/src/flask/testing.py:101 | tp | global _werkzeug_version used to cache the werkzeug version lazily
+ward:python/global-statement | httpx/httpx/_transports/default.py:97 | tp | global HTTPCORE_EXC_MAP rebound to load the exception map lazily
+ward:python/hashlib-insecure-hash-function | flask/src/flask/sessions.py:281 | tp | hashlib.sha1 called in _lazy_sha1, the default digest for cookie signing; real sha1 call even though used inside HMAC key derivation
+ward:python/hidden-field | flask/docs/conf.py:74 | tp | local release in github_link hides module-level release assigned at line 10
+ward:python/hidden-field | flask/examples/celery/src/task_app/views.py:25 | tp | local result in add hides the module-level view function named result
+ward:python/hidden-field | flask/examples/javascript/tests/conftest.py:14 | tp | parameter app of fixture client hides the module-level app import and fixture
+ward:python/hidden-field | flask/examples/tutorial/tests/conftest.py:48 | tp | parameter client of AuthActions.__init__ hides the module-level client fixture function
+ward:python/hidden-field | flask/examples/tutorial/tests/conftest.py:61 | tp | parameter client of fixture auth hides the module-level client fixture function
+ward:python/hidden-field | flask/src/flask/app.py:478 | tp | parameter request of raise_routing_exception hides the module-level request proxy import
+ward:python/hidden-field | flask/src/flask/cli.py:568 | tp | parameter load_dotenv of FlaskGroup.__init__ hides the module-level load_dotenv function defined at line 706
+ward:python/hidden-field | flask/src/flask/helpers.py:250 | tp | parameter Response of redirect hides the Response name imported under TYPE_CHECKING; hides a type-only import
+ward:python/hidden-field | flask/tests/conftest.py:37 | tp | parameters monkeypatch and _standard_os_environ hide the module-level monkeypatch import and fixture of the same name
+ward:python/hidden-field | flask/tests/conftest.py:46 | tp | local app inside fixture app hides the module-level function app
+ward:python/hidden-field | flask/tests/conftest.py:99 | tp | parameter monkeypatch hides the module-level monkeypatch module import
+ward:python/hidden-field | flask/tests/test_cli.py:289 | tp | parameter runner hides the module-level runner fixture function at line 37
+ward:python/hidden-field | flask/tests/test_cli.py:385 | tp | parameter runner hides the module-level runner fixture function at line 37
+ward:python/hidden-field | flask/tests/test_cli.py:417 | tp | local runner hides the module-level runner fixture function at line 37
+ward:python/hidden-field | flask/tests/test_cli.py:511 | tp | parameter runner of test_host hides the module-level runner fixture function
+ward:python/hidden-field | httpx/tests/client/test_async_client.py:237 | tp | local mounted hides the module-level function mounted defined at line 296
+ward:python/hidden-field | httpx/tests/client/test_client.py:285 | tp | local mounted hides the module-level function mounted defined at line 372
+ward:python/hidden-field | httpx/tests/conftest.py:114 | tp | local status_code hides the module-level function status_code that contains it
+ward:python/hidden-field | httpx/tests/conftest.py:191 | tp | parameter cert_authority hides the module-level cert_authority fixture function
+ward:python/hidden-field | httpx/tests/conftest.py:196 | tp | parameter localhost_cert hides the module-level localhost_cert fixture function
+ward:python/illegal-catch | flask/src/flask/app.py:1512 | tp | wsgi_app catches Exception as e around full_dispatch_request
+ward:python/illegal-catch | flask/src/flask/app.py:918 | tp | dispatch handler catches Exception as e around preprocess and dispatch
+ward:python/illegal-catch | flask/src/flask/app.py:945 | tp | except Exception around request_finished signal send
+ward:python/illegal-catch | flask/src/flask/cli.py:964 | tp | except Exception as e around info.load_app
+ward:python/illegal-catch | flask/src/flask/config.py:163 | tp | except Exception that silently passes after loads fails
+ward:python/illegal-catch | flask/tests/test_appctx.py:66 | tp | test catches Exception raised by raise Exception and passes
+ward:python/illegal-catch | flask/tests/test_appctx.py:85 | tp | test catches Exception raised by raise Exception and passes
+ward:python/illegal-catch | flask/tests/test_basic.py:825 | tp | test catches Exception after raising TypeError and passes
+ward:python/illegal-catch | flask/tests/test_basic.py:837 | tp | test catches Exception after raising TypeError and passes
+ward:python/illegal-catch | flask/tests/test_reqctx.py:39 | tp | test catches Exception raised by raise Exception and passes
+ward:python/illegal-catch | flask/tests/test_reqctx.py:58 | tp | test catches Exception raised by raise Exception and passes
+ward:python/illegal-catch | httpx/httpx/_client.py:1641 | tp | except BaseException as exc in async send, closes response then re-raises
+ward:python/illegal-catch | httpx/httpx/_client.py:1673 | tp | except BaseException as exc in async auth loop, closes response then re-raises
+ward:python/illegal-catch | httpx/httpx/_client.py:1713 | tp | except BaseException as exc in async redirect loop, closes response then re-raises
+ward:python/illegal-catch | httpx/httpx/_client.py:926 | tp | except BaseException as exc in sync send, closes response then re-raises
+ward:python/illegal-catch | httpx/httpx/_client.py:958 | tp | except BaseException as exc in sync auth loop, closes response then re-raises
+ward:python/illegal-catch | httpx/httpx/_transports/asgi.py:171 | tp | except Exception around the ASGI app call
+ward:python/illegal-catch | httpx/httpx/_transports/default.py:102 | tp | except Exception as exc in the exception-mapping context manager
+ward:python/illegal-catch | httpx/httpx/_utils.py:232 | tp | except Exception around IPv4Address parsing returning False
+ward:python/illegal-catch | httpx/httpx/_utils.py:240 | tp | except Exception around IPv6Address parsing returning False
+ward:python/import-outside-toplevel | flask/docs/conf.py:91 | tp | docutils reference import inside a function body
+ward:python/import-outside-toplevel | flask/docs/conf.py:92 | tp | set_classes import inside a function body
+ward:python/import-outside-toplevel | flask/src/flask/app.py:502 | tp | FormDataRoutingRedirect imported inside a method
+ward:python/import-outside-toplevel | flask/src/flask/cli.py:1042 | tp | readline imported inside a try in a function
+ward:python/import-outside-toplevel | flask/src/flask/cli.py:124 | tp | Flask imported inside find_app_by_string
+ward:python/import-outside-toplevel | flask/src/flask/cli.py:818 | tp | cryptography availability probe imported inside a function
+ward:python/import-outside-toplevel | flask/tests/test_basic.py:1129 | tp | DebugFilesKeyError imported inside a test function
+ward:python/import-outside-toplevel | flask/tests/test_basic.py:197 | tp | Submount imported inside a test function
+ward:python/import-outside-toplevel | flask/tests/test_basic.py:218 | tp | Submount imported inside a test function
+ward:python/import-outside-toplevel | flask/tests/test_blueprints.py:346 | tp | Rule imported inside a test function
+ward:python/import-outside-toplevel | flask/tests/test_cli.py:399 | tp | cli imported inside a test function
+ward:python/import-outside-toplevel | flask/tests/test_instance_config.py:92 | tp | installed_package imported inside a test function
+ward:python/import-outside-toplevel | flask/tests/test_templating.py:327 | tp | DictLoader imported inside a nested method
+ward:python/import-outside-toplevel | httpx/httpx/_client.py:1392 | tp | h2 availability probe imported inside constructor
+ward:python/import-outside-toplevel | httpx/httpx/_transports/asgi.py:50 | tp | asyncio imported inside a function after the trio branch
+ward:python/import-outside-toplevel | httpx/httpx/_transports/default.py:75 | tp | httpcore imported inside _load_httpcore_exceptions
+ward:python/import-outside-toplevel | httpx/httpx/_urls.py:364 | tp | urljoin imported inside the join method
+ward:python/import-outside-toplevel | httpx/httpx/_urls.py:406 | tp | warnings imported inside the raw property
+ward:python/import-outside-toplevel | httpx/httpx/_utils.py:163 | tp | URL imported inside __init__ to avoid a cycle
+ward:python/import-outside-toplevel | httpx/tests/test_api.py:98 | tp | httpx re-imported inside a test function
+ward:python/in-dict-keys | flask/tests/test_blueprints.py:370 | tp | membership test on filters.keys() of the jinja filters dict
+ward:python/in-dict-keys | flask/tests/test_blueprints.py:383 | tp | membership test on filters.keys() of the jinja filters dict
+ward:python/in-dict-keys | flask/tests/test_blueprints.py:396 | tp | membership test on filters.keys() of the jinja filters dict
+ward:python/in-dict-keys | flask/tests/test_blueprints.py:409 | tp | membership test on filters.keys() of the jinja filters dict
+ward:python/in-dict-keys | flask/tests/test_blueprints.py:506 | tp | membership test on tests.keys() of the jinja tests dict
+ward:python/in-dict-keys | flask/tests/test_blueprints.py:519 | tp | membership test on tests.keys() of the jinja tests dict
+ward:python/in-dict-keys | flask/tests/test_blueprints.py:532 | tp | membership test on tests.keys() of the jinja tests dict
+ward:python/in-dict-keys | flask/tests/test_blueprints.py:545 | tp | membership test on tests.keys() of the jinja tests dict
+ward:python/in-dict-keys | flask/tests/test_blueprints.py:683 | tp | not-in test on globals.keys() of the jinja globals dict
+ward:python/in-dict-keys | flask/tests/test_blueprints.py:687 | tp | membership test on globals.keys() of the jinja globals dict
+ward:python/in-dict-keys | flask/tests/test_templating.py:128 | tp | membership test on filters.keys() of the jinja filters dict
+ward:python/in-dict-keys | flask/tests/test_templating.py:138 | tp | membership test on filters.keys() of the jinja filters dict
+ward:python/in-dict-keys | flask/tests/test_templating.py:148 | tp | membership test on filters.keys() of the jinja filters dict
+ward:python/in-dict-keys | flask/tests/test_templating.py:158 | tp | membership test on filters.keys() of the jinja filters dict
+ward:python/in-dict-keys | flask/tests/test_templating.py:222 | tp | membership test on tests.keys() of the jinja tests dict
+ward:python/in-dict-keys | flask/tests/test_templating.py:232 | tp | membership test on tests.keys() of the jinja tests dict
+ward:python/in-dict-keys | flask/tests/test_templating.py:242 | tp | membership test on tests.keys() of the jinja tests dict
+ward:python/in-dict-keys | flask/tests/test_templating.py:252 | tp | membership test on tests.keys() of the jinja tests dict
+ward:python/in-dict-keys | flask/tests/test_templating.py:316 | tp | membership test on globals.keys() of the jinja globals dict
+ward:python/in-dict-keys | httpx/httpx/_models.py:276 | tp | iterates headers.keys() of a Headers mapping whose __iter__ already yields keys
+ward:python/inconsistent-return-statements | httpx/httpx/_models.py:1168 | tp | delete returns self.jar.clear(...) in one branch and falls off the end otherwise
+ward:python/keyword-arg-before-vararg | flask/src/flask/testing.py:49 | tp | __init__ declares path with default and others before *args
+ward:python/line-length | flask/src/flask/app.py:902 | tp | line is 111 characters
+ward:python/line-length | flask/src/flask/cli.py:639 | tp | line is 105 characters
+ward:python/line-length | flask/src/flask/sessions.py:193 | tp | line is 113 characters
+ward:python/line-length | flask/src/flask/testing.py:216 | tp | line is 111 characters
+ward:python/line-length | flask/src/flask/views.py:110 | tp | line is 110 characters
+ward:python/line-length | flask/src/flask/views.py:116 | tp | line is 110 characters
+ward:python/line-length | httpx/httpx/_models.py:1275 | tp | comment line with a URL is 113 characters
+ward:python/line-length | httpx/httpx/_models.py:812 | tp | string literal line is 118 characters
+ward:python/line-length | httpx/httpx/_models.py:817 | tp | string literal line is 118 characters
+ward:python/line-length | httpx/tests/test_decoders.py:18 | tp | docstring URL line is 108 characters
+ward:python/line-length | httpx/tests/test_decoders.py:37 | tp | docstring URL line is 108 characters
+ward:python/local-variable-name | httpx/httpx/_auth.py:263 | tp | local A1 is upper-case, not snake_case
+ward:python/local-variable-name | httpx/httpx/_auth.py:266 | tp | local A2 is upper-case, not snake_case
+ward:python/local-variable-name | httpx/httpx/_auth.py:268 | tp | local HA2 is upper-case, not snake_case
+ward:python/local-variable-name | httpx/httpx/_auth.py:274 | tp | local HA1 is upper-case, not snake_case
+ward:python/local-variable-name | httpx/httpx/_auth.py:276 | tp | reassignment of local HA1 inside the if, upper-case name
+ward:python/local-variable-name | httpx/httpx/_auth.py:312 | tp | NON_QUOTED_FIELDS is an upper-case constant-style name assigned inside a method, so a local
+ward:python/local-variable-name | httpx/httpx/_auth.py:313 | tp | QUOTED_TEMPLATE is an upper-case constant-style name assigned inside a method, so a local
+ward:python/local-variable-name | httpx/httpx/_auth.py:314 | tp | NON_QUOTED_TEMPLATE is an upper-case constant-style name assigned inside a method, so a local
+ward:python/local-variable-name | httpx/httpx/_decoders.py:335 | tp | NEWLINE_CHARS is an upper-case name assigned inside decode, so a local
+ward:python/local-variable-name | httpx/httpx/_urlparse.py:385 | tp | WHATWG_SAFE is an upper-case name assigned inside a function, so a local
+ward:python/local-variable-name | httpx/httpx/_urlparse.py:486 | tp | NON_ESCAPED_CHARS is an upper-case name assigned inside quote, so a local
+ward:python/logging-f-string | flask/src/flask/app.py:875 | tp | self.logger.error is called with an f-string message instead of lazy arguments
+ward:python/magic-number | flask/tests/test_basic.py:142 | tp | literal 405 compared to status_code in an assert, idiomatic in a test but a bare number
+ward:python/magic-number | flask/tests/test_basic.py:1596 | tp | literal 404 compared to status_code in an assert, a bare number
+ward:python/magic-number | flask/tests/test_basic.py:188 | tp | literal 405 compared to status_code in an assert, a bare number
+ward:python/magic-number | flask/tests/test_config.py:214 | tp | literal 42 compared to seconds in an assert, a bare number
+ward:python/magic-number | flask/tests/test_helpers.py:72 | tp | literal 3600 compared to max_age in an assert, a bare number
+ward:python/magic-number | flask/tests/test_reqctx.py:224 | tp | literal 500 compared to status_code in an assert, a bare number
+ward:python/magic-number | flask/tests/test_request.py:39 | tp | literal 50 compared to max_form_memory_size in an assert, a bare number
+ward:python/magic-number | httpx/tests/client/test_async_client.py:308 | tp | literal 200 compared to status_code in an assert, a bare number
+ward:python/magic-number | httpx/tests/client/test_async_client.py:59 | tp | literal 200 compared to status_code in an assert, a bare number
+ward:python/magic-number | httpx/tests/client/test_auth.py:250 | tp | literal 200 compared to status_code in an assert, a bare number
+ward:python/magic-number | httpx/tests/client/test_client.py:180 | tp | literal 200 compared to status_code in an assert, a bare number
+ward:python/magic-number | httpx/tests/client/test_headers.py:77 | tp | literal 200 compared to status_code in an assert, a bare number
+ward:python/magic-number | httpx/tests/models/test_responses.py:295 | tp | literal 200 compared to status_code in an assert, a bare number
+ward:python/magic-number | httpx/tests/models/test_responses.py:339 | tp | literal 200 compared to status_code in an assert, a bare number
+ward:python/magic-number | httpx/tests/models/test_responses.py:970 | tp | literal 200 compared to status_code in an assert, a bare number
+ward:python/magic-number | httpx/tests/models/test_url.py:28 | tp | literal 123 compared to url.port in an assert, a bare number
+ward:python/magic-number | httpx/tests/test_asgi.py:110 | tp | literal 200 compared to status_code in an assert, a bare number
+ward:python/magic-number | httpx/tests/test_asgi.py:121 | tp | literal 200 compared to status_code in an assert, a bare number
+ward:python/magic-number | httpx/tests/test_status_codes.py:19 | tp | literal 404 compared to codes.not_found in an assert, a bare number
+ward:python/method-name | httpx/httpx/_urlparse.py:478 | tp | function PERCENT is upper-case, not snake_case
+ward:python/method-name | httpx/tests/test_config.py:82 | tp | function name test_SSLContext_with_get_request has an upper-case segment
+ward:python/method-name | httpx/tests/test_multipart.py:367 | tp | function name ends with StringIO_content, an upper-case segment
+ward:python/misplaced-bare-raise | flask/src/flask/app.py:807 | tp | bare raise in handle_user_exception has no enclosing try or except in the function, it relies on the caller's active exception
+ward:python/misplaced-bare-raise | flask/src/flask/app.py:850 | tp | bare raise in handle_exception sits under if statements with no enclosing except, it relies on the caller's active exception
+ward:python/misplaced-bare-raise | flask/src/flask/sansio/app.py:962 | tp | bare raise after the for loop in handle_url_build_error is outside the try and its except, it relies on the caller's active exception
+ward:python/missing-class-docstring | flask/src/flask/json/tag.py:159 | tp | class TagBytes has no docstring, body starts with __slots__
+ward:python/missing-class-docstring | flask/tests/test_basic.py:1021 | tp | class E1 has only pass and no docstring
+ward:python/missing-class-docstring | flask/tests/test_basic.py:1024 | tp | class E2 has only pass and no docstring
+ward:python/missing-class-docstring | flask/tests/test_basic.py:989 | tp | class ForbiddenSubclass has only pass and no docstring
+ward:python/missing-class-docstring | flask/tests/test_blueprints.py:224 | tp | class MyBlueprint has no docstring, body starts with a method
+ward:python/missing-class-docstring | flask/tests/test_cli.py:120 | tp | class Module has no docstring, body starts with a staticmethod
+ward:python/missing-class-docstring | flask/tests/test_cli.py:91 | tp | class Module has no docstring, body starts with an attribute
+ward:python/missing-class-docstring | flask/tests/test_config.py:199 | tp | class Config has only pass and no docstring
+ward:python/missing-class-docstring | flask/tests/test_helpers.py:102 | tp | class TestUrlFor has no docstring, body starts with a test method
+ward:python/missing-class-docstring | flask/tests/test_helpers.py:146 | tp | class MyView has no docstring, body starts with a get method
+ward:python/missing-class-docstring | flask/tests/test_json_tag.py:44 | tp | class Foo has no docstring, body starts with __init__
+ward:python/missing-class-docstring | flask/tests/test_json_tag.py:48 | tp | class TagFoo has no docstring, body starts with __slots__
+ward:python/missing-class-docstring | flask/tests/test_reqctx.py:213 | tp | class CustomFlask has no docstring, body starts with an attribute
+ward:python/missing-class-docstring | flask/tests/test_testing.py:331 | tp | class SubRunner has only pass and no docstring
+ward:python/missing-class-docstring | flask/tests/test_views.py:104 | tp | class Index1 has no docstring, body starts with an attribute
+ward:python/missing-class-docstring | flask/tests/test_views.py:216 | tp | class GetDeleteView has only pass and no docstring
+ward:python/missing-class-docstring | flask/tests/test_views.py:42 | tp | class Index has no docstring, body starts with a get method
+ward:python/missing-class-docstring | flask/tests/test_views.py:89 | tp | class Index has no docstring, body starts with an attribute
+ward:python/missing-class-docstring | httpx/httpx/_models.py:382 | tp | public class Request has no docstring, body starts with __init__
+ward:python/missing-class-docstring | httpx/httpx/_models.py:515 | tp | public class Response has no docstring, body starts with __init__
+ward:python/missing-function-docstring | flask/tests/test_basic.py:1523 | tp | test function test_server_name_matching has no docstring
+ward:python/missing-function-docstring | flask/tests/test_basic.py:159 | tp | test function test_url_mapping has no docstring
+ward:python/missing-function-docstring | flask/tests/test_basic.py:1690 | tp | test function test_nonascii_pathinfo has no docstring
+ward:python/missing-function-docstring | flask/tests/test_cli.py:366 | tp | test function test_flaskgroup_debug has no docstring
+ward:python/missing-function-docstring | flask/tests/test_config.py:211 | tp | test function test_session_lifetime has no docstring
+ward:python/missing-function-docstring | flask/tests/test_converters.py:8 | tp | test function test_custom_converters has no docstring
+ward:python/missing-function-docstring | flask/tests/test_reqctx.py:205 | tp | test function test_session_error_pops_context has no docstring
+ward:python/missing-function-docstring | flask/tests/test_templating.py:394 | tp | test function test_templates_auto_reload_debug_run has no docstring
+ward:python/missing-function-docstring | flask/tests/test_testing.py:117 | tp | test function test_blueprint_with_subdomain has no docstring
+ward:python/missing-function-docstring | flask/tests/test_user_error_handler.py:61 | tp | test function test_error_handler_subclass has no docstring
+ward:python/missing-function-docstring | httpx/tests/client/test_auth.py:127 | tp | method auth_flow of a test helper class has no docstring
+ward:python/missing-function-docstring | httpx/tests/client/test_auth.py:222 | tp | async test test_custom_auth has no docstring
+ward:python/missing-function-docstring | httpx/tests/client/test_client.py:192 | tp | test function test_merge_absolute_url has no docstring
+ward:python/missing-function-docstring | httpx/tests/client/test_redirects.py:155 | tp | async test test_async_next_request has no docstring
+ward:python/missing-function-docstring | httpx/tests/conftest.py:125 | tp | helper echo_body has no docstring
+ward:python/missing-function-docstring | httpx/tests/test_config.py:146 | tp | test function test_timeout_from_tuple has no docstring
+ward:python/missing-function-docstring | httpx/tests/test_decoders.py:109 | tp | test function test_zstd_truncated has no docstring
+ward:python/missing-function-docstring | httpx/tests/test_decoders.py:205 | tp | test function test_empty_content has no docstring
+ward:python/missing-function-docstring | httpx/tests/test_decoders.py:65 | tp | test function test_brotli has no docstring
+ward:python/missing-function-docstring | httpx/tests/test_multipart.py:367 | tp | test function test_multipart_encode_files_raises_exception_with_StringIO_content has no docstring
+ward:python/missing-module-docstring | flask/examples/celery/make_celery.py:1 | tp | module starts directly with the create_app import and has no docstring
+ward:python/missing-module-docstring | flask/examples/tutorial/flaskr/__init__.py:1 | tp | package init starts with import os, no module docstring
+ward:python/missing-module-docstring | flask/examples/tutorial/tests/conftest.py:1 | tp | conftest begins with import os, the triple quotes in the file belong to fixtures not the module
+ward:python/missing-module-docstring | flask/examples/tutorial/tests/test_db.py:1 | tp | test module starts with import sqlite3 and has no docstring
+ward:python/missing-module-docstring | flask/src/flask/ctx.py:1 | tp | first statement is the __future__ import so the module has no docstring
+ward:python/missing-module-docstring | flask/src/flask/json/__init__.py:1 | tp | first statement is the __future__ import so the package has no docstring
+ward:python/missing-module-docstring | flask/src/flask/sansio/blueprints.py:1 | tp | first statement is the __future__ import so the module has no docstring
+ward:python/missing-module-docstring | flask/src/flask/templating.py:1 | tp | first statement is the __future__ import so the module has no docstring
+ward:python/missing-module-docstring | flask/src/flask/testing.py:1 | tp | first statement is the __future__ import so the module has no docstring
+ward:python/missing-module-docstring | flask/tests/test_apps/helloworld/wsgi.py:1 | tp | one-line wsgi shim that only imports app, no docstring
+ward:python/missing-module-docstring | flask/tests/test_logging.py:1 | tp | test module starts with import logging and has no docstring
+ward:python/missing-module-docstring | flask/tests/test_reqctx.py:1 | tp | test module starts with import warnings and has no docstring
+ward:python/missing-module-docstring | flask/tests/test_user_error_handler.py:1 | tp | test module starts with import pytest, later triple quotes are function docstrings
+ward:python/missing-module-docstring | httpx/httpx/__version__.py:1 | tp | metadata module whose first statement is the __title__ assignment, no docstring
+ward:python/missing-module-docstring | httpx/httpx/_api.py:1 | tp | first statement is the __future__ import so the module has no docstring
+ward:python/missing-module-docstring | httpx/httpx/_main.py:1 | tp | first statement is the __future__ import so the module has no docstring
+ward:python/missing-module-docstring | httpx/httpx/_transports/__init__.py:1 | tp | package init made only of star imports, no docstring
+ward:python/missing-module-docstring | httpx/tests/test_status_codes.py:1 | tp | test module starts with import httpx and has no docstring
+ward:python/missing-module-docstring | httpx/tests/test_timeouts.py:1 | tp | test module starts with import pytest and has no docstring
+ward:python/missing-module-docstring | httpx/tests/test_wsgi.py:1 | tp | first statement is the __future__ import so the module has no docstring
+ward:python/missing-trailing-period | flask/examples/tutorial/flaskr/db.py:10 | tp | get_db docstring first line wraps mid-sentence and ends with the word connection
+ward:python/missing-trailing-period | flask/src/flask/app.py:366 | tp | open_instance_resource summary line ends at instance folder with no period, sentence continues
+ward:python/missing-trailing-period | flask/src/flask/helpers.py:274 | tp | abort docstring first line ends with the words for the given, sentence wraps
+ward:python/missing-trailing-period | flask/src/flask/sansio/app.py:780 | tp | teardown_appcontext first line ends mid-sentence with application
+ward:python/missing-trailing-period | flask/src/flask/sansio/app.py:912 | tp | inject_url_defaults first line ends mid-sentence with directly into
+ward:python/missing-trailing-period | flask/src/flask/sansio/app.py:935 | tp | handle_url_build_error first line ends with if a, sentence wraps
+ward:python/missing-trailing-period | flask/src/flask/sansio/blueprints.py:249 | tp | make_setup_state first line ends with a method reference, no period
+ward:python/missing-trailing-period | flask/src/flask/sansio/blueprints.py:481 | tp | app_template_test first line ends mid-sentence with rendered by the
+ward:python/missing-trailing-period | flask/src/flask/sansio/scaffold.py:509 | tp | teardown_request first line ends mid-sentence with is
+ward:python/missing-trailing-period | flask/src/flask/sessions.py:277 | tp | _lazy_sha1 first line ends mid-sentence with may not include
+ward:python/missing-trailing-period | httpx/httpx/_auth.py:127 | tp | BasicAuth docstring first text line ends with a comma, no period
+ward:python/missing-trailing-period | httpx/httpx/_client.py:414 | tp | _merge_cookies first text line ends with a comma, no period
+ward:python/missing-trailing-period | httpx/httpx/_exceptions.py:1 | tp | module docstring first line is a heading ending with a colon, not a period
+ward:python/missing-trailing-period | httpx/httpx/_exceptions.py:328 | tp | StreamClosed first text line ends with the words has been, sentence wraps
+ward:python/missing-trailing-period | httpx/httpx/_models.py:1244 | tp | _CookieCompatRequest first line ends with suitable, sentence wraps
+ward:python/missing-trailing-period | httpx/httpx/_models.py:1262 | tp | _CookieCompatResponse first line ends with suitable, sentence wraps
+ward:python/missing-trailing-period | httpx/httpx/_models.py:232 | tp | multi_items first line ends mid-sentence with Allow multiple
+ward:python/missing-trailing-period | httpx/httpx/_models.py:580 | tp | elapsed property first line ends with request/response, sentence wraps
+ward:python/missing-trailing-period | httpx/httpx/_urls.py:513 | tp | QueryParams.get first line ends with If the key occurs, sentence wraps
+ward:python/missing-trailing-period | httpx/tests/client/test_headers.py:189 | tp | test docstring first line ends with hostname:port, sentence continues on next line
+ward:python/module-import-not-at-top-of-file | flask/examples/javascript/js_example/__init__.py:5 | tp | views import comes after the app assignment, deliberate circular-import order marked with noqa E402
+ward:python/module-import-not-at-top-of-file | flask/tests/test_apps/blueprintapp/__init__.py:5 | tp | admin import comes after app creation and config assignment, marked noqa E402
+ward:python/module-import-not-at-top-of-file | flask/tests/test_apps/blueprintapp/__init__.py:6 | tp | frontend import comes after app creation and config assignment, marked noqa E402
+ward:python/naming | flask/src/flask/debughelpers.py:90 | tp | class newcls has a lowercase name where a class should be CapWords
+ward:python/naming | httpx/httpx/_urlparse.py:155 | tp | IPv6_STYLE_HOSTNAME is a module constant mixing case, neither UPPER_CASE nor snake_case
+ward:python/naming | httpx/httpx/_urlparse.py:478 | tp | function PERCENT is all caps where a function should be snake_case
+ward:python/naming | httpx/tests/test_config.py:82 | tp | test function name test_SSLContext_with_get_request has capitals, not snake_case
+ward:python/nested-for-depth | flask/src/flask/sansio/app.py:841 | tp | for cls loop is the third for loop inside for c and for name in _find_error_handler
+ward:python/nested-for-depth | httpx/httpx/_main.py:201 | tp | for sub_item is the third nested for loop inside for key and for item in format_certificate
+ward:python/nested-if-depth | flask/src/flask/app.py:1069 | tp | if blueprint_name is the third nested if inside if req_ctx and if endpoint starts with a dot
+ward:python/nested-if-depth | flask/src/flask/app.py:1198 | tp | if isinstance on rv[1] sits in an elif which sits in the len_rv if inside if isinstance tuple, three levels
+ward:python/nested-if-depth | flask/src/flask/cli.py:355 | tp | if app is not None is inside a for loop in the else of if app_import_path inside if create_app, three ifs
+ward:python/nested-if-depth | flask/src/flask/sansio/scaffold.py:731 | tp | if package_spec is the third nested if inside the origin check and the submodule_search_locations check
+ward:python/nested-if-depth | httpx/httpx/_models.py:1158 | tp | if path is None is the third nested if inside the name check and the domain check
+ward:python/nested-if-depth | httpx/httpx/_models.py:1159 | tp | if value is not None is the fourth nested if inside the name domain and path checks
+ward:python/nested-if-depth | httpx/httpx/_models.py:667 | tp | if isinstance default_encoding is the third nested if inside hasattr check and the encoding check
+ward:python/nested-if-depth | httpx/tests/client/test_redirects.py:55 | tp | if redirect_count is nested in if count which sits in an elif of the path chain, three levels
+ward:python/nested-try-depth | httpx/httpx/_client.py:1663 | tp | async auth flow nests three try statements: outer try, the try in the while loop, and the innermost try around asend
+ward:python/nested-try-depth | httpx/httpx/_client.py:948 | tp | sync auth flow nests three try statements: outer try, the try in the while loop, and the innermost try around send
+ward:python/no-else-continue | flask/src/flask/debughelpers.py:119 | tp | elif follows an if branch whose last statement is continue
+ward:python/no-else-raise | flask/src/flask/cli.py:254 | tp | elif raise_if_not_found follows an if branch ending with raise NoAppException
+ward:python/no-else-raise | flask/src/flask/cli.py:256 | tp | else follows an elif branch whose last statement is raise NoAppException
+ward:python/no-else-return | flask/src/flask/ctx.py:89 | tp | else follows an if branch that ends in return of pop without default
+ward:python/no-else-return | flask/src/flask/sansio/scaffold.py:230 | tp | else after an if branch returning the joined static path, else returns None
+ward:python/no-else-return | httpx/httpx/_client.py:249 | tp | else after an if branch whose last statement is return of an empty dict
+ward:python/no-else-return | httpx/httpx/_client.py:448 | tp | elif after the None branch of _build_auth which returns None
+ward:python/no-else-return | httpx/httpx/_client.py:452 | tp | elif callable after the isinstance Auth branch that returns auth
+ward:python/no-else-return | httpx/httpx/_client.py:454 | tp | else after elif branch returning FunctionAuth; the else only raises TypeError
+ward:python/no-else-return | httpx/httpx/_content.py:116 | tp | elif Iterable branch follows an if whose body ends in return of headers and stream
+ward:python/no-else-return | httpx/httpx/_content.py:211 | tp | elif files follows if content is not None which returns encode_content
+ward:python/no-else-return | httpx/httpx/_content.py:213 | tp | elif data follows the files branch which returns multipart data
+ward:python/no-else-return | httpx/httpx/_content.py:235 | tp | elif html follows the text branch which returns encode_text
+ward:python/no-else-return | httpx/httpx/_decoders.py:291 | tp | else of the chunk length check follows an if body ending in return chunks
+ward:python/no-else-return | httpx/httpx/_urlparse.py:364 | tp | elif IPv6 branch follows the IPv4 branch which ends in return host
+ward:python/no-else-return | httpx/tests/client/test_cookies.py:12 | tp | elif set_cookie path follows the echo_cookies branch that returns a Response
+ward:python/no-else-return | httpx/tests/client/test_redirects.py:18 | tp | elif redirect_302 follows the redirect_301 branch which returns a Response
+ward:python/no-else-return | httpx/tests/client/test_redirects.py:379 | tp | elif login follows the root path branch that ends in return Response
+ward:python/no-else-return | httpx/tests/client/test_redirects.py:43 | tp | elif no_scheme_redirect follows the invalid_redirect branch which returns
+ward:python/no-else-return | httpx/tests/client/test_redirects.py:48 | tp | elif multiple_redirects follows the no_scheme branch which returns
+ward:python/no-else-return | httpx/tests/client/test_redirects.py:72 | tp | elif cross_domain_target follows the cross_domain branch which returns
+ward:python/no-else-return | httpx/tests/client/test_redirects.py:85 | tp | elif redirect_no_body follows the redirect_body branch which returns
+ward:python/no-else-return | httpx/tests/client/test_redirects.py:97 | tp | elif cross_subdomain follows the redirect_body_target branch which returns
+ward:python/no-explicit-stacklevel | httpx/httpx/_config.py:51 | tp | warnings.warn of the verify deprecation message has no stacklevel argument
+ward:python/no-explicit-stacklevel | httpx/httpx/_config.py:63 | tp | warnings.warn of the cert deprecation message has no stacklevel argument
+ward:python/no-explicit-stacklevel | httpx/httpx/_urls.py:408 | tp | warnings.warn of the URL.raw message has only the message and no stacklevel
+ward:python/none-not-at-end-of-union | flask/src/flask/helpers.py:415 | tp | max_age annotation puts None first in a parenthesized union
+ward:python/none-not-at-end-of-union | flask/src/flask/templating.py:73 | tp | trv annotation starts with None before a parenthesized tuple type
+ward:python/none-not-at-end-of-union | httpx/httpx/_client.py:1365 | tp | mounts annotation has None as the first union member
+ward:python/none-not-at-end-of-union | httpx/httpx/_client.py:1370 | tp | event_hooks annotation has None as the first union member
+ward:python/none-not-at-end-of-union | httpx/httpx/_client.py:199 | tp | event_hooks annotation has None as the first union member
+ward:python/none-not-at-end-of-union | httpx/httpx/_client.py:652 | tp | mounts annotation has None as the first union member
+ward:python/none-not-at-end-of-union | httpx/httpx/_client.py:657 | tp | event_hooks annotation has None as the first union member
+ward:python/none-not-at-end-of-union | httpx/httpx/_config.py:90 | tp | connect annotation is a union of None, float and UnsetType with None first
+ward:python/none-not-at-end-of-union | httpx/httpx/_config.py:91 | tp | read annotation is a union of None, float and UnsetType with None first
+ward:python/none-not-at-end-of-union | httpx/httpx/_config.py:92 | tp | write annotation is a union of None, float and UnsetType with None first
+ward:python/none-not-at-end-of-union | httpx/httpx/_config.py:93 | tp | pool annotation is a union of None, float and UnsetType with None first
+ward:python/os-getcwd | flask/src/flask/helpers.py:607 | tp | returns os.getcwd() when the loader is None
+ward:python/os-getcwd | flask/src/flask/sansio/scaffold.py:724 | tp | returns os.getcwd() as the fallback package path
+ward:python/os-makedirs | flask/examples/tutorial/flaskr/__init__.py:24 | tp | os.makedirs of the instance path with exist_ok
+ward:python/os-path-abspath | flask/src/flask/helpers.py:590 | tp | os.path.abspath of the module file inside dirname
+ward:python/os-path-abspath | flask/src/flask/helpers.py:631 | tp | os.path.abspath of filepath inside dirname
+ward:python/os-path-abspath | flask/src/flask/sansio/scaffold.py:768 | tp | os.path.abspath of sys.prefix
+ward:python/os-path-abspath | flask/tests/test_config.py:33 | tp | os.path.abspath of __file__ in json config test
+ward:python/os-path-abspath | flask/tests/test_config.py:41 | tp | os.path.abspath of __file__ in toml config test
+ward:python/os-path-basename | flask/src/flask/cli.py:210 | tp | os.path.basename of path compared to __init__
+ward:python/os-path-basename | flask/src/flask/sansio/app.py:439 | tp | os.path.basename of the main module file name inside splitext
+ward:python/os-path-basename | flask/src/flask/sansio/scaffold.py:259 | tp | os.path.basename of the static folder
+ward:python/os-path-basename | flask/src/flask/sansio/scaffold.py:785 | tp | os.path.basename of parent compared to lib
+ward:python/os-path-dirname | flask/examples/tutorial/tests/conftest.py:11 | tp | os.path.dirname of __file__ used to locate data.sql
+ward:python/os-path-dirname | flask/src/flask/cli.py:211 | tp | os.path.dirname of path reassigned to path
+ward:python/os-path-dirname | flask/src/flask/helpers.py:590 | tp | os.path.dirname of the abspath of the module file
+ward:python/os-path-dirname | flask/src/flask/helpers.py:631 | tp | os.path.dirname of the abspath of filepath
+ward:python/os-path-dirname | flask/src/flask/sansio/scaffold.py:745 | tp | os.path.dirname of search_location
+ward:python/os-path-dirname | flask/src/flask/sansio/scaffold.py:748 | tp | nested os.path.dirname of the spec origin (outer call and inner call)
+ward:python/os-path-dirname | flask/src/flask/sansio/scaffold.py:751 | tp | os.path.dirname of the module spec origin
+ward:python/os-path-dirname | flask/src/flask/sansio/scaffold.py:786 | tp | os.path.dirname of parent in a returned tuple
+ward:python/os-path-dirname | flask/tests/conftest.py:46 | tp | os.path.dirname of __file__ as root_path of the test app
+ward:python/os-path-dirname | flask/tests/conftest.py:73 | tp | os.path.dirname of __file__ inside os.path.join for syspath_prepend
+ward:python/os-path-dirname | flask/tests/test_config.py:33 | tp | os.path.dirname around abspath of __file__
+ward:python/os-path-dirname | flask/tests/test_config.py:41 | tp | os.path.dirname around abspath of __file__
+ward:python/os-path-dirname | flask/tests/test_helpers.py:94 | tp | os.path.dirname of __file__ used as join argument
+ward:python/os-path-exists | flask/src/flask/cli.py:220 | tp | os.path.exists of the joined __init__.py path
+ward:python/os-path-exists | httpx/tests/test_main.py:176 | tp | os.path.exists of the downloaded index.txt in an assert
+ward:python/os-path-isabs | flask/src/flask/sansio/app.py:305 | tp | os.path.isabs of instance_path in an elif check
+ward:python/os-path-isdir | httpx/httpx/_config.py:52 | tp | os.path.isdir of verify to choose capath or cafile
+ward:python/os-path-isfile | flask/src/flask/cli.py:1029 | tp | os.path.isfile of the PYTHONSTARTUP value
+ward:python/os-path-isfile | flask/src/flask/cli.py:743 | tp | two os.path.isfile calls for .env and .flaskenv in one condition
+ward:python/os-path-isfile | flask/src/flask/cli.py:762 | tp | os.path.isfile of path before loading dotenv values
+ward:python/os-path-join | flask/examples/tutorial/flaskr/__init__.py:13 | tp | os.path.join of instance_path and the sqlite file name
+ward:python/os-path-join | flask/examples/tutorial/tests/conftest.py:11 | tp | os.path.join of the file directory and data.sql
+ward:python/os-path-join | flask/src/flask/app.py:356 | tp | os.path.join of root_path and resource
+ward:python/os-path-join | flask/src/flask/app.py:378 | tp | os.path.join of instance_path and resource
+ward:python/os-path-join | flask/src/flask/blueprints.py:123 | tp | os.path.join of root_path and resource
+ward:python/os-path-join | flask/src/flask/cli.py:220 | tp | os.path.join of path and __init__.py
+ward:python/os-path-join | flask/src/flask/cli.py:703 | tp | os.path.join of path and the stripped remainder of other
+ward:python/os-path-join | flask/src/flask/config.py:204 | tp | os.path.join of root_path and filename
+ward:python/os-path-join | flask/src/flask/config.py:290 | tp | os.path.join of root_path and filename
+ward:python/os-path-join | flask/src/flask/sansio/app.py:520 | tp | os.path.join of package_path and instance
+ward:python/os-path-join | flask/src/flask/sansio/app.py:521 | tp | os.path.join of prefix, var and the instance name
+ward:python/os-path-join | flask/src/flask/sansio/scaffold.py:229 | tp | os.path.join of root_path and static folder
+ward:python/os-path-join | flask/src/flask/sansio/scaffold.py:280 | tp | os.path.join of root_path and template_folder inside FileSystemLoader
+ward:python/os-path-join | flask/tests/conftest.py:73 | tp | os.path.join of the test directory and test_apps
+ward:python/os-path-join | flask/tests/test_config.py:34 | tp | os.path.join of current_dir with static and config.json
+ward:python/os-path-join | flask/tests/test_config.py:43 | tp | os.path.join of current_dir with static and config.toml
+ward:python/os-path-join | flask/tests/test_helpers.py:93 | tp | os.path.join of dirname with test_apps and subdomaintestmodule
+ward:python/os-path-splitext | flask/src/flask/cli.py:206 | tp | os.path.splitext of the real path to split the extension
+ward:python/os-path-splitext | flask/src/flask/sansio/app.py:439 | tp | os.path.splitext of the basename of the main module file
+ward:python/os-unlink | flask/examples/tutorial/tests/conftest.py:32 | tp | os.unlink of the temporary database path
+ward:python/parameter-count | flask/docs/conf.py:72 | tp | github_link has 7 parameters (name through content)
+ward:python/parameter-count | flask/src/flask/helpers.py:407 | tp | send_file has 8 parameters
+ward:python/parameter-count | flask/src/flask/sansio/app.py:282 | tp | Flask base __init__ has 10 parameters besides self
+ward:python/parameter-count | flask/src/flask/sansio/blueprints.py:174 | tp | Blueprint base __init__ has 10 parameters besides self
+ward:python/parameter-count | httpx/httpx/_api.py:124 | tp | module function stream has 15 parameters, most keyword-only
+ward:python/parameter-count | httpx/httpx/_api.py:174 | tp | module function get has 11 parameters, mostly keyword-only
+ward:python/parameter-count | httpx/httpx/_api.py:210 | tp | module function options has 11 parameters
+ward:python/parameter-count | httpx/httpx/_api.py:246 | tp | module function head has 11 parameters
+ward:python/parameter-count | httpx/httpx/_api.py:282 | tp | module function post has 15 parameters
+ward:python/parameter-count | httpx/httpx/_api.py:364 | tp | module function patch has 15 parameters
+ward:python/parameter-count | httpx/httpx/_client.py:1094 | tp | sync client method head has 9 parameters besides self
+ward:python/parameter-count | httpx/httpx/_client.py:1123 | tp | sync client method post has 13 parameters besides self
+ward:python/parameter-count | httpx/httpx/_client.py:1160 | tp | sync client method put has 13 parameters besides self
+ward:python/parameter-count | httpx/httpx/_client.py:1454 | tp | _init_proxy_transport has 7 parameters besides self
+ward:python/parameter-count | httpx/httpx/_client.py:1543 | tp | async client stream has 14 parameters besides self
+ward:python/parameter-count | httpx/httpx/_client.py:1780 | tp | async client options has 9 parameters besides self
+ward:python/parameter-count | httpx/httpx/_client.py:1809 | tp | async client head has 9 parameters besides self
+ward:python/parameter-count | httpx/httpx/_client.py:639 | tp | client base __init__ has 20 keyword-only parameters
+ward:python/parameter-count | httpx/httpx/_client.py:828 | tp | sync client stream has 14 parameters besides self
+ward:python/parameter-count | httpx/httpx/_main.py:452 | tp | main CLI function has 17 parameters
+ward:python/parameter-name | flask/src/flask/helpers.py:250 | tp | parameter named Response is capitalized, not snake_case
+ward:python/pointless-exception-statement | flask/tests/test_helpers.py:233 | tp | AssertionError instance built as a bare statement in an except block and never raised
+ward:python/pointless-exception-statement | flask/tests/test_reqctx.py:221 | tp | AssertionError() built as a bare statement in a view and never raised
+ward:python/pointless-exception-statement | flask/tests/test_request.py:15 | tp | AssertionError() built as a bare statement in a view and never raised
+ward:python/possibly-used-before-assignment | flask/tests/test_basic.py:1386 | tp | error is bound only in the earlier except BuildError branch so it is unbound when no BuildError was raised
+ward:python/prefer-typing-namedtuple | httpx/httpx/_urls.py:409 | tp | collections.namedtuple called with a name string and a field list
+ward:python/print | httpx/httpx/__init__.py:21 | tp | print call writing the missing-dependency notice in the stub main
+ward:python/print | httpx/tests/test_main.py:149 | tp | print call dumping runner output in a test
+ward:python/print | httpx/tests/test_wsgi.py:89 | tp | print call directed at the WSGI errors stream with file=
+ward:python/printf-string-formatting | httpx/httpx/_multipart.py:239 | tp | string literal formatted with the percent operator and a decoded boundary
+ward:python/printf-string-formatting | httpx/tests/models/test_headers.py:176 | tp | string literal formatted with the percent operator and header
+ward:python/private-member-access | flask/src/flask/app.py:1313 | tp | ctx._after_request_functions reads a private attribute of the request context object
+ward:python/private-member-access | flask/src/flask/cli.py:639 | tp | current_app._get_current_object() calls a private method on the proxy object
+ward:python/private-member-access | flask/src/flask/ctx.py:148 | tp | ctx._after_request_functions appends to a private attribute of another object
+ward:python/private-member-access | flask/src/flask/templating.py:149 | tp | current_app._get_current_object() calls a private method on the proxy
+ward:python/private-member-access | flask/src/flask/templating.py:161 | tp | current_app._get_current_object() calls a private method on the proxy
+ward:python/private-member-access | flask/tests/test_basic.py:254 | tp | test reads request_ctx._session.modified, private _session of another object
+ward:python/private-member-access | flask/tests/test_basic.py:261 | tp | test reads request_ctx._session.modified, private _session of another object
+ward:python/private-member-access | flask/tests/test_basic.py:267 | tp | test reads request_ctx._session.accessed, private _session of another object
+ward:python/private-member-access | flask/tests/test_cli.py:562 | tp | test appends to monkeypatch._setitem, a private list of the fixture
+ward:python/private-member-access | flask/tests/test_logging.py:67 | tp | test calls _get_current_object on the stream proxy
+ward:python/private-member-access | httpx/httpx/_urls.py:548 | tp | q._dict assigned on a new QueryParams object, a different instance than self
+ward:python/private-member-access | httpx/httpx/_urls.py:549 | tp | q._dict item set on a new QueryParams object, a different instance than self
+ward:python/private-member-access | httpx/httpx/_urls.py:563 | tp | q._dict assigned on a new QueryParams object, a different instance than self
+ward:python/private-member-access | httpx/httpx/_urls.py:578 | tp | q._dict assigned on a new QueryParams object, a different instance than self
+ward:python/private-member-access | httpx/httpx/_urls.py:579 | tp | q._dict.pop on a new QueryParams object, a different instance than self
+ward:python/private-member-access | httpx/tests/client/test_headers.py:279 | tp | test calls private client._redirect_headers
+ward:python/private-member-access | httpx/tests/client/test_proxies.py:231 | tp | test calls private client._transport_for_url
+ward:python/private-member-access | httpx/tests/client/test_proxies.py:236 | tp | test reads transport._pool._proxy_url, private attributes of another object
+ward:python/private-member-access | httpx/tests/client/test_proxies.py:264 | tp | test calls private client._transport_for_url
+ward:python/private-member-access | httpx/tests/client/test_proxies.py:92 | tp | test calls private client._transport_for_url
+ward:python/pytest-assert-in-except | httpx/tests/client/test_event_hooks.py:115 | tp | assert on exc.response inside except HTTPStatusError of an async try block
+ward:python/pytest-assert-in-except | httpx/tests/client/test_event_hooks.py:63 | tp | assert on exc.response inside except HTTPStatusError of a try block
+ward:python/pytest-composite-assertion | flask/tests/test_basic.py:387 | tp | single assert joins args truthiness and a message membership check with and
+ward:python/pytest-composite-assertion | httpx/tests/client/test_properties.py:38 | tp | single assert joins cookie name and value comparisons with and
+ward:python/pytest-duplicate-parametrize-test-cases | httpx/tests/client/test_proxies.py:34 | tp | the case for example.com with a matching http://example.com proxy appears twice in the list
+ward:python/pytest-extraneous-scope-function | httpx/tests/conftest.py:34 | tp | fixture passes scope=function which is the default
+ward:python/pytest-fixture-finalizer-callback | flask/tests/test_cli.py:174 | tp | request.addfinalizer registers reset_path in a test that takes the request fixture
+ward:python/pytest-fixture-finalizer-callback | flask/tests/test_testing.py:79 | tp | request.addfinalizer registers builder.close using the request fixture parameter
+ward:python/pytest-fixture-incorrect-parentheses-style | flask/tests/test_user_error_handler.py:223 | tp | pytest.fixture() decorator with empty parentheses
+ward:python/pytest-raises-too-broad | flask/tests/test_basic.py:363 | tp | pytest.raises(ValueError) without match around client.get
+ward:python/pytest-raises-too-broad | flask/tests/test_blueprints.py:1000 | tp | bare pytest.raises(ValueError) around duplicate blueprint registration
+ward:python/pytest-raises-too-broad | flask/tests/test_blueprints.py:1005 | tp | bare pytest.raises(ValueError) around same-name blueprint registration
+ward:python/pytest-raises-too-broad | flask/tests/test_blueprints.py:1013 | tp | bare pytest.raises(ValueError) around self registration
+ward:python/pytest-raises-too-broad | flask/tests/test_blueprints.py:255 | tp | bare pytest.raises(ValueError) around dotted blueprint name
+ward:python/pytest-raises-too-broad | flask/tests/test_blueprints.py:260 | tp | bare pytest.raises(ValueError) around empty blueprint name
+ward:python/pytest-raises-too-broad | flask/tests/test_blueprints.py:330 | tp | bare pytest.raises(ValueError) around route with dotted endpoint
+ward:python/pytest-raises-too-broad | flask/tests/test_blueprints.py:341 | tp | bare pytest.raises(ValueError) around add_url_rule with dotted view name
+ward:python/pytest-raises-too-broad | flask/tests/test_helpers.py:128 | tp | bare pytest.raises(ValueError) around url_for with scheme and external False
+ward:python/pytest-raises-too-broad | flask/tests/test_helpers.py:184 | tp | bare pytest.raises(ValueError) in a combined with around flask.redirect
+ward:python/pytest-raises-too-broad | flask/tests/test_helpers.py:373 | tp | bare pytest.raises(ValueError) around open_resource with a bad mode
+ward:python/pytest-raises-too-broad | httpx/tests/client/test_proxies.py:124 | tp | bare pytest.raises(ValueError) around Client with ftp proxy
+ward:python/pytest-raises-too-broad | httpx/tests/models/test_responses.py:314 | tp | bare pytest.raises(ValueError) around setting an encoding
+ward:python/pytest-raises-too-broad | httpx/tests/test_config.py:183 | tp | bare pytest.raises(ValueError) around Proxy with invalid scheme
+ward:python/pytest-raises-too-broad | httpx/tests/test_wsgi.py:121 | tp | bare pytest.raises(ValueError) around a client get that hits the raising app
+ward:python/pytest-raises-with-multiple-statements | httpx/tests/test_config.py:18 | tp | block holds a context creation and load_verify_locations, two statements
+ward:python/pytest-raises-with-multiple-statements | httpx/tests/test_config.py:63 | tp | block holds a context creation and load_cert_chain, two statements
+ward:python/pytest-raises-with-multiple-statements | httpx/tests/test_config.py:71 | tp | block holds a context creation and load_cert_chain, two statements
+ward:python/pytest-raises-with-multiple-statements | httpx/tests/test_decoders.py:226 | tp | block builds a Request and then a Response, two statements
+ward:python/pytest-raises-with-multiple-statements | httpx/tests/test_timeouts.py:20 | tp | block assigns data and then awaits client.put, two statements though the assignment cannot raise WriteTimeout
+ward:python/pytest-warns-too-broad | httpx/tests/client/test_cookies.py:42 | tp | pytest.warns(DeprecationWarning) without match around a compat call
+ward:python/pytest-warns-too-broad | httpx/tests/test_content.py:115 | tp | pytest.warns(DeprecationWarning) without match around a compat call
+ward:python/pytest-warns-too-broad | httpx/tests/test_content.py:151 | tp | pytest.warns(DeprecationWarning) without match around a compat call
+ward:python/pytest-warns-too-broad | httpx/tests/test_content.py:40 | tp | pytest.warns(DeprecationWarning) without match around a compat call
+ward:python/pytest-warns-without-warning | flask/tests/test_basic.py:1551 | tp | pytest.warns() is called with no warning type in the conditional context manager
+ward:python/raise-within-try | flask/src/flask/helpers.py:597 | tp | ValueError raised inside a try whose handler lists ValueError
+ward:python/raise-within-try | flask/src/flask/sansio/scaffold.py:717 | tp | ValueError raised inside a try whose handler lists ValueError
+ward:python/raise-within-try | flask/tests/test_appctx.py:65 | tp | Exception raised in a try with an except Exception handler that catches it
+ward:python/raise-within-try | flask/tests/test_appctx.py:84 | tp | Exception raised in a try with an except Exception handler that catches it
+ward:python/raise-within-try | flask/tests/test_basic.py:1384 | tp | RuntimeError raised in a try whose except RuntimeError catches it
+ward:python/raise-within-try | flask/tests/test_basic.py:824 | tp | TypeError raised in a try with an except Exception handler that catches it
+ward:python/raise-within-try | flask/tests/test_basic.py:836 | tp | TypeError raised in a try with an except Exception handler that catches it
+ward:python/raise-within-try | flask/tests/test_reqctx.py:38 | tp | Exception raised in a try with an except Exception handler that catches it
+ward:python/raise-within-try | flask/tests/test_reqctx.py:57 | tp | Exception raised in a try with an except Exception handler that catches it
+ward:python/raise-within-try | httpx/tests/test_wsgi.py:80 | tp | raise of exc() sits in a try whose handler is except exc, so the handler catches it
+ward:python/raise-without-from-inside-except | httpx/httpx/_main.py:284 | tp | click.BadParameter raised inside except JSONDecodeError with no from clause
+ward:python/raise-without-from-inside-except | httpx/httpx/_urlparse.py:361 | tp | InvalidURL raised inside except AddressValueError with no from clause
+ward:python/raise-without-from-inside-except | httpx/httpx/_urlparse.py:376 | tp | InvalidURL raised inside except AddressValueError with no from clause
+ward:python/raise-without-from-inside-except | httpx/httpx/_urlparse.py:392 | tp | InvalidURL raised inside except IDNAError with no from clause
+ward:python/raise-without-from-inside-except | httpx/httpx/_urlparse.py:411 | tp | InvalidURL raised inside except ValueError with no from clause
+ward:python/raw-string-in-exception | flask/src/flask/app.py:997 | tp | RuntimeError is given a string literal as its message
+ward:python/raw-string-in-exception | flask/src/flask/blueprints.py:95 | tp | RuntimeError is given a string literal as its message
+ward:python/raw-string-in-exception | flask/src/flask/cli.py:864 | tp | click.BadParameter has a string literal as its first argument
+ward:python/raw-string-in-exception | flask/src/flask/json/provider.py:79 | tp | TypeError is given a string literal as its message
+ward:python/raw-string-in-exception | flask/src/flask/sansio/blueprints.py:428 | tp | ValueError is given a string literal as its message
+ward:python/raw-string-in-exception | flask/src/flask/sansio/scaffold.py:717 | tp | ValueError is given a short string literal as its message
+ward:python/raw-string-in-exception | flask/src/flask/testing.py:251 | tp | RuntimeError is given a string literal as its message
+ward:python/raw-string-in-exception | flask/tests/test_appctx.py:65 | tp | Exception is given a string literal as its message
+ward:python/raw-string-in-exception | flask/tests/test_basic.py:1384 | tp | RuntimeError is given a string literal as its message
+ward:python/raw-string-in-exception | flask/tests/test_cli.py:430 | tp | Exception is given a string literal as its message
+ward:python/raw-string-in-exception | flask/tests/test_subclassing.py:16 | tp | Exception is given a string literal as its message
+ward:python/raw-string-in-exception | httpx/httpx/_client.py:1009 | tp | RuntimeError is given a string literal as its message
+ward:python/raw-string-in-exception | httpx/httpx/_client.py:972 | tp | TooManyRedirects has a string literal as its first argument before the request keyword
+ward:python/raw-string-in-exception | httpx/httpx/_exceptions.py:99 | tp | RuntimeError is given a string literal as its message
+ward:python/raw-string-in-exception | httpx/httpx/_models.py:601 | tp | RuntimeError is given a string literal as its message
+ward:python/raw-string-in-exception | httpx/httpx/_multipart.py:163 | tp | TypeError is given a string literal as its message
+ward:python/raw-string-in-exception | httpx/httpx/_transports/base.py:81 | tp | NotImplementedError is given a string literal as its message
+ward:python/raw-string-in-exception | httpx/httpx/_transports/mock.py:26 | tp | TypeError is given a string literal as its message
+ward:python/raw-string-in-exception | httpx/httpx/_types.py:108 | tp | NotImplementedError is given a string literal as its message
+ward:python/raw-string-in-exception | httpx/httpx/_urlparse.py:219 | tp | InvalidURL is given a string literal as its message
+ward:python/redefined-builtin | flask/examples/celery/src/task_app/views.py:11 | tp | parameter named id shadows the builtin id
+ward:python/redefined-builtin | flask/examples/tutorial/flaskr/blog.py:115 | tp | parameter named id in delete shadows the builtin id
+ward:python/redefined-builtin | flask/examples/tutorial/flaskr/blog.py:28 | tp | parameter named id in get_post shadows the builtin id
+ward:python/redefined-builtin | flask/examples/tutorial/flaskr/blog.py:88 | tp | parameter named id in update shadows the builtin id
+ward:python/redefined-builtin | flask/tests/test_helpers.py:147 | tp | method parameter named id with default shadows the builtin id
+ward:python/redefined-builtin | httpx/tests/models/test_whatwg.py:43 | tp | local variable named hash assigned, shadowing the builtin hash
+ward:python/redundant-open-modes | httpx/tests/models/test_whatwg.py:13 | tp | open called with explicit mode r which is the default
+ward:python/redundant-open-modes | httpx/tests/test_main.py:177 | tp | open called with explicit mode r which is the default
+ward:python/set-attr-with-constant | httpx/httpx/__init__.py:106 | tp | setattr with the constant attribute name __module__ could be a direct assignment
+ward:python/single-line-implicit-string-concatenation | httpx/httpx/_urlparse.py:127 | tp | three adjacent raw string literals on one line concatenate implicitly
+ward:python/subclass-builtin | flask/src/flask/config.py:50 | tp | class Config subclasses dict directly
+ward:python/super-with-arguments | flask/src/flask/cli.py:425 | tp | super(AppGroup, self) inside class AppGroup passes redundant arguments
+ward:python/superfluous-else-continue | flask/src/flask/debughelpers.py:119 | tp | elif follows an if branch that ends with continue
+ward:python/superfluous-else-raise | flask/src/flask/cli.py:254 | tp | elif follows a branch ending in raise from None
+ward:python/superfluous-else-raise | flask/src/flask/cli.py:256 | tp | else follows an elif branch that ends in raise
+ward:python/superfluous-else-return | flask/src/flask/ctx.py:89 | tp | else follows an if branch that returns
+ward:python/superfluous-else-return | flask/src/flask/sansio/scaffold.py:230 | tp | else follows an if branch that returns
+ward:python/superfluous-else-return | flask/src/flask/sansio/scaffold.py:746 | tp | else follows an if branch that ends with return of the dirname
+ward:python/superfluous-else-return | httpx/httpx/_client.py:454 | tp | else follows an elif branch that returns
+ward:python/superfluous-else-return | httpx/httpx/_config.py:55 | tp | else follows an elif branch whose body ends with return
+ward:python/superfluous-else-return | httpx/httpx/_content.py:116 | tp | elif follows an if branch that returns
+ward:python/superfluous-else-return | httpx/httpx/_content.py:129 | tp | elif follows an elif branch that returns
+ward:python/superfluous-else-return | httpx/httpx/_content.py:215 | tp | elif follows an elif branch that returns
+ward:python/superfluous-else-return | httpx/httpx/_content.py:235 | tp | elif follows an elif branch that returns
+ward:python/superfluous-else-return | httpx/httpx/_decoders.py:252 | tp | else follows an if branch ending with return of chunks
+ward:python/superfluous-else-return | httpx/httpx/_decoders.py:291 | tp | else follows an if branch ending with return of chunks
+ward:python/superfluous-else-return | httpx/tests/client/test_cookies.py:14 | tp | else follows an elif branch that returns
+ward:python/superfluous-else-return | httpx/tests/client/test_event_hooks.py:9 | tp | elif follows an if branch that returns
+ward:python/superfluous-else-return | httpx/tests/client/test_redirects.py:102 | tp | else follows an if branch that returns inside the cross_subdomain branch
+ward:python/superfluous-else-return | httpx/tests/client/test_redirects.py:23 | tp | elif follows an if branch that returns
+ward:python/superfluous-else-return | httpx/tests/client/test_redirects.py:28 | tp | elif follows an elif branch that returns
+ward:python/superfluous-else-return | httpx/tests/client/test_redirects.py:38 | tp | elif follows an elif branch that returns
+ward:python/superfluous-else-return | httpx/tests/client/test_redirects.py:80 | tp | elif follows an elif branch that returns
+ward:python/superfluous-else-return | httpx/tests/client/test_redirects.py:90 | tp | elif follows an elif branch that returns
+ward:python/superfluous-else-return | httpx/tests/client/test_redirects.py:97 | tp | elif follows an elif branch that returns
+ward:python/suppressible-exception | flask/src/flask/cli.py:1106 | tp | except ValueError whose only statement is pass around the sort call
+ward:python/suppressible-exception | flask/src/flask/config.py:163 | tp | except Exception whose only statement is pass after loads
+ward:python/suppressible-exception | flask/tests/test_appctx.py:66 | tp | except Exception whose only statement is pass
+ward:python/suppressible-exception | flask/tests/test_appctx.py:85 | tp | except Exception whose only statement is pass
+ward:python/suppressible-exception | flask/tests/test_basic.py:825 | tp | except Exception whose only statement is pass
+ward:python/suppressible-exception | flask/tests/test_basic.py:837 | tp | except Exception whose only statement is pass
+ward:python/suppressible-exception | flask/tests/test_reqctx.py:39 | tp | except Exception whose only statement is pass
+ward:python/suppressible-exception | flask/tests/test_reqctx.py:58 | tp | except Exception whose only statement is pass
+ward:python/suppressible-exception | httpx/httpx/_main.py:111 | tp | except ClassNotFound whose only statement is pass
+ward:python/suppressible-exception | httpx/httpx/_multipart.py:211 | tp | except UnsupportedOperation whose only statement is pass around seek
+ward:python/suspicious-eval-usage | flask/src/flask/cli.py:1031 | tp | eval of compiled startup-script text, a real eval call though on the user's own startup file
+ward:python/suspicious-pickle-import | httpx/tests/models/test_requests.py:1 | tp | import pickle present, used by the test for pickling requests
+ward:python/suspicious-pickle-import | httpx/tests/models/test_responses.py:2 | tp | import pickle present, used by the test for pickling responses
+ward:python/suspicious-pickle-usage | httpx/tests/models/test_requests.py:182 | tp | pickle.loads call on a test round trip of a Request; real pickle load though the bytes come from dumps on the previous expression
+ward:python/suspicious-pickle-usage | httpx/tests/models/test_requests.py:202 | tp | pickle.loads of a pickled streaming Request in a test; real load call, data is self-made
+ward:python/suspicious-pickle-usage | httpx/tests/models/test_requests.py:210 | tp | pickle.loads of a pickled Request after aread in a test; real load call, data is self-made
+ward:python/suspicious-pickle-usage | httpx/tests/models/test_requests.py:219 | tp | pickle.loads of a pickled generator-content Request in a test; real load call, data is self-made
+ward:python/suspicious-pickle-usage | httpx/tests/models/test_requests.py:227 | tp | pickle.loads of a pickled Request after read in a test; real load call, data is self-made
+ward:python/suspicious-pickle-usage | httpx/tests/models/test_responses.py:964 | tp | pickle.loads of a pickled Response in a test; real load call, data is self-made
+ward:python/suspicious-pickle-usage | httpx/tests/models/test_responses.py:979 | tp | pickle.loads of a pickled async-streaming Response in a test; real load call, data is self-made
+ward:python/suspicious-pickle-usage | httpx/tests/models/test_responses.py:990 | tp | pickle.loads of a pickled Response after aread in a test; real load call, data is self-made
+ward:python/todo-comment | httpx/httpx/_auth.py:267 | tp | comment reads TODO colon implement auth-int in the digest auth header builder
+ward:python/too-few-public-methods | flask/src/flask/cli.py:293 | tp | class ScriptInfo has no bases and only one public method load_app besides __init__
+ward:python/too-few-public-methods | flask/tests/test_appctx.py:158 | tp | local class CustomRequestGlobals has only __init__ and no public method
+ward:python/too-few-public-methods | flask/tests/test_basic.py:1858 | tp | local class View has only one public method index besides __init__
+ward:python/too-few-public-methods | flask/tests/test_cli.py:109 | tp | local class Module has an empty body with pass and no public method
+ward:python/too-few-public-methods | flask/tests/test_cli.py:120 | tp | local class Module has a single static method create_app
+ward:python/too-few-public-methods | flask/tests/test_cli.py:127 | tp | local class Module has a single static method create_app raising TypeError
+ward:python/too-few-public-methods | flask/tests/test_cli.py:59 | tp | local class Module only holds the attribute myapp and has no public method
+ward:python/too-few-public-methods | flask/tests/test_cli.py:64 | tp | local class Module has a single static method create_app
+ward:python/too-few-public-methods | flask/tests/test_helpers.py:217 | tp | test class TestNoImports has no bases and only one public method test_name_with_import_error
+ward:python/too-few-public-methods | flask/tests/test_json.py:341 | tp | local class ObjectWithHTML has no bases and one public method since __html__ is not public
+ward:python/too-few-public-methods | flask/tests/test_json_tag.py:44 | tp | local class Foo only has __init__ storing data and no public method
+ward:python/too-few-public-methods | flask/tests/test_testing.py:276 | tp | local class Namespace has an attribute and one public method add
+ward:python/too-few-public-methods | flask/tests/test_testing.py:354 | tp | local class NS only holds the attribute called and has no method
+ward:python/too-few-public-methods | httpx/httpx/_client.py:94 | tp | sentinel class UseClientDefault has only a docstring and no method
+ward:python/too-few-public-methods | httpx/httpx/_config.py:159 | tp | class Limits has only dunder methods __init__ __eq__ __repr__ and no public method
+ward:python/too-few-public-methods | httpx/httpx/_config.py:201 | tp | class Proxy has only one public member the raw_auth property besides dunders
+ward:python/too-few-public-methods | httpx/httpx/_types.py:92 | tp | base class SyncByteStream has only one public method close; __iter__ is not public
+ward:python/too-few-public-methods | httpx/tests/models/test_requests.py:25 | tp | local class Content has only __iter__ and no public method
+ward:python/too-few-public-methods | httpx/tests/models/test_responses.py:11 | tp | class StreamingBody has only __iter__ and no public method
+ward:python/too-few-public-methods | httpx/tests/models/test_url.py:463 | tp | local class ExternalURLClass has an empty pass body and no method
+ward:python/too-many-branches | flask/src/flask/app.py:1003 | tp | url_for has about 13 branches from nested if else blocks and an except clause, over the limit of 12
+ward:python/too-many-branches | flask/src/flask/app.py:1129 | tp | make_response has about 18 branches from the tuple unpack if elif else chain and the isinstance chain with except
+ward:python/too-many-branches | flask/src/flask/app.py:546 | tp | run has about 13 branches counting the if elif else port selection and the finally
+ward:python/too-many-branches | flask/src/flask/sansio/blueprints.py:273 | tp | register has over 12 branches from the if elif chains on subdomain and url_prefix plus loops and cli group handling
+ward:python/too-many-branches | httpx/httpx/_urlparse.py:213 | tp | urlparse has over 12 branches from the many if checks on kwargs keys and the validation loop
+ward:python/too-many-branches | httpx/tests/client/test_redirects.py:8 | tp | redirects mock handler is one long if elif chain with about 20 path branches
+ward:python/too-many-instance-attributes | flask/src/flask/sansio/app.py:59 | tp | class App assigns 12 distinct self attributes in its methods, over the limit of 7
+ward:python/too-many-instance-attributes | flask/src/flask/sansio/blueprints.py:119 | tp | class Blueprint assigns 8 distinct self attributes such as name url_prefix cli_group, over the limit of 7
+ward:python/too-many-instance-attributes | flask/src/flask/sansio/blueprints.py:34 | tp | class BlueprintSetupState assigns 9 distinct self attributes in __init__
+ward:python/too-many-instance-attributes | flask/src/flask/sansio/scaffold.py:52 | tp | class Scaffold assigns about 15 distinct self attributes in __init__
+ward:python/too-many-instance-attributes | httpx/httpx/_client.py:188 | tp | class BaseClient assigns about 13 distinct self attributes such as _auth _timeout _cookies
+ward:python/too-many-instance-attributes | httpx/httpx/_models.py:515 | tp | class Response assigns about 18 distinct self attributes across __init__ and its helpers
+ward:python/too-many-locals | flask/src/flask/sansio/blueprints.py:273 | tp | register has about 17 names counting parameters and locals such as bp_options and cli_resolved_group
+ward:python/too-many-locals | httpx/httpx/_auth.py:224 | tp | _parse_challenge has about 17 names counting self and three parameters plus header_dict realm nonce qop and others
+ward:python/too-many-locals | httpx/httpx/_client.py:1353 | tp | AsyncClient __init__ has 19 keyword parameters plus self, far over 15
+ward:python/too-many-locals | httpx/httpx/_client.py:1485 | tp | async request has 14 parameters including self plus message and request, 16 names; borderline but over the limit
+ward:python/too-many-locals | httpx/httpx/_client.py:1543 | tp | async stream has 14 parameters including self plus request and response, 16 names; borderline but over the limit
+ward:python/too-many-locals | httpx/httpx/_client.py:639 | tp | Client __init__ has 19 keyword parameters plus self, far over 15
+ward:python/too-many-locals | httpx/httpx/_client.py:771 | tp | request has 14 parameters including self plus message and request, 16 names; borderline but over the limit
+ward:python/too-many-locals | httpx/httpx/_client.py:828 | tp | stream has 14 parameters including self plus request and response, 16 names; borderline but over the limit
+ward:python/too-many-locals | httpx/httpx/_main.py:212 | tp | trace has 3 parameters and about 14 locals such as ssl_object cipher server_cert alpn, over 15
+ward:python/too-many-locals | httpx/httpx/_main.py:452 | tp | main has 17 parameters from the click options, over 15
+ward:python/too-many-locals | httpx/httpx/_urlparse.py:213 | tp | urlparse has about 30 names such as url_match authority_dict parsed_host and parsed_port
+ward:python/too-many-positional-arguments | flask/docs/conf.py:72 | tp | github_link takes 7 positional parameters, over the limit of 5
+ward:python/too-many-positional-arguments | flask/src/flask/app.py:226 | tp | Flask __init__ takes 10 positional parameters besides self, over 5
+ward:python/too-many-positional-arguments | flask/src/flask/blueprints.py:19 | tp | Blueprint __init__ takes 10 positional parameters besides self, over 5
+ward:python/too-many-positional-arguments | flask/src/flask/cli.py:943 | tp | run_command takes 9 positional parameters filled by click options, over 5
+ward:python/too-many-positional-arguments | flask/src/flask/helpers.py:407 | tp | send_file takes 8 positional parameters with no keyword-only marker, over 5
+ward:python/too-many-positional-arguments | flask/src/flask/sansio/app.py:282 | tp | App __init__ takes 10 positional parameters besides self, over 5
+ward:python/too-many-positional-arguments | flask/src/flask/sansio/blueprints.py:174 | tp | Blueprint __init__ takes 10 positional parameters besides self, over 5
+ward:python/too-many-positional-arguments | flask/tests/test_basic.py:1057 | tp | test function has 6 positional parameters from fixtures and parametrize names, one over the limit
+ward:python/too-many-positional-arguments | flask/tests/test_basic.py:1623 | tp | test function has 6 positional parameters from fixtures and parametrize names, one over the limit
+ward:python/too-many-positional-arguments | flask/tests/test_basic.py:1910 | tp | test function has 7 positional parameters from fixtures and parametrize names
+ward:python/too-many-positional-arguments | flask/tests/test_blueprints.py:931 | tp | test function has 6 positional parameters from fixtures and parametrize names, one over the limit
+ward:python/too-many-positional-arguments | httpx/httpx/_client.py:1432 | tp | async _init_transport takes 7 positional parameters besides self, over 5
+ward:python/too-many-positional-arguments | httpx/httpx/_client.py:1454 | tp | async _init_proxy_transport takes 7 positional parameters besides self, over 5
+ward:python/too-many-positional-arguments | httpx/httpx/_client.py:718 | tp | _init_transport takes 7 positional parameters besides self, over 5
+ward:python/too-many-positional-arguments | httpx/httpx/_client.py:740 | tp | _init_proxy_transport takes 7 positional parameters besides self, over 5
+ward:python/too-many-positional-arguments | httpx/httpx/_main.py:452 | tp | main takes 17 positional parameters from click options, over 5
+ward:python/too-many-positional-arguments | httpx/httpx/_transports/default.py:136 | tp | HTTPTransport __init__ takes 11 positional parameters besides self, over 5
+ward:python/too-many-positional-arguments | httpx/httpx/_transports/default.py:280 | tp | AsyncHTTPTransport __init__ takes 11 positional parameters besides self, over 5
+ward:python/too-many-positional-arguments | httpx/tests/models/test_url.py:780 | tp | test function has 6 positional parameters from parametrize names, one over the limit
+ward:python/too-many-public-methods | flask/src/flask/app.py:81 | tp | class Flask defines about 32 public methods such as run url_for make_response and test_client
+ward:python/too-many-public-methods | flask/src/flask/sansio/app.py:59 | tp | class App defines about 27 public defs, 22 even after dropping properties and the debug setter
+ward:python/too-many-public-methods | httpx/httpx/_models.py:515 | tp | class Response has about 36 public defs, 33 distinct names, mostly properties plus read and iter methods
+ward:python/too-many-public-methods | httpx/httpx/_urls.py:15 | tp | class URL has 23 public defs but about 15 are read-only properties and only 8 are real methods; counted as pylint does
+ward:python/too-many-statements | httpx/httpx/_urlparse.py:213 | tp | urlparse body has well over 50 statements in its validation and component parsing code
+ward:python/too-many-statements | httpx/tests/client/test_redirects.py:8 | tp | redirects mock handler has about 70 or more statements across its elif chain
+ward:python/too-many-try-statements | flask/examples/tutorial/flaskr/auth.py:65 | tp | try body holds db.execute and db.commit, two statements
+ward:python/too-many-try-statements | flask/src/flask/app.py:940 | tp | try body assigns process_response result then sends request_finished, two statements
+ward:python/too-many-try-statements | flask/src/flask/cli.py:104 | tp | try body is one while loop but it nests an if, a return, an assignment and another return, so the block is broad
+ward:python/too-many-try-statements | flask/src/flask/helpers.py:593 | tp | try body assigns spec from find_spec then has an if that raises ValueError, two statements
+ward:python/too-many-try-statements | flask/src/flask/sansio/scaffold.py:713 | tp | try body assigns root_spec then has an if that raises ValueError, two statements
+ward:python/too-many-try-statements | flask/src/flask/templating.py:76 | tp | try body assigns rv from get_source then has an if setting trv, two statements
+ward:python/too-many-try-statements | flask/tests/test_basic.py:1957 | tp | try body in the gc test holds seven statements (app creation, asserts, weakref, del)
+ward:python/too-many-try-statements | flask/tests/test_blueprints.py:196 | tp | try body in the static cache test holds seven statements before the finally
+ward:python/too-many-try-statements | flask/tests/test_signals.py:107 | tp | try body holds three assert statements
+ward:python/too-many-try-statements | flask/tests/test_signals.py:151 | tp | try body assigns client then has a with block, two statements
+ward:python/too-many-try-statements | flask/tests/test_signals.py:39 | tp | try body holds rv assignment plus five asserts and unpacking
+ward:python/too-many-try-statements | flask/tests/test_signals.py:79 | tp | try body holds rv assignment plus two asserts
+ward:python/too-many-try-statements | httpx/httpx/_client.py:1635 | tp | try body has an if with aread then a return, two statements
+ward:python/too-many-try-statements | httpx/httpx/_client.py:1695 | tp | try body in the redirect loop holds a for loop and several assignments and returns
+ward:python/too-many-try-statements | httpx/httpx/_client.py:947 | tp | outer try wraps an inner try plus history assignment, read, request and append statements
+ward:python/too-many-try-statements | httpx/httpx/_decoders.py:148 | tp | try body has an if hasattr(finish) block then a return, two statements
+ward:python/too-many-try-statements | httpx/httpx/_models.py:175 | tp | try body decodes key and then value, two statements
+ward:python/too-many-try-statements | httpx/httpx/_models.py:709 | tp | try body assigns decoder_cls then appends to decoders, two statements
+ward:python/too-many-try-statements | httpx/httpx/_transports/asgi.py:30 | tp | try body holds an import sniffio and an if on current_async_library, two statements
+ward:python/too-many-try-statements | httpx/httpx/_utils.py:100 | tp | try body assigns fd then assigns length from fstat, two statements
+ward:python/trailing-comment | flask/examples/javascript/js_example/__init__.py:5 | tp | noqa comment follows the import on the same line
+ward:python/trailing-comment | flask/src/flask/ctx.py:406 | tp | type ignore comment follows the def pop signature on the same line
+ward:python/trailing-comment | flask/src/flask/debughelpers.py:90 | tp | type ignore comment follows the class newcls header on the same line
+ward:python/trailing-comment | flask/src/flask/globals.py:49 | tp | type ignore comment follows the LocalProxy call opening on the same line
+ward:python/trailing-comment | flask/src/flask/globals.py:8 | tp | pragma no cover comment follows the TYPE_CHECKING if on the same line
+ward:python/trailing-comment | flask/src/flask/helpers.py:572 | tp | type ignore comment follows the send_from_directory call opening on the same line
+ward:python/trailing-comment | flask/src/flask/sansio/blueprints.py:185 | tp | type ignore comment follows the cli_group parameter on the same line
+ward:python/trailing-comment | flask/src/flask/sessions.py:312 | tp | explanatory comment follows keys.append call on the same line
+ward:python/trailing-comment | flask/src/flask/templating.py:203 | tp | type ignore comment follows the _get_current_object call on the same line
+ward:python/trailing-comment | flask/src/flask/templating.py:218 | tp | type ignore comment follows the _get_current_object call on the same line
+ward:python/trailing-comment | flask/src/flask/views.py:133 | tp | type ignore comment follows the view.methods assignment on the same line
+ward:python/trailing-comment | flask/src/flask/views.py:191 | tp | type ignore comment follows the return of ensure_sync call on the same line
+ward:python/trailing-comment | flask/src/flask/wrappers.py:247 | tp | type ignore comment follows the max_cookie_size def on the same line
+ward:python/trailing-comment | httpx/httpx/__init__.py:16 | tp | pragma no cover comment follows the except ImportError clause on the same line
+ward:python/trailing-comment | httpx/httpx/_models.py:922 | tp | pragma no cover comment follows the yield chunk on the same line
+ward:python/trailing-comment | httpx/httpx/_types.py:26 | tp | noqa comment follows the _config import on the same line
+ward:python/trailing-comment | httpx/tests/client/test_async_client.py:89 | tp | noqa comment follows the response.content expression on the same line
+ward:python/trailing-comment | httpx/tests/client/test_client.py:125 | tp | pragma no cover comment follows the async def hello_world line
+ward:python/trailing-comment | httpx/tests/models/test_requests.py:155 | tp | pragma no cover comment follows the yield data on the same line
+ward:python/trailing-comment | httpx/tests/models/test_url.py:467 | tp | type ignore comment follows the httpx.URL call on the same line
+ward:python/try-except-continue | flask/src/flask/templating.py:98 | tp | except TemplateNotFound handler body is only continue inside the loader loop
+ward:python/try-except-continue | httpx/httpx/_models.py:712 | tp | except KeyError handler body is only continue for unsupported decoders
+ward:python/try-except-continue | httpx/tests/conftest.py:263 | tp | except TimeoutError handler body is only continue in the server wait loop
+ward:python/type-name | flask/src/flask/debughelpers.py:90 | tp | class newcls starts with a lowercase letter, not CapWords
+ward:python/type-name | httpx/httpx/_status_codes.py:8 | tp | class codes is lowercase, not CapWords, though chosen on purpose for the public API
+ward:python/ungrouped-imports | flask/src/flask/sessions.py:6 | tp | from collections.abc import comes after hashlib and typing, apart from the earlier import collections.abc as c
+ward:python/ungrouped-imports | flask/src/flask/testing.py:14 | tp | from werkzeug.test import comes after click imports, apart from the earlier import werkzeug.test
+ward:python/ungrouped-imports | flask/tests/test_basic.py:15 | tp | from werkzeug.exceptions import comes after markupsafe, apart from the earlier import werkzeug.serving
+ward:python/ungrouped-imports | flask/tests/test_cli.py:15 | tp | from click.testing import comes after pytest imports, apart from the earlier import click
+ward:python/unnecessary-collection-call | flask/examples/celery/src/task_app/__init__.py:10 | tp | dict call with keyword arguments only (broker_url and others) could be a literal
+ward:python/unnecessary-collection-call | flask/tests/test_basic.py:1679 | tp | empty dict() call assigned to values could be a literal
+ward:python/unnecessary-collection-call | flask/tests/test_basic.py:1681 | tp | dict(page=...) keyword-only call could be a literal
+ward:python/unnecessary-collection-call | flask/tests/test_blueprints.py:864 | tp | return dict(key=...) keyword-only call could be a literal
+ward:python/unnecessary-collection-call | flask/tests/test_blueprints.py:884 | tp | return dict(key=...) keyword-only call could be a literal
+ward:python/unnecessary-collection-call | flask/tests/test_blueprints.py:904 | tp | return dict(key=...) keyword-only call could be a literal
+ward:python/unnecessary-collection-call | flask/tests/test_templating.py:47 | tp | return dict(foo=...) keyword-only call could be a literal
+ward:python/unnecessary-collection-call | httpx/httpx/_client.py:377 | tp | dict(**extensions, timeout=...) could be a literal with unpacking, borderline but the shape is covered
+ward:python/unnecessary-collection-call | httpx/httpx/_client.py:591 | tp | dict(**request.extensions, timeout=...) could be a literal with unpacking, borderline but the shape is covered
+ward:python/unnecessary-comprehension | flask/src/flask/sansio/blueprints.py:393 | tp | dict comprehension copies exc_class and func pairs from code_values.items() unchanged
+ward:python/unnecessary-comprehension | httpx/tests/models/test_headers.py:188 | tp | dict comprehension over output pairs with k and v unchanged, dict(output) would do
+ward:python/unnecessary-comprehension | httpx/tests/models/test_headers.py:189 | tp | dict comprehension over headers pairs with k and v unchanged, dict(headers) would do
+ward:python/unnecessary-encode-utf8 | httpx/tests/test_auth.py:195 | tp | ASCII string literal calls encode with no arguments (default UTF-8), a b prefix would do
+ward:python/unnecessary-encode-utf8 | httpx/tests/test_auth.py:255 | tp | ASCII string literal calls encode with no arguments (default UTF-8), a b prefix would do
+ward:python/unnecessary-paren-on-raise-exception | flask/src/flask/sansio/app.py:480 | tp | raise NotImplementedError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | flask/src/flask/sessions.py:261 | tp | raise NotImplementedError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | flask/src/flask/sessions.py:270 | tp | raise NotImplementedError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | flask/src/flask/views.py:83 | tp | raise NotImplementedError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | flask/tests/test_apps/cliapp/importerrorapp.py:3 | tp | raise ImportError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | flask/tests/test_basic.py:824 | tp | raise TypeError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | flask/tests/test_basic.py:836 | tp | raise TypeError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | flask/tests/test_user_error_handler.py:231 | tp | raise KeyError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | flask/tests/test_user_error_handler.py:49 | tp | raise KeyError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | httpx/httpx/_decoders.py:38 | tp | raise NotImplementedError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | httpx/httpx/_decoders.py:41 | tp | raise NotImplementedError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | httpx/tests/client/test_cookies.py:15 | tp | raise NotImplementedError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | httpx/tests/test_asgi.py:60 | tp | raise RuntimeError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | httpx/tests/test_asgi.py:70 | tp | raise RuntimeError() has empty parentheses
+ward:python/unnecessary-paren-on-raise-exception | httpx/tests/test_auth.py:117 | tp | raise NotImplementedError() has empty parentheses
+ward:python/unreachable | flask/tests/test_apps/cliapp/importerrorapp.py:5 | tp | testapp assignment follows an unconditional module-level raise ImportError
+ward:python/unspecified-encoding | flask/src/flask/cli.py:1030 | tp | open(startup) in text mode with no encoding argument
+ward:python/unspecified-encoding | httpx/tests/test_main.py:177 | tp | open of index.txt in mode r with no encoding argument
+ward:python/unused-argument | flask/tests/test_blueprints.py:176 | tp | pytest fixture parameter test_apps is never read in the body (used only for its side effect)
+ward:python/unused-argument | flask/tests/test_blueprints.py:259 | tp | parameters app and client are never read in test_empty_name_not_allowed
+ward:python/unused-argument | flask/tests/test_blueprints.py:994 | tp | client fixture parameter is never read in test_unique_blueprint_names
+ward:python/unused-argument | flask/tests/test_cli.py:48 | tp | fixture parameter test_apps is never read in test_find_best_app
+ward:python/unused-argument | flask/tests/test_json.py:210 | tp | fixture parameters app and req_ctx are never read, only render_template_string is called
+ward:python/unused-argument | flask/tests/test_json.py:57 | tp | fixture parameters app and app_ctx are never read in test_json_dump_to_file
+ward:python/unused-argument | flask/tests/test_signals.py:11 | tp | signal receiver parameter sender is never read (signature is required by the signal API)
+ward:python/unused-argument | flask/tests/test_signals.py:167 | tp | signal receiver parameter sender is never read (signature is required by the signal API)
+ward:python/unused-argument | flask/tests/test_signals.py:57 | tp | signal receiver parameter sender is never read (signature is required by the signal API)
+ward:python/unused-argument | flask/tests/test_templating.py:113 | tp | fixture parameters app, client and req_ctx are never read in the body
+ward:python/unused-argument | flask/tests/test_templating.py:324 | tp | fixture parameter client is never read, the test builds its own app and test client
+ward:python/unused-argument | flask/tests/test_templating.py:395 | tp | stub run_simple_mock takes args and kwargs and uses neither (catch-all stub for a patched function)
+ward:python/unused-argument | flask/tests/test_testing.py:185 | tp | fixture parameters app and req_ctx are never read in the body
+ward:python/unused-argument | flask/tests/test_testing.py:30 | tp | fixture parameters app_ctx and req_ctx are never read in the body
+ward:python/unused-argument | httpx/tests/client/test_client.py:367 | tp | handler unmounted never reads its request parameter (signature is required by MockTransport)
+ward:python/unused-argument | httpx/tests/client/test_client.py:424 | tp | handler cp1252_but_no_content_type never reads its request parameter (signature required by MockTransport)
+ward:python/unused-argument | httpx/tests/conftest.py:178 | tp | ASGI app redirect_301 never reads scope or receive (signature required by the ASGI protocol)
+ward:python/unused-argument | httpx/tests/test_asgi.py:17 | tp | ASGI app echo_path never reads receive (signature required by the ASGI protocol)
+ward:python/unused-argument | httpx/tests/test_asgi.py:26 | tp | ASGI app echo_raw_path never reads receive (signature required by the ASGI protocol)
+ward:python/unused-argument | httpx/tests/test_asgi.py:35 | tp | ASGI app echo_body never reads scope (signature required by the ASGI protocol)
+ward:python/unused-attribute | flask/examples/tutorial/flaskr/db.py:18 | fp | g.db.row_factory configures the sqlite3 connection which reads it internally, and the sibling g.db is read on the next line
+ward:python/unused-attribute | flask/src/flask/app.py:799 | fp | show_exception is set on a werkzeug exception object and read by werkzeug, not by this project
+ward:python/unused-class | flask/src/flask/debughelpers.py:17 | tp | UnexpectedUnicodeError is not referenced anywhere in the sources, tests or docs
+ward:python/unused-function | flask/src/flask/cli.py:699 | tp | _path_is_ancestor is a private helper with no caller anywhere in the project
+ward:python/unused-method | flask/src/flask/app.py:363 | tp | open_instance_resource is a documented public Flask method that nothing in the sources or tests calls
+ward:python/unused-unpacked-variable | flask/tests/test_cli.py:241 | tp | err from capsys.readouterr() is never read, only out is asserted on
+ward:python/use-implicit-booleaness-not-comparison | flask/tests/conftest.py:95 | tp | leaks is a list built with leaks = [] and compared to [], so assert not leaks is equivalent
+ward:python/use-implicit-booleaness-not-comparison | flask/tests/test_blueprints.py:721 | tp | evts is a list assigned with [] and compared to [] in an assert
+ward:python/use-implicit-booleaness-not-comparison | flask/tests/test_blueprints.py:753 | tp | evts is a list assigned with [] and compared to [] in an assert
+ward:python/use-implicit-booleaness-not-comparison | httpx/httpx/_urlparse.py:323 | tp | parsed_scheme is annotated str so != "" is equivalent to its truthiness
+ward:python/use-implicit-booleaness-not-comparison | httpx/httpx/_urlparse.py:325 | tp | parsed_userinfo and parsed_host are annotated str so != "" is equivalent to their truthiness
+ward:python/use-implicit-booleaness-not-comparison | httpx/tests/models/test_responses.py:556 | tp | parts is a list(...) result compared to [] so assert not parts is equivalent
+ward:python/use-maxsplit-arg | httpx/httpx/_transports/asgi.py:114 | tp | raw_path.split(b"?")[0] splits the whole path only to keep the first piece, split(b"?", 1) suffices
+ward:python/use-maxsplit-arg | httpx/httpx/_utils.py:231 | tp | hostname.split("/")[0] keeps only the first piece, maxsplit=1 suffices
+ward:python/use-maxsplit-arg | httpx/httpx/_utils.py:239 | tp | hostname.split("/")[0] keeps only the first piece, maxsplit=1 suffices
+ward:python/use-maxsplit-arg | httpx/tests/test_multipart.py:132 | tp | split("boundary=")[-1] keeps only the last piece, rsplit with maxsplit=1 suffices
+ward:python/use-maxsplit-arg | httpx/tests/test_multipart.py:24 | tp | split("boundary=")[-1] keeps only the last piece, rsplit with maxsplit=1 suffices
+ward:python/use-yield-from | httpx/httpx/_client.py:153 | tp | loop over self._stream whose body only yields the item in __iter__
+ward:python/use-yield-from | httpx/httpx/_content.py:63 | tp | else-branch loop over self._stream only yields each part
+ward:python/use-yield-from | httpx/httpx/_models.py:899 | tp | inner loop over chunker.decode(decoded) only yields each chunk
+ward:python/use-yield-from | httpx/httpx/_models.py:902 | tp | loop over chunker.decode(decoded) only yields each chunk
+ward:python/use-yield-from | httpx/httpx/_models.py:904 | tp | loop over chunker.flush() only yields each chunk
+ward:python/use-yield-from | httpx/httpx/_models.py:918 | tp | loop over chunker.decode(text_content) only yields each chunk
+ward:python/use-yield-from | httpx/httpx/_models.py:921 | tp | loop over chunker.decode(text_content) only yields each chunk
+ward:python/use-yield-from | httpx/httpx/_models.py:923 | tp | loop over chunker.flush() only yields each chunk
+ward:python/use-yield-from | httpx/httpx/_models.py:930 | tp | inner loop over decoder.decode(text) only yields each line
+ward:python/use-yield-from | httpx/httpx/_models.py:932 | tp | loop over decoder.flush() only yields each line
+ward:python/use-yield-from | httpx/httpx/_models.py:953 | tp | inner loop over chunker.decode(raw_stream_bytes) only yields each chunk
+ward:python/use-yield-from | httpx/httpx/_models.py:956 | tp | loop over chunker.flush() only yields each chunk
+ward:python/use-yield-from | httpx/httpx/_multipart.py:295 | tp | loop over self.iter_chunks() only yields each chunk in __iter__
+ward:python/use-yield-from | httpx/httpx/_transports/default.py:127 | tp | loop over self._httpcore_stream only yields each part
+ward:python/use-yield-from | httpx/httpx/_transports/wsgi.py:36 | tp | loop over self._result only yields each part in __iter__
+ward:python/use-yield-from | httpx/tests/test_wsgi.py:27 | tp | loop over output only yields each item
+ward:python/useless-exception-statement | flask/tests/test_helpers.py:233 | tp | AssertionError(...) is built and dropped inside the except block, never raised
+ward:python/useless-exception-statement | flask/tests/test_reqctx.py:221 | tp | bare AssertionError() statement in the view is built and dropped, never raised
+ward:python/useless-exception-statement | flask/tests/test_request.py:15 | tp | bare AssertionError() statement in the view is built and dropped, never raised
+ward:python/useless-return | flask/tests/test_json.py:22 | tp | return None is the last statement after get_json() and is redundant
+ward:python/variable-declaration-usage-distance | flask/src/flask/cli.py:1019 | tp | banner is built here and first read only at the final code.interact call, with the ctx, startup and hook statements between
+ward:python/variable-declaration-usage-distance | flask/src/flask/sessions.py:342 | tp | path is first read inside the empty-session branch, after secure, partitioned, samesite, httponly and the accessed check
+ward:python/variable-declaration-usage-distance | flask/tests/test_async.py:99 | tp | app_after_called is first touched in the nested after handler, after the other flags, app and two decorated handlers
+ward:python/variable-declaration-usage-distance | flask/tests/test_blueprints.py:795 | tp | child is first used at the child route decorator, four statements after its creation (grandchild and three handler definitions)
+ward:python/variable-declaration-usage-distance | flask/tests/test_blueprints.py:796 | tp | grandchild is first used at its errorhandler decorator, five statements below its creation
+ward:python/variable-declaration-usage-distance | flask/tests/test_logging.py:14 | tp | root_handlers is first read after the yield in the fixture, many statements below
+ward:python/variable-declaration-usage-distance | flask/tests/test_logging.py:16 | tp | root_level is first read in setLevel after the yield, many statements below
+ward:python/variable-declaration-usage-distance | flask/tests/test_testing.py:121 | tp | client is first used at client.get at the end of the test, after bp, the route, register, ctx and asserts
+ward:python/variable-declaration-usage-distance | httpx/httpx/_auth.py:263 | tp | A1 is first read at digest(A1) six statements later (path, A2, HA2, nc_value, cnonce, counter increment)
+ward:python/variable-declaration-usage-distance | httpx/httpx/_client.py:1006 | tp | start is first read in the BoundSyncStream call after the stream check, with block, assert and request assignment
+ward:python/variable-declaration-usage-distance | httpx/httpx/_client.py:1722 | tp | start is first read in the BoundAsyncStream call, four statements after its declaration
+ward:python/variable-declaration-usage-distance | httpx/httpx/_transports/asgi.py:106 | tp | scope dict is first read in the self.app call after many state variables and two nested function definitions
+ward:python/variable-declaration-usage-distance | httpx/httpx/_transports/asgi.py:127 | tp | response_headers is first touched in the nested send function (nonlocal), four statements after the declaration
+ward:python/variable-declaration-usage-distance | httpx/tests/client/test_cookies.py:128 | tp | url is first used at client.get(url) four statements later after cookies and client setup
+ward:python/variable-declaration-usage-distance | httpx/tests/client/test_cookies.py:54 | tp | url is first used at client.get(url) after cookies, the Cookie construction, set_cookie and client creation
+ward:python/variable-declaration-usage-distance | httpx/tests/client/test_cookies.py:91 | tp | url is first used at client.get(url) after cookies, cookie, set_cookie and client creation
+ward:python/variable-declaration-usage-distance | httpx/tests/models/test_whatwg.py:35 | tp | hostname is first read in the lower() assert, after port, path, search, hash and the protocol assert
+ward:python/variable-declaration-usage-distance | httpx/tests/models/test_whatwg.py:37 | tp | port is first read in its assert after path, search, hash and two other asserts
+ward:python/variable-declaration-usage-distance | httpx/tests/models/test_whatwg.py:42 | tp | search is first read in its assert after hash and four other asserts
+ward:python/variable-declaration-usage-distance | httpx/tests/test_multipart.py:184 | tp | file_content is first used in the files dict after file_content_type, file_headers, url and headers
+ward:python/verbose-raise | httpx/httpx/_client.py:1643 | tp | except BaseException as exc handler ends with raise exc after aclose, a bare raise would do
+ward:python/verbose-raise | httpx/httpx/_client.py:1675 | tp | nested except BaseException as exc handler re-raises with raise exc after aclose
+ward:python/verbose-raise | httpx/httpx/_client.py:1715 | tp | except BaseException as exc handler re-raises with raise exc after aclose
+ward:python/verbose-raise | httpx/httpx/_client.py:928 | tp | except BaseException as exc handler re-raises with raise exc after close
+ward:python/verbose-raise | httpx/httpx/_client.py:960 | tp | nested except BaseException as exc handler re-raises with raise exc after close
+ward:python/verbose-raise | httpx/httpx/_client.py:999 | tp | except BaseException as exc handler re-raises with raise exc after close
+ward:python/verbose-raise | httpx/httpx/_exceptions.py:377 | tp | except RequestError as exc sets exc.request then raise exc, a bare raise would do
+ward:python/while-used | flask/src/flask/cli.py:105 | tp | while loop walking the traceback chain while tb is not None
+ward:python/while-used | flask/src/flask/cli.py:216 | tp | while True loop moving up directories until no __init__.py
+ward:python/while-used | flask/src/flask/logging.py:38 | tp | while current loop walking up the logger parents
+ward:python/while-used | flask/tests/conftest.py:91 | tp | while request_ctx loop popping leaked contexts
+ward:python/while-used | httpx/httpx/_auth.py:102 | tp | while True loop driving the async auth flow generator
+ward:python/while-used | httpx/httpx/_auth.py:77 | tp | while True loop driving the sync auth flow generator
+ward:python/while-used | httpx/httpx/_client.py:1656 | tp | while True loop in async auth handling
+ward:python/while-used | httpx/httpx/_client.py:941 | tp | while True loop in sync auth handling
+ward:python/while-used | httpx/httpx/_client.py:970 | tp | while True redirect-following loop
+ward:python/while-used | httpx/httpx/_content.py:58 | tp | while chunk loop reading a file-like stream
+ward:python/while-used | httpx/httpx/_content.py:83 | tp | while chunk loop reading async file-like stream
+ward:python/while-used | httpx/httpx/_multipart.py:215 | tp | while chunk loop reading the file in chunks
+ward:python/while-used | httpx/tests/conftest.py:129 | tp | while more_body loop receiving ASGI messages
+ward:python/while-used | httpx/tests/conftest.py:148 | tp | while more_body loop receiving ASGI messages
+ward:python/while-used | httpx/tests/conftest.py:253 | tp | while not self.started polling loop with sleep
+ward:python/while-used | httpx/tests/conftest.py:257 | tp | while True watch loop for restarts
+ward:python/while-used | httpx/tests/conftest.py:275 | tp | while not server.started polling loop with sleep
+ward:python/while-used | httpx/tests/test_asgi.py:197 | tp | while more_body loop receiving messages
+ward:python/while-used | httpx/tests/test_asgi.py:41 | tp | while more_body loop receiving messages
+ward:python/while-used | httpx/tests/test_wsgi.py:58 | tp | while True loop reading output two bytes at a time
+ward:python/yield-in-for-loop | httpx/httpx/_client.py:153 | tp | sync __iter__ loops over self._stream and only yields chunk
+ward:python/yield-in-for-loop | httpx/httpx/_content.py:63 | tp | sync __iter__ loops over the stream and only yields part
+ward:python/yield-in-for-loop | httpx/httpx/_models.py:899 | tp | inner loop over chunker.decode only yields chunk in a sync generator
+ward:python/yield-in-for-loop | httpx/httpx/_models.py:902 | tp | loop over chunker.decode only yields chunk in a sync generator
+ward:python/yield-in-for-loop | httpx/httpx/_models.py:904 | tp | loop over chunker.flush only yields chunk in a sync generator
+ward:python/yield-in-for-loop | httpx/httpx/_models.py:918 | tp | loop over chunker.decode only yields chunk in sync iter_text
+ward:python/yield-in-for-loop | httpx/httpx/_models.py:921 | tp | loop over chunker.decode only yields chunk in sync iter_text
+ward:python/yield-in-for-loop | httpx/httpx/_models.py:923 | tp | loop over chunker.flush only yields chunk in sync iter_text
+ward:python/yield-in-for-loop | httpx/httpx/_models.py:930 | tp | inner loop over decoder.decode only yields line in sync iter_lines
+ward:python/yield-in-for-loop | httpx/httpx/_models.py:932 | tp | loop over decoder.flush only yields line in sync iter_lines
+ward:python/yield-in-for-loop | httpx/httpx/_models.py:953 | tp | inner loop over chunker.decode only yields chunk in sync iter_raw
+ward:python/yield-in-for-loop | httpx/httpx/_models.py:956 | tp | loop over chunker.flush only yields chunk in sync iter_raw
+ward:python/yield-in-for-loop | httpx/httpx/_multipart.py:295 | tp | sync __iter__ loops over iter_chunks and only yields chunk
+ward:python/yield-in-for-loop | httpx/httpx/_transports/default.py:127 | tp | sync __iter__ loops over the httpcore stream and only yields part
+ward:python/yield-in-for-loop | httpx/httpx/_transports/wsgi.py:36 | tp | sync __iter__ loops over the result and only yields part
+ward:python/yield-in-for-loop | httpx/tests/test_wsgi.py:27 | tp | WSGI application generator loops over output and only yields item
+ward:python/yoda-conditions | flask/tests/test_config.py:224 | tp | assert with number literal 2 on the left of ==
+ward:python/yoda-conditions | flask/tests/test_config.py:225 | tp | assert with string literal on the left of ==
+ward:python/yoda-conditions | flask/tests/test_config.py:226 | tp | assert with string literal on the left of ==
+ward:python/yoda-conditions | flask/tests/test_config.py:228 | tp | assert with number literal 2 on the left of ==
+ward:python/yoda-conditions | flask/tests/test_config.py:229 | tp | assert with string literal on the left of ==
+ward:python/yoda-conditions | flask/tests/test_config.py:230 | tp | assert with string literal on the left of ==
+ward:python/yoda-conditions | flask/tests/test_config.py:232 | tp | assert with number literal 2 on the left of ==
+ward:python/yoda-conditions | flask/tests/test_config.py:233 | tp | assert with string literal on the left of ==
+ward:python/yoda-conditions | flask/tests/test_config.py:234 | tp | assert with string literal on the left of ==
+ward:python/yoda-conditions | flask/tests/test_config.py:238 | tp | assert with number literal 2 on the left of ==
+ward:python/yoda-conditions | flask/tests/test_config.py:239 | tp | assert with string literal on the left of ==
+ward:python/yoda-conditions | flask/tests/test_config.py:240 | tp | assert with string literal on the left of ==
+ward:python/yoda-conditions | flask/tests/test_testing.py:306 | tp | assert with number literal 200 on the left of ==
+ward:python/yoda-conditions | flask/tests/test_testing.py:323 | tp | assert with number literal 200 on the left of ==
+ward:python/zip-without-explicit-strict | flask/tests/test_cli.py:465 | tp | zip over order and the output lines with no strict argument
+ward:python/attribute-defined-outside-init | flask/src/flask/app.py:911 | fp | _got_first_request is already set in the __init__ of the base class sansio App in another file, which this rule cannot read, so it reports it as low
+ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:488 | tp | _content is created lazily under a hasattr guard in a method, not in __init__
+ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:646 | tp | _text is created lazily under a hasattr guard in a method, not in __init__
+ward:python/attribute-defined-outside-init | httpx/httpx/_models.py:716 | tp | _decoder is created lazily under a hasattr guard in _get_content_decoder, not in __init__
+ward:python/magic-number | httpx/tests/client/test_cookies.py:146 | tp | the status code 200 is compared with status_code in an assert
+ward:python/naming | httpx/httpx/_status_codes.py:8 | tp | the class codes is lower case, not CapWords, even though it is a deliberate public name
+ward:python/naming | httpx/httpx/_urlparse.py:154 | tp | the constant IPv4_STYLE_HOSTNAME mixes cases, neither snake case nor all upper case
+ward:python/naming | httpx/tests/test_multipart.py:367 | tp | the test function name contains the capitals of StringIO, so it is not snake case
+ward:python/pytest-raises-too-broad | flask/tests/test_blueprints.py:333 | tp | pytest.raises(ValueError) wraps add_url_rule with no match argument
+ward:python/pytest-raises-too-broad | httpx/tests/client/test_proxies.py:254 | tp | pytest.raises(ValueError) wraps the Client constructor with no match argument
+ward:python/pytest-raises-too-broad | httpx/tests/models/test_responses.py:311 | tp | pytest.raises(ValueError) wraps an encoding assignment with no match argument
+ward:python/pytest-raises-too-broad | httpx/tests/test_config.py:142 | tp | pytest.raises(ValueError) wraps the Timeout constructor with no match argument
+ward:python/pytest-raises-too-broad | httpx/tests/test_config.py:18 | tp | pytest.raises(IOError) wraps two calls that could each raise it, with no match argument

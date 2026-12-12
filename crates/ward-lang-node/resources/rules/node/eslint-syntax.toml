@@ -1,0 +1,1169 @@
+# Syntax rules of the ESLint core rules (issue #1088), for TypeScript and JavaScript.
+
+[[rules]]
+id = "ward:typescript/no-var"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["varModifier"]
+shape = [
+  "(varModifier 'var')",
+]
+ancestor-kinds = ["namespaceDeclaration"]
+not-ancestor-shape = ["(namespaceDeclaration 'declare' 'global' ..)"]
+message = "use let or const; var is function-scoped and hoisted"
+'''
+
+[[rules]]
+id = "ward:javascript/no-var"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["varModifier"]
+shape = [
+  "(varModifier 'var')",
+]
+message = "use let or const; var is function-scoped and hoisted"
+'''
+
+[[rules]]
+id = "ward:typescript/no-plusplus"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '++'|'--')",
+  "(singleExpression '++'|'--' _)",
+]
+message = "avoid the increment and decrement operators; write += 1 or -= 1"
+'''
+
+[[rules]]
+id = "ward:javascript/no-plusplus"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '++'|'--')",
+  "(singleExpression '++'|'--' _)",
+]
+message = "avoid the increment and decrement operators; write += 1 or -= 1"
+'''
+
+[[rules]]
+id = "ward:typescript/no-bitwise"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "assignmentOperator"]
+shape = [
+  "(singleExpression _ '&'|'|'|'^'|'<<'|'>>'|'>>>' _)",
+  "(singleExpression '~' _)",
+  "(assignmentOperator '&='|'|='|'^='|'<<='|'>>='|'>>>=')",
+  "(singleExpression _ '>' '>' _)",
+  "(singleExpression _ '>' '>' '>' _)",
+]
+message = "a bitwise operator is easily a typo for a logical one"
+'''
+
+[[rules]]
+id = "ward:javascript/no-bitwise"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "assignmentOperator"]
+shape = [
+  "(singleExpression _ '&'|'|'|'^'|'<<'|'>>'|'>>>' _)",
+  "(singleExpression '~' _)",
+  "(assignmentOperator '&='|'|='|'^='|'<<='|'>>='|'>>>=')",
+]
+message = "a bitwise operator is easily a typo for a logical one"
+'''
+
+[[rules]]
+id = "ward:typescript/no-continue"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["continueStatement"]
+message = "continue makes the loop body harder to follow; restructure the condition"
+'''
+
+[[rules]]
+id = "ward:javascript/no-continue"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["continueStatement"]
+message = "continue makes the loop body harder to follow; restructure the condition"
+'''
+
+[[rules]]
+id = "ward:typescript/no-void"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'void' _)",
+]
+message = "do not use the void operator"
+'''
+
+[[rules]]
+id = "ward:javascript/no-void"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'void' _)",
+]
+message = "do not use the void operator"
+'''
+
+[[rules]]
+id = "ward:typescript/no-labels"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["labelledStatement", "breakStatement", "continueStatement"]
+shape = [
+  "(labelledStatement ..)",
+  "(breakStatement 'break' identifier ..)",
+  "(continueStatement 'continue' identifier ..)",
+]
+message = "labels make control flow hard to follow"
+'''
+
+[[rules]]
+id = "ward:javascript/no-labels"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["labelledStatement", "breakStatement", "continueStatement"]
+shape = [
+  "(labelledStatement ..)",
+  "(breakStatement 'break' identifier ..)",
+  "(continueStatement 'continue' identifier ..)",
+]
+message = "labels make control flow hard to follow"
+'''
+
+[[rules]]
+id = "ward:typescript/no-multi-assign"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "variableDeclaration"]
+shape = [
+  "(singleExpression _ '=' (singleExpression _ '=' _))",
+  "(variableDeclaration .. '=' (singleExpression _ '=' _))",
+  "(singleExpression (singleExpression _ '=' _) '=' _)",
+]
+message = "do not chain assignments; write one assignment per statement"
+'''
+
+[[rules]]
+id = "ward:javascript/no-multi-assign"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "variableDeclaration"]
+shape = [
+  "(singleExpression _ '=' (singleExpression _ '=' _))",
+  "(variableDeclaration .. '=' (singleExpression _ '=' _))",
+]
+message = "do not chain assignments; write one assignment per statement"
+'''
+
+[[rules]]
+id = "ward:typescript/no-nested-ternary"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '?' (singleExpression _ '?' _ ':' _) ':' _)",
+  "(singleExpression _ '?' _ ':' (singleExpression _ '?' _ ':' _))",
+  "(singleExpression (singleExpression _ '?' _ ':' _) '?' _ ':' _)",
+]
+message = "do not nest conditional expressions; use if statements or a lookup"
+'''
+
+[[rules]]
+id = "ward:javascript/no-nested-ternary"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '?' (singleExpression _ '?' _ ':' _) ':' _)",
+  "(singleExpression _ '?' _ ':' (singleExpression _ '?' _ ':' _))",
+  "(singleExpression (singleExpression _ '?' _ ':' _) '?' _ ':' _)",
+]
+message = "do not nest conditional expressions; use if statements or a lookup"
+'''
+
+[[rules]]
+id = "ward:typescript/no-eq-null"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '=='|'!=' 'null')",
+  "(singleExpression 'null' '=='|'!=' _)",
+]
+message = "comparing with null using == also matches undefined; use === or an explicit check"
+'''
+
+[[rules]]
+id = "ward:javascript/no-eq-null"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '=='|'!=' 'null')",
+  "(singleExpression 'null' '=='|'!=' _)",
+]
+message = "comparing with null using == also matches undefined; use === or an explicit check"
+'''
+
+[[rules]]
+id = "ward:typescript/no-undefined"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'undefined')",
+]
+message = "do not use undefined as a value; it is a global that can be shadowed"
+'''
+
+[[rules]]
+id = "ward:javascript/no-undefined"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression #undefined)",
+]
+message = "do not use undefined as a value; it is a global that can be shadowed"
+'''
+
+[[rules]]
+id = "ward:typescript/no-new"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (singleExpression 'new' ..) ..)",
+]
+message = "do not create an object only for its side effect; keep a reference or call a function"
+'''
+
+[[rules]]
+id = "ward:javascript/no-new"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (singleExpression 'new' ..) ..)",
+]
+message = "do not create an object only for its side effect; keep a reference or call a function"
+'''
+
+[[rules]]
+id = "ward:typescript/no-lonely-if"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement"]
+shape = [
+  "(ifStatement .. 'else' (block '{' (ifStatement ..) '}'))",
+]
+message = "an if as the only statement of an else block should be an else if"
+'''
+
+[[rules]]
+id = "ward:javascript/no-lonely-if"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement"]
+shape = [
+  "(ifStatement .. 'else' (block '{' (ifStatement ..) '}'))",
+]
+message = "an if as the only statement of an else block should be an else if"
+'''
+
+[[rules]]
+id = "ward:typescript/no-negated-condition"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "singleExpression"]
+shape = [
+  "(ifStatement 'if' '(' (singleExpression '!' _) ')' _ 'else' (block ..))",
+  "(ifStatement 'if' '(' (singleExpression _ '!='|'!==' _) ')' _ 'else' (block ..))",
+  "(singleExpression (singleExpression '!' _) '?' _ ':' _)",
+  "(singleExpression (singleExpression _ '!='|'!==' _) '?' _ ':' _)",
+]
+message = "a negated condition with an else branch reads easier with the branches swapped"
+'''
+
+[[rules]]
+id = "ward:javascript/no-negated-condition"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "singleExpression"]
+shape = [
+  "(ifStatement 'if' '(' (singleExpression '!' _) ')' _ 'else' (block ..))",
+  "(ifStatement 'if' '(' (singleExpression _ '!='|'!==' _) ')' _ 'else' (block ..))",
+  "(singleExpression (singleExpression '!' _) '?' _ ':' _)",
+  "(singleExpression (singleExpression _ '!='|'!==' _) '?' _ ':' _)",
+]
+message = "a negated condition with an else branch reads easier with the branches swapped"
+'''
+
+[[rules]]
+id = "ward:typescript/no-console"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #console) '.' _)",
+]
+message = "do not leave console calls in code; use a logger"
+'''
+
+[[rules]]
+id = "ward:javascript/no-console"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #console) '.' _)",
+]
+message = "do not leave console calls in code; use a logger"
+'''
+
+[[rules]]
+id = "ward:typescript/no-object-constructor"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' #Object (arguments '(' ')'))",
+  "(singleExpression 'new' #Object)",
+  "(singleExpression (singleExpression #Object) (arguments '(' ')'))",
+]
+message = "write an object literal instead of calling Object"
+'''
+
+[[rules]]
+id = "ward:javascript/no-object-constructor"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' #Object (arguments '(' ')'))",
+  "(singleExpression 'new' #Object)",
+  "(singleExpression (singleExpression #Object) (arguments '(' ')'))",
+]
+message = "write an object literal instead of calling Object"
+'''
+
+[[rules]]
+id = "ward:typescript/yoda"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression literal '=='|'==='|'!='|'!=='|'<'|'>'|'<='|'>=' _)",
+]
+not-shape = [
+  "(singleExpression _ _ literal)",
+  "(singleExpression (literal (templateStringLiteral .. (templateStringAtom TemplateStringStartExpression ..) ..)) _ _)",
+]
+message = "put the variable on the left of the comparison and the literal on the right"
+'''
+
+[[rules]]
+id = "ward:javascript/yoda"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression literal '=='|'==='|'!='|'!=='|'<'|'>'|'<='|'>=' _)",
+]
+not-shape = [
+  "(singleExpression _ _ literal)",
+  "(singleExpression (literal (templateStringLiteral .. (templateStringAtom TemplateStringStartExpression ..) ..)) _ _)",
+]
+message = "put the variable on the left of the comparison and the literal on the right"
+'''
+
+[[rules]]
+id = "ward:typescript/no-return-assign"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["returnStatement"]
+shape = [
+  "(returnStatement 'return' (singleExpression _ '=' _) ..)",
+  "(returnStatement 'return' (singleExpression _ (assignmentOperator _) _) ..)",
+]
+message = "a return value that is an assignment is easily a mistyped comparison; wrap it in parentheses if intended"
+'''
+
+[[rules]]
+id = "ward:javascript/no-return-assign"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["returnStatement"]
+shape = [
+  "(returnStatement 'return' (singleExpression _ '=' _) ..)",
+  "(returnStatement 'return' (singleExpression _ (assignmentOperator _) _) ..)",
+]
+message = "a return value that is an assignment is easily a mistyped comparison; wrap it in parentheses if intended"
+'''
+
+[[rules]]
+id = "ward:typescript/guard-for-in"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+shape = [
+  "(iterationStatement 'for' .. 'in' ..)",
+]
+not-shape = [
+  "(iterationStatement .. 'in' .. (block '{' (statementList (ifStatement ..) ..) '}'))",
+  "(iterationStatement .. 'in' .. (ifStatement ..))",
+]
+message = "a for-in loop also visits inherited properties; start the body with an if that filters them"
+'''
+
+[[rules]]
+id = "ward:javascript/guard-for-in"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iterationStatement"]
+shape = [
+  "(iterationStatement 'for' .. 'in' ..)",
+]
+not-shape = [
+  "(iterationStatement .. 'in' .. (block '{' (statementList (ifStatement ..) ..) '}'))",
+  "(iterationStatement .. 'in' .. (ifStatement ..))",
+]
+message = "a for-in loop also visits inherited properties; start the body with an if that filters them"
+'''
+
+[[rules]]
+id = "ward:typescript/no-underscore-dangle"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["identifier"]
+not-parent-shape = ["(singleExpression ..)"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod"]
+every-ancestor-not-shape = [
+  "(formalParameterArg ..)",
+  "(requiredParameter ..)",
+  "(optionalParameter ..)",
+  "(arrowFunctionParameters ..)",
+  "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
+]
+shape = [
+  "$n:Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
+]
+message = "the name starts or ends with an underscore"
+'''
+
+[[rules]]
+id = "ward:javascript/no-underscore-dangle"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["identifier"]
+not-parent-shape = ["(singleExpression ..)"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod"]
+every-ancestor-not-shape = [
+  "(formalParameterArg ..)",
+  "(requiredParameter ..)",
+  "(optionalParameter ..)",
+  "(arrowFunctionParameters ..)",
+  "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
+]
+shape = [
+  "$n:Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
+]
+message = "the name starts or ends with an underscore"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-object-spread"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression #Object) '.' (identifierName #assign)) (arguments '(' (argumentList (argument objectLiteral) ',' ..) ')'))",
+]
+message = "use object spread instead of Object.assign with an object literal first argument"
+'''
+
+[[rules]]
+id = "ward:javascript/prefer-object-spread"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression #Object) '.' (identifierName #assign)) (arguments '(' (argument objectLiteral) ',' ..))",
+]
+message = "use object spread instead of Object.assign with an object literal first argument"
+'''
+
+[[rules]]
+id = "ward:typescript/operator-assignment"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression $x '=' (singleExpression $x '+'|'-'|'*'|'/'|'%'|'**'|'<<'|'>>'|'>>>'|'&'|'|'|'^' _))",
+]
+message = "use the shorthand assignment operator"
+'''
+
+[[rules]]
+id = "ward:javascript/operator-assignment"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression $x '=' (singleExpression $x '+'|'-'|'*'|'/'|'%'|'**'|'<<'|'>>'|'>>>'|'&'|'|'|'^' _))",
+]
+message = "use the shorthand assignment operator"
+'''
+
+[[rules]]
+id = "ward:typescript/logical-assignment-operators"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression $x '=' (singleExpression $x '||'|'&&'|'??' _))",
+]
+message = "use a logical assignment operator (||=, &&= or ??=)"
+'''
+
+[[rules]]
+id = "ward:javascript/logical-assignment-operators"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression $x '=' (singleExpression $x '||'|'&&'|'??' _))",
+]
+message = "use a logical assignment operator (||=, &&= or ??=)"
+'''
+
+[[rules]]
+id = "ward:typescript/no-implicit-coercion"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression '!' (singleExpression '!' _))",
+  "(singleExpression '+' identifier)",
+  "(singleExpression (literal StringLiteral/^(''|\"\")$/) '+' _)",
+  "(singleExpression _ '+' (literal StringLiteral/^(''|\"\")$/))",
+]
+message = "convert the value with Boolean, Number or String instead of an operator trick"
+'''
+
+[[rules]]
+id = "ward:javascript/no-implicit-coercion"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression '!' (singleExpression '!' _))",
+  "(singleExpression '+' identifier)",
+  "(singleExpression (literal StringLiteral/^(''|\"\")$/) '+' _)",
+  "(singleExpression _ '+' (literal StringLiteral/^(''|\"\")$/))",
+]
+message = "convert the value with Boolean, Number or String instead of an operator trick"
+'''
+
+[[rules]]
+id = "ward:typescript/func-names"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["anonymousFunction"]
+shape = [
+  "(anonymousFunction 'function' '(' ..)",
+  "(anonymousFunction 'function' '*' '(' ..)",
+  "(anonymousFunction 'async' 'function' '(' ..)",
+  "(anonymousFunction 'async' 'function' '*' '(' ..)",
+]
+message = "give the function expression a name so stack traces show it"
+'''
+
+[[rules]]
+id = "ward:javascript/func-names"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["anonymousFunction"]
+shape = [
+  "(anonymousFunction 'function' '(' ..)",
+  "(anonymousFunction 'function' '*' '(' ..)",
+  "(anonymousFunction 'async' 'function' '(' ..)",
+  "(anonymousFunction 'async' 'function' '*' '(' ..)",
+]
+message = "give the function expression a name so stack traces show it"
+'''
+
+[[rules]]
+id = "ward:typescript/no-useless-return"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["returnStatement"]
+shape = [
+  "(returnStatement 'return' eos)",
+  "(returnStatement 'return')",
+]
+parent-path = "statement>sourceElement>sourceElements>functionBody"
+last-in = "sourceElement"
+message = "a return without a value at the end of a function does nothing"
+'''
+
+[[rules]]
+id = "ward:javascript/no-useless-return"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["returnStatement"]
+shape = [
+  "(returnStatement 'return' eos)",
+  "(returnStatement 'return')",
+]
+parent-path = "statement>sourceElement>sourceElements>functionBody"
+last-in = "sourceElement"
+message = "a return without a value at the end of a function does nothing"
+'''
+
+[[rules]]
+id = "ward:typescript/arrow-body-style"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["arrowFunctionBody"]
+shape = [
+  "(arrowFunctionBody '{' (functionBody (returnStatement 'return' expressionSequence ..)) '}')",
+]
+message = "an arrow function whose body is only a return can use an expression body"
+'''
+
+[[rules]]
+id = "ward:javascript/arrow-body-style"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["arrowFunctionBody"]
+shape = [
+  "(arrowFunctionBody (functionBody '{' (returnStatement 'return' expressionSequence ..) '}'))",
+]
+message = "an arrow function whose body is only a return can use an expression body"
+'''
+
+[[rules]]
+id = "ward:typescript/no-multi-str"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "StringLiteral/\\\\(\\r\\n|\\n|\\r)/",
+]
+message = "do not continue a string over lines with a backslash; concatenate or use a template literal"
+'''
+
+[[rules]]
+id = "ward:javascript/no-multi-str"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "StringLiteral/\\\\(\\r\\n|\\n|\\r)/",
+]
+message = "do not continue a string over lines with a backslash; concatenate or use a template literal"
+'''
+
+[[rules]]
+id = "ward:typescript/require-unicode-regexp"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "RegularExpressionLiteral/^\\/.*\\/[dgimsy]*$/",
+]
+message = "add the u or v flag to the regular expression"
+'''
+
+[[rules]]
+id = "ward:javascript/require-unicode-regexp"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "RegularExpressionLiteral/^\\/.*\\/[dgimsy]*$/",
+]
+message = "add the u or v flag to the regular expression"
+'''
+
+[[rules]]
+id = "ward:typescript/object-shorthand"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName $k) ':' $k)",
+]
+not-shape = [
+  "(propertyAssignment (propertyName StringLiteral|numericLiteral) ..)",
+]
+message = "use the shorthand property"
+'''
+
+[[rules]]
+id = "ward:javascript/object-shorthand"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName $k:Identifier) ':' $k:Identifier)",
+]
+not-shape = [
+  "(propertyAssignment (propertyName StringLiteral|numericLiteral) ..)",
+]
+message = "use the shorthand property"
+'''
+
+[[rules]]
+id = "ward:typescript/id-length"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["assignable", "variableDeclaration", "requiredParameter", "optionalParameter", "formalParameterArg", "lastFormalParameterArg", "functionDeclaration", "typeParameter", "propertyAssignment", "propertySignatur", "propertyMemberDeclaration", "getter", "setter"]
+shape = [
+  "(assignable Identifier/^.$/)",
+  "(variableDeclaration (identifierOrKeyWord Identifier/^.$/) ..)",
+  "(requiredParameter|optionalParameter|formalParameterArg|lastFormalParameterArg .. Identifier/^.$/ ..)",
+  "(functionDeclaration .. Identifier/^.$/ ..)",
+  "(typeParameter .. Identifier/^.$/ ..)",
+  "(propertyAssignment (propertyName Identifier/^.$/) ..)",
+  "(propertySignatur .. (propertyName Identifier/^.$/) ..)",
+  "(propertyMemberDeclaration .. (classElementName Identifier/^.$/) ..)",
+  "(getter|setter .. (classElementName Identifier/^.$/) ..)",
+]
+message = "the identifier is shorter than two characters"
+'''
+
+[[rules]]
+id = "ward:javascript/id-length"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["assignable", "variableDeclaration", "requiredParameter", "optionalParameter", "formalParameterArg", "lastFormalParameterArg", "functionDeclaration", "typeParameter", "propertyAssignment", "propertySignatur", "propertyMemberDeclaration", "getter", "setter"]
+shape = [
+  "(assignable Identifier/^.$/)",
+  "(variableDeclaration (identifierOrKeyWord Identifier/^.$/) ..)",
+  "(requiredParameter|optionalParameter|formalParameterArg|lastFormalParameterArg .. Identifier/^.$/ ..)",
+  "(functionDeclaration .. Identifier/^.$/ ..)",
+  "(typeParameter .. Identifier/^.$/ ..)",
+  "(propertyAssignment (propertyName Identifier/^.$/) ..)",
+  "(propertySignatur .. (propertyName Identifier/^.$/) ..)",
+  "(propertyMemberDeclaration .. (classElementName Identifier/^.$/) ..)",
+  "(getter|setter .. (classElementName Identifier/^.$/) ..)",
+]
+message = "the identifier is shorter than two characters"
+'''
+
+[[rules]]
+id = "ward:typescript/no-useless-computed-key"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyName"]
+shape = [
+  "(propertyName '[' (singleExpression literal) ']')",
+]
+not-shape = [
+  "(propertyName '[' (singleExpression (literal StringLiteral/^['\"](__proto__|constructor|prototype)['\"]$/)) ']')",
+  "(propertyName '[' (singleExpression (literal templateStringLiteral)) ']')",
+]
+message = "the computed key is a literal; write the key directly"
+'''
+
+[[rules]]
+id = "ward:javascript/no-useless-computed-key"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyName"]
+shape = [
+  "(propertyName '[' (singleExpression literal) ']')",
+]
+not-shape = [
+  "(propertyName '[' (singleExpression (literal StringLiteral/^['\"](__proto__|constructor|prototype)['\"]$/)) ']')",
+  "(propertyName '[' (singleExpression (literal templateStringLiteral)) ']')",
+]
+message = "the computed key is a literal; write the key directly"
+'''
+
+[[rules]]
+id = "ward:typescript/default-param-last"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["formalParameterList", "parameterList"]
+shape = [
+  "(formalParameterList .. (formalParameterArg assignable '=' _) .. (formalParameterArg assignable) ..)",
+  "(parameterList .. (parameter (optionalParameter .. initializer ..)) .. (parameter requiredParameter) ..)",
+]
+message = "a parameter with a default value should come after the parameters without one"
+'''
+
+[[rules]]
+id = "ward:javascript/default-param-last"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["formalParameterList", "parameterList"]
+shape = [
+  "(formalParameterList .. (formalParameterArg assignable '=' _) .. (formalParameterArg assignable) ..)",
+  "(parameterList .. (parameter (optionalParameter .. initializer ..)) .. (parameter requiredParameter) ..)",
+]
+message = "a parameter with a default value should come after the parameters without one"
+'''
+
+[[rules]]
+id = "ward:typescript/max-classes-per-file"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "count"
+kinds = ["program"]
+counted = ["classDeclaration"]
+max = 1
+message = "the file declares {value} classes; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:javascript/max-classes-per-file"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "count"
+kinds = ["program"]
+counted = ["classDeclaration"]
+max = 1
+message = "the file declares {value} classes; the limit is {max}"
+'''
+

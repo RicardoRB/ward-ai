@@ -1,0 +1,133 @@
+# KDoc rules on where block tags stand and what they name, and on properties without a comment.
+
+[[rules]]
+id = "ward:kotlin/illegal-block-tag"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-illegal-tag"
+message = "the block tag '{value}' is not a KDoc tag; remove it or write its content in the description"
+'''
+
+[[rules]]
+id = "ward:kotlin/inappropriate-javadoc-block-tags-on-field"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-tags-on-property"
+message = "the block tag '{value}' belongs to a function; a property takes none of it"
+'''
+
+[[rules]]
+id = "ward:kotlin/inappropriate-javadoc-block-tags-on-type"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-tags-on-type"
+message = "the block tag '{value}' belongs to a function; a class or object takes none of it"
+'''
+
+[[rules]]
+id = "ward:kotlin/javadoc-block-tag-location"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "javadoc-block-tag-location"
+message = "the block tag '@{value}' is in the middle of a line, so KDoc reads it as text; start a new line with it"
+'''
+
+[[rules]]
+id = "ward:kotlin/javadoc-type"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-type-param"
+message = "the @param tags of this class do not match its declaration: {value}"
+'''
+
+[[rules]]
+id = "ward:kotlin/javadoc-variable"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-undocumented-member-property"
+message = "the property has no KDoc comment"
+'''
+
+[[rules]]
+id = "ward:kotlin/javadoc-end-comment-delimiter"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-end-delimiter"
+message = "the KDoc comment ends with more than one asterisk before the slash; close it with */"
+'''
+
+[[rules]]
+id = "ward:kotlin/javadoc-throws-order"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-throws-order"
+message = "the tag for {value} comes after a throws tag of a later name; list the thrown types in alphabetical order"
+'''
+
+[[rules]]
+id = "ward:kotlin/javadoc-no-error-in-throws-tag"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-error-in-throws"
+message = "the throws tag names {value}, an Error that callers are not expected to handle; remove the tag"
+'''
+
+[[rules]]
+id = "ward:kotlin/end-of-sentence-format"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-end-of-sentence"
+message = "the first sentence of this KDoc comment does not end with a full stop, question mark or exclamation mark"
+'''
+
+[[rules]]
+id = "ward:kotlin/k-doc-references-non-public-property"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-references-private-property"
+message = "the KDoc comment of this class refers to the private property '{value}'; clients should not read implementation details"
+'''

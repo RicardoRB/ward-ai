@@ -11,7 +11,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^list\((?![\[{])[^\[\]]*?for[^\[\]]*?in[^\[\]]*\)$'
+shape = [
+  "(atom_expr #list (trailer '(' (argument _ comp_for) ')'))",
+]
 message = "list() around a generator; use a list comprehension"
 '''
 
@@ -25,7 +27,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^set\((?![\[{])[^\[\]]*?for[^\[\]]*?in[^\[\]]*\)$'
+shape = [
+  "(atom_expr #set (trailer '(' (argument _ comp_for) ')'))",
+]
 message = "set() around a generator; use a set comprehension"
 '''
 
@@ -39,7 +43,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^dict\((?![\[{])[^\[\]]*?for[^\[\]]*?in[^\[\]]*\)$'
+shape = [
+  "(atom_expr #dict (trailer '(' (argument (atom '(' (testlist_comp _ ',' _) ')') comp_for) ')'))",
+]
 message = "dict() around a generator; use a dict comprehension"
 '''
 
@@ -53,7 +59,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^set\(\[[^\]]*for[^\]]*\]\)$'
+shape = [
+  "(atom_expr #set (trailer '(' (atom '[' (testlist_comp _ comp_for) ']') ')'))",
+]
 message = "set() around a list comprehension; use a set comprehension"
 '''
 
@@ -67,7 +75,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^dict\(\[[^\]]*for[^\]]*\]\)$'
+shape = [
+  "(atom_expr #dict (trailer '(' (atom '[' (testlist_comp _ comp_for) ']') ')'))",
+]
 message = "dict() around a list comprehension; use a dict comprehension"
 '''
 
@@ -81,7 +91,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^set\((?![^\])]*for)(\[[^\]]+\]|\([^)]+\))\)$'
+shape = [
+  "(atom_expr #set (trailer '(' (atom '['|'(' (testlist_comp ..) ']'|')') ')'))",
+]
+not-shape = [
+  "(^ comp_for)",
+]
 message = "set() around a list or tuple literal; use a set literal"
 '''
 
@@ -95,7 +110,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^dict\(\s*\[\s*\([^\]]*\)\s*(,\s*\([^\]]*\)\s*)*\]\s*\)$'
+shape = [
+  "(atom_expr #dict (trailer '(' (atom '[' (testlist_comp (atom '(' (testlist_comp ..) ')') (| ',' (atom '(' (testlist_comp ..) ')'))*) ']') ')'))",
+]
 message = "dict() around a list of pairs; use a dict literal"
 '''
 
@@ -109,7 +126,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(dict|list|tuple)\(\s*\)$|^dict\(\s*\w+\s*=|^dict\(\s*\*\*'
+shape = [
+  "(atom_expr #dict|list|tuple (trailer '(' ')'))",
+  "(atom_expr #dict (trailer '(' (| (argument _ '=' _) (argument '**' _) (arglist (| (argument _ '=' _) (argument '**' _)) ..)) ..) ..)",
+]
 message = "empty or keyword collection call; use a literal"
 '''
 
@@ -123,7 +143,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^tuple\((?![^\])]*for)(\[[^\]]*\]|\([^)]*\))\)$'
+shape = [
+  "(atom_expr #tuple (trailer '(' (atom '['|'(' ..) ')'))",
+]
+not-shape = [
+  "(^ comp_for)",
+]
 message = "tuple() around a list or tuple literal; use a tuple literal"
 '''
 
@@ -137,7 +162,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^list\((?![^\])]*for)(\[[^\]]*\]|\([^)]*\))\)$'
+shape = [
+  "(atom_expr #list (trailer '(' (atom '['|'(' ..) ')'))",
+]
+not-shape = [
+  "(^ comp_for)",
+]
 message = "list() around a list or tuple literal; use a list literal"
 '''
 
@@ -151,7 +181,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^list\(\[[^\]]*for[^\]]*\]\)$'
+shape = [
+  "(atom_expr #list (trailer '(' (atom '[' (testlist_comp _ comp_for) ']') ')'))",
+]
 message = "list() around a list comprehension; drop the call"
 '''
 
@@ -165,7 +197,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(list|reversed)\(\s*sorted\('
+shape = [
+  "(atom_expr #list|reversed (trailer '(' (| (atom_expr #sorted (trailer '(' ..) ..) (arglist (atom_expr #sorted (trailer '(' ..) ..) ..)) ..) ..)",
+]
 message = "list() or reversed() around sorted() is redundant or reorders twice"
 '''
 
@@ -179,7 +213,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(sorted|list|tuple|set)\(\s*(list|tuple|set)\('
+shape = [
+  "(atom_expr #sorted|list|tuple|set (trailer '(' (| (atom_expr #list|tuple|set (trailer '(' ..) ..) (arglist (atom_expr #list|tuple|set (trailer '(' ..) ..) ..)) ..) ..)",
+]
 message = "a collection call wrapped in another collection call is redundant"
 '''
 
@@ -193,7 +229,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(reversed|set|sorted)\(\s*[\w.]+\[::-1\]\s*\)$'
+shape = [
+  "(atom_expr #reversed|set|sorted (trailer '(' (atom_expr name (trailer '.' _)* (trailer '[' (subscript_ ':' (sliceop ':' (expr '-' NUMBER/^1$/))) ']')) ')'))",
+]
 message = "reversing a sequence before reversed(), set() or sorted() is redundant"
 '''
 
@@ -207,7 +245,11 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom"]
-text = '^(?:\[(\w+)for\1in(?![^\]]*if)[^\]]+\]|\{(\w+)for\2in(?![^}]*if)[^}]+\}|\{(\w+):(\w+)for\3,\4in(?![^}]*if)[^}]+\})$'
+shape = [
+  "(atom '[' (testlist_comp $x (comp_for 'for' $x 'in' _)) ']')",
+  "(atom '{' (dictorsetmaker $x (comp_for 'for' $x 'in' _)) '}')",
+  "(atom '{' (dictorsetmaker $k ':' $v (comp_for 'for' (exprlist $k ',' $v) 'in' _)) '}')",
+]
 message = "comprehension copies its iterable unchanged; use list(), set() or dict() instead"
 '''
 
@@ -221,7 +263,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^map\(lambda'
+shape = [
+  "(atom_expr #map (trailer '(' (| (lambdef ..) (arglist (lambdef ..) ..)) ..) ..)",
+]
 message = "map() with a lambda; use a comprehension or generator"
 '''
 
@@ -235,7 +279,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^dict\(\s*\{[^}]*\}\s*\)$'
+shape = [
+  "(atom_expr #dict (trailer '(' (atom '{' ..) ')'))",
+]
 message = "dict() around a dict literal; drop the call"
 '''
 
@@ -249,7 +295,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(any|all|sum|max|min|list|tuple)\(\[[^\]]*for[^\]]*\]\)$'
+shape = [
+  "(atom_expr #any|all|sum|max|min|list|tuple (trailer '(' (atom '[' (testlist_comp _ comp_for) ']') ')'))",
+]
 message = "builtin call around a list comprehension; pass a generator"
 '''
 
@@ -263,6 +311,8 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom"]
-text = '^\{\w+:(None|True|False|\d+)for\w+in[^}]+\}$'
+shape = [
+  "(atom '{' (dictorsetmaker $k@chain ':' (| 'None' 'True' 'False' NUMBER/^\\d+$/) (comp_for 'for' $k@chain 'in' _)) '}')",
+]
 message = "dict comprehension with a constant value; use dict.fromkeys()"
 '''

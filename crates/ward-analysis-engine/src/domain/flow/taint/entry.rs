@@ -5,8 +5,14 @@ use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind};
 
 const ANY_PREFIX: &str = "*";
 const UNQUALIFIED: &str = "<none>";
+/// A qualifier that starts with this matches only a site whose whole qualifier is the rest, so
+/// `=this` is `this.f` and not `this.other.f`.
+const EXACT: &str = "=";
 /// The except-call marker of a sink that is safe in a text response.
 const TEXT_RESPONSE: &str = "<text-response>";
+const STRUCTURED_BODY: &str = "<structured-body>";
+const ROOTED_PATH: &str = "<rooted-path>";
+const FIXED_PATH: &str = "<fixed-path>";
 
 /// A source, sink, sanitizer or propagator.
 #[derive(Debug, Clone)]
@@ -17,7 +23,7 @@ pub struct TaintEntry {
     pub name: String,
     /// The type of the receiver.
     pub receiver: Option<String>,
-    /// The text of the receiver chain; a leading `*` matches a suffix.
+    /// The text of the receiver chain; a leading `*` matches a suffix and a leading `=` the whole.
     pub qualifier: Option<String>,
     /// The guarded argument positions of a sink; the inputs of a propagator.
     pub arguments: Vec<usize>,
@@ -64,6 +70,23 @@ impl TaintEntry {
     /// Whether a text response makes the sink safe.
     pub(super) fn safe_in_text_response(&self) -> bool {
         self.except_calls.iter().any(|call| call == TEXT_RESPONSE)
+    }
+
+    /// Whether an object or array literal makes the sink safe: the response serialises it as JSON.
+    pub(super) fn safe_when_structured(&self) -> bool {
+        self.except_calls.iter().any(|call| call == STRUCTURED_BODY)
+    }
+
+    /// Whether a `root` option in another argument makes the sink safe: the file is looked up
+    /// inside that directory and a path that climbs out of it is refused.
+    pub(super) fn safe_when_rooted(&self) -> bool {
+        self.except_calls.iter().any(|call| call == ROOTED_PATH)
+    }
+
+    /// Whether a value that begins with a fixed path (`'/user/' + id`) makes the sink safe: only
+    /// the path on this site can change, not the host.
+    pub(super) fn safe_when_fixed_path(&self) -> bool {
+        self.except_calls.iter().any(|call| call == FIXED_PATH)
     }
 
     /// Whether the call at `site` is one of the calls that make an argument safe.
@@ -139,6 +162,9 @@ impl TaintEntry {
 fn qualifier_matches(expected: &str, site: &FlowSite) -> bool {
     if expected == UNQUALIFIED {
         return site.qualifier.is_empty();
+    }
+    if let Some(whole) = expected.strip_prefix(EXACT) {
+        return site.qualifier == whole;
     }
     match expected.strip_prefix(ANY_PREFIX) {
         Some(suffix) => site.qualifier.ends_with(suffix),

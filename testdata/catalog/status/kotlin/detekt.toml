@@ -1,31 +1,29 @@
 # Status of the detekt rows in kotlin: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-absent-or-wrong-file-license = { status = "planned", issue = "#294" }
-also-could-be-apply = { status = "planned", issue = "#294" }
+also-could-be-apply = "implemented"
 array-primitive = "implemented"
 avoid-referential-equality = "implemented"
-boolean-property-naming = { status = "planned", issue = "#294" }
-braces-on-when-statements = { status = "planned", issue = "#294" }
+boolean-property-naming = "implemented"
+braces-on-when-statements = "implemented"
 can-be-non-nullable = { status = "planned", issue = "#294" }
-cascading-call-wrapping = { status = "planned", issue = "#294" }
+cascading-call-wrapping = "implemented"
 cast-nullable-to-non-nullable-type = { status = "planned", issue = "#324" }
-cast-to-nullable-type = { status = "planned", issue = "#324" }
-class-ordering = { status = "planned", issue = "#294" }
-cognitive-complex-method = { status = "planned", issue = "#294" }
-comment-over-private-function = { status = "planned", issue = "#294" }
-comment-over-private-property = { status = "planned", issue = "#294" }
+cast-to-nullable-type = "implemented"
+class-ordering = "implemented"
+comment-over-private-function = "implemented"
+comment-over-private-property = "implemented"
 complex-condition = "implemented"
-complex-interface = { status = "planned", issue = "#294" }
+complex-interface = "implemented"
 constructor-parameter-naming = "implemented"
-could-be-sequence = { status = "planned", issue = "#324" }
-data-class-contains-functions = { status = "planned", issue = "#294" }
-data-class-should-be-immutable = { status = "planned", issue = "#294" }
-deprecated-block-tag = { status = "planned", issue = "#294" }
+could-be-sequence = "implemented"
+data-class-contains-functions = "implemented"
+data-class-should-be-immutable = "implemented"
+deprecated-block-tag = "implemented"
 deprecation = { status = "planned", issue = "#324" }
 destructuring-declaration-with-too-many-entries = "implemented"
-dont-downcast-collection-types = { status = "planned", issue = "#324" }
+dont-downcast-collection-types = "implemented"
 double-mutability-for-collection = "implemented"
-double-negative-lambda = { status = "planned", issue = "#294" }
+double-negative-lambda = "implemented"
 else-case-instead-of-exhaustive-when = { status = "planned", issue = "#324" }
 empty-class-block = "implemented"
 empty-default-constructor = "implemented"
@@ -40,26 +38,22 @@ empty-secondary-constructor = "implemented"
 empty-try-block = "implemented"
 empty-when-block = "implemented"
 empty-while-block = "implemented"
-end-of-sentence-format = { status = "planned", issue = "#294" }
+end-of-sentence-format = "implemented"
 enum-naming = "implemented"
 equals-always-returns-true-or-false = "implemented"
 equals-null-call = "implemented"
-equals-on-signature-line = { status = "planned", issue = "#294" }
+equals-on-signature-line = "implemented"
 exception-raised-in-unexpected-location = "implemented"
-exit-outside-main = { status = "planned", issue = "#324" }
-explicit-collection-element-access-method = { status = "planned", issue = "#294" }
+exit-outside-main = "implemented"
+explicit-collection-element-access-method = "implemented"
 explicit-garbage-collection-call = "implemented"
 explicit-it-lambda-parameter = "implemented"
-expression-body-syntax = { status = "planned", issue = "#294" }
 for-each-on-range = "implemented"
-forbidden-annotation = { status = "planned", issue = "#294" }
-forbidden-class-name = { status = "planned", issue = "#294" }
-forbidden-import = { status = "planned", issue = "#294" }
-forbidden-method-call = { status = "planned", issue = "#294" }
-forbidden-suppress = { status = "planned", issue = "#294" }
+forbidden-annotation = "implemented"
+forbidden-method-call = "implemented"
 forbidden-void = "implemented"
-function-max-length = { status = "planned", issue = "#294" }
-function-min-length = { status = "planned", issue = "#294" }
+function-max-length = "implemented"
+function-min-length = "implemented"
 function-only-returning-constant = "implemented"
 global-coroutine-usage = "implemented"
 has-platform-type = "implemented"
@@ -72,78 +66,76 @@ invalid-package-declaration = "implemented"
 invalid-range = "implemented"
 iterator-has-next-calls-next-method = "implemented"
 iterator-not-throwing-no-such-element-exception = "implemented"
-k-doc-references-non-public-property = { status = "planned", issue = "#294" }
+k-doc-references-non-public-property = "implemented"
 labeled-expression = "implemented"
-lambda-parameter-naming = { status = "planned", issue = "#294" }
 large-class = "implemented"
 lateinit-usage = "implemented"
 loop-with-too-many-jump-statements = "implemented"
-mandatory-braces-loops = { status = "planned", issue = "#294" }
+mandatory-braces-loops = "implemented"
 map-get-with-not-null-assertion-operator = "implemented"
 matching-declaration-name = "implemented"
-max-chained-calls-on-same-line = { status = "planned", issue = "#294" }
+max-chained-calls-on-same-line = "implemented"
 may-be-const = "implemented"
 member-name-equals-class-name = "implemented"
-method-overloading = { status = "planned", issue = "#294" }
-missing-package-declaration = { status = "planned", issue = "#324" }
-multiline-lambda-it-parameter = { status = "planned", issue = "#294" }
+method-overloading = "implemented"
+missing-package-declaration = "implemented"
+multiline-lambda-it-parameter = "implemented"
 multiline-raw-string-indentation = { status = "planned", issue = "#294" }
-named-arguments = { status = "planned", issue = "#294" }
+named-arguments = "implemented"
 nested-classes-visibility = "implemented"
-nested-scope-functions = { status = "planned", issue = "#294" }
-new-line-at-end-of-file = "implemented"
+nested-scope-functions = "implemented"
 no-name-shadowing = "implemented"
-no-tabs = { status = "planned", issue = "#294" }
-non-boolean-property-prefixed-with-is = { status = "planned", issue = "#294" }
+no-tabs = "implemented"
+non-boolean-property-prefixed-with-is = "implemented"
 not-implemented-declaration = "implemented"
 null-check-on-mutable-property = { status = "planned", issue = "#324" }
-nullable-boolean-check = { status = "planned", issue = "#294" }
+nullable-boolean-check = "implemented"
 nullable-to-string-call = { status = "planned", issue = "#324" }
 object-extends-throwable = "implemented"
 object-literal-to-lambda = "implemented"
 object-property-naming = "implemented"
 optional-abstract-keyword = "implemented"
-optional-unit = { status = "planned", issue = "#294" }
-outdated-documentation = { status = "planned", issue = "#294" }
-prefer-to-over-pair-syntax = { status = "planned", issue = "#294" }
+optional-unit = "implemented"
+outdated-documentation = "implemented"
+prefer-to-over-pair-syntax = "implemented"
 print-stack-trace = "implemented"
-property-used-before-declaration = { status = "planned", issue = "#324" }
-redundant-explicit-type = { status = "planned", issue = "#294" }
+property-used-before-declaration = "implemented"
+redundant-explicit-type = "implemented"
 redundant-higher-order-map-usage = "implemented"
 redundant-suspend-modifier = "implemented"
-replace-safe-call-chain-with-run = { status = "planned", issue = "#294" }
+replace-safe-call-chain-with-run = "implemented"
 rethrow-caught-exception = "implemented"
 return-from-finally = "implemented"
 safe-cast = "implemented"
 serial-version-uid-in-serializable-class = "implemented"
 sleep-instead-of-delay = "implemented"
-spacing-between-package-and-imports = { status = "planned", issue = "#294" }
+spacing-between-package-and-imports = "implemented"
 spread-operator = "implemented"
 string-literal-duplication = "implemented"
-string-should-be-raw-string = { status = "planned", issue = "#294" }
-suspend-fun-swallowed-cancellation = { status = "planned", issue = "#324" }
+string-should-be-raw-string = "implemented"
+suspend-fun-swallowed-cancellation = "implemented"
 suspend-fun-with-coroutine-scope-receiver = "implemented"
 suspend-fun-with-flow-return-type = "implemented"
 swallowed-exception = "implemented"
 throwing-exception-from-finally = "implemented"
-throwing-exception-in-main = { status = "planned", issue = "#324" }
+throwing-exception-in-main = "implemented"
 throwing-exceptions-without-message-or-cause = "implemented"
 throwing-new-instance-of-same-exception = "implemented"
 too-many-functions = "implemented"
 trailing-whitespace = "implemented"
-trim-multiline-raw-string = { status = "planned", issue = "#294" }
-unconditional-jump-statement-in-loop = { status = "planned", issue = "#324" }
-underscores-in-numeric-literals = { status = "planned", issue = "#294" }
+trim-multiline-raw-string = "implemented"
+unconditional-jump-statement-in-loop = "implemented"
+underscores-in-numeric-literals = "implemented"
 undocumented-public-property = "implemented"
 unnecessary-abstract-class = "implemented"
-unnecessary-annotation-use-site-target = { status = "planned", issue = "#294" }
+unnecessary-annotation-use-site-target = "implemented"
 unnecessary-apply = "implemented"
-unnecessary-backticks = { status = "planned", issue = "#294" }
-unnecessary-braces-around-trailing-lambda = { status = "planned", issue = "#294" }
+unnecessary-backticks = "implemented"
+unnecessary-braces-around-trailing-lambda = "implemented"
 unnecessary-filter = "implemented"
 unnecessary-inheritance = "implemented"
-unnecessary-inner-class = { status = "planned", issue = "#294" }
-unnecessary-let = { status = "planned", issue = "#294" }
+unnecessary-inner-class = "implemented"
+unnecessary-let = "implemented"
 unnecessary-not-null-check = { status = "planned", issue = "#324" }
 unnecessary-not-null-operator = "implemented"
 unnecessary-part-of-binary-expression = { status = "planned", issue = "#324" }
@@ -153,7 +145,7 @@ unreachable-catch-block = "implemented"
 unreachable-code = "implemented"
 unsafe-call-on-nullable-type = "implemented"
 unsafe-cast = "implemented"
-until-instead-of-range-to = { status = "planned", issue = "#294" }
+until-instead-of-range-to = "implemented"
 unused-parameter = "implemented"
 unused-private-class = "implemented"
 unused-private-member = "implemented"
@@ -162,20 +154,19 @@ use-any-or-none-instead-of-find = "implemented"
 use-array-literals-in-annotations = "implemented"
 use-check-not-null = "implemented"
 use-check-or-error = "implemented"
-use-data-class = { status = "planned", issue = "#294" }
-use-empty-counterpart = { status = "planned", issue = "#294" }
-use-if-empty-or-if-blank = { status = "planned", issue = "#294" }
-use-if-instead-of-when = { status = "planned", issue = "#294" }
+use-data-class = "implemented"
+use-empty-counterpart = "implemented"
+use-if-empty-or-if-blank = "implemented"
+use-if-instead-of-when = "implemented"
 use-is-null-or-empty = "implemented"
 use-let = { status = "planned", issue = "#294" }
 use-or-empty = "implemented"
 use-require = "implemented"
 use-require-not-null = "implemented"
-use-sum-of-instead-of-flat-map-size = { status = "planned", issue = "#294" }
+use-sum-of-instead-of-flat-map-size = "implemented"
 useless-call-on-not-null = "implemented"
 useless-postfix-expression = "implemented"
 utility-class-with-public-constructor = "implemented"
-var-could-be-val = "implemented"
-variable-max-length = { status = "planned", issue = "#294" }
-variable-min-length = { status = "planned", issue = "#294" }
+variable-max-length = "implemented"
+variable-min-length = "implemented"
 wrong-equals-type-parameter = "implemented"

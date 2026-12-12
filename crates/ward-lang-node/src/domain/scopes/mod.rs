@@ -1,24 +1,27 @@
 //! The lexical scopes of a TypeScript or JavaScript file. Imports are read from the tokens, so
 //! `import type` and type-only specifiers bind type-only names. A `with` statement and a call of
 //! `eval` make a scope open. The names of a `/* global */` comment, and in a test file the globals
-//! of the test frameworks, are builtins of the file.
+//! of the test frameworks and the runtime the nearest project config declares, are builtins of the
+//! file.
 
 mod expressions;
 mod functions;
 mod globals;
 mod imports;
 mod names;
+mod runtime;
 mod statements;
 mod types;
 mod walk;
 
 pub use globals::{comment_globals, flow_declarations, test_globals};
 use imports::ImportScan;
+use runtime::RuntimeGlobals;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use walk::Walk;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::port::{BuiltinNames, ScopeAnalysis};
+use ward_analysis_api::domain::port::{BuiltinNames, ProjectContext, ScopeAnalysis};
 use ward_analysis_api::domain::scope::{
     BUILTIN_ID, BindingFlag, BindingKind, ClassScopes, ImportOrigin, ScopeBuilder, UnitScopes,
 };
@@ -38,13 +41,17 @@ pub fn import_bindings(tree: &SyntaxNode) -> Vec<(String, String, String)> {
 #[derive(Clone)]
 pub struct NodeScopes {
     builtins: Arc<dyn BuiltinNames>,
+    runtimes: Arc<RuntimeGlobals>,
 }
 
 impl NodeScopes {
     /// The analysis over `builtins`.
     #[must_use]
     pub fn new(builtins: Arc<dyn BuiltinNames>) -> Self {
-        Self { builtins }
+        Self {
+            builtins,
+            runtimes: Arc::new(RuntimeGlobals::default()),
+        }
     }
 }
 
@@ -53,6 +60,7 @@ impl ScopeAnalysis for NodeScopes {
         let mut builder = ScopeBuilder::new(tree.span, ClassScopes::Visible);
         let mut globals = comment_globals(unit.text());
         globals.extend(test_globals(unit.path()));
+        globals.extend(self.runtimes.of(unit.path()).into_iter().map(str::to_owned));
         if unit.language() == AnalysisLanguage::JavaScript {
             globals.extend(flow_declarations(unit.text()));
         }
@@ -91,5 +99,16 @@ impl ScopeAnalysis for NodeScopes {
 
     fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
         self.builtins.of(environments)
+    }
+
+    fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ScopeAnalysis>> {
+        Some(Arc::new(Self {
+            builtins: Arc::clone(&self.builtins),
+            runtimes: Arc::new(RuntimeGlobals::read(&project.files)),
+        }))
+    }
+
+    fn project_digest(&self) -> String {
+        self.runtimes.digest()
     }
 }

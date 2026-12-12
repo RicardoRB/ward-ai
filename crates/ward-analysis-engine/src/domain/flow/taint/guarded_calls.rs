@@ -19,8 +19,8 @@ use ward_analysis_api::domain::ir::{
 /// The name of the site that a frontend gives an allow-list check that leaves a value clean.
 pub(super) const GUARD: &str = "<allow-listed>";
 
-/// The write sits past every node, so no statement contains it and it takes no taint.
-const PAST_END: usize = usize::MAX;
+/// The write sits past every node (offsets are 32-bit), so no statement contains it and it takes no taint.
+const PAST_END: usize = u32::MAX as usize;
 
 /// A method with the argument positions it checks.
 pub(super) struct Checking<'a> {
@@ -55,7 +55,7 @@ pub(super) fn checking<'a>(methods: &'a BTreeMap<String, LocalMethod>, reused: O
         .map(|(index, method)| Checking {
             method,
             parameters: match reused.and_then(|reused| reused.at[index].map(|at| &reused.facts.checked[at])) {
-                Some(parameters) => Cow::Borrowed(parameters),
+                Some(parameters) => Cow::Borrowed(&**parameters),
                 None => Cow::Owned(checked_parameters(method)),
             },
         })

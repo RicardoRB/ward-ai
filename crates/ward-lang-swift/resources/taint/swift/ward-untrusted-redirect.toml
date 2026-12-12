@@ -1,0 +1,73 @@
+# Redirects of Swift code, written for Ward from the Vapor Request.redirect documentation and the Apple WebKit
+# WKWebView documentation: the location a redirect names is where the client goes next, so a value from a request or a
+# link that reaches it sends users to a page the sender chose. A number cannot name a page, which is the clean part.
+
+[[sinks]]
+kind = "call"
+name = "redirect"
+qualifier = "req"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "redirect"
+qualifier = "request"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "load"
+receiver = "WKWebView"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Int"
+
+[[sanitizers]]
+kind = "call"
+name = "Int8"
+
+[[sanitizers]]
+kind = "call"
+name = "Int16"
+
+[[sanitizers]]
+kind = "call"
+name = "Int32"
+
+[[sanitizers]]
+kind = "call"
+name = "Int64"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt8"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt16"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt32"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt64"
+
+[[sanitizers]]
+kind = "call"
+name = "Double"
+
+[[sanitizers]]
+kind = "call"
+name = "Float"
+
+[[sanitizers]]
+kind = "call"
+name = "Bool"

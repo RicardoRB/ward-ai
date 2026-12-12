@@ -4,7 +4,7 @@
 use crate::application::analysis::RuleConfigurationFiles;
 use crate::application::gates::NativeGates;
 use crate::application::run_mode::RunMode;
-use crate::domain::config::GateConfiguration;
+use crate::domain::config::{GateConfiguration, Resolve};
 use crate::domain::gate::{GateResult, QualityGate};
 use crate::domain::project::{BuildTool, Project, ProjectDiscovery};
 use crate::infrastructure::analysis::core_gates::{failure, into_result};
@@ -18,6 +18,7 @@ use ward_native_gates::domain::gate::{Finding, GateOutcome, Severity};
 use ward_native_gates::domain::license::{LicenseSettings, Mode};
 use ward_native_gates::infrastructure::dependency::repository_root;
 use ward_native_gates::domain::project::{BuildTool as NativeTool, Project as NativeProject};
+use ward_native_gates::domain::vulnerability::ignore::{self, IgnoredVuln};
 use ward_native_gates::domain::vulnerability::severity::AdvisorySeverity;
 use ward_native_gates::infrastructure::bootstrap::license_service;
 use ward_native_gates::infrastructure::build_policy::{CargoBuildReader, DotnetBuildReader, FileSystemBuildFiles, GradleBuildReader, MavenBuildReader, NodeBuildReader, PythonBuildReader};
@@ -109,6 +110,14 @@ impl DependencyGate {
         ToolchainDependencies::new(Rc::new(ProcessRunner), self.offline)
     }
 
+    /// The inventory of the `vulnerabilities` gate, which a project may keep away from its build tool.
+    fn lockfile_inventory(&self) -> ToolchainDependencies {
+        match self.check.dependencies.vulnerabilities.resolve {
+            Resolve::BuildTool => self.inventory(),
+            Resolve::LockfileOnly => self.inventory().lockfile_only(),
+        }
+    }
+
     fn build_policy(&self, project: &NativeProject) -> GateResult {
         let name = &self.check.name;
         let settings = match self.rules.read(&project.root, None) {
@@ -161,11 +170,20 @@ impl DependencyGate {
             Ok(source) => source,
             Err(message) => return GateOutcome::execution_error(name, &message),
         };
-        let inventory = self.inventory();
+        let inventory = self.lockfile_inventory();
         let scan = VulnerabilityScan { inventory: &inventory, store: &FileAdvisoryDatabase, source: &source, clock: &SystemClock };
-        let gate = VulnerabilityGate { name: name.clone(), scan, options: ScanOptions { offline: self.offline, minimum, max_age_days: options.max_age_days } };
+        let ignored = if options.honor_suppressions { project_ignores(&project.root) } else { Vec::new() };
+        let gate = VulnerabilityGate { name: name.clone(), scan, options: ScanOptions { offline: self.offline, minimum, max_age_days: options.max_age_days }, ignored };
         gate.execute(&self.targets(project, native))
     }
+}
+
+/// The `[[IgnoredVulns]]` of the `osv-scanner.toml` at the project root; none when there is no file.
+fn project_ignores(root: &std::path::Path) -> Vec<IgnoredVuln> {
+    let Ok(text) = std::fs::read_to_string(root.join(ignore::FILE)) else { return Vec::new() };
+    let ignored = ignore::parse(&text);
+    log::debug!("event=osv-ignores file={} ignored={}", ignore::FILE, ignored.len());
+    ignored
 }
 
 fn relative(root: &std::path::Path, dir: &std::path::Path) -> String {
@@ -201,6 +219,15 @@ mod tests {
             assert!(std::fs::write(dir.join(file), content).is_ok());
         }
         (Project::new(dir.clone(), Language::Python, BuildTool::Pip, Framework::None), dir)
+    }
+
+    #[test]
+    fn the_ignores_of_an_osv_scanner_file_at_the_project_root_are_read() {
+        let (_, dir) = scratch("osv-ignores", &[("osv-scanner.toml", "[[IgnoredVulns]]\nid = \"GHSA-1\"\nreason = \"reviewed\"\n")]);
+        let ignored = project_ignores(&dir);
+        assert_eq!(ignored.iter().map(|ignore| (ignore.id.as_str(), ignore.reason.as_deref())).collect::<Vec<_>>(), [("GHSA-1", Some("reviewed"))]);
+        let (_, empty) = scratch("osv-none", &[]);
+        assert_eq!(project_ignores(&empty), []);
     }
 
     fn gates(offline: bool) -> DependencyNativeGates {
@@ -275,6 +302,19 @@ mod tests {
         assert_eq!((result.status, result.warnings), (GateStatus::Passed, Some(1)));
         assert!(result.summary.as_deref().is_some_and(|summary| summary.ends_with(", 1 not scanned")));
         assert!(result.stderr.starts_with("warning: sub/uv.lock: the project declares dependencies and has no lockfile"));
+    }
+
+    #[test]
+    fn a_lockfile_only_vulnerabilities_gate_starts_no_build_tool_and_lists_the_projects_it_could_not_resolve() {
+        let (project, dir) = scratch("lockonly", &[("pom.xml", "<project/>")]);
+        let maven = Project::new(dir.clone(), Language::Java, BuildTool::Maven, Framework::None);
+        let mut lockfile_only = check("vulnerabilities");
+        lockfile_only.dependencies.vulnerabilities.resolve = Resolve::LockfileOnly;
+        let result = run(&gates(true), &lockfile_only, &maven);
+        let _ = (std::fs::remove_dir_all(&dir), project);
+        assert_eq!((result.status, result.warnings), (GateStatus::Passed, Some(1)));
+        assert!(result.summary.as_deref().is_some_and(|summary| summary.ends_with(", 1 not scanned")));
+        assert!(result.stderr.starts_with("warning: pom.xml: Maven has no lockfile, and resolve = \"lockfile-only\" never starts Maven"), "{}", result.stderr);
     }
 
     #[test]

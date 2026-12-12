@@ -12,17 +12,17 @@ checkstyle = ["AnnotationOnSameLine"]
 
 [[rule]]
 name = "annotation-use-style"
-not-applicable = { python = "Java annotation syntax; Python decorators have no Checkstyle counterpart" }
+not-applicable = { python = "Java annotation syntax; Python decorators have no Checkstyle counterpart", swift = "Java annotation argument syntax; Swift attributes have one argument form", typescript = "Java annotation argument styles; a decorator takes call arguments only", javascript = "Java annotation argument styles; a decorator takes call arguments only" }
 checkstyle = ["AnnotationUseStyle"]
 
 [[rule]]
 name = "missing-deprecated"
-not-applicable = { python = "Java @Deprecated annotation; Python uses warnings for deprecation" }
+not-applicable = { python = "Java @Deprecated annotation; Python uses warnings for deprecation", kotlin = "KDoc has no deprecated tag to pair with the annotation; the Deprecated annotation is the only declaration of deprecation in Kotlin", swift = "Java pairs the javadoc deprecated tag with the annotation; Swift has only the available attribute", typescript = "Java pairs the Deprecated annotation with the javadoc tag; TypeScript and JavaScript have only the JSDoc tag", javascript = "Java pairs the Deprecated annotation with the javadoc tag; TypeScript and JavaScript have only the JSDoc tag" }
 checkstyle = ["MissingDeprecated"]
 
 [[rule]]
 name = "missing-override"
-not-applicable = { python = "Java @Override annotation; Python has no override keyword" }
+not-applicable = { typescript = "The TypeScript compiler reports a member that overrides a base member without the override keyword when noImplicitOverride is on, and the keyword is a modifier, not an annotation", javascript = "JavaScript has no override keyword or annotation to require", kotlin = "Kotlin requires the override keyword and rejects an override without it at compile time", python = "Java @Override annotation; Python has no override keyword", swift = "the Swift compiler rejects an overriding member without the override keyword" }
 pmd = ["MissingOverride"]
 checkstyle = ["MissingOverride"]
 errorprone = ["MissingOverride"]
@@ -44,5 +44,6 @@ checkstyle = ["PackageAnnotation"]
 
 [[rule]]
 name = "suppress-warnings"
-not-applicable = { python = "Java @SuppressWarnings annotation; Python suppression is out of scope for Ward" }
+not-applicable = { python = "Java @SuppressWarnings annotation; Python suppression is out of scope for Ward", swift = "Java SuppressWarnings annotation; Swift has no annotation that suppresses compiler warnings", typescript = "Java @SuppressWarnings annotation; TypeScript and JavaScript have no annotation that suppresses warnings", javascript = "Java @SuppressWarnings annotation; TypeScript and JavaScript have no annotation that suppresses warnings" }
 checkstyle = ["SuppressWarnings"]
+detekt = ["ForbiddenSuppress"]

@@ -116,7 +116,6 @@ const GRAMMAR_GAPS: &[(&str, &str)] = &[
         "typescript/import-equals-forms.ts",
         "`export import x = require(...)`",
     ),
-    ("typescript/variance.ts", "`in out T` type parameters"),
 ];
 
 #[test]

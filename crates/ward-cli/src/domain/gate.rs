@@ -1,6 +1,6 @@
 //! Gates and their results: what a check run reports.
 
-use crate::domain::finding::{GateFindings, GateSection, SeverityThreshold, Visible};
+use crate::domain::finding::{GateFindings, GateSection, SeverityThreshold, SuppressedFinding, Visible};
 use crate::domain::project::Project;
 use std::time::Duration;
 
@@ -71,6 +71,40 @@ pub struct GateResult {
     pub sections: Vec<GateSection>,
     /// The files the gate left out without analysing them, such as minified scripts.
     pub skipped_files: Vec<SkippedFile>,
+    /// The files the gate analysed and read from its cache, for a gate that counts them.
+    pub files: Option<FileCounts>,
+    /// The findings the project suppressed itself, which never fail the gate.
+    pub suppressed: Vec<SuppressedFinding>,
+}
+
+/// How many files a run analysed and how many it took from the cache.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FileCounts {
+    pub analysed: usize,
+    pub from_cache: usize,
+}
+
+impl FileCounts {
+    /// What the run did with its files, for the summary of a report: `12 file(s) analysed, 30 read
+    /// from the cache, 3 skipped (2 minified, 1 over the size limit)`.
+    pub fn describe(&self, skipped: &[SkippedFile]) -> String {
+        let mut text = format!("{} file(s) analysed, {} read from the cache", self.analysed, self.from_cache);
+        if !skipped.is_empty() {
+            text.push_str(&format!(", {} skipped ({})", skipped.len(), why_skipped(skipped)));
+        }
+        text
+    }
+}
+
+/// The reasons files were left out, each with its count: `2 minified, 1 over the size limit`.
+fn why_skipped(skipped: &[SkippedFile]) -> String {
+    let count = |reason: &str| skipped.iter().filter(|file| file.reason == reason).count();
+    let reasons = [
+        (count(crate::domain::minified::MINIFIED), "minified"),
+        (count(crate::domain::minified::VENDORED), "vendored"),
+        (count(crate::domain::oversize::TOO_LARGE), "over the size limit"),
+    ];
+    reasons.iter().filter(|(count, _)| *count > 0).map(|(count, what)| format!("{count} {what}")).collect::<Vec<_>>().join(", ")
 }
 
 /// A file a gate left out, with the reason the reports give.
@@ -78,6 +112,25 @@ pub struct GateResult {
 pub struct SkippedFile {
     pub path: String,
     pub reason: &'static str,
+    /// The size of a file left out for its size, in bytes.
+    pub bytes: Option<u64>,
+}
+
+impl SkippedFile {
+    /// A file left out for a reason other than its size.
+    pub fn new(path: &str, reason: &'static str) -> SkippedFile {
+        SkippedFile { path: path.to_owned(), reason, bytes: None }
+    }
+
+    /// A minified script.
+    pub fn minified(path: &str) -> SkippedFile {
+        SkippedFile { path: path.to_owned(), reason: crate::domain::minified::MINIFIED, bytes: None }
+    }
+
+    /// A file of `bytes` bytes, over the size limit.
+    pub fn too_large(path: &str, bytes: u64) -> SkippedFile {
+        SkippedFile { path: path.to_owned(), reason: crate::domain::oversize::TOO_LARGE, bytes: Some(bytes) }
+    }
 }
 
 impl GateResult {
@@ -100,6 +153,8 @@ impl GateResult {
             findings: GateFindings::default(),
             sections: Vec::new(),
             skipped_files: Vec::new(),
+            files: None,
+            suppressed: Vec::new(),
         }
     }
 
@@ -299,7 +354,7 @@ mod tests {
             column: None,
             help_uri: None,
             path: Vec::new(),
-            confidence: None,
+            flow_confidence: None, certainty: crate::domain::finding::Certainty::High,
             assumptions: Vec::new(),
         };
         let failed = GateResult { findings: GateFindings::of(vec![note.clone()]), ..GateResult::new("g", GateStatus::Failed) };

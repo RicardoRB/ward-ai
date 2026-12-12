@@ -3,3 +3,8 @@ final class Check {
     return type.getDeclaredField("value");
   }
 }
+
+final class QuotedJavaReflfReflectionMayIncreaseAccessibilityOfField {
+  // return type.getDeclaredField(name);
+  private String quoted = "return type.getDeclaredField(name);";
+}

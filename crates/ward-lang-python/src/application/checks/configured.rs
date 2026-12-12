@@ -9,6 +9,7 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("statement-list".to_owned(), with_body(statement_list)),
+        ("local-variable-name".to_owned(), with_body(local_variable_name)),
         ("aliased-text".to_owned(), with_body(aliased_text)),
         ("loop-variable".to_owned(), with_body(loop_variable)),
         ("dunder-return".to_owned(), with_body(dunder_return)),
@@ -29,11 +30,13 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("method-body".to_owned(), with_body(method_body)),
         ("class-limit".to_owned(), class_limit_factory()),
         ("strict-call".to_owned(), with_body(strict_call)),
+        ("call-to".to_owned(), with_body(call_to)),
         ("module-order".to_owned(), with_body(module_order)),
         ("min-max-builtin".to_owned(), with_body(min_max_builtin)),
         ("logging-format".to_owned(), with_body(logging_format)),
         ("logging-args".to_owned(), with_body(logging_args)),
         ("unused-name".to_owned(), with_body(unused_name)),
+        ("python-source-check".to_owned(), with_body(source_check)),
         ("unpacking-count".to_owned(), with_body(unpacking_count)),
         (
             "consecutive-statements".to_owned(),
@@ -61,6 +64,17 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             "positional-parameter-count".to_owned(),
             with_limit("max-positional-arguments", c::positional_parameter_count),
         ),
+        (
+            "python-doc-line-too-long".to_owned(),
+            with_limit("max-doc-length", c::doc_line_too_long),
+        ),
+        ("python-illegal-import".to_owned(), with_body(illegal_import)),
+        ("python-banned-import-from".to_owned(), with_body(banned_import_from)),
+        ("python-banned-import-alias".to_owned(), with_body(banned_import_alias)),
+        ("python-banned-module-level-import".to_owned(), with_body(banned_module_level_import)),
+        ("python-missing-required-import".to_owned(), with_body(missing_required_import)),
+        ("python-npath".to_owned(), with_limit("max", c::npath)),
+        ("python-method-count".to_owned(), with_limit("max-total", c::method_count)),
         (
             "too-many-public-methods".to_owned(),
             with_limit("max-public-methods", c::too_many_public_methods),
@@ -142,6 +156,12 @@ fn class_override(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
         .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
 }
 
+fn source_check(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::source_check(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
 fn docstring(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
     let problem = body.required("problem")?;
     c::docstring_check(&problem)
@@ -218,6 +238,11 @@ fn class_limit_factory() -> CheckFactory {
     })
 }
 
+fn local_variable_name(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let pattern = JavaRegex::new(&body.required("pattern")?).map_err(|e| BodyError::Invalid(e.to_string()))?;
+    Ok(c::local_variable_name(pattern))
+}
+
 fn module_order(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
     let value = body.required("problem")?;
     c::module_order(&value).ok_or_else(|| BodyError::Invalid(format!("unknown problem '{value}'")))
@@ -287,4 +312,52 @@ fn import_order_factory() -> CheckFactory {
 fn modified_iteration(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
     let kind = body.required("kind")?;
     c::modified_iteration(&kind).ok_or_else(|| BodyError::Invalid(format!("unknown kind '{kind}'")))
+}
+
+fn call_to(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let lacks = match (body.string("lacks")?, body.integer_or("lacks-in-argument", usize::MAX)?) {
+        (Some(needle), index) if index != usize::MAX => Some((index, needle)),
+        (None, usize::MAX) => None,
+        _ => {
+            return Err(BodyError::Invalid(
+                "lacks and lacks-in-argument go together".to_owned(),
+            ));
+        }
+    };
+    let below = body.integer_or("positional-below", usize::MAX)?;
+    Ok(c::call_to(c::CallSpec {
+        callees: body.strings("callees")?,
+        positional_below: (below != usize::MAX).then_some(below),
+        keyword: body.string("keyword")?,
+        first_argument: body.string("first-argument")?,
+        lacks,
+        exempt_chain: if body.contains("exempt-chain") {
+            body.string_list("exempt-chain")?
+        } else {
+            Vec::new()
+        },
+        in_async: body.boolean_or("in-async", false)?,
+        as_statement: body.boolean_or("as-statement", false)?,
+        in_class_base: body.string("in-class-base")?,
+    }))
+}
+
+fn illegal_import(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::illegal_import(body.string_list("modules")?))
+}
+
+fn banned_import_from(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::banned_import_from(body.string_list("modules")?))
+}
+
+fn banned_import_alias(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::banned_import_alias(body.string_list("aliases")?))
+}
+
+fn banned_module_level_import(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::banned_module_level_import(body.string_list("modules")?))
+}
+
+fn missing_required_import(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::missing_required_import(body.string_list("imports")?))
 }

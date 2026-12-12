@@ -11,7 +11,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 use std::rc::Rc;
-use ward_analysis_engine::domain::rule::ProjectFiles;
+use ward_analysis_engine::domain::rule::{ProjectFiles, is_wanted, leads_to_wanted};
 
 const NODE_MODULES: &str = "node_modules";
 const MANIFEST: &str = "package.json";
@@ -68,7 +68,7 @@ fn walk(root: &Path, directory: &Path, found: &mut Found<'_>) -> Result<(), Walk
         let kind = entry.file_type()?;
         let name = entry.file_name().to_string_lossy().into_owned();
         if kind.is_dir() {
-            if !skips_directory(&name) {
+            if !skips_directory(&name) || leads_to_wanted(found.names, &relative(root, &path)) {
                 walk(root, &path, found)?;
             }
         } else if kind.is_file() {
@@ -81,7 +81,7 @@ fn walk(root: &Path, directory: &Path, found: &mut Found<'_>) -> Result<(), Walk
 /// Records that the file exists, and reads it when its name is wanted and Git does not ignore it.
 fn visit(path: &Path, relative: &str, name: &str, found: &mut Found<'_>) -> Result<(), WalkError> {
     found.existing.insert(relative.to_owned());
-    if !wanted(found.names, name) || covers(found.ignored, relative) {
+    if !is_wanted(found.names, relative) || covers(found.ignored, relative) {
         return Ok(());
     }
     if let Some(text) = read(path, relative, found.names.contains(name))? {
@@ -160,18 +160,6 @@ fn add_manifest(root: &Path, directory: &Path, texts: &mut BTreeMap<String, Stri
             "ward: skipped an installed package manifest that could not be read as text."
         ),
     }
-}
-
-/// Whether a file name is wanted: named exactly, or matching a `prefix*suffix` glob.
-fn wanted(names: &BTreeSet<String>, name: &str) -> bool {
-    names.contains(name) || names.iter().any(|pattern| matches_glob(pattern, name))
-}
-
-fn matches_glob(pattern: &str, name: &str) -> bool {
-    let Some((prefix, suffix)) = pattern.split_once('*') else {
-        return false;
-    };
-    name.len() >= prefix.len() + suffix.len() && name.starts_with(prefix) && name.ends_with(suffix)
 }
 
 /// Whether Git ignores `path` itself or one of the folders above it.
@@ -279,6 +267,23 @@ mod tests {
     }
 
     #[test]
+    fn a_path_pattern_enters_the_hidden_folder_it_names_and_no_other() {
+        let root = project(&[
+            (".github/workflows/ci.yml", b"run: a"),
+            (".github/workflows/deep/x.yml", b"run: b"),
+            (".husky/pre-commit", b"c"),
+            (".vscode/settings.json", b"{}"),
+        ]);
+        let files = FileSystemManifests::new(Rc::new(NoGit))
+            .read(&root, &names(&[".github/workflows/*.yml", ".husky/*"]))
+            .expect("read");
+        let read: Vec<&str> = files.paths().collect();
+        assert_eq!(read, [".github/workflows/ci.yml", ".husky/pre-commit"]);
+        assert!(!files.contains(".vscode/settings.json"));
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
     fn no_names_read_nothing_and_an_exact_manifest_must_be_text() {
         let root = project(&[("package.json", &[0xff, 0xfe]), ("a/b.json", &[0xff])]);
         let manifests = FileSystemManifests::new(Rc::new(NoGit));
@@ -307,8 +312,5 @@ mod tests {
         assert!(covers(&ignored, "gen/a/package.json"));
         assert!(covers(&ignored, "out.json"));
         assert!(!covers(&ignored, "src/gen.json"));
-        assert!(matches_glob("tsconfig.*.json", "tsconfig.app.json"));
-        assert!(!matches_glob("tsconfig.*.json", "tsconfig.json"));
-        assert!(!matches_glob("package.json", "package.json"));
     }
 }

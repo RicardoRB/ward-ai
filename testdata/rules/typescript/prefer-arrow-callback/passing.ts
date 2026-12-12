@@ -11,3 +11,11 @@ export function run(values: number[]): number[] {
   });
   return doubled.concat(counted, scaled);
 }
+export function stub(register: (name: string, fn: (this: unknown, input: string) => string) => void): void {
+  register('fetch', function fetchStub(this: object | undefined, input: string) {
+    if (this !== globalThis) {
+      throw new Error(input);
+    }
+    return input;
+  });
+}

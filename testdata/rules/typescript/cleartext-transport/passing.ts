@@ -24,3 +24,9 @@ export function ownAddress(server: any) {
 export function direct(server: any) {
   return fetch(`http://${server.address().address}/x`);
 }
+
+// A request to the local worker that a test starts for itself stays on the machine.
+export async function ownWorker(start: any) {
+  const worker = await unstable_dev("./entry.ts", { local: true });
+  return new WebSocket(`ws://${worker.address}:${worker.port}/ws`);
+}

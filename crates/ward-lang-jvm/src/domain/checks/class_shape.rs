@@ -1,11 +1,13 @@
 //! Class-level shape checks: case-only method names, class loaders and entry-reusing iterators.
+use super::declared_types::declared_type;
 use super::field_scan::regex;
 use super::jnodes::{field_names, members_of, name, type_text};
 use super::junit_serial::superclass;
 use super::members;
-use super::support::{FindBoxed, Hit};
+use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::regex::JavaRegex;
 
 /// What a class is checked for.
 #[derive(Clone, Copy)]
@@ -93,17 +95,23 @@ fn entry_reuse(class: &SyntaxNode) -> Vec<Hit> {
         return Vec::new();
     }
     let shared = shared_entries(class);
-    let returns = regex("return(?:this\\.)?(\\w+);");
+    let returned = regex("^(?:this\\.)?(\\w+)$");
     methods(class)
         .into_iter()
         .filter(|m| name(m) == "next")
-        .filter(|m| {
-            returns
-                .captures_all(&text(m))
-                .iter()
-                .any(|found| shared.iter().any(|s| s == found.text(1)))
-        })
+        .filter(|m| returned_names(m, &returned).iter().any(|r| shared.contains(r)))
         .map(|m| Hit::at(m.span))
+        .collect()
+}
+
+/// The plain or `this.`-qualified names that return statements of `method` give back; a `return` inside a
+/// string literal is a token of its own kind, not a statement.
+fn returned_names(method: &SyntaxNode, plain: &JavaRegex) -> Vec<String> {
+    all_descendants(method)
+        .into_iter()
+        .filter(|n| n.kind == "statement" && n.children.first().is_some_and(|c| c.kind == "'return'"))
+        .filter_map(|n| n.children.get(1))
+        .filter_map(|value| plain.captures(&text(value)).map(|found| found.text(1).to_owned()))
         .collect()
 }
 
@@ -121,17 +129,41 @@ pub fn class_shape(mode: Mode) -> FindBoxed {
     })
 }
 
+fn top_level_commas(call: &str) -> usize {
+    let mut depth = 0_i32;
+    let mut commas = 0;
+    for c in call.chars() {
+        match c {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth -= 1,
+            ',' if depth == 1 => commas += 1,
+            _ => {}
+        }
+    }
+    commas
+}
+
+/// Whether a receiver is not declared, in its method, as a type other than a string builder.
+fn is_string_builder(receiver: &str, ancestors: &[&SyntaxNode]) -> bool {
+    let declared = declared_type(receiver, ancestors);
+    let simple = declared.rsplit('.').next().unwrap_or_default();
+    declared.is_empty() || simple == "StringBuilder" || simple == "StringBuffer"
+}
+
 /// Two statements in a row that append to the same builder.
 pub fn consecutive_appends() -> FindBoxed {
     let append = regex("^(\\w+)\\.append\\((?:[^()]|\\([^()]*\\))*+\\);$");
     Box::new(move |root, _| {
-        let builder = |node: &SyntaxNode| {
-            append
-                .captures(&text(node))
-                .map(|found| found.text(1).to_owned())
-        };
         let mut hits = Vec::new();
         for block in visits(root, &|k| k == "block") {
+            let builder = |node: &SyntaxNode| {
+                let written = text(node);
+                // A builder appends one value, or a slice of three; more arguments mean another API.
+                (top_level_commas(&written) <= 2)
+                    .then(|| append.captures(&written).map(|found| found.text(1).to_owned()))
+                    .flatten()
+                    .filter(|receiver| is_string_builder(receiver, &block.ancestors))
+            };
             let statements: Vec<&SyntaxNode> = block
                 .node
                 .children

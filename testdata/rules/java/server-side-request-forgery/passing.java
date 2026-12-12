@@ -4,6 +4,7 @@ import java.net.URI;
 import java.net.URL;
 import javax.servlet.http.HttpServletRequest;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 import java.util.Set;
 
 class Fetcher {
@@ -112,5 +113,19 @@ class Fetcher {
   Object parsedThenConstantRequest(HttpServletRequest request) {
     URI ignored = URI.create(request.getParameter("url"));
     return java.net.http.HttpRequest.newBuilder(URI.create("https://api.example.com/")).build();
+  }
+
+  // Values after a literal with a ? only fill the query, whatever comes before the literal.
+  Object queryOfConfiguredAddress(HttpServletRequest request, RestTemplate rest, String base) {
+    return rest.getForObject(base + "?service=" + request.getParameter("service"), String.class);
+  }
+
+  Object queryOfLiteralAddress(HttpServletRequest request, RestTemplate rest) {
+    return rest.getForObject("https://login.example.com/x?a=" + request.getParameter("a"), String.class);
+  }
+
+  Object queryParameter(HttpServletRequest request, RestTemplate rest, String base) {
+    String url = UriComponentsBuilder.fromHttpUrl(base).queryParam("q", request.getParameter("q")).toUriString();
+    return rest.getForObject(url, String.class);
   }
 }

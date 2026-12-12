@@ -9,3 +9,8 @@ class Cleanup {
 
   void cleanup() {}
 }
+
+final class QuotedJavaReturnFromFinallyBlock {
+  // return 2;
+  private String quoted = "return 2;";
+}

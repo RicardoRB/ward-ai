@@ -149,6 +149,13 @@ impl CompiledRule for CheckedRule {
         })
     }
 
+    fn unresolved_message(&self) -> String {
+        RuleBody::parse(self.definition.body())
+            .ok()
+            .and_then(|body| body.string("message").ok().flatten())
+            .map_or_else(|| self.definition.id().to_owned(), |text| text.replace("{value}", "?"))
+    }
+
     fn matches_viewed(
         &self,
         root: &SyntaxNode,
@@ -171,6 +178,13 @@ impl CompiledRule for CheckedRule {
     fn write_surface(&self, surface: &FileSurface<'_>, hasher: &mut dyn Hasher) {
         if let BuiltCheck::Unit(check) = &self.check {
             check.write_surface(surface, hasher);
+        }
+    }
+
+    fn write_reads(&self, surface: &FileSurface<'_>, hasher: &mut dyn Hasher) -> bool {
+        match &self.check {
+            BuiltCheck::Unit(check) => check.write_reads(surface, hasher),
+            BuiltCheck::Project(_) => false,
         }
     }
 

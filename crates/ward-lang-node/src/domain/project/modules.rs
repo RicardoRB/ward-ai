@@ -6,7 +6,8 @@ use super::tokens::{IDENTIFIER, STRING, Tokens, signed, unquote};
 use crate::domain::syntax::{leaf_text, leaves};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
-const STAR_EXPORT: &str = "*:";
+/// The prefix of the export name a star re-export (`export * from "m"`) adds, followed by `m`.
+pub const STAR_EXPORT: &str = "*:";
 const IMPORT: &str = "import";
 const EXPORT: &str = "export";
 const AS: &str = "as";

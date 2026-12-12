@@ -1,0 +1,177 @@
+# C# maintainability rules of the StyleCop family. Written from scratch; each rule is a generic
+# check of the engine over the Ward-owned C# grammar.
+
+[[rules]]
+id = "ward:csharp/access-modifier-declared"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_declaration", "member_declaration"]
+not-parent-path = "class_body>interface_declaration"
+shape = [
+  "(type_declaration ..)",
+  "(member_declaration ..)",
+]
+not-shape = [
+  "(type_declaration|member_declaration .. 'public'|'private'|'protected'|'internal'|'file' ..)",
+  "(member_declaration .. finalizer_declaration)",
+  "(member_declaration .. 'static' .. constructor_declaration)",
+  "(member_declaration .. 'partial' .. method_declaration)",
+  "(member_declaration .. (method_declaration .. (member_name .. '.' ..) ..))",
+  "(member_declaration .. (property_declaration .. (member_name .. '.' ..) ..))",
+  "(member_declaration .. (event_declaration .. (member_name .. '.' ..) ..))",
+  "(member_declaration .. (indexer_declaration .. '.' ..))",
+]
+message = "declare the access modifier of this element"
+'''
+
+[[rules]]
+id = "ward:csharp/suppression-justification"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attribute"]
+shape = [
+  "(attribute (namespace_or_type_name .. #SuppressMessage|SuppressMessageAttribute) attribute_arguments)",
+]
+not-shape = [
+  "(^ (attribute_argument #Justification '=' _))",
+]
+message = "give the suppression a Justification"
+'''
+
+[[rules]]
+id = "ward:csharp/debug-message-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (primary_expression #Debug) '.' #Assert) '(' (argument_list argument) ')')",
+  "(primary_expression (primary_expression (primary_expression #Debug) '.' #Assert) '(' (argument_list argument ',' (argument String_Literal/^\"\\s*\"$/) ..) ')')",
+  "(primary_expression (primary_expression (primary_expression #Debug) '.' #Fail) '(' (argument_list (argument String_Literal/^\"\\s*\"$/) ..) ')')",
+]
+message = "give the Debug call a message that says why it fails"
+'''
+
+[[rules]]
+id = "ward:csharp/arithmetic-precedence"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["shift_expression", "operator_expression"]
+shape = [
+  "(shift_expression _ '+'|'-' (shift_expression _ '*'|'/'|'%' _))",
+  "(shift_expression (shift_expression _ '*'|'/'|'%' _) '+'|'-' _)",
+  "(shift_expression _ '<<'|'>>' (shift_expression _ '+'|'-'|'*'|'/'|'%' _))",
+  "(shift_expression (shift_expression _ '+'|'-'|'*'|'/'|'%' _) '<<'|'>>' _)",
+  "(operator_expression _ '&'|'|'|'^' (shift_expression _ _ _))",
+  "(operator_expression (shift_expression _ _ _) '&'|'|'|'^' _)",
+  "(operator_expression (operator_expression _ '&' _) '|'|'^' _)",
+  "(operator_expression (operator_expression _ '|' _) '&'|'^' _)",
+  "(operator_expression (operator_expression _ '^' _) '&'|'|' _)",
+  "(operator_expression _ '&'|'^' (operator_expression _ '|' _))",
+  "(operator_expression _ '|'|'^' (operator_expression _ '&' _))",
+  "(operator_expression _ '&'|'|' (operator_expression _ '^' _))",
+]
+message = "add parentheses to show the order of these operators"
+'''
+
+[[rules]]
+id = "ward:csharp/conditional-precedence"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression (operator_expression _ '&&' _) '||' _)",
+  "(operator_expression _ '||' (operator_expression _ '&&' _))",
+  "(operator_expression (operator_expression _ '||' _) '&&' _)",
+  "(operator_expression _ '&&' (operator_expression _ '||' _))",
+]
+message = "add parentheses to show the order of && and ||"
+'''
+
+[[rules]]
+id = "ward:csharp/delegate-parentheses"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["anonymous_method_expression"]
+shape = [
+  "(anonymous_method_expression .. (explicit_anonymous_function_signature '(' ')') ..)",
+]
+message = "remove the empty parentheses after delegate"
+'''
+
+[[rules]]
+id = "ward:csharp/attribute-parentheses"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attribute"]
+shape = [
+  "(attribute attribute_name (attribute_arguments '(' ')'))",
+]
+message = "remove the empty parentheses of the attribute"
+'''
+
+[[rules]]
+id = "ward:csharp/redundant-parentheses"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["parenthesized_expression", "local_variable_initializer", "variable_initializer", "return_statement"]
+shape = [
+  "(parenthesized_expression '(' parenthesized_expression ')')",
+  "(local_variable_initializer parenthesized_expression)",
+  "(variable_initializer parenthesized_expression)",
+  "(return_statement 'return' parenthesized_expression ';')",
+]
+message = "remove the parentheses that add nothing"
+'''
+
+[[rules]]
+id = "ward:csharp/multiline-trailing-comma"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "multiline-trailing-comma"
+message = "end a multi-line list with a trailing comma"
+'''

@@ -10,7 +10,7 @@ use crate::domain::flow::taint::{FileSurface, ProjectSummaries, TaintSpec, run_v
 use std::hash::Hasher;
 use std::sync::OnceLock;
 use crate::domain::rule::RuleMatch;
-use ward_analysis_api::domain::ir::{Confidence, ControlFlowGraph, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, Confidence, ControlFlowGraph, SourceUnit, SyntaxNode};
 
 const SOURCE: &str = "{source}";
 const SINK: &str = "{sink}";
@@ -26,10 +26,29 @@ pub struct TaintCheck {
     message: String,
     minimum: Confidence,
     server_only: bool,
+    project_flows: bool,
+    certainty: Certainty,
     project: OnceLock<ProjectSummaries>,
 }
 
 impl TaintCheck {
+    /// The check that also follows what files pass each other besides calls when `project_flows`
+    /// holds: the fields of one class that another reads, and the values callers pass to a method,
+    /// which it reports at its own sink (see [`ProjectSummaries::following`]).
+    #[must_use]
+    pub const fn project_flows(mut self, project_flows: bool) -> Self {
+        self.project_flows = project_flows;
+        self
+    }
+
+    /// The check that reports its findings with `certainty`: `Low` for a rule whose flow cannot be
+    /// confirmed without type facts that Ward does not have.
+    #[must_use]
+    pub const fn certainty(mut self, certainty: Certainty) -> Self {
+        self.certainty = certainty;
+        self
+    }
+
     /// A check over `spec` that reports flows at least as sure as `minimum`.
     #[must_use]
     pub fn new(spec: TaintSpec, message: impl Into<String>, minimum: Confidence) -> Self {
@@ -38,6 +57,8 @@ impl TaintCheck {
             message: message.into(),
             minimum,
             server_only: false,
+            project_flows: false,
+            certainty: Certainty::High,
             project: OnceLock::new(),
         }
     }
@@ -70,7 +91,7 @@ impl RuleCheck for TaintCheck {
     /// computing them again.
     fn prepare_project(&self, graphs: &[ControlFlowGraph]) {
         self.project.get_or_init(|| {
-            let summaries = ProjectSummaries::of(graphs, &self.spec);
+            let summaries = ProjectSummaries::following(graphs, &self.spec, self.project_flows);
             log::debug!("event=taint-project-summaries methods={}", summaries.len());
             summaries
         });
@@ -78,6 +99,10 @@ impl RuleCheck for TaintCheck {
 
     fn write_surface(&self, surface: &FileSurface<'_>, hasher: &mut dyn Hasher) {
         surface.write_rule(&self.spec, self.project.get(), hasher);
+    }
+
+    fn write_reads(&self, surface: &FileSurface<'_>, hasher: &mut dyn Hasher) -> bool {
+        self.project.get().is_some_and(|project| surface.write_reads(project, hasher))
     }
 
     /// Without the graphs of the unit nothing can be found.
@@ -109,6 +134,7 @@ impl RuleCheck for TaintCheck {
                 confidence: Some(finding.confidence()),
                 assumptions: finding.assumptions,
                 path: finding.path,
+                certainty: self.certainty,
             })
             .collect();
         found.sort_by_key(|found| found.span.map_or(0, |span| span.start_offset()));
@@ -119,17 +145,16 @@ impl RuleCheck for TaintCheck {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeMap;
     use ward_analysis_api::domain::ir::Span;
 
     fn tokens(texts: &[&str]) -> SyntaxNode {
         let leaf = |text: &&str| SyntaxNode {
             kind: "Identifier".to_owned(),
             span: Span::from_byte_range("", 0..0).expect("span"),
-            fields: BTreeMap::from([("text".to_owned(), (*text).to_owned())]),
+            fields: [("text".to_owned(), (*text).to_owned())].into(),
             children: Vec::new(),
         };
-        SyntaxNode { kind: "program".to_owned(), span: Span::from_byte_range("", 0..0).expect("span"), fields: BTreeMap::new(), children: texts.iter().map(leaf).collect() }
+        SyntaxNode { kind: "program".to_owned(), span: Span::from_byte_range("", 0..0).expect("span"), fields: ward_analysis_api::domain::ir::Fields::default(), children: texts.iter().map(leaf).collect() }
     }
 
     #[test]

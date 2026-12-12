@@ -41,6 +41,11 @@ pub trait CompiledRule: Send + Sync {
         self.matches(root, unit)
     }
 
+    /// The message of a match the rule cannot decide because a type fact is unknown (#1030).
+    fn unresolved_message(&self) -> String {
+        format!("{} (a type it reads is unknown)", self.definition().id())
+    }
+
     /// The matches in the tree of `unit`, given its scopes and graphs.
     ///
     /// # Errors
@@ -61,6 +66,12 @@ pub trait CompiledRule: Send + Sync {
     /// Writes what the rule reads from the graphs of another file, `surface`, for the cache key of
     /// every unit that depends on it; nothing by default.
     fn write_surface(&self, _surface: &FileSurface<'_>, _hasher: &mut dyn Hasher) {}
+
+    /// Writes what the rule reads about the unit whose graphs are `surface` from the whole project,
+    /// for the cache key of that unit; whether it wrote anything, which nothing does by default.
+    fn write_reads(&self, _surface: &FileSurface<'_>, _hasher: &mut dyn Hasher) -> bool {
+        false
+    }
 
     /// Whether this rule is a fact about the whole project, run once by [`Self::project`].
     fn is_project(&self) -> bool {

@@ -1,17 +1,19 @@
 //! The generic check `forbidden-node`, built from a rule body.
 use super::body::{BodyError, RuleBody};
 use crate::domain::check::{
-    Condition, ForbiddenNodeCheck, Implicit, ModifierTable, Narrowing, NodeFilter, Position,
+    Condition, Shape, ForbiddenNodeCheck, Implicit, ModifierTable, Narrowing, NodeFilter, Position,
     Sources,
 };
 use crate::domain::regex::JavaRegex;
+use ward_analysis_api::domain::ir::Certainty;
 
 /// The id of the check.
 pub const FORBIDDEN_NODE: &str = "forbidden-node";
 
 /// The keys every generic kind accepts: the node kinds, the shared filters and the message.
-const SHARED: [&str; 8] = [
+const SHARED: [&str; 9] = [
     "check",
+    "certainty",
     "kinds",
     "message",
     "modifiers",
@@ -22,9 +24,20 @@ const SHARED: [&str; 8] = [
 ];
 
 /// The parameters `forbidden-node` accepts besides the shared keys.
-const PARAMETERS: [&str; 20] = [
+const PARAMETERS: [&str; 38] = [
+    "high-shape",
+    "every-ancestor-shape",
+    "every-ancestor-not-shape",
+    "shape",
+    "not-shape",
+    "not-parent-shape",
+    "not-previous-shape",
+    "scope-shape",
+    "not-scope-shape",
+    "scope-shape-for",
     "text",
     "with-child",
+    "without-child",
     "parent",
     "parent-path",
     "parent-text",
@@ -39,10 +52,17 @@ const PARAMETERS: [&str; 20] = [
     "last-in",
     "not-previous-text",
     "previous-of",
+    "not-next-token",
+    "next-of",
     "every-ancestor-kinds",
     "every-ancestor-text",
     "implicit-ancestor-in",
     "implicit-ancestor-text",
+    "parent-shape",
+    "ancestor-shape",
+    "not-ancestor-shape",
+    "not-root-shape",
+    "not-descendant-shape",
 ];
 
 /// Builds the `forbidden-node` check of `body`, reading modifier names through `table`.
@@ -66,11 +86,15 @@ pub fn forbidden_node(
             )),
         ));
     }
+    let certainty = body.string_or("certainty", "high")?;
+    let certainty = Certainty::by_key(&certainty)
+        .ok_or_else(|| BodyError::Invalid(format!("certainty must be high or low, not {certainty}")))?;
     Ok(ForbiddenNodeCheck::new(
         filter(body, table)?,
         condition(body)?,
         body.required("message")?,
-    ))
+    )
+    .with_certainty(certainty))
 }
 
 pub fn filter(body: &RuleBody, table: ModifierTable) -> Result<NodeFilter, BodyError> {
@@ -107,8 +131,17 @@ fn scope(body: &RuleBody, key: &str) -> Result<String, BodyError> {
 
 fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
     Ok(Condition {
+        shapes: shapes(body, "shape")?,
+        high_shapes: shapes(body, "high-shape")?,
+        not_shapes: shapes(body, "not-shape")?,
+        not_parent_shapes: shapes(body, "not-parent-shape")?,
+        not_descendant_shapes: shapes(body, "not-descendant-shape")?,
+        scope_shapes: shapes(body, "scope-shape")?,
+        not_scope_shapes: shapes(body, "not-scope-shape")?,
+        scope_shape_for: body.optional_strings("scope-shape-for")?,
         text: regex(body, "text")?,
         with_child: body.optional_strings("with-child")?,
+        without_child: body.optional_strings("without-child")?,
         parent: body.optional_strings("parent")?,
         path: body.string_or("parent-path", "")?,
         parent_text: regex(body, "parent-text")?,
@@ -120,6 +153,10 @@ fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
         ancestor_kinds: body.optional_strings("ancestor-kinds")?,
         not_ancestor_text: regex(body, "not-ancestor-text")?,
         position: position(body)?,
+        parent_shapes: shapes(body, "parent-shape")?,
+        ancestor_shapes: shapes(body, "ancestor-shape")?,
+        not_ancestor_shapes: shapes(body, "not-ancestor-shape")?,
+        not_root_shapes: shapes(body, "not-root-shape")?,
     })
 }
 
@@ -129,8 +166,13 @@ pub(super) fn position(body: &RuleBody) -> Result<Position, BodyError> {
         last_in: body.string_or("last-in", "")?,
         not_previous_text: regex(body, "not-previous-text")?,
         previous_of: body.string_or("previous-of", "")?,
+        not_previous_shapes: shapes(body, "not-previous-shape")?,
+        next_of: body.string_or("next-of", "")?,
+        not_next_tokens: body.optional_strings("not-next-token")?,
         every_ancestor_kinds: body.optional_strings("every-ancestor-kinds")?,
         every_ancestor_text: regex(body, "every-ancestor-text")?,
+        every_ancestor_shapes: shapes(body, "every-ancestor-shape")?,
+        every_ancestor_not_shapes: shapes(body, "every-ancestor-not-shape")?,
         implicit: implicit(body)?,
     })
 }
@@ -143,4 +185,11 @@ fn implicit(body: &RuleBody) -> Result<Option<Implicit>, BodyError> {
         in_kind: body.required("implicit-ancestor-in")?,
         text,
     }))
+}
+
+fn shapes(body: &RuleBody, key: &str) -> Result<Vec<Shape>, BodyError> {
+    body.optional_strings(key)?
+        .iter()
+        .map(|text| Shape::parse(text).map_err(BodyError::Invalid))
+        .collect()
 }

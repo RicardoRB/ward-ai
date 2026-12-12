@@ -23,13 +23,19 @@ pub(super) fn var_could_be_val<'a>(scopes: &'a UnitScopes, source: &Source) -> V
         for binding in &scope.bindings {
             if var_candidate(binding, scope, source)
                 && never_reassigned(binding, scopes)
-                && !(scope.kind == ScopeKind::Class && assigned_by_name(binding, source))
+                && !(writable_by_name(scope, source) && assigned_by_name(binding, source))
             {
                 found.push(binding);
             }
         }
     }
     found
+}
+
+/// Whether a write to the name can hide from the scopes: any write of a class property, and any
+/// write of a local when the file embeds JavaScript, which Kotlin does not parse.
+fn writable_by_name(scope: &Scope, source: &Source) -> bool {
+    scope.kind == ScopeKind::Class || source.slice(0, usize::MAX).contains("js(")
 }
 
 fn var_candidate(binding: &Binding, scope: &Scope, source: &Source) -> bool {
@@ -138,7 +144,7 @@ fn inner_of_internal_top_level(declaring: &Scope, scopes: &UnitScopes, source: &
         && scopes
             .parent(declaring)
             .is_some_and(|outer| outer.kind == ScopeKind::Module)
-            && has_word(&source.header(declaring.span.start_offset()), "internal")
+            && has_word(&source.modifiers_before_type(declaring.span.start_offset()), "internal")
 }
 
 /// The scopes the name-shadowing walk goes through.

@@ -1,0 +1,763 @@
+# Rust rules for casts, call chains, macro arguments, transmutes and attributes, decided by the shape of the syntax tree alone.
+# A rule whose method or function name is valid on a type other than the one it is written for reports with low certainty.
+
+[[rules]]
+id = "ward:rust/as-conversions"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ 'as' _)",
+]
+message = "the value is converted with as, which silently truncates, wraps or saturates; use From, TryFrom or a named conversion method"
+'''
+
+[[rules]]
+id = "ward:rust/cast-abs-to-unsigned"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #abs '(' ')') 'as' #u8|u16|u32|u64|u128|usize)",
+]
+certainty = "low"
+message = "the absolute value of a signed integer is cast to an unsigned type, which wraps for the minimum value; call unsigned_abs"
+'''
+
+[[rules]]
+id = "ward:rust/assertions-on-result-states"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocationSemi", "macroInvocation"]
+shape = [
+  "(macroInvocationSemi #assert|debug_assert '!' '(' (expression _ '.' #is_ok|is_err '(' ')') ')' ';')",
+  "(macroInvocation #assert|debug_assert '!' (delimTokenTree '(' (expression _ '.' #is_ok|is_err '(' ')') ')'))",
+]
+certainty = "low"
+message = "the assertion tests only whether the result is Ok or Err, so a failure hides the value; unwrap or unwrap_err it"
+'''
+
+[[rules]]
+id = "ward:rust/bind-instead-of-map"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #and_then '(' (callParams (closureExpression '|' _ '|' (expression (expression #Some|Ok) '(' ..))) ')')",
+]
+certainty = "low"
+message = "the closure always wraps its result in Some or Ok; call map instead of and_then"
+'''
+
+[[rules]]
+id = "ward:rust/borrow-deref-ref"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '&' (expression '*' (expression '&' ..)))",
+]
+not-shape = [
+  "(expression '&' (expression '*' (expression '&' 'mut' ..)))",
+]
+message = "the borrow dereferences a reference that was just taken; remove both operators"
+'''
+
+[[rules]]
+id = "ward:rust/case-sensitive-file-extension-comparisons"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #ends_with '(' (callParams STRING_LITERAL/^\\x22\\.[A-Za-z0-9]{1,5}\\x22$/) ')')",
+]
+not-shape = [
+  "(expression (expression _ '.' #to_lowercase|to_ascii_lowercase|to_uppercase|to_ascii_uppercase '(' ')') '.' #ends_with ..)",
+  "(expression (expression (pathInExpression .. #Path '::' #new) '(' ..) '.' #ends_with ..)",
+  "(expression (expression (pathInExpression .. #PathBuf '::' #from) '(' ..) '.' #ends_with ..)",
+]
+certainty = "low"
+message = "the file extension is compared with its case; lower-case the name first or compare the extension of a Path ignoring ASCII case"
+'''
+
+[[rules]]
+id = "ward:rust/let-underscore-untyped"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+shape = [
+  "(letStatement 'let' (wildcardPattern '_') '=' (expression (expression ..) '(' ..) ';')",
+  "(letStatement 'let' (wildcardPattern '_') '=' (expression (expression ..) '.' _ '(' ..) ';')",
+]
+message = "the call result is thrown away without a type, so a later change of the return type goes unnoticed; give the binding a type or handle the value"
+'''
+
+[[rules]]
+id = "ward:rust/let-underscore-lock"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+shape = [
+  "(letStatement 'let' (wildcardPattern '_') '=' (expression (expression _ '.' #lock|read|write|try_lock|try_read|try_write '(' ')') '.' #unwrap|expect '(' ..) ';')",
+]
+certainty = "low"
+message = "binding a lock guard to the underscore drops it at once, so the lock protects nothing; bind it to a named variable"
+'''
+
+[[rules]]
+id = "ward:rust/manual-is-finite"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression $x@chain (comparisonOperator '!=') (expression (pathInExpression .. #INFINITY))) '&&' (expression $x (comparisonOperator '!=') (expression (pathInExpression .. #NEG_INFINITY))))",
+  "(expression (expression $x@chain (comparisonOperator '!=') (expression (pathInExpression .. #NEG_INFINITY))) '&&' (expression $x (comparisonOperator '!=') (expression (pathInExpression .. #INFINITY))))",
+]
+message = "the value is compared with both infinities by hand; call is_finite (or is_nan as well when NaN matters)"
+'''
+
+[[rules]]
+id = "ward:rust/manual-is-infinite"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression $x@chain (comparisonOperator '==') (expression (pathInExpression .. #INFINITY))) '||' (expression $x (comparisonOperator '==') (expression (pathInExpression .. #NEG_INFINITY))))",
+  "(expression (expression $x@chain (comparisonOperator '==') (expression (pathInExpression .. #NEG_INFINITY))) '||' (expression $x (comparisonOperator '==') (expression (pathInExpression .. #INFINITY))))",
+]
+message = "the value is compared with both infinities by hand; call is_infinite"
+'''
+
+[[rules]]
+id = "ward:rust/manual-str-repeat"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression (pathInExpression .. #repeat) '(' ..) '.' #take '(' ..) '.' (pathExprSegment #collect '::' (genericArgs '<' #String '>')) '(' ')')",
+]
+certainty = "low"
+message = "the text is repeated through an iterator and collected; call str::repeat"
+'''
+
+[[rules]]
+id = "ward:rust/manual-retain"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $v@chain '=' (expression (expression (expression $v '.' #into_iter '(' ')') '.' #filter '(' ..) '.' (| #collect (pathExprSegment #collect ..)) '(' ')'))",
+]
+certainty = "low"
+message = "the collection is rebuilt from a filtered copy of itself; call retain"
+'''
+
+[[rules]]
+id = "ward:rust/manual-contains"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #iter '(' ')') '.' #any '(' (callParams (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' (expression $x (comparisonOperator '==') _))) ')')",
+  "(expression (expression _ '.' #iter '(' ')') '.' #any '(' (callParams (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' (expression _ (comparisonOperator '==') $x))) ')')",
+]
+certainty = "low"
+message = "the slice is searched for an equal item with any; call contains"
+'''
+
+[[rules]]
+id = "ward:rust/neg-cmp-op-on-partial-ord"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '!' (expression '(' (expression _ (comparisonOperator '<'|'>'|'<='|'>=') _) ')'))",
+]
+certainty = "low"
+message = "the negated comparison is not the opposite comparison when a value is not ordered, such as NaN; write the comparison you mean"
+'''
+
+[[rules]]
+id = "ward:rust/as-ptr-cast-mut"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #as_ptr '(' ')') 'as' (rawPointerType '*' 'mut' _))",
+]
+certainty = "low"
+message = "the pointer of a shared borrow is cast to a mutable pointer, and writing through it is undefined behaviour; use as_mut_ptr on a mutable borrow"
+'''
+
+[[rules]]
+id = "ward:rust/set-contains-or-insert"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression '!' (expression $s@chain '.' #contains '(' ..)) (blockExpression '{' (statements (expressionStatement (expression $s '.' #insert '(' ..) ';') ..) '}'))",
+]
+not-shape = [
+  "(ifExpression .. 'else' ..)",
+]
+certainty = "low"
+message = "the set is searched and then inserted into; insert returns whether the item was new, so test its result"
+'''
+
+[[rules]]
+id = "ward:rust/single-char-pattern"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #split|rsplit|split_terminator|rsplit_terminator|split_inclusive|split_once|rsplit_once|matches|rmatches|match_indices|rmatch_indices|trim_matches|trim_start_matches|trim_end_matches|replace|find|rfind '(' (callParams STRING_LITERAL/^\\x22(?:[^\\\\\\x22]|\\\\[nrt0\\\\\\x27\\x22])\\x22$/ ..) ')')",
+  "(expression _ '.' #splitn|rsplitn '(' (callParams _ ',' STRING_LITERAL/^\\x22(?:[^\\\\\\x22]|\\\\[nrt0\\\\\\x27\\x22])\\x22$/ ..) ')')",
+]
+certainty = "low"
+message = "the pattern is a string of one character; pass a char"
+'''
+
+[[rules]]
+id = "ward:rust/string-add"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '+' (expression STRING_LITERAL))",
+]
+message = "the string is extended with the plus operator, which consumes the left side; use push_str or a format macro"
+'''
+
+[[rules]]
+id = "ward:rust/strlen-on-c-strings"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (pathInExpression .. #strlen)) '(' (callParams (expression _ '.' #as_ptr '(' ')')) ')')",
+]
+certainty = "low"
+message = "strlen measures a C string through its raw pointer; call to_bytes().len() on the CStr or CString"
+'''
+
+[[rules]]
+id = "ward:rust/transmute-int-to-bool"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathExprSegment"]
+shape = [
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes _ ',' #bool) '>'))",
+]
+certainty = "low"
+message = "a transmute to bool is undefined for any value but 0 and 1; compare the integer with zero"
+'''
+
+[[rules]]
+id = "ward:rust/transmute-bytes-to-str"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathExprSegment"]
+shape = [
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes (referenceType '&' .. (sliceType '[' #u8 ']')) ',' (referenceType '&' .. #str)) '>'))",
+]
+certainty = "low"
+message = "a transmute from bytes to str skips the UTF-8 check; call std::str::from_utf8 or from_utf8_unchecked"
+'''
+
+[[rules]]
+id = "ward:rust/transmute-int-to-non-zero"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathExprSegment"]
+shape = [
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize ',' #NonZeroU8|NonZeroU16|NonZeroU32|NonZeroU64|NonZeroU128|NonZeroUsize|NonZeroI8|NonZeroI16|NonZeroI32|NonZeroI64|NonZeroI128|NonZeroIsize) '>'))",
+]
+certainty = "low"
+message = "a transmute to a non-zero integer is undefined for zero; call the new or new_unchecked constructor of the non-zero type"
+'''
+
+[[rules]]
+id = "ward:rust/transmuting-null"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (| (pathInExpression .. #transmute) (pathInExpression .. (pathExprSegment #transmute ..))) '(' (callParams (| (expression INTEGER_LITERAL/^0$/ 'as' (rawPointerType ..)) (expression (pathInExpression .. (| #null|null_mut (pathExprSegment #null|null_mut ..))) '(' ')'))) ')')",
+]
+certainty = "low"
+message = "a null pointer is transmuted, which is undefined behaviour for a reference or a function pointer; keep the pointer or use an Option"
+'''
+
+[[rules]]
+id = "ward:rust/trailing-empty-array"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["structFields"]
+shape = [
+  "(structFields .. (structField _ ':' (arrayType '[' _ ';' (expression INTEGER_LITERAL/^0$/) ']')))",
+  "(structFields .. (structField _ ':' (arrayType '[' _ ';' (expression INTEGER_LITERAL/^0$/) ']')) ',')",
+]
+ancestor-kinds = ["item"]
+not-ancestor-shape = [
+  "(item .. (outerAttribute '#' '[' (attr #repr ..) ']') ..)",
+]
+message = "the last field is an array of length zero, and without a repr attribute the compiler may place it anywhere; add repr(C) or remove it"
+'''
+
+[[rules]]
+id = "ward:rust/explicit-write"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocationSemi", "macroInvocation"]
+shape = [
+  "(macroInvocationSemi #write|writeln '!' '(' (expression (pathInExpression .. #stdout|stderr) '(' ')') ',' ..)",
+  "(macroInvocation #write|writeln '!' (delimTokenTree '(' (expression (pathInExpression .. #stdout|stderr) '(' ')') ',' ..))",
+]
+certainty = "low"
+message = "the macro writes to standard output or error through an explicit handle; use print, println, eprint or eprintln"
+'''
+
+[[rules]]
+id = "ward:rust/main-recursion"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_"]
+shape = [
+  "(& (function_ functionQualifiers 'fn' #main ..) (^ (expression (expression (pathInExpression .. #main)) '(' ')')))",
+]
+message = "the entry point calls itself; move the repeated work into another function and loop"
+'''
+
+[[rules]]
+id = "ward:rust/print-in-format-impl"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocationSemi", "macroInvocation"]
+shape = [
+  "(macroInvocationSemi #print|println|eprint|eprintln ..)",
+  "(macroInvocation #print|println|eprint|eprintln ..)",
+]
+ancestor-kinds = ["function_"]
+ancestor-shape = [
+  "(& (function_ functionQualifiers 'fn' #fmt ..) (^ #Formatter))",
+]
+message = "the formatting method prints to the console instead of writing to its formatter, so the text never reaches the caller; write to the formatter"
+'''
+
+[[rules]]
+id = "ward:rust/manual-find-map"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #find '(' (callParams (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' (expression $x '.' #is_some|is_ok '(' ')'))) ')') '.' #map '(' (callParams (closureExpression '|' (closureParameters (closureParam $y@chain)) '|' (expression $y '.' #unwrap '(' ')'))) ')')",
+]
+certainty = "low"
+message = "the search tests each item and then unwraps the found one; call find_map with the conversion"
+'''
+
+[[rules]]
+id = "ward:rust/or-fun-call"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #unwrap_or|ok_or|or|or_insert|get_or_insert '(' (callParams (expression (expression (pathInExpression .. NON_KEYWORD_IDENTIFIER/^[a-z_]/)) '(' ..)) ')')",
+]
+certainty = "low"
+message = "the fallback is built before the call even when it is not needed; use the lazy variant that takes a closure, or unwrap_or_default"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-test-prefix"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (outerAttribute '#' '[' #test ']') .. (visItem (function_ functionQualifiers 'fn' NON_KEYWORD_IDENTIFIER/^test_[a-z0-9_]+$/ ..)))",
+]
+ancestor-kinds = ["item"]
+ancestor-shape = [
+  "(item .. (outerAttribute '#' '[' (attr #cfg (attrInput (delimTokenTree '(' (tokenTree (tokenTreeToken #test)) ')'))) ']') ..)",
+]
+message = "the test function name starts with test_, which the test module already says; drop the prefix"
+'''
+
+[[rules]]
+id = "ward:rust/to-string-in-format-args"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocationSemi", "macroInvocation"]
+shape = [
+  "(macroInvocationSemi #format|print|println|eprint|eprintln|write|writeln|panic|format_args '!' '(' .. (expression _ '.' #to_string '(' ')') (| ',' ')') ..)",
+  "(macroInvocation #format|print|println|eprint|eprintln|write|writeln|panic|format_args '!' (delimTokenTree '(' .. (expression _ '.' #to_string '(' ')') (| ',' ')') ..))",
+]
+certainty = "low"
+message = "the argument is turned into a string only to be formatted again; pass the value itself"
+'''
+
+[[rules]]
+id = "ward:rust/swap-with-temporary"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #mem '::' #swap) '(' (callParams (expression '&' 'mut' _) ',' (expression '&' 'mut' (expression (expression ..) '(' ..))) ')')",
+  "(expression (pathInExpression .. #mem '::' #swap) '(' (callParams (expression '&' 'mut' _) ',' (expression '&' 'mut' (expression (expression ..) '.' _ '(' ..))) ')')",
+  "(expression (pathInExpression .. #mem '::' #swap) '(' (callParams (expression '&' 'mut' (expression (expression ..) '(' ..)) ',' (expression '&' 'mut' _)) ')')",
+  "(expression (pathInExpression .. #mem '::' #swap) '(' (callParams (expression '&' 'mut' (expression (expression ..) '.' _ '(' ..)) ',' (expression '&' 'mut' _)) ')')",
+]
+message = "the swap exchanges a value with a temporary that is dropped at once; assign the new value or call mem::replace"
+'''
+
+[[rules]]
+id = "ward:rust/manual-ilog2"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression INTEGER_LITERAL/^(7|15|31|63|127)(_?u(8|16|32|64|128|size))?$/ '-' (expression _ '.' #leading_zeros '(' ')'))",
+]
+certainty = "low"
+message = "the base-2 logarithm is computed from the leading zeros; call ilog2"
+'''
+
+[[rules]]
+id = "ward:rust/manual-slice-size-calculation"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #len '(' ')') '*' (expression (pathInExpression .. (pathExprSegment #size_of ..)) '(' ')'))",
+  "(expression (expression (pathInExpression .. (pathExprSegment #size_of ..)) '(' ')') '*' (expression _ '.' #len '(' ')'))",
+]
+certainty = "low"
+message = "the byte size of a slice is computed by hand; call size_of_val on the slice"
+'''
+
+[[rules]]
+id = "ward:rust/derive-partial-eq-without-eq"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["outerAttribute"]
+shape = [
+  "(outerAttribute '#' '[' (attr #derive (^ #PartialEq)) ']')",
+]
+not-shape = [
+  "(outerAttribute '#' '[' (attr #derive (^ #Eq)) ']')",
+]
+certainty = "low"
+message = "the type derives PartialEq but not Eq; derive Eq as well when no field holds a floating-point number"
+'''
+
+[[rules]]
+id = "ward:rust/unit-hash"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' ')') '.' #hash '(' ..)",
+]
+message = "hashing the unit value feeds nothing to the hasher; hash the value that identifies the item"
+'''
+
+[[rules]]
+id = "ward:rust/vec-box"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typePathSegment"]
+shape = [
+  "(typePathSegment #Vec (genericArgs '<' (genericArgsTypes (typePathSegment #Box (genericArgs '<' _ '>'))) '>'))",
+]
+not-shape = [
+  "(^ 'dyn'|sliceType|'str'|'impl')",
+]
+certainty = "low"
+message = "each item of the vector is boxed although the vector already stores them on the heap; store the value itself unless it is unsized"
+'''
+
+[[rules]]
+id = "ward:rust/needless-arbitrary-self-type"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typedSelf"]
+shape = [
+  "(typedSelf .. 'self' ':' #Self)",
+  "(typedSelf .. 'self' ':' (referenceType '&' .. #Self))",
+]
+message = "the receiver spells out the type of self; write self, &self or &mut self"
+'''
+
+[[rules]]
+id = "ward:rust/zero-repeat-side-effects"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(expression '[' (arrayElements (expression (expression ..) '(' ..) ';' (expression INTEGER_LITERAL/^0$/)) ']')",
+  "(macroInvocation #vec '!' (delimTokenTree '[' (expression (expression ..) '(' ..) ';' (expression INTEGER_LITERAL/^0$/) ']'))",
+  "(macroInvocationSemi #vec '!' '[' (expression (expression ..) '(' ..) ';' (expression INTEGER_LITERAL/^0$/) ']' ';')",
+]
+message = "the array or vector has no items, so the element expression is evaluated for nothing yet keeps its side effects; evaluate it on its own line"
+'''
+
+[[rules]]
+id = "ward:rust/rc-clone-in-vec-init"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation"]
+shape = [
+  "(macroInvocation #vec '!' (delimTokenTree '[' (expression (expression (pathInExpression .. #Rc|Arc '::' #new)) '(' ..) ';' _ ']'))",
+]
+message = "the vector holds clones of one shared pointer, so every item is the same value; build each item in a loop"
+'''
+
+[[rules]]
+id = "ward:rust/repeat-vec-with-capacity"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation"]
+shape = [
+  "(macroInvocation #vec '!' (delimTokenTree '[' (expression (expression (pathInExpression .. #Vec '::' #with_capacity)) '(' ..) ';' _ ']'))",
+]
+message = "cloning a vector does not keep its capacity, so only the first item has the reserved room; build each item in a loop"
+'''
+
+[[rules]]
+id = "ward:rust/doc-comment-double-space-linebreaks"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comment"]
+shape = [
+  "comment/^\\/\\/(?:\\/(?!\\/)|!).*\\S {2,}$/",
+]
+certainty = "low"
+message = "two trailing spaces end the line in Markdown but are invisible and often trimmed; end the line with a backslash"
+'''
+
+[[rules]]
+id = "ward:rust/doc-include-without-cfg"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["innerAttribute", "outerAttribute"]
+shape = [
+  "(innerAttribute '#' '!' '[' (attr #doc (attrInput '=' (macroInvocation #include_str ..))) ']')",
+  "(outerAttribute '#' '[' (attr #doc (attrInput '=' (macroInvocation #include_str ..))) ']')",
+]
+message = "the documentation file is read on every build; wrap the attribute in cfg_attr(doc, ...) so only documentation builds read it"
+'''

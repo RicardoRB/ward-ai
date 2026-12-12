@@ -1,0 +1,202 @@
+# Outgoing requests of Swift code, written for Ward from the Apple Foundation URLSession and Data documentation and the
+# Vapor client documentation: the URL a request is sent to names the host, so a value from a request or a link that
+# reaches it lets the sender pick the server the code talks to. A number cannot name a host, so a numeric conversion
+# is the clean part.
+
+[[sinks]]
+kind = "call"
+name = "dataTask"
+receiver = "URLSession"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "downloadTask"
+receiver = "URLSession"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "uploadTask"
+receiver = "URLSession"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "webSocketTask"
+receiver = "URLSession"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "streamTask"
+receiver = "URLSession"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "data"
+receiver = "URLSession"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "download"
+receiver = "URLSession"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "upload"
+receiver = "URLSession"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "bytes"
+receiver = "URLSession"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Data(contentsOf:)"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "NSData(contentsOf:)"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "String(contentsOf:)"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "NSString(contentsOf:)"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "get"
+qualifier = "req.client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "post"
+qualifier = "req.client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "put"
+qualifier = "req.client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "patch"
+qualifier = "req.client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "delete"
+qualifier = "req.client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "send"
+qualifier = "req.client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "get"
+qualifier = "request.client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "post"
+qualifier = "request.client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "put"
+qualifier = "request.client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "patch"
+qualifier = "request.client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "delete"
+qualifier = "request.client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "send"
+qualifier = "request.client"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Int"
+
+[[sanitizers]]
+kind = "call"
+name = "Int8"
+
+[[sanitizers]]
+kind = "call"
+name = "Int16"
+
+[[sanitizers]]
+kind = "call"
+name = "Int32"
+
+[[sanitizers]]
+kind = "call"
+name = "Int64"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt8"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt16"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt32"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt64"
+
+[[sanitizers]]
+kind = "call"
+name = "Double"
+
+[[sanitizers]]
+kind = "call"
+name = "Float"
+
+[[sanitizers]]
+kind = "call"
+name = "Bool"

@@ -2,12 +2,12 @@
 
 [[rule]]
 name = "design-for-extension"
-not-applicable = { python = "Java class extension rules; Python classes are open by default" }
+not-applicable = { python = "Java class extension rules; Python classes are open by default", kotlin = "A Kotlin class and each of its members are final unless declared open, so extension is always an explicit choice", swift = "A Swift class cannot be subclassed outside its module unless it is declared open, and structs and enums cannot be subclassed, so extension is always an explicit choice", typescript = "TypeScript and JavaScript have no final modifier for a method, so the Java remedy of making it final, abstract or empty cannot be applied; a class is open to extension by design", javascript = "TypeScript and JavaScript have no final modifier for a method, so the Java remedy of making it final, abstract or empty cannot be applied; a class is open to extension by design" }
 checkstyle = ["DesignForExtension"]
 
 [[rule]]
 name = "final-class"
-not-applicable = { typescript = "JVM-specific construct with no counterpart in this language", javascript = "JVM-specific construct with no counterpart in this language", python = "JVM-specific construct with no counterpart in this language", swift = "JVM-specific construct with no counterpart in this language" }
+not-applicable = { kotlin = "Kotlin classes are final unless declared open", typescript = "JVM-specific construct with no counterpart in this language", javascript = "JVM-specific construct with no counterpart in this language", python = "JVM-specific construct with no counterpart in this language", swift = "JVM-specific construct with no counterpart in this language" }
 pmd = ["ClassWithOnlyPrivateConstructorsShouldBeFinal"]
 checkstyle = ["FinalClass"]
 
@@ -44,11 +44,11 @@ checkstyle = ["SealedShouldHavePermitsList"]
 
 [[rule]]
 name = "throws-count"
-not-applicable = { typescript = "Java-only construct with no counterpart in this language", javascript = "Java-only construct with no counterpart in this language", python = "Java-only construct with no counterpart in this language", swift = "Java-only construct with no counterpart in this language" }
+not-applicable = { kotlin = "Kotlin has no checked exceptions and no throws clause", typescript = "Java-only construct with no counterpart in this language", javascript = "Java-only construct with no counterpart in this language", python = "Java-only construct with no counterpart in this language", swift = "Java-only construct with no counterpart in this language" }
 detekt = ["ThrowsCount"]
 checkstyle = ["ThrowsCount"]
 
 [[rule]]
 name = "visibility-modifier"
-not-applicable = { python = "Java field visibility modifiers; Python has no visibility keywords" }
+not-applicable = { kotlin = "Kotlin declares properties, which the language reaches through accessors, and no public field", python = "Java field visibility modifiers; Python has no visibility keywords", swift = "A Swift property can gain observers or a computed body without changing its callers, so a non-private stored property is not a leaked field" }
 checkstyle = ["VisibilityModifier"]

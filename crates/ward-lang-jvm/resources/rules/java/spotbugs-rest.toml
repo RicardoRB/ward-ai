@@ -6,7 +6,7 @@ id = "ward:java/nm-field-naming-convention"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 body = '''
 check = "identifier-pattern"
 kinds = ["fieldDeclaration"]
@@ -27,7 +27,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^try\{(?:(?!throw|new|\()[\s\S])*?\}catch\((?:java\.lang\.)?Exception\w+\)'
+shape = [
+  "(statement 'try' (& (block ..) (! (^ 'throw'|'new'|'('))) (catchClause 'catch' '(' .. (catchType (| #Exception (qualifiedName #java '.' #lang '.' #Exception))) _ ')' _) ..)",
+]
 message = "catches Exception although the try block throws no checked exception; catch RuntimeException or a narrower type"
 '''
 
@@ -41,7 +43,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^newThread\(newThread\('
+shape = [
+  "(expression 'new' (creator (createdName #Thread) (classCreatorRest (arguments '(' (expressionList (expression 'new' (creator (createdName #Thread) ..)) ..) ')'))))",
+]
 message = "a Thread is passed where a Runnable is expected"
 '''
 
@@ -67,6 +71,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^booleanequals\(Object(\w+)\)\{(?!.*(?:\1==null|null==\1|\1!=null|\1instanceof|Objects\.)).*\1\.(?:get|hash|equals)'
+shape = [
+  "(methodDeclaration 'boolean' #equals (formalParameters '(' (formalParameter (typeType (classType (typeIdentifier #Object))) $p:IDENTIFIER) ')') .. (methodBody (& (^ (expression $p '.' (methodCall IDENTIFIER/^(?:get|hash|equals)/ (arguments ..)))) (! (^ (| (expression $p '==' 'null') (expression 'null' '==' $p) (expression $p '!=' 'null') (expression 'null' '!=' $p) (expression $p 'instanceof' ..) (expression #Objects '.' _)))))))",
+]
 message = "equals dereferences its argument without a null check"
 '''

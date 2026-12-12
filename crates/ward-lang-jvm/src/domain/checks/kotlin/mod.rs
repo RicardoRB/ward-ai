@@ -5,5 +5,6 @@ pub mod declarations;
 pub mod linter;
 pub mod scope;
 pub mod style;
+pub mod syntax_rows;
 pub mod text;
 pub mod tree;

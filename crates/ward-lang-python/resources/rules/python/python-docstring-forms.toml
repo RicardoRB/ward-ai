@@ -1,0 +1,208 @@
+# Python rules over the form of a docstring: its first word, its summary line, its closing quotes and its indentation. Each reads the string token that is the docstring, never another string with the same characters.
+
+[[rules]]
+id = "ward:python/docstring-starts-with-this"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "starts-with-this"
+message = "the docstring starts with the word This; start with a verb that says what the code does"
+'''
+
+[[rules]]
+id = "ward:python/first-word-uncapitalized"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "first-word-lowercase"
+message = "the first word of the docstring is not capitalized"
+'''
+
+[[rules]]
+id = "ward:python/surrounding-whitespace"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "surrounding-whitespace"
+message = "the docstring has whitespace before or after its text"
+'''
+
+[[rules]]
+id = "ward:python/multi-line-summary-first-line"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "summary-on-second-line"
+message = "the summary of a multi-line docstring starts on its second line; start it on the first line, after the quotes"
+'''
+
+[[rules]]
+id = "ward:python/multi-line-summary-second-line"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+body = '''
+check = "docstring"
+problem = "summary-on-first-line"
+message = "the summary of a multi-line docstring starts on its first line; start it on the second line, after the quotes"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-multiline-docstring"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "multiline-for-one-line"
+message = "the one-line docstring is spread over several lines; write it on one line"
+'''
+
+[[rules]]
+id = "ward:python/escape-sequence-in-docstring"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "backslash-in-plain-string"
+message = "the docstring has a backslash; make it a raw string with the prefix r"
+'''
+
+[[rules]]
+id = "ward:python/missing-blank-line-after-summary"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "no-blank-after-summary"
+message = "the line after the summary of the docstring is not blank"
+'''
+
+[[rules]]
+id = "ward:python/new-line-after-last-paragraph"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "closing-quotes-after-text"
+message = "the closing quotes of the multi-line docstring follow its last text; put them on their own line"
+'''
+
+[[rules]]
+id = "ward:python/missing-terminal-punctuation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "summary-without-punctuation"
+message = "the summary line of the docstring does not end with a period, a question mark or an exclamation mark"
+'''
+
+[[rules]]
+id = "ward:python/signature-in-docstring"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "signature-in-summary"
+message = "the first line of the docstring repeats the signature of the function"
+'''
+
+[[rules]]
+id = "ward:python/docstring-tab-indentation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "tab-indent"
+message = "a line of the docstring is indented with a tab; indent it with spaces"
+'''
+
+[[rules]]
+id = "ward:python/under-indentation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "under-indented"
+message = "a line of the docstring is indented less than the docstring starts"
+'''
+
+[[rules]]
+id = "ward:python/over-indentation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "over-indented"
+message = "every line of the docstring is indented more than the docstring starts"
+'''
+
+[[rules]]
+id = "ward:python/undocumented-magic-method"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "undocumented-magic-method"
+message = "the magic method has no docstring"
+'''
+
+[[rules]]
+id = "ward:python/undocumented-public-init"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "undocumented-init"
+message = "the __init__ method of the public class has no docstring"
+'''

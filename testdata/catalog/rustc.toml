@@ -1,24 +1,8 @@
 # Rule catalog rows of the rustc lints for Rust, one [[rule]] per Ward rule concept. Edit by hand; the status of each row is in status/rust/rustc.toml.
 
 [[rule]]
-name = "absolute-paths-not-starting-with-crate"
-category = "style"
-rustc = ["absolute-paths-not-starting-with-crate"]
-
-[[rule]]
-name = "anonymous-parameters"
-category = "style"
-rustc = ["anonymous-parameters"]
-
-[[rule]]
 name = "break-with-label-and-loop"
-category = "style"
 rustc = ["break-with-label-and-loop"]
-
-[[rule]]
-name = "confusable-idents"
-category = "style"
-rustc = ["confusable-idents"]
 
 [[rule]]
 name = "dead-code"
@@ -35,23 +19,12 @@ category = "style"
 rustc = ["duplicate-macro-attributes"]
 
 [[rule]]
-name = "elided-lifetimes-in-paths"
-category = "style"
-rustc = ["elided-lifetimes-in-paths"]
-
-[[rule]]
-name = "ellipsis-inclusive-range-patterns"
-category = "style"
-rustc = ["ellipsis-inclusive-range-patterns"]
-
-[[rule]]
 name = "explicit-outlives-requirements"
 category = "style"
 rustc = ["explicit-outlives-requirements"]
 
 [[rule]]
 name = "irrefutable-let-patterns"
-category = "style"
 rustc = ["irrefutable-let-patterns"]
 
 [[rule]]
@@ -65,18 +38,12 @@ category = "style"
 rustc = ["missing-docs"]
 
 [[rule]]
-name = "mixed-script-confusables"
-category = "style"
-rustc = ["mixed-script-confusables"]
-
-[[rule]]
 name = "named-arguments-used-positionally"
-category = "style"
+category = "suspicious"
 rustc = ["named-arguments-used-positionally"]
 
 [[rule]]
 name = "no-mangle-const-items"
-category = "style"
 rustc = ["no-mangle-const-items"]
 
 [[rule]]
@@ -104,11 +71,6 @@ name = "path-statements"
 rustc = ["path-statements"]
 
 [[rule]]
-name = "redundant-imports"
-category = "style"
-rustc = ["redundant-imports"]
-
-[[rule]]
 name = "redundant-lifetimes"
 category = "style"
 rustc = ["redundant-lifetimes"]
@@ -124,9 +86,10 @@ rustc = ["repeated-reprs"]
 
 [[rule]]
 name = "rust-unconditional-recursion"
-category = "style"
+category = "correctness"
 ids = { rust = "ward:rust/unconditional-recursion" }
 rustc = ["unconditional-recursion"]
+clippy = ["clippy::unconditional-recursion"]
 
 [[rule]]
 name = "rust-unreachable-code"
@@ -150,13 +113,8 @@ category = "style"
 rustc = ["special-module-name"]
 
 [[rule]]
-name = "static-mut-refs"
-category = "style"
-rustc = ["static-mut-refs"]
-
-[[rule]]
 name = "text-direction-codepoint-in-comment"
-category = "style"
+category = "security"
 rustc = ["text-direction-codepoint-in-comment"]
 
 [[rule]]
@@ -169,21 +127,6 @@ category = "style"
 rustc = ["type-alias-bounds"]
 
 [[rule]]
-name = "uncommon-codepoints"
-category = "style"
-rustc = ["uncommon-codepoints"]
-
-[[rule]]
-name = "unit-bindings"
-category = "style"
-rustc = ["unit-bindings"]
-
-[[rule]]
-name = "unreachable-pub"
-category = "style"
-rustc = ["unreachable-pub"]
-
-[[rule]]
 name = "unsafe-code"
 rustc = ["unsafe-code"]
 
@@ -192,29 +135,14 @@ name = "unused-assignments"
 rustc = ["unused-assignments"]
 
 [[rule]]
-name = "unused-attributes"
-category = "style"
-rustc = ["unused-attributes"]
-
-[[rule]]
 name = "unused-braces"
 category = "style"
 rustc = ["unused-braces"]
 
 [[rule]]
 name = "unused-doc-comments"
-category = "style"
+category = "suspicious"
 rustc = ["unused-doc-comments"]
-
-[[rule]]
-name = "unused-extern-crates"
-category = "style"
-rustc = ["unused-extern-crates"]
-
-[[rule]]
-name = "unused-features"
-category = "style"
-rustc = ["unused-features"]
 
 [[rule]]
 name = "unused-import-braces"
@@ -222,7 +150,7 @@ rustc = ["unused-import-braces"]
 
 [[rule]]
 name = "unused-labels"
-category = "style"
+category = "suspicious"
 rustc = ["unused-labels"]
 
 [[rule]]
@@ -231,33 +159,8 @@ category = "style"
 rustc = ["unused-lifetimes"]
 
 [[rule]]
-name = "unused-macro-rules"
-category = "style"
-rustc = ["unused-macro-rules"]
-
-[[rule]]
-name = "unused-macros"
-category = "style"
-rustc = ["unused-macros"]
-
-[[rule]]
-name = "unused-mut"
-category = "style"
-rustc = ["unused-mut"]
-
-[[rule]]
 name = "unused-parens"
 rustc = ["unused-parens"]
-
-[[rule]]
-name = "unused-qualifications"
-category = "style"
-rustc = ["unused-qualifications"]
-
-[[rule]]
-name = "unused-unsafe"
-category = "style"
-rustc = ["unused-unsafe"]
 
 [[rule]]
 name = "unused-variables"

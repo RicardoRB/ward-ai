@@ -99,7 +99,13 @@ pub fn array_last_parameter() -> FindBoxed {
                     .into_iter()
                     .rfind(|n| n.kind == "formalParameter")?;
                 let owner = visit.parent();
-                (array.is_match(&text(last)) && !is_main(visit.node, owner))
+                let overrides = visit
+                    .ancestors
+                    .iter()
+                    .rev()
+                    .find(|a| a.kind == "classBodyDeclaration")
+                    .is_some_and(|holder| annotations_of(holder).contains("Override"));
+                (array.is_match(&text(last)) && !is_main(visit.node, owner) && !overrides)
                     .then(|| Hit::with(last.span, spaced_text(last).replace(" [ ]", "[]")))
             })
             .collect()

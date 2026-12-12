@@ -9,18 +9,19 @@ checkstyle = ["AvoidModuleImport"]
 [[rule]]
 name = "avoid-star-import"
 not-applicable = { swift = "Swift has no wildcard import, so there is no star import to avoid" }
-ids = { java = "ward:java/star-import" }
+ids = { java = "ward:java/star-import", typescript = "ward:typescript/no-namespace-import", javascript = "ward:javascript/no-namespace-import" }
 detekt = ["WildcardImport"]
 pmd = ["OnDemandImport"]
 checkstyle = ["AvoidStarImport"]
 errorprone = ["WildcardImport"]
+biome = ["noNamespaceImport"]
 ktlint = ["no-wildcard-imports"]
 ruff = ["F403"]
 pylint = ["wildcard-import"]
 
 [[rule]]
 name = "avoid-static-import"
-not-applicable = { python = "Python has no static import" }
+not-applicable = { kotlin = "Kotlin has no static import; importing a member of an object is an ordinary import", python = "Python has no static import", swift = "Swift has no static import", typescript = "an ES import binds a named export of a module and has no static form, so no static member import exists to avoid", javascript = "an ES import binds a named export of a module and has no static form, so no static member import exists to avoid" }
 ids = { java = "ward:java/static-import" }
 checkstyle = ["AvoidStaticImport"]
 
@@ -40,14 +41,17 @@ ids = { java = "ward:java/illegal-import" }
 pmd = ["DontImportSun"]
 checkstyle = ["IllegalImport"]
 eslint = ["no-restricted-imports"]
+detekt = ["ForbiddenImport"]
 
 [[rule]]
 name = "import-control"
+not-applicable = { typescript = "The row checks imports against an import-control file that a project supplies and has no default file that applies to TypeScript code", javascript = "The row checks imports against an import-control file that a project supplies and has no default file that applies to JavaScript code", kotlin = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Kotlin code", swift = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Swift code", python = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Python code" }
 ids = { java = "ward:java/import-control" }
 checkstyle = ["ImportControl"]
 
 [[rule]]
 name = "import-order"
+not-applicable = { swift = "The custom-import-order row covers the order of Swift imports, which have no groups to arrange", python = "the order of Python imports by group is the wrong-import-order row, which is implemented" }
 ids = { java = "ward:java/import-order" }
 checkstyle = ["ImportOrder"]
 
@@ -65,14 +69,16 @@ checkstyle = ["ModuleImportOrder"]
 
 [[rule]]
 name = "redundant-import"
+not-applicable = { swift = "Swift has no implicit import of the own module or package; a repeated import is reported by duplicate-imports", typescript = "a module imported twice is reported by no-duplicate-imports, and there is no implicit import of the own package or of java.lang to repeat", javascript = "a module imported twice is reported by no-duplicate-imports, and there is no implicit import of the own package or of java.lang to repeat", python = "a name imported twice is reported by reimported, and there is no implicit import of the own package or of java.lang to repeat" }
 ids = { java = "ward:java/redundant-import" }
 checkstyle = ["RedundantImport"]
 
 [[rule]]
 name = "unnecessary-fully-qualified-type"
-not-applicable = { python = "Java-only construct with no counterpart in this language" }
+not-applicable = { python = "Java-only construct with no counterpart in this language", typescript = "a type is written by its imported or declared name; there is no package-qualified type name beside an import to shorten", javascript = "a type is written by its imported or declared name; there is no package-qualified type name beside an import to shorten", swift = "A module-qualified name is how Swift resolves a clash between two modules, and no qualification is known to be unnecessary without the types of the project" }
 ids = { java = "ward:java/unnecessary-fully-qualified-type" }
 checkstyle = ["UnnecessaryFullyQualifiedType"]
+errorprone = ["UnnecessarilyFullyQualified"]
 
 [[rule]]
 name = "unused-imports"
@@ -85,3 +91,4 @@ ktlint = ["no-unused-imports"]
 swiftlint = ["unused_import"]
 biome = ["noUnusedImports"]
 ruff = ["F401"]
+errorprone = ["RemoveUnusedImports"]

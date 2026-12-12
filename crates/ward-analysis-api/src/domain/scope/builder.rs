@@ -76,6 +76,12 @@ impl ScopeBuilder {
         self.stack.last().copied().unwrap_or(MODULE_ID)
     }
 
+    /// The scope that encloses scope `id`, `None` for the outermost.
+    #[must_use]
+    pub fn parent_of(&self, id: usize) -> Option<usize> {
+        self.parents[id]
+    }
+
     /// The kind of scope `id`.
     #[must_use]
     pub fn kind_of(&self, id: usize) -> ScopeKind {

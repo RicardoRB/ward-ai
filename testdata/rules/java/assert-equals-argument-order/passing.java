@@ -8,4 +8,6 @@ class SwappedTest {
   int compute() {
     return 5;
   }
+  String wardText9 = "assertEquals(actual, \"a\")";
+  // assertEquals(actual, "a");
 }

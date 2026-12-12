@@ -30,12 +30,101 @@ const LAST_CSHARP_ISSUE: u32 = 680;
 const UPSTREAM_UPGRADE_ISSUE: u32 = 932;
 /// Issues split out of roadmaps #455 and #457, the OpenAPI lint (#522) and breaking-change (#523)
 /// rules, and the Rust rules that story R4 left planned (#681 types, #682 syntax, #683 Cargo.toml).
-const ENGINE_ISSUES: [u32; 9] = [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE];
+/// The issues of the security rows per language, #1084 to #1091 (epic #1092).
+const ENGINE_ISSUES: [u32; 17] =
+    [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 7] = [
+const OPT_IN_ONLY: [&str; 201] = [
+    // pedantic, nursery and restriction rules of batch 20 that report idiomatic code or decide from names in one file
+    "ward:rust/inherent-to-string-shadow-display",
+    "ward:rust/into-iter-without-iter",
+    "ward:rust/iter-without-into-iter",
+    "ward:rust/iter-with-drain",
+    "ward:rust/missing-asserts-for-indexing",
+    "ward:rust/same-name-method",
+    "ward:rust/branches-sharing-code",
+    // restriction, pedantic and nursery shapes that report idiomatic code or decide from a name alone
+    "ward:rust/use-self",
+    "ward:rust/semicolon-if-nothing-returned",
+    "ward:rust/unnecessary-wraps",
+    "ward:rust/unchecked-time-subtraction",
+    "ward:rust/suboptimal-flops",
+    "ward:rust/decimal-bitwise-operands",
+    "ward:rust/clone-on-ref-ptr",
+    "ward:rust/iter-over-hash-type",
+    "ward:rust/lossy-float-literal",
+    "ward:rust/implicit-hasher",
+    "ward:rust/insecure-random",
+    // use-tailwind-shorthand-classes suggests the size- class, which needs Tailwind 3.4 or later
+    "ward:typescript/use-tailwind-shorthand-classes",
+    "ward:javascript/use-tailwind-shorthand-classes",
+    // use-simplified-logic-expression reports literal operands that simplify-boolean-expression, in the strict preset, already reports
+    "ward:typescript/use-simplified-logic-expression",
+    "ward:javascript/use-simplified-logic-expression",
+    // empty-string-comparison reports the comparisons with "" that string-empty-literal, in the strict preset, also reports; null-guard-throw-helper needs .NET 6 or later
+    "ward:csharp/empty-string-comparison",
+    "ward:csharp/null-guard-throw-helper",
+    // incorrect-blank-line-before-class asks for the blank line that blank-line-before-class, in the strict preset, forbids
+    "ward:python/incorrect-blank-line-before-class",
+    // the import and API rules of a project list its own modules and calls, so none is on until a ward-rules.toml gives the list
+    "ward:python/banned-api",
+    "ward:python/banned-import-alias",
+    "ward:python/banned-import-from",
+    "ward:python/banned-module-level-imports",
+    "ward:python/illegal-import",
+    "ward:python/missing-required-import",
+    // restriction and heuristic rules that report idiomatic code or decide from a variable name alone
+    "ward:rust/must-use-candidate",
+    "ward:rust/arithmetic-side-effects",
+    "ward:rust/literal-string-with-formatting-args",
+    "ward:rust/hard-coded-password",
+    "ward:rust/hard-coded-secret",
+    // no-implicit-globals reports the var declarations that no-var, in the strict preset, already reports
+    "ward:typescript/no-implicit-globals",
+    "ward:javascript/no-implicit-globals",
+    // no-import-cycles reports the import cycles that knip-cycles, in the strict preset, reports
+    "ward:typescript/no-import-cycles",
+    "ward:javascript/no-import-cycles",
+    // import-order sorts the imports by module name; custom-import-order, in the strict preset, puts packages before relative paths
+    "ward:typescript/import-order",
+    "ward:javascript/import-order",
+    // annotation-on-same-line asks for the opposite layout of annotation-location, in the strict preset
+    "ward:typescript/annotation-on-same-line",
+    "ward:javascript/annotation-on-same-line",
+    // unused-argument, in the standard and strict presets, already reports every unused argument of a function, method or lambda
+    "ward:python/unused-function-argument",
+    "ward:python/unused-method-argument",
+    "ward:python/unused-class-method-argument",
+    "ward:python/unused-static-method-argument",
+    "ward:python/unused-lambda-argument",
+    // avoid-nested-blocks reports the blocks that no-useless-lone-block-statements, in the standard and strict presets, reports when they declare nothing
+    "ward:typescript/avoid-nested-blocks",
+    "ward:javascript/avoid-nested-blocks",
+    // array-trailing-comma requires the comma that no-array-trailing-comma, in the strict preset, forbids
+    "ward:typescript/array-trailing-comma",
+    "ward:javascript/array-trailing-comma",
+    // inner-assignment reports the conditions that no-assign-in-expressions, in the standard and strict presets, already reports
+    "ward:typescript/inner-assignment",
+    "ward:javascript/inner-assignment",
+    // no-static-only-class, in the standard and strict presets, already reports a class with only static members
+    "ward:typescript/no-extraneous-class",
+    // explicit-function-return-type, in the strict preset, already reports an exported function without a return type
+    "ward:typescript/explicit-module-boundary-types",
+    // the same file shape as no-empty-source, which the strict preset enables
+    "ward:javascript/no-code-in-file",
+    "ward:typescript/no-code-in-file",
+    // the opposite of multi-line-summary-first-line, which the strict preset enables (rule-conflicts.txt)
+    "ward:python/multi-line-summary-second-line",
     // the formatter puts every annotation on its own line
     "ward:java/annotation-on-same-line",
+    "ward:kotlin/annotation-on-same-line",
+    "ward:swift/annotation-on-same-line",
+    // each of these asks for the opposite of a rule the strict preset of Swift enables, or in part of it (rule-conflicts.txt)
+    "ward:swift/attributes",
+    "ward:swift/contrasted-opening-brace",
+    "ward:swift/extension-access-modifier",
+    "ward:swift/object-literal",
     // declaring a variable near its use is the usual style, and PMD's quickstart omits it
     "ward:java/local-variable-declaration-should-be-at-start-of-block",
     // redundant-modifier reports the modifiers these two rules demand
@@ -43,10 +132,165 @@ const OPT_IN_ONLY: [&str; 7] = [
     "ward:java/interface-member-implied-modifier",
     // the formatter closes an array initializer on its own line, which array-trailing-comma wants
     "ward:java/no-array-trailing-comma",
+    // the opposite of no-array-trailing-comma, which the strict preset of Swift enables
+    "ward:swift/array-trailing-comma",
+    "ward:kotlin/array-trailing-comma",
+    // asks for the opposite of custom-import-order, which the strict preset of Kotlin enables
+    "ward:kotlin/import-order",
     // call-super-in-constructor demands the super() call this rule forbids (#701)
     "ward:java/avoid-no-argument-super-constructor-call",
     // an Android-only compatibility rule must not run on every JVM project (#686)
     "ward:java/static-or-default-interface-method",
+    // each of these asks for the opposite of a rule that a preset enables (rule-conflicts.txt), or repeats one
+    "ward:rust/separated-literal-suffix",
+    "ward:rust/pub-without-shorthand",
+    // the same check as extra-unused-lifetimes, which the presets enable
+    "ward:rust/unused-lifetimes",
+    // restriction-style rules that report on much of Ward's own code (tests assert without messages, sibling impl blocks)
+    "ward:rust/missing-assert-message",
+    "ward:rust/multiple-inherent-impl",
+    "ward:rust/single-use-lifetimes",
+    // below the precision of its preset on the pinned corpora, and no root-cause fix yet (#1031)
+    // whether an image is decorative depends on how another view uses it (a Label icon, a label style), which the file of the image does not show (#1031)
+    "ward:swift/accessibility-label-for-image",
+    // restriction rules that forbid a language feature Ward's own code and most Rust code use freely
+    "ward:rust/question-mark-used",
+    "ward:rust/try-err",
+    "ward:rust/pub-use",
+    "ward:rust/else-if-without-else",
+    "ward:rust/unused-result-ok",
+    "ward:rust/exhaustive-enums",
+    // each of these asks for a written-out type where the compiler infers it, which the presets do not require
+    "ward:rust/as-underscore",
+    "ward:rust/as-pointer-underscore",
+    // restriction rules that ask for one convention over another that both stay idiomatic, so a project opts in
+    "ward:rust/create-dir",
+    "ward:rust/map-err-ignore",
+    "ward:rust/non-ascii-literal",
+    "ward:rust/str-to-string",
+    "ward:rust/empty-drop",
+    // cipher block chaining is idiomatic when the message is authenticated apart from the cipher, which the shape cannot see
+    "ward:rust/unauthenticated-cbc",
+    "ward:rust/impl-trait-in-params",
+    "ward:rust/error-impl-error",
+    "ward:rust/big-endian-bytes",
+    "ward:rust/little-endian-bytes",
+    "ward:rust/host-endian-bytes",
+    "ward:rust/format-push-string",
+    "ward:rust/if-then-some-else-none",
+    "ward:rust/needless-raw-strings",
+    "ward:rust/map-with-unused-argument-over-ranges",
+    "ward:rust/inline-asm-x86-att-syntax",
+    "ward:rust/deref-by-slicing",
+    // restriction rules that forbid a shape most Rust code uses freely
+    "ward:rust/cfg-not-test",
+    "ward:rust/ptr-offset-by-literal",
+    "ward:rust/shadow-same",
+    // restriction rules that forbid a shape most Rust code uses freely
+    "ward:rust/as-conversions",
+    "ward:rust/let-underscore-untyped",
+    "ward:rust/string-add",
+    // nursery rules whose fix depends on what the callee costs or what the fields hold
+    "ward:rust/or-fun-call",
+    "ward:rust/redundant-test-prefix",
+    "ward:rust/derive-partial-eq-without-eq",
+    // restriction rules about visibility and about panics and unwraps in functions that return a Result
+    "ward:rust/exhaustive-structs",
+    "ward:rust/field-scoped-visibility-modifiers",
+    "ward:rust/partial-pub-fields",
+    "ward:rust/panic-in-result-fn",
+    "ward:rust/unwrap-in-result",
+    "ward:rust/verbose-file-reads",
+    // restriction rules about the import and path style of one project, and nursery rules that report idiomatic code
+    "ward:rust/std-instead-of-core",
+    "ward:rust/std-instead-of-alloc",
+    "ward:rust/alloc-instead-of-core",
+    "ward:rust/absolute-paths",
+    "ward:rust/min-ident-chars",
+    "ward:rust/pointer-format",
+    "ward:rust/use-debug",
+    "ward:rust/precedence-bits",
+    "ward:rust/pathbuf-init-then-push",
+    "ward:rust/imprecise-flops",
+    "ward:rust/equatable-if-let",
+    // restriction rules about indexing and the assembly syntax, which most code uses freely
+    "ward:rust/indexing-slicing",
+    "ward:rust/inline-asm-x86-intel-syntax",
+    // the inlined format argument needs Rust 1.58, and older code writes the names after the string
+    "ward:rust/uninlined-format-args",
+    // as_chunks needs Rust 1.88
+    "ward:rust/chunks-exact-to-as-chunks",
+    // restriction rules about the annotation of a typed let and the place of a block's semicolon, where either style is common
+    "ward:rust/redundant-type-annotations",
+    // the two rules ask for opposite places of the semicolon (rule-conflicts.txt)
+    "ward:rust/semicolon-inside-block",
+    "ward:rust/semicolon-outside-block",
+    // restriction and nursery rules about operators, shadowing, visibility, test placement and wildcard arms, which most Rust code uses freely
+    "ward:rust/default-trait-access",
+    "ward:rust/modulo-arithmetic",
+    "ward:rust/option-if-let-else",
+    "ward:rust/redundant-closure-for-method-calls",
+    "ward:rust/redundant-pub-crate",
+    "ward:rust/shadow-reuse",
+    "ward:rust/tests-outside-test-module",
+    "ward:rust/wildcard-enum-match-arm",
+    // pedantic and restriction rules about casts, arithmetic, slicing, inline attributes and doc sections, which most Rust code does not follow
+    "ward:rust/cast-possible-truncation",
+    "ward:rust/cast-possible-wrap",
+    "ward:rust/cast-sign-loss",
+    "ward:rust/cast-precision-loss",
+    "ward:rust/float-arithmetic",
+    "ward:rust/integer-division",
+    "ward:rust/ptr-as-ptr",
+    "ward:rust/string-slice",
+    "ward:rust/missing-inline-in-public-items",
+    "ward:rust/expl-impl-clone-on-copy",
+    "ward:rust/missing-errors-doc",
+    "ward:rust/missing-panics-doc",
+    "ward:rust/unnecessary-safety-doc",
+    "ward:rust/many-single-char-names",
+    // pedantic, restriction and style rules about casts, literals, naming, docs and bounds, which most Rust code does not follow
+    "ward:rust/tuple-array-conversions",
+    "ward:rust/ptr-cast-constness",
+    "ward:rust/same-length-and-capacity",
+    "ward:rust/default-numeric-fallback",
+    "ward:rust/checked-conversions",
+    "ward:rust/implicit-return",
+    "ward:rust/missing-docs-in-private-items",
+    "ward:rust/copy-iterator",
+    "ward:rust/inconsistent-struct-constructor",
+    "ward:rust/struct-field-names",
+    "ward:rust/enum-variant-names",
+    "ward:rust/module-name-repetitions",
+    "ward:rust/inline-trait-bounds",
+    "ward:rust/single-option-map",
+    // restriction and pedantic rules about literals, division, loops, casts of functions and Unicode forms, which most Rust code does not follow
+    "ward:rust/decimal-literal-representation",
+    "ward:rust/integer-division-remainder-used",
+    "ward:rust/infinite-loop",
+    "ward:rust/float-cmp-const",
+    "ward:rust/fn-to-numeric-cast-any",
+    "ward:rust/unicode-not-nfc",
+    // nursery and restriction rules that most Rust code does not follow: panics in From impls, deep blocks, and doc paragraphs without a period
+    "ward:rust/fallible-impl-from",
+    "ward:rust/excessive-nesting",
+    "ward:rust/doc-paragraphs-missing-punctuation",
+    // opt-in C# rules of batch 6: expression-body layout, guard clauses that have a throw helper, culture and await-style preferences, and conditional rewrites
+    "ward:csharp/accessor-expression-body",
+    "ward:csharp/await-without-configure-await",
+    "ward:csharp/constructor-expression-body",
+    "ward:csharp/culture-sensitive-case-conversion",
+    "ward:csharp/disposed-guard-throw-helper",
+    "ward:csharp/empty-string-guard-throw-helper",
+    "ward:csharp/if-else-assignment-conditional",
+    "ward:csharp/if-else-return-conditional",
+    "ward:csharp/indexer-expression-body",
+    "ward:csharp/lambda-expression-body",
+    "ward:csharp/lowercase-normalization",
+    "ward:csharp/method-expression-body",
+    "ward:csharp/out-of-range-guard-throw-helper",
+    "ward:csharp/redundant-lambda",
+    "ward:csharp/string-format-without-provider",
 ];
 
 const SECURITY_PAGE: &str = "security";
@@ -192,6 +436,23 @@ fn every_implemented_pair_has_a_category_presets_fixtures_and_a_reference_entry(
             }
             if !reference.contains(&format!("`{}`", rule.id())) {
                 problems.push(format!("{} has no reference entry", rule.id()));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn every_eslint_counterpart_of_an_implemented_script_rule_is_honored_for_project_suppressions() {
+    use crate::domain::project_suppression::eslint_mirrors;
+    let mut problems = Vec::new();
+    for row in catalog() {
+        let eslint_rules = ["eslint", "typescript-eslint"].into_iter().filter_map(|tool| row.counterparts.get(tool)).flatten();
+        for eslint in eslint_rules {
+            for language in [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript] {
+                if matches!(row.status(language), Status::Implemented) && !eslint_mirrors(eslint, &row.id_for(language)) {
+                    problems.push(format!("{eslint} is not mirrored by {}: add it to RENAMED of project_suppression.rs", row.id_for(language)));
+                }
             }
         }
     }
@@ -561,6 +822,38 @@ fn security_problems(rows: &[Row], cwe_ids: &BTreeSet<String>, rules: &[RuleDefi
             .map(|rule| format!("rule {} has no catalog row", rule.id())),
     );
     problems
+}
+
+/// The security rows that lack a status line (a row, status file or not-applicable entry) in a language
+/// whose source or manifests Ward analyses; an omitted language would otherwise read as not applicable.
+fn security_status_problems(rows: &[Row]) -> Vec<String> {
+    rows.iter()
+        .filter(|row| row.page == SECURITY_PAGE)
+        .flat_map(|row| {
+            all_languages()
+                .into_iter()
+                .filter(|language| *language != AnalysisLanguage::OpenApi && !row.statuses.contains_key(language))
+                .map(|language| format!("row {} has no status line in {}", row.name, key(language)))
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+#[test]
+fn every_security_row_has_a_status_line_in_every_analysed_language() {
+    let problems = security_status_problems(&catalog());
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn a_security_row_without_a_status_line_in_a_language_is_rejected() {
+    let rows = parse(
+        "catalog/security.toml",
+        "[[rule]]\nname = \"xss\"\nstatus = { java = \"implemented\" }\n",
+    );
+    let problems = security_status_problems(&rows);
+    assert!(problems.contains(&"row xss has no status line in python".to_owned()));
+    assert!(!problems.iter().any(|problem| problem.ends_with("in java") || problem.ends_with("in openapi")));
 }
 
 fn security_row(source: &str, cwe: &str, sources: &str) -> Vec<Row> {

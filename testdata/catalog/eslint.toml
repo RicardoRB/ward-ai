@@ -14,12 +14,6 @@ eslint = ["array-callback-return"]
 biome = ["useIterableCallbackReturn"]
 
 [[rule]]
-name = "arrow-body-style"
-presets = ["strict"]
-category = "style"
-eslint = ["arrow-body-style"]
-
-[[rule]]
 name = "block-scoped-var"
 presets = ["strict"]
 category = "style"
@@ -119,22 +113,10 @@ eslint = ["guard-for-in"]
 biome = ["useGuardForIn"]
 
 [[rule]]
-name = "id-denylist"
-presets = ["strict"]
-category = "style"
-eslint = ["id-denylist"]
-
-[[rule]]
 name = "id-length"
 presets = ["strict"]
 category = "style"
 eslint = ["id-length"]
-
-[[rule]]
-name = "id-match"
-presets = ["strict"]
-category = "style"
-eslint = ["id-match"]
 
 [[rule]]
 name = "init-declarations"
@@ -162,12 +144,6 @@ presets = ["strict"]
 category = "style"
 eslint = ["max-nested-callbacks"]
 biome = ["noExcessiveNestedCallbacks"]
-
-[[rule]]
-name = "max-statements"
-presets = ["strict"]
-category = "style"
-eslint = ["max-statements"]
 
 [[rule]]
 name = "new-cap"
@@ -418,7 +394,7 @@ biome = ["noImportAssign"]
 [[rule]]
 name = "no-inner-declarations"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 eslint = ["no-inner-declarations"]
 biome = ["noInnerDeclarations"]
 
@@ -594,31 +570,6 @@ name = "no-regex-spaces"
 eslint = ["no-regex-spaces"]
 
 [[rule]]
-name = "no-restricted-exports"
-presets = ["strict"]
-category = "style"
-eslint = ["no-restricted-exports"]
-
-[[rule]]
-name = "no-restricted-globals"
-presets = ["strict"]
-category = "style"
-eslint = ["no-restricted-globals"]
-biome = ["noRestrictedGlobals"]
-
-[[rule]]
-name = "no-restricted-properties"
-presets = ["strict"]
-category = "style"
-eslint = ["no-restricted-properties"]
-
-[[rule]]
-name = "no-restricted-syntax"
-presets = ["strict"]
-category = "style"
-eslint = ["no-restricted-syntax"]
-
-[[rule]]
 name = "no-return-assign"
 presets = ["strict"]
 category = "style"
@@ -680,6 +631,7 @@ name = "no-unassigned-vars"
 presets = ["standard", "strict"]
 category = "correctness"
 eslint = ["no-unassigned-vars"]
+biome = ["noUnassignedVariables"]
 
 [[rule]]
 name = "no-undef"
@@ -763,17 +715,9 @@ eslint = ["no-unused-labels"]
 biome = ["noUnusedLabels"]
 
 [[rule]]
-name = "no-unused-private-class-members"
-presets = ["standard", "strict"]
-category = "correctness"
-typescript-eslint = ["no-unused-private-class-members"]
-eslint = ["no-unused-private-class-members"]
-biome = ["noUnusedPrivateClassMembers"]
-
-[[rule]]
 name = "no-use-before-define"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 typescript-eslint = ["no-use-before-define"]
 eslint = ["no-use-before-define"]
 biome = ["noInvalidUseBeforeDeclaration"]
@@ -856,6 +800,7 @@ name = "object-shorthand"
 presets = ["strict"]
 category = "style"
 eslint = ["object-shorthand"]
+biome = ["useConsistentObjectDefinitions"]
 
 # ESLint `one-var` with its default `always` asks for ONE declaration per scope (combine); with `never` it
 # forbids several declarators in a statement, which is `multiple-variable-declarations` (a different rule).
@@ -876,11 +821,6 @@ biome = ["useShorthandAssign"]
 name = "prefer-arrow-callback"
 eslint = ["prefer-arrow-callback"]
 biome = ["useArrowFunction"]
-
-[[rule]]
-name = "prefer-const"
-eslint = ["prefer-const"]
-biome = ["useConst"]
 
 [[rule]]
 name = "prefer-destructuring"
@@ -951,6 +891,7 @@ name = "preserve-caught-error"
 presets = ["standard", "strict"]
 category = "style"
 eslint = ["preserve-caught-error"]
+biome = ["useErrorCause"]
 
 [[rule]]
 name = "radix"

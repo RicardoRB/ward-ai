@@ -4,7 +4,7 @@
 
 use super::syntax::{OTHER_BODIES, between, child, children, is_plain, is_type_name, text};
 use crate::domain::scopes::expressions::assigns_to;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
 
 const POSTFIX: &str = "postfix_expression";
@@ -230,7 +230,7 @@ fn labelled(argument: &SyntaxNode) -> SyntaxNode {
     let Some(value) = child(argument, "expression") else { return argument.clone() };
     let mut value = value.clone();
     if let Some(label) = child(argument, "label_identifier") {
-        value.fields = BTreeMap::from([(LABEL.to_owned(), text(label))]);
+        value.fields = [(LABEL.to_owned(), text(label))].into();
     }
     value
 }

@@ -62,6 +62,43 @@ impl ProjectFiles {
     }
 }
 
+/// Whether a project file is one a check wants read: a pattern without `/` is an exact file name
+/// or a `prefix*suffix` glob of the file name; a pattern with `/` is a glob of the whole
+/// project-relative path, whose `*` stays inside one folder.
+#[must_use]
+pub fn is_wanted(patterns: &BTreeSet<String>, relative: &str) -> bool {
+    let name = relative.rsplit('/').next().unwrap_or(relative);
+    patterns.iter().any(|pattern| {
+        if pattern.contains('/') {
+            glob_matches(pattern, relative, true)
+        } else {
+            glob_matches(pattern, name, false)
+        }
+    })
+}
+
+/// Whether a folder, hidden or not, holds files that a path pattern wants, so a walk enters it: the
+/// folder names the leading folders of the pattern, a `*` folder of the pattern matching any one.
+#[must_use]
+pub fn leads_to_wanted(patterns: &BTreeSet<String>, folder: &str) -> bool {
+    let names: Vec<&str> = folder.split('/').collect();
+    patterns.iter().any(|pattern| {
+        let parts: Vec<&str> = pattern.split('/').collect();
+        parts.len() > names.len()
+            && names.iter().zip(&parts).all(|(name, part)| glob_matches(part, name, true))
+    })
+}
+
+fn glob_matches(pattern: &str, text: &str, within_folder: bool) -> bool {
+    let Some((prefix, suffix)) = pattern.split_once('*') else {
+        return pattern == text;
+    };
+    text.len() >= prefix.len() + suffix.len()
+        && text.starts_with(prefix)
+        && text.ends_with(suffix)
+        && !(within_folder && text[prefix.len()..text.len() - suffix.len()].contains('/'))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -80,5 +117,24 @@ mod tests {
         );
         assert_eq!(files.paths().collect::<Vec<_>>(), ["package.json"]);
         assert_eq!(ProjectFiles::empty().existing_paths().len(), 0);
+    }
+
+    #[test]
+    fn a_path_pattern_stays_in_its_folder_and_a_name_pattern_ignores_folders() {
+        let patterns: BTreeSet<String> = ["package.json", "tsconfig.*.json", ".github/workflows/*.yml", ".husky/*"]
+            .map(str::to_owned)
+            .into();
+        assert!(is_wanted(&patterns, "a/b/package.json"));
+        assert!(is_wanted(&patterns, "a/tsconfig.app.json"));
+        assert!(is_wanted(&patterns, ".github/workflows/ci.yml"));
+        assert!(!is_wanted(&patterns, ".github/workflows/sub/ci.yml"));
+        assert!(!is_wanted(&patterns, "docs/.github/workflows/ci.yml"));
+        assert!(is_wanted(&patterns, ".husky/pre-commit") && !is_wanted(&patterns, ".husky/_/h"));
+        assert!(leads_to_wanted(&patterns, ".github") && leads_to_wanted(&patterns, ".github/workflows"));
+        let actions: BTreeSet<String> = [".github/actions/*/action.yml"].map(str::to_owned).into();
+        assert!(leads_to_wanted(&actions, ".github/actions/setup"));
+        assert!(is_wanted(&actions, ".github/actions/setup/action.yml"));
+        assert!(!leads_to_wanted(&actions, ".github/actions/setup/deep") && !leads_to_wanted(&actions, "src"));
+        assert!(!leads_to_wanted(&patterns, ".vscode"));
     }
 }

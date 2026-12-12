@@ -1,0 +1,45 @@
+# Checkstyle concepts for Kotlin that read the shape of the syntax tree alone.
+
+[[rules]]
+id = "ward:kotlin/annotation-use-style"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["annotation"]
+shape = ["(annotation LabelReference (valueArguments '(' (valueArgument (simpleIdentifier 'value') '=' _) RPAREN))"]
+message = "the annotation names its only argument value; write the argument without value ="
+'''
+
+[[rules]]
+id = "ward:kotlin/super-clone"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration"]
+shape = ["(functionDeclaration .. 'fun' #clone (functionValueParameters '(' RPAREN) ..)"]
+not-shape = ["(^ (postfixUnaryExpression 'super' (postfixUnaryOperation '.' (postfixUnaryExpression #clone ..)) ..))"]
+message = "clone does not call super.clone(), so a subclass gets a copy of the wrong type"
+'''
+
+[[rules]]
+id = "ward:kotlin/super-finalize"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration"]
+shape = ["(functionDeclaration .. 'fun' #finalize (functionValueParameters '(' RPAREN) ..)"]
+not-shape = ["(^ (postfixUnaryExpression 'super' (postfixUnaryOperation '.' (postfixUnaryExpression #finalize ..)) ..))"]
+message = "finalize does not call super.finalize(), so the finalizer of the superclass never runs"
+'''

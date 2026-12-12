@@ -11,8 +11,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
+shape = [
+  "(identifier IDENTIFIER/\\$/)",
+]
 parent = ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration", "methodDeclaration", "variableDeclaratorId", "constructorDeclaration"]
-text = '\$'
 message = "the name contains a dollar sign; use letters and digits"
 '''
 
@@ -26,7 +28,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:System|Runtime\.getRuntime\(\))\.(?:loadLibrary|load)\('
+shape = [
+  "(expression (| #System (expression (expression #Runtime) '.' (methodCall #getRuntime (arguments '(' ')')))) '.' (methodCall #loadLibrary|load ..))",
+]
 message = "native code is loaded here; it ties the program to a platform and breaks the JVM's guarantees"
 '''
 
@@ -39,8 +43,13 @@ category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["methodDeclaration"]
-text = '^booleanget[A-Z][\w$]*\(\)'
+kinds = ["classBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) IDENTIFIER/^get[A-Z][\\w$]*$/ (formalParameters '(' ')') ..)))",
+]
+not-shape = [
+  "(^ (annotation '@' (qualifiedName .. IDENTIFIER/^Override$/) ..))",
+]
 message = "a boolean getter is named is..., has... or similar; do not start it with get"
 '''
 
@@ -53,7 +62,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["variableDeclaratorId"]
-text = '\]$'
+shape = [
+  "(variableDeclaratorId .. ']')",
+]
 message = "array brackets follow the name; put them on the type"
 '''
 
@@ -67,7 +78,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^if\((?:(?![^()&|?]*(?:!=null\)|null!=))[^()&|?]*!=[^()&|?]*|![^()&|?=]*)\)\{[^{}]*\}else(?!if)'
+shape = [
+  "(statement 'if' '(' (| (& (expression _ '!=' _) (! (^ 'null'))) (expression '!' _)) ')' (statement (block '{' .. '}')) 'else' (! (statement 'if' ..)))",
+]
+not-shape = [
+  "(statement 'if' '(' (^ '('|'&&'|'||'|'?') ')' ..)",
+]
 message = "a negated condition with an else branch is hard to read; swap the branches"
 '''
 
@@ -93,7 +109,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class[\w$]+(?:<.*>)?extendsObject(?:implements|permits|\{)'
+shape = [
+  "(classDeclaration 'class' _ .. 'extends' (typeType (classOrInterfaceType (classType #Object))) ..)",
+]
 message = "every class extends Object; remove the extends clause"
 '''
 
@@ -107,8 +125,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration", "interfaceCommonBodyDeclaration"]
+shape = [
+  "(methodDeclaration|interfaceCommonBodyDeclaration .. (formalParameters '(' .. (^ (variableModifier 'final')) .. ')') .. (methodBody ';'))",
+]
 not-modifiers = ["native"]
-text = '\((?:[^()]*,)?final[^()]*\);$'
 message = "a parameter of a method without a body is final; the modifier has no effect there"
 '''
 
@@ -122,7 +142,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["forControl"]
-text = '^;[^;]+;$'
+shape = [
+  "(forControl ';' _ ';')",
+]
 message = "a for loop with only a condition is a while loop"
 '''
 
@@ -136,7 +158,15 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["lambdaExpression"]
-text = '^(?:\(\)->(?!new[A-Z])[\w$.]+\(\)|\(?([\w$]+)\)?->(?:(?!new[A-Z])[\w$.]+\(\1\)|\1\.[\w$]+\(\)))$'
+shape = [
+  "(lambdaExpression (lambdaParameters '(' ')') '->' (lambdaBody (| (expression (methodCall IDENTIFIER (arguments '(' ')'))) (expression @chain '.' (methodCall IDENTIFIER (arguments '(' ')'))))))",
+  "(lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
+  "(lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
+  "(lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression $p '.' (methodCall IDENTIFIER (arguments '(' ')')))))",
+  "(lambdaExpression (lambdaParameters '(' $p ')') '->' (lambdaBody (expression (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
+  "(lambdaExpression (lambdaParameters '(' $p ')') '->' (lambdaBody (expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
+  "(lambdaExpression (lambdaParameters '(' $p ')') '->' (lambdaBody (expression $p '.' (methodCall IDENTIFIER (arguments '(' ')')))))",
+]
 message = "the lambda only calls a method; use a method reference"
 '''
 
@@ -150,7 +180,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^void(?:get|to)[A-Z]'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid 'void') IDENTIFIER/^(?:get|to)[A-Z]/ ..)",
+]
 message = "the method name says it returns a value, but it returns void"
 '''
 
@@ -164,7 +196,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration", "interfaceDeclaration"]
-text = '^(?:class|interface)(?!(?:(?!extends|implements)[\w$])*LocalHome(?:extends|implements|\{))[^{]*(?:extends|implements|[,.])EJBLocalHome(?:implements|permits|[,{])'
+shape = [
+  "(classDeclaration 'class' (! IDENTIFIER/LocalHome$/) .. 'extends' (| (typeType (| (classType (typeIdentifier #EJBLocalHome) ..) (classType (packageName ..) '.' (typeIdentifier #EJBLocalHome) ..)))) ..)",
+  "(classDeclaration 'class' (! IDENTIFIER/LocalHome$/) .. 'implements' (typeList .. (| (typeType (| (classType (typeIdentifier #EJBLocalHome) ..) (classType (packageName ..) '.' (typeIdentifier #EJBLocalHome) ..)))) ..) ..)",
+  "(interfaceDeclaration 'interface' (! IDENTIFIER/LocalHome$/) .. 'extends' (typeList .. (| (typeType (| (classType (typeIdentifier #EJBLocalHome) ..) (classType (packageName ..) '.' (typeIdentifier #EJBLocalHome) ..)))) ..) ..)",
+]
 message = "the local home interface of a session bean is named with the suffix LocalHome"
 '''
 
@@ -178,7 +214,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration", "interfaceDeclaration"]
-text = '^(?:class|interface)(?!(?:(?!extends|implements)[\w$])*Local(?:extends|implements|\{))[^{]*(?:extends|implements|[,.])EJBLocalObject(?:implements|permits|[,{])'
+shape = [
+  "(classDeclaration 'class' (! IDENTIFIER/Local$/) .. 'extends' (| (typeType (| (classType (typeIdentifier #EJBLocalObject) ..) (classType (packageName ..) '.' (typeIdentifier #EJBLocalObject) ..)))) ..)",
+  "(classDeclaration 'class' (! IDENTIFIER/Local$/) .. 'implements' (typeList .. (| (typeType (| (classType (typeIdentifier #EJBLocalObject) ..) (classType (packageName ..) '.' (typeIdentifier #EJBLocalObject) ..)))) ..) ..)",
+  "(interfaceDeclaration 'interface' (! IDENTIFIER/Local$/) .. 'extends' (typeList .. (| (typeType (| (classType (typeIdentifier #EJBLocalObject) ..) (classType (packageName ..) '.' (typeIdentifier #EJBLocalObject) ..)))) ..) ..)",
+]
 message = "the local interface of a session bean is named with the suffix Local"
 '''
 
@@ -192,7 +232,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration", "interfaceDeclaration"]
-text = '^(?:class|interface)(?!(?:(?!extends|implements)[\w$])*Home(?:extends|implements|\{))[^{]*(?:extends|implements|[,.])EJBHome(?:implements|permits|[,{])'
+shape = [
+  "(classDeclaration 'class' (! IDENTIFIER/Home$/) .. 'extends' (| (typeType (| (classType (typeIdentifier #EJBHome) ..) (classType (packageName ..) '.' (typeIdentifier #EJBHome) ..)))) ..)",
+  "(classDeclaration 'class' (! IDENTIFIER/Home$/) .. 'implements' (typeList .. (| (typeType (| (classType (typeIdentifier #EJBHome) ..) (classType (packageName ..) '.' (typeIdentifier #EJBHome) ..)))) ..) ..)",
+  "(interfaceDeclaration 'interface' (! IDENTIFIER/Home$/) .. 'extends' (typeList .. (| (typeType (| (classType (typeIdentifier #EJBHome) ..) (classType (packageName ..) '.' (typeIdentifier #EJBHome) ..)))) ..) ..)",
+]
 message = "the remote home interface of a session bean is named with the suffix Home"
 '''
 
@@ -206,7 +250,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration", "interfaceDeclaration"]
-text = '^(?:class|interface)(?!(?:(?!extends|implements)[\w$])*Bean(?:extends|implements|\{))[^{]*(?:extends|implements|[,.])(?:SessionBean|MessageDrivenBean)(?:implements|permits|[,{])'
+shape = [
+  "(classDeclaration 'class' (! IDENTIFIER/Bean$/) .. 'extends' (| (typeType (| (classType (typeIdentifier #SessionBean) ..) (classType (packageName ..) '.' (typeIdentifier #SessionBean) ..))) (typeType (| (classType (typeIdentifier #MessageDrivenBean) ..) (classType (packageName ..) '.' (typeIdentifier #MessageDrivenBean) ..)))) ..)",
+  "(classDeclaration 'class' (! IDENTIFIER/Bean$/) .. 'implements' (typeList .. (| (typeType (| (classType (typeIdentifier #SessionBean) ..) (classType (packageName ..) '.' (typeIdentifier #SessionBean) ..))) (typeType (| (classType (typeIdentifier #MessageDrivenBean) ..) (classType (packageName ..) '.' (typeIdentifier #MessageDrivenBean) ..)))) ..) ..)",
+  "(interfaceDeclaration 'interface' (! IDENTIFIER/Bean$/) .. 'extends' (typeList .. (| (typeType (| (classType (typeIdentifier #SessionBean) ..) (classType (packageName ..) '.' (typeIdentifier #SessionBean) ..))) (typeType (| (classType (typeIdentifier #MessageDrivenBean) ..) (classType (packageName ..) '.' (typeIdentifier #MessageDrivenBean) ..)))) ..) ..)",
+]
 message = "a session bean or message-driven bean is named with the suffix Bean"
 '''
 
@@ -220,7 +268,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration", "interfaceDeclaration"]
-text = '^(?:class|interface)(?=(?:(?!extends|implements)[\w$])*(?:Session|EJB|Bean)(?:extends|implements|\{))[^{]*(?:extends|implements|[,.])EJBObject(?:implements|permits|[,{])'
+shape = [
+  "(classDeclaration 'class' IDENTIFIER/(?:Session|EJB|Bean)$/ .. 'extends' (| (typeType (| (classType (typeIdentifier #EJBObject) ..) (classType (packageName ..) '.' (typeIdentifier #EJBObject) ..)))) ..)",
+  "(classDeclaration 'class' IDENTIFIER/(?:Session|EJB|Bean)$/ .. 'implements' (typeList .. (| (typeType (| (classType (typeIdentifier #EJBObject) ..) (classType (packageName ..) '.' (typeIdentifier #EJBObject) ..)))) ..) ..)",
+  "(interfaceDeclaration 'interface' IDENTIFIER/(?:Session|EJB|Bean)$/ .. 'extends' (typeList .. (| (typeType (| (classType (typeIdentifier #EJBObject) ..) (classType (packageName ..) '.' (typeIdentifier #EJBObject) ..)))) ..) ..)",
+]
 message = "the remote interface of a session bean has no Session, EJB or Bean suffix"
 '''
 
@@ -234,7 +286,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["qualifiedName"]
 parent = ["packageDeclaration"]
-text = '[A-Z]'
+shape = [
+  "(^ IDENTIFIER/[A-Z]/)",
+]
 message = "the package name has an uppercase letter; use lowercase"
 '''
 
@@ -280,7 +334,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["annotation"]
-text = '^@[\w$.]+\(value=(?:[^,(){}]|\([^()]*\)|\{[^{}]*\})*\)$'
+shape = [
+  "(annotation '@' _ (annotationFieldValues '(' (annotationFieldValue #value '=' _) ')'))",
+]
 message = "the annotation has only a value element; write the value without value ="
 '''
 
@@ -296,7 +352,13 @@ check = "forbidden-node"
 kinds = ["statement"]
 with-child = ["block"]
 parent = ["blockStatement"]
-text = '^\{'
+shape = [
+  "(statement (block ..))",
+]
+not-shape = [
+  "(statement (block .. (blockStatement (localVariableDeclaration ..) ..) ..))",
+  "(statement (block .. (blockStatement (localTypeDeclaration ..) ..) ..))",
+]
 message = "this block only groups statements; remove its braces"
 '''
 
@@ -310,7 +372,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodBody"]
-text = '[;{}]return;\}$'
+shape = [
+  "(methodBody (block '{' .. (statement 'return' ';') '}'))",
+]
 message = "the return statement at the end of the method is unnecessary"
 '''
 
@@ -325,7 +389,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["localVariableDeclaration", "fieldDeclaration"]
-text = '^(?!var)[^=]*=new[\w$.]+<[^<>=]+(?:<[^<>]*>)*[^<>=]*>\((?:[^(){]|\([^()]*\))*\)(?!\{)'
+shape = [
+  "(localVariableDeclaration|fieldDeclaration .. (variableDeclarators (variableDeclarator _ '=' (expression 'new' (creator (createdName .. (typeArgumentsOrDiamond typeArguments)) (classCreatorRest (arguments ..)))))) ..)",
+]
+not-shape = [
+  "(localVariableDeclaration (typeType (| #var 'var')) ..)",
+]
 message = "the type arguments of the created type can be inferred; use <>"
 '''
 
@@ -355,7 +424,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["arrayCreatorRest"]
 parent-path = "creator>expression>variableInitializer>variableDeclarator"
-text = '^\[\]+\{'
+shape = [
+  "(arrayCreatorRest '[' ']' .. arrayInitializer)",
+]
 message = "the declaration can use a short array initializer; drop new and the type"
 '''
 
@@ -370,7 +441,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["integerLiteral", "floatLiteral"]
-text = '^[0-9]{5,}'
+shape = [
+  "(integerLiteral DECIMAL_LITERAL/^[0-9]{5,}/)",
+  "(floatLiteral FLOAT_LITERAL/^[0-9]{5,}/)",
+]
 message = "the number literal has more than four digits; group them with underscores"
 '''
 
@@ -385,5 +459,6 @@ body = '''
 check = "required-node"
 kinds = ["compilationunit", "compactCompilationUnit"]
 child = ["packageDeclaration"]
+exempt-child = ["modularCompulationUnit"]
 message = "the class is in the default package; declare a package"
 '''

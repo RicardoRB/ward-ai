@@ -91,6 +91,13 @@ fn top_level_functions(root: &SyntaxNode) -> HashMap<String, Signature> {
         .collect()
 }
 
+/// Whether a function declared directly in the body of `scope` has this name.
+fn defines_function(scope: &SyntaxNode, name: &str) -> bool {
+    super::bodies::own_scope(scope, &["funcdef"])
+        .into_iter()
+        .any(|nested| function_name(nested) == name)
+}
+
 fn shadowed(ancestors: &[&SyntaxNode], name: &str) -> bool {
     let functions: Vec<&SyntaxNode> = ancestors
         .iter()
@@ -98,6 +105,7 @@ fn shadowed(ancestors: &[&SyntaxNode], name: &str) -> bool {
         .filter(|a| a.kind == "funcdef")
         .collect();
     functions.iter().any(|f| !values_of(f, name).is_empty())
+        || functions.iter().any(|f| defines_function(f, name))
         || functions.iter().any(|f| {
             let sig = signature(&parameters_text(f));
             sig.positional

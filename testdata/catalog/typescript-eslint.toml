@@ -67,6 +67,7 @@ name = "explicit-function-return-type"
 presets = ["strict"]
 category = "style"
 typescript-eslint = ["explicit-function-return-type"]
+biome = ["useExplicitReturnType"]
 
 [[rule]]
 name = "explicit-member-accessibility"
@@ -81,25 +82,11 @@ category = "style"
 typescript-eslint = ["explicit-module-boundary-types"]
 
 [[rule]]
-name = "max-params"
-presets = ["strict"]
-category = "style"
-typescript-eslint = ["max-params"]
-biome = ["useMaxParams"]
-
-[[rule]]
 name = "method-signature-style"
 presets = ["strict"]
 category = "style"
 typescript-eslint = ["method-signature-style"]
 biome = ["useConsistentMethodSignatures"]
-
-[[rule]]
-name = "naming-convention"
-presets = ["strict"]
-category = "style"
-typescript-eslint = ["naming-convention"]
-biome = ["useNamingConvention"]
 
 [[rule]]
 name = "no-array-delete"
@@ -190,19 +177,15 @@ typescript-eslint = ["no-import-type-side-effects"]
 
 [[rule]]
 name = "no-inferrable-types"
+not-applicable = { javascript = "JavaScript has no type annotations, so there is nothing to leave out" }
 presets = ["strict"]
 category = "style"
 typescript-eslint = ["no-inferrable-types"]
 biome = ["noInferrableTypes"]
 
 [[rule]]
-name = "no-invalid-void-type"
-presets = ["strict"]
-category = "correctness"
-typescript-eslint = ["no-invalid-void-type"]
-
-[[rule]]
 name = "no-magic-numbers"
+not-applicable = { typescript = "The magic-number rule reports the same numeric literals of a TypeScript file, with the same options", javascript = "The magic-number rule reports the same numeric literals of a JavaScript file, with the same options" }
 presets = ["strict"]
 category = "style"
 typescript-eslint = ["no-magic-numbers"]
@@ -237,6 +220,7 @@ name = "no-mixed-enums"
 presets = ["strict"]
 category = "correctness"
 typescript-eslint = ["no-mixed-enums"]
+biome = ["useConsistentEnumValueType"]
 
 [[rule]]
 name = "no-namespace"
@@ -269,13 +253,6 @@ typescript-eslint = ["no-redundant-type-constituents"]
 [[rule]]
 name = "no-require-imports"
 typescript-eslint = ["no-require-imports"]
-
-[[rule]]
-name = "no-restricted-types"
-presets = ["strict"]
-category = "style"
-typescript-eslint = ["no-restricted-types"]
-biome = ["noRestrictedTypes"]
 
 [[rule]]
 name = "no-this-alias"
@@ -383,6 +360,7 @@ typescript-eslint = ["no-unsafe-return"]
 
 [[rule]]
 name = "no-unsafe-type-assertion"
+not-applicable = { javascript = "JavaScript has no type assertions" }
 presets = ["strict"]
 category = "correctness"
 typescript-eslint = ["no-unsafe-type-assertion"]
@@ -437,12 +415,6 @@ presets = ["strict"]
 category = "style"
 typescript-eslint = ["prefer-enum-initializers"]
 biome = ["useEnumInitializers"]
-
-[[rule]]
-name = "prefer-find"
-presets = ["strict"]
-category = "style"
-typescript-eslint = ["prefer-find"]
 
 [[rule]]
 name = "prefer-for-of"
@@ -504,6 +476,7 @@ name = "prefer-reduce-type-parameter"
 presets = ["strict"]
 category = "correctness"
 typescript-eslint = ["prefer-reduce-type-parameter"]
+biome = ["useReduceTypeParameter"]
 
 [[rule]]
 name = "prefer-regexp-exec"

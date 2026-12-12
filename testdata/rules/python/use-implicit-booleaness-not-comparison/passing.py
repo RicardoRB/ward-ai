@@ -26,3 +26,10 @@ def test_values(client):
     assert client.settings == {}
     assert response.name == ""
     assert response.rows() != []
+
+
+def quoted(client):
+    # items == []
+    text = "items == [] and rows != {}"
+    items = client.fetch()
+    return text, items

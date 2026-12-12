@@ -36,11 +36,46 @@ pub const ONE_TOP_LEVEL_CLASS: Find = |root, _| {
         .collect()
 };
 
-/// A test method that calls nothing like an assertion.
+fn called_names(method: &SyntaxNode) -> Vec<String> {
+    all_descendants(method)
+        .into_iter()
+        .filter(|node| node.kind == "methodCall")
+        .flat_map(|node| node.children.iter())
+        .filter(|c| c.kind == "identifier")
+        .map(text)
+        .collect()
+}
+
+fn calls_any(method: &SyntaxNode, names: &std::collections::BTreeSet<String>) -> bool {
+    called_names(method).iter().any(|name| names.contains(name))
+}
+
+/// The methods of the file that assert, directly or through another such method of the file.
+fn asserting_helpers(root: &SyntaxNode) -> std::collections::BTreeSet<String> {
+    let methods: Vec<&SyntaxNode> = all_descendants(root)
+        .into_iter()
+        .filter(|n| n.kind == "methodDeclaration")
+        .collect();
+    let mut found = std::collections::BTreeSet::new();
+    loop {
+        let before = found.len();
+        for method in &methods {
+            if calls_probable_assertion(method) || calls_any(method, &found) {
+                found.insert(name_of(method));
+            }
+        }
+        if found.len() == before {
+            return found;
+        }
+    }
+}
+
+/// A test method that calls nothing like an assertion, nor a helper of the file that asserts.
 pub const UNIT_TEST_WITHOUT_ASSERT: Find = |root, _| {
+    let helpers = asserting_helpers(root);
     test_methods(root)
         .into_iter()
-        .filter(|method| !calls_probable_assertion(method))
+        .filter(|method| !calls_probable_assertion(method) && !calls_any(method, &helpers))
         .map(|method| Hit::with(method.span, name_of(method)))
         .collect()
 };
@@ -178,10 +213,18 @@ pub fn unit_test_assert_count(max: usize) -> FindBoxed {
     })
 }
 
-/// A second and later `getInstance` method of a class.
+/// Whether every constructor of the class is private, which makes it a singleton and not a factory with overloads.
+fn only_private_constructors(class: &SyntaxNode) -> bool {
+    let holders = members::body(class).map(members::members).unwrap_or_default();
+    let constructors: Vec<&&SyntaxNode> = holders.iter().filter(|h| members::declaration_of(h).kind == members::CONSTRUCTOR).collect();
+    !constructors.is_empty() && constructors.iter().all(|h| modifier_words(h).iter().any(|m| m == "private"))
+}
+
+/// A second and later `getInstance` method of a class whose constructors are all private.
 pub const SINGLE_METHOD_SINGLETON: Find = |root, _| {
     only("classDeclaration", root)
         .into_iter()
+        .filter(|class| only_private_constructors(class))
         .flat_map(|class| {
             let methods: Vec<&SyntaxNode> = members::body(class)
                 .map(members::members)

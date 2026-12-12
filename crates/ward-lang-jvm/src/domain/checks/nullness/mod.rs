@@ -14,6 +14,7 @@ mod misc;
 mod model;
 mod optional_receivers;
 mod private_guards;
+mod regex_group;
 mod override_pairs;
 mod overrides;
 pub mod plain;

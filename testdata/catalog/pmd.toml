@@ -35,6 +35,7 @@ pmd = ["ArrayIsStoredDirectly"]
 [[rule]]
 name = "assert-equals-argument-order"
 pmd = ["AssertEqualsArgumentOrder"]
+errorprone = ["AssertEqualsArgumentOrderChecker"]
 
 [[rule]]
 name = "assert-statement-in-test"
@@ -104,7 +105,7 @@ pmd = ["AvoidFieldNameMatchingMethodName"]
 [[rule]]
 name = "avoid-field-name-matching-type-name"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["AvoidFieldNameMatchingTypeName"]
 
 [[rule]]
@@ -184,6 +185,7 @@ pmd = ["AvoidThrowingNullPointerException"]
 [[rule]]
 name = "avoid-unchecked-exceptions-in-signatures"
 pmd = ["AvoidUncheckedExceptionsInSignatures"]
+errorprone = ["ThrowsUncheckedException"]
 
 [[rule]]
 name = "avoid-using-hard-coded-ip"
@@ -355,12 +357,6 @@ category = "style"
 pmd = ["ControlStatementBraces"]
 
 [[rule]]
-name = "dangling-javadoc"
-presets = ["strict"]
-category = "docs"
-pmd = ["DanglingJavadoc"]
-
-[[rule]]
 name = "data-class"
 pmd = ["DataClass"]
 
@@ -452,6 +448,7 @@ pmd = ["ExcessiveImports"]
 [[rule]]
 name = "excessive-parameter-list"
 pmd = ["ExcessiveParameterList"]
+errorprone = ["TooManyParameters"]
 
 [[rule]]
 name = "excessive-public-count"
@@ -472,6 +469,7 @@ errorprone = ["ExtendsObject"]
 [[rule]]
 name = "final-field-could-be-static"
 pmd = ["FinalFieldCouldBeStatic"]
+errorprone = ["FieldCanBeStatic"]
 
 [[rule]]
 name = "final-parameter-in-abstract-method"
@@ -541,6 +539,7 @@ pmd = ["IdenticalConditionalBranches"]
 [[rule]]
 name = "immutable-field"
 pmd = ["ImmutableField"]
+errorprone = ["FieldCanBeFinal"]
 
 [[rule]]
 name = "implicit-functional-interface"
@@ -567,6 +566,7 @@ pmd = ["InsecureCryptoIv"]
 [[rule]]
 name = "instantiable-utility-class"
 pmd = ["InstantiableUtilityClass"]
+errorprone = ["PrivateConstructorForUtilityClass"]
 
 [[rule]]
 name = "instantiation-to-get-class"
@@ -581,6 +581,7 @@ pmd = ["InsufficientStringBufferDeclaration"]
 [[rule]]
 name = "internal-api-usage"
 pmd = ["InternalApiUsage"]
+errorprone = ["SunApi"]
 
 [[rule]]
 name = "invalid-java-bean"
@@ -699,7 +700,7 @@ pmd = ["MethodReturnsInternalArray"]
 [[rule]]
 name = "method-with-same-name-as-enclosing-class"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["MethodWithSameNameAsEnclosingClass"]
 
 [[rule]]
@@ -788,6 +789,7 @@ pmd = ["PrematureDeclaration"]
 [[rule]]
 name = "preserve-stack-trace"
 pmd = ["PreserveStackTrace"]
+errorprone = ["UnusedException"]
 
 [[rule]]
 name = "primitive-wrapper-instantiation"
@@ -800,7 +802,7 @@ pmd = ["ProperCloneImplementation"]
 [[rule]]
 name = "proper-logger"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["ProperLogger"]
 
 [[rule]]
@@ -899,7 +901,7 @@ pmd = ["SimplifyConditional"]
 [[rule]]
 name = "single-method-singleton"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["SingleMethodSingleton"]
 
 [[rule]]
@@ -913,7 +915,7 @@ pmd = ["SingularField"]
 [[rule]]
 name = "static-ejb-field-should-be-final"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["StaticEJBFieldShouldBeFinal"]
 
 [[rule]]

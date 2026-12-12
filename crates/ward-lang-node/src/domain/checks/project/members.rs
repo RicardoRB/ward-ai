@@ -1,22 +1,28 @@
 //! Reports a member of an exported enum or namespace that no file of the project reaches as
 //! `name.member`, as knip reports unused enum and namespace members. A name that a file uses in any
 //! other way (passed as a value, indexed, spread, re-exported, or namespace-imported) uses every
-//! member of it, so nothing is reported for that object.
+//! member of it, so nothing is reported for that object. A namespace that an entry file exports,
+//! directly or through a chain of `export * from`, is public API, and so are its members. The members
+//! of a namespace named `JSX` are not reported either: the TypeScript compiler looks that namespace
+//! up by name, and a package that ships it offers its members to every consumer.
 //!
-//! shortcut: follows named imports that resolve to the declaring file, not re-exports through a
-//! barrel; upgrade by following export-from chains.
+//! shortcut: follows named imports that resolve to the declaring file, and `export * from` chains
+//! of entry files, not named re-exports (`export { a } from`); upgrade by following those too.
 
 use super::reported;
 use crate::domain::project::imports::{ImportedName, imported_names};
 use crate::domain::project::members::{MemberUsage, declared_members, member_usage};
-use crate::domain::project::modules::scan;
+use crate::domain::project::entries::entry_paths;
+use crate::domain::project::modules::{STAR_EXPORT, scan};
 use crate::domain::dependency::ModuleResolver;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const NAMESPACE_IMPORT: &str = "*";
+const NAMESPACE: &str = "namespace";
+const JSX_NAMESPACE: &str = "JSX";
 
 /// The check of the members of exported enums, or of exported namespaces; `{value}` of the message
 /// is the member name.
@@ -43,10 +49,16 @@ impl UnusedMemberCheck {
             .collect()
     }
 
+    /// Whether `name`, declared in `path`, is a namespace whose members are public: the one the
+    /// TypeScript compiler reads for JSX typing, or one that an entry file exports.
+    fn is_public_namespace(&self, path: &str, name: &str, project: &Project<'_>) -> bool {
+        self.keyword == NAMESPACE && (name == JSX_NAMESPACE || project.public.contains(path))
+    }
+
     /// The members of `name` in `path` that nothing in the project reaches.
     fn unused_members(&self, path: &str, name: &str, project: &Project<'_>) -> Vec<ProjectMatch> {
         let usage = project.usage(path, name);
-        if usage.escaped {
+        if usage.escaped || self.is_public_namespace(path, name, project) {
             return Vec::new();
         }
         declared_members(&project.trees[path], name, &self.keyword)
@@ -67,10 +79,10 @@ impl ProjectCheck for UnusedMemberCheck {
         trees: &BTreeMap<String, SyntaxNode>,
         files: &ProjectFiles,
     ) -> Vec<ProjectMatch> {
-        let project = Project {
-            trees,
-            resolver: ModuleResolver::of_project(trees.keys().cloned().collect(), files),
-        };
+        let paths: BTreeSet<String> = trees.keys().cloned().collect();
+        let resolver = ModuleResolver::of_project(paths.clone(), files);
+        let public = public_files(trees, &resolver, entry_paths(files, &paths));
+        let project = Project { trees, resolver, public };
         trees
             .iter()
             .flat_map(|(path, tree)| {
@@ -87,6 +99,30 @@ impl ProjectCheck for UnusedMemberCheck {
 struct Project<'t> {
     trees: &'t BTreeMap<String, SyntaxNode>,
     resolver: ModuleResolver,
+    /// The entry files and the files they reach through `export * from`: their exports are public.
+    public: BTreeSet<String>,
+}
+
+/// The `entries` and every file that a chain of star re-exports from them reaches.
+fn public_files(
+    trees: &BTreeMap<String, SyntaxNode>,
+    resolver: &ModuleResolver,
+    entries: BTreeSet<String>,
+) -> BTreeSet<String> {
+    let mut public = BTreeSet::new();
+    let mut queue: VecDeque<String> = entries.into_iter().collect();
+    while let Some(path) = queue.pop_front() {
+        let Some(tree) = trees.get(&path) else { continue };
+        if !public.insert(path.clone()) {
+            continue;
+        }
+        for export in scan(tree).exports {
+            if let Some(source) = export.name.strip_prefix(STAR_EXPORT) {
+                queue.extend(resolver.resolve(&path, source));
+            }
+        }
+    }
+    public
 }
 
 impl Project<'_> {
