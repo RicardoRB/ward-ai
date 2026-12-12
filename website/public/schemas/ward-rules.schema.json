@@ -53178,6 +53178,139 @@
         }
       }
     },
+    "ward:python/docstring-extraneous-exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/docstring-extraneous-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/docstring-extraneous-returns": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/docstring-extraneous-yields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/docstring-missing-exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/docstring-missing-returns": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/docstring-missing-yields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/docstring-starts-with-this": {
       "type": "object",
       "additionalProperties": false,
@@ -53558,6 +53691,25 @@
       }
     },
     "ward:python/empty-docstring": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/empty-docstring-section": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -55264,6 +55416,25 @@
       }
     },
     "ward:python/incorrect-dict-iterator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/incorrect-section-order": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -57232,6 +57403,25 @@
         }
       }
     },
+    "ward:python/mismatched-section-underline-length": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/misplaced-bare-raise": {
       "type": "object",
       "additionalProperties": false,
@@ -57252,6 +57442,25 @@
       }
     },
     "ward:python/misplaced-format-function": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/missing-blank-line-after-last-section": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -57309,6 +57518,25 @@
       }
     },
     "ward:python/missing-copyright-notice": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/missing-dashed-underline-after-section": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -57404,6 +57632,25 @@
       }
     },
     "ward:python/missing-module-docstring": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/missing-new-line-after-section-name": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -57518,6 +57765,44 @@
       }
     },
     "ward:python/missing-return-type-undocumented-public-function": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/missing-section-name-colon": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/missing-section-underline-after-name": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -58353,6 +58638,44 @@
         }
       }
     },
+    "ward:python/no-blank-line-after-section": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/no-blank-line-before-section": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/no-classmethod-decorator": {
       "type": "object",
       "additionalProperties": false,
@@ -58639,6 +58962,25 @@
       }
     },
     "ward:python/non-augmented-assignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/non-capitalized-section-name": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -59778,6 +60120,44 @@
         }
       }
     },
+    "ward:python/overindented-section": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/overindented-section-underline": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/overlapping-except": {
       "type": "object",
       "additionalProperties": false,
@@ -60683,6 +61063,25 @@
       }
     },
     "ward:python/private-member-access": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/property-docstring-starts-with-verb": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -107791,6 +108190,13 @@
               "python.django-non-leading-receiver-decorator",
               "python.django-nullable-model-string-field",
               "python.django-raw-sql",
+              "python.docstring-extraneous-exception",
+              "python.docstring-extraneous-parameter",
+              "python.docstring-extraneous-returns",
+              "python.docstring-extraneous-yields",
+              "python.docstring-missing-exception",
+              "python.docstring-missing-returns",
+              "python.docstring-missing-yields",
               "python.docstring-starts-with-this",
               "python.docstring-tab-indentation",
               "python.dot-format-in-exception",
@@ -107811,6 +108217,7 @@
               "python.empty-catch-block",
               "python.empty-comment",
               "python.empty-docstring",
+              "python.empty-docstring-section",
               "python.empty-method-without-abstract-decorator",
               "python.empty-statement",
               "python.empty-type-checking-block",
@@ -107900,6 +108307,7 @@
               "python.inconsistent-return-statements",
               "python.incorrect-blank-line-after-class",
               "python.incorrect-dict-iterator",
+              "python.incorrect-section-order",
               "python.incorrectly-parenthesized-tuple-in-subscript",
               "python.inherit-non-class",
               "python.init-is-generator",
@@ -108002,22 +108410,28 @@
               "python.method-cache-max-size-none",
               "python.method-hidden",
               "python.method-name",
+              "python.mismatched-section-underline-length",
               "python.misplaced-bare-raise",
               "python.misplaced-format-function",
+              "python.missing-blank-line-after-last-section",
               "python.missing-blank-line-after-summary",
               "python.missing-class-docstring",
               "python.missing-copyright-notice",
+              "python.missing-dashed-underline-after-section",
               "python.missing-function-docstring",
               "python.missing-javadoc-method",
               "python.missing-javadoc-type",
               "python.missing-kwoa",
               "python.missing-module-docstring",
+              "python.missing-new-line-after-section-name",
               "python.missing-parentheses-for-call-in-test",
               "python.missing-return-type-class-method",
               "python.missing-return-type-private-function",
               "python.missing-return-type-special-method",
               "python.missing-return-type-static-method",
               "python.missing-return-type-undocumented-public-function",
+              "python.missing-section-name-colon",
+              "python.missing-section-underline-after-name",
               "python.missing-space-after-todo-colon",
               "python.missing-switch-default",
               "python.missing-terminal-punctuation",
@@ -108061,6 +108475,8 @@
               "python.nested-try-depth",
               "python.never-union",
               "python.new-line-after-last-paragraph",
+              "python.no-blank-line-after-section",
+              "python.no-blank-line-before-section",
               "python.no-classmethod-decorator",
               "python.no-else-break",
               "python.no-else-continue",
@@ -108077,6 +108493,7 @@
               "python.non-ascii-module-import",
               "python.non-ascii-name",
               "python.non-augmented-assignment",
+              "python.non-capitalized-section-name",
               "python.non-iterator-returned",
               "python.non-octal-permissions",
               "python.non-parent-init-called",
@@ -108136,6 +108553,8 @@
               "python.os-symlink",
               "python.os-unlink",
               "python.over-indentation",
+              "python.overindented-section",
+              "python.overindented-section-underline",
               "python.overlapping-except",
               "python.overload-methods-declaration-order",
               "python.overload-with-docstring",
@@ -108184,6 +108603,7 @@
               "python.printf-in-get-text-func-call",
               "python.printf-string-formatting",
               "python.private-member-access",
+              "python.property-docstring-starts-with-verb",
               "python.property-with-parameters",
               "python.property-without-return",
               "python.py-path",
@@ -113132,6 +113552,13 @@
               "python.django-non-leading-receiver-decorator",
               "python.django-nullable-model-string-field",
               "python.django-raw-sql",
+              "python.docstring-extraneous-exception",
+              "python.docstring-extraneous-parameter",
+              "python.docstring-extraneous-returns",
+              "python.docstring-extraneous-yields",
+              "python.docstring-missing-exception",
+              "python.docstring-missing-returns",
+              "python.docstring-missing-yields",
               "python.docstring-starts-with-this",
               "python.docstring-tab-indentation",
               "python.dot-format-in-exception",
@@ -113152,6 +113579,7 @@
               "python.empty-catch-block",
               "python.empty-comment",
               "python.empty-docstring",
+              "python.empty-docstring-section",
               "python.empty-method-without-abstract-decorator",
               "python.empty-statement",
               "python.empty-type-checking-block",
@@ -113241,6 +113669,7 @@
               "python.inconsistent-return-statements",
               "python.incorrect-blank-line-after-class",
               "python.incorrect-dict-iterator",
+              "python.incorrect-section-order",
               "python.incorrectly-parenthesized-tuple-in-subscript",
               "python.inherit-non-class",
               "python.init-is-generator",
@@ -113343,22 +113772,28 @@
               "python.method-cache-max-size-none",
               "python.method-hidden",
               "python.method-name",
+              "python.mismatched-section-underline-length",
               "python.misplaced-bare-raise",
               "python.misplaced-format-function",
+              "python.missing-blank-line-after-last-section",
               "python.missing-blank-line-after-summary",
               "python.missing-class-docstring",
               "python.missing-copyright-notice",
+              "python.missing-dashed-underline-after-section",
               "python.missing-function-docstring",
               "python.missing-javadoc-method",
               "python.missing-javadoc-type",
               "python.missing-kwoa",
               "python.missing-module-docstring",
+              "python.missing-new-line-after-section-name",
               "python.missing-parentheses-for-call-in-test",
               "python.missing-return-type-class-method",
               "python.missing-return-type-private-function",
               "python.missing-return-type-special-method",
               "python.missing-return-type-static-method",
               "python.missing-return-type-undocumented-public-function",
+              "python.missing-section-name-colon",
+              "python.missing-section-underline-after-name",
               "python.missing-space-after-todo-colon",
               "python.missing-switch-default",
               "python.missing-terminal-punctuation",
@@ -113402,6 +113837,8 @@
               "python.nested-try-depth",
               "python.never-union",
               "python.new-line-after-last-paragraph",
+              "python.no-blank-line-after-section",
+              "python.no-blank-line-before-section",
               "python.no-classmethod-decorator",
               "python.no-else-break",
               "python.no-else-continue",
@@ -113418,6 +113855,7 @@
               "python.non-ascii-module-import",
               "python.non-ascii-name",
               "python.non-augmented-assignment",
+              "python.non-capitalized-section-name",
               "python.non-iterator-returned",
               "python.non-octal-permissions",
               "python.non-parent-init-called",
@@ -113477,6 +113915,8 @@
               "python.os-symlink",
               "python.os-unlink",
               "python.over-indentation",
+              "python.overindented-section",
+              "python.overindented-section-underline",
               "python.overlapping-except",
               "python.overload-methods-declaration-order",
               "python.overload-with-docstring",
@@ -113525,6 +113965,7 @@
               "python.printf-in-get-text-func-call",
               "python.printf-string-formatting",
               "python.private-member-access",
+              "python.property-docstring-starts-with-verb",
               "python.property-with-parameters",
               "python.property-without-return",
               "python.py-path",
@@ -123892,6 +124333,27 @@
             "django-raw-sql": {
               "$ref": "#/$defs/ward:python~1django-raw-sql"
             },
+            "docstring-extraneous-exception": {
+              "$ref": "#/$defs/ward:python~1docstring-extraneous-exception"
+            },
+            "docstring-extraneous-parameter": {
+              "$ref": "#/$defs/ward:python~1docstring-extraneous-parameter"
+            },
+            "docstring-extraneous-returns": {
+              "$ref": "#/$defs/ward:python~1docstring-extraneous-returns"
+            },
+            "docstring-extraneous-yields": {
+              "$ref": "#/$defs/ward:python~1docstring-extraneous-yields"
+            },
+            "docstring-missing-exception": {
+              "$ref": "#/$defs/ward:python~1docstring-missing-exception"
+            },
+            "docstring-missing-returns": {
+              "$ref": "#/$defs/ward:python~1docstring-missing-returns"
+            },
+            "docstring-missing-yields": {
+              "$ref": "#/$defs/ward:python~1docstring-missing-yields"
+            },
             "docstring-starts-with-this": {
               "$ref": "#/$defs/ward:python~1docstring-starts-with-this"
             },
@@ -123951,6 +124413,9 @@
             },
             "empty-docstring": {
               "$ref": "#/$defs/ward:python~1empty-docstring"
+            },
+            "empty-docstring-section": {
+              "$ref": "#/$defs/ward:python~1empty-docstring-section"
             },
             "empty-method-without-abstract-decorator": {
               "$ref": "#/$defs/ward:python~1empty-method-without-abstract-decorator"
@@ -124218,6 +124683,9 @@
             },
             "incorrect-dict-iterator": {
               "$ref": "#/$defs/ward:python~1incorrect-dict-iterator"
+            },
+            "incorrect-section-order": {
+              "$ref": "#/$defs/ward:python~1incorrect-section-order"
             },
             "incorrectly-parenthesized-tuple-in-subscript": {
               "$ref": "#/$defs/ward:python~1incorrectly-parenthesized-tuple-in-subscript"
@@ -124525,11 +124993,17 @@
             "method-name": {
               "$ref": "#/$defs/ward:python~1method-name"
             },
+            "mismatched-section-underline-length": {
+              "$ref": "#/$defs/ward:python~1mismatched-section-underline-length"
+            },
             "misplaced-bare-raise": {
               "$ref": "#/$defs/ward:python~1misplaced-bare-raise"
             },
             "misplaced-format-function": {
               "$ref": "#/$defs/ward:python~1misplaced-format-function"
+            },
+            "missing-blank-line-after-last-section": {
+              "$ref": "#/$defs/ward:python~1missing-blank-line-after-last-section"
             },
             "missing-blank-line-after-summary": {
               "$ref": "#/$defs/ward:python~1missing-blank-line-after-summary"
@@ -124539,6 +125013,9 @@
             },
             "missing-copyright-notice": {
               "$ref": "#/$defs/ward:python~1missing-copyright-notice"
+            },
+            "missing-dashed-underline-after-section": {
+              "$ref": "#/$defs/ward:python~1missing-dashed-underline-after-section"
             },
             "missing-function-docstring": {
               "$ref": "#/$defs/ward:python~1missing-function-docstring"
@@ -124554,6 +125031,9 @@
             },
             "missing-module-docstring": {
               "$ref": "#/$defs/ward:python~1missing-module-docstring"
+            },
+            "missing-new-line-after-section-name": {
+              "$ref": "#/$defs/ward:python~1missing-new-line-after-section-name"
             },
             "missing-parentheses-for-call-in-test": {
               "$ref": "#/$defs/ward:python~1missing-parentheses-for-call-in-test"
@@ -124572,6 +125052,12 @@
             },
             "missing-return-type-undocumented-public-function": {
               "$ref": "#/$defs/ward:python~1missing-return-type-undocumented-public-function"
+            },
+            "missing-section-name-colon": {
+              "$ref": "#/$defs/ward:python~1missing-section-name-colon"
+            },
+            "missing-section-underline-after-name": {
+              "$ref": "#/$defs/ward:python~1missing-section-underline-after-name"
             },
             "missing-space-after-todo-colon": {
               "$ref": "#/$defs/ward:python~1missing-space-after-todo-colon"
@@ -124702,6 +125188,12 @@
             "new-line-after-last-paragraph": {
               "$ref": "#/$defs/ward:python~1new-line-after-last-paragraph"
             },
+            "no-blank-line-after-section": {
+              "$ref": "#/$defs/ward:python~1no-blank-line-after-section"
+            },
+            "no-blank-line-before-section": {
+              "$ref": "#/$defs/ward:python~1no-blank-line-before-section"
+            },
             "no-classmethod-decorator": {
               "$ref": "#/$defs/ward:python~1no-classmethod-decorator"
             },
@@ -124749,6 +125241,9 @@
             },
             "non-augmented-assignment": {
               "$ref": "#/$defs/ward:python~1non-augmented-assignment"
+            },
+            "non-capitalized-section-name": {
+              "$ref": "#/$defs/ward:python~1non-capitalized-section-name"
             },
             "non-iterator-returned": {
               "$ref": "#/$defs/ward:python~1non-iterator-returned"
@@ -124927,6 +125422,12 @@
             "over-indentation": {
               "$ref": "#/$defs/ward:python~1over-indentation"
             },
+            "overindented-section": {
+              "$ref": "#/$defs/ward:python~1overindented-section"
+            },
+            "overindented-section-underline": {
+              "$ref": "#/$defs/ward:python~1overindented-section-underline"
+            },
             "overlapping-except": {
               "$ref": "#/$defs/ward:python~1overlapping-except"
             },
@@ -125070,6 +125571,9 @@
             },
             "private-member-access": {
               "$ref": "#/$defs/ward:python~1private-member-access"
+            },
+            "property-docstring-starts-with-verb": {
+              "$ref": "#/$defs/ward:python~1property-docstring-starts-with-verb"
             },
             "property-with-parameters": {
               "$ref": "#/$defs/ward:python~1property-with-parameters"
