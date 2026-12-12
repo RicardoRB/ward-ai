@@ -208,6 +208,8 @@ kinds = ["expression"]
 shape = [
   "(expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64 '::' NON_KEYWORD_IDENTIFIER/^[a-z]/) 'as' _)",
 ]
+# a cast to a function pointer type turns the function item into a pointer, which is what it is for
+not-shape = ["(expression _ 'as' (typeNoBounds bareFunctionType))"]
 message = "a method of a number type is cast as a function item, not called; call it, or write the constant in capitals"
 '''
 
