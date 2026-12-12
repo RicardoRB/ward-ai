@@ -13,12 +13,6 @@ category = "angular"
 angular-eslint = ["component-max-inline-declarations"]
 
 [[rule]]
-name = "component-selector"
-presets = ["strict"]
-category = "angular"
-angular-eslint = ["component-selector"]
-
-[[rule]]
 name = "computed-must-return"
 presets = ["strict"]
 category = "angular"
@@ -45,12 +39,6 @@ name = "directive-class-suffix"
 presets = ["strict"]
 category = "angular"
 angular-eslint = ["directive-class-suffix"]
-
-[[rule]]
-name = "directive-selector"
-presets = ["strict"]
-category = "angular"
-angular-eslint = ["directive-selector"]
 
 [[rule]]
 name = "inject-at-top"
@@ -105,12 +93,6 @@ category = "angular"
 angular-eslint = ["no-implicit-take-until-destroyed"]
 
 [[rule]]
-name = "no-input-prefix"
-presets = ["strict"]
-category = "angular"
-angular-eslint = ["no-input-prefix"]
-
-[[rule]]
 name = "no-input-rename"
 angular-eslint = ["no-input-rename"]
 
@@ -157,12 +139,6 @@ name = "no-uncalled-signals"
 presets = ["strict"]
 category = "angular"
 angular-eslint = ["no-uncalled-signals"]
-
-[[rule]]
-name = "pipe-prefix"
-presets = ["strict"]
-category = "angular"
-angular-eslint = ["pipe-prefix"]
 
 [[rule]]
 name = "prefer-host-metadata-property"

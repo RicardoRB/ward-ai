@@ -12,13 +12,13 @@ no-assign-in-expressions = "implemented"
 no-autofocus = "implemented"
 no-banned-types = "implemented"
 no-barrel-file = "implemented"
-no-before-interactive-script-outside-document = { status = "planned", issue = "#329" }
+no-before-interactive-script-outside-document = "implemented"
 no-blank-target = "implemented"
 no-bun-modules = "implemented"
 no-children-prop = "implemented"
 no-comment-text = "implemented"
 no-common-js = "implemented"
-no-component-hook-factories = { status = "planned", issue = "#329" }
+no-component-hook-factories = "implemented"
 no-conditional-expect = "implemented"
 no-confusing-labels = "implemented"
 no-confusing-void-type = "implemented"
@@ -57,7 +57,7 @@ no-global-eval = "implemented"
 no-global-is-finite = "implemented"
 no-global-is-nan = "implemented"
 no-head-element = "implemented"
-no-head-import-in-document = { status = "planned", issue = "#329" }
+no-head-import-in-document = "implemented"
 no-header-scope = "implemented"
 no-identical-test-title = "implemented"
 no-img-element = "implemented"
@@ -77,12 +77,12 @@ no-label-without-control = "implemented"
 no-leaked-render = "implemented"
 no-misleading-instantiator = "implemented"
 no-misleading-return-type = { status = "planned", issue = "#329" }
-no-misplaced-assertion = { status = "planned", issue = "#329" }
+no-misplaced-assertion = "implemented"
 no-misplaced-list-elements = "implemented"
 no-misrefactored-shorthand-assign = "implemented"
 no-multiline-string = "implemented"
 no-negation-in-equality-check = "implemented"
-no-nested-component-definitions = { status = "planned", issue = "#329" }
+no-nested-component-definitions = "implemented"
 no-nested-promises = "implemented"
 no-next-async-client-component = "implemented"
 no-nodejs-modules = "implemented"
@@ -112,7 +112,7 @@ no-react-forward-ref = "implemented"
 no-react-native-deep-imports = "implemented"
 no-react-native-literal-colors = "implemented"
 no-react-native-raw-text = "implemented"
-no-react-object-type-as-default-prop = { status = "planned", issue = "#329" }
+no-react-object-type-as-default-prop = "implemented"
 no-react-prop-assignments = "implemented"
 no-react-specific-props = "implemented"
 no-react-string-refs = "implemented"
@@ -123,7 +123,6 @@ no-render-return-value = "implemented"
 no-restricted-elements = { status = "planned", issue = "#329" }
 no-restricted-imports = { status = "planned", issue = "#296" }
 no-return-in-finally = "implemented"
-no-secrets = { status = "planned", issue = "#329" }
 no-self-import = { status = "planned", issue = "#329" }
 no-shadow = { status = "planned", issue = "#329" }
 no-shouty-constants = "implemented"
@@ -171,7 +170,7 @@ no-vue-import-compiler-macros = "implemented"
 no-vue-options-api = "implemented"
 no-vue-ref-as-operand = { status = "planned", issue = "#329" }
 no-vue-reserved-keys = { status = "planned", issue = "#329" }
-no-vue-reserved-props = { status = "planned", issue = "#329" }
+no-vue-reserved-props = "implemented"
 no-vue-setup-props-reactivity-loss = { status = "planned", issue = "#329" }
 no-xor-as-exponentiation = "implemented"
 use-alt-text = "implemented"
@@ -209,7 +208,7 @@ use-focusable-interactive = "implemented"
 use-fragment-syntax = "implemented"
 use-global-this = "implemented"
 use-google-font-display = "implemented"
-use-google-font-preconnect = { status = "planned", issue = "#329" }
+use-google-font-preconnect = "implemented"
 use-heading-content = "implemented"
 use-hook-at-top-level = "implemented"
 use-html-lang = "implemented"
