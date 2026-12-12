@@ -1,0 +1,210 @@
+# Rust rules about the signature of a function, decided by the shape of the syntax tree alone.
+# A function whose signature a trait fixes is left out, and so is a public one where the lint would break an exported interface.
+
+[[rules]]
+id = "ward:rust/ptr-arg"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionParam"]
+shape = [
+  "(functionParam (functionParamPattern _ ':' (referenceType '&' .. (| #String #PathBuf (typePathSegment #Vec (genericArgs ..))))))",
+]
+not-shape = [
+  "(functionParam (functionParamPattern _ ':' (referenceType '&' .. 'mut' ..)))",
+]
+ancestor-kinds = ["traitImpl", "inherentImpl"]
+not-ancestor-shape = [
+  "(traitImpl ..)",
+]
+message = "the parameter borrows an owned String, Vec or PathBuf; take a &str, a slice or a &Path so callers need not own one"
+'''
+
+[[rules]]
+id = "ward:rust/mut-from-ref"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_"]
+shape = [
+  "(function_ .. (functionParameters .. (| (functionParam (functionParamPattern _ ':' (referenceType '&' ..))) (selfParam (shorthandSelf '&' ..))) ..) ')' (functionReturnType '->' (referenceType '&' .. 'mut' ..)) ..)",
+]
+not-shape = [
+  "(function_ .. (functionParameters .. (| (functionParam (functionParamPattern _ ':' (referenceType '&' .. 'mut' ..))) (selfParam (shorthandSelf '&' .. 'mut' 'self'))) ..) ..)",
+]
+message = "a shared reference is turned into a mutable one; take a mutable reference, or make the interior mutability explicit"
+'''
+
+[[rules]]
+id = "ward:rust/trivially-copy-pass-by-ref"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionParam"]
+shape = [
+  "(functionParam (functionParamPattern _ ':' (referenceType '&' .. #u8|u16|u32|u64|i8|i16|i32|i64|f32|f64|bool|char|usize|isize)))",
+]
+not-shape = [
+  "(functionParam (functionParamPattern _ ':' (referenceType '&' .. 'mut' ..)))",
+]
+every-ancestor-kinds = ["visItem", "associatedItem", "traitImpl"]
+every-ancestor-not-shape = [
+  "(visItem (visibility ..) ..)",
+  "(associatedItem .. (visibility ..) ..)",
+  "(traitImpl ..)",
+]
+message = "the parameter is a reference to a type that is as cheap to copy as the reference; take it by value"
+'''
+
+[[rules]]
+id = "ward:rust/fn-params-excessive-bools"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionParameters"]
+shape = [
+  "(functionParameters .. (functionParam (functionParamPattern _ ':' #bool)) .. (functionParam (functionParamPattern _ ':' #bool)) .. (functionParam (functionParamPattern _ ':' #bool)) .. (functionParam (functionParamPattern _ ':' #bool)) ..)",
+]
+every-ancestor-kinds = ["visItem", "associatedItem", "traitImpl"]
+every-ancestor-not-shape = [
+  "(visItem (visibility ..) ..)",
+  "(associatedItem .. (visibility ..) ..)",
+  "(traitImpl ..)",
+]
+message = "the function takes four or more bool parameters, so a call reads as a row of true and false; use an enum or a struct of options"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-box-returns"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionReturnType"]
+shape = [
+  "(functionReturnType '->' (typePathSegment #Box (genericArgs '<' (genericArgsTypes NON_KEYWORD_IDENTIFIER/^[A-Z][A-Za-z0-9_]+$/) '>')))",
+  "(functionReturnType '->' (typePathSegment #Box (genericArgs '<' (genericArgsTypes (typePathSegment NON_KEYWORD_IDENTIFIER/^[A-Z][A-Za-z0-9_]+$/ (genericArgs ..))) '>')))",
+]
+not-shape = [
+  "(functionReturnType '->' (typePathSegment #Box (genericArgs '<' (genericArgsTypes #Self) '>')))",
+]
+every-ancestor-kinds = ["visItem", "associatedItem", "traitImpl"]
+every-ancestor-not-shape = [
+  "(visItem (visibility ..) ..)",
+  "(associatedItem .. (visibility ..) ..)",
+  "(traitImpl ..)",
+]
+certainty = "low"
+message = "the function returns a Box of a sized type; return the value itself unless the type is large"
+'''
+
+[[rules]]
+id = "ward:rust/manual-async-fn"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_"]
+shape = [
+  "(function_ .. (functionReturnType '->' (implTraitTypeOneBound 'impl' (typePathSegment #Future (genericArgs ..)))) (blockExpression '{' (statements (asyncBlockExpression ..)) '}'))",
+]
+message = "the function returns an impl Future built from one async block; declare it as an async fn"
+'''
+
+[[rules]]
+id = "ward:rust/double-must-use"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item", "associatedItem"]
+shape = [
+  "(item .. (outerAttribute '#' '[' (attr #must_use) ']') .. (visItem .. (function_ .. (functionReturnType '->' (| (typePathSegment #Result ..) (typePath .. (typePathSegment #Result ..)) (implTraitTypeOneBound 'impl' (typePathSegment #Future ..)))) ..)))",
+  "(associatedItem .. (outerAttribute '#' '[' (attr #must_use) ']') .. (function_ .. (functionReturnType '->' (| (typePathSegment #Result ..) (typePath .. (typePathSegment #Result ..)) (implTraitTypeOneBound 'impl' (typePathSegment #Future ..)))) ..))",
+]
+message = "the return type is already must_use, so the attribute on the function adds nothing"
+'''
+
+[[rules]]
+id = "ward:rust/wrong-self-convention"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_"]
+shape = [
+  "(function_ .. 'fn' NON_KEYWORD_IDENTIFIER/^from_[a-z0-9_]*$/ '(' (functionParameters (selfParam ..) ..) ..)",
+  "(function_ .. 'fn' NON_KEYWORD_IDENTIFIER/^into_[a-z0-9_]*$/ '(' (functionParameters (selfParam (shorthandSelf '&' ..)) ..) ..)",
+  "(function_ .. 'fn' NON_KEYWORD_IDENTIFIER/^as_[a-z0-9_]*$/ '(' (functionParameters (selfParam (shorthandSelf 'self')) ..) ..)",
+  "(function_ .. 'fn' NON_KEYWORD_IDENTIFIER/^(is|to)_[a-z0-9_]*$/ '(' (functionParameters (selfParam (shorthandSelf 'self')) ..) ..)",
+]
+high-shape = [
+  "(function_ .. 'fn' NON_KEYWORD_IDENTIFIER/^from_[a-z0-9_]*$/ '(' (functionParameters (selfParam ..) ..) ..)",
+  "(function_ .. 'fn' NON_KEYWORD_IDENTIFIER/^into_[a-z0-9_]*$/ '(' (functionParameters (selfParam (shorthandSelf '&' ..)) ..) ..)",
+  "(function_ .. 'fn' NON_KEYWORD_IDENTIFIER/^as_[a-z0-9_]*$/ '(' (functionParameters (selfParam (shorthandSelf 'self')) ..) ..)",
+]
+ancestor-kinds = ["inherentImpl", "traitImpl"]
+ancestor-shape = [
+  "(inherentImpl ..)",
+]
+certainty = "low"
+message = "the method name promises one kind of self (as_ borrows, into_ consumes, from_ takes none, to_ borrows), but the receiver is another"
+'''
+
+[[rules]]
+id = "ward:rust/should-implement-trait"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["associatedItem"]
+shape = [
+  "(associatedItem .. (visibility 'pub') (function_ .. 'fn' #add|sub|mul|div|rem|bitand|bitor|bitxor|shl|shr '(' (functionParameters (selfParam (shorthandSelf 'self')) ',' (functionParam ..)) ')' (functionReturnType ..) ..))",
+  "(associatedItem .. (visibility 'pub') (function_ .. 'fn' #neg|not|into_iter '(' (functionParameters (selfParam (shorthandSelf 'self'))) ')' (functionReturnType ..) ..))",
+  "(associatedItem .. (visibility 'pub') (function_ .. 'fn' #next|deref_mut|as_mut|borrow_mut '(' (functionParameters (selfParam (shorthandSelf '&' 'mut' 'self'))) ')' (functionReturnType ..) ..))",
+  "(associatedItem .. (visibility 'pub') (function_ .. 'fn' #deref|as_ref|borrow|clone '(' (functionParameters (selfParam (shorthandSelf '&' 'self'))) ')' (functionReturnType ..) ..))",
+  "(associatedItem .. (visibility 'pub') (function_ .. 'fn' #index '(' (functionParameters (selfParam (shorthandSelf '&' 'self')) ',' (functionParam ..)) ')' (functionReturnType ..) ..))",
+  "(associatedItem .. (visibility 'pub') (function_ .. 'fn' #index_mut '(' (functionParameters (selfParam (shorthandSelf '&' 'mut' 'self')) ',' (functionParam ..)) ')' (functionReturnType ..) ..))",
+  "(associatedItem .. (visibility 'pub') (function_ .. 'fn' #default '(' ')' (functionReturnType ..) ..))",
+  "(associatedItem .. (visibility 'pub') (function_ .. 'fn' #from_str '(' (functionParameters (functionParam (functionParamPattern _ ':' (referenceType '&' #str)))) ')' (functionReturnType ..) ..))",
+]
+not-shape = [
+  "(associatedItem .. (function_ .. (genericParams ..) ..))",
+]
+ancestor-kinds = ["inherentImpl", "traitImpl"]
+ancestor-shape = [
+  "(inherentImpl ..)",
+]
+message = "the method has the name and signature of a standard trait method; implement the trait instead"
+'''

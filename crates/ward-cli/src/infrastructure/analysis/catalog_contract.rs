@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 60] = [
+const OPT_IN_ONLY: [&str; 71] = [
     // the same file shape as no-empty-source, which the strict preset enables
     "ward:javascript/no-code-in-file",
     "ward:typescript/no-code-in-file",
@@ -118,6 +118,18 @@ const OPT_IN_ONLY: [&str; 60] = [
     "ward:rust/panic-in-result-fn",
     "ward:rust/unwrap-in-result",
     "ward:rust/verbose-file-reads",
+    // restriction rules about the import and path style of one project, and nursery rules that report idiomatic code
+    "ward:rust/std-instead-of-core",
+    "ward:rust/std-instead-of-alloc",
+    "ward:rust/alloc-instead-of-core",
+    "ward:rust/absolute-paths",
+    "ward:rust/min-ident-chars",
+    "ward:rust/pointer-format",
+    "ward:rust/use-debug",
+    "ward:rust/precedence-bits",
+    "ward:rust/pathbuf-init-then-push",
+    "ward:rust/imprecise-flops",
+    "ward:rust/equatable-if-let",
 ];
 
 const SECURITY_PAGE: &str = "security";

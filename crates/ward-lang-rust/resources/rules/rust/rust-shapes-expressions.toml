@@ -1,0 +1,471 @@
+# Rust rules about expressions, statements and literals, decided by the shape of the syntax tree alone.
+# A rule whose method name is also valid on a type other than the one it is written for reports with low certainty.
+
+[[rules]]
+id = "ward:rust/arc-with-non-send-sync"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression #Arc '::' #new) '(' (callParams (expression (pathInExpression #RefCell|Cell|UnsafeCell|Rc '::' #new) '(' .. ')')) ')')",
+]
+message = "the value inside the Arc is not Sync, so the Arc cannot cross threads; use a Mutex or RwLock, or an Rc if the data stays on one thread"
+'''
+
+[[rules]]
+id = "ward:rust/needless-bitwise-bool"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' (expression _ comparisonOperator _) ')') '&' (expression '(' (expression _ comparisonOperator _) ')'))",
+  "(expression (expression '(' (expression _ comparisonOperator _) ')') '|' (expression '(' (expression _ comparisonOperator _) ')'))",
+]
+message = "both sides are comparisons, so & or | evaluates both; use && or || unless the right side must always run"
+'''
+
+[[rules]]
+id = "ward:rust/manual-clear"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #truncate '(' (callParams INTEGER_LITERAL/^0$/) ')')",
+]
+certainty = "low"
+message = "truncating to zero empties the collection; call clear"
+'''
+
+[[rules]]
+id = "ward:rust/manual-split-once"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #splitn|rsplitn '(' (callParams INTEGER_LITERAL/^2$/ ',' _) ')') '.' #nth '(' (callParams INTEGER_LITERAL/^1$/) ')')",
+]
+certainty = "low"
+message = "the string is split in two only to take the second part; call split_once or rsplit_once"
+'''
+
+[[rules]]
+id = "ward:rust/iter-overeager-cloned"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #cloned|copied '(' ')') '.' #next|last|nth|skip|take|filter|find '(' ..)",
+]
+certainty = "low"
+message = "every item is cloned before the adapter drops or inspects it; apply the adapter first and clone the items that remain"
+'''
+
+[[rules]]
+id = "ward:rust/iter-kv-map"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #iter|into_iter|iter_mut '(' ')') '.' #map '(' (callParams (closureExpression '|' (closureParameters (closureParam (tuplePattern '(' (tuplePatternItems $k@chain ',' '_') ')'))) '|' $k)) ')')",
+  "(expression (expression _ '.' #iter|into_iter|iter_mut '(' ')') '.' #map '(' (callParams (closureExpression '|' (closureParameters (closureParam (tuplePattern '(' (tuplePatternItems '_' ',' $v@chain) ')'))) '|' $v)) ')')",
+]
+certainty = "low"
+message = "the closure keeps one half of each key and value pair; call keys, values, into_keys or into_values"
+'''
+
+[[rules]]
+id = "ward:rust/map-all-any-identity"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #map '(' (callParams _) ')') '.' #any|all '(' (callParams (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' $x)) ')')",
+]
+certainty = "low"
+message = "any or all only returns the value that map produced; pass the mapping closure to any or all directly"
+'''
+
+[[rules]]
+id = "ward:rust/manual-dangling-ptr"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression INTEGER_LITERAL/^(1|2|4|8|16|32|64|128)(_?usize)?$/) 'as' (rawPointerType ..))",
+]
+certainty = "low"
+message = "a small constant is cast to a pointer to get an aligned dangling address; call NonNull::dangling or ptr::dangling"
+'''
+
+[[rules]]
+id = "ward:rust/excessive-precision"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literalExpression"]
+shape = [
+  "(literalExpression FLOAT_LITERAL/^[1-9][0-9]*\\.[0-9]{17,}/)",
+  "(literalExpression FLOAT_LITERAL/^0\\.0*[1-9][0-9]{17,}/)",
+]
+message = "the literal has more significant digits than a float can hold, so the extra digits are rounded away; write the digits the float keeps"
+'''
+
+[[rules]]
+id = "ward:rust/imprecise-flops"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #exp '(' ')') '-' FLOAT_LITERAL/^1\\.0*(_?f(32|64))?$/)",
+  "(expression (expression '(' (expression FLOAT_LITERAL/^1\\.0*(_?f(32|64))?$/ '+' _) ')') '.' #ln '(' ')')",
+  "(expression (expression '(' (expression _ '+' FLOAT_LITERAL/^1\\.0*(_?f(32|64))?$/) ')') '.' #ln '(' ')')",
+  "(expression _ '.' #powf '(' (callParams (expression FLOAT_LITERAL/^1\\.0*(_?f(32|64))?$/ '/' FLOAT_LITERAL/^3\\.0*(_?f(32|64))?$/)) ')')",
+  "(expression (expression '(' (expression (expression $a@chain '*' $a) '+' (expression $b@chain '*' $b)) ')') '.' #sqrt '(' ')')",
+]
+message = "the formula loses precision for small inputs; call exp_m1, ln_1p, cbrt or hypot"
+'''
+
+[[rules]]
+id = "ward:rust/float-equality-without-abs"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' (expression _ '-' _) ')') '<'|'<=' (expression (| (pathInExpression #f32|f64 '::' #EPSILON) (pathInExpression .. '::' #f32|f64 '::' #EPSILON))))",
+  "(expression (expression _ '-' _) '<'|'<=' (expression (| (pathInExpression #f32|f64 '::' #EPSILON) (pathInExpression .. '::' #f32|f64 '::' #EPSILON))))",
+]
+message = "the difference is compared with EPSILON without abs, so any negative difference counts as equal; take the absolute value first"
+'''
+
+[[rules]]
+id = "ward:rust/precedence-bits"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '&'|'|'|'^' (expression _ (| (shl ..) (shr ..)) _))",
+  "(expression (expression _ (| (shl ..) (shr ..)) _) '&'|'|'|'^' _)",
+]
+message = "a shift mixed with a bitwise operator without parentheses is easy to misread; add parentheses"
+'''
+
+[[rules]]
+id = "ward:rust/default-instead-of-iter-empty"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. (| #Empty (pathExprSegment #Empty ..)) '::' #default) '(' ')')",
+]
+high-shape = [
+  "(expression (pathInExpression .. #iter '::' (| #Empty (pathExprSegment #Empty ..)) '::' #default) '(' ')')",
+]
+certainty = "low"
+message = "the empty iterator is built with Default; call iter::empty"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-guards"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchArm"]
+shape = [
+  "(matchArm (^ (identifierPattern $x@chain)) (matchArmGuard 'if' (expression $x '==' (expression (| INTEGER_LITERAL STRING_LITERAL CHAR_LITERAL)))))",
+]
+certainty = "low"
+message = "the guard only compares a bound value with a literal; write the literal in the pattern"
+'''
+
+[[rules]]
+id = "ward:rust/equatable-if-let"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'let' (literalPattern _) '=' _)",
+  "(expression 'let' (tupleStructPattern _ '(' (tupleStructItems (literalPattern _)) ')') '=' _)",
+]
+certainty = "low"
+message = "the pattern is a plain value; compare with == instead of if let"
+'''
+
+[[rules]]
+id = "ward:rust/blocks-in-conditions"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression (blockExpression ..)) _ ..)",
+]
+message = "the condition is a block with statements in it; bind the value before the if"
+'''
+
+[[rules]]
+id = "ward:rust/block-scrutinee"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' (expression (blockExpression ..)) '{' ..)",
+]
+message = "the value matched on is a block with statements in it, so temporaries live to the end of the match; bind the value before the match"
+'''
+
+[[rules]]
+id = "ward:rust/vec-init-then-push"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) ':' _ '=' (expression (pathInExpression #Vec '::' #new|default) '(' ')') ';') (expressionStatement (expression $v '.' #push '(' ..) ';') ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) '=' (expression (pathInExpression #Vec '::' #new|default) '(' ')') ';') (expressionStatement (expression $v '.' #push '(' ..) ';') ..)",
+]
+message = "the vector is created empty and filled by the next statement; build it with vec! or with_capacity"
+'''
+
+[[rules]]
+id = "ward:rust/reserve-after-initialization"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) '=' (expression (pathInExpression #Vec '::' #new) '(' ')') ';') (expressionStatement (expression $v '.' #reserve '(' ..) ';') ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) ':' _ '=' (expression (pathInExpression #Vec '::' #new) '(' ')') ';') (expressionStatement (expression $v '.' #reserve '(' ..) ';') ..)",
+]
+message = "the capacity is reserved right after the vector is created; create it with with_capacity"
+'''
+
+[[rules]]
+id = "ward:rust/pathbuf-init-then-push"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $p@chain) '=' (expression (pathInExpression #PathBuf '::' #new) '(' ')') ';') (expressionStatement (expression $p '.' #push '(' (callParams STRING_LITERAL) ')') ';') ..)",
+]
+message = "the path is created empty and given a literal by the next statement; build it with PathBuf::from"
+'''
+
+[[rules]]
+id = "ward:rust/field-reassign-with-default"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $d@chain) '=' (expression (pathInExpression _ '::' #default) '(' ')') ';') (expressionStatement (expression (expression $d '.' _) '=' _) ';') ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $d@chain) ':' _ '=' (expression (pathInExpression _ '::' #default) '(' ')') ';') (expressionStatement (expression (expression $d '.' _) '=' _) ';') ..)",
+]
+message = "a field is assigned right after the value is created with its defaults; build it with a struct expression and ..Default::default()"
+'''
+
+[[rules]]
+id = "ward:rust/missing-transmute-annotations"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+shape = [
+  "(letStatement 'let' _ '=' (expression (| (pathInExpression #transmute) (pathInExpression .. '::' #transmute)) '(' (callParams _) ')') ';')",
+  "(letStatement 'let' _ '=' (unsafeBlockExpression 'unsafe' (blockExpression '{' (statements (expression (| (pathInExpression #transmute) (pathInExpression .. '::' #transmute)) '(' (callParams _) ')')) '}')) ';')",
+]
+message = "transmute is called with no type arguments and the let has no type, so the target type is left to inference; name the source and target types"
+'''
+
+[[rules]]
+id = "ward:rust/comparison-chain"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression $a@chain '>'|'<'|'==' $b@chain) _ 'else' (ifExpression 'if' (expression $a '>'|'<'|'==' $b) _ ..))",
+  "(ifExpression 'if' (expression $a@chain '>'|'<'|'==' $b@chain) _ 'else' (ifExpression 'if' (expression $b '>'|'<'|'==' $a) _ ..))",
+]
+certainty = "low"
+message = "the same two values are compared again in the else branch; match on a.cmp(&b) instead"
+'''
+
+[[rules]]
+id = "ward:rust/unsafe-removed-from-name"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["useTree"]
+shape = [
+  "(useTree (simplePath .. NON_KEYWORD_IDENTIFIER/^.*[Uu]nsafe.*$/) 'as' NON_KEYWORD_IDENTIFIER)",
+]
+not-shape = [
+  "(useTree (simplePath ..) 'as' NON_KEYWORD_IDENTIFIER/^.*[Uu]nsafe.*$/)",
+]
+message = "the import is renamed without the word unsafe, which hides the risk from the reader; keep unsafe in the new name"
+'''
+
+[[rules]]
+id = "ward:rust/used-underscore-binding"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression NON_KEYWORD_IDENTIFIER/^_[a-z0-9][a-z0-9_]*$/)",
+]
+not-parent-shape = [
+  "(expression _ '(' ..)",
+]
+message = "a binding that starts with an underscore is read; the underscore says it is unused, so drop it from the name"
+'''
+
+[[rules]]
+id = "ward:rust/used-underscore-items"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. '::' NON_KEYWORD_IDENTIFIER/^_[A-Za-z0-9][A-Za-z0-9_]*$/))",
+  "(expression NON_KEYWORD_IDENTIFIER/^_[A-Z0-9][A-Z0-9_]*$/)",
+  "(expression NON_KEYWORD_IDENTIFIER/^_[a-z0-9][a-z0-9_]*$/ '(' ..)",
+]
+certainty = "low"
+message = "an item that starts with an underscore is used; the underscore says it is unused, so drop it from the name"
+'''
+
+[[rules]]
+id = "ward:rust/large-const-arrays"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["constantItem"]
+shape = [
+  "(constantItem 'const' _ ':' (arrayType '[' _ ';' (expression INTEGER_LITERAL/^([1-9][0-9]{6,}|[1-9][0-9]{0,2}(_[0-9]{3}){2,})(_?usize)?$/) ']') ..)",
+]
+message = "the constant is an array of over a million elements, and every use copies it; make it a static"
+'''
