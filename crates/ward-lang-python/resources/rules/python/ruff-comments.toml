@@ -96,3 +96,75 @@ body = '''
 check = "shebang-not-first-line"
 message = "a shebang line that is not the first line is only a comment; move it to the first line or delete it"
 '''
+
+[[rules]]
+id = "ward:python/invalid-todo-capitalization"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "invalid-todo-capitalization"
+message = "the TODO tag is not written in capitals"
+'''
+
+[[rules]]
+id = "ward:python/missing-todo-author"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "missing-todo-author"
+message = "the TODO comment does not name its author in parentheses, as TODO(name)"
+'''
+
+[[rules]]
+id = "ward:python/missing-todo-colon"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "missing-todo-colon"
+message = "the TODO comment has no colon after the tag or the author"
+'''
+
+[[rules]]
+id = "ward:python/missing-todo-description"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "missing-todo-description"
+message = "the TODO comment says nothing about what is to be done"
+'''
+
+[[rules]]
+id = "ward:python/missing-space-after-todo-colon"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "missing-space-after-todo-colon"
+message = "the colon of the TODO comment is not followed by a space"
+'''
+
+[[rules]]
+id = "ward:python/missing-copyright-notice"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "missing-copyright-notice"
+message = "the file has no copyright notice with a year in a comment near its top"
+'''

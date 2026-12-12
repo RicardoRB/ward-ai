@@ -47,6 +47,7 @@ pub const PYTHON_RULE_FILES: &[(&str, &str)] = &[
     ("rules/python/ruff-calls.toml", include_str!("../../resources/rules/python/ruff-calls.toml")),
     ("rules/python/ruff-comments.toml", include_str!("../../resources/rules/python/ruff-comments.toml")),
     ("rules/python/ruff-django.toml", include_str!("../../resources/rules/python/ruff-django.toml")),
+    ("rules/python/ruff-misc.toml", include_str!("../../resources/rules/python/ruff-misc.toml")),
     ("rules/python/ruff-pylint.toml", include_str!("../../resources/rules/python/ruff-pylint.toml")),
     ("rules/python/ruff-security-calls.toml", include_str!("../../resources/rules/python/ruff-security-calls.toml")),
     ("rules/python/ruff-statements.toml", include_str!("../../resources/rules/python/ruff-statements.toml")),

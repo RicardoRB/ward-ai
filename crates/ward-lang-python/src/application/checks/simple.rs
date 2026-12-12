@@ -182,6 +182,12 @@ const CHECKS: &[(&str, Find)] = &[
     ("shebang-leading-whitespace", c::shebang_leading_whitespace),
     ("shebang-missing-python", c::shebang_missing_python),
     ("shebang-not-first-line", c::shebang_not_first_line),
+    ("invalid-todo-capitalization", c::invalid_todo_capitalization),
+    ("missing-todo-author", c::missing_todo_author),
+    ("missing-todo-colon", c::missing_todo_colon),
+    ("missing-todo-description", c::missing_todo_description),
+    ("missing-space-after-todo-colon", c::missing_space_after_todo_colon),
+    ("missing-copyright-notice", c::missing_copyright_notice),
 ];
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
