@@ -1,0 +1,136 @@
+# Rust rules for pointers, casts, generics, conditions and operator mixes, decided by the shape of the syntax tree alone.
+# A rule whose method or function name is also valid on a type other than the one it is written for reports with low certainty.
+
+[[rules]]
+id = "ward:rust/transmute-ptr-to-ptr"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathExprSegment"]
+shape = [
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes (rawPointerType ..) ',' (rawPointerType ..)) '>'))",
+]
+certainty = "low"
+message = "a pointer is transmuted to another pointer; cast it with as or call cast"
+'''
+
+[[rules]]
+id = "ward:rust/transmute-ptr-to-ref"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathExprSegment"]
+shape = [
+  "(pathExprSegment #transmute '::' (genericArgs '<' (genericArgsTypes (rawPointerType ..) ',' (referenceType ..)) '>'))",
+]
+certainty = "low"
+message = "a pointer is transmuted to a reference; dereference it and borrow the place, or call as_ref"
+'''
+
+[[rules]]
+id = "ward:rust/struct-excessive-bools"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["structFields"]
+shape = [
+  "(structFields .. (structField .. ':' (typePathSegment #bool)) .. (structField .. ':' (typePathSegment #bool)) .. (structField .. ':' (typePathSegment #bool)) .. (structField .. ':' (typePathSegment #bool)) ..)",
+]
+message = "the struct holds four or more bool fields, which are really a state; use an enum or a bit set"
+'''
+
+[[rules]]
+id = "ward:rust/multiple-bound-locations"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_"]
+shape = [
+  "(function_ .. (genericParams '<' .. (genericParam (typeParam $t@chain ':' ..)) .. '>') .. (whereClause 'where' .. (whereClauseItem (typeBoundWhereClauseItem $t ':' ..)) ..) ..)",
+]
+message = "the type parameter has bounds both inside the angle brackets and in the where clause; put them in one place"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-semicolon"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (expressionWithBlock (| (ifExpression ..) (matchExpression ..))) ';')",
+]
+certainty = "low"
+message = "the semicolon after the if or match changes nothing when it has no value; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-cast"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (literalExpression INTEGER_LITERAL/^[0-9][0-9_]*$/)) 'as' (typePathSegment #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64))",
+  "(expression (expression (literalExpression FLOAT_LITERAL/^[0-9][0-9_]*\\.[0-9_]+$/)) 'as' (typePathSegment #f32|f64))",
+]
+message = "a literal without a suffix is cast to a number type; give the literal the type with a suffix"
+'''
+
+[[rules]]
+id = "ward:rust/verbose-bit-mask"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '&' (expression INTEGER_LITERAL/^([37]|15|31|63|127|255|511|1023|2047|4095|0[xX]([37]|[137]?[fF]+))$/)) (comparisonOperator '=='|'!=') (expression INTEGER_LITERAL/^0$/))",
+  "(expression (expression '(' (expression _ '&' (expression INTEGER_LITERAL/^([37]|15|31|63|127|255|511|1023|2047|4095|0[xX]([37]|[137]?[fF]+))$/)) ')') (comparisonOperator '=='|'!=') (expression INTEGER_LITERAL/^0$/))",
+]
+message = "the low bits are tested with a mask; call trailing_zeros and compare it instead"
+'''
+
+[[rules]]
+id = "ward:rust/indexing-slicing"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '[' (expression ..) ']')",
+]
+certainty = "low"
+message = "indexing or slicing panics when the position is out of range; use get and handle the missing case"
+'''
