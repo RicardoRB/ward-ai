@@ -1,0 +1,252 @@
+# Rules of epic #1092 (batch 16) for TypeScript and JavaScript: logic simplification, Tailwind classes, tests without assertions, this in plain functions, and Angular metadata.
+
+[[rules]]
+id = "ward:typescript/use-simplified-logic-expression"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "complexity"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression BooleanLiteral/^true$/ '&&' _)",
+  "(singleExpression BooleanLiteral/^false$/ '||' _)",
+  "(singleExpression 'null' '??' _)",
+  "(singleExpression (singleExpression '!' _) '||' (singleExpression '!' _))",
+]
+message = "the expression holds a term that changes nothing, or a negation of each operand; drop the term or negate the whole expression once"
+'''
+
+[[rules]]
+id = "ward:javascript/use-simplified-logic-expression"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "complexity"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression BooleanLiteral/^true$/ '&&' _)",
+  "(singleExpression BooleanLiteral/^false$/ '||' _)",
+  "(singleExpression 'null' '??' _)",
+  "(singleExpression (singleExpression '!' _) '||' (singleExpression '!' _))",
+]
+message = "the expression holds a term that changes nothing, or a negation of each operand; drop the term or negate the whole expression once"
+'''
+
+[[rules]]
+id = "ward:typescript/no-tailwind-raw-colors"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/(^|[\\s:!\"'])(bg|text|border|ring|outline|fill|stroke|from|via|to|shadow|accent|caret|decoration|divide|placeholder)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3}([\\s\\/\"']|$)/))",
+]
+message = "a palette color in a class ties the component to the palette; use a semantic color name of the theme"
+'''
+
+[[rules]]
+id = "ward:javascript/no-tailwind-raw-colors"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/(^|[\\s:!\"'])(bg|text|border|ring|outline|fill|stroke|from|via|to|shadow|accent|caret|decoration|divide|placeholder)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3}([\\s\\/\"']|$)/))",
+]
+message = "a palette color in a class ties the component to the palette; use a semantic color name of the theme"
+'''
+
+[[rules]]
+id = "ward:typescript/use-tailwind-shorthand-classes"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/[\\s\"']w-([^\\s\"']+)\\s+h-\\1[\\s\"']|[\\s\"']h-([^\\s\"']+)\\s+w-\\2[\\s\"']/))",
+]
+message = "the width and height classes have the same value; use the size class"
+'''
+
+[[rules]]
+id = "ward:javascript/use-tailwind-shorthand-classes"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/[\\s\"']w-([^\\s\"']+)\\s+h-\\1[\\s\"']|[\\s\"']h-([^\\s\"']+)\\s+w-\\2[\\s\"']/))",
+]
+message = "the width and height classes have the same value; use the size class"
+'''
+
+[[rules]]
+id = "ward:typescript/use-expect"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #it|test) (arguments '(' (argumentList (argument _) ',' (argument (singleExpression anonymousFunction)) ..) ..))",
+  "(singleExpression (singleExpression #it|test) (arguments '(' (argument _) ',' (argument (singleExpression anonymousFunction)) ..))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.(vitest|@jest\\/globals|node:test|@playwright\\/test|bun:test).$/)))",
+]
+not-descendant-shape = [
+  "(singleExpression #expect|assert|expectTypeOf|assertType)",
+]
+message = "the test calls no expect or assert, so it passes whatever the code does; add an assertion"
+'''
+
+[[rules]]
+id = "ward:javascript/use-expect"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #it|test) (arguments '(' (argumentList (argument _) ',' (argument (singleExpression anonymousFunction)) ..) ..))",
+  "(singleExpression (singleExpression #it|test) (arguments '(' (argument _) ',' (argument (singleExpression anonymousFunction)) ..))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.(vitest|@jest\\/globals|node:test|@playwright\\/test|bun:test).$/)))",
+]
+not-descendant-shape = [
+  "(singleExpression #expect|assert|expectTypeOf|assertType)",
+]
+message = "the test calls no expect or assert, so it passes whatever the code does; add an assertion"
+'''
+
+[[rules]]
+id = "ward:typescript/no-invalid-this"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+ancestor-kinds = ["functionDeclaration", "anonymousFunction", "propertyAssignment", "classTail"]
+ancestor-shape = [
+  "(functionDeclaration 'function' Identifier/^[a-z_$]/ ..)",
+]
+shape = [
+  "(singleExpression 'this')",
+]
+message = "this stands in a function declaration that is no method or constructor, so it names no object unless a caller binds one"
+'''
+
+[[rules]]
+id = "ward:javascript/no-invalid-this"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+ancestor-kinds = ["functionDeclaration", "anonymousFunction", "propertyAssignment", "classTail"]
+ancestor-shape = [
+  "(functionDeclaration 'function' Identifier/^[a-z_$]/ ..)",
+]
+shape = [
+  "(singleExpression 'this')",
+]
+message = "this stands in a function declaration that is no method or constructor, so it names no object unless a caller binds one"
+'''
+
+[[rules]]
+id = "ward:typescript/consistent-component-styles"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+ancestor-kinds = ["decorator"]
+ancestor-shape = [
+  "(decorator '@' (decoratorCallExpression (decoratorMemberExpression #Component) ..))",
+]
+shape = [
+  "(propertyAssignment (propertyName #styles|styleUrls) ':' (singleExpression arrayLiteral))",
+]
+message = "write the styles of a component as one string (styles) or one path (styleUrl), not as an array"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-service-decorator"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = [
+  "(decorator '@' (decoratorCallExpression (decoratorMemberExpression #Injectable) (arguments '(' (argumentList (argument (singleExpression (objectLiteral '{' (propertyAssignment (propertyName #providedIn) ':' (singleExpression (literal StringLiteral/^.root.$/))) ..))) ..) ..)))",
+]
+not-shape = [
+  "(^ (propertyAssignment (propertyName #useClass|useExisting|useValue|deps) ..))",
+]
+message = "an injectable that is provided in root and has no other provider option takes the shorter @Service() decorator"
+'''
+
+[[rules]]
+id = "ward:typescript/runtime-localize"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+every-ancestor-kinds = ["functionBody", "arrowFunctionBody", "classTail", "callSignature", "arrowFunctionParameters"]
+every-ancestor-not-shape = [
+  "(functionBody ..)",
+  "(arrowFunctionBody ..)",
+  "(classTail ..)",
+  "(callSignature ..)",
+  "(arrowFunctionParameters ..)",
+]
+shape = [
+  "(singleExpression (singleExpression Identifier/^\\$localize$/) templateStringLiteral)",
+]
+message = "this $localize message runs when the module loads, before the language is set; move it into a function"
+'''

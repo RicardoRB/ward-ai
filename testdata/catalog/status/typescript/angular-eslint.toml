@@ -3,7 +3,7 @@
 component-class-suffix = "implemented"
 component-max-inline-declarations = "implemented"
 computed-must-return = "implemented"
-consistent-component-styles = { status = "planned", issue = "#328" }
+consistent-component-styles = "implemented"
 contextual-decorator = "implemented"
 contextual-lifecycle = "implemented"
 directive-class-suffix = "implemented"
@@ -31,7 +31,7 @@ prefer-inject = "implemented"
 prefer-on-push-component-change-detection = "implemented"
 prefer-output-emitter-ref = "implemented"
 prefer-output-readonly = "implemented"
-prefer-service-decorator = { status = "planned", issue = "#328" }
+prefer-service-decorator = "implemented"
 prefer-signal-model = "implemented"
 prefer-signals = "implemented"
 prefer-standalone = "implemented"
@@ -39,7 +39,7 @@ reactive-context-must-read-signal = { status = "planned", issue = "#328" }
 relative-url-prefix = "implemented"
 require-lifecycle-on-prototype = "implemented"
 require-localize-metadata = "implemented"
-runtime-localize = { status = "planned", issue = "#328" }
+runtime-localize = "implemented"
 sort-keys-in-type-decorator = { status = "planned", issue = "#328" }
 sort-lifecycle-methods = "implemented"
 use-component-selector = "implemented"

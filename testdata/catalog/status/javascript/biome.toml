@@ -136,7 +136,7 @@ no-suspicious-semicolon-in-jsx = "implemented"
 no-svg-without-title = "implemented"
 no-sync-scripts = "implemented"
 no-tailwind-arbitrary-value = "implemented"
-no-tailwind-raw-colors = { status = "planned", issue = "#329" }
+no-tailwind-raw-colors = "implemented"
 no-then-property = "implemented"
 no-this-in-static = "implemented"
 no-this-outside-of-class = "implemented"
@@ -197,7 +197,7 @@ use-dom-query-selector = "implemented"
 use-error-message = "implemented"
 use-exhaustive-dependencies = { status = "planned", issue = "#329" }
 use-exhaustive-switch-cases = { status = "planned", issue = "#329" }
-use-expect = { status = "planned", issue = "#329" }
+use-expect = "implemented"
 use-explicit-length-check = "implemented"
 use-explicit-type = { status = "planned", issue = "#329" }
 use-exports-last = "implemented"
@@ -248,13 +248,13 @@ use-self-closing-elements = "implemented"
 use-semantic-elements = "implemented"
 use-shorthand-function-type = "not-applicable"
 use-simple-number-keys = "implemented"
-use-simplified-logic-expression = { status = "planned", issue = "#329" }
+use-simplified-logic-expression = "implemented"
 use-single-js-doc-asterisk = "implemented"
 use-solid-for-component = "implemented"
 use-sorted-classes = { status = "planned", issue = "#329" }
 use-static-response-methods = "implemented"
 use-svelte-kit-rune-imports = { status = "planned", issue = "#329" }
-use-tailwind-shorthand-classes = { status = "planned", issue = "#329" }
+use-tailwind-shorthand-classes = "implemented"
 use-test-hooks-in-order = "implemented"
 use-test-hooks-on-top = "implemented"
 use-throw-new-error = "implemented"
