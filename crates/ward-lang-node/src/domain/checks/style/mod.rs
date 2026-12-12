@@ -22,7 +22,7 @@ pub use decorated::{
     NodeCondition, ScopeCondition,
 };
 pub use javadoc::{JavadocAlignCheck, JavadocPositionCheck, MissingJavadocTypeCheck};
-pub use javadoc_members::{MisplacedTagsCheck, MissingMemberDocCheck, Target};
+pub use javadoc_members::{MisplacedTagsCheck, MissingMemberDocCheck, Target, TypeParametersCheck};
 pub use javadoc_method::{JavadocMethodCheck, JavadocParamOrderCheck};
 pub use javadoc_tags::{
     IllegalTagCheck, JavadocEndDelimiterCheck, LinkFirstOccurrenceCheck, TagContinuationCheck,

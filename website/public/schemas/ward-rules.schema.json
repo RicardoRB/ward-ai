@@ -32420,6 +32420,25 @@
         }
       }
     },
+    "ward:javascript/knip-cycles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/knip-dependencies": {
       "type": "object",
       "additionalProperties": false,
@@ -35111,6 +35130,25 @@
         }
       }
     },
+    "ward:javascript/no-import-cycles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/no-inline-styles": {
       "type": "object",
       "additionalProperties": false,
@@ -36039,6 +36077,25 @@
         }
       }
     },
+    "ward:javascript/no-parameters-only-used-in-recursion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/no-playwright-element-handle": {
       "type": "object",
       "additionalProperties": false,
@@ -36879,6 +36936,25 @@
       }
     },
     "ward:javascript/no-skipped-tests": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/no-solid-destructured-props": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -93306,6 +93382,25 @@
         }
       }
     },
+    "ward:typescript/javadoc-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/javadoc-variable": {
       "type": "object",
       "additionalProperties": false,
@@ -93383,6 +93478,25 @@
       }
     },
     "ward:typescript/knip-catalog-references": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/knip-cycles": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -96696,6 +96810,25 @@
         }
       }
     },
+    "ward:typescript/no-import-cycles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-import-type-side-effects": {
       "type": "object",
       "additionalProperties": false,
@@ -97316,6 +97449,25 @@
         }
       }
     },
+    "ward:typescript/no-misused-spread": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-mixed-enums": {
       "type": "object",
       "additionalProperties": false,
@@ -97931,6 +98083,25 @@
       }
     },
     "ward:typescript/no-outputs-metadata-property": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-parameters-only-used-in-recursion": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -98883,6 +99054,25 @@
         }
       }
     },
+    "ward:typescript/no-solid-destructured-props": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-sparse-arrays": {
       "type": "object",
       "additionalProperties": false,
@@ -99216,6 +99406,25 @@
       }
     },
     "ward:typescript/no-unassigned-vars": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-uncalled-signals": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -101332,6 +101541,25 @@
         },
         "allow-empty-reject": {
           "type": "boolean"
+        }
+      }
+    },
+    "ward:typescript/prefer-readonly": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -106313,6 +106541,7 @@
               "javascript.knip-binaries",
               "javascript.knip-catalog",
               "javascript.knip-catalog-references",
+              "javascript.knip-cycles",
               "javascript.knip-dependencies",
               "javascript.knip-dev-dependencies",
               "javascript.knip-duplicates",
@@ -106450,6 +106679,7 @@
               "javascript.no-implicit-coercion",
               "javascript.no-implied-eval",
               "javascript.no-import-assign",
+              "javascript.no-import-cycles",
               "javascript.no-inline-styles",
               "javascript.no-inner-declarations",
               "javascript.no-interactive-element-to-noninteractive-role",
@@ -106497,6 +106727,7 @@
               "javascript.no-obsolete-tags",
               "javascript.no-octal",
               "javascript.no-octal-escape",
+              "javascript.no-parameters-only-used-in-recursion",
               "javascript.no-playwright-element-handle",
               "javascript.no-playwright-eval",
               "javascript.no-playwright-force-option",
@@ -106542,6 +106773,7 @@
               "javascript.no-shadow-restricted-names",
               "javascript.no-shouty-constants",
               "javascript.no-skipped-tests",
+              "javascript.no-solid-destructured-props",
               "javascript.no-sparse-arrays",
               "javascript.no-static-element-interactions",
               "javascript.no-static-only-class",
@@ -109410,11 +109642,13 @@
               "typescript.javadoc-param-order",
               "typescript.javadoc-tag-continuation-indentation",
               "typescript.javadoc-throws-order",
+              "typescript.javadoc-type",
               "typescript.javadoc-variable",
               "typescript.jwt-without-verification",
               "typescript.knip-binaries",
               "typescript.knip-catalog",
               "typescript.knip-catalog-references",
+              "typescript.knip-cycles",
               "typescript.knip-dependencies",
               "typescript.knip-dev-dependencies",
               "typescript.knip-duplicates",
@@ -109583,6 +109817,7 @@
               "typescript.no-implicit-take-until-destroyed",
               "typescript.no-implied-eval",
               "typescript.no-import-assign",
+              "typescript.no-import-cycles",
               "typescript.no-import-type-side-effects",
               "typescript.no-inferrable-types",
               "typescript.no-inline-styles",
@@ -109613,6 +109848,7 @@
               "typescript.no-misrefactored-shorthand-assign",
               "typescript.no-misused-new",
               "typescript.no-misused-promises",
+              "typescript.no-misused-spread",
               "typescript.no-mixed-enums",
               "typescript.no-multi-assign",
               "typescript.no-multi-str",
@@ -109646,6 +109882,7 @@
               "typescript.no-output-on-prefix",
               "typescript.no-output-rename",
               "typescript.no-outputs-metadata-property",
+              "typescript.no-parameters-only-used-in-recursion",
               "typescript.no-pipe-impure",
               "typescript.no-playwright-element-handle",
               "typescript.no-playwright-eval",
@@ -109695,6 +109932,7 @@
               "typescript.no-shadow-restricted-names",
               "typescript.no-shouty-constants",
               "typescript.no-skipped-tests",
+              "typescript.no-solid-destructured-props",
               "typescript.no-sparse-arrays",
               "typescript.no-static-element-interactions",
               "typescript.no-static-only-class",
@@ -109713,6 +109951,7 @@
               "typescript.no-this-outside-of-class",
               "typescript.no-throw-literal",
               "typescript.no-unassigned-vars",
+              "typescript.no-uncalled-signals",
               "typescript.no-undef",
               "typescript.no-undef-init",
               "typescript.no-undefined",
@@ -109818,6 +110057,7 @@
               "typescript.prefer-output-emitter-ref",
               "typescript.prefer-output-readonly",
               "typescript.prefer-promise-reject-errors",
+              "typescript.prefer-readonly",
               "typescript.prefer-reduce-type-parameter",
               "typescript.prefer-regex-literals",
               "typescript.prefer-regexp-exec",
@@ -111631,6 +111871,7 @@
               "javascript.knip-binaries",
               "javascript.knip-catalog",
               "javascript.knip-catalog-references",
+              "javascript.knip-cycles",
               "javascript.knip-dependencies",
               "javascript.knip-dev-dependencies",
               "javascript.knip-duplicates",
@@ -111768,6 +112009,7 @@
               "javascript.no-implicit-coercion",
               "javascript.no-implied-eval",
               "javascript.no-import-assign",
+              "javascript.no-import-cycles",
               "javascript.no-inline-styles",
               "javascript.no-inner-declarations",
               "javascript.no-interactive-element-to-noninteractive-role",
@@ -111815,6 +112057,7 @@
               "javascript.no-obsolete-tags",
               "javascript.no-octal",
               "javascript.no-octal-escape",
+              "javascript.no-parameters-only-used-in-recursion",
               "javascript.no-playwright-element-handle",
               "javascript.no-playwright-eval",
               "javascript.no-playwright-force-option",
@@ -111860,6 +112103,7 @@
               "javascript.no-shadow-restricted-names",
               "javascript.no-shouty-constants",
               "javascript.no-skipped-tests",
+              "javascript.no-solid-destructured-props",
               "javascript.no-sparse-arrays",
               "javascript.no-static-element-interactions",
               "javascript.no-static-only-class",
@@ -114728,11 +114972,13 @@
               "typescript.javadoc-param-order",
               "typescript.javadoc-tag-continuation-indentation",
               "typescript.javadoc-throws-order",
+              "typescript.javadoc-type",
               "typescript.javadoc-variable",
               "typescript.jwt-without-verification",
               "typescript.knip-binaries",
               "typescript.knip-catalog",
               "typescript.knip-catalog-references",
+              "typescript.knip-cycles",
               "typescript.knip-dependencies",
               "typescript.knip-dev-dependencies",
               "typescript.knip-duplicates",
@@ -114901,6 +115147,7 @@
               "typescript.no-implicit-take-until-destroyed",
               "typescript.no-implied-eval",
               "typescript.no-import-assign",
+              "typescript.no-import-cycles",
               "typescript.no-import-type-side-effects",
               "typescript.no-inferrable-types",
               "typescript.no-inline-styles",
@@ -114931,6 +115178,7 @@
               "typescript.no-misrefactored-shorthand-assign",
               "typescript.no-misused-new",
               "typescript.no-misused-promises",
+              "typescript.no-misused-spread",
               "typescript.no-mixed-enums",
               "typescript.no-multi-assign",
               "typescript.no-multi-str",
@@ -114964,6 +115212,7 @@
               "typescript.no-output-on-prefix",
               "typescript.no-output-rename",
               "typescript.no-outputs-metadata-property",
+              "typescript.no-parameters-only-used-in-recursion",
               "typescript.no-pipe-impure",
               "typescript.no-playwright-element-handle",
               "typescript.no-playwright-eval",
@@ -115013,6 +115262,7 @@
               "typescript.no-shadow-restricted-names",
               "typescript.no-shouty-constants",
               "typescript.no-skipped-tests",
+              "typescript.no-solid-destructured-props",
               "typescript.no-sparse-arrays",
               "typescript.no-static-element-interactions",
               "typescript.no-static-only-class",
@@ -115031,6 +115281,7 @@
               "typescript.no-this-outside-of-class",
               "typescript.no-throw-literal",
               "typescript.no-unassigned-vars",
+              "typescript.no-uncalled-signals",
               "typescript.no-undef",
               "typescript.no-undef-init",
               "typescript.no-undefined",
@@ -115136,6 +115387,7 @@
               "typescript.prefer-output-emitter-ref",
               "typescript.prefer-output-readonly",
               "typescript.prefer-promise-reject-errors",
+              "typescript.prefer-readonly",
               "typescript.prefer-reduce-type-parameter",
               "typescript.prefer-regex-literals",
               "typescript.prefer-regexp-exec",
@@ -120252,6 +120504,9 @@
             "knip-catalog-references": {
               "$ref": "#/$defs/ward:javascript~1knip-catalog-references"
             },
+            "knip-cycles": {
+              "$ref": "#/$defs/ward:javascript~1knip-cycles"
+            },
             "knip-dependencies": {
               "$ref": "#/$defs/ward:javascript~1knip-dependencies"
             },
@@ -120663,6 +120918,9 @@
             "no-import-assign": {
               "$ref": "#/$defs/ward:javascript~1no-import-assign"
             },
+            "no-import-cycles": {
+              "$ref": "#/$defs/ward:javascript~1no-import-cycles"
+            },
             "no-inline-styles": {
               "$ref": "#/$defs/ward:javascript~1no-inline-styles"
             },
@@ -120804,6 +121062,9 @@
             "no-octal-escape": {
               "$ref": "#/$defs/ward:javascript~1no-octal-escape"
             },
+            "no-parameters-only-used-in-recursion": {
+              "$ref": "#/$defs/ward:javascript~1no-parameters-only-used-in-recursion"
+            },
             "no-playwright-element-handle": {
               "$ref": "#/$defs/ward:javascript~1no-playwright-element-handle"
             },
@@ -120938,6 +121199,9 @@
             },
             "no-skipped-tests": {
               "$ref": "#/$defs/ward:javascript~1no-skipped-tests"
+            },
+            "no-solid-destructured-props": {
+              "$ref": "#/$defs/ward:javascript~1no-solid-destructured-props"
             },
             "no-sparse-arrays": {
               "$ref": "#/$defs/ward:javascript~1no-sparse-arrays"
@@ -129585,6 +129849,9 @@
             "javadoc-throws-order": {
               "$ref": "#/$defs/ward:typescript~1javadoc-throws-order"
             },
+            "javadoc-type": {
+              "$ref": "#/$defs/ward:typescript~1javadoc-type"
+            },
             "javadoc-variable": {
               "$ref": "#/$defs/ward:typescript~1javadoc-variable"
             },
@@ -129599,6 +129866,9 @@
             },
             "knip-catalog-references": {
               "$ref": "#/$defs/ward:typescript~1knip-catalog-references"
+            },
+            "knip-cycles": {
+              "$ref": "#/$defs/ward:typescript~1knip-cycles"
             },
             "knip-dependencies": {
               "$ref": "#/$defs/ward:typescript~1knip-dependencies"
@@ -130104,6 +130374,9 @@
             "no-import-assign": {
               "$ref": "#/$defs/ward:typescript~1no-import-assign"
             },
+            "no-import-cycles": {
+              "$ref": "#/$defs/ward:typescript~1no-import-cycles"
+            },
             "no-import-type-side-effects": {
               "$ref": "#/$defs/ward:typescript~1no-import-type-side-effects"
             },
@@ -130193,6 +130466,9 @@
             },
             "no-misused-promises": {
               "$ref": "#/$defs/ward:typescript~1no-misused-promises"
+            },
+            "no-misused-spread": {
+              "$ref": "#/$defs/ward:typescript~1no-misused-spread"
             },
             "no-mixed-enums": {
               "$ref": "#/$defs/ward:typescript~1no-mixed-enums"
@@ -130292,6 +130568,9 @@
             },
             "no-outputs-metadata-property": {
               "$ref": "#/$defs/ward:typescript~1no-outputs-metadata-property"
+            },
+            "no-parameters-only-used-in-recursion": {
+              "$ref": "#/$defs/ward:typescript~1no-parameters-only-used-in-recursion"
             },
             "no-pipe-impure": {
               "$ref": "#/$defs/ward:typescript~1no-pipe-impure"
@@ -130440,6 +130719,9 @@
             "no-skipped-tests": {
               "$ref": "#/$defs/ward:typescript~1no-skipped-tests"
             },
+            "no-solid-destructured-props": {
+              "$ref": "#/$defs/ward:typescript~1no-solid-destructured-props"
+            },
             "no-sparse-arrays": {
               "$ref": "#/$defs/ward:typescript~1no-sparse-arrays"
             },
@@ -130493,6 +130775,9 @@
             },
             "no-unassigned-vars": {
               "$ref": "#/$defs/ward:typescript~1no-unassigned-vars"
+            },
+            "no-uncalled-signals": {
+              "$ref": "#/$defs/ward:typescript~1no-uncalled-signals"
             },
             "no-undef": {
               "$ref": "#/$defs/ward:typescript~1no-undef"
@@ -130808,6 +131093,9 @@
             },
             "prefer-promise-reject-errors": {
               "$ref": "#/$defs/ward:typescript~1prefer-promise-reject-errors"
+            },
+            "prefer-readonly": {
+              "$ref": "#/$defs/ward:typescript~1prefer-readonly"
             },
             "prefer-reduce-type-parameter": {
               "$ref": "#/$defs/ward:typescript~1prefer-reduce-type-parameter"

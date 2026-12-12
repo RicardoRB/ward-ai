@@ -380,3 +380,30 @@ pub(super) fn tag_match(comment: &SyntaxNode, line: &Line<'_>, tag: &str, messag
     let span = span_on(comment, line, line.indent(), tag.chars().count() + 1)?;
     Some(RuleMatch::at(span, message.replace("{value}", &format!("@{tag}"))))
 }
+
+/// The type parameter names a comment documents with `@template T, U` or `@typeParam T`.
+pub(super) fn documented_type_parameters(comment: &SyntaxNode) -> Vec<String> {
+    let mut names = Vec::new();
+    for line in lines(raw_text(comment)) {
+        let Some(tag) = line.tag().filter(|tag| matches!(tag.to_ascii_lowercase().as_str(), "template" | "typeparam")) else {
+            continue;
+        };
+        let mut rest = line.trimmed()[tag.len() + 1..].trim_start();
+        if rest.starts_with('{') {
+            rest = rest.split_once('}').map_or("", |(_, after)| after.trim_start());
+        }
+        loop {
+            let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '$').collect();
+            if name.is_empty() {
+                break;
+            }
+            names.push(name.clone());
+            let after = rest[name.len()..].trim_start();
+            match after.strip_prefix(',') {
+                Some(next) => rest = next.trim_start(),
+                None => break,
+            }
+        }
+    }
+    names
+}

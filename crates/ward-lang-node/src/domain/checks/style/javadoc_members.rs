@@ -2,10 +2,10 @@
 //! methods and fields that have no comment.
 
 use super::javadoc::{exported, is_line_comment, keywords_start, leaf_text};
-use super::javadoc_tags::{function_tags, tag_match};
+use super::javadoc_tags::{documented_type_parameters, function_tags, tag_match};
 use super::tree::{COMMENT, first_identifier, first_leaf, is_javadoc, is_nonempty};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::RuleCheck;
+use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// What a declaration is, for the rules that ask for a comment on it or limit its tags.
@@ -15,6 +15,7 @@ enum Shape {
     Method,
     Type,
     Function,
+    Generic,
 }
 
 /// A declaration, with the offset of the type that holds it.
@@ -29,6 +30,10 @@ struct Declaration<'t> {
 struct Gathered<'t> {
     leaves: Vec<&'t SyntaxNode>,
     declarations: Vec<Declaration<'t>>,
+}
+
+fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
+    node.children.iter().find(|part| part.kind == kind)
 }
 
 fn descendant(node: &SyntaxNode, test: &dyn Fn(&SyntaxNode) -> bool) -> bool {
@@ -112,6 +117,10 @@ impl<'t> Gathered<'t> {
         };
         if let Some(shape) = shape {
             self.declarations.push(Declaration { node, shape, owner });
+        }
+        let generic = matches!(node.kind.as_str(), "classDeclaration" | "interfaceDeclaration" | "typeAliasDeclaration");
+        if generic && child(node, "typeParameters").is_some() {
+            self.declarations.push(Declaration { node, shape: Shape::Generic, owner });
         }
         if node.kind == COMMENT || node.children.is_empty() {
             if is_nonempty(node) {
@@ -275,5 +284,56 @@ impl RuleCheck for MissingMemberDocCheck {
             .filter(|declaration| gathered.doc_of(declaration).is_none())
             .map(|declaration| RuleMatch::at(declaration.node.span, self.message.clone()))
             .collect()
+    }
+}
+
+/// Reports a type with a doc comment whose `@template` tags miss a type parameter or name one the
+/// type does not have.
+#[derive(Debug, Clone)]
+pub struct TypeParametersCheck {
+    message: String,
+}
+
+impl TypeParametersCheck {
+    /// The check; `{value}` of the message describes the problem.
+    #[must_use]
+    pub const fn new(message: String) -> Self {
+        Self { message }
+    }
+}
+
+impl RuleCheck for TypeParametersCheck {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        let mut gathered = Gathered::default();
+        gathered.collect(root, None);
+        let gathered = gathered.sorted();
+        let mut found = Vec::new();
+        for declaration in gathered.declarations.iter().filter(|d| d.shape == Shape::Generic) {
+            let Some(comment) = gathered.doc_of(declaration) else {
+                continue;
+            };
+            let documented = documented_type_parameters(comment);
+            let Some(list) = child(declaration.node, "typeParameters") else {
+                continue;
+            };
+            let parameters: Vec<(String, &SyntaxNode)> = visits(list, &|kind| kind == "typeParameter")
+                .into_iter()
+                .filter_map(|visit| {
+                    let name = child(visit.node, "identifier")?;
+                    Some((text(name), name))
+                })
+                .collect();
+            for (name, node) in &parameters {
+                if !documented.contains(name) {
+                    let problem = format!("no @template tag documents the type parameter {name}");
+                    found.push(RuleMatch::at(node.span, self.message.replace("{value}", &problem)));
+                }
+            }
+            for name in documented.iter().filter(|name| !parameters.iter().any(|(own, _)| own == *name)) {
+                let problem = format!("the @template tag for {name} names no type parameter of this declaration");
+                found.push(RuleMatch::at(comment.span, self.message.replace("{value}", &problem)));
+            }
+        }
+        found
     }
 }

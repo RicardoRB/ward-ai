@@ -37,7 +37,7 @@ no-magic-numbers = "not-applicable"
 no-meaningless-void-operator = { status = "planned", issue = "#327" }
 no-misused-new = "implemented"
 no-misused-promises = "implemented"
-no-misused-spread = { status = "planned", issue = "#327" }
+no-misused-spread = "implemented"
 no-mixed-enums = "implemented"
 no-namespace = "implemented"
 no-non-null-asserted-nullish-coalescing = "implemented"
@@ -82,7 +82,7 @@ prefer-literal-enum-member = "implemented"
 prefer-namespace-keyword = "implemented"
 prefer-nullish-coalescing = "implemented"
 prefer-optional-chain = "implemented"
-prefer-readonly = { status = "planned", issue = "#296" }
+prefer-readonly = "implemented"
 prefer-readonly-parameter-types = { status = "planned", issue = "#327" }
 prefer-reduce-type-parameter = "implemented"
 prefer-regexp-exec = "implemented"

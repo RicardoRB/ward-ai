@@ -2,6 +2,7 @@
 //! of the language at once, and the manifests of the project, as knip does.
 pub mod binaries;
 pub mod catalog;
+pub mod cycles;
 pub mod dependencies;
 pub mod duplicates;
 pub mod framework;

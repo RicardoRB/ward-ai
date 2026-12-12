@@ -23,7 +23,7 @@ javadoc-regexp = "not-applicable"
 javadoc-see-tag-order = { status = "planned", issue = "#296" }
 javadoc-tag-continuation-indentation = "implemented"
 javadoc-throws-order = "implemented"
-javadoc-type = { status = "planned", issue = "#296" }
+javadoc-type = "not-applicable"
 javadoc-variable = "implemented"
 missing-javadoc-method = "implemented"
 missing-javadoc-package = "not-applicable"

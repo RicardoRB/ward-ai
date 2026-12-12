@@ -211,3 +211,90 @@ pub fn implicit_take_until_destroyed(root: &SyntaxNode, _unit: &SourceUnit) -> V
         .map(|visit| visit.node.span)
         .collect()
 }
+
+/// The functions of `@angular/core` and its interop module whose result is a signal that is read by
+/// calling it.
+const SIGNAL_FACTORIES: [&str; 8] =
+    ["signal", "computed", "input", "model", "linkedSignal", "viewChild", "contentChild", "toSignal"];
+
+/// The names the file imports from the Angular core modules.
+fn core_imports(root: &SyntaxNode) -> Vec<String> {
+    visits(root, &|kind| kind == "importStatement")
+        .into_iter()
+        .filter(|visit| {
+            leaves(visit.node)
+                .iter()
+                .any(|token| matches!(leaf_text(token).trim_matches(['\'', '"']), "@angular/core" | "@angular/core/rxjs-interop"))
+        })
+        .flat_map(|visit| leaves(visit.node).into_iter().map(|token| leaf_text(token).to_owned()).collect::<Vec<_>>())
+        .collect()
+}
+
+/// The properties of the class that a signal factory initializes, by name.
+fn signal_properties(class: &SyntaxNode, imported: &[String]) -> Vec<String> {
+    elements(class)
+        .into_iter()
+        .filter(|element| !is_method(element))
+        .filter_map(|element| {
+            let initializer = child(child(element, MEMBER)?, "initializer")?;
+            let call = child(initializer, SINGLE)?;
+            let callee = text(call.children.first().filter(|_| call.children.len() == 2)?);
+            let factory = callee.strip_suffix(".required").unwrap_or(&callee);
+            (SIGNAL_FACTORIES.contains(&factory) && imported.iter().any(|name| name == factory))
+                .then(|| element_name(element).map(text))?
+        })
+        .collect()
+}
+
+/// The operands that a condition reads as true or false: the test of an `if`, a `while` and a
+/// conditional, the operand of `!` and the left side of `&&` and `||`.
+fn tested<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
+    let kids = node.children.as_slice();
+    let operand = match (node.kind.as_str(), kids) {
+        ("ifStatement" | "whileStatement" | "doWhileStatement", _) => {
+            child(node, "expressionSequence").and_then(|test| test.children.first())
+        }
+        (SINGLE, [test, mark, ..]) if mark.kind == "'?'" => Some(test),
+        (SINGLE, [mark, operand]) if mark.kind == "'!'" => Some(operand),
+        (SINGLE, [left, mark, _]) if matches!(mark.kind.as_str(), "'&&'" | "'||'") => Some(left),
+        _ => None,
+    };
+    found.extend(operand);
+    node.children.iter().for_each(|part| tested(part, found));
+}
+
+/// Whether the expression is `this.name` for one of the names, and nothing more.
+fn reads_property(node: &SyntaxNode, names: &[String]) -> bool {
+    let [owner, dot, name] = node.children.as_slice() else {
+        return false;
+    };
+    node.kind == SINGLE
+        && dot.kind == "'.'"
+        && text(owner) == "this"
+        && names.iter().any(|property| *property == text(name))
+}
+
+/// A signal of the class that a condition reads without calling it: the signal function is always
+/// truthy, so the condition never changes.
+#[must_use]
+pub fn uncalled_signals(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
+    let imported = core_imports(root);
+    if imported.is_empty() {
+        return Vec::new();
+    }
+    visits(root, &|kind| kind == CLASS)
+        .into_iter()
+        .flat_map(|visit| {
+            let names = signal_properties(visit.node, &imported);
+            let mut operands = Vec::new();
+            if !names.is_empty() {
+                tested(visit.node, &mut operands);
+            }
+            operands
+                .into_iter()
+                .filter(|operand| reads_property(operand, &names))
+                .map(|operand| operand.span)
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}

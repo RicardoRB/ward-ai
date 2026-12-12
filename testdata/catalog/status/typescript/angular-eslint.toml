@@ -25,7 +25,7 @@ no-output-rename = "implemented"
 no-outputs-metadata-property = "implemented"
 no-pipe-impure = "implemented"
 no-queries-metadata-property = "implemented"
-no-uncalled-signals = { status = "planned", issue = "#328" }
+no-uncalled-signals = "implemented"
 prefer-host-metadata-property = "implemented"
 prefer-inject = "implemented"
 prefer-on-push-component-change-detection = "implemented"

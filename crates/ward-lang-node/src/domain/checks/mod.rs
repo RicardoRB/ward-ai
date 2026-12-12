@@ -13,6 +13,8 @@ pub mod literals;
 pub mod modules;
 pub mod ordering;
 pub mod project;
+pub mod readonly_members;
+pub mod recursion;
 pub mod scoped;
 pub mod sequence;
 pub mod statements;

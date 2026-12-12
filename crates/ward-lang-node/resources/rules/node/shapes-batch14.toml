@@ -358,3 +358,177 @@ body = '''
 check = "node-custom-import-order"
 message = "this import is out of order; list packages first, then parent folders, then siblings"
 '''
+
+[[rules]]
+id = "ward:typescript/no-misused-spread"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment", "arrayElement"]
+shape = [
+  "(propertyAssignment '...' arrayLiteral)",
+  "(propertyAssignment '...' StringLiteral)",
+  "(propertyAssignment '...' templateStringLiteral)",
+  "(propertyAssignment '...' anonymousFunction)",
+  "(propertyAssignment '...' (singleExpression '(' anonymousFunction ')'))",
+  "(propertyAssignment '...' (singleExpression 'class' ..))",
+  "(propertyAssignment '...' (singleExpression 'new' #Map|Set|WeakMap|WeakSet ..))",
+  "(arrayElement '...' StringLiteral)",
+  "(arrayElement '...' templateStringLiteral)",
+]
+message = "the spread takes a value that does not spread into this literal as intended: a string splits into code units, an array into numeric keys, and a function, class, Map or Set into no own properties"
+'''
+
+[[rules]]
+id = "ward:typescript/no-solid-destructured-props"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration", "variableDeclaration"]
+shape = [
+  "(functionDeclaration 'function' Identifier/^[A-Z]/ (callSignature '(' (parameterList (parameter (requiredParameter (^ (bindingPattern objectLiteral)) ..) ..) ..) ..) ..)",
+  "(variableDeclaration Identifier/^[A-Z]/ '=' (^ (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (^ (assignable objectLiteral)) ..) ..) ..)))",
+  "(functionDeclaration 'function' Identifier/^[A-Z]/ '(' (formalParameterList (formalParameterArg (^ (assignable objectLiteral)) ..) ..) ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.solid-js(\\/.*)?.$/)))",
+]
+message = "the component takes its props as a destructured parameter, which reads each prop once and loses the updates of Solid's reactive props; read them from props where they are used"
+'''
+
+[[rules]]
+id = "ward:javascript/no-solid-destructured-props"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration", "variableDeclaration"]
+shape = [
+  "(functionDeclaration 'function' Identifier/^[A-Z]/ (callSignature '(' (parameterList (parameter (requiredParameter (^ (bindingPattern objectLiteral)) ..) ..) ..) ..) ..)",
+  "(variableDeclaration Identifier/^[A-Z]/ '=' (^ (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (^ (assignable objectLiteral)) ..) ..) ..)))",
+  "(functionDeclaration 'function' Identifier/^[A-Z]/ '(' (formalParameterList (formalParameterArg (^ (assignable objectLiteral)) ..) ..) ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.solid-js(\\/.*)?.$/)))",
+]
+message = "the component takes its props as a destructured parameter, which reads each prop once and loses the updates of Solid's reactive props; read them from props where they are used"
+'''
+
+[[rules]]
+id = "ward:typescript/knip-cycles"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "dead-code"
+presets = ["strict"]
+body = '''
+check = "node-import-cycle"
+message = "the import of '{value}' leads back to this file through other files of the project"
+'''
+
+[[rules]]
+id = "ward:javascript/knip-cycles"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "dead-code"
+presets = ["strict"]
+body = '''
+check = "node-import-cycle"
+message = "the import of '{value}' leads back to this file through other files of the project"
+'''
+
+[[rules]]
+id = "ward:typescript/no-import-cycles"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = []
+body = '''
+check = "node-import-cycle"
+message = "the import of '{value}' leads back to this file through other files of the project"
+'''
+
+[[rules]]
+id = "ward:javascript/no-import-cycles"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = []
+body = '''
+check = "node-import-cycle"
+message = "the import of '{value}' leads back to this file through other files of the project"
+'''
+
+[[rules]]
+id = "ward:typescript/no-uncalled-signals"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "node-no-uncalled-signals"
+message = "this signal is read without calling it, so the condition always sees a function; call it as name()"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-readonly"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-prefer-readonly"
+message = "this private property is set once, where it is declared or in the constructor; mark it readonly"
+'''
+
+[[rules]]
+id = "ward:typescript/no-parameters-only-used-in-recursion"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-parameters-only-used-in-recursion"
+message = "this parameter is only passed on to the recursive calls of the function; remove it from the function and from its calls"
+'''
+
+[[rules]]
+id = "ward:javascript/no-parameters-only-used-in-recursion"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-parameters-only-used-in-recursion"
+message = "this parameter is only passed on to the recursive calls of the function; remove it from the function and from its calls"
+'''
+
+[[rules]]
+id = "ward:typescript/javadoc-type"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-javadoc-type-parameters"
+message = "{value}"
+'''

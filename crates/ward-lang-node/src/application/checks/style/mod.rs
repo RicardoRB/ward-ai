@@ -5,7 +5,7 @@ mod decorated;
 use crate::domain::checks::style::{
     ArrowCallbackCheck, CommentTextCheck, ConfusingVoidTypeCheck, ImplicitAnyLetCheck,
     IllegalTagCheck, JavadocAlignCheck, JavadocEndDelimiterCheck, JavadocMethodCheck, LinkFirstOccurrenceCheck,
-    MisplacedTagsCheck, MissingMemberDocCheck, TagContinuationCheck, Target, ThrowsOrderCheck, JavadocParamOrderCheck, JavadocPositionCheck,
+    MisplacedTagsCheck, MissingMemberDocCheck, TagContinuationCheck, Target, ThrowsOrderCheck, TypeParametersCheck, JavadocParamOrderCheck, JavadocPositionCheck,
     MemberPropertyCheck,
     MisleadingInstantiatorCheck, MissingJavadocTypeCheck, ShellOptionCheck, VoidTypeReturnCheck,
 };
@@ -124,6 +124,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-javadoc-misplaced-tags".to_owned(),
             CheckFactory::new(misplaced_tags),
+        ),
+        (
+            "node-javadoc-type-parameters".to_owned(),
+            message_only(TypeParametersCheck::new),
         ),
         (
             "node-missing-javadoc-member".to_owned(),
