@@ -48,7 +48,13 @@ class LongLiteral(private val builder: StringBuilder) {
 }
 "#;
 
-const CSHARP: &str = r#"using System;
+const CSHARP: &str = r#"// <copyright file="LongLiteral.cs" company="Demo">
+// Copyright (c) Demo. All rights reserved.
+// </copyright>
+// <summary>Holds very long literals.</summary>
+
+using System;
+using System.Globalization;
 
 namespace Demo;
 
@@ -68,7 +74,7 @@ public sealed class LongLiteral
         {
             return input.Contains(LITERAL);
         }
-        Console.WriteLine(string.Format(LITERAL, input));
+        Console.WriteLine(string.Format(CultureInfo.InvariantCulture, LITERAL, input));
         var raw = RAW;
         return Send(LITERAL) && Send(LITERAL.Length) && data.Length > 0 && raw.Length > 0;
     }
