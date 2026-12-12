@@ -8,7 +8,9 @@ mod format_args;
 mod generics;
 mod impls;
 mod labels;
+mod modules;
 mod names;
+mod ranges;
 mod recursion;
 mod structs;
 mod unsafe_blocks;
@@ -50,6 +52,21 @@ impl RuleCheck for Scan {
 
 fn boxed(message: String, scan: fn(&SyntaxNode) -> Vec<Found>) -> Box<dyn RuleCheck> {
     Box::new(Scan { message, scan })
+}
+
+/// A `mod name;` that loads the file of an earlier one through the same path attribute.
+pub fn duplicate_mod(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, modules::duplicate_mod)
+}
+
+/// A pattern of three or more integer literals that make one run of consecutive values.
+pub fn manual_range_patterns(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, ranges::manual_range_patterns)
+}
+
+/// A range of two integer literals whose start is greater than its end.
+pub fn reversed_empty_ranges(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, ranges::reversed_empty)
 }
 
 /// A label that no `break` or `continue` below its loop or block names.

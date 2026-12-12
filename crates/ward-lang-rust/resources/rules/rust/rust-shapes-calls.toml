@@ -103,6 +103,8 @@ shape = [
 ]
 not-shape = [
   "(expression (expression _ '.' #to_lowercase|to_ascii_lowercase|to_uppercase|to_ascii_uppercase '(' ')') '.' #ends_with ..)",
+  "(expression (expression (pathInExpression .. #Path '::' #new) '(' ..) '.' #ends_with ..)",
+  "(expression (expression (pathInExpression .. #PathBuf '::' #from) '(' ..) '.' #ends_with ..)",
 ]
 certainty = "low"
 message = "the file extension is compared with its case; lower-case the name first or compare the extension of a Path ignoring ASCII case"

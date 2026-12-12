@@ -20,7 +20,7 @@ debuggable-application = "not-applicable"
 django-insecure-settings = "not-applicable"
 dom-xss = { status = "planned", issue = "#1084" }
 dsa-signature-algorithm = { status = "planned", issue = "#1085" }
-ecb-mode = { status = "planned", issue = "#1084" }
+ecb-mode = "implemented"
 environment-injection = { status = "planned", issue = "#1084" }
 exported-content-provider = "not-applicable"
 exported-receiver = "not-applicable"
@@ -73,9 +73,9 @@ untrusted-redirect = { status = "planned", issue = "#1084" }
 untrusted-request-url = "not-applicable"
 userdefaults-secret = "not-applicable"
 weak-argon2-parameters = { status = "planned", issue = "#1084" }
-weak-cipher = { status = "planned", issue = "#1084" }
+weak-cipher = "implemented"
 weak-gcm-tag-length = { status = "planned", issue = "#1084" }
-weak-hash = { status = "planned", issue = "#1084" }
+weak-hash = "implemented"
 weak-key-size = { status = "planned", issue = "#1084" }
 weak-password-hash = { status = "planned", issue = "#1084" }
 weak-random = "not-applicable"
