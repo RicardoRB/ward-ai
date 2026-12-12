@@ -1245,3 +1245,827 @@ ward:python/pytest-raises-too-broad | httpx/tests/client/test_proxies.py:254 | t
 ward:python/pytest-raises-too-broad | httpx/tests/models/test_responses.py:311 | tp | pytest.raises(ValueError) wraps an encoding assignment with no match argument
 ward:python/pytest-raises-too-broad | httpx/tests/test_config.py:142 | tp | pytest.raises(ValueError) wraps the Timeout constructor with no match argument
 ward:python/pytest-raises-too-broad | httpx/tests/test_config.py:18 | tp | pytest.raises(IOError) wraps two calls that could each raise it, with no match argument
+ward:python/async-function-with-timeout | httpx/httpx/_client.py:1485 | tp | an async method takes a timeout parameter, where the caller should wrap the call in a timeout scope
+ward:python/async-function-with-timeout | httpx/httpx/_client.py:1751 | tp | an async method takes a timeout parameter, where the caller should wrap the call in a timeout scope
+ward:python/async-function-with-timeout | httpx/httpx/_client.py:1780 | tp | an async method takes a timeout parameter, where the caller should wrap the call in a timeout scope
+ward:python/async-function-with-timeout | httpx/httpx/_client.py:1809 | tp | an async method takes a timeout parameter, where the caller should wrap the call in a timeout scope
+ward:python/async-function-with-timeout | httpx/httpx/_client.py:1838 | tp | an async method takes a timeout parameter, where the caller should wrap the call in a timeout scope
+ward:python/async-function-with-timeout | httpx/httpx/_client.py:1875 | tp | an async method takes a timeout parameter, where the caller should wrap the call in a timeout scope
+ward:python/async-function-with-timeout | httpx/httpx/_client.py:1912 | tp | an async method takes a timeout parameter, where the caller should wrap the call in a timeout scope
+ward:python/async-function-with-timeout | httpx/httpx/_client.py:1949 | tp | an async method takes a timeout parameter, where the caller should wrap the call in a timeout scope
+ward:python/blank-line-after-function | flask/src/flask/app.py:1130 | tp | a blank line follows the function docstring
+ward:python/blank-line-after-function | flask/src/flask/sessions.py:234 | tp | a blank line follows the function docstring
+ward:python/blank-line-after-function | flask/tests/test_json.py:177 | tp | a blank line follows the function docstring
+ward:python/blank-line-after-function | httpx/httpx/_client.py:1502 | tp | a blank line follows the function docstring
+ward:python/blank-line-after-function | httpx/httpx/_utils.py:31 | tp | a blank line follows the function docstring
+ward:python/blank-line-after-function | httpx/tests/client/test_cookies.py:124 | tp | a blank line follows the function docstring
+ward:python/blank-line-after-function | httpx/tests/client/test_cookies.py:50 | tp | a blank line follows the function docstring
+ward:python/blank-line-after-function | httpx/tests/client/test_cookies.py:87 | tp | a blank line follows the function docstring
+ward:python/blank-line-after-function | httpx/tests/client/test_event_hooks.py:119 | tp | a blank line follows the function docstring
+ward:python/blank-line-after-function | httpx/tests/client/test_event_hooks.py:176 | tp | a blank line follows the function docstring
+ward:python/blank-line-after-function | httpx/tests/models/test_url.py:503 | tp | a blank line follows the function docstring
+ward:python/blank-lines-between-header-and-content | httpx/httpx/_transports/asgi.py:76 | tp | a blank line sits between the section header and its content
+ward:python/blank-lines-between-header-and-content | httpx/httpx/_transports/wsgi.py:66 | tp | a blank line sits between the section header and its content
+ward:python/blank-lines-between-header-and-content | httpx/httpx/_urls.py:174 | tp | a blank line sits between the section header and its content
+ward:python/blank-lines-between-header-and-content | httpx/httpx/_urls.py:201 | tp | a blank line sits between the section header and its content
+ward:python/camelcase-imported-as-lowercase | flask/src/flask/app.py:722 | tp | a CamelCase class is imported under a lowercase alias
+ward:python/camelcase-imported-as-lowercase | flask/src/flask/app.py:740 | tp | a CamelCase class is imported under a lowercase alias
+ward:python/collections-named-tuple | httpx/httpx/_urls.py:409 | tp | collections.namedtuple builds an untyped tuple class
+ward:python/cookie-missing-http-only | flask/tests/test_basic.py:1938 | tp | a response cookie is set without the HttpOnly flag
+ward:python/cookie-missing-same-site | flask/tests/test_basic.py:1938 | tp | a response cookie is set without the SameSite attribute
+ward:python/cookie-missing-secure | flask/tests/test_basic.py:1938 | tp | a response cookie is set without the Secure flag
+ward:python/doc-line-too-long | httpx/httpx/_urls.py:17 | tp | a line of a docstring example is longer than 88 characters and has spaces to break at
+ward:python/doc-line-too-long | httpx/httpx/_urls.py:228 | tp | a line of a docstring example is longer than 88 characters and has spaces to break at
+ward:python/docstring-starts-with-this | flask/src/flask/app.py:782 | tp | the docstring starts with the word This
+ward:python/docstring-starts-with-this | flask/src/flask/app.py:954 | tp | the docstring starts with the word This
+ward:python/docstring-starts-with-this | flask/src/flask/cli.py:406 | tp | the docstring starts with the word This
+ward:python/docstring-starts-with-this | flask/src/flask/cli.py:416 | tp | the docstring starts with the word This
+ward:python/docstring-starts-with-this | flask/src/flask/cli.py:432 | tp | the docstring starts with the word This
+ward:python/docstring-starts-with-this | flask/src/flask/debughelpers.py:135 | tp | the docstring starts with the word This
+ward:python/docstring-starts-with-this | flask/src/flask/debughelpers.py:51 | tp | the docstring starts with the word This
+ward:python/docstring-starts-with-this | flask/src/flask/sansio/app.py:884 | tp | the docstring starts with the word This
+ward:python/docstring-starts-with-this | flask/src/flask/sessions.py:250 | tp | the docstring starts with the word This
+ward:python/docstring-starts-with-this | flask/src/flask/sessions.py:266 | tp | the docstring starts with the word This
+ward:python/docstring-starts-with-this | flask/src/flask/sessions.py:29 | tp | the docstring starts with the word This
+ward:python/empty-catch-block | flask/src/flask/cli.py:1041 | tp | the handler body is only pass
+ward:python/empty-catch-block | flask/src/flask/cli.py:1104 | tp | the handler body is only pass
+ward:python/empty-catch-block | flask/src/flask/config.py:161 | tp | the handler body is only pass
+ward:python/empty-catch-block | flask/tests/test_appctx.py:64 | tp | the handler body is only pass
+ward:python/empty-catch-block | flask/tests/test_appctx.py:83 | tp | the handler body is only pass
+ward:python/empty-catch-block | flask/tests/test_basic.py:823 | tp | the handler body is only pass
+ward:python/empty-catch-block | flask/tests/test_basic.py:835 | tp | the handler body is only pass
+ward:python/empty-catch-block | flask/tests/test_reqctx.py:37 | tp | the handler body is only pass
+ward:python/empty-catch-block | flask/tests/test_reqctx.py:56 | tp | the handler body is only pass
+ward:python/empty-catch-block | httpx/httpx/_main.py:107 | tp | the handler body is only pass
+ward:python/empty-catch-block | httpx/httpx/_multipart.py:209 | tp | the handler body is only pass
+ward:python/empty-catch-block | httpx/httpx/_transports/asgi.py:30 | tp | the handler body is only pass
+ward:python/error-suffix-on-exception-name | flask/tests/test_basic.py:1021 | tp | an exception class name does not end with Error
+ward:python/error-suffix-on-exception-name | flask/tests/test_basic.py:1024 | tp | an exception class name does not end with Error
+ward:python/error-suffix-on-exception-name | flask/tests/test_basic.py:973 | tp | an exception class name does not end with Error
+ward:python/error-suffix-on-exception-name | flask/tests/test_blueprints.py:47 | tp | an exception class name does not end with Error
+ward:python/error-suffix-on-exception-name | flask/tests/test_blueprints.py:50 | tp | an exception class name does not end with Error
+ward:python/error-suffix-on-exception-name | flask/tests/test_regression.py:5 | tp | an exception class name does not end with Error
+ward:python/error-suffix-on-exception-name | flask/tests/test_user_error_handler.py:11 | tp | an exception class name does not end with Error
+ward:python/error-suffix-on-exception-name | flask/tests/test_user_error_handler.py:220 | tp | an exception class name does not end with Error
+ward:python/error-suffix-on-exception-name | flask/tests/test_user_error_handler.py:62 | tp | an exception class name does not end with Error
+ward:python/error-suffix-on-exception-name | httpx/httpx/_exceptions.py:271 | tp | an exception class name does not end with Error
+ward:python/error-suffix-on-exception-name | httpx/httpx/_exceptions.py:280 | tp | an exception class name does not end with Error
+ward:python/first-word-uncapitalized | httpx/httpx/_urls.py:16 | tp | the first word of the docstring is lowercase
+ward:python/first-word-uncapitalized | httpx/tests/models/test_url.py:233 | tp | the first word of the docstring is lowercase
+ward:python/for-loop-set-mutations | flask/src/flask/templating.py:121 | tp | the loop adds the items to a set one at a time, where update takes the iterable
+ward:python/hard-coded-credential | httpx/tests/client/test_redirects.py:287 | tp | a literal user and password pair is passed as the auth argument (test data, but the shape is a literal credential)
+ward:python/hard-coded-secret | flask/tests/test_basic.py:413 | tp | a literal value is assigned to the secret key setting (a value in test code)
+ward:python/hard-coded-secret | flask/tests/test_config.py:10 | tp | a literal value is assigned to the secret key setting (a value in test code)
+ward:python/hard-coded-secret | flask/tests/test_config.py:137 | tp | a literal value is assigned to the secret key setting (a value in test code)
+ward:python/hard-coded-secret | flask/tests/test_reqctx.py:243 | tp | a literal value is assigned to the secret key setting (a value in test code)
+ward:python/hostname-verification-disabled | httpx/httpx/_config.py:43 | tp | the context turns off hostname checking in the branch for verify=False
+ward:python/implicit-string-concatenation-in-collection-literal | flask/src/flask/debughelpers.py:30 | tp | adjacent string literals inside a collection literal join into one item
+ward:python/implicit-string-concatenation-in-collection-literal | flask/src/flask/debughelpers.py:60 | tp | adjacent string literals inside a collection literal join into one item
+ward:python/implicit-string-concatenation-in-collection-literal | httpx/tests/models/test_cookies.py:58 | tp | adjacent string literals inside a collection literal join into one item
+ward:python/implicit-string-concatenation-in-collection-literal | httpx/tests/models/test_cookies.py:63 | tp | adjacent string literals inside a collection literal join into one item
+ward:python/implicit-string-concatenation-in-collection-literal | httpx/tests/test_utils.py:75 | tp | adjacent string literals inside a collection literal join into one item
+ward:python/import-private-name | flask/src/flask/app.py:58 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | flask/src/flask/app.py:59 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | flask/src/flask/cli.py:30 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | flask/src/flask/cli.py:31 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | flask/src/flask/cli.py:32 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | flask/src/flask/ctx.py:18 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | flask/src/flask/testing.py:21 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | flask/src/flask/typing.py:7 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | flask/tests/conftest.py:5 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | flask/tests/test_cli.py:14 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | flask/tests/test_testing.py:9 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | httpx/httpx/_auth.py:16 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | httpx/httpx/_transports/wsgi.py:13 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | httpx/httpx/_transports/wsgi.py:14 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | httpx/tests/models/test_whatwg.py:9 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | httpx/tests/test_utils.py:9 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/import-private-name | httpx/tests/test_wsgi.py:14 | tp | the import takes a name or module that starts with an underscore from another module
+ward:python/invalid-assert-message-literal-argument | flask/tests/test_templating.py:318 | tp | the assert message is the number 42, not a string
+ward:python/legacy-form-pytest-raises | flask/tests/test_basic.py:1375 | tp | pytest.raises takes the callable and its arguments instead of a with block
+ward:python/legacy-form-pytest-raises | flask/tests/test_basic.py:1386 | tp | pytest.raises takes the callable and its arguments instead of a with block
+ward:python/legacy-form-pytest-raises | flask/tests/test_basic.py:1406 | tp | pytest.raises takes the callable and its arguments instead of a with block
+ward:python/legacy-form-pytest-raises | flask/tests/test_basic.py:386 | tp | pytest.raises takes the callable and its arguments instead of a with block
+ward:python/legacy-form-pytest-raises | flask/tests/test_cli.py:112 | tp | pytest.raises takes the callable and its arguments instead of a with block
+ward:python/legacy-form-pytest-raises | flask/tests/test_cli.py:118 | tp | pytest.raises takes the callable and its arguments instead of a with block
+ward:python/legacy-form-pytest-raises | flask/tests/test_cli.py:125 | tp | pytest.raises takes the callable and its arguments instead of a with block
+ward:python/legacy-form-pytest-raises | flask/tests/test_cli.py:132 | tp | pytest.raises takes the callable and its arguments instead of a with block
+ward:python/legacy-form-pytest-raises | flask/tests/test_cli.py:274 | tp | pytest.raises takes the callable and its arguments instead of a with block
+ward:python/legacy-form-pytest-raises | flask/tests/test_json_tag.py:37 | tp | pytest.raises takes the callable and its arguments instead of a with block
+ward:python/legacy-form-pytest-raises | flask/tests/test_json_tag.py:68 | tp | pytest.raises takes the callable and its arguments instead of a with block
+ward:python/legacy-form-pytest-raises | flask/tests/test_json_tag.py:69 | tp | pytest.raises takes the callable and its arguments instead of a with block
+ward:python/legacy-form-pytest-raises | flask/tests/test_json_tag.py:70 | tp | pytest.raises takes the callable and its arguments instead of a with block
+ward:python/legacy-type-comment | httpx/httpx/_config.py:101 | tp | a type comment states the type of an assignment, where an annotation does
+ward:python/legacy-type-comment | httpx/httpx/_config.py:102 | tp | a type comment states the type of an assignment, where an annotation does
+ward:python/legacy-type-comment | httpx/httpx/_config.py:103 | tp | a type comment states the type of an assignment, where an annotation does
+ward:python/legacy-type-comment | httpx/httpx/_config.py:104 | tp | a type comment states the type of an assignment, where an annotation does
+ward:python/legacy-type-comment | httpx/httpx/_models.py:149 | tp | a type comment states the type of an assignment, where an annotation does
+ward:python/literal-membership | flask/src/flask/helpers.py:48 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/httpx/_config.py:213 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/httpx/_main.py:200 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/httpx/_models.py:457 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/httpx/_models.py:505 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/httpx/_models.py:866 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/httpx/_transports/default.py:168 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/httpx/_transports/default.py:187 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/httpx/_transports/default.py:312 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/httpx/_transports/default.py:331 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/httpx/_transports/wsgi.py:115 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/httpx/_urlparse.py:44 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/httpx/_urlparse.py:50 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/tests/client/test_redirects.py:9 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/tests/models/test_responses.py:1017 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/tests/models/test_whatwg.py:24 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/tests/models/test_whatwg.py:42 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/literal-membership | httpx/tests/models/test_whatwg.py:43 | tp | the membership test runs against a tuple or list literal; a set literal is the plain form
+ward:python/manual-dict-comprehension | flask/src/flask/config.py:252 | tp | the loop fills a dict-like object key by key from a condition on the items
+ward:python/manual-dict-comprehension | flask/src/flask/config.py:318 | tp | the loop fills a dict-like object key by key from a condition on the items
+ward:python/manual-dict-comprehension | httpx/httpx/_models.py:1272 | fp | info is an email Message, not a dict, so no dictionary comprehension builds it
+ward:python/manual-list-comprehension | flask/src/flask/debughelpers.py:152 | tp | the loop only appends to a list, so a comprehension builds it
+ward:python/manual-list-comprehension | flask/tests/test_cli.py:538 | fp | the loop appends to a list held by an attribute of another object, which a comprehension cannot build
+ward:python/manual-list-comprehension | flask/tests/test_cli.py:561 | fp | the loop appends to a list held by an attribute of another object, which a comprehension cannot build
+ward:python/manual-list-comprehension | httpx/httpx/_main.py:201 | tp | the loop only appends to a list, so a comprehension builds it
+ward:python/manual-list-comprehension | httpx/httpx/_urls.py:443 | fp | the loop appends to a list that setdefault looked up per key, not to one list it builds
+ward:python/manual-list-copy | httpx/tests/models/test_responses.py:679 | fp | the loop reads an async iterator, which list() cannot consume
+ward:python/math-constant | flask/tests/test_json.py:110 | tp | the literal 3.14 stands for math.pi
+ward:python/math-constant | flask/tests/test_json.py:68 | tp | the literal 3.14 stands for math.pi
+ward:python/math-constant | flask/tests/test_json.py:82 | tp | the literal 3.14 stands for math.pi
+ward:python/missing-blank-line-after-last-section | httpx/httpx/_transports/asgi.py:76 | tp | the last section of the docstring has no blank line before the closing quotes
+ward:python/missing-blank-line-after-last-section | httpx/httpx/_transports/wsgi.py:66 | tp | the last section of the docstring has no blank line before the closing quotes
+ward:python/missing-blank-line-after-last-section | httpx/httpx/_urls.py:174 | tp | the last section of the docstring has no blank line before the closing quotes
+ward:python/missing-blank-line-after-last-section | httpx/httpx/_urls.py:201 | tp | the last section of the docstring has no blank line before the closing quotes
+ward:python/missing-blank-line-after-summary | flask/src/flask/app.py:1532 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | flask/src/flask/app.py:426 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | flask/src/flask/app.py:954 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | flask/src/flask/cli.py:432 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | flask/src/flask/cli.py:789 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | flask/src/flask/config.py:307 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | flask/src/flask/ctx.py:229 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | flask/src/flask/json/provider.py:90 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | flask/src/flask/json/tag.py:1 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | flask/src/flask/json/tag.py:220 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | flask/src/flask/sansio/app.py:849 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | flask/src/flask/sansio/blueprints.py:249 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | httpx/httpx/_client.py:95 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | httpx/httpx/_urls.py:136 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | httpx/httpx/_urls.py:144 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | httpx/httpx/_urls.py:301 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | httpx/httpx/_utils.py:96 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | httpx/tests/client/test_proxies.py:8 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | httpx/tests/models/test_responses.py:218 | tp | the line after the docstring summary is not blank
+ward:python/missing-blank-line-after-summary | httpx/tests/models/test_responses.py:234 | tp | the line after the docstring summary is not blank
+ward:python/missing-copyright-notice | flask/examples/javascript/tests/conftest.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | flask/examples/tutorial/flaskr/__init__.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | flask/examples/tutorial/flaskr/db.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | flask/examples/tutorial/tests/conftest.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | flask/src/flask/blueprints.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | flask/src/flask/json/tag.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | flask/src/flask/logging.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | flask/src/flask/sansio/blueprints.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | flask/src/flask/signals.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | flask/src/flask/wrappers.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | flask/tests/test_apps/cliapp/app.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | flask/tests/test_testing.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | flask/tests/test_user_error_handler.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | flask/tests/type_check/typing_app_decorators.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | httpx/httpx/__init__.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | httpx/httpx/_client.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | httpx/httpx/_status_codes.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | httpx/httpx/_transports/mock.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | httpx/tests/client/test_queryparams.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-copyright-notice | httpx/tests/test_exceptions.py:1 | tp | the file has no copyright notice at its top
+ward:python/missing-return-type-private-function | flask/tests/conftest.py:12 | tp | the private function has no return annotation
+ward:python/missing-return-type-private-function | flask/tests/conftest.py:37 | tp | the private function has no return annotation
+ward:python/missing-return-type-private-function | flask/tests/test_async.py:41 | tp | the private function has no return annotation
+ward:python/missing-return-type-private-function | flask/tests/test_cli.py:290 | tp | the private function has no return annotation
+ward:python/missing-return-type-private-function | flask/tests/test_json.py:260 | tp | the private function has no return annotation
+ward:python/missing-return-type-special-method | flask/tests/test_basic.py:296 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | flask/tests/test_helpers.py:21 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | flask/tests/test_helpers.py:271 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | flask/tests/test_helpers.py:277 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | flask/tests/test_helpers.py:29 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | flask/tests/test_json.py:342 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | httpx/tests/client/test_async_client.py:195 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | httpx/tests/client/test_async_client.py:199 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | httpx/tests/client/test_async_client.py:228 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | httpx/tests/client/test_async_client.py:232 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | httpx/tests/client/test_client.py:244 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | httpx/tests/client/test_client.py:248 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | httpx/tests/client/test_client.py:276 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | httpx/tests/client/test_client.py:280 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | httpx/tests/models/test_requests.py:26 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | httpx/tests/models/test_responses.py:12 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | httpx/tests/test_api.py:35 | tp | the special method has no return annotation
+ward:python/missing-return-type-special-method | httpx/tests/test_content.py:77 | tp | the special method has no return annotation
+ward:python/missing-return-type-static-method | flask/tests/test_cli.py:103 | tp | the static method has no return annotation
+ward:python/missing-return-type-static-method | flask/tests/test_cli.py:121 | tp | the static method has no return annotation
+ward:python/missing-return-type-static-method | flask/tests/test_cli.py:128 | tp | the static method has no return annotation
+ward:python/missing-return-type-static-method | flask/tests/test_cli.py:65 | tp | the static method has no return annotation
+ward:python/missing-return-type-static-method | flask/tests/test_cli.py:74 | tp | the static method has no return annotation
+ward:python/missing-return-type-static-method | flask/tests/test_cli.py:83 | tp | the static method has no return annotation
+ward:python/missing-return-type-static-method | flask/tests/test_cli.py:94 | tp | the static method has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/examples/javascript/tests/test_js_example.py:15 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/tests/test_basic.py:1153 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/tests/test_basic.py:1242 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/tests/test_basic.py:131 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/tests/test_basic.py:56 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/tests/test_blueprints.py:1034 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/tests/test_blueprints.py:139 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/tests/test_blueprints.py:604 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/tests/test_blueprints.py:867 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/tests/test_cli.py:330 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/tests/test_config.py:161 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/tests/test_helpers.py:110 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/tests/test_user_error_handler.py:122 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | flask/tests/test_views.py:82 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | httpx/tests/client/test_async_client.py:139 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | httpx/tests/client/test_auth.py:696 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | httpx/tests/client/test_client.py:326 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | httpx/tests/models/test_url.py:829 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | httpx/tests/test_config.py:29 | tp | the public function has no return annotation
+ward:python/missing-return-type-undocumented-public-function | httpx/tests/test_config.py:51 | tp | the public function has no return annotation
+ward:python/missing-terminal-punctuation | flask/src/flask/app.py:1387 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | flask/src/flask/cli.py:334 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | flask/src/flask/config.py:51 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | flask/src/flask/ctx.py:239 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | flask/src/flask/helpers.py:274 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | flask/src/flask/helpers.py:319 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | flask/src/flask/json/__init__.py:139 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | flask/src/flask/sansio/app.py:524 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | flask/src/flask/sansio/app.py:571 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | flask/src/flask/sansio/app.py:768 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | flask/src/flask/sansio/scaffold.py:647 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | flask/src/flask/sessions.py:176 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | flask/src/flask/sessions.py:216 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | flask/tests/test_session_interface.py:7 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | httpx/httpx/_api.py:142 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | httpx/httpx/_client.py:476 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | httpx/httpx/_types.py:100 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | httpx/httpx/_urls.py:16 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | httpx/tests/client/test_auth.py:177 | tp | the docstring summary does not end with a period
+ward:python/missing-terminal-punctuation | httpx/tests/client/test_auth.py:663 | tp | the docstring summary does not end with a period
+ward:python/missing-todo-author | httpx/httpx/_auth.py:267 | tp | the TODO comment names no author
+ward:python/missing-type-args | flask/tests/test_basic.py:1629 | tp | the *args parameter has no annotation
+ward:python/missing-type-args | flask/tests/test_basic.py:1877 | tp | the *args parameter has no annotation
+ward:python/missing-type-args | flask/tests/test_basic.py:1889 | tp | the *args parameter has no annotation
+ward:python/missing-type-args | flask/tests/test_basic.py:1913 | tp | the *args parameter has no annotation
+ward:python/missing-type-args | flask/tests/test_basic.py:385 | tp | the *args parameter has no annotation
+ward:python/missing-type-args | flask/tests/test_helpers.py:26 | tp | the *args parameter has no annotation
+ward:python/missing-type-args | flask/tests/test_templating.py:395 | tp | the *args parameter has no annotation
+ward:python/missing-type-args | flask/tests/test_views.py:82 | tp | the *args parameter has no annotation
+ward:python/missing-type-args | httpx/tests/client/test_async_client.py:199 | tp | the *args parameter has no annotation
+ward:python/missing-type-args | httpx/tests/client/test_async_client.py:232 | tp | the *args parameter has no annotation
+ward:python/missing-type-args | httpx/tests/client/test_client.py:248 | tp | the *args parameter has no annotation
+ward:python/missing-type-args | httpx/tests/client/test_client.py:280 | tp | the *args parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_basic.py:1455 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_basic.py:1859 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_basic.py:216 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_blueprints.py:392 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_blueprints.py:799 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_instance_config.py:100 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_instance_config.py:16 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_instance_config.py:30 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_instance_config.py:8 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_logging.py:36 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_logging.py:86 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_testing.py:240 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_testing.py:271 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_testing.py:279 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | flask/tests/test_user_error_handler.py:260 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | httpx/tests/client/test_async_client.py:255 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | httpx/tests/client/test_event_hooks.py:52 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | httpx/tests/conftest.py:191 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | httpx/tests/test_utils.py:132 | tp | a parameter has no annotation
+ward:python/missing-type-function-argument | httpx/tests/test_wsgi.py:191 | tp | a parameter has no annotation
+ward:python/missing-type-kwargs | flask/examples/tutorial/flaskr/auth.py:23 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_basic.py:1629 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_basic.py:1877 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_basic.py:1889 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_basic.py:1913 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_basic.py:385 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_cli.py:353 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_cli.py:373 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_cli.py:75 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_helpers.py:26 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_json.py:241 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_signals.py:118 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_signals.py:121 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_templating.py:395 | tp | the **kwargs parameter has no annotation
+ward:python/missing-type-kwargs | flask/tests/test_views.py:82 | tp | the **kwargs parameter has no annotation
+ward:python/multi-line-summary-first-line | httpx/httpx/_api.py:187 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/httpx/_api.py:299 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/httpx/_client.py:289 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/httpx/_client.py:84 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/httpx/_content.py:93 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/httpx/_exceptions.py:159 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/httpx/_models.py:1010 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/httpx/_models.py:197 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/httpx/_models.py:57 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/httpx/_models.py:936 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/httpx/_multipart.py:34 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/httpx/_urls.py:128 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/tests/client/test_cookies.py:35 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/tests/client/test_redirects.py:170 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/tests/models/test_headers.py:107 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/tests/models/test_headers.py:117 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/tests/models/test_responses.py:158 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/tests/models/test_responses.py:248 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/tests/models/test_url.py:558 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multi-line-summary-first-line | httpx/tests/models/test_url.py:693 | tp | the summary of the multi-line docstring starts on its second line
+ward:python/multiple-string-literals | flask/examples/tutorial/tests/test_blog.py:19 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | flask/tests/test_basic.py:1172 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | flask/tests/test_blueprints.py:794 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | flask/tests/test_blueprints.py:795 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | flask/tests/test_cli.py:587 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | flask/tests/test_json.py:24 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | flask/tests/test_user_error_handler.py:117 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | flask/tests/test_user_error_handler.py:143 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | httpx/httpx/_content.py:113 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | httpx/httpx/_main.py:150 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | httpx/tests/client/test_auth.py:68 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | httpx/tests/client/test_cookies.py:23 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | httpx/tests/client/test_event_hooks.py:20 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | httpx/tests/client/test_headers.py:36 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | httpx/tests/client/test_proxies.py:141 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | httpx/tests/models/test_requests.py:56 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | httpx/tests/models/test_requests.py:64 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | httpx/tests/models/test_url.py:25 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | httpx/tests/models/test_url.py:484 | tp | the same string literal is written more than once in the file
+ward:python/multiple-string-literals | httpx/tests/test_wsgi.py:19 | tp | the same string literal is written more than once in the file
+ward:python/multiple-with-statements | flask/tests/test_appctx.py:125 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/multiple-with-statements | flask/tests/test_appctx.py:180 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/multiple-with-statements | flask/tests/test_appctx.py:22 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/multiple-with-statements | flask/tests/test_testing.py:179 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/multiple-with-statements | flask/tests/test_testing.py:196 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/multiple-with-statements | httpx/httpx/_api.py:152 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/multiple-with-statements | httpx/httpx/_main.py:479 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/multiple-with-statements | httpx/tests/client/test_auth.py:630 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/multiple-with-statements | httpx/tests/client/test_client.py:103 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/multiple-with-statements | httpx/tests/client/test_client.py:115 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/multiple-with-statements | httpx/tests/client/test_client.py:129 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/multiple-with-statements | httpx/tests/client/test_client.py:321 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/multiple-with-statements | httpx/tests/client/test_client.py:42 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/multiple-with-statements | httpx/tests/client/test_client.py:93 | tp | the with statement only holds another with statement of the same kind, so one statement can carry both
+ward:python/mutable-class-default | flask/src/flask/json/tag.py:238 | tp | a list or dict class attribute is shared by every instance and has no ClassVar annotation
+ward:python/mutable-class-default | flask/src/flask/sansio/app.py:251 | tp | a list or dict class attribute is shared by every instance and has no ClassVar annotation
+ward:python/mutable-class-default | flask/tests/test_async.py:23 | tp | a list or dict class attribute is shared by every instance and has no ClassVar annotation
+ward:python/mutable-class-default | httpx/httpx/_auth.py:176 | tp | a list or dict class attribute is shared by every instance and has no ClassVar annotation
+ward:python/n-path-complexity | flask/src/flask/app.py:1129 | tp | the function has more acyclic paths than the limit
+ward:python/n-path-complexity | flask/src/flask/app.py:546 | tp | the function has more acyclic paths than the limit
+ward:python/n-path-complexity | flask/src/flask/cli.py:706 | tp | the function has more acyclic paths than the limit
+ward:python/n-path-complexity | flask/src/flask/debughelpers.py:124 | tp | the function has more acyclic paths than the limit
+ward:python/n-path-complexity | flask/src/flask/sansio/app.py:605 | tp | the function has more acyclic paths than the limit
+ward:python/n-path-complexity | flask/src/flask/sansio/blueprints.py:273 | tp | the function has more acyclic paths than the limit
+ward:python/n-path-complexity | httpx/httpx/_urlparse.py:213 | tp | the function has more acyclic paths than the limit
+ward:python/n-path-complexity | httpx/tests/client/test_redirects.py:8 | tp | the function has more acyclic paths than the limit
+ward:python/new-line-after-last-paragraph | flask/examples/tutorial/flaskr/auth.py:34 | tp | the closing quotes of the multi-line docstring follow its last text
+ward:python/new-line-after-last-paragraph | flask/src/flask/cli.py:700 | tp | the closing quotes of the multi-line docstring follow its last text
+ward:python/new-line-after-last-paragraph | flask/src/flask/json/tag.py:174 | tp | the closing quotes of the multi-line docstring follow its last text
+ward:python/new-line-after-last-paragraph | flask/src/flask/json/tag.py:78 | tp | the closing quotes of the multi-line docstring follow its last text
+ward:python/new-line-after-last-paragraph | flask/src/flask/json/tag.py:83 | tp | the closing quotes of the multi-line docstring follow its last text
+ward:python/new-line-after-last-paragraph | flask/src/flask/json/tag.py:88 | tp | the closing quotes of the multi-line docstring follow its last text
+ward:python/no-self-use | flask/src/flask/json/provider.py:75 | tp | the method never reads self
+ward:python/no-self-use | flask/src/flask/sessions.py:175 | tp | the method never reads self
+ward:python/no-self-use | flask/src/flask/sessions.py:195 | tp | the method never reads self
+ward:python/no-self-use | flask/src/flask/sessions.py:202 | tp | the method never reads self
+ward:python/no-self-use | flask/src/flask/sessions.py:208 | tp | the method never reads self
+ward:python/no-self-use | flask/src/flask/sessions.py:215 | tp | the method never reads self
+ward:python/no-self-use | flask/src/flask/sessions.py:223 | tp | the method never reads self
+ward:python/no-self-use | flask/src/flask/sessions.py:233 | tp | the method never reads self
+ward:python/no-self-use | flask/tests/test_basic.py:1863 | tp | the method never reads self
+ward:python/no-self-use | flask/tests/test_cli.py:236 | tp | the method never reads self
+ward:python/no-self-use | flask/tests/test_cli.py:463 | tp | the method never reads self
+ward:python/no-self-use | flask/tests/test_helpers.py:274 | tp | the method never reads self
+ward:python/no-self-use | flask/tests/test_user_error_handler.py:244 | tp | the method never reads self
+ward:python/no-self-use | httpx/httpx/_auth.py:38 | tp | the method never reads self
+ward:python/no-self-use | httpx/httpx/_client.py:234 | tp | the method never reads self
+ward:python/no-self-use | httpx/httpx/_client.py:239 | tp | the method never reads self
+ward:python/no-self-use | httpx/httpx/_client.py:445 | tp | the method never reads self
+ward:python/no-self-use | httpx/httpx/_client.py:494 | tp | the method never reads self
+ward:python/no-self-use | httpx/httpx/_client.py:517 | tp | the method never reads self
+ward:python/no-self-use | httpx/httpx/_client.py:573 | tp | the method never reads self
+ward:python/non-empty-init-module | flask/examples/celery/src/task_app/__init__.py:29 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/examples/celery/src/task_app/__init__.py:7 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/examples/tutorial/flaskr/__init__.py:6 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/src/flask/json/__init__.py:108 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/src/flask/json/__init__.py:13 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/src/flask/json/__init__.py:47 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/src/flask/json/__init__.py:77 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/tests/test_apps/blueprintapp/__init__.py:3 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/tests/test_apps/blueprintapp/__init__.py:4 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/tests/test_apps/blueprintapp/__init__.py:8 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/tests/test_apps/blueprintapp/__init__.py:9 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/tests/test_apps/blueprintapp/apps/admin/__init__.py:18 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/tests/test_apps/blueprintapp/apps/admin/__init__.py:4 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/tests/test_apps/blueprintapp/apps/frontend/__init__.py:12 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/tests/test_apps/blueprintapp/apps/frontend/__init__.py:4 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/tests/test_apps/cliapp/inner1/__init__.py:3 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | flask/tests/test_apps/subdomaintestmodule/__init__.py:3 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | httpx/httpx/__init__.py:103 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | httpx/httpx/__init__.py:104 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-empty-init-module | httpx/httpx/__init__.py:14 | tp | the __init__ module holds code besides imports and exports
+ward:python/non-imperative-mood | flask/src/flask/cli.py:334 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | flask/src/flask/cli.py:381 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | flask/src/flask/config.py:103 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | flask/src/flask/config.py:326 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | flask/src/flask/sansio/app.py:598 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | flask/src/flask/sansio/app.py:780 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | flask/src/flask/sansio/blueprints.py:225 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | flask/src/flask/sansio/blueprints.py:249 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | flask/src/flask/sessions.py:196 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | httpx/httpx/_api.py:224 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | httpx/httpx/_api.py:260 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | httpx/httpx/_api.py:58 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | httpx/httpx/_auth.py:228 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | httpx/httpx/_client.py:1003 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | httpx/httpx/_client.py:1476 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | httpx/httpx/_content.py:228 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | httpx/httpx/_models.py:1112 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | httpx/httpx/_models.py:701 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | httpx/httpx/_status_codes.py:69 | tp | the docstring summary starts with a third-person verb
+ward:python/non-imperative-mood | httpx/httpx/_status_codes.py:83 | tp | the docstring summary starts with a third-person verb
+ward:python/non-pep585-annotation | httpx/httpx/_main.py:189 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_main.py:190 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_main.py:191 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_transports/default.py:64 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_transports/default.py:65 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_transports/default.py:66 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_types.py:38 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_types.py:49 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_types.py:52 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_types.py:56 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_types.py:60 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_types.py:63 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_types.py:81 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_types.py:83 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/httpx/_types.py:85 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/tests/client/test_auth.py:440 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/tests/client/test_auth.py:471 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/tests/conftest.py:51 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/tests/conftest.py:54 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep585-annotation | httpx/tests/conftest.py:56 | tp | a typing alias of a builtin container is used and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-optional | httpx/httpx/_types.py:31 | tp | Optional is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-optional | httpx/httpx/_types.py:55 | tp | Optional is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-optional | httpx/httpx/_types.py:56 | tp | Optional is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-optional | httpx/httpx/_types.py:79 | tp | Optional is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-optional | httpx/httpx/_types.py:81 | tp | Optional is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-optional | httpx/httpx/_types.py:83 | tp | Optional is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_main.py:191 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_transports/asgi.py:14 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_transports/default.py:63 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_transports/default.py:65 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:31 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:33 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:35 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:37 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:44 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:52 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:54 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:59 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:60 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:62 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:63 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:68 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:69 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:74 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:75 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-pep604-annotation-union | httpx/httpx/_types.py:85 | tp | Union is written out and the project needs Python 3.10 or later
+ward:python/non-self-return-type | flask/src/flask/ctx.py:274 | tp | the method returns the class by name instead of Self
+ward:python/non-self-return-type | flask/src/flask/ctx.py:443 | tp | the method returns the class by name instead of Self
+ward:python/non-self-return-type | flask/src/flask/testing.py:249 | tp | the method returns the class by name instead of Self
+ward:python/non-self-return-type | httpx/httpx/_status_codes.py:28 | tp | the method returns the class by name instead of Self
+ward:python/parameter-assignment | flask/src/flask/app.py:1070 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | flask/src/flask/app.py:1351 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | flask/src/flask/cli.py:984 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | flask/src/flask/config.py:152 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | flask/src/flask/config.py:204 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | flask/src/flask/config.py:251 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | flask/src/flask/json/tag.py:317 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | flask/src/flask/sansio/app.py:645 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | flask/src/flask/sansio/blueprints.py:100 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | flask/src/flask/sansio/scaffold.py:236 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | flask/tests/test_basic.py:1463 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | httpx/httpx/_client.py:250 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | httpx/httpx/_client.py:369 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | httpx/httpx/_client.py:370 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | httpx/httpx/_client.py:904 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | httpx/httpx/_client.py:912 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | httpx/httpx/_main.py:476 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | httpx/httpx/_transports/default.py:152 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | httpx/tests/models/test_url.py:208 | tp | the function assigns to one of its own parameters
+ward:python/parameter-assignment | httpx/tests/test_utils.py:133 | tp | the function assigns to one of its own parameters
+ward:python/property-docstring-starts-with-verb | httpx/httpx/_models.py:197 | tp | the docstring of a property starts with a verb
+ward:python/property-docstring-starts-with-verb | httpx/httpx/_models.py:580 | tp | the docstring of a property starts with a verb
+ward:python/property-docstring-starts-with-verb | httpx/httpx/_models.py:597 | tp | the docstring of a property starts with a verb
+ward:python/property-docstring-starts-with-verb | httpx/httpx/_models.py:630 | tp | the docstring of a property starts with a verb
+ward:python/property-docstring-starts-with-verb | httpx/httpx/_models.py:654 | tp | the docstring of a property starts with a verb
+ward:python/property-docstring-starts-with-verb | httpx/httpx/_models.py:690 | tp | the docstring of a property starts with a verb
+ward:python/property-docstring-starts-with-verb | httpx/httpx/_models.py:773 | tp | the docstring of a property starts with a verb
+ward:python/property-docstring-starts-with-verb | httpx/httpx/_models.py:843 | tp | the docstring of a property starts with a verb
+ward:python/property-docstring-starts-with-verb | httpx/httpx/_urls.py:309 | tp | the docstring of a property starts with a verb
+ward:python/property-docstring-starts-with-verb | httpx/httpx/_urls.py:321 | tp | the docstring of a property starts with a verb
+ward:python/pytest-parametrize-names-wrong-type | flask/tests/test_basic.py:1898 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | flask/tests/test_blueprints.py:922 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | flask/tests/test_cli.py:135 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | flask/tests/test_cli.py:180 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | flask/tests/test_cli.py:199 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | flask/tests/test_json.py:48 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/client/test_auth.py:413 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/client/test_proxies.py:128 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/client/test_proxies.py:239 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/client/test_proxies.py:34 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/models/test_headers.py:179 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/models/test_headers.py:193 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/models/test_responses.py:863 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/models/test_url.py:169 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/models/test_url.py:719 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/models/test_url.py:73 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/test_decoders.py:234 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/test_multipart.py:292 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/test_utils.py:115 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-names-wrong-type | httpx/tests/test_wsgi.py:160 | tp | the parametrize names are not the tuple form the style expects
+ward:python/pytest-parametrize-values-wrong-type | flask/examples/javascript/tests/test_js_example.py:22 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | flask/examples/javascript/tests/test_js_example.py:5 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | flask/examples/tutorial/tests/test_auth.py:24 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | flask/examples/tutorial/tests/test_auth.py:55 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | flask/examples/tutorial/tests/test_blog.py:19 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | flask/tests/test_basic.py:1821 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | flask/tests/test_basic.py:1898 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | flask/tests/test_cli.py:135 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | flask/tests/test_cli.py:180 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | flask/tests/test_cli.py:199 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | flask/tests/test_helpers.py:369 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | flask/tests/test_json_tag.py:12 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | flask/tests/test_user_error_handler.py:252 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | httpx/tests/models/test_responses.py:888 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | httpx/tests/models/test_responses.py:908 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | httpx/tests/test_decoders.py:204 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | httpx/tests/test_decoders.py:215 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | httpx/tests/test_decoders.py:222 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | httpx/tests/test_multipart.py:113 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-parametrize-values-wrong-type | httpx/tests/test_utils.py:12 | tp | the parametrize values are not a list of the expected type
+ward:python/pytest-raises-ambiguous-pattern | flask/tests/test_instance_config.py:9 | tp | the match pattern holds regex metacharacters in a plain string
+ward:python/pytest-raises-ambiguous-pattern | flask/tests/test_testing.py:196 | tp | the match pattern holds regex metacharacters in a plain string
+ward:python/pytest-useless-yield-fixture | flask/tests/conftest.py:57 | tp | the fixture yields as its last statement and has no teardown, so return does the same
+ward:python/pytest-useless-yield-fixture | flask/tests/conftest.py:63 | tp | the fixture yields as its last statement and has no teardown, so return does the same
+ward:python/pytest-useless-yield-fixture | httpx/tests/conftest.py:198 | tp | the fixture yields as its last statement and has no teardown, so return does the same
+ward:python/pytest-useless-yield-fixture | httpx/tests/conftest.py:204 | tp | the fixture yields as its last statement and has no teardown, so return does the same
+ward:python/pytest-useless-yield-fixture | httpx/tests/conftest.py:221 | tp | the fixture yields as its last statement and has no teardown, so return does the same
+ward:python/pytest-useless-yield-fixture | httpx/tests/conftest.py:287 | tp | the fixture yields as its last statement and has no teardown, so return does the same
+ward:python/raise-vanilla-args | flask/src/flask/cli.py:142 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | flask/src/flask/cli.py:159 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | flask/src/flask/cli.py:170 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | flask/src/flask/cli.py:805 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | flask/src/flask/cli.py:820 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | flask/src/flask/ctx.py:439 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | flask/src/flask/sansio/scaffold.py:291 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | flask/src/flask/testing.py:168 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | flask/tests/test_cli.py:130 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | httpx/httpx/_client.py:1616 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | httpx/httpx/_client.py:1687 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | httpx/httpx/_client.py:901 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | httpx/httpx/_client.py:972 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | httpx/httpx/_config.py:214 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | httpx/httpx/_decoders.py:199 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | httpx/httpx/_main.py:284 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | httpx/httpx/_models.py:683 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | httpx/httpx/_models.py:81 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | httpx/httpx/_types.py:94 | tp | the raise passes a long message written in the call
+ward:python/raise-vanilla-args | httpx/httpx/_urlparse.py:361 | tp | the raise passes a long message written in the call
+ward:python/redefined-loop-name | flask/src/flask/config.py:154 | tp | the loop variable is assigned again in the loop body
+ward:python/redefined-loop-name | httpx/httpx/_models.py:707 | tp | the loop variable is assigned again in the loop body
+ward:python/relative-imports | flask/src/flask/json/tag.py:56 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | flask/src/flask/json/tag.py:57 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | flask/src/flask/sansio/app.py:20 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | flask/src/flask/sansio/app.py:24 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | flask/src/flask/sansio/app.py:26 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | flask/src/flask/sansio/app.py:27 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | flask/src/flask/sansio/app.py:28 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | flask/src/flask/sansio/app.py:29 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | flask/src/flask/sansio/app.py:39 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | flask/src/flask/sansio/blueprints.py:8 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | flask/src/flask/sansio/scaffold.py:17 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | flask/src/flask/sansio/scaffold.py:18 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | flask/src/flask/sansio/scaffold.py:19 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | httpx/httpx/_transports/asgi.py:6 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | httpx/httpx/_transports/base.py:6 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | httpx/httpx/_transports/default.py:38 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | httpx/httpx/_transports/default.py:39 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | httpx/httpx/_transports/default.py:55 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | httpx/httpx/_transports/default.py:56 | tp | the import goes up through a parent package with relative dots
+ward:python/relative-imports | httpx/httpx/_transports/default.py:57 | tp | the import goes up through a parent package with relative dots
+ward:python/repeated-append | flask/src/flask/debughelpers.py:171 | tp | consecutive append calls on the same list can be one extend
+ward:python/return-count | httpx/tests/client/test_redirects.py:8 | tp | the function has more return statements than the limit
+ward:python/runtime-cast-value | httpx/httpx/_main.py:108 | tp | the type argument of cast is not quoted, so it is evaluated at run time
+ward:python/slice-copy | flask/tests/test_cli.py:169 | tp | a full slice copies the list, where copy() says so
+ward:python/slice-copy | flask/tests/test_logging.py:14 | tp | a full slice copies the list, where copy() says so
+ward:python/static-join-to-f-string | flask/src/flask/sansio/blueprints.py:100 | tp | the str separator joins a list written out in the call, which an f-string states directly
+ward:python/static-join-to-f-string | flask/tests/test_apps/cliapp/factory.py:9 | tp | the str separator joins a list written out in the call, which an f-string states directly
+ward:python/static-join-to-f-string | httpx/httpx/_models.py:649 | tp | the str separator joins a list written out in the call, which an f-string states directly
+ward:python/static-join-to-f-string | httpx/httpx/_urlparse.py:169 | tp | the str separator joins a list written out in the call, which an f-string states directly
+ward:python/static-join-to-f-string | httpx/httpx/_urlparse.py:179 | tp | the str separator joins a list written out in the call, which an f-string states directly
+ward:python/static-join-to-f-string | httpx/httpx/_urlparse.py:202 | tp | the str separator joins a list written out in the call, which an f-string states directly
+ward:python/static-join-to-f-string | httpx/httpx/_urls.py:384 | tp | the str separator joins a list written out in the call, which an f-string states directly
+ward:python/static-join-to-f-string | httpx/httpx/_urls.py:391 | tp | the str separator joins a list written out in the call, which an f-string states directly
+ward:python/timeout-error-alias | httpx/tests/conftest.py:263 | fp | asyncio.TimeoutError is the built-in TimeoutError only from Python 3.11 and the project supports 3.10, so the rewrite is not safe there
+ward:python/tls-verification-disabled | httpx/httpx/_config.py:44 | tp | the context or helper turns certificate checks off when verify is False
+ward:python/tls-verification-disabled | httpx/tests/test_config.py:77 | tp | the context or helper turns certificate checks off when verify is False
+ward:python/try-consider-else | flask/tests/test_json.py:261 | tp | the try body returns before the handlers, so the return belongs in else
+ward:python/try-consider-else | httpx/httpx/_client.py:1635 | tp | the try body returns before the handlers, so the return belongs in else
+ward:python/try-consider-else | httpx/httpx/_client.py:920 | tp | the try body returns before the handlers, so the return belongs in else
+ward:python/try-consider-else | httpx/httpx/_decoders.py:148 | tp | the try body returns before the handlers, so the return belongs in else
+ward:python/try-except-in-loop | flask/src/flask/cli.py:71 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | flask/src/flask/config.py:161 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | flask/src/flask/sansio/app.py:950 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | flask/src/flask/templating.py:76 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | flask/src/flask/templating.py:96 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | httpx/httpx/_auth.py:107 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | httpx/httpx/_auth.py:82 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | httpx/httpx/_client.py:1662 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | httpx/httpx/_client.py:1663 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | httpx/httpx/_client.py:1695 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | httpx/httpx/_client.py:947 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | httpx/httpx/_client.py:948 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | httpx/httpx/_client.py:980 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | httpx/httpx/_models.py:115 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | httpx/httpx/_models.py:121 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | httpx/httpx/_models.py:175 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | httpx/httpx/_models.py:709 | tp | a try statement sits in the body of a loop
+ward:python/try-except-in-loop | httpx/tests/conftest.py:261 | tp | a try statement sits in the body of a loop
+ward:python/try-except-pass | flask/src/flask/config.py:161 | tp | the handler only passes
+ward:python/try-except-pass | flask/tests/test_appctx.py:64 | tp | the handler only passes
+ward:python/try-except-pass | flask/tests/test_appctx.py:83 | tp | the handler only passes
+ward:python/try-except-pass | flask/tests/test_basic.py:823 | tp | the handler only passes
+ward:python/try-except-pass | flask/tests/test_basic.py:835 | tp | the handler only passes
+ward:python/try-except-pass | flask/tests/test_reqctx.py:37 | tp | the handler only passes
+ward:python/try-except-pass | flask/tests/test_reqctx.py:56 | tp | the handler only passes
+ward:python/type-alias-without-annotation | httpx/httpx/_client.py:185 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_transports/asgi.py:14 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_transports/asgi.py:18 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_transports/asgi.py:19 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_transports/asgi.py:22 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_transports/default.py:63 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_transports/mock.py:8 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_transports/mock.py:9 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_types.py:33 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_types.py:35 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_types.py:44 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_types.py:54 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_types.py:59 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_types.py:60 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_types.py:62 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_types.py:69 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_types.py:74 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/httpx/_types.py:75 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/tests/conftest.py:52 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-alias-without-annotation | httpx/tests/conftest.py:53 | tp | a type alias is assigned without a TypeAlias annotation
+ward:python/type-check-without-type-error | flask/src/flask/cli.py:141 | tp | the isinstance check raises an error other than TypeError
+ward:python/type-check-without-type-error | flask/src/flask/sansio/scaffold.py:688 | tp | the isinstance check raises an error other than TypeError
+ward:python/type-check-without-type-error | httpx/httpx/_client.py:1008 | tp | the isinstance check raises an error other than TypeError
+ward:python/type-check-without-type-error | httpx/httpx/_client.py:1724 | tp | the isinstance check raises an error other than TypeError
+ward:python/type-check-without-type-error | httpx/httpx/_config.py:122 | tp | the isinstance check raises an error other than TypeError
+ward:python/type-check-without-type-error | httpx/httpx/_models.py:1047 | tp | the isinstance check raises an error other than TypeError
+ward:python/type-check-without-type-error | httpx/httpx/_models.py:1070 | tp | the isinstance check raises an error other than TypeError
+ward:python/type-check-without-type-error | httpx/httpx/_models.py:943 | tp | the isinstance check raises an error other than TypeError
+ward:python/type-check-without-type-error | httpx/httpx/_models.py:966 | tp | the isinstance check raises an error other than TypeError
+ward:python/typing-only-standard-library-import | flask/src/flask/app.py:11 | tp | the name is only used in annotations, so the import can sit under TYPE_CHECKING
+ward:python/typing-only-standard-library-import | flask/src/flask/cli.py:15 | tp | the name is only used in annotations, so the import can sit under TYPE_CHECKING
+ward:python/typing-only-standard-library-import | flask/src/flask/cli.py:4 | tp | the name is only used in annotations, so the import can sit under TYPE_CHECKING
+ward:python/typing-only-standard-library-import | flask/src/flask/ctx.py:3 | tp | the name is only used in annotations, so the import can sit under TYPE_CHECKING
+ward:python/typing-only-standard-library-import | flask/src/flask/ctx.py:7 | tp | the name is only used in annotations, so the import can sit under TYPE_CHECKING
+ward:python/typing-only-standard-library-import | flask/src/flask/helpers.py:7 | tp | the name is only used in annotations, so the import can sit under TYPE_CHECKING
+ward:python/typing-only-standard-library-import | flask/src/flask/sansio/app.py:3 | tp | the name is only used in annotations, so the import can sit under TYPE_CHECKING
+ward:python/typing-only-standard-library-import | flask/src/flask/sansio/blueprints.py:3 | tp | the name is only used in annotations, so the import can sit under TYPE_CHECKING
+ward:python/typing-only-standard-library-import | flask/src/flask/testing.py:8 | tp | the name is only used in annotations, so the import can sit under TYPE_CHECKING
+ward:python/undocumented-magic-method | flask/src/flask/ctx.py:443 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | flask/src/flask/ctx.py:447 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | flask/tests/test_helpers.py:21 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_client.py:175 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_client.py:1990 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_config.py:235 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_content.py:35 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_models.py:1219 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_models.py:356 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_models.py:859 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_status_codes.py:35 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_transports/asgi.py:59 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_transports/base.py:15 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_transports/base.py:66 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_transports/default.py:217 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_transports/default.py:221 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_transports/wsgi.py:35 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_urls.py:377 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_urls.py:615 | tp | the special method has no docstring
+ward:python/undocumented-magic-method | httpx/httpx/_urls.py:618 | tp | the special method has no docstring
+ward:python/undocumented-public-init | flask/src/flask/config.py:23 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | flask/src/flask/debughelpers.py:28 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | flask/src/flask/json/provider.py:38 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | flask/src/flask/sansio/blueprints.py:174 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | flask/src/flask/testing.py:125 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | flask/src/flask/testing.py:49 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/httpx/_auth.py:119 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/httpx/_auth.py:187 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/httpx/_client.py:1353 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/httpx/_client.py:145 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/httpx/_client.py:168 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/httpx/_client.py:189 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/httpx/_content.py:32 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/httpx/_decoders.py:118 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/httpx/_decoders.py:272 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/httpx/_exceptions.py:287 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/httpx/_exceptions.py:356 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/httpx/_exceptions.py:92 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/httpx/_transports/asgi.py:87 | tp | the __init__ of a public class has no docstring
+ward:python/undocumented-public-init | httpx/tests/client/test_auth.py:39 | tp | the __init__ of a public class has no docstring
+ward:python/unnecessary-assign | flask/tests/test_reqctx.py:252 | tp | the value is assigned to a name and returned on the next line
+ward:python/unnecessary-assign | flask/tests/test_reqctx.py:262 | tp | the value is assigned to a name and returned on the next line
+ward:python/unnecessary-multiline-docstring | httpx/httpx/_client.py:1979 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/httpx/_client.py:225 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/httpx/_client.py:320 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/httpx/_client.py:331 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/httpx/_client.py:63 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/httpx/_models.py:1040 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/httpx/_models.py:1118 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/httpx/_models.py:140 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/httpx/_models.py:75 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/httpx/_models.py:759 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/httpx/_models.py:766 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/httpx/_models.py:877 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/tests/client/test_auth.py:177 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/tests/client/test_client.py:345 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/tests/client/test_cookies.py:87 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/tests/client/test_redirects.py:170 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/tests/client/test_redirects.py:311 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/tests/models/test_headers.py:91 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/tests/models/test_url.py:433 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-multiline-docstring | httpx/tests/models/test_url.py:558 | tp | a one-line docstring is spread over three lines
+ward:python/unnecessary-return-none | flask/tests/test_json.py:22 | tp | every return of the function gives None, so the explicit None adds nothing
+ward:python/unnecessary-return-none | flask/tests/test_reqctx.py:68 | tp | every return of the function gives None, so the explicit None adds nothing
+ward:python/unnecessary-return-none | flask/tests/test_reqctx.py:72 | tp | every return of the function gives None, so the explicit None adds nothing
+ward:python/unsafe-markup-use | flask/src/flask/json/tag.py:188 | tp | Markup wraps a value that is not a literal, so the value is not escaped
+ward:python/unsafe-markup-use | flask/tests/test_templating.py:77 | tp | Markup wraps a value that is not a literal, so the value is not escaped
+ward:python/unsafe-markup-use | flask/tests/test_templating.py:97 | tp | Markup wraps a value that is not a literal, so the value is not escaped
+ward:python/unsorted-dunder-all | httpx/httpx/__init__.py:29 | tp | the names of __all__ are not in the order the rule states
+ward:python/unsorted-dunder-all | httpx/httpx/_transports/__init__.py:7 | tp | the names of __all__ are not in the order the rule states
+ward:python/unsorted-dunder-slots | flask/src/flask/json/tag.py:234 | tp | the names of __slots__ are not sorted
+ward:python/unused-async | httpx/httpx/_transports/asgi.py:148 | tp | the async function never awaits, so it needs no async
+ward:python/unused-async | httpx/tests/client/test_async_client.py:318 | tp | the async function never awaits, so it needs no async
+ward:python/unused-async | httpx/tests/client/test_event_hooks.py:104 | tp | the async function never awaits, so it needs no async
+ward:python/unused-async | httpx/tests/client/test_event_hooks.py:182 | tp | the async function never awaits, so it needs no async
+ward:python/unused-async | httpx/tests/client/test_event_hooks.py:185 | tp | the async function never awaits, so it needs no async
+ward:python/unused-async | httpx/tests/client/test_event_hooks.py:70 | tp | the async function never awaits, so it needs no async
+ward:python/unused-async | httpx/tests/client/test_event_hooks.py:73 | tp | the async function never awaits, so it needs no async
+ward:python/unused-async | httpx/tests/test_asgi.py:59 | tp | the async function never awaits, so it needs no async
+ward:python/unused-async | httpx/tests/test_content.py:72 | tp | the async function never awaits, so it needs no async
+ward:python/unused-function | flask/tests/test_apps/cliapp/factory.py:12 | fp | the Flask command line loads this factory by name from the app option, which a search for calls cannot see
+ward:python/unused-function | flask/tests/test_apps/cliapp/factory.py:8 | fp | the Flask command line loads this factory by name from the app option, which a search for calls cannot see
+ward:python/unused-import | flask/examples/javascript/js_example/__init__.py:5 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | flask/src/flask/cli.py:497 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | flask/src/flask/cli.py:818 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | flask/src/flask/typing.py:7 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | flask/src/flask/typing.py:8 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | flask/src/flask/typing.py:9 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | flask/tests/test_apps/helloworld/wsgi.py:1 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | flask/tests/test_cli.py:523 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | httpx/httpx/_client.py:1392 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | httpx/httpx/_client.py:678 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | httpx/httpx/_transports/default.py:189 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | httpx/httpx/_transports/default.py:333 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | httpx/httpx/_types.py:25 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | httpx/httpx/_types.py:26 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | httpx/httpx/_types.py:27 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/unused-import | httpx/httpx/_types.py:28 | tp | the name is not read in the module; a noqa comment of the project marks it, and the gate lists it as a project suppression
+ward:python/use-implicit-booleaness-not-comparison-to-zero | flask/src/flask/debughelpers.py:163 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | flask/tests/test_basic.py:1949 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | flask/tests/test_cli.py:316 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | flask/tests/test_cli.py:340 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | flask/tests/test_cli.py:344 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | flask/tests/test_cli.py:381 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | flask/tests/test_cli.py:423 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | flask/tests/test_cli.py:471 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | flask/tests/test_cli.py:508 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | flask/tests/test_cli.py:517 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | httpx/tests/client/test_auth.py:367 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | httpx/tests/client/test_auth.py:553 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | httpx/tests/client/test_redirects.py:239 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | httpx/tests/models/test_responses.py:985 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | httpx/tests/test_main.py:110 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | httpx/tests/test_main.py:125 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | httpx/tests/test_main.py:28 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | httpx/tests/test_main.py:43 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | httpx/tests/test_main.py:61 | tp | an integer is compared to zero where its truth value says the same
+ward:python/use-implicit-booleaness-not-comparison-to-zero | httpx/tests/test_main.py:90 | tp | an integer is compared to zero where its truth value says the same
+ward:python/used-dummy-variable | flask/src/flask/app.py:1077 | tp | a name with a leading underscore is read after it is assigned
+ward:python/used-dummy-variable | flask/src/flask/app.py:1124 | tp | a name with a leading underscore is read after it is assigned
+ward:python/used-dummy-variable | flask/src/flask/testing.py:104 | tp | a name with a leading underscore is read after it is assigned
+ward:python/write-whole-file | httpx/tests/test_multipart.py:210 | tp | the with block only writes once, where write_bytes does it
+ward:python/yield-in-context-manager-in-async-generator | httpx/httpx/_models.py:1000 | tp | the async generator yields inside a with block, so the manager stays open across the yield
+ward:python/yield-in-context-manager-in-async-generator | httpx/httpx/_models.py:1003 | tp | the async generator yields inside a with block, so the manager stays open across the yield
+ward:python/yield-in-context-manager-in-async-generator | httpx/httpx/_models.py:1005 | tp | the async generator yields inside a with block, so the manager stays open across the yield
+ward:python/yield-in-context-manager-in-async-generator | httpx/httpx/_models.py:1021 | tp | the async generator yields inside a with block, so the manager stays open across the yield
+ward:python/yield-in-context-manager-in-async-generator | httpx/httpx/_models.py:1024 | tp | the async generator yields inside a with block, so the manager stays open across the yield
+ward:python/yield-in-context-manager-in-async-generator | httpx/httpx/_models.py:1026 | tp | the async generator yields inside a with block, so the manager stays open across the yield
+ward:python/yield-in-context-manager-in-async-generator | httpx/httpx/_models.py:1033 | tp | the async generator yields inside a with block, so the manager stays open across the yield
+ward:python/yield-in-context-manager-in-async-generator | httpx/httpx/_models.py:1035 | tp | the async generator yields inside a with block, so the manager stays open across the yield
+ward:python/yield-in-context-manager-in-async-generator | httpx/httpx/_models.py:1058 | tp | the async generator yields inside a with block, so the manager stays open across the yield
+ward:python/yield-in-context-manager-in-async-generator | httpx/httpx/_transports/default.py:272 | tp | the async generator yields inside a with block, so the manager stays open across the yield
