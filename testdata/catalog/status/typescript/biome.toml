@@ -113,7 +113,7 @@ no-react-native-deep-imports = "implemented"
 no-react-native-literal-colors = "implemented"
 no-react-native-raw-text = "implemented"
 no-react-object-type-as-default-prop = { status = "planned", issue = "#329" }
-no-react-prop-assignments = { status = "planned", issue = "#329" }
+no-react-prop-assignments = "implemented"
 no-react-specific-props = "implemented"
 no-react-string-refs = "implemented"
 no-redundant-alt = "implemented"
@@ -168,7 +168,7 @@ no-vue-data-object-declaration = "implemented"
 no-vue-deprecated-scoped-slots = "implemented"
 no-vue-duplicate-keys = { status = "planned", issue = "#329" }
 no-vue-import-compiler-macros = "implemented"
-no-vue-options-api = { status = "planned", issue = "#296" }
+no-vue-options-api = "implemented"
 no-vue-ref-as-operand = { status = "planned", issue = "#329" }
 no-vue-reserved-keys = { status = "planned", issue = "#329" }
 no-vue-reserved-props = { status = "planned", issue = "#329" }
@@ -273,6 +273,6 @@ use-valid-test-title = "implemented"
 use-vue-base-import = { status = "planned", issue = "#329" }
 use-vue-consistent-define-props-declaration = { status = "planned", issue = "#329" }
 use-vue-define-macros-order = { status = "planned", issue = "#296" }
-use-vue-multi-word-component-names = { status = "planned", issue = "#296" }
+use-vue-multi-word-component-names = "implemented"
 use-vue-next-tick-promise = "implemented"
 use-while = "implemented"

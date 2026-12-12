@@ -55,3 +55,115 @@ target = "comments"
 pattern = '^(?://|/\*+)[ \t]*(?!(?:eslint|istanbul|jscs|jshint|jslint|globals?|exported|c8|prettier|biome|ward|tslint)\b)(?![^\s:/?#]+://)[a-z]'
 message = "a comment starts with a capital letter"
 '''
+
+[[rules]]
+id = "ward:typescript/javadoc-missing-whitespace-after-asterisk"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '(?s)^/\*\*(?:.*?\n)?[ \t]*\*[^\s*/]'
+message = "the asterisk at the start of a documentation line is not followed by a space"
+'''
+
+[[rules]]
+id = "ward:javascript/javadoc-missing-whitespace-after-asterisk"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '(?s)^/\*\*(?:.*?\n)?[ \t]*\*[^\s*/]'
+message = "the asterisk at the start of a documentation line is not followed by a space"
+'''
+
+[[rules]]
+id = "ward:typescript/non-empty-atclause-description"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "docs"
+presets = ["standard", "strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '(?s)^/\*\*.*?\n[ \t]*\*[ \t]*@(?:returns?(?:[ \t]+\{[^}\n]*\})?|deprecated|since|(?:param|throws|exception)(?:[ \t]+\{[^}\n]*\})?[ \t]+[^\s*]+)[ \t]*(?:\n[ \t]*\*(?:[ \t]*@|/)|\*/)'
+message = "a block tag has no description"
+'''
+
+[[rules]]
+id = "ward:javascript/non-empty-atclause-description"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "docs"
+presets = ["standard", "strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '(?s)^/\*\*.*?\n[ \t]*\*[ \t]*@(?:returns?(?:[ \t]+\{[^}\n]*\})?|deprecated|since|(?:param|throws|exception)(?:[ \t]+\{[^}\n]*\})?[ \t]+[^\s*]+)[ \t]*(?:\n[ \t]*\*(?:[ \t]*@|/)|\*/)'
+message = "a block tag has no description"
+'''
+
+[[rules]]
+id = "ward:typescript/atclause-order"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "docs"
+presets = ["standard", "strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '(?s)^/\*\*.*?\n[ \t]*\*[ \t]*(?:@(?:returns?|throws|exception)\b.*?\n[ \t]*\*[ \t]*@param\b|@(?:throws|exception)\b.*?\n[ \t]*\*[ \t]*@returns?\b)'
+message = "block tags are out of order; write @param first, then @returns, then @throws"
+'''
+
+[[rules]]
+id = "ward:javascript/atclause-order"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "docs"
+presets = ["standard", "strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '(?s)^/\*\*.*?\n[ \t]*\*[ \t]*(?:@(?:returns?|throws|exception)\b.*?\n[ \t]*\*[ \t]*@param\b|@(?:throws|exception)\b.*?\n[ \t]*\*[ \t]*@returns?\b)'
+message = "block tags are out of order; write @param first, then @returns, then @throws"
+'''
+
+[[rules]]
+id = "ward:typescript/javadoc-block-tag-location"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '(?s)^/\*\*.*?\n[ \t]*\*[ \t]*[^@\s*/][^\n]*?[ \t]@(?:param|returns?|throws|exception|see|since|deprecated)\b'
+message = "a block tag must start its line in the comment"
+'''
+
+[[rules]]
+id = "ward:javascript/javadoc-block-tag-location"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '(?s)^/\*\*.*?\n[ \t]*\*[ \t]*[^@\s*/][^\n]*?[ \t]@(?:param|returns?|throws|exception|see|since|deprecated)\b'
+message = "a block tag must start its line in the comment"
+'''

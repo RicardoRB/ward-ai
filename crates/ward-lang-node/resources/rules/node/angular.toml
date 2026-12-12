@@ -468,3 +468,33 @@ ancestor-shape = ["(decorator '@' (decoratorCallExpression (decoratorMemberExpre
 not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
 message = "the same entry is listed twice in this metadata array"
 '''
+
+[[rules]]
+id = "ward:typescript/require-lifecycle-on-prototype"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyMemberDeclaration"]
+shape = ["(propertyMemberDeclaration .. (propertyName #ngOnInit|ngOnChanges|ngDoCheck|ngOnDestroy|ngAfterContentInit|ngAfterContentChecked|ngAfterViewInit|ngAfterViewChecked) .. (initializer '=' _) ..)"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "Angular looks up a lifecycle hook on the class prototype, so a property that holds a function is never called; declare a method"
+'''
+
+[[rules]]
+id = "ward:typescript/contextual-decorator"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = ["(& (classDeclaration (decoratorList .. (decorator '@' (decoratorCallExpression (decoratorMemberExpression #Injectable|Pipe|NgModule) ..)) ..) ..) (^ (classElement (decoratorList .. (decorator '@' (decoratorCallExpression (decoratorMemberExpression #Input|Output|HostBinding|HostListener|ViewChild|ViewChildren|ContentChild|ContentChildren) ..)) ..) ..)))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "an input, output, query or host decorator only works in a component or a directive; move it or change the class decorator"
+'''

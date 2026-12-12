@@ -1,0 +1,113 @@
+[[rules]]
+id = "ward:typescript/constant-gcm-nonce"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #createCipheriv (singleExpression identifier '.' #createCipheriv)) (arguments '(' (argumentList (argument StringLiteral/^[\"'][\\w-]*-gcm[\"']$/) ',' (argument _) ',' (argument literal) ..) ')'))",
+  "(singleExpression (| #createCipheriv (singleExpression identifier '.' #createCipheriv)) (arguments '(' (argumentList (argument StringLiteral/^[\"'][\\w-]*-gcm[\"']$/) ',' (argument _) ',' (argument (singleExpression (singleExpression #Buffer '.' #alloc) arguments)) ..) ')'))",
+  "(singleExpression (| #createCipheriv (singleExpression identifier '.' #createCipheriv)) (arguments '(' (argumentList (argument StringLiteral/^[\"'][\\w-]*-gcm[\"']$/) ',' (argument _) ',' (argument (singleExpression (singleExpression #Buffer '.' (identifierName 'from')) (arguments '(' (argumentList (argument literal) ..) ')'))) ..) ')'))",
+]
+message = "the nonce of a GCM cipher is a constant, so every message repeats it under the same key; pass crypto.randomBytes(12) for each message"
+'''
+
+[[rules]]
+id = "ward:javascript/constant-gcm-nonce"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #createCipheriv (singleExpression identifier '.' #createCipheriv)) (arguments '(' (argument StringLiteral/^[\"'][\\w-]*-gcm[\"']$/) ',' (argument _) ',' (argument literal) ..))",
+  "(singleExpression (| #createCipheriv (singleExpression identifier '.' #createCipheriv)) (arguments '(' (argument StringLiteral/^[\"'][\\w-]*-gcm[\"']$/) ',' (argument _) ',' (argument (singleExpression (singleExpression #Buffer '.' #alloc) arguments)) ..))",
+  "(singleExpression (| #createCipheriv (singleExpression identifier '.' #createCipheriv)) (arguments '(' (argument StringLiteral/^[\"'][\\w-]*-gcm[\"']$/) ',' (argument _) ',' (argument (singleExpression (singleExpression #Buffer '.' (identifierName 'from')) (arguments '(' (argument literal) ..))) ..))",
+]
+message = "the nonce of a GCM cipher is a constant, so every message repeats it under the same key; pass crypto.randomBytes(12) for each message"
+'''
+
+[[rules]]
+id = "ward:typescript/hostname-verification-disabled"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName #checkServerIdentity) ':' (singleExpression (anonymousFunction (arrowFunctionDeclaration .. (arrowFunctionBody (| #undefined|null 'undefined' 'null'))))))",
+  "(propertyAssignment (propertyName #checkServerIdentity) ':' (singleExpression (anonymousFunction (arrowFunctionDeclaration .. (arrowFunctionBody '{' (functionBody) '}')))))",
+  "(propertyAssignment (propertyName #checkServerIdentity) ':' (singleExpression (anonymousFunction 'function' .. '{' (functionBody) '}')))",
+  "(propertyAssignment (propertyName #checkServerIdentity) ':' (singleExpression (anonymousFunction 'function' .. '{' (functionBody (sourceElements (sourceElement (statement (returnStatement 'return' (expressionSequence (singleExpression (| #undefined|null 'undefined' 'null'))) ..))))) '}')))",
+]
+message = "this checkServerIdentity returns no error for any certificate, so the host name is never verified; keep the default or compare the name and return an error on a mismatch"
+'''
+
+[[rules]]
+id = "ward:javascript/hostname-verification-disabled"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName #checkServerIdentity) ':' (singleExpression (anonymousFunction (arrowFunctionParameters ..) '=>' (arrowFunctionBody (| #undefined|null 'undefined' 'null')))))",
+  "(propertyAssignment (propertyName #checkServerIdentity) ':' (singleExpression (anonymousFunction (arrowFunctionParameters ..) '=>' (arrowFunctionBody (functionBody '{' '}')))))",
+  "(propertyAssignment (propertyName #checkServerIdentity) ':' (singleExpression (anonymousFunction 'function' .. (functionBody '{' '}'))))",
+  "(propertyAssignment (propertyName #checkServerIdentity) ':' (singleExpression (anonymousFunction 'function' .. (functionBody '{' (sourceElements (sourceElement (statement (returnStatement 'return' (expressionSequence (singleExpression (| #undefined|null 'undefined' 'null'))) ..)))) '}'))))",
+]
+message = "this checkServerIdentity returns no error for any certificate, so the host name is never verified; keep the default or compare the name and return an error on a mismatch"
+'''
+
+[[rules]]
+id = "ward:typescript/template-autoescape-disabled"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName #autoescape) ':' BooleanLiteral/^false$/)",
+  "(propertyAssignment (propertyName #noEscape) ':' BooleanLiteral/^true$/)",
+]
+not-root-shape = [
+  "(! (| (^ (importFrom 'from' StringLiteral/^[\"'](nunjucks|handlebars)[\"']$/)) (^ (singleExpression (| #require 'require') (arguments '(' (argumentList (argument StringLiteral/^[\"'](nunjucks|handlebars)[\"']$/)) ')')))))",
+]
+message = "this option turns template escaping off, so a value written into the output can carry markup; keep escaping on and mark only the trusted value as safe"
+'''
+
+[[rules]]
+id = "ward:javascript/template-autoescape-disabled"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName #autoescape) ':' BooleanLiteral/^false$/)",
+  "(propertyAssignment (propertyName #noEscape) ':' BooleanLiteral/^true$/)",
+]
+not-root-shape = [
+  "(! (| (^ (importFrom 'from' StringLiteral/^[\"'](nunjucks|handlebars)[\"']$/)) (^ (singleExpression (| #require 'require') (arguments '(' (argument StringLiteral/^[\"'](nunjucks|handlebars)[\"']$/) ')')))))",
+]
+message = "this option turns template escaping off, so a value written into the output can carry markup; keep escaping on and mark only the trusted value as safe"
+'''

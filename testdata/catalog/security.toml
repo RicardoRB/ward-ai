@@ -56,7 +56,7 @@ not-applicable = { java = "the script-injection row covers script engine evaluat
 [[rule]]
 name = "constant-gcm-nonce"
 cwe = ["CWE-323"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/GCMParameterSpec.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Cipher.html", "https://cwe.mitre.org/data/definitions/323.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.aesgcm.encrypt", "https://developer.apple.com/documentation/cryptokit"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/GCMParameterSpec.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Cipher.html", "https://cwe.mitre.org/data/definitions/323.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.aesgcm.encrypt", "https://developer.apple.com/documentation/cryptokit", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptocreatecipherivalgorithm-key-iv-options"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -185,7 +185,7 @@ not-applicable = { typescript = "the header-injection row covers it", javascript
 [[rule]]
 name = "hostname-verification-disabled"
 cwe = ["CWE-297"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/net/ssl/HostnameVerifier.html", "https://hc.apache.org/httpcomponents-client-4.5.x/current/httpclient/apidocs/org/apache/http/conn/ssl/NoopHostnameVerifier.html", "https://cwe.mitre.org/data/definitions/297.html", "https://developer.apple.com/documentation/security"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/net/ssl/HostnameVerifier.html", "https://hc.apache.org/httpcomponents-client-4.5.x/current/httpclient/apidocs/org/apache/http/conn/ssl/NoopHostnameVerifier.html", "https://cwe.mitre.org/data/definitions/297.html", "https://developer.apple.com/documentation/security", "https://nodejs.org/docs/latest-v22.x/api/tls.html#tlsconnectoptions-callback"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the tls-verification-disabled row covers it: .NET checks the host name and the chain in one validation callback" }
 
 [[rule]]
@@ -318,7 +318,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "template-autoescape-disabled"
 cwe = ["CWE-79"]
-sources = ["https://jinja.palletsprojects.com/en/stable/api/#autoescaping", "https://jinja.palletsprojects.com/en/stable/api/#jinja2.Environment", "https://cwe.mitre.org/data/definitions/79.html"]
+sources = ["https://jinja.palletsprojects.com/en/stable/api/#autoescaping", "https://jinja.palletsprojects.com/en/stable/api/#jinja2.Environment", "https://cwe.mitre.org/data/definitions/79.html", "https://mozilla.github.io/nunjucks/api.html#configure", "https://handlebarsjs.com/api-reference/compilation.html"]
 not-applicable = { swift = "Leaf, the template engine of Vapor, escapes by default and has no setting to turn that off; unescaped output is chosen inside a template, not in Swift code", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "Razor always encodes the output it writes and has no switch to turn that off; the unsafe-framework-trust rule covers Html.Raw" }
 ruff = ["S701"]
 

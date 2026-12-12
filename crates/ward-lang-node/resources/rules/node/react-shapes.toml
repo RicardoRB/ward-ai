@@ -163,3 +163,43 @@ shape = [
 ]
 message = "the viewport meta tag must not stop users from zooming"
 '''
+
+[[rules]]
+id = "ward:typescript/no-react-prop-assignments"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression #props) '.' _) '=' _)",
+  "(singleExpression (singleExpression (singleExpression #props) '.' _) assignmentOperator _)",
+  "(singleExpression (singleExpression (singleExpression #props) '.' _) '++'|'--')",
+  "(singleExpression '++'|'--' (singleExpression (singleExpression #props) '.' _))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(react|preact)(\\/.*)?.$/)))"]
+message = "props belong to the parent and are read only; copy the value into state or a local variable before changing it"
+'''
+
+[[rules]]
+id = "ward:javascript/no-react-prop-assignments"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression #props) '.' _) '=' _)",
+  "(singleExpression (singleExpression (singleExpression #props) '.' _) assignmentOperator _)",
+  "(singleExpression (singleExpression (singleExpression #props) '.' _) '++'|'--')",
+  "(singleExpression '++'|'--' (singleExpression (singleExpression #props) '.' _))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(react|preact)(\\/.*)?.$/)))"]
+message = "props belong to the parent and are read only; copy the value into state or a local variable before changing it"
+'''
