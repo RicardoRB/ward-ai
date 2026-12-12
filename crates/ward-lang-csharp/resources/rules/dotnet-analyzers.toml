@@ -382,3 +382,980 @@ shape = [
 ]
 message = "use ArgumentNullException.ThrowIfNull instead of the null check and throw"
 '''
+
+# Design and naming rules of the second batch: type shapes, attribute and modifier checks.
+
+[[rules]]
+id = "ward:csharp/static-member-on-generic-type"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(& (member_declaration .. (modifier 'public'|'protected') ..) (member_declaration .. (modifier 'static') ..) (member_declaration .. (member_body (| method_declaration property_declaration)) ..))",
+]
+ancestor-kinds = ["type_declaration", "member_declaration"]
+ancestor-shape = [
+  "(type_declaration .. (type_declaration_body (class_declaration|struct_declaration 'class'|'struct' _ type_parameter_list ..)))",
+  "(member_declaration .. (member_body (type_declaration_body (class_declaration|struct_declaration 'class'|'struct' _ type_parameter_list ..))))",
+]
+message = "a static member of a generic type needs the type arguments at every call; move it to a non-generic class"
+'''
+
+[[rules]]
+id = "ward:csharp/excessive-generic-type-parameters"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_parameter_list"]
+shape = [
+  "(type_parameter_list '<' type_parameter_declaration ',' type_parameter_declaration ',' type_parameter_declaration ..)",
+]
+parent-shape = [
+  "(class_declaration|struct_declaration|interface_declaration|record_declaration ..)",
+]
+message = "the type has more than two type parameters, which makes its uses hard to read; reduce them or group them in a type"
+'''
+
+[[rules]]
+id = "ward:csharp/attribute-usage-missing"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_declaration"]
+shape = [
+  "(type_declaration .. (type_declaration_body (class_declaration 'class' _ (class_base ':' (base_type #Attribute) ..) ..)))",
+]
+not-shape = [
+  "(type_declaration .. (modifier 'abstract') ..)",
+  "(^ (attribute (attribute_name #AttributeUsage|AttributeUsageAttribute) ..))",
+]
+message = "the attribute class has no [AttributeUsage], so it can be applied to any target; declare where it is valid"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-underlying-type-not-int"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enum_declaration"]
+shape = [
+  "(enum_declaration 'enum' _ ':' (type_ 'byte'|'sbyte'|'short'|'ushort'|'uint'|'long'|'ulong') ..)",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
+every-ancestor-kinds = ["member_declaration", "type_declaration"]
+message = "the public enum has an underlying type other than int; keep int unless the values need another size"
+'''
+
+[[rules]]
+id = "ward:csharp/visible-nested-type"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration .. (modifier 'public'|'protected') .. (member_body (type_declaration_body (class_declaration|struct_declaration|interface_declaration|record_declaration ..))))",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
+every-ancestor-kinds = ["member_declaration", "type_declaration"]
+message = "the nested type is visible outside the declaring type; declare it at namespace level or make it private"
+'''
+
+[[rules]]
+id = "ward:csharp/empty-interface"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["interface_declaration"]
+shape = [
+  "(interface_declaration 'interface' _ (class_body '{' '}'))",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
+every-ancestor-kinds = ["member_declaration", "type_declaration"]
+message = "the public interface has no members and no base interface; use an attribute to mark types instead"
+'''
+
+[[rules]]
+id = "ward:csharp/obsolete-without-message"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attribute"]
+shape = [
+  "(attribute (attribute_name #Obsolete|ObsoleteAttribute))",
+]
+message = "the [Obsolete] attribute has no message; say what to use instead"
+'''
+
+[[rules]]
+id = "ward:csharp/write-only-property"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration .. (modifier 'public'|'protected') .. (member_body (property_declaration .. (property_body '{' (accessor_declaration .. (accessor_keyword 'set'|'init') ..) '}'))))",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
+every-ancestor-kinds = ["member_declaration", "type_declaration"]
+message = "the property has a setter and no getter; add a getter or replace the property with a method"
+'''
+
+[[rules]]
+id = "ward:csharp/protected-member-in-sealed-type"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration .. (modifier 'protected') ..)",
+]
+not-shape = [
+  "(member_declaration .. (modifier 'override') ..)",
+  "(member_declaration .. (modifier 'private') ..)",
+]
+ancestor-kinds = ["type_declaration", "member_declaration"]
+ancestor-shape = [
+  "(type_declaration .. (modifier 'sealed') ..)",
+  "(member_declaration .. (modifier 'sealed') ..)",
+]
+message = "no class can derive from a sealed class, so a protected member is only reachable from the class itself; make it private"
+'''
+
+[[rules]]
+id = "ward:csharp/platform-invoke-outside-native-methods"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(& (member_declaration .. (member_body method_declaration)) (^ (attribute (attribute_name #DllImport) ..)))",
+]
+ancestor-kinds = ["type_declaration", "member_declaration"]
+not-ancestor-shape = [
+  "(type_declaration .. (type_declaration_body (class_declaration|struct_declaration 'class'|'struct' #NativeMethods|SafeNativeMethods|UnsafeNativeMethods ..)))",
+  "(member_declaration .. (member_body (type_declaration_body (class_declaration|struct_declaration 'class'|'struct' #NativeMethods|SafeNativeMethods|UnsafeNativeMethods ..))))",
+]
+message = "declare platform invoke methods in a class named NativeMethods, SafeNativeMethods or UnsafeNativeMethods"
+'''
+
+[[rules]]
+id = "ward:csharp/cancellation-token-not-last"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["parameter_list"]
+shape = [
+  "(parameter_list .. (parameter (type_ #CancellationToken) _ ..) ',' (parameter (type_ ..) _ ..) ..)",
+]
+message = "the CancellationToken parameter is not the last one; callers expect it at the end"
+'''
+
+[[rules]]
+id = "ward:csharp/duplicate-enum-value"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enum_body"]
+shape = [
+  "(enum_body '{' .. (enum_member_declaration _ '=' $v) .. (enum_member_declaration _ '=' $v) ..)",
+]
+message = "two enum members have the same value; give each member its own value or write the alias on purpose"
+'''
+
+# Globalization, guard-clause and naming rules.
+
+[[rules]]
+id = "ward:csharp/string-format-without-provider"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (| 'string' #String) '.' #Format) '(' (argument_list (argument String_Literal) ..) ')')",
+]
+message = "string.Format formats numbers, dates and other values with the current culture; pass CultureInfo.InvariantCulture or the culture the text is for as the first argument"
+'''
+
+[[rules]]
+id = "ward:csharp/culture-sensitive-case-conversion"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression _ '.' #ToLower|ToUpper) '(' ')')",
+]
+message = "ToLower and ToUpper without a culture follow the current culture, so the result changes from one machine to another; use ToLowerInvariant, ToUpperInvariant or pass the culture"
+'''
+
+[[rules]]
+id = "ward:csharp/string-search-without-comparison"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression _ '.' #StartsWith|EndsWith|IndexOf|LastIndexOf) '(' (argument_list (argument String_Literal)) ')')",
+]
+message = "this search of a string uses the current culture; pass a StringComparison, usually StringComparison.Ordinal"
+'''
+
+[[rules]]
+id = "ward:csharp/lowercase-normalization"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression _ '.' #ToLowerInvariant) '(' ')')",
+  "(primary_expression (primary_expression _ '.' #ToLower) '(' (argument_list (argument (primary_expression #CultureInfo '.' #InvariantCulture))) ')')",
+]
+message = "normalize strings to upper case, because some characters survive a round trip to upper case but not to lower case"
+'''
+
+[[rules]]
+id = "ward:csharp/empty-string-guard-throw-helper"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' (boolean_expression (primary_expression (primary_expression (| 'string' #String) '.' #IsNullOrEmpty) '(' (argument_list $x) ')')) ')' (embedded_statement (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #ArgumentException|ArgumentNullException) '(' (argument_list .. (argument (primary_expression 'nameof' '(' (argument_list $x) ')')) ..) ')')) ';')))",
+  "(if_statement 'if' '(' (boolean_expression (primary_expression (primary_expression (| 'string' #String) '.' #IsNullOrEmpty) '(' (argument_list $x) ')')) ')' (embedded_statement (block '{' (statement_list (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #ArgumentException|ArgumentNullException) '(' (argument_list .. (argument (primary_expression 'nameof' '(' (argument_list $x) ')')) ..) ')')) ';')) '}')))",
+]
+message = "use ArgumentException.ThrowIfNullOrEmpty instead of the check and throw"
+'''
+
+[[rules]]
+id = "ward:csharp/out-of-range-guard-throw-helper"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' (boolean_expression (| (operator_expression $x '<' Integer_Literal/^0$/) (operator_expression $x '<=' Integer_Literal/^0$/) (operator_expression $x '==' Integer_Literal/^0$/))) ')' (embedded_statement (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #ArgumentOutOfRangeException) '(' (argument_list (argument (primary_expression 'nameof' '(' (argument_list $x) ')')) ..) ')')) ';')))",
+  "(if_statement 'if' '(' (boolean_expression (| (operator_expression $x '<' Integer_Literal/^0$/) (operator_expression $x '<=' Integer_Literal/^0$/) (operator_expression $x '==' Integer_Literal/^0$/))) ')' (embedded_statement (block '{' (statement_list (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #ArgumentOutOfRangeException) '(' (argument_list (argument (primary_expression 'nameof' '(' (argument_list $x) ')')) ..) ')')) ';')) '}')))",
+]
+message = "use ArgumentOutOfRangeException.ThrowIfNegative, ThrowIfNegativeOrZero or ThrowIfZero instead of the check and throw"
+'''
+
+[[rules]]
+id = "ward:csharp/disposed-guard-throw-helper"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' (boolean_expression (| Simple_Identifier/(?i)^_?(?:is)?disposed$/ (primary_expression 'this' '.' Simple_Identifier/(?i)^_?(?:is)?disposed$/))) ')' (embedded_statement (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #ObjectDisposedException) '(' (argument_list ..) ')')) ';')))",
+  "(if_statement 'if' '(' (boolean_expression (| Simple_Identifier/(?i)^_?(?:is)?disposed$/ (primary_expression 'this' '.' Simple_Identifier/(?i)^_?(?:is)?disposed$/))) ')' (embedded_statement (block '{' (statement_list (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #ObjectDisposedException) '(' (argument_list ..) ')')) ';')) '}')))",
+]
+message = "use ObjectDisposedException.ThrowIf instead of the check and throw"
+'''
+
+[[rules]]
+id = "ward:csharp/base-type-name-suffix"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["class_declaration"]
+shape = [
+  "(class_declaration 'class' Simple_Identifier/^(?!.*Attribute$).*$/ (class_base ':' (base_type #Attribute) ..) ..)",
+  "(class_declaration 'class' Simple_Identifier/^(?!.*Exception$).*$/ (class_base ':' (base_type #Exception|ApplicationException|SystemException) ..) ..)",
+  "(class_declaration 'class' Simple_Identifier/^(?!.*EventArgs$).*$/ (class_base ':' (base_type #EventArgs) ..) ..)",
+  "(class_declaration 'class' Simple_Identifier/^(?!.*Stream$).*$/ (class_base ':' (base_type #Stream) ..) ..)",
+]
+message = "the name of a class that derives from Attribute, Exception, EventArgs or Stream ends with that base name"
+'''
+
+[[rules]]
+id = "ward:csharp/event-before-after-prefix"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["event_declaration"]
+shape = [
+  "(event_declaration 'event' _ (variable_declarators .. (variable_declarator Simple_Identifier/^(?:Before|After)[A-Z]\\w*$/ ..) ..) ';')",
+]
+message = "name the event for the moment it signals with a present or past tense verb, such as Closing and Closed, not with a Before or After prefix"
+'''
+
+# Performance, reliability and usage rules.
+
+[[rules]]
+id = "ward:csharp/multidimensional-array"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["rank_specifier"]
+shape = [
+  "(rank_specifier '[' ',' ..)",
+]
+ancestor-kinds = ["array_creation_expression", "local_variable_declaration", "field_declaration", "parameter", "property_declaration", "method_declaration"]
+ancestor-shape = [
+  "(local_variable_declaration ..)",
+  "(field_declaration ..)",
+  "(parameter ..)",
+  "(property_declaration ..)",
+  "(method_declaration ..)",
+]
+message = "a multidimensional array is slow to index and cannot be used through IEnumerable<T>; use a jagged array or a flat array with an index calculation"
+'''
+
+[[rules]]
+id = "ward:csharp/struct-without-equals"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_declaration"]
+shape = [
+  "(type_declaration .. (modifier 'public') .. (type_declaration_body (struct_declaration 'struct' ..)))",
+]
+not-shape = [
+  "(^ (method_declaration .. (member_name #Equals) ..))",
+]
+message = "the public struct does not override Equals, so comparing two values uses reflection and boxes them; override Equals and GetHashCode"
+'''
+
+[[rules]]
+id = "ward:csharp/array-property"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration .. (modifier 'public'|'protected') .. (member_body (property_declaration (type_ .. (rank_specifier '[' ']')) ..)))",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
+every-ancestor-kinds = ["member_declaration", "type_declaration"]
+message = "a property that returns an array hands out the array or a copy of it on every read; return a read-only collection or add a method"
+'''
+
+[[rules]]
+id = "ward:csharp/count-instead-of-any"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression (primary_expression (primary_expression _ '.' #Count|LongCount) '(' ')') '>'|'!='|'==' Integer_Literal/^0$/)",
+  "(operator_expression (primary_expression (primary_expression _ '.' #Count|LongCount) '(' ')') '>='|'<' Integer_Literal/^1$/)",
+]
+message = "Count() walks the whole sequence to compare it with zero; use Any() or !Any()"
+'''
+
+[[rules]]
+id = "ward:csharp/process-info-via-environment"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (primary_expression #Process '.' #GetCurrentProcess) '(' ')') '.' #Id)",
+  "(primary_expression (primary_expression (primary_expression (primary_expression #Process '.' #GetCurrentProcess) '(' ')') '.' #MainModule) '.' #FileName)",
+  "(primary_expression (primary_expression #Thread '.' #CurrentThread) '.' #ManagedThreadId)",
+]
+message = "use Environment.ProcessId, Environment.ProcessPath or Environment.CurrentManagedThreadId instead of creating a Process or Thread object"
+'''
+
+[[rules]]
+id = "ward:csharp/single-character-string-argument"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression _ '.' #Append|Contains|StartsWith|EndsWith|IndexOf|LastIndexOf) '(' (argument_list (argument String_Literal/^\"(?:[^\"\\\\]|\\\\.)\"$/)) ')')",
+]
+message = "the string argument is a single character; pass a char, which is faster than searching for a one-character string"
+'''
+
+[[rules]]
+id = "ward:csharp/dictionary-keys-contains"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (primary_expression _ '.' #Keys) '.' #Contains) '(' (argument_list ..) ')')",
+  "(primary_expression (primary_expression (primary_expression _ '.' #Values) '.' #Contains) '(' (argument_list ..) ')')",
+]
+message = "call ContainsKey or ContainsValue on the dictionary instead of Keys.Contains or Values.Contains"
+'''
+
+[[rules]]
+id = "ward:csharp/contains-key-before-remove"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' (boolean_expression (primary_expression (primary_expression $d '.' #ContainsKey) '(' (argument_list $k) ')')) ')' (embedded_statement (expression_statement (primary_expression (primary_expression $d '.' #Remove) '(' (argument_list $k) ')') ';')))",
+  "(if_statement 'if' '(' (boolean_expression (primary_expression (primary_expression $d '.' #ContainsKey) '(' (argument_list $k) ')')) ')' (embedded_statement (block '{' (statement_list (expression_statement (primary_expression (primary_expression $d '.' #Remove) '(' (argument_list $k) ')') ';')) '}')))",
+]
+message = "Remove already does nothing when the key is missing; drop the ContainsKey check"
+'''
+
+[[rules]]
+id = "ward:csharp/contains-key-before-add"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' (boolean_expression (unary_expression (logical_negation_operator '!') (primary_expression (primary_expression $d '.' #ContainsKey) '(' (argument_list $k) ')'))) ')' (embedded_statement (expression_statement (primary_expression (primary_expression $d '.' #Add) '(' (argument_list (argument $k) ',' (argument _)) ')') ';')))",
+  "(if_statement 'if' '(' (boolean_expression (unary_expression (logical_negation_operator '!') (primary_expression (primary_expression $d '.' #ContainsKey) '(' (argument_list $k) ')'))) ')' (embedded_statement (block '{' (statement_list (expression_statement (primary_expression (primary_expression $d '.' #Add) '(' (argument_list (argument $k) ',' (argument _)) ')') ';')) '}')))",
+]
+message = "use TryAdd, which checks and adds with one lookup"
+'''
+
+[[rules]]
+id = "ward:csharp/index-of-zero-comparison"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression (primary_expression (primary_expression _ '.' #IndexOf) '(' (argument_list (argument _)) ')') '=='|'!=' Integer_Literal/^0$/)",
+]
+message = "IndexOf searches the whole string when the answer is only whether it starts with the value; use StartsWith"
+'''
+
+[[rules]]
+id = "ward:csharp/case-conversion-before-comparison"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["operator_expression", "primary_expression"]
+shape = [
+  "(operator_expression (primary_expression (primary_expression _ '.' #ToLower|ToUpper|ToLowerInvariant|ToUpperInvariant) '(' .. ')') '=='|'!=' _)",
+  "(operator_expression _ '=='|'!=' (primary_expression (primary_expression _ '.' #ToLower|ToUpper|ToLowerInvariant|ToUpperInvariant) '(' .. ')'))",
+  "(primary_expression (primary_expression (primary_expression (primary_expression _ '.' #ToLower|ToUpper|ToLowerInvariant|ToUpperInvariant) '(' .. ')') '.' #Equals|StartsWith|EndsWith|Contains) '(' (argument_list ..) ')')",
+]
+message = "the case conversion allocates a new string only to compare it; compare with StringComparison.OrdinalIgnoreCase or the culture-aware ignore-case option"
+'''
+
+[[rules]]
+id = "ward:csharp/hex-string-conversion"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (primary_expression (primary_expression #BitConverter '.' #ToString) '(' (argument_list ..) ')') '.' #Replace) '(' (argument_list (argument String_Literal/^\"-\"$/) ',' (argument String_Literal/^\"\"$/)) ')')",
+]
+message = "use Convert.ToHexString instead of BitConverter.ToString and Replace, which allocates two strings"
+'''
+
+[[rules]]
+id = "ward:csharp/regex-single-use-allocation"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (object_creation_expression 'new' (type_ #Regex) '(' (argument_list ..) ')') '.' #IsMatch|Count) '(' (argument_list ..) ')')",
+]
+message = "the Regex object is created for one call; call the static Regex.IsMatch or Regex.Count, which reuse a cached instance"
+'''
+
+[[rules]]
+id = "ward:csharp/static-hash-data"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (primary_expression (primary_expression #SHA1|SHA256|SHA384|SHA512|MD5 '.' #Create) '(' ')') '.' #ComputeHash) '(' (argument_list ..) ')')",
+]
+message = "use the static HashData method of the algorithm instead of creating an instance to hash one value"
+'''
+
+[[rules]]
+id = "ward:csharp/ignored-method-result"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["expression_statement"]
+shape = [
+  "(expression_statement (primary_expression (primary_expression _ '.' #Trim|TrimStart|TrimEnd|ToUpper|ToLower|ToUpperInvariant|ToLowerInvariant|Substring|PadLeft|PadRight) '(' .. ')') ';')",
+]
+message = "strings are immutable, so the call returns a new string and the statement discards it; assign the result"
+'''
+
+[[rules]]
+id = "ward:csharp/lock-on-weak-identity"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["lock_statement"]
+shape = [
+  "(lock_statement 'lock' '(' (typeof_expression ..) ')' ..)",
+  "(lock_statement 'lock' '(' String_Literal ')' ..)",
+]
+message = "any code can lock on a type object or a string literal, so the lock can block unrelated code; lock on a private object"
+'''
+
+[[rules]]
+id = "ward:csharp/await-without-configure-await"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["await_expression"]
+shape = [
+  "(await_expression 'await' _)",
+]
+not-shape = [
+  "(await_expression 'await' (primary_expression (primary_expression _ '.' #ConfigureAwait) '(' ..))",
+]
+message = "the await does not call ConfigureAwait, so a library resumes on the caller's context; add ConfigureAwait(false) when the code needs no context"
+'''
+
+[[rules]]
+id = "ward:csharp/task-scheduler-not-specified"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (primary_expression #Task '.' #Factory) '.' #StartNew) '(' (argument_list (argument _)) ')')",
+  "(primary_expression (primary_expression (primary_expression #Task '.' #Factory) '.' #StartNew) '(' (argument_list (argument _) ',' (argument _)) ')')",
+  "(primary_expression (primary_expression (primary_expression #Task '.' #Factory) '.' #StartNew) '(' (argument_list (argument _) ',' (argument _) ',' (argument _)) ')')",
+  "(primary_expression (primary_expression _ '.' #ContinueWith) '(' (argument_list (argument _)) ')')",
+]
+high-shape = [
+  "(primary_expression (primary_expression (primary_expression #Task '.' #Factory) '.' #StartNew) '(' (argument_list ..) ')')",
+]
+message = "no TaskScheduler is passed, so the task runs on the current scheduler, which inside a UI or request context is not the thread pool; pass TaskScheduler.Default or the scheduler you mean"
+'''
+
+[[rules]]
+id = "ward:csharp/property-assigns-itself"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["property_declaration"]
+shape = [
+  "(property_declaration .. (member_name $p) (property_body '{' .. (accessor_declaration (accessor_keyword 'set') (accessor_body (block '{' (statement_list (expression_statement (expression $p (assignment_operator '=') 'value') ';')) '}'))) .. '}'))",
+  "(property_declaration .. (member_name $p) (property_body '{' .. (accessor_declaration (accessor_keyword 'get') (accessor_body (block '{' (statement_list (return_statement 'return' $p ';')) '}'))) .. '}'))",
+  "(property_declaration .. (member_name $p) (property_body '=>' $p ';'))",
+]
+message = "the accessor reads or writes the property it belongs to, so it calls itself until the stack overflows; use a backing field"
+'''
+
+[[rules]]
+id = "ward:csharp/dispose-without-base-call"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration .. (modifier 'override') .. (member_body (method_declaration (return_type 'void') (member_name #Dispose) '(' (parameter_list (parameter (type_ 'bool') _)) ')' ..)))",
+]
+not-shape = [
+  "(^ (base_access 'base' '.' #Dispose))",
+]
+message = "the Dispose override never calls base.Dispose, so the base class never releases its resources"
+'''
+
+[[rules]]
+id = "ward:csharp/equals-without-get-hash-code"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["class_body"]
+shape = [
+  "(class_body '{' .. (member_declaration .. (modifier 'override') .. (member_body (method_declaration (return_type 'bool') (member_name #Equals) '(' (parameter_list ..) ')' ..))) .. '}')",
+]
+not-shape = [
+  "(^ (method_declaration .. (member_name #GetHashCode) ..))",
+]
+message = "the type overrides Equals but not GetHashCode, so equal values get different hash codes and break dictionaries and sets"
+'''
+
+[[rules]]
+id = "ward:csharp/operator-equals-without-equals"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["class_body"]
+shape = [
+  "(class_body '{' .. (member_declaration .. (member_body (operator_declaration .. 'operator' (overloadable_operator '==') ..)) ..) .. '}')",
+]
+not-shape = [
+  "(^ (method_declaration .. (member_name #Equals) ..))",
+]
+message = "the type overloads == but does not override Equals, so == and Equals can disagree; override Equals to match the operator"
+'''
+
+[[rules]]
+id = "ward:csharp/settable-collection-property"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["member_declaration"]
+shape = [
+  "(member_declaration .. (modifier 'public'|'protected') .. (member_body (property_declaration (type_ (namespace_or_type_name #List|Dictionary|HashSet|SortedSet|Queue|Stack|Collection|ObservableCollection|IList|ICollection|IDictionary|ISet|SortedDictionary|SortedList|LinkedList type_argument_list)) (member_name _) (property_body '{' .. (accessor_declaration (accessor_keyword 'set') ..) .. '}'))))",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+]
+every-ancestor-kinds = ["member_declaration", "type_declaration"]
+message = "a collection property with a setter lets callers replace the whole collection; make the setter private or remove it and let callers change the items"
+'''
+
+[[rules]]
+id = "ward:csharp/task-completion-source-options"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression"]
+shape = [
+  "(object_creation_expression 'new' (type_ #TaskCompletionSource) '(' (argument_list (argument (primary_expression #TaskContinuationOptions '.' _))) ')')",
+  "(object_creation_expression 'new' (type_ (namespace_or_type_name #TaskCompletionSource type_argument_list)) '(' (argument_list (argument (primary_expression #TaskContinuationOptions '.' _))) ')')",
+]
+message = "the TaskCompletionSource constructor takes TaskCreationOptions; the TaskContinuationOptions value is read as the state object"
+'''
+
+[[rules]]
+id = "ward:csharp/index-of-contains-comparison"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression (primary_expression (primary_expression _ '.' #IndexOf) '(' (argument_list (argument _)) ')') '>='|'<' Integer_Literal/^0$/)",
+  "(operator_expression (primary_expression (primary_expression _ '.' #IndexOf) '(' (argument_list (argument _)) ')') '>'|'=='|'!=' (unary_expression '-' Integer_Literal/^1$/))",
+]
+message = "the comparison only asks whether the value occurs; use Contains"
+'''
+
+[[rules]]
+id = "ward:csharp/cancellation-check-throw-helper"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' '(' (boolean_expression (primary_expression $t '.' #IsCancellationRequested)) ')' (embedded_statement (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #OperationCanceledException) '(' .. ')')) ';')))",
+  "(if_statement 'if' '(' (boolean_expression (primary_expression $t '.' #IsCancellationRequested)) ')' (embedded_statement (block '{' (statement_list (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #OperationCanceledException) '(' .. ')')) ';')) '}')))",
+]
+message = "call ThrowIfCancellationRequested on the token instead of checking it and throwing"
+'''
+
+[[rules]]
+id = "ward:csharp/string-compare-equality"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression (primary_expression (primary_expression (| 'string' #String) '.' #Compare) '(' (argument_list (argument _) ',' (argument _) ..) ')') '=='|'!=' Integer_Literal/^0$/)",
+]
+message = "string.Compare compared with zero only tests equality; call string.Equals, which says so and skips the ordering work"
+'''
+
+[[rules]]
+id = "ward:csharp/module-initializer-attribute"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attribute"]
+shape = [
+  "(attribute (attribute_name #ModuleInitializer|ModuleInitializerAttribute) ..)",
+]
+message = "a module initializer runs when the assembly loads, before the code that uses it can prepare; a library should not use one"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-generic-overload"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression #Enum '.' #Parse|GetValues|GetNames|GetName|IsDefined) '(' (argument_list (argument (typeof_expression 'typeof' '(' (type_ Simple_Identifier/^(?!T(?:[A-Z]\\w*)?$).*$/) ')')) ..) ')')",
+]
+message = "the enum type is written in typeof; call the generic overload, which is type safe and avoids the boxing"
+'''
+
+[[rules]]
+id = "ward:csharp/argument-exception-message-as-name"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression"]
+shape = [
+  "(object_creation_expression 'new' (type_ #ArgumentNullException|ArgumentOutOfRangeException) '(' (argument_list (argument String_Literal/^\"[^\"]* [^\"]*\"$/)) ')')",
+  "(object_creation_expression 'new' (type_ #ArgumentException) '(' (argument_list (argument _) ',' (argument String_Literal/^\"[^\"]* [^\"]*\"$/)) ')')",
+]
+message = "a text with spaces is passed where the parameter name belongs; pass the parameter name there and the message in its own argument"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-reserved-member"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enum_member_declaration"]
+shape = [
+  "(enum_member_declaration Simple_Identifier/(?i)^reserved$/ ..)",
+]
+message = "a member named Reserved promises future use that a new version cannot keep; remove it or give it a real name"
+'''

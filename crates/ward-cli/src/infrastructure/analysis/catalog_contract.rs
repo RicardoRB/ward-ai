@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 179] = [
+const OPT_IN_ONLY: [&str; 194] = [
     // restriction, pedantic and nursery shapes that report idiomatic code or decide from a name alone
     "ward:rust/use-self",
     "ward:rust/semicolon-if-nothing-returned",
@@ -267,6 +267,22 @@ const OPT_IN_ONLY: [&str; 179] = [
     "ward:rust/fallible-impl-from",
     "ward:rust/excessive-nesting",
     "ward:rust/doc-paragraphs-missing-punctuation",
+    // opt-in C# rules of batch 6: expression-body layout, guard clauses that have a throw helper, culture and await-style preferences, and conditional rewrites
+    "ward:csharp/accessor-expression-body",
+    "ward:csharp/await-without-configure-await",
+    "ward:csharp/constructor-expression-body",
+    "ward:csharp/culture-sensitive-case-conversion",
+    "ward:csharp/disposed-guard-throw-helper",
+    "ward:csharp/empty-string-guard-throw-helper",
+    "ward:csharp/if-else-assignment-conditional",
+    "ward:csharp/if-else-return-conditional",
+    "ward:csharp/indexer-expression-body",
+    "ward:csharp/lambda-expression-body",
+    "ward:csharp/lowercase-normalization",
+    "ward:csharp/method-expression-body",
+    "ward:csharp/out-of-range-guard-throw-helper",
+    "ward:csharp/redundant-lambda",
+    "ward:csharp/string-format-without-provider",
 ];
 
 const SECURITY_PAGE: &str = "security";

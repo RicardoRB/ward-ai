@@ -4,11 +4,19 @@ hard-coded-certificate = "implemented"
 hard-coded-encryption-key = "implemented"
 header-checking-disabled = "implemented"
 insecure-xml-processing = { status = "planned", issue = "#678" }
+javascript-serializer-type-resolver = "implemented"
+platform-invoke-search-paths-missing = "implemented"
+platform-invoke-string-marshaling = "implemented"
+process-corrupted-state-exceptions = "implemented"
 request-validation-disabled = "implemented"
 schannel-strong-crypto-disabled = "implemented"
+shared-access-signature-over-http = "implemented"
 tainted-data-sinks = { status = "planned", issue = "#678" }
 tls-and-crypto-misuse = { status = "planned", issue = "#678" }
+token-validator-always-true = "implemented"
 unsafe-deserialization-and-trust = { status = "planned", issue = "#678" }
+unsafe-dll-search-path = "implemented"
 weak-pbkdf2-hash = "implemented"
 weak-pbkdf2-iterations = "implemented"
+xsl-transform-usage = "implemented"
 xslt-script-enabled = "implemented"

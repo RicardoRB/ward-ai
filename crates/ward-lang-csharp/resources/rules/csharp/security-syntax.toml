@@ -843,3 +843,146 @@ shape = [
 ]
 message = "the XSLT settings allow stylesheet scripts and document loading, which run attacker-controlled code"
 '''
+
+[[rules]]
+id = "ward:csharp/process-corrupted-state-exceptions"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(& (member_declaration (attributes ..) .. (member_body method_declaration)) (^ (attribute (attribute_name #HandleProcessCorruptedStateExceptions|HandleProcessCorruptedStateExceptionsAttribute))) (^ (| (general_catch_clause ..) (specific_catch_clause 'catch' (exception_specifier '(' (type_ #Exception) ..) ..))))",
+]
+not-shape = [
+  "(^ (throw_statement 'throw' ';'))",
+]
+message = "the method lets a general catch handler receive corrupted state exceptions, which hides memory corruption an attacker can exploit; remove the attribute or catch specific exceptions"
+'''
+
+[[rules]]
+id = "ward:csharp/platform-invoke-search-paths-missing"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(& (member_declaration .. (member_body method_declaration)) (^ (attribute (attribute_name #DllImport|DllImportAttribute) ..)))",
+]
+not-shape = [
+  "(^ (attribute (attribute_name #DefaultDllImportSearchPaths|DefaultDllImportSearchPathsAttribute) ..))",
+]
+not-root-shape = [
+  "(^ (global_attribute_section .. (attribute (attribute_name #DefaultDllImportSearchPaths|DefaultDllImportSearchPathsAttribute) ..) ..))",
+]
+message = "the platform invoke method searches the current directory and other writable places for its library; add [DefaultDllImportSearchPaths] to name the directories"
+'''
+
+[[rules]]
+id = "ward:csharp/unsafe-dll-search-path"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attribute"]
+shape = [
+  "(& (attribute (attribute_name #DefaultDllImportSearchPaths|DefaultDllImportSearchPathsAttribute) ..) (^ (primary_expression (| #DllImportSearchPath (primary_expression .. '.' #DllImportSearchPath)) '.' #AssemblyDirectory|UseDllDirectoryForDependencies|ApplicationDirectory|LegacyBehavior)))",
+]
+message = "this search path value includes directories an attacker can write to, so a malicious library can be loaded; use SafeDirectories, System32 or UserDirectories"
+'''
+
+[[rules]]
+id = "ward:csharp/xsl-transform-usage"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression"]
+shape = [
+  "(object_creation_expression 'new' (type_ #XslTransform) ..)",
+]
+message = "XslTransform does not restrict external references or stylesheet scripts, so untrusted input can run code; use XslCompiledTransform"
+'''
+
+[[rules]]
+id = "ward:csharp/platform-invoke-string-marshaling"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(& (member_declaration (attributes ..) .. (member_body (method_declaration .. (parameter_list .. (parameter (type_ 'string') _) ..) ..))) (^ (attribute (attribute_name #DllImport|DllImportAttribute) ..)))",
+]
+not-shape = [
+  "(^ #CharSet)",
+]
+message = "the platform invoke method takes a string and sets no CharSet, so the conversion to the native encoding substitutes characters the caller cannot predict; set the CharSet or mark the parameter with MarshalAs"
+'''
+
+[[rules]]
+id = "ward:csharp/token-validator-always-true"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #AudienceValidator|LifetimeValidator (primary_expression _ '.' #AudienceValidator|LifetimeValidator)) '=' (lambda_expression _ '=>' 'true'))",
+  "(expression (| #AudienceValidator|LifetimeValidator (primary_expression _ '.' #AudienceValidator|LifetimeValidator)) '=' (lambda_expression _ '=>' (block '{' (statement_list (return_statement 'return' 'true' ';')) '}')))",
+  "(member_initializer #AudienceValidator|LifetimeValidator '=' (lambda_expression _ '=>' 'true'))",
+  "(member_initializer #AudienceValidator|LifetimeValidator '=' (lambda_expression _ '=>' (block '{' (statement_list (return_statement 'return' 'true' ';')) '}')))",
+]
+message = "the validator always returns true, so tokens for any audience or past their lifetime are accepted; check the value and return false or throw when it is wrong"
+'''
+
+[[rules]]
+id = "ward:csharp/javascript-serializer-type-resolver"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression"]
+shape = [
+  "(object_creation_expression 'new' (type_ #JavaScriptSerializer) '(' (argument_list (argument (object_creation_expression 'new' (type_ #SimpleTypeResolver) '(' ')'))) ')')",
+]
+message = "SimpleTypeResolver lets the data name the types to create, so deserializing untrusted data can run code; use a resolver that allows a fixed list of types"
+'''
+
+[[rules]]
+id = "ward:csharp/shared-access-signature-over-http"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression _ '.' #GetSharedAccessSignature) '(' (argument_list .. (argument (primary_expression #SharedAccessProtocol '.' #HttpsOrHttp)) ..) ')')",
+]
+message = "the shared access signature is valid over plain HTTP, where its secret can be read on the network; require HTTPS with SharedAccessProtocol.HttpsOnly"
+'''
