@@ -340,4 +340,22 @@ mod tests {
             assert_eq!(native_project(&project).build_tool, expected);
         }
     }
+
+    #[test]
+    fn every_build_tool_maps_to_a_native_tool_and_only_maven_and_gradle_keep_a_wrapper() {
+        let tool = |tool: BuildTool, wrapper: bool| {
+            let project = Project { wrapper, ..Project::new(PathBuf::from("/p"), Language::Java, tool, Framework::None) };
+            let native = native_project(&project);
+            (native.build_tool, native.wrapper)
+        };
+        let mapped = [
+            BuildTool::Maven, BuildTool::Gradle, BuildTool::Npm, BuildTool::Pnpm, BuildTool::Yarn, BuildTool::Bun, BuildTool::Uv, BuildTool::Poetry, BuildTool::Cargo, BuildTool::SwiftPm, BuildTool::Xcode, BuildTool::Tuist, BuildTool::XcodeGen, BuildTool::Dotnet, BuildTool::Pdm,
+            BuildTool::Hatch, BuildTool::Pip, BuildTool::Go, BuildTool::None,
+        ]
+        .map(|build_tool| tool(build_tool, true));
+        assert_eq!(mapped.iter().filter(|(_, wrapper)| *wrapper).count(), 2);
+        assert_eq!(mapped[0], (NativeTool::Maven, true));
+        assert_eq!(mapped[10].0, NativeTool::Xcode);
+        assert_eq!(mapped[18].0, NativeTool::Pip);
+    }
 }

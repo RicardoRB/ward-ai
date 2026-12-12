@@ -38,9 +38,7 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
     if args.remove_quality_hooks {
         return remove_hooks(service, &projects, args.dry_run, out, err);
     }
-    let setup_given = args.preset.is_some() || !args.gates.is_empty() || !args.integrations.is_empty() || args.ci.is_some() || args.agent_rules || args.architecture.is_some();
-    let hooks_asked = args.quality_hooks || args.shared_hooks.is_some();
-    if hooks_asked && !setup_given && !args.overwrite && projects.iter().all(|project| service.configuration_exists(project)) {
+    if only_hooks_asked(args) && projects.iter().all(|project| service.configuration_exists(project)) {
         return finish_hooks(run_hooks(service, &projects.iter().collect::<Vec<_>>(), args, console, out), err);
     }
     let several = projects.len() > 1;
@@ -75,6 +73,12 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
         return exit;
     }
     finish_hooks(run_hooks(service, &chosen_projects(&chosen), args, console, out), err)
+}
+
+/// True when the options ask for Git hooks and for nothing else to set up.
+fn only_hooks_asked(args: &InitArgs) -> bool {
+    let setup_given = args.preset.is_some() || !args.gates.is_empty() || !args.integrations.is_empty() || args.ci.is_some() || args.agent_rules || args.architecture.is_some();
+    (args.quality_hooks || args.shared_hooks.is_some()) && !setup_given && !args.overwrite
 }
 
 /// The projects to configure, or why there are none.
@@ -203,39 +207,62 @@ fn run_one(target: &Target, args: &InitArgs, service: &InitService, wizard: &Wiz
 fn run_all(chosen: &[Target], base: &Path, args: &InitArgs, service: &InitService, wizard: &Wizard, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let (console, review) = (wizard.console(), reviews(args, wizard));
     let approved = args.yes || args.accept_compatibility_updates;
-    let mut plans = Vec::new();
-    for Target { project, selection, .. } in chosen {
-        match service.plan(project, selection, approved) {
-            Ok(plan) => plans.push(plan),
-            Err(message) => return fail(err, &message),
-        }
+    let plans = match plan_all(chosen, service, approved) {
+        Ok(plans) => plans,
+        Err(message) => return fail(err, &message),
+    };
+    if let Some(exit) = preview(chosen, &plans, base, (args.dry_run, review), out, err) {
+        return exit;
     }
-    let conflict = plans.iter().flatten().any(|change| change.action == FileAction::Conflict);
-    if args.dry_run || conflict || review {
-        emit(out, &multi_plan_text(&chosen_projects(chosen), &plans, base));
-    }
-    if args.dry_run {
-        return OK;
-    }
-    if conflict {
-        return fail(err, "Cannot initialize: the selected changes conflict with user-owned content. No files were changed.");
-    }
-    let mut replacements = Vec::new();
-    for Target { project, selection, .. } in chosen {
-        match service.script_replacements(project, selection) {
-            Ok(found) => replacements.extend(found),
-            Err(message) => return fail(err, &message),
-        }
-    }
+    let replacements = match all_replacements(chosen, service) {
+        Ok(replacements) => replacements,
+        Err(message) => return fail(err, &message),
+    };
     let replace = args.yes || args.replace_scripts || !replacements.is_empty() && confirm_replacements(&replacements, console, out);
-    match review.then(|| wizard.review(out)) {
+    if let Some(exit) = review_exit(review.then(|| wizard.review(out)), out, err) {
+        return exit;
+    }
+    initialize_all(chosen, base, replace, approved, (service, console), out, err)
+}
+
+/// Prints the plan for `--dry-run`, a conflict or a review; the exit code when that ends the run.
+fn preview(chosen: &[Target], plans: &[Vec<PlannedFileChange>], base: &Path, (dry_run, review): (bool, bool), out: &mut dyn Write, err: &mut dyn Write) -> Option<i32> {
+    let conflict = plans.iter().flatten().any(|change| change.action == FileAction::Conflict);
+    if dry_run || conflict || review {
+        emit(out, &multi_plan_text(&chosen_projects(chosen), plans, base));
+    }
+    if dry_run {
+        return Some(OK);
+    }
+    conflict.then(|| fail(err, "Cannot initialize: the selected changes conflict with user-owned content. No files were changed."))
+}
+
+/// The exit code when the review ends the run: declined, or failed.
+fn review_exit(review: Option<Result<bool, String>>, out: &mut dyn Write, err: &mut dyn Write) -> Option<i32> {
+    match review {
         Some(Ok(false)) => {
             emit(out, "No changes made.\n");
-            return OK;
+            Some(OK)
         }
-        Some(Err(message)) => return fail(err, &message),
-        _ => {}
+        Some(Err(message)) => Some(fail(err, &message)),
+        _ => None,
     }
+}
+
+fn plan_all(chosen: &[Target], service: &InitService, approved: bool) -> Result<Vec<Vec<PlannedFileChange>>, String> {
+    chosen.iter().map(|target| service.plan(&target.project, &target.selection, approved)).collect()
+}
+
+fn all_replacements(chosen: &[Target], service: &InitService) -> Result<Vec<String>, String> {
+    let mut replacements = Vec::new();
+    for Target { project, selection, .. } in chosen {
+        replacements.extend(service.script_replacements(project, selection)?);
+    }
+    Ok(replacements)
+}
+
+/// Configures the projects in order; a failure names those already done.
+fn initialize_all(chosen: &[Target], base: &Path, replace: bool, approved: bool, (service, console): (&InitService, &dyn Console), out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let mut configured: Vec<String> = Vec::new();
     for Target { project, selection, overwrite } in chosen {
         let name = targets::display(base, &project.root);

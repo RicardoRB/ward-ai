@@ -51,6 +51,27 @@ const i = id(5);
 }
 
 #[test]
+fn infers_a_type_parameter_through_arrays_generic_types_functions_and_unions() {
+    let unit = "interface Box<T> { value: T }
+declare const box: Box<string>;
+declare const flags: boolean[];
+declare const source: () => number;
+function head<T>(items: T[]): T { return items[0]; }
+function open<T>(b: Box<T>): T { return b.value; }
+function run<T>(make: () => T): T { return make(); }
+function orNull<T>(v: T | null): T { return v as T; }
+const a = head(flags);
+const b = open(box);
+const c = run(source);
+const d = orNull(1);
+";
+    let p = project(unit);
+    for (token, expected) in [("head(flags)", "boolean"), ("open(box)", "string"), ("run(source)", NUMBER), ("orNull(1)", NUMBER)] {
+        assert_eq!(type_of(&p, token), expected, "{token}");
+    }
+}
+
+#[test]
 fn leaves_what_needs_full_checking_unknown() {
     let unit = "import { gone } from \"missing\";
 import { cond } from \"./cond\";

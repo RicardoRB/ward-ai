@@ -88,59 +88,8 @@ impl B<'_, '_> {
                     .collect();
                 r("expression", c)
             }
-            "cast_expression" => {
-                let mut c = vec![self.t(k[0])];
-                for (i, &x) in k.iter().enumerate().skip(1) {
-                    match x.kind() {
-                        "&" | ")" => c.push(self.t(x)),
-                        _ if i == k.len() - 1 => c.push(self.ex(x)),
-                        "annotated_type" if i == 1 => {
-                            let parts = ch(x);
-                            c.extend(parts[..parts.len() - 1].iter().map(|&a| self.annotation(a)));
-                            c.push(self.type_type(parts[parts.len() - 1]));
-                        }
-                        _ => c.push(self.type_type(x)),
-                    }
-                }
-                r("expression", c)
-            }
-            "instanceof_expression" => {
-                let mut c = vec![self.ex(k[0]), self.t(k[1])];
-                let fin = k.iter().find(|x| x.kind() == "final").copied();
-                if let Some(p) = n.child_by_field_name("pattern") {
-                    c.push(self.pattern(p));
-                } else {
-                    let ty = n.child_by_field_name("right").unwrap();
-                    match n.child_by_field_name("name") {
-                        // `typeType` is the first alternative and its classType loop takes the name
-                        // as one more typeIdentifier, so ANTLR never reaches `pattern` here.
-                        Some(name)
-                            if fin.is_none()
-                            && matches!(
-                                ty.kind(),
-                                "type_identifier" | "scoped_type_identifier" | "generic_type"
-                            )
-                            && !matches!(
-                                self.src.text(name),
-                                "var" | "yield" | "record" | "permits" | "when"
-                            ) =>
-                        {
-                            let J::R(_, mut tt) = self.type_type(ty) else {
-                                unreachable!()
-                            };
-                            if let Some(J::R(_, coit)) = tt.last_mut()
-                                && let Some(J::R(_, ct)) = coit.last_mut()
-                            {
-                                ct.push(r("typeIdentifier", vec![self.t(name)]));
-                            }
-                            c.push(r("typeType", tt));
-                        }
-                        Some(name) => c.push(self.type_pattern(fin, ty, name)),
-                        None => c.push(self.type_type(ty)),
-                    }
-                }
-                r("expression", c)
-            }
+            "cast_expression" => self.cast_expression(&k),
+            "instanceof_expression" => self.instanceof_expression(n, &k),
             "lambda_expression" => r("expression", vec![self.lambda(n)]),
             "switch_expression" => r(
                 "expression",
@@ -166,5 +115,60 @@ impl B<'_, '_> {
             }
             _ => r("expression", vec![self.raw(n)]),
         }
+    }
+
+    fn cast_expression(&self, k: &[Node]) -> J {
+        let mut c = vec![self.t(k[0])];
+        for (i, &x) in k.iter().enumerate().skip(1) {
+            match x.kind() {
+                "&" | ")" => c.push(self.t(x)),
+                _ if i == k.len() - 1 => c.push(self.ex(x)),
+                "annotated_type" if i == 1 => {
+                    let parts = ch(x);
+                    c.extend(parts[..parts.len() - 1].iter().map(|&a| self.annotation(a)));
+                    c.push(self.type_type(parts[parts.len() - 1]));
+                }
+                _ => c.push(self.type_type(x)),
+            }
+        }
+        r("expression", c)
+    }
+
+    fn instanceof_expression(&self, n: Node, k: &[Node]) -> J {
+        let mut c = vec![self.ex(k[0]), self.t(k[1])];
+        let fin = k.iter().find(|x| x.kind() == "final").copied();
+        if let Some(p) = n.child_by_field_name("pattern") {
+            c.push(self.pattern(p));
+        } else {
+            let ty = n.child_by_field_name("right").unwrap();
+            match n.child_by_field_name("name") {
+                // `typeType` is the first alternative and its classType loop takes the name
+                // as one more typeIdentifier, so ANTLR never reaches `pattern` here.
+                Some(name)
+                    if fin.is_none()
+                    && matches!(
+                        ty.kind(),
+                        "type_identifier" | "scoped_type_identifier" | "generic_type"
+                    )
+                    && !matches!(
+                        self.src.text(name),
+                        "var" | "yield" | "record" | "permits" | "when"
+                    ) =>
+                {
+                    let J::R(_, mut tt) = self.type_type(ty) else {
+                        unreachable!()
+                    };
+                    if let Some(J::R(_, coit)) = tt.last_mut()
+                        && let Some(J::R(_, ct)) = coit.last_mut()
+                    {
+                        ct.push(r("typeIdentifier", vec![self.t(name)]));
+                    }
+                    c.push(r("typeType", tt));
+                }
+                Some(name) => c.push(self.type_pattern(fin, ty, name)),
+                None => c.push(self.type_type(ty)),
+            }
+        }
+        r("expression", c)
     }
 }

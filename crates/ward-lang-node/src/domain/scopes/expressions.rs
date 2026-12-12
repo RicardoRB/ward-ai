@@ -102,6 +102,11 @@ impl Walk {
             return;
         }
         self.optional_tail(found[0]);
+        self.optional_rest(&found);
+    }
+
+    /// What follows the base of an optional chain: a member name is no read, only a `?.` continues the chain.
+    fn optional_rest(&mut self, found: &[&SyntaxNode]) {
         let member = found.len() == TRIPLE && is_member_operator(&text(found[1]));
         if !member {
             for part in found.iter().skip(1) {

@@ -29,6 +29,13 @@ pub struct SourceFile {
 pub trait SourceListing {
     /// The source files of every language Ward analyses.
     fn sources(&self, root: &Path) -> Vec<SourceFile>;
+
+    /// The directories of the members the build declares (the crates of a Cargo workspace, the
+    /// modules of a Maven or Gradle build, the projects of a .NET solution); `None` when the
+    /// project has no member model, so every file counts.
+    fn members(&self, _root: &Path) -> Option<Vec<PathBuf>> {
+        None
+    }
 }
 
 /// The functions of a source file, with their complexity.

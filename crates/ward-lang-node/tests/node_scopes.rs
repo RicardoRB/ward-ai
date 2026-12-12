@@ -65,3 +65,12 @@ fn every_fixture_gives_the_java_dump() {
     }
     assert!(differing.is_empty(), "{}", differing.join("\n"));
 }
+
+#[test]
+fn an_optional_chain_reads_its_base_and_its_computed_keys_but_not_its_member_names() {
+    let dump = scopes_of("var a, b, k, f;\nvar r = a?.name?.[k].deep(b)?.(f);\n", false);
+    for read in ["2:9 a read", "2:19 k read", "2:27 b read", "2:32 f read"] {
+        assert!(dump.contains(read), "{dump}");
+    }
+    assert!(!dump.contains("name") && !dump.contains("deep"), "{dump}");
+}

@@ -77,6 +77,10 @@ impl SourceListing for ProjectSources {
         let units = self.units.read(root, &MEASURED).unwrap_or_default();
         units.iter().filter(|unit| !minified_script(unit)).map(|unit| SourceFile { path: unit.path().to_owned(), text: unit.text().to_owned() }).collect()
     }
+
+    fn members(&self, root: &Path) -> Option<Vec<PathBuf>> {
+        crate::infrastructure::project::build_members(root)
+    }
 }
 
 /// A minified script is build output, as the `ward` gate treats it.

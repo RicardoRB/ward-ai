@@ -4,3 +4,10 @@ version = "1.0.0"
 dependencies = [
   "requests>=2",
 ]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+flask = "^3.0"
+django = { version = "~5.0" }
+pinned = "1.2.3"
+local = { path = "../local" }

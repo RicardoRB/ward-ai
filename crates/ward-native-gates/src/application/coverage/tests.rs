@@ -159,3 +159,32 @@ fn crap_refuses_what_it_cannot_score() {
     let strangers = files(vec![report("cov.lcov", vec![("other.py", lines(&[1], &[1], &[]))], false)], &[("cov.lcov", 10)]);
     assert!(crap(&strangers, &Measures(Ok(None)), 10).summary.starts_with("The coverage reports name no project source file."));
 }
+
+struct Members(Vec<SourceFile>, Option<Vec<PathBuf>>);
+
+impl SourceListing for Members {
+    fn sources(&self, _: &Path) -> Vec<SourceFile> {
+        self.0.clone()
+    }
+
+    fn members(&self, _: &Path) -> Option<Vec<PathBuf>> {
+        self.1.clone()
+    }
+}
+
+fn crap_of(listing: &Members) -> crate::domain::gate::GateOutcome {
+    let fake = files(vec![report("cov.lcov", vec![("src/a.py", lines(&[2, 3], &[2, 3], &[]))], false)], &[("cov.lcov", 10)]);
+    let settings = CrapSettings { max: 5, reports: vec!["cov.lcov".to_owned()], conventional: Err("Pip".to_owned()) };
+    let measures = Measures(Ok(Some(vec![function(1, 5, 6)])));
+    CrapGate { name: "crap".to_owned(), settings, files: &fake, sources: listing, measures: &measures }.execute(Path::new("/p"))
+}
+
+#[test]
+fn only_the_files_of_the_declared_members_are_scored_and_an_untested_member_file_fails() {
+    let sources = vec![source("src/a.py"), source("src/untested.py"), source("testdata/fixture.py")];
+    let members = Some(vec![PathBuf::from("/p/src")]);
+    let scored = crap_of(&Members(sources.clone(), members));
+    assert_eq!((scored.summary.as_str(), scored.findings.iter().map(|f| f.file.clone().unwrap_or_default()).collect::<Vec<_>>()), ("2 function(s) scored, 2 above 5", vec!["src/a.py".to_owned(), "src/untested.py".to_owned()]));
+    let everything = crap_of(&Members(sources, None));
+    assert_eq!(everything.summary, "3 function(s) scored, 3 above 5");
+}

@@ -135,4 +135,15 @@ mod tests {
         assert!(section.body.contains("working-directory: 'services/Billing API'") && section.body.contains("path: services/Billing API/.ward/cache/vulnerabilities"));
         assert!(!section.body.contains("WARD_VERSION") && validate("gitlab").is_err());
     }
+
+    #[test]
+    fn node_setup_installs_with_the_frozen_lockfile_command_of_its_package_manager() {
+        let install = |command: &str| format!("run {command}");
+        let setup = |tool: BuildTool, manager: Option<&str>| node_setup(&Project::new(PathBuf::from("/p"), Language::TypeScript, tool, Framework::None), manager, &install);
+        assert!(setup(BuildTool::Bun, None).contains("setup-bun") && setup(BuildTool::Bun, None).ends_with("run bun install --frozen-lockfile"));
+        assert!(setup(BuildTool::Pnpm, None).contains("pnpm/action-setup") && setup(BuildTool::Pnpm, None).contains("run pnpm install --frozen-lockfile"));
+        assert!(setup(BuildTool::Yarn, Some("yarn@4.1.0")).contains("run yarn install --immutable"));
+        assert!(setup(BuildTool::Yarn, Some("yarn@1.22.0")).contains("run yarn install --frozen-lockfile"));
+        assert!(setup(BuildTool::Npm, None).contains("run npm ci") && !setup(BuildTool::Npm, None).contains("pnpm"));
+    }
 }

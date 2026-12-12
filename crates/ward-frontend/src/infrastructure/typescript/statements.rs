@@ -143,6 +143,12 @@ impl B<'_, '_> {
                     vec![self.lit(parts[0]), self.eos(n)],
                 ))
             }
+            _ => self.other_statement(n),
+        }
+    }
+
+    fn other_statement(&self, n: Node) -> J {
+        match n.kind() {
             "empty_statement" => statement(r("emptyStatement_", vec![self.lit(n)])),
             "using_declaration" => statement(self.js_using(n)),
             "labeled_statement" => statement(self.labelled(n)),
@@ -151,6 +157,12 @@ impl B<'_, '_> {
             "with_statement" => statement(self.with_statement(n)),
             "import_statement" => statement(self.import_statement(n)),
             "export_statement" => self.export_statement(n),
+            _ => self.declaration_statement(n),
+        }
+    }
+
+    fn declaration_statement(&self, n: Node) -> J {
+        match n.kind() {
             "function_declaration" | "generator_function_declaration" => {
                 statement(self.function_declaration(n, false))
             }

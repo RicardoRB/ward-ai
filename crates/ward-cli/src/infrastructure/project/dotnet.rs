@@ -27,6 +27,17 @@ pub fn is_member(aggregator: &Path, candidate: &Path) -> bool {
     members(aggregator).contains(&paths::normalize(candidate))
 }
 
+/// The directories of the projects the solutions in `dir` list, else of every `.csproj` below it.
+pub fn declared_projects(dir: &Path) -> Vec<PathBuf> {
+    let mut listed: Vec<PathBuf> = members(dir).into_iter().collect();
+    if listed.is_empty() {
+        let has_project = |folder: &PathBuf| fs::read_dir(folder).is_ok_and(|entries| entries.flatten().any(|entry| entry.file_name().to_string_lossy().ends_with(".csproj")));
+        listed = super::walk::directories_below(dir, super::walk::MAX_SEARCH_DEPTH).into_iter().filter(has_project).collect();
+    }
+    listed.sort();
+    listed
+}
+
 /// The directories of the projects that the solutions in `dir` list.
 fn members(dir: &Path) -> HashSet<PathBuf> {
     // A .sln writes the path as "..\A\A.csproj", a .slnx as Path="A/A.csproj".

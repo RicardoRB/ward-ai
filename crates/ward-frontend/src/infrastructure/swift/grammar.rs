@@ -75,78 +75,105 @@ fn tokens(text: &str) -> Result<Vec<T>, String> {
     let mut i = 0;
     while i < chars.len() {
         let c = chars[i];
+        let next = chars.get(i + 1);
         if c.is_whitespace() {
             i += 1;
-        } else if c == '/' && chars.get(i + 1) == Some(&'/') {
-            while i < chars.len() && chars[i] != '\n' {
-                i += 1;
-            }
-        } else if c == '/' && chars.get(i + 1) == Some(&'*') {
-            i += 2;
-            while i + 1 < chars.len() && !(chars[i] == '*' && chars[i + 1] == '/') {
-                i += 1;
-            }
-            i += 2;
+        } else if c == '/' && next == Some(&'/') {
+            i = skip_line_comment(&chars, i);
+        } else if c == '/' && next == Some(&'*') {
+            i = skip_block_comment(&chars, i);
         } else if c == '\'' {
-            let mut literal = String::new();
-            i += 1;
-            while i < chars.len() && chars[i] != '\'' {
-                if chars[i] == '\\' {
-                    i += 1;
-                    literal.push(match chars.get(i) {
-                        Some('n') => '\n',
-                        Some('t') => '\t',
-                        Some('r') => '\r',
-                        Some(&other) => other,
-                        None => return Err("unterminated literal".into()),
-                    });
-                } else {
-                    literal.push(chars[i]);
-                }
-                i += 1;
-            }
-            i += 1;
+            let (literal, end) = read_literal(&chars, i)?;
             out.push(T::Literal(literal));
+            i = end;
         } else if c == '{' {
-            let mut depth = 0;
-            let start = i;
-            loop {
-                match chars.get(i) {
-                    Some('{') => depth += 1,
-                    Some('}') => depth -= 1,
-                    Some('"') => {
-                        i += 1;
-                        while chars.get(i).is_some_and(|&c| c != '"') {
-                            i += 1;
-                        }
-                    }
-                    None => return Err("unterminated action".into()),
-                    _ => {}
-                }
-                i += 1;
-                if depth == 0 {
-                    break;
-                }
-            }
-            let body: String = chars[start + 1..i - 1].iter().collect();
-            if chars.get(i) == Some(&'?') {
-                i += 1;
-                out.push(T::Pred(body.trim().to_owned()));
-            } else {
-                out.push(T::Action);
-            }
+            let (token, end) = read_action(&chars, i)?;
+            out.push(token);
+            i = end;
         } else if c.is_alphanumeric() || c == '_' {
-            let start = i;
-            while i < chars.len() && (chars[i].is_alphanumeric() || chars[i] == '_') {
-                i += 1;
-            }
-            out.push(T::Word(chars[start..i].iter().collect()));
+            let end = word_end(&chars, i);
+            out.push(T::Word(chars[i..end].iter().collect()));
+            i = end;
         } else {
             out.push(T::Punct(c));
             i += 1;
         }
     }
     Ok(out)
+}
+
+fn skip_line_comment(chars: &[char], mut i: usize) -> usize {
+    while i < chars.len() && chars[i] != '\n' {
+        i += 1;
+    }
+    i
+}
+
+fn skip_block_comment(chars: &[char], start: usize) -> usize {
+    let mut i = start + 2;
+    while i + 1 < chars.len() && !(chars[i] == '*' && chars[i + 1] == '/') {
+        i += 1;
+    }
+    i + 2
+}
+
+fn word_end(chars: &[char], mut i: usize) -> usize {
+    while i < chars.len() && (chars[i].is_alphanumeric() || chars[i] == '_') {
+        i += 1;
+    }
+    i
+}
+
+/// The literal that opens with the quote at `start`, and the index after its closing quote.
+fn read_literal(chars: &[char], start: usize) -> Result<(String, usize), String> {
+    let mut literal = String::new();
+    let mut i = start + 1;
+    while i < chars.len() && chars[i] != '\'' {
+        if chars[i] == '\\' {
+            i += 1;
+            literal.push(match chars.get(i) {
+                Some('n') => '\n',
+                Some('t') => '\t',
+                Some('r') => '\r',
+                Some(&other) => other,
+                None => return Err("unterminated literal".into()),
+            });
+        } else {
+            literal.push(chars[i]);
+        }
+        i += 1;
+    }
+    Ok((literal, i + 1))
+}
+
+/// The action or predicate that opens with the brace at `start`, and the index after it.
+fn read_action(chars: &[char], start: usize) -> Result<(T, usize), String> {
+    let mut depth = 0;
+    let mut i = start;
+    loop {
+        match chars.get(i) {
+            Some('{') => depth += 1,
+            Some('}') => depth -= 1,
+            Some('"') => {
+                i += 1;
+                while chars.get(i).is_some_and(|&c| c != '"') {
+                    i += 1;
+                }
+            }
+            None => return Err("unterminated action".into()),
+            _ => {}
+        }
+        i += 1;
+        if depth == 0 {
+            break;
+        }
+    }
+    let body: String = chars[start + 1..i - 1].iter().collect();
+    if chars.get(i) == Some(&'?') {
+        Ok((T::Pred(body.trim().to_owned()), i + 1))
+    } else {
+        Ok((T::Action, i))
+    }
 }
 
 /// A rule body before rule names are resolved.

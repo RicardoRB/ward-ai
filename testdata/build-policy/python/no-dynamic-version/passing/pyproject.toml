@@ -4,3 +4,9 @@ version = "1.0.0"
 dependencies = [
   "requests==2.32.0",
 ]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+pinned = "1.2.3"
+exact = { version = "2.0.1" }
+local = { path = "../local" }

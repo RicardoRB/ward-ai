@@ -681,6 +681,15 @@ test check wrote, so declare it after that check: checks run in the order `ward.
 - A function with no coverable line in the reports, such as an interface method, or in a file that
   no report names, is scored from its complexity alone.
 
+- **Which files are scored.** Where the build declares its members, only the files inside them are
+  scored: the root package and the `[workspace]` members of a Cargo workspace (globs expanded,
+  `exclude` honored), the root and the `<modules>` of a Maven build, the root and the folders with
+  their own build script of a Gradle build (buildSrc and nested builds left out), and the projects
+  of a .NET solution (or the `.csproj` folders when there is none). A file of a member that no
+  report names is still scored, from its complexity alone; a file outside every member, such as a
+  test fixture or a tool that is not part of the build, is not scored. Builds without a member model
+  (Node, Python, Swift) score every file of the project.
+
 `max` is an integer of at least 1, 30 by default, the threshold of the original metric. A function
 fails when its score is above `max`; a score equal to it passes. Each failing function is one error
 finding at its declaration, for example `CRAP score 42 is above 30 (complexity 6, coverage 0%)`, and

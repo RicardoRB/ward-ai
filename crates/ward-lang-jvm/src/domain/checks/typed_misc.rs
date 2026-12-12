@@ -901,3 +901,22 @@ pub fn conditional_promotion() -> TypedFind {
             .collect()
     })
 }
+
+#[cfg(test)]
+mod range_tests {
+    use super::{range_violated, substring_outside};
+
+    #[test]
+    fn a_substring_range_must_lie_inside_the_string_and_be_ordered() {
+        assert!(substring_outside(5, &[-1]) && substring_outside(5, &[6]) && !substring_outside(5, &[5]));
+        assert!(substring_outside(5, &[-1, 2]) && substring_outside(5, &[0, 6]) && substring_outside(5, &[3, 2]));
+        assert!(!substring_outside(5, &[1, 4]) && !substring_outside(5, &[]));
+    }
+
+    #[test]
+    fn a_character_index_must_be_inside_the_string() {
+        assert!(range_violated("charAt", 3, &[3]) && range_violated("codePointAt", 3, &[-1]));
+        assert!(!range_violated("charAt", 3, &[2]) && !range_violated("charAt", 3, &[]));
+        assert!(range_violated("substring", 3, &[4]) && !range_violated("trim", 3, &[9]));
+    }
+}
