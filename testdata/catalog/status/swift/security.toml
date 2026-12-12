@@ -19,7 +19,7 @@ csrf-protection-disabled = "not-applicable"
 debuggable-application = "not-applicable"
 django-insecure-settings = "not-applicable"
 dom-xss = "not-applicable"
-dsa-signature-algorithm = { status = "planned", issue = "#1085" }
+dsa-signature-algorithm = "not-applicable"
 ecb-mode = "implemented"
 environment-injection = "implemented"
 exported-content-provider = "not-applicable"
