@@ -639,6 +639,8 @@ Init sets up Cargo crates and workspaces with the `standard` or `strict` preset.
 - **CI.** The generated workflow runs on `ubuntu-24.04`, which ships Rust, and adds a step that
   installs the LLVM tools, `cargo-llvm-cov` and `cargo-mutants`. `.gitignore` lists
   `.ward/reports/`, `mutants.out/` and `mutants.out.old/`.
+- **`crap`** is opt-in and needs `coverage`. `[checks.crap]` reads the lcov file that `coverage` writes
+  (`.ward/reports/coverage.lcov`) and scores each function and closure.
 
 ## C# projects
 
@@ -657,6 +659,8 @@ Init sets up C# solutions (`.sln`, `.slnx`) and projects (`.csproj`) built with 
 - **Files.** Init edits no `.csproj`, solution or props file, and writes no analyzer configuration;
   under strict it adds `.config/dotnet-tools.json` when the project has none.
 - **Doctor.** `ward doctor` reports a missing `dotnet` and links the .NET SDK download.
+- **`crap`** is opt-in and needs `coverage`. `[checks.crap]` reads the Cobertura files that `coverage`
+  writes (`.ward/reports/dotnet/*/coverage.cobertura.xml`) and scores each method, accessor and local function.
 - **CI.** The generated workflow sets up the .NET SDK for the C# job.
 
 ## Swift projects
