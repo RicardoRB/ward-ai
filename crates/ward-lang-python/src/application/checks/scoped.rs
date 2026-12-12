@@ -10,7 +10,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         (
             "unused-import-binding".to_owned(),
-            scoped_unit(|| Box::new(c::unused_import_binding)),
+            scoped(|| Box::new(c::unused_import_binding)),
         ),
         (
             "python-unused-binding".to_owned(),

@@ -375,7 +375,7 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::Arc;
     use crate::application::analysis::AnalysisCaches;
-    use crate::domain::project_suppression::EslintSuppression;
+    use crate::domain::project_suppression::ProjectSuppression;
     use ward_analysis_api::domain::ir::{AnalysisLanguage, AnalysisSeverity, FindingDetail};
     use ward_analysis_api::domain::ir::SyntaxNode;
     use ward_analysis_api::domain::ir::Span;
@@ -598,8 +598,22 @@ mod tests {
         assert_eq!((kept.findings().len(), suppressed.len()), (0, 1));
         let (kept, suppressed) = AnalysisGate::new("ward", settings(&[], &[]), &[], toolkit(&[]), files()).honoring(run(), &[unit]);
         assert_eq!((kept.findings().len(), suppressed.len()), (1, 0));
-        let listed = results::with_suppressed(GateResult::new("ward", GateStatus::Passed), &[(finding, EslintSuppression { line: 2, rule: "no-eval".to_owned(), reason: Some("reviewed".to_owned()), directive: "eslint-disable-next-line" })]);
+        let listed = results::with_suppressed(GateResult::new("ward", GateStatus::Passed), &[(finding, ProjectSuppression { line: 2, rule: "no-eval".to_owned(), reason: Some("reviewed".to_owned()), directive: "eslint-disable-next-line" })]);
         assert_eq!((listed.suppressed.len(), listed.suppressed[0].reason.as_deref(), listed.suppressed[0].by.as_str()), (1, Some("reviewed"), "eslint-disable-next-line"));
+    }
+
+    #[test]
+    fn a_python_noqa_is_listed_as_suppressed_and_reported_when_the_check_turns_honoring_off() {
+        let detail = FindingDetail { rule_id: "ward:python/unused-import".to_owned(), severity: AnalysisSeverity::Error, message: "m".to_owned() };
+        let finding = AnalysisFinding::new(detail, Some("a.py".to_owned()), Some((1, 8))).expect("finding");
+        let unit = SourceUnit::new("a.py", AnalysisLanguage::Python, "import os  # noqa: F401\n").expect("unit");
+        let files = || (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+        let run = || RuleRunResult::new(vec![finding.clone()], Vec::new(), Vec::new());
+        let honoring = AnalysisSettings { honor_suppressions: true, ..settings(&[], &[]) };
+        let (kept, suppressed) = AnalysisGate::new("ward", honoring, &[], toolkit(&[]), files()).honoring(run(), std::slice::from_ref(&unit));
+        assert_eq!((kept.findings().len(), suppressed.len(), suppressed[0].1.directive), (0, 1, "noqa"));
+        let (kept, suppressed) = AnalysisGate::new("ward", settings(&[], &[]), &[], toolkit(&[]), files()).honoring(run(), &[unit]);
+        assert_eq!((kept.findings().len(), suppressed.len()), (1, 0));
     }
 
     #[test]
