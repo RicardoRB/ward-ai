@@ -1099,6 +1099,7 @@ spotbugs = ["ME_ENUM_FIELD_SETTER"]
 name = "me-mutable-enum-field"
 category = "correctness"
 spotbugs = ["ME_MUTABLE_ENUM_FIELD"]
+errorprone = ["ImmutableEnumChecker"]
 
 [[rule]]
 name = "mf-class-masks-field"
@@ -1692,6 +1693,7 @@ spotbugs = ["RV_RETURN_VALUE_OF_PUTIFABSENT_IGNORED"]
 name = "rp-c-repeated-conditional-test"
 category = "correctness"
 spotbugs = ["RpC_REPEATED_CONDITIONAL_TEST"]
+errorprone = ["AlreadyChecked"]
 
 [[rule]]
 name = "sa-field-double-assignment"
