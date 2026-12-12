@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 85] = [
+const OPT_IN_ONLY: [&str; 93] = [
     // no-static-only-class, in the standard and strict presets, already reports a class with only static members
     "ward:typescript/no-extraneous-class",
     // explicit-function-return-type, in the strict preset, already reports an exported function without a return type
@@ -152,6 +152,15 @@ const OPT_IN_ONLY: [&str; 85] = [
     // the two rules ask for opposite places of the semicolon (rule-conflicts.txt)
     "ward:rust/semicolon-inside-block",
     "ward:rust/semicolon-outside-block",
+    // restriction and nursery rules about operators, shadowing, visibility, test placement and wildcard arms, which most Rust code uses freely
+    "ward:rust/default-trait-access",
+    "ward:rust/modulo-arithmetic",
+    "ward:rust/option-if-let-else",
+    "ward:rust/redundant-closure-for-method-calls",
+    "ward:rust/redundant-pub-crate",
+    "ward:rust/shadow-reuse",
+    "ward:rust/tests-outside-test-module",
+    "ward:rust/wildcard-enum-match-arm",
 ];
 
 const SECURITY_PAGE: &str = "security";
