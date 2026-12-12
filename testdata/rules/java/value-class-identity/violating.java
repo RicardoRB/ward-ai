@@ -4,5 +4,6 @@ final class Check {
       System.out.println(count);
     }
     int hash = System.identityHashCode(count);
+    var cache = CacheBuilder.newBuilder().weakKeys().build();
   }
 }

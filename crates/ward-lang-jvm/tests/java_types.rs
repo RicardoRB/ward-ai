@@ -70,6 +70,15 @@ fn substitutes_generics_and_infers_from_lambdas() {
 }
 
 #[test]
+fn a_var_loop_takes_the_element_type_of_an_array_an_iterable_and_a_wildcard() {
+    let probe = Probe::of(&body("    List<? extends Number> numbersList = null;\n    for (var a : items) { var x = a.length(); }\n    for (var b : numbers) { var y = b + 1; }\n    for (var c : numbersList) { var z = c.intValue(); }\n    for (var d : any) { }"));
+
+    assert_eq!(probe.type_of("a.length()"), "int");
+    assert_eq!(probe.type_of("b + 1"), "int");
+    assert_eq!(probe.type_of("c.intValue()"), "int");
+}
+
+#[test]
 fn types_creation_casts_ternaries_and_patterns() {
     let probe = Probe::of(&body("    List<String> a = new ArrayList<>();\n    var b = new HashMap<String, Integer>();\n    String c = (String) any;\n    var d = any != null ? name : \"x\";\n    if (any instanceof String s) { var n = s.trim(); }\n    int[] e = new int[3];"));
 
