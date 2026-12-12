@@ -273,6 +273,8 @@ fn epoch_seconds(text: &str) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::process::CommandResult;
+    use crate::domain::project::{Framework, Language};
 
     #[test]
     fn the_update_cache_keeps_the_last_lookup_in_the_user_cache_directory() {
@@ -305,5 +307,26 @@ mod tests {
         fs::write(root.join("app/build.gradle.kts"), "plugins { id(\"com.android.library\") version \"8.7.0\" }\n").unwrap();
         assert_eq!(android_plugin_version(&root), Some("8.7.0".to_owned()));
         let _ = fs::remove_dir_all(&root);
+    }
+
+    struct VersionOutput(i32, &'static str);
+
+    impl CommandExecutor for VersionOutput {
+        fn execute(&self, _command: &[String], _working_directory: &std::path::Path) -> CommandResult {
+            CommandResult::finished(self.0, self.1, "", std::time::Duration::ZERO)
+        }
+    }
+
+    fn runtime_jdk(tool: BuildTool, wrapper: bool, exit: i32, output: &'static str) -> Option<u32> {
+        let project = Project { wrapper, ..Project::new(std::path::PathBuf::from("/p"), Language::Java, tool, Framework::None) };
+        ProcessRuntimeJdk::new(Rc::new(VersionOutput(exit, output))).runtime_jdk(&project)
+    }
+
+    #[test]
+    fn the_runtime_jdk_comes_from_the_version_output_of_maven_or_gradle() {
+        assert_eq!(runtime_jdk(BuildTool::Maven, true, 0, "Apache Maven 3.9\nJava version: 21.0.4, vendor: X\n"), Some(21));
+        assert_eq!(runtime_jdk(BuildTool::Gradle, false, 0, "Launcher JVM:  17.0.2 (Eclipse)\n"), Some(17));
+        assert_eq!(runtime_jdk(BuildTool::Maven, false, 1, "Java version: 21"), None);
+        assert_eq!(runtime_jdk(BuildTool::Npm, false, 0, "Java version: 21"), None);
     }
 }

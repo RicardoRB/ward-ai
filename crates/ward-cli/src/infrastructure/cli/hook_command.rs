@@ -163,13 +163,7 @@ fn native(agent: &str, event_stdin: bool, directory: &Path, services: &Services,
         }
         return Ok(OK);
     }
-    let event = if !event_stdin {
-        NativeHookInput::default()
-    } else if blank {
-        NativeHookInput::unreadable()
-    } else {
-        protocol.parse(&payload).unwrap_or_else(NativeHookInput::unreadable)
-    };
+    let event = decode_event(protocol, &payload, event_stdin);
     if protocol.turn_ends(&event) {
         return turn_end(protocol, &event, directory, services, out, err);
     }
@@ -183,6 +177,17 @@ fn native(agent: &str, event_stdin: bool, directory: &Path, services: &Services,
             emit(err, &format!("{findings}\n"));
             Ok(ERROR)
         }
+    }
+}
+
+/// The event of the payload: none when the hook reads no stdin, an unreadable one for a blank or foreign payload.
+fn decode_event(protocol: &dyn NativeHookProtocol, payload: &str, event_stdin: bool) -> NativeHookInput {
+    if !event_stdin {
+        NativeHookInput::default()
+    } else if payload.trim().is_empty() {
+        NativeHookInput::unreadable()
+    } else {
+        protocol.parse(payload).unwrap_or_else(NativeHookInput::unreadable)
     }
 }
 

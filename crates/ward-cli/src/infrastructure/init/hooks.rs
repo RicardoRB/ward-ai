@@ -219,3 +219,51 @@ impl QualityHooks for GitQualityHooks {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::process::CommandResult;
+    use std::cell::RefCell;
+    use std::time::Duration;
+
+    #[derive(Default)]
+    struct RecordingGit {
+        commands: RefCell<Vec<Vec<String>>>,
+    }
+
+    impl CommandExecutor for RecordingGit {
+        fn execute(&self, command: &[String], _working_directory: &Path) -> CommandResult {
+            self.commands.borrow_mut().push(command.to_vec());
+            CommandResult::finished(0, "", "", Duration::ZERO)
+        }
+    }
+
+    fn change(snapshots: Vec<HookSnapshot>, hooks_path: Option<(PathBuf, Option<String>)>) -> HookChange {
+        HookChange { result: IntegrationResult::new(IntegrationStatus::Changed, Vec::new(), ""), snapshots, hooks_path }
+    }
+
+    #[test]
+    fn a_rollback_restores_the_hooks_path_and_each_hook_file() {
+        let root = std::env::temp_dir().join(format!("ward-hooks-rollback-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).expect("root");
+        let created = root.join("created");
+        fs::write(&created, "new").expect("created");
+        let restored = root.join("nested/restored");
+        let executor = Rc::new(RecordingGit::default());
+        let hooks = GitQualityHooks::new(executor.clone());
+        let snapshots = vec![
+            HookSnapshot { path: created.clone(), content: None, executable: false },
+            HookSnapshot { path: restored.clone(), content: Some("old".to_owned()), executable: true },
+        ];
+        hooks.rollback(&change(snapshots.clone(), Some((root.clone(), Some("shared".to_owned())))));
+        hooks.rollback(&change(Vec::new(), Some((root.clone(), None))));
+        assert!(!created.exists());
+        assert_eq!(fs::read_to_string(&restored).expect("restored"), "old");
+        let commands = executor.commands.borrow();
+        assert_eq!(commands[0][1..], ["config", "--local", "core.hooksPath", "shared"]);
+        assert_eq!(commands[1][1..], ["config", "--local", "--unset", "core.hooksPath"]);
+        let _ = fs::remove_dir_all(&root);
+    }
+}
