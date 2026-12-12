@@ -2,6 +2,7 @@
 //! tree, as the Java `KotlinStyleChecks` builds them.
 mod boolean_operators;
 mod docs;
+mod kdoc_prose;
 mod kdoc_tags;
 mod layout;
 mod lines;
@@ -13,6 +14,7 @@ pub use docs::{
     kdoc_method, kdoc_position, missing_kdoc_type, undocumented_function, undocumented_member_property,
     undocumented_property,
 };
+pub use kdoc_prose::{kdoc_end_of_sentence, kdoc_references_private_property};
 pub use kdoc_tags::{
     kdoc_atclause_order, kdoc_deprecated_tag, kdoc_illegal_tag, kdoc_on_private_function,
     kdoc_on_private_property, kdoc_outdated_param, kdoc_param_order, kdoc_tags_on_property,
