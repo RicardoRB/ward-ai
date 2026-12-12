@@ -60,7 +60,7 @@ fn missing_comma(literal: &SyntaxNode) -> Option<Span> {
 }
 
 /// Declarations a file may be named after.
-const NAMED: [&str; 7] = [
+pub(super) const NAMED: [&str; 7] = [
     "class_declaration",
     "struct_declaration",
     "enum_declaration",
@@ -101,7 +101,7 @@ fn collect_names(node: &SyntaxNode, names: &mut Vec<String>) {
     }
 }
 
-fn declared_name(declaration: &SyntaxNode) -> Option<String> {
+pub(super) fn declared_name(declaration: &SyntaxNode) -> Option<String> {
     let name = ["class_name", "struct_name", "enum_name", "protocol_name", "typealias_name", "actor_name", "type_identifier"]
         .into_iter()
         .find_map(|kind| child(declaration, kind))?;

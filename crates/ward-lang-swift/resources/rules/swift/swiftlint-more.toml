@@ -245,3 +245,75 @@ shape = [
 ]
 message = "a final class member cannot be overridden; declare it static"
 '''
+
+[[rules]]
+id = "ward:swift/discouraged-default-parameter"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "swift-discouraged-default-parameter"
+message = "a default value hides an argument at the call site; give the parameter no default or narrow the function's access level"
+'''
+
+[[rules]]
+id = "ward:swift/unneeded-escaping"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "swift-unneeded-escaping"
+message = "the closure parameter is only called inside the function, so it does not need @escaping"
+'''
+
+[[rules]]
+id = "ward:swift/variable-shadowing"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "swift-variable-shadowing"
+message = "this variable has the name of a variable declared in an outer scope of the function; use another name"
+'''
+
+[[rules]]
+id = "ward:swift/file-types-order"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-file-types-order"
+message = "order the types of the file as supporting types, the main type, extensions, preview providers and library content providers"
+'''
+
+[[rules]]
+id = "ward:swift/quick-discouraged-call"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "swift-quick-discouraged-call"
+message = "this call runs while the examples are collected; move it into a beforeEach hook or an it block"
+'''
+
+[[rules]]
+id = "ward:swift/incompatible-concurrency-annotation"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "swift-incompatible-concurrency-annotation"
+message = "a public declaration with a main-actor or sendable annotation needs @preconcurrency to stay usable from code that does not check concurrency"
+'''

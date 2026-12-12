@@ -86,7 +86,7 @@ fn report(declaration: &SyntaxNode, checked: bool, found: &mut Vec<Span>) {
     }
 }
 
-fn access_modifiers(declaration: &SyntaxNode) -> Vec<&SyntaxNode> {
+pub(super) fn access_modifiers(declaration: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut found = Vec::new();
     collect_modifiers(declaration, &mut found);
     found
