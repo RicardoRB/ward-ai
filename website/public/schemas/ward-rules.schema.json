@@ -70150,6 +70150,25 @@
         }
       }
     },
+    "ward:rust/constant-gcm-nonce": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/copy-iterator": {
       "type": "object",
       "additionalProperties": false,
@@ -70683,6 +70702,25 @@
       }
     },
     "ward:rust/drain-collect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/dsa-signature-algorithm": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -73039,6 +73077,25 @@
       }
     },
     "ward:rust/just-underscores-and-digits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/jwt-without-verification": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -76971,6 +77028,25 @@
         }
       }
     },
+    "ward:rust/permissive-cors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/pointer-format": {
       "type": "object",
       "additionalProperties": false,
@@ -78055,6 +78131,25 @@
       }
     },
     "ward:rust/reversed-empty-ranges": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/rsa-without-padding": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -79703,6 +79798,25 @@
         }
       }
     },
+    "ward:rust/unauthenticated-cbc": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/unbuffered-bytes": {
       "type": "object",
       "additionalProperties": false,
@@ -81318,7 +81432,64 @@
         }
       }
     },
+    "ward:rust/weak-gcm-tag-length": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/weak-hash": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/weak-key-size": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/weak-tls-protocol": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -110413,6 +110584,7 @@
               "rust.comparison-to-empty",
               "rust.confusing-method-to-numeric-cast",
               "rust.const-is-empty",
+              "rust.constant-gcm-nonce",
               "rust.copy-iterator",
               "rust.crate-in-macro-def",
               "rust.create-dir",
@@ -110442,6 +110614,7 @@
               "rust.double-negations",
               "rust.double-parens",
               "rust.drain-collect",
+              "rust.dsa-signature-algorithm",
               "rust.duplicate-macro-attributes",
               "rust.duplicate-mod",
               "rust.duplicate-underscore-argument",
@@ -110566,6 +110739,7 @@
               "rust.iterator-step-by-zero",
               "rust.join-absolute-paths",
               "rust.just-underscores-and-digits",
+              "rust.jwt-without-verification",
               "rust.large-const-arrays",
               "rust.large-digit-groups",
               "rust.large-stack-arrays",
@@ -110771,6 +110945,7 @@
               "rust.path-statements",
               "rust.pathbuf-init-then-push",
               "rust.permissions-set-readonly-false",
+              "rust.permissive-cors",
               "rust.pointer-format",
               "rust.precedence",
               "rust.precedence-bits",
@@ -110829,6 +111004,7 @@
               "rust.result-unit-err",
               "rust.return-self-not-must-use",
               "rust.reversed-empty-ranges",
+              "rust.rsa-without-padding",
               "rust.same-functions-in-if-condition",
               "rust.same-item-push",
               "rust.same-length-and-capacity",
@@ -110914,6 +111090,7 @@
               "rust.tuple-array-conversions",
               "rust.type-alias-bounds",
               "rust.type-repetition-in-bounds",
+              "rust.unauthenticated-cbc",
               "rust.unbuffered-bytes",
               "rust.unconditional-recursion",
               "rust.undocumented-unsafe-blocks",
@@ -110999,7 +111176,10 @@
               "rust.verbose-file-reads",
               "rust.waker-clone-wake",
               "rust.weak-cipher",
+              "rust.weak-gcm-tag-length",
               "rust.weak-hash",
+              "rust.weak-key-size",
+              "rust.weak-tls-protocol",
               "rust.while-float",
               "rust.while-let-loop",
               "rust.while-let-on-iterator",
@@ -115845,6 +116025,7 @@
               "rust.comparison-to-empty",
               "rust.confusing-method-to-numeric-cast",
               "rust.const-is-empty",
+              "rust.constant-gcm-nonce",
               "rust.copy-iterator",
               "rust.crate-in-macro-def",
               "rust.create-dir",
@@ -115874,6 +116055,7 @@
               "rust.double-negations",
               "rust.double-parens",
               "rust.drain-collect",
+              "rust.dsa-signature-algorithm",
               "rust.duplicate-macro-attributes",
               "rust.duplicate-mod",
               "rust.duplicate-underscore-argument",
@@ -115998,6 +116180,7 @@
               "rust.iterator-step-by-zero",
               "rust.join-absolute-paths",
               "rust.just-underscores-and-digits",
+              "rust.jwt-without-verification",
               "rust.large-const-arrays",
               "rust.large-digit-groups",
               "rust.large-stack-arrays",
@@ -116203,6 +116386,7 @@
               "rust.path-statements",
               "rust.pathbuf-init-then-push",
               "rust.permissions-set-readonly-false",
+              "rust.permissive-cors",
               "rust.pointer-format",
               "rust.precedence",
               "rust.precedence-bits",
@@ -116261,6 +116445,7 @@
               "rust.result-unit-err",
               "rust.return-self-not-must-use",
               "rust.reversed-empty-ranges",
+              "rust.rsa-without-padding",
               "rust.same-functions-in-if-condition",
               "rust.same-item-push",
               "rust.same-length-and-capacity",
@@ -116346,6 +116531,7 @@
               "rust.tuple-array-conversions",
               "rust.type-alias-bounds",
               "rust.type-repetition-in-bounds",
+              "rust.unauthenticated-cbc",
               "rust.unbuffered-bytes",
               "rust.unconditional-recursion",
               "rust.undocumented-unsafe-blocks",
@@ -116431,7 +116617,10 @@
               "rust.verbose-file-reads",
               "rust.waker-clone-wake",
               "rust.weak-cipher",
+              "rust.weak-gcm-tag-length",
               "rust.weak-hash",
+              "rust.weak-key-size",
+              "rust.weak-tls-protocol",
               "rust.while-float",
               "rust.while-let-loop",
               "rust.while-let-on-iterator",
@@ -128472,6 +128661,9 @@
             "const-is-empty": {
               "$ref": "#/$defs/ward:rust~1const-is-empty"
             },
+            "constant-gcm-nonce": {
+              "$ref": "#/$defs/ward:rust~1constant-gcm-nonce"
+            },
             "copy-iterator": {
               "$ref": "#/$defs/ward:rust~1copy-iterator"
             },
@@ -128558,6 +128750,9 @@
             },
             "drain-collect": {
               "$ref": "#/$defs/ward:rust~1drain-collect"
+            },
+            "dsa-signature-algorithm": {
+              "$ref": "#/$defs/ward:rust~1dsa-signature-algorithm"
             },
             "duplicate-macro-attributes": {
               "$ref": "#/$defs/ward:rust~1duplicate-macro-attributes"
@@ -128930,6 +129125,9 @@
             },
             "just-underscores-and-digits": {
               "$ref": "#/$defs/ward:rust~1just-underscores-and-digits"
+            },
+            "jwt-without-verification": {
+              "$ref": "#/$defs/ward:rust~1jwt-without-verification"
             },
             "large-const-arrays": {
               "$ref": "#/$defs/ward:rust~1large-const-arrays"
@@ -129546,6 +129744,9 @@
             "permissions-set-readonly-false": {
               "$ref": "#/$defs/ward:rust~1permissions-set-readonly-false"
             },
+            "permissive-cors": {
+              "$ref": "#/$defs/ward:rust~1permissive-cors"
+            },
             "pointer-format": {
               "$ref": "#/$defs/ward:rust~1pointer-format"
             },
@@ -129719,6 +129920,9 @@
             },
             "reversed-empty-ranges": {
               "$ref": "#/$defs/ward:rust~1reversed-empty-ranges"
+            },
+            "rsa-without-padding": {
+              "$ref": "#/$defs/ward:rust~1rsa-without-padding"
             },
             "same-functions-in-if-condition": {
               "$ref": "#/$defs/ward:rust~1same-functions-in-if-condition"
@@ -129975,6 +130179,9 @@
             "type-repetition-in-bounds": {
               "$ref": "#/$defs/ward:rust~1type-repetition-in-bounds"
             },
+            "unauthenticated-cbc": {
+              "$ref": "#/$defs/ward:rust~1unauthenticated-cbc"
+            },
             "unbuffered-bytes": {
               "$ref": "#/$defs/ward:rust~1unbuffered-bytes"
             },
@@ -130230,8 +130437,17 @@
             "weak-cipher": {
               "$ref": "#/$defs/ward:rust~1weak-cipher"
             },
+            "weak-gcm-tag-length": {
+              "$ref": "#/$defs/ward:rust~1weak-gcm-tag-length"
+            },
             "weak-hash": {
               "$ref": "#/$defs/ward:rust~1weak-hash"
+            },
+            "weak-key-size": {
+              "$ref": "#/$defs/ward:rust~1weak-key-size"
+            },
+            "weak-tls-protocol": {
+              "$ref": "#/$defs/ward:rust~1weak-tls-protocol"
             },
             "while-float": {
               "$ref": "#/$defs/ward:rust~1while-float"

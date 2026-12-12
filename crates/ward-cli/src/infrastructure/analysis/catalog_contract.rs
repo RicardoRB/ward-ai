@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 144] = [
+const OPT_IN_ONLY: [&str; 145] = [
     // no-import-cycles reports the import cycles that knip-cycles, in the strict preset, reports
     "ward:typescript/no-import-cycles",
     "ward:javascript/no-import-cycles",
@@ -122,6 +122,8 @@ const OPT_IN_ONLY: [&str; 144] = [
     "ward:rust/non-ascii-literal",
     "ward:rust/str-to-string",
     "ward:rust/empty-drop",
+    // cipher block chaining is idiomatic when the message is authenticated apart from the cipher, which the shape cannot see
+    "ward:rust/unauthenticated-cbc",
     "ward:rust/impl-trait-in-params",
     "ward:rust/error-impl-error",
     "ward:rust/big-endian-bytes",
