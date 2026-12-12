@@ -6,12 +6,12 @@ use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
 
 /// One comment: where its `#` stands and what it says.
-struct Comment {
-    line: usize,
-    column: usize,
-    text: String,
+pub(super) struct Comment {
+    pub(super) line: usize,
+    pub(super) column: usize,
+    pub(super) text: String,
     own_line: bool,
-    offset: usize,
+    pub(super) offset: usize,
 }
 
 impl Comment {
@@ -49,7 +49,7 @@ fn blank(lines: &mut [Vec<char>], start: Span, token: &str) {
 }
 
 /// The comments of the file, in source order.
-fn comments(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Comment> {
+pub(super) fn comments(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Comment> {
     let originals: Vec<&str> = unit.text().split('\n').map(|line| line.strip_suffix('\r').unwrap_or(line)).collect();
     let mut blanked: Vec<Vec<char>> = originals.iter().map(|line| line.chars().collect()).collect();
     leaves(root).into_iter().map(|token| (token, text(token))).filter(|(_, own)| is_string_token(own)).for_each(|(token, own)| blank(&mut blanked, token.span, &own));

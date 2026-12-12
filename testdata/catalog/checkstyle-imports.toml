@@ -51,7 +51,7 @@ checkstyle = ["ImportControl"]
 
 [[rule]]
 name = "import-order"
-not-applicable = { swift = "The custom-import-order row covers the order of Swift imports, which have no groups to arrange" }
+not-applicable = { swift = "The custom-import-order row covers the order of Swift imports, which have no groups to arrange", python = "the order of Python imports by group is the wrong-import-order row, which is implemented" }
 ids = { java = "ward:java/import-order" }
 checkstyle = ["ImportOrder"]
 

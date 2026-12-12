@@ -228,6 +228,18 @@ const CHECKS: &[(&str, Find)] = &[
     ("blank-line-before-class", c::blank_line_before_class),
     ("blank-line-after-function", c::blank_line_after_function),
     ("incorrect-blank-line-after-class", c::incorrect_blank_line_after_class),
+    ("python-indented-form-feed", c::indented_form_feed),
+    ("python-line-ending", c::line_ending),
+    ("python-newline-at-end-of-file", c::newline_at_end_of_file),
+    ("python-ambiguous-character-in-string", c::ambiguous_character_in_string),
+    ("python-ambiguous-character-in-docstring", c::ambiguous_character_in_docstring),
+    ("python-ambiguous-character-in-comment", c::ambiguous_character_in_comment),
+    ("python-invalid-module-name", c::invalid_module_name),
+    ("python-stdlib-module-shadowing", c::stdlib_module_shadowing),
+    ("python-non-empty-init-module", c::non_empty_init_module),
+    ("python-unnecessary-parentheses", c::unnecessary_parentheses),
+    ("python-method-receiver-default", c::method_receiver_default),
+    ("python-non-imperative-mood", c::non_imperative_mood),
 ];
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
