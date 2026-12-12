@@ -452,10 +452,13 @@ fn used_dummy_variable(root: &SyntaxNode) -> Vec<Hit> {
             *mentions.entry(text(node)).or_default() += 1;
         }
         let mut reported = BTreeSet::new();
+        // A name declared `global` or `nonlocal` is a variable of the module or of the outer function, not a local dummy.
+        let outside: BTreeSet<String> =
+            own_scope(visit.node, &["global_stmt", "nonlocal_stmt"]).into_iter().flat_map(|declaration| leaves(declaration).into_iter().map(text)).collect();
         for statement in own_scope(visit.node, &["expr_stmt"]) {
             for target in assigned_targets(statement) {
                 let Some(name) = bare_name(target) else { continue };
-                let dummy = name.starts_with('_') && !name.starts_with("__") && name.len() > 1;
+                let dummy = name.starts_with('_') && !name.starts_with("__") && name.len() > 1 && !outside.contains(&name);
                 if dummy && mentions.get(&name).is_some_and(|n| *n >= 2) && reported.insert(name) {
                     found.push(Hit::at(target.span));
                 }

@@ -987,3 +987,426 @@ ward:python/zip-without-explicit-strict | hc/api/admin.py:106 | tp | zip is call
 ward:python/zip-without-explicit-strict | hc/api/admin.py:120 | tp | zip is called without strict
 ward:python/zip-without-explicit-strict | hc/front/templatetags/asciitable.py:36 | tp | zip is called without strict
 ward:python/zip-without-explicit-strict | hc/integrations/prometheus/views.py:109 | tp | zip is called without strict
+ward:python/blank-line-after-function | hc/accounts/models.py:311 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/accounts/models.py:366 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/accounts/models.py:407 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/accounts/models.py:495 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/accounts/views.py:111 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/api/management/commands/sendalerts.py:92 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/api/models.py:383 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/api/models.py:615 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/api/models.py:655 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/api/models.py:836 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/api/transports.py:106 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/api/views.py:817 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/front/templatetags/hc_extras.py:175 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/front/templatetags/hc_extras.py:192 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/front/views.py:115 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/front/views.py:149 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/front/views.py:188 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/integrations/slack/transport.py:89 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/lib/curl.py:66 | tp | a blank line follows the end of the docstring
+ward:python/blank-line-after-function | hc/lib/statsd.py:24 | tp | a blank line follows the end of the docstring
+ward:python/blank-lines-between-header-and-content | hc/lib/curl.py:88 | tp | a blank line sits between the Example header and its content
+ward:python/blank-lines-between-header-and-content | hc/lib/html.py:50 | tp | a blank line sits between the Example header and its content
+ward:python/blank-lines-between-header-and-content | hc/lib/string.py:13 | tp | a blank line sits between the Example header and its content
+ward:python/csrf-protection-disabled | hc/accounts/views.py:640 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:179 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:247 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:462 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:472 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:490 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:532 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:545 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:572 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:594 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:624 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:673 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:681 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:691 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:814 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/api/views.py:881 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/front/views.py:500 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/integrations/email/views.py:85 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/csrf-protection-disabled | hc/integrations/telegram/views.py:53 | un | the decorator turns the CSRF check off for a view reached with a key, a signed token or no login; whether that is a weakness depends on the project's authentication convention
+ward:python/django-model-without-dunder-str | hc/accounts/models.py:607 | tp | the model class defines no __str__
+ward:python/django-model-without-dunder-str | hc/accounts/models.py:633 | tp | the model class defines no __str__
+ward:python/django-model-without-dunder-str | hc/api/models.py:1339 | tp | the model class defines no __str__
+ward:python/django-model-without-dunder-str | hc/api/models.py:1361 | tp | the model class defines no __str__
+ward:python/django-model-without-dunder-str | hc/api/models.py:1437 | tp | the model class defines no __str__
+ward:python/django-model-without-dunder-str | hc/api/models.py:688 | tp | the model class defines no __str__
+ward:python/django-model-without-dunder-str | hc/payments/models.py:7 | tp | the model class defines no __str__
+ward:python/django-nullable-model-string-field | hc/accounts/models.py:110 | tp | a text column allows null as well as the empty string
+ward:python/django-nullable-model-string-field | hc/accounts/models.py:112 | tp | a text column allows null as well as the empty string
+ward:python/django-nullable-model-string-field | hc/accounts/models.py:456 | tp | a text column allows null as well as the empty string
+ward:python/django-nullable-model-string-field | hc/api/models.py:693 | tp | a text column allows null as well as the empty string
+ward:python/django-nullable-model-string-field | hc/accounts/migrations/0019_project_badge_key.py:13 | tp | a text column allows null as well as the empty string; the migration records the same field of the model
+ward:python/django-nullable-model-string-field | hc/accounts/migrations/0038_profile_theme.py:15 | tp | a text column allows null as well as the empty string; the migration records the same field of the model
+ward:python/django-nullable-model-string-field | hc/accounts/migrations/0044_auto_20210730_0942.py:15 | tp | a text column allows null as well as the empty string; the migration records the same field of the model
+ward:python/django-nullable-model-string-field | hc/accounts/migrations/0045_auto_20210908_1257.py:15 | tp | a text column allows null as well as the empty string; the migration records the same field of the model
+ward:python/django-nullable-model-string-field | hc/api/migrations/0038_auto_20180318_1306.py:18 | tp | a text column allows null as well as the empty string; the migration records the same field of the model
+ward:python/django-nullable-model-string-field | hc/api/migrations/0050_ping_kind.py:13 | tp | a text column allows null as well as the empty string; the migration records the same field of the model
+ward:python/django-nullable-model-string-field | hc/api/migrations/0068_auto_20200117_1023.py:15 | tp | a text column allows null as well as the empty string; the migration records the same field of the model
+ward:python/django-nullable-model-string-field | hc/api/migrations/0087_check_failure_kw_check_filter_body_and_more.py:15 | tp | a text column allows null as well as the empty string; the migration records the same field of the model
+ward:python/django-nullable-model-string-field | hc/api/migrations/0087_check_failure_kw_check_filter_body_and_more.py:30 | tp | a text column allows null as well as the empty string; the migration records the same field of the model
+ward:python/django-unordered-body-content-in-model | hc/accounts/models.py:541 | tp | get_absolute_url stands after another method
+ward:python/django-unordered-body-content-in-model | hc/api/models.py:272 | tp | get_absolute_url stands after another method
+ward:python/docstring-missing-exception | hc/lib/curl.py:189 | tp | the function raises CurlError and the docstring has no Raises section
+ward:python/docstring-missing-returns | hc/lib/curl.py:66 | tp | the function returns a value and the docstring has no Returns section
+ward:python/docstring-missing-returns | hc/lib/html.py:43 | tp | the function returns a value and the docstring has no Returns section
+ward:python/docstring-missing-returns | hc/lib/string.py:11 | tp | the function returns a value and the docstring has no Returns section
+ward:python/docstring-starts-with-this | hc/accounts/backends.py:66 | tp | the summary begins with the word This
+ward:python/empty-catch-block | hc/accounts/models.py:431 | tp | the except clause holds only pass
+ward:python/empty-catch-block | hc/accounts/models.py:436 | tp | the except clause holds only pass
+ward:python/empty-catch-block | hc/accounts/models.py:441 | tp | the except clause holds only pass
+ward:python/empty-catch-block | hc/api/migrations/0067_last_error_values.py:16 | tp | the except clause holds only pass
+ward:python/empty-catch-block | hc/api/migrations/0082_fill_last_notify.py:15 | tp | the except clause holds only pass
+ward:python/empty-catch-block | hc/api/models.py:587 | tp | the except clause holds only pass
+ward:python/empty-catch-block | hc/api/transports.py:28 | tp | the except clause holds only pass
+ward:python/empty-catch-block | hc/integrations/call/transport.py:26 | tp | the except clause holds only pass
+ward:python/empty-catch-block | hc/integrations/opsgenie/transport.py:22 | tp | the except clause holds only pass
+ward:python/empty-catch-block | hc/integrations/sms/transport.py:25 | tp | the except clause holds only pass
+ward:python/empty-catch-block | hc/integrations/whatsapp/transport.py:26 | tp | the except clause holds only pass
+ward:python/empty-catch-block | hc/integrations/zulip/transport.py:20 | tp | the except clause holds only pass
+ward:python/empty-catch-block | hc/integrations/telegram/views.py:81 | un | the except clause holds only pass, with a comment that says the failure is dropped on purpose
+ward:python/enumerate-for-loop | hc/api/migrations/0108_move_body_to_body_raw.py:16 | tp | the counter starts at zero and rises by one per iteration, and the body reads it
+ward:python/error-instead-of-exception | hc/integrations/signal/transport.py:82 | tp | error is logged inside an except clause, where exception adds the traceback
+ward:python/error-suffix-on-exception-name | hc/api/views.py:48 | tp | the exception class name does not end in Error
+ward:python/error-suffix-on-exception-name | hc/integrations/github/client.py:13 | tp | the exception class name does not end in Error
+ward:python/f-string-number-format | hc/lib/signing.py:27 | tp | hex() is sliced with [2:] to drop its prefix
+ward:python/import-private-name | hc/accounts/management/commands/createsuperuser.py:13 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/front/management/commands/populate_searchdb.py:9 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/call/views.py:14 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/email/views.py:14 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/googlechat/views.py:13 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/group/views.py:11 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/matrix/views.py:14 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/mattermost/views.py:13 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/ntfy/views.py:11 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/pagertree/views.py:14 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/pd/views.py:22 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/prometheus/views.py:22 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/pushbullet/views.py:18 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/shell/views.py:12 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/signal/views.py:17 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/slack/views.py:18 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/sms/views.py:14 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/trello/views.py:17 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/integrations/webhook/forms.py:8 | tp | a name that starts with an underscore is imported from another module
+ward:python/import-private-name | hc/test.py:17 | tp | a name that starts with an underscore is imported from another module
+ward:python/line-contains-fixme | hc/payments/models.py:22 | tp | the comment holds FIXME
+ward:python/line-contains-fixme | hc/payments/views.py:10 | tp | the comment holds FIXME
+ward:python/line-contains-fixme | hc/payments/views.py:16 | tp | the comment holds FIXME
+ward:python/invalid-module-name | hc/accounts/migrations/0010_profile_team_limit.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/accounts/migrations/0016_remove_profile_bill_to.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/accounts/migrations/0026_auto_20190204_2042.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/accounts/migrations/0027_profile_deletion_notice_date.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/accounts/migrations/0028_auto_20191119_1346.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/accounts/migrations/0033_member_rw.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/accounts/migrations/0036_fill_profile_reports.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/accounts/migrations/0038_profile_theme.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/accounts/migrations/0047_profile_over_limit_date.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/api/migrations/0012_auto_20150930_1922.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/api/migrations/0026_auto_20160415_1824.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/api/migrations/0048_auto_20190102_0737.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/api/migrations/0074_auto_20200803_1411.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/api/migrations/0077_auto_20210506_0755.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/api/migrations/0087_check_failure_kw_check_filter_body_and_more.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/api/migrations/0096_check_start_kw_alter_channel_kind.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/api/migrations/0102_alter_check_kind.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/api/migrations/0110_delete_hipchat_pagerteam_zendesk.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/payments/migrations/0003_subscription_address_id.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/invalid-module-name | hc/payments/migrations/0006_subscription_invoice_email.py:1 | un | the file name starts with a digit, which an import statement cannot spell; the migration loader of the framework imports it by string and requires that numbered name
+ward:python/literal-membership | hc/accounts/views.py:938 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/api/admin.py:77 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/api/models.py:1297 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/api/models.py:365 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/api/models.py:521 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/api/models.py:812 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/api/models.py:823 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/api/views.py:732 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/api/views.py:786 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/api/views.py:835 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/front/templatetags/hc_extras.py:252 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/front/templatetags/hc_extras.py:257 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/front/views.py:1007 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/front/views.py:232 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/integrations/opsgenie/transport.py:62 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/integrations/signal/transport.py:144 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/integrations/slack/transport.py:71 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/integrations/webhook/transport.py:84 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/lib/curl.py:167 | tp | membership in a tuple of literal values
+ward:python/literal-membership | hc/settings.py:27 | tp | membership in a tuple of literal values
+ward:python/log-forging | hc/accounts/views.py:738 | tp | the logged value is the submitted form data, with its newlines kept
+ward:python/log-forging | hc/integrations/discord/views.py:82 | un | the logged value is the body that a remote service answered; it holds line breaks only if that service sends them
+ward:python/log-forging | hc/integrations/pushbullet/views.py:81 | un | the logged value is the body that a remote service answered; it holds line breaks only if that service sends them
+ward:python/log-forging | hc/integrations/slack/views.py:111 | un | the logged value is the body that a remote service answered; it holds line breaks only if that service sends them
+ward:python/log-forging | hc/integrations/trello/views.py:97 | un | the logged value is the body that a remote service answered; it holds line breaks only if that service sends them
+ward:python/manual-dict-comprehension | hc/api/tests/test_list_checks.py:57 | tp | an empty dictionary is filled one key per iteration
+ward:python/manual-dict-comprehension | hc/api/views.py:700 | tp | an empty dictionary is filled one key per iteration
+ward:python/manual-dict-comprehension | hc/front/tests/test_log_events.py:45 | tp | an empty dictionary is filled one key per iteration
+ward:python/manual-dict-comprehension | hc/integrations/github/client.py:102 | tp | an empty dictionary is filled one key per iteration
+ward:python/manual-dict-comprehension | hc/integrations/webhook/transport.py:89 | tp | an empty dictionary is filled one key per iteration
+ward:python/missing-copyright-notice | hc/accounts/migrations/0006_profile_current_team.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/accounts/migrations/0009_auto_20170714_1734.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/accounts/migrations/0014_auto_20171227_1530.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/accounts/migrations/0017_auto_20190112_1426.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/accounts/migrations/0023_auto_20190117_1419.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/accounts/tests/test_add_webauthn.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/accounts/tests/test_login_webauthn.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/api/migrations/0045_flip.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/api/migrations/0097_alter_channel_kind.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/api/migrations/0119_check_filter_default_fail_check_filter_http_body_and_more.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/integrations/email/forms.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/integrations/github/tests/test_add_save.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/integrations/github/tests/test_add_select.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/integrations/opsgenie/views.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/integrations/po/tests/test_help.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/integrations/signal/tests/test_signal_captcha.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/integrations/slack/tests/test_help.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/integrations/webhook/tests/test_add.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/integrations/zulip/urls.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/missing-copyright-notice | hc/lib/tests/test_emails.py:1 | tp | the file has no comment with the word copyright and a year near its top
+ward:python/multiple-string-literals | hc/accounts/tests/test_login.py:146 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/accounts/tests/test_project.py:20 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/accounts/tests/test_signup.py:17 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/accounts/views.py:274 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/api/admin.py:135 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/api/tests/test_create_check.py:69 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/api/tests/test_metrics.py:10 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/api/tests/test_smtpd.py:60 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/api/views.py:704 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/front/tests/test_update_channel.py:15 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/front/views.py:269 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/integrations/googlechat/tests/test_notify.py:137 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/integrations/ntfy/tests/test_add.py:20 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/integrations/pagertree/tests/test_notify.py:49 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/integrations/shell/tests/test_add.py:17 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/integrations/telegram/tests/test_notify.py:54 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/integrations/trello/tests/test_add.py:25 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/integrations/victorops/tests/test_add.py:15 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/integrations/whatsapp/tests/test_edit.py:33 | tp | the same string literal appears in the file three or more times
+ward:python/multiple-string-literals | hc/lib/tz.py:124 | tp | the same string literal appears in the file three or more times
+ward:python/mutable-class-default | hc/accounts/migrations/0004_profile_api_key.py:7 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/accounts/migrations/0006_profile_current_team.py:10 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/accounts/migrations/0020_auto_20190112_1950.py:19 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/accounts/migrations/0040_auto_20210722_1244.py:7 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/accounts/migrations/0051_alter_profile_reports.py:12 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0015_auto_20151022_1008.py:12 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0018_remove_ping_body.py:7 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0029_auto_20170507_1251.py:11 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0041_check_desc.py:9 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0060_tokenbucket.py:7 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0069_auto_20200117_1227.py:8 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0075_auto_20200805_1004.py:11 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0087_check_failure_kw_check_filter_body_and_more.py:7 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0088_fill_kw.py:30 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0092_alter_check_success_kw.py:11 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0101_alter_channel_kind.py:7 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0104_fill_notification_code.py:20 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0116_alter_check_badge_key.py:13 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/api/migrations/0119_check_filter_default_fail_check_filter_http_body_and_more.py:12 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/mutable-class-default | hc/payments/migrations/0008_subscription_setup_date.py:11 | un | a list on a migration class that the framework reads as its declaration and nothing changes; the shape is what the rule names, the convention is the framework's
+ward:python/missing-blank-line-after-summary | hc/accounts/backends.py:66 | tp | the summary line is followed by text, not a blank line
+ward:python/missing-blank-line-after-summary | hc/accounts/backends.py:75 | tp | the summary line is followed by text, not a blank line
+ward:python/missing-blank-line-after-summary | hc/api/models.py:171 | tp | the summary line is followed by text, not a blank line
+ward:python/missing-terminal-punctuation | hc/accounts/backends.py:66 | tp | the summary line ends without a period
+ward:python/missing-terminal-punctuation | hc/accounts/models.py:311 | tp | the summary line ends without a period
+ward:python/missing-terminal-punctuation | hc/accounts/models.py:334 | tp | the summary line ends without a period
+ward:python/missing-terminal-punctuation | hc/api/models.py:171 | tp | the summary line ends without a period
+ward:python/multi-line-summary-first-line | hc/accounts/backends.py:66 | tp | the summary starts on the line after the opening quotes
+ward:python/multi-line-summary-first-line | hc/accounts/backends.py:75 | tp | the summary starts on the line after the opening quotes
+ward:python/multi-line-summary-first-line | hc/accounts/middleware.py:29 | tp | the summary starts on the line after the opening quotes
+ward:python/multi-line-summary-first-line | hc/api/models.py:171 | tp | the summary starts on the line after the opening quotes
+ward:python/multi-line-summary-first-line | hc/settings.py:1 | tp | the summary starts on the line after the opening quotes
+ward:python/multi-line-summary-first-line | hc/wsgi.py:1 | tp | the summary starts on the line after the opening quotes
+ward:python/n-path-complexity | hc/accounts/views.py:288 | tp | the function has more execution paths than the limit
+ward:python/n-path-complexity | hc/accounts/views.py:362 | tp | the function has more execution paths than the limit
+ward:python/n-path-complexity | hc/accounts/views.py:828 | tp | the function has more execution paths than the limit
+ward:python/n-path-complexity | hc/accounts/views.py:883 | tp | the function has more execution paths than the limit
+ward:python/n-path-complexity | hc/api/apps.py:18 | tp | the function has more execution paths than the limit
+ward:python/n-path-complexity | hc/api/management/commands/sendreports.py:100 | tp | the function has more execution paths than the limit
+ward:python/n-path-complexity | hc/api/models.py:493 | tp | the function has more execution paths than the limit
+ward:python/n-path-complexity | hc/api/views.py:181 | tp | the function has more execution paths than the limit
+ward:python/n-path-complexity | hc/api/views.py:315 | tp | the function has more execution paths than the limit
+ward:python/n-path-complexity | hc/api/views.py:729 | tp | the function has more execution paths than the limit
+ward:python/n-path-complexity | hc/api/views.py:882 | tp | the function has more execution paths than the limit
+ward:python/n-path-complexity | hc/front/views.py:224 | tp | the function has more execution paths than the limit
+ward:python/n-path-complexity | hc/integrations/slack/transport.py:31 | tp | the function has more execution paths than the limit
+ward:python/n-path-complexity | hc/lib/curl.py:55 | tp | the function has more execution paths than the limit
+ward:python/no-blank-line-before-section | hc/lib/curl.py:88 | tp | the section header follows a text line without a blank line
+ward:python/no-code-in-file | hc/front/admin.py:1 | tp | the file holds only a comment
+ward:python/no-code-in-file | hc/front/models.py:1 | tp | the file holds only a comment
+ward:python/no-self-use | hc/api/transports.py:105 | tp | the method is a helper that never reads self
+ward:python/no-self-use | hc/api/transports.py:119 | tp | the method is a helper that never reads self
+ward:python/no-self-use | hc/accounts/backends.py:12 | un | the method implements an interface that a caller expects by name, so it keeps self though it does not read it
+ward:python/no-self-use | hc/api/transports.py:76 | un | the method implements an interface that a caller expects by name, so it keeps self though it does not read it
+ward:python/no-self-use | hc/api/urls.py:13 | un | the method implements an interface that a caller expects by name, so it keeps self though it does not read it
+ward:python/no-self-use | hc/api/urls.py:16 | un | the method implements an interface that a caller expects by name, so it keeps self though it does not read it
+ward:python/no-self-use | hc/api/urls.py:23 | un | the method implements an interface that a caller expects by name, so it keeps self though it does not read it
+ward:python/no-self-use | hc/api/urls.py:26 | un | the method implements an interface that a caller expects by name, so it keeps self though it does not read it
+ward:python/no-self-use | hc/lib/tests/test_curl.py:39 | un | the method implements an interface that a caller expects by name, so it keeps self though it does not read it
+ward:python/non-empty-init-module | hc/logs/__init__.py:11 | tp | the package __init__ module defines a class
+ward:python/non-empty-init-module | hc/logs/__init__.py:8 | tp | the package __init__ module defines a class
+ward:python/parameter-assignment | hc/accounts/forms.py:20 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/accounts/models.py:138 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/api/admin.py:110 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/api/admin.py:124 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/api/admin.py:180 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/api/admin.py:182 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/api/admin.py:287 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/api/models.py:1487 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/api/models.py:511 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/api/views.py:108 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/api/views.py:214 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/api/views.py:226 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/api/views.py:228 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/api/views.py:230 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/front/views.py:391 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/front/views.py:471 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/integrations/prometheus/views.py:45 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/integrations/signal/transport.py:65 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/lib/curl.py:172 | tp | a parameter name is assigned a new value in the body
+ward:python/parameter-assignment | hc/lib/signing.py:28 | tp | a parameter name is assigned a new value in the body
+ward:python/permissive-cors | hc/api/decorators.py:112 | un | the response allows any origin on an endpoint reached with a key header or no login; whether that is too open depends on the project's authentication convention
+ward:python/permissive-cors | hc/api/views.py:243 | un | the response allows any origin on an endpoint reached with a key header or no login; whether that is too open depends on the project's authentication convention
+ward:python/raise-vanilla-args | hc/api/models.py:1141 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/api/models.py:1405 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/api/views.py:338 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/front/templatetags/asciitable.py:54 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/front/views.py:1050 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/front/views.py:484 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/integrations/email/transport.py:87 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/integrations/matrix/client.py:38 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/integrations/msteamsw/transport.py:112 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/integrations/ntfy/transport.py:23 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/integrations/pd/transport.py:16 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/integrations/signal/forms.py:23 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/integrations/sms/transport.py:34 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/integrations/spike/transport.py:12 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/integrations/telegram/transport.py:71 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/integrations/zulip/transport.py:30 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/lib/curl.py:191 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/lib/curl.py:199 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/lib/signing.py:38 | tp | the exception is raised with a message written at the raise site
+ward:python/raise-vanilla-args | hc/settings.py:63 | tp | the exception is raised with a message written at the raise site
+ward:python/read-whole-file | hc/front/management/commands/pygmentize.py:18 | tp | the file is opened only to read it whole with read()
+ward:python/redefined-loop-name | hc/front/forms.py:41 | tp | the loop variable is assigned a new value in the body
+ward:python/redefined-loop-name | hc/integrations/github/forms.py:13 | tp | the loop variable is assigned a new value in the body
+ward:python/redefined-loop-name | hc/lib/string.py:39 | tp | the loop variable is assigned a new value in the body
+ward:python/redefined-loop-name | hc/lib/string.py:55 | tp | the loop variable is assigned a new value in the body
+ward:python/reimplemented-starmap | hc/lib/curl.py:164 | tp | the comprehension unpacks each pair into a call of one function
+ward:python/repeated-append | hc/integrations/msteamsw/transport.py:93 | tp | consecutive append calls on the same list
+ward:python/repeated-append | hc/integrations/telegram/tests/test_add.py:130 | tp | consecutive append calls on the same list
+ward:python/return-count | hc/accounts/views.py:362 | tp | the function has more return statements than the limit
+ward:python/return-count | hc/accounts/views.py:828 | tp | the function has more return statements than the limit
+ward:python/return-count | hc/accounts/views.py:883 | tp | the function has more return statements than the limit
+ward:python/return-count | hc/api/models.py:1032 | tp | the function has more return statements than the limit
+ward:python/return-count | hc/api/models.py:355 | tp | the function has more return statements than the limit
+ward:python/return-count | hc/front/templatetags/hc_extras.py:232 | tp | the function has more return statements than the limit
+ward:python/return-count | hc/front/views.py:1205 | tp | the function has more return statements than the limit
+ward:python/return-count | hc/front/views.py:1352 | tp | the function has more return statements than the limit
+ward:python/return-count | hc/integrations/github/views.py:46 | tp | the function has more return statements than the limit
+ward:python/return-count | hc/integrations/po/views.py:35 | tp | the function has more return statements than the limit
+ward:python/runtime-cast-value | hc/accounts/middleware.py:23 | tp | the type given to cast is not quoted, so it is evaluated at run time
+ward:python/runtime-cast-value | hc/front/views.py:1127 | tp | the type given to cast is not quoted, so it is evaluated at run time
+ward:python/runtime-cast-value | hc/front/views.py:391 | tp | the type given to cast is not quoted, so it is evaluated at run time
+ward:python/runtime-cast-value | hc/integrations/opsgenie/transport.py:47 | tp | the type given to cast is not quoted, so it is evaluated at run time
+ward:python/runtime-cast-value | hc/lib/curl.py:38 | tp | the type given to cast is not quoted, so it is evaluated at run time
+ward:python/try-consider-else | hc/api/views.py:172 | tp | the return at the end of the try body could stand in an else clause
+ward:python/try-consider-else | hc/integrations/webhook/forms.py:12 | tp | the return at the end of the try body could stand in an else clause
+ward:python/try-consider-else | hc/lib/emails.py:24 | tp | the return at the end of the try body could stand in an else clause
+ward:python/try-consider-else | hc/lib/webauthn.py:63 | tp | the return at the end of the try body could stand in an else clause
+ward:python/try-except-in-loop | hc/api/management/commands/pruneobjects.py:26 | tp | the try statement with an except clause is inside the loop body
+ward:python/try-except-in-loop | hc/api/management/commands/prunepingsslow.py:30 | tp | the try statement with an except clause is inside the loop body
+ward:python/try-except-in-loop | hc/api/management/commands/submitchallenge.py:33 | tp | the try statement with an except clause is inside the loop body
+ward:python/try-except-in-loop | hc/api/migrations/0067_last_error_values.py:16 | tp | the try statement with an except clause is inside the loop body
+ward:python/try-except-in-loop | hc/api/migrations/0082_fill_last_notify.py:15 | tp | the try statement with an except clause is inside the loop body
+ward:python/try-except-in-loop | hc/api/transports.py:181 | tp | the try statement with an except clause is inside the loop body
+ward:python/try-except-in-loop | hc/front/views.py:1227 | tp | the try statement with an except clause is inside the loop body
+ward:python/try-except-in-loop | hc/integrations/signal/transport.py:178 | tp | the try statement with an except clause is inside the loop body
+ward:python/try-except-in-loop | hc/integrations/signal/transport.py:79 | tp | the try statement with an except clause is inside the loop body
+ward:python/try-except-in-loop | hc/integrations/signal/views.py:85 | tp | the try statement with an except clause is inside the loop body
+ward:python/try-except-in-loop | hc/lib/emails.py:24 | tp | the try statement with an except clause is inside the loop body
+ward:python/try-except-in-loop | hc/lib/s3.py:108 | tp | the try statement with an except clause is inside the loop body
+ward:python/typing-only-standard-library-import | hc/accounts/admin.py:4 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/api/management/commands/sendalerts.py:6 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/api/management/commands/sendreports.py:6 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/api/tests/test_get_check.py:4 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/front/templatetags/hc_extras.py:7 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/front/views.py:15 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/integrations/apprise/apps.py:3 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/integrations/gotify/views.py:3 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/integrations/matrix/views.py:3 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/integrations/opsgenie/views.py:4 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/integrations/pagertree/views.py:4 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/integrations/prometheus/views.py:3 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/integrations/prometheus/views.py:5 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/integrations/rocketchat/views.py:3 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/integrations/shell/views.py:3 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/integrations/spike/views.py:3 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/integrations/whatsapp/apps.py:3 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/integrations/whatsapp/views.py:3 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/payments/views.py:3 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/typing-only-standard-library-import | hc/settings.py:12 | tp | every imported name is read only in annotations, and the module postpones their evaluation
+ward:python/undocumented-magic-method | hc/accounts/middleware.py:19 | tp | the magic method has no docstring
+ward:python/undocumented-magic-method | hc/accounts/middleware.py:44 | tp | the magic method has no docstring
+ward:python/undocumented-magic-method | hc/accounts/models.py:117 | tp | the magic method has no docstring
+ward:python/undocumented-magic-method | hc/accounts/models.py:464 | tp | the magic method has no docstring
+ward:python/undocumented-magic-method | hc/api/middleware.py:11 | tp | the magic method has no docstring
+ward:python/undocumented-magic-method | hc/api/models.py:1032 | tp | the magic method has no docstring
+ward:python/undocumented-magic-method | hc/api/models.py:240 | tp | the magic method has no docstring
+ward:python/undocumented-magic-method | hc/front/validators.py:33 | tp | the magic method has no docstring
+ward:python/undocumented-magic-method | hc/front/validators.py:40 | tp | the magic method has no docstring
+ward:python/undocumented-magic-method | hc/front/validators.py:57 | tp | the magic method has no docstring
+ward:python/undocumented-magic-method | hc/front/validators.py:75 | tp | the magic method has no docstring
+ward:python/undocumented-magic-method | hc/logs/models.py:26 | tp | the magic method has no docstring
+ward:python/undocumented-public-init | hc/accounts/forms.py:174 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/accounts/forms.py:32 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/accounts/forms.py:71 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/accounts/middleware.py:38 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/api/management/commands/smtpd.py:105 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/api/middleware.py:8 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/api/transports.py:57 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/api/transports.py:63 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/api/views.py:49 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/front/templatetags/asciitable.py:11 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/front/templatetags/asciitable.py:44 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/integrations/group/forms.py:9 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/integrations/signal/tests/test_signal_captcha.py:16 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/integrations/telegram/transport.py:14 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/lib/curl.py:28 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/lib/curl.py:33 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/lib/emails.py:18 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/lib/tests/test_curl.py:14 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/lib/webauthn.py:18 | tp | the __init__ method has no docstring
+ward:python/undocumented-public-init | hc/lib/webauthn.py:53 | tp | the __init__ method has no docstring
+ward:python/unnecessary-assign | hc/accounts/admin.py:167 | tp | the name is assigned and returned on the next line
+ward:python/unnecessary-assign | hc/accounts/admin.py:272 | tp | the name is assigned and returned on the next line
+ward:python/unnecessary-assign | hc/accounts/admin.py:324 | tp | the name is assigned and returned on the next line
+ward:python/unnecessary-assign | hc/api/admin.py:233 | tp | the name is assigned and returned on the next line
+ward:python/unnecessary-assign | hc/api/admin.py:53 | tp | the name is assigned and returned on the next line
+ward:python/unnecessary-assign | hc/api/views.py:645 | tp | the name is assigned and returned on the next line
+ward:python/unused-import | hc/integrations/apprise/apps.py:26 | tp | the name is imported and never read; the noqa comment marks an availability probe, which a project listing needs
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/accounts/admin.py:282 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/accounts/admin.py:29 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/accounts/admin.py:36 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/accounts/models.py:519 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/api/migrations/0108_move_body_to_body_raw.py:17 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/api/models.py:572 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/api/transports.py:195 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/api/views.py:337 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/front/templatetags/asciitable.py:39 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/front/templatetags/hc_extras.py:252 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/front/templatetags/hc_extras.py:257 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/front/tests/test_remove_channel.py:26 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/front/views.py:450 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/integrations/gotify/transport.py:16 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/integrations/ntfy/transport.py:16 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/integrations/shell/transport.py:45 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/integrations/signal/transport.py:187 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/lib/date.py:114 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/lib/date.py:30 | tp | a number is compared with zero where its truth value would do
+ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/accounts/models.py:388 | un | weekday() returns the day number, and zero names Monday, so the comparison reads as a value, not as emptiness
+ward:python/verbose-log-message | hc/lib/s3.py:95 | tp | the message repeats the exception type that the logged traceback already shows
+ward:python/write-whole-file | hc/front/management/commands/pygmentize.py:24 | tp | the file is opened only to write one string with write()

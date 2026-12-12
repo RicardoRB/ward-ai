@@ -494,7 +494,6 @@ ward:python/empty-catch-block | tests/test_themes.py:195 | tp | the handler of t
 ward:python/empty-catch-block | tests/test_themes.py:210 | tp | the handler of the try is an empty pass
 ward:python/empty-catch-block | tests/test_themes.py:22 | tp | the handler of the try is an empty pass
 ward:python/empty-catch-block | tests/utils/test_validators.py:199 | tp | the handler of the try is an empty pass
-ward:python/enumerate-for-loop | CTFd/utils/challenges/__init__.py:182 | tp | the loop keeps its own counter that enumerate would give
 ward:python/enumerate-for-loop | tests/challenges/test_ratings.py:474 | tp | the loop keeps its own counter that enumerate would give
 ward:python/error-suffix-on-exception-name | CTFd/exceptions/__init__.py:1 | tp | the exception class name does not end in Error
 ward:python/error-suffix-on-exception-name | CTFd/exceptions/__init__.py:13 | tp | the exception class name does not end in Error
@@ -833,8 +832,6 @@ ward:python/manual-dict-comprehension | CTFd/forms/teams.py:57 | tp | the loop o
 ward:python/manual-dict-comprehension | CTFd/forms/users.py:35 | tp | the loop only stores one dictionary entry per item
 ward:python/manual-dict-comprehension | CTFd/teams.py:243 | tp | the loop only stores one dictionary entry per item
 ward:python/manual-dict-comprehension | CTFd/utils/challenges/__init__.py:167 | tp | the loop only stores one dictionary entry per item
-ward:python/manual-dict-comprehension | CTFd/utils/formatters/__init__.py:21 | tp | the loop only stores one dictionary entry per item
-ward:python/manual-dict-comprehension | CTFd/utils/scoreboard/__init__.py:58 | tp | the loop only stores one dictionary entry per item
 ward:python/manual-dict-comprehension | CTFd/utils/scoreboard/__init__.py:61 | tp | the loop only stores one dictionary entry per item
 ward:python/manual-dict-comprehension | CTFd/utils/user/__init__.py:184 | tp | the loop only stores one dictionary entry per item
 ward:python/manual-dict-comprehension | CTFd/utils/user/__init__.py:54 | tp | the loop only stores one dictionary entry per item
