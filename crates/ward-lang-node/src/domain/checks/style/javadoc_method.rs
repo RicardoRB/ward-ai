@@ -216,3 +216,49 @@ impl RuleCheck for JavadocMethodCheck {
         found
     }
 }
+
+/// Reports each javadoc of a function whose `@param` tags name its parameters in another order
+/// than the signature does. Tags that name no parameter, and parameters without a tag, are the
+/// business of the method check and are left out of the comparison.
+#[derive(Debug, Clone)]
+pub struct JavadocParamOrderCheck {
+    message: String,
+}
+
+impl JavadocParamOrderCheck {
+    /// The check.
+    #[must_use]
+    pub const fn new(message: String) -> Self {
+        Self { message }
+    }
+}
+
+fn documented_in_order(comment: &str, names: &[String]) -> Vec<String> {
+    PARAM
+        .captures_all(comment)
+        .iter()
+        .map(|found| found.text(1).to_owned())
+        .filter(|name| names.contains(name))
+        .collect()
+}
+
+impl RuleCheck for JavadocParamOrderCheck {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        let mut gathered = Gathered::default();
+        gathered.collect(root);
+        gathered
+            .javadocs
+            .iter()
+            .filter(|javadoc| !TYPE_BLOCK.is_match(raw_text(javadoc)))
+            .filter_map(|javadoc| Some((*javadoc, gathered.method_after(javadoc)?)))
+            .filter(|(javadoc, method)| {
+                let mut names = Vec::new();
+                parameter_names(method, &mut names);
+                let written = documented_in_order(raw_text(javadoc), &names);
+                let wanted: Vec<String> = names.iter().filter(|name| written.contains(name)).cloned().collect();
+                written != wanted
+            })
+            .map(|(javadoc, _)| RuleMatch::at(javadoc.span, self.message.clone()))
+            .collect()
+    }
+}

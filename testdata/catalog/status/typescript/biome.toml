@@ -124,7 +124,7 @@ no-restricted-elements = { status = "planned", issue = "#329" }
 no-restricted-imports = { status = "planned", issue = "#296" }
 no-return-in-finally = "implemented"
 no-self-import = "implemented"
-no-shadow = { status = "planned", issue = "#329" }
+no-shadow = "implemented"
 no-shouty-constants = "implemented"
 no-skipped-tests = "implemented"
 no-solid-destructured-props = { status = "planned", issue = "#329" }
@@ -188,7 +188,7 @@ use-consistent-array-type = "implemented"
 use-consistent-builtin-instantiation = "implemented"
 use-consistent-curly-braces = "implemented"
 use-consistent-member-accessibility = { status = "planned", issue = "#296" }
-use-consistent-test-it = { status = "planned", issue = "#329" }
+use-consistent-test-it = "implemented"
 use-control-label = { status = "planned", issue = "#329" }
 use-date-now = "implemented"
 use-disposables = { status = "planned", issue = "#329" }

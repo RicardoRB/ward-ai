@@ -35,7 +35,10 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 97] = [
+const OPT_IN_ONLY: [&str; 99] = [
+    // avoid-nested-blocks reports the blocks that no-useless-lone-block-statements, in the standard and strict presets, reports when they declare nothing
+    "ward:typescript/avoid-nested-blocks",
+    "ward:javascript/avoid-nested-blocks",
     // array-trailing-comma requires the comma that no-array-trailing-comma, in the strict preset, forbids
     "ward:typescript/array-trailing-comma",
     "ward:javascript/array-trailing-comma",

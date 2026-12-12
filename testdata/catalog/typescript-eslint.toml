@@ -192,6 +192,7 @@ biome = ["noInferrableTypes"]
 
 [[rule]]
 name = "no-magic-numbers"
+not-applicable = { typescript = "The magic-number rule reports the same numeric literals of a TypeScript file, with the same options", javascript = "The magic-number rule reports the same numeric literals of a JavaScript file, with the same options" }
 presets = ["strict"]
 category = "style"
 typescript-eslint = ["no-magic-numbers"]

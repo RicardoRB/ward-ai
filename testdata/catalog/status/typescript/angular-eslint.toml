@@ -1,7 +1,7 @@
 # Status of the angular-eslint rows in typescript: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
 component-class-suffix = "implemented"
-component-max-inline-declarations = { status = "planned", issue = "#328" }
+component-max-inline-declarations = "implemented"
 computed-must-return = "implemented"
 consistent-component-styles = { status = "planned", issue = "#328" }
 contextual-decorator = "implemented"
@@ -15,7 +15,7 @@ no-duplicates-in-metadata-arrays = "implemented"
 no-empty-lifecycle-method = "implemented"
 no-experimental = { status = "planned", issue = "#328" }
 no-forward-ref = "implemented"
-no-implicit-take-until-destroyed = { status = "planned", issue = "#328" }
+no-implicit-take-until-destroyed = "implemented"
 no-input-rename = "implemented"
 no-inputs-metadata-property = "implemented"
 no-lifecycle-call = "implemented"
@@ -32,16 +32,16 @@ prefer-on-push-component-change-detection = "implemented"
 prefer-output-emitter-ref = "implemented"
 prefer-output-readonly = "implemented"
 prefer-service-decorator = { status = "planned", issue = "#328" }
-prefer-signal-model = { status = "planned", issue = "#328" }
+prefer-signal-model = "implemented"
 prefer-signals = "implemented"
 prefer-standalone = "implemented"
 reactive-context-must-read-signal = { status = "planned", issue = "#328" }
 relative-url-prefix = "implemented"
 require-lifecycle-on-prototype = "implemented"
-require-localize-metadata = { status = "planned", issue = "#328" }
+require-localize-metadata = "implemented"
 runtime-localize = { status = "planned", issue = "#328" }
 sort-keys-in-type-decorator = { status = "planned", issue = "#328" }
-sort-lifecycle-methods = { status = "planned", issue = "#328" }
+sort-lifecycle-methods = "implemented"
 use-component-selector = "implemented"
 use-component-view-encapsulation = "implemented"
 use-injectable-provided-in = "implemented"

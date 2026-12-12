@@ -1,0 +1,213 @@
+//! The checks of Angular classes that read the members and the decorators of one class: the order
+//! of the lifecycle methods, an input and an output that make a model, the size of the inline
+//! declarations of a component and a `takeUntilDestroyed()` call that has no injection context.
+
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_engine::domain::check::{first_leaf, leaf_text, leaves, text, visits};
+
+const CLASS: &str = "classDeclaration";
+const ELEMENT: &str = "classElement";
+const MEMBER: &str = "propertyMemberDeclaration";
+const DECORATOR: &str = "decorator";
+const SINGLE: &str = "singleExpression";
+
+/// The decorators that make a class an Angular building block.
+const ANGULAR_CLASSES: [&str; 5] = ["Component", "Directive", "Injectable", "Pipe", "NgModule"];
+
+/// The lifecycle methods in the order Angular calls them.
+const LIFECYCLE: [&str; 8] = [
+    "ngOnChanges",
+    "ngOnInit",
+    "ngDoCheck",
+    "ngAfterContentInit",
+    "ngAfterContentChecked",
+    "ngAfterViewInit",
+    "ngAfterViewChecked",
+    "ngOnDestroy",
+];
+
+/// The module of `takeUntilDestroyed`.
+const INTEROP: &str = "@angular/core/rxjs-interop";
+
+fn child<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
+    node.children.iter().find(|part| part.kind == kind)
+}
+
+/// The names of the decorators of a class or of a class element.
+fn decorator_names(owner: &SyntaxNode) -> Vec<String> {
+    let Some(list) = child(owner, "decoratorList") else {
+        return Vec::new();
+    };
+    list.children
+        .iter()
+        .filter(|part| part.kind == DECORATOR)
+        .filter_map(|decorator| {
+            visits(decorator, &|kind| kind == "decoratorMemberExpression")
+                .first()
+                .map(|visit| text(visit.node))
+        })
+        .collect()
+}
+
+fn elements(class: &SyntaxNode) -> Vec<&SyntaxNode> {
+    child(class, "classTail")
+        .map(|tail| tail.children.iter().filter(|part| part.kind == ELEMENT).collect())
+        .unwrap_or_default()
+}
+
+/// The node that names a class element: the first `propertyName` before any initializer.
+fn element_name(element: &SyntaxNode) -> Option<&SyntaxNode> {
+    let member = child(element, MEMBER)?;
+    first_of_kind(member, "propertyName")
+}
+
+fn first_of_kind<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
+    if node.kind == kind {
+        return Some(node);
+    }
+    node.children.iter().find_map(|part| first_of_kind(part, kind))
+}
+
+fn is_method(element: &SyntaxNode) -> bool {
+    child(element, MEMBER).is_some_and(|member| child(member, "callSignature").is_some())
+}
+
+fn angular_classes(root: &SyntaxNode) -> Vec<&SyntaxNode> {
+    visits(root, &|kind| kind == CLASS)
+        .into_iter()
+        .map(|visit| visit.node)
+        .filter(|class| decorator_names(class).iter().any(|name| ANGULAR_CLASSES.contains(&name.as_str())))
+        .collect()
+}
+
+/// A lifecycle method that stands before one Angular calls earlier.
+#[must_use]
+pub fn unsorted_lifecycle_methods(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
+    angular_classes(root)
+        .into_iter()
+        .flat_map(|class| {
+            let mut highest = 0;
+            let mut found = Vec::new();
+            for element in elements(class).into_iter().filter(|element| is_method(element)) {
+                let Some(name) = element_name(element) else { continue };
+                let Some(rank) = LIFECYCLE.iter().position(|hook| *hook == text(name)) else {
+                    continue;
+                };
+                if rank < highest {
+                    found.push(name.span);
+                }
+                highest = highest.max(rank);
+            }
+            found
+        })
+        .collect()
+}
+
+/// An `@Input()` of a component or directive whose name followed by `Change` is an `@Output()`.
+#[must_use]
+pub fn input_output_pairs(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
+    angular_classes(root)
+        .into_iter()
+        .filter(|class| {
+            decorator_names(class).iter().any(|name| matches!(name.as_str(), "Component" | "Directive"))
+        })
+        .flat_map(|class| {
+            let named = |decorator: &str| -> Vec<(String, Span)> {
+                elements(class)
+                    .into_iter()
+                    .filter(|element| decorator_names(element).iter().any(|name| name == decorator))
+                    .filter_map(|element| element_name(element).map(|name| (text(name), name.span)))
+                    .collect()
+            };
+            let outputs = named("Output");
+            named("Input")
+                .into_iter()
+                .filter(|(name, _)| outputs.iter().any(|(output, _)| *output == format!("{name}Change")))
+                .map(|(_, span)| span)
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+fn lines_of(node: &SyntaxNode) -> usize {
+    node.span.end_line() - node.span.start_line() + 1
+}
+
+/// The largest line count of the inline `template`, `styles` and `animations` of a component.
+fn limit_of(property: &str) -> Option<usize> {
+    match property {
+        "template" | "styles" => Some(3),
+        "animations" => Some(15),
+        _ => None,
+    }
+}
+
+/// A component whose inline template or styles hold more than three lines, or whose inline
+/// animations hold more than fifteen.
+#[must_use]
+pub fn large_inline_declarations(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
+    visits(root, &|kind| kind == DECORATOR)
+        .into_iter()
+        .filter(|visit| {
+            visit.parent().is_some_and(|list| list.kind == "decoratorList")
+                && first_of_kind(visit.node, "decoratorMemberExpression").is_some_and(|name| text(name) == "Component")
+        })
+        .filter_map(|visit| first_of_kind(visit.node, "objectLiteral"))
+        .flat_map(|object| {
+            object
+                .children
+                .iter()
+                .filter(|part| part.kind == "propertyAssignment")
+                .filter_map(|property| {
+                    let name = child(property, "propertyName")?;
+                    let limit = limit_of(&text(name))?;
+                    let value = child(property, SINGLE)?;
+                    (lines_of(value) > limit).then_some(name.span)
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// Whether the file imports `takeUntilDestroyed` from the interop module.
+fn imports_take_until_destroyed(root: &SyntaxNode) -> bool {
+    visits(root, &|kind| kind == "importStatement").into_iter().any(|visit| {
+        let tokens = leaves(visit.node);
+        tokens.iter().any(|token| leaf_text(token).trim_matches(['\'', '"']) == INTEROP)
+            && tokens.iter().any(|token| leaf_text(token) == "takeUntilDestroyed")
+    })
+}
+
+fn is_bare_call(node: &SyntaxNode) -> bool {
+    let [callee, arguments] = node.children.as_slice() else {
+        return false;
+    };
+    arguments.kind == "arguments"
+        && !arguments.children.iter().any(|part| part.kind == "argumentList")
+        && callee.kind == SINGLE
+        && first_leaf(callee).is_some_and(|token| leaf_text(token) == "takeUntilDestroyed")
+        && text(callee) == "takeUntilDestroyed"
+}
+
+/// Whether the call sits in a method body of a class, which Angular runs outside the injection
+/// context. A constructor, a field initializer and a function outside a class are left alone.
+fn in_method_body(ancestors: &[&SyntaxNode]) -> bool {
+    let Some(position) = ancestors.iter().rposition(|part| part.kind == ELEMENT) else {
+        return false;
+    };
+    child(ancestors[position], MEMBER)
+        .is_some_and(|member| child(member, "callSignature").is_some() && child(member, "functionBody").is_some())
+}
+
+/// A call `takeUntilDestroyed()` without a destroy reference inside a method of a class.
+#[must_use]
+pub fn implicit_take_until_destroyed(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
+    if !imports_take_until_destroyed(root) {
+        return Vec::new();
+    }
+    visits(root, &|kind| kind == SINGLE)
+        .into_iter()
+        .filter(|visit| is_bare_call(visit.node) && in_method_body(&visit.chain()))
+        .map(|visit| visit.node.span)
+        .collect()
+}

@@ -125,7 +125,7 @@ checkstyle = ["JavadocParamOrder"]
 name = "javadoc-regexp"
 category = "docs"
 presets = ["strict"]
-not-applicable = { kotlin = "The row reports KDoc text and tags that a project lists in its own configuration and has no list that applies to Kotlin code", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "The row reports KDoc text and tags that a project lists in its own configuration and has no list that applies to Kotlin code", typescript = "The row reports comment text and tags that a project lists in its own configuration, and Ward has no list that applies to JSDoc comments", javascript = "The row reports comment text and tags that a project lists in its own configuration, and Ward has no list that applies to JSDoc comments", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
 checkstyle = ["JavadocRegexp"]
 
 [[rule]]
@@ -222,5 +222,5 @@ errorprone = ["MissingSummary"]
 name = "write-tag"
 category = "docs"
 presets = ["strict"]
-not-applicable = { kotlin = "The row reports KDoc text and tags that a project lists in its own configuration and has no list that applies to Kotlin code", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "The row reports KDoc text and tags that a project lists in its own configuration and has no list that applies to Kotlin code", typescript = "The row reports comment text and tags that a project lists in its own configuration, and Ward has no list that applies to JSDoc comments", javascript = "The row reports comment text and tags that a project lists in its own configuration, and Ward has no list that applies to JSDoc comments", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
 checkstyle = ["WriteTag"]

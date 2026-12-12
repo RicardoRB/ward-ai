@@ -32,7 +32,7 @@ pylint = ["too-complex"]
 
 [[rule]]
 name = "java-ncss"
-not-applicable = { python = "Java NCSS statement metric; Python size is covered by function-length and file-length", swift = "The executable-statement-count rule counts the same statements of a Swift function", kotlin = "The executable-statement-count rule counts the same statements of a Kotlin function" }
+not-applicable = { python = "Java NCSS statement metric; Python size is covered by function-length and file-length", swift = "The executable-statement-count rule counts the same statements of a Swift function", kotlin = "The executable-statement-count rule counts the same statements of a Kotlin function", typescript = "The executable-statement-count rule counts the same statements of a TypeScript function", javascript = "The executable-statement-count rule counts the same statements of a JavaScript function" }
 pmd = ["NcssCount"]
 checkstyle = ["JavaNCSS"]
 

@@ -1,5 +1,6 @@
 //! The declarative checks that only TypeScript and JavaScript rules use, and the providers a run
 //! over those files registers. Each family of checks has its own module and map.
+mod angular;
 mod aria;
 mod eslint;
 mod flow;
@@ -10,6 +11,7 @@ mod project;
 mod scoped;
 mod statements;
 mod style;
+mod typescript_members;
 pub mod taint;
 
 use std::collections::BTreeMap;
@@ -26,6 +28,7 @@ impl CheckProvider for NodeCheckProvider {
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
         let mut all = BTreeMap::new();
+        all.extend(angular::checks());
         all.extend(aria::checks());
         all.extend(lint::checks());
         all.extend(statements::checks());
@@ -36,6 +39,7 @@ impl CheckProvider for NodeCheckProvider {
         all.extend(scoped::checks());
         all.extend(style::checks());
         all.extend(layout::checks());
+        all.extend(typescript_members::checks());
         all
     }
 }

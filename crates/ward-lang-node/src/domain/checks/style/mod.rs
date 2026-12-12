@@ -20,7 +20,7 @@ pub use decorated::{
     NodeCondition, ScopeCondition,
 };
 pub use javadoc::{JavadocAlignCheck, JavadocPositionCheck, MissingJavadocTypeCheck};
-pub use javadoc_method::JavadocMethodCheck;
+pub use javadoc_method::{JavadocMethodCheck, JavadocParamOrderCheck};
 pub use members::MemberPropertyCheck;
 pub use shell::ShellOptionCheck;
 pub use void_types::{ConfusingVoidTypeCheck, VoidTypeReturnCheck};
