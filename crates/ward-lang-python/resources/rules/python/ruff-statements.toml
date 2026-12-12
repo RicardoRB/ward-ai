@@ -142,3 +142,39 @@ check = "repeated-append"
 certainty = "low"
 message = "append is called on the same name in consecutive statements; if it is a list, call extend with the values once"
 '''
+
+[[rules]]
+id = "ward:python/unsorted-dunder-all"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "unsorted-dunder-all"
+message = "the names of __all__ are not in order; list constants first, then classes, then the other names, each group alphabetically"
+'''
+
+[[rules]]
+id = "ward:python/unsorted-dunder-slots"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "unsorted-dunder-slots"
+message = "the names of __slots__ are not in alphabetical order"
+'''
+
+[[rules]]
+id = "ward:python/return-in-generator"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "return-in-generator"
+message = "the generator returns a value; the caller of next() never sees it except as the value of StopIteration"
+'''

@@ -2027,12 +2027,6 @@ ruff = ["PLE0704"]
 pylint = ["misplaced-bare-raise"]
 
 [[rule]]
-name = "repeated-keyword-argument"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLE1132"]
-
-[[rule]]
 name = "dict-iter-missing-items"
 presets = ["standard", "strict"]
 ruff = ["PLE1141"]

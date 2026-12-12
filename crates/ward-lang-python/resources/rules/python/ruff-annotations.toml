@@ -1,0 +1,143 @@
+# Python rules over typing annotations: unions that have a shorter spelling, literal types that
+# repeat or swallow each other, and quoted annotations. A rule that names a typing helper reports
+# only in a file that imports typing.
+
+[[rules]]
+id = "ward:python/unnecessary-literal-union"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr"]
+shape = [
+  "(expr (| (atom_expr #Literal (trailer '[' ..)) (atom_expr #typing|typing_extensions (trailer '.' #Literal) (trailer '[' ..))) '|' (| (atom_expr #Literal (trailer '[' ..)) (atom_expr #typing|typing_extensions (trailer '.' #Literal) (trailer '[' ..))))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing|typing_extensions)) (import_from 'from' (| #typing|typing_extensions (dotted_name #typing|typing_extensions '.' ..)) 'import' ..))))",
+]
+message = "two Literal types are joined with the union operator; one Literal can list every value"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-type-union"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr"]
+shape = [
+  "(expr (atom_expr 'type' (trailer '[' ..)) '|' (atom_expr 'type' (trailer '[' ..)))",
+]
+message = "type[] is repeated in a union; type[A | B] says the same once"
+'''
+
+[[rules]]
+id = "ward:python/redundant-literal-union"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr"]
+shape = [
+  "(expr (atom_expr #Literal (trailer '[' STRING/^(?i:[urf]{0,2})[\"']/ ']')) '|' #str)",
+  "(expr #str '|' (atom_expr #Literal (trailer '[' STRING/^(?i:[urf]{0,2})[\"']/ ']')))",
+  "(expr (atom_expr #Literal (trailer '[' STRING/^(?i:br|rb|b)[\"']/ ']')) '|' #bytes)",
+  "(expr #bytes '|' (atom_expr #Literal (trailer '[' STRING/^(?i:br|rb|b)[\"']/ ']')))",
+  "(expr (atom_expr #Literal (trailer '[' NUMBER/^[0-9]+$/ ']')) '|' #int)",
+  "(expr #int '|' (atom_expr #Literal (trailer '[' NUMBER/^[0-9]+$/ ']')))",
+  "(expr (atom_expr #Literal (trailer '[' (| 'True' 'False') ']')) '|' #bool)",
+  "(expr #bool '|' (atom_expr #Literal (trailer '[' (| 'True' 'False') ']')))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing|typing_extensions)) (import_from 'from' (| #typing|typing_extensions (dotted_name #typing|typing_extensions '.' ..)) 'import' ..))))",
+]
+message = "a Literal value is joined with the type it belongs to, so the union is only that type"
+'''
+
+[[rules]]
+id = "ward:python/never-union"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr"]
+shape = [
+  "(expr #NoReturn|Never '|' _)",
+  "(expr _ '|' #NoReturn|Never)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing|typing_extensions)) (import_from 'from' (| #typing|typing_extensions (dotted_name #typing|typing_extensions '.' ..)) 'import' ..))))",
+]
+message = "NoReturn and Never have no values, so a union with them is only the other member"
+'''
+
+[[rules]]
+id = "ward:python/redundant-final-literal"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["annassign"]
+shape = [
+  "(annassign ':' (atom_expr #Final (trailer '[' (atom_expr #Literal (trailer '[' ..)) ']')) '=' _)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing|typing_extensions)) (import_from 'from' (| #typing|typing_extensions (dotted_name #typing|typing_extensions '.' ..)) 'import' ..))))",
+]
+message = "Final already keeps the literal type of the assigned value; write the bare Final"
+'''
+
+[[rules]]
+id = "ward:python/duplicate-literal-member"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Literal (trailer '[' (subscriptlist .. $a .. $a ..) ']'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing|typing_extensions)) (import_from 'from' (| #typing|typing_extensions (dotted_name #typing|typing_extensions '.' ..)) 'import' ..))))",
+]
+message = "the same value is listed twice in this Literal"
+'''
+
+[[rules]]
+id = "ward:python/quoted-annotation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["tfpdef", "funcdef", "annassign"]
+shape = [
+  "(tfpdef _ ':' STRING ..)",
+  "(funcdef .. '->' STRING ':' ..)",
+  "(annassign ':' STRING ..)",
+]
+not-root-shape = [
+  "(! (^ (import_from 'from' #__future__ 'import' ..)))",
+]
+message = "the annotation is quoted although annotations are not evaluated in this file; remove the quotes"
+'''
