@@ -1,6 +1,6 @@
 //! The arms of one `match` that spell the same body.
-use super::Found;
-use crate::domain::trees::text;
+use super::{Found, ranges};
+use crate::domain::trees::{find, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// One arm: its pattern, whether a guard follows it, its body and where it starts.
@@ -55,4 +55,50 @@ fn same(earlier: &Arm, arm: &Arm) -> bool {
 /// Whether the pattern may bind a name, which could have another type in each arm.
 fn binds(pattern: &str) -> bool {
     pattern.split(|c: char| !c.is_alphanumeric() && c != '_').any(|word| word.starts_with(|c: char| c.is_lowercase() || c == '_') && word != "_")
+}
+
+/// One arm whose pattern is an integer literal or a closed range of literals, as the values it covers.
+struct Covered {
+    low: u128,
+    high: u128,
+    span: Span,
+}
+
+/// Every arm without a guard that covers a value which an earlier arm of literals or ranges already covers.
+pub(super) fn match_overlapping_arm(root: &SyntaxNode) -> Vec<Found> {
+    let mut found = Vec::new();
+    visit_overlaps(root, &mut found);
+    found
+}
+
+fn visit_overlaps(node: &SyntaxNode, found: &mut Vec<Found>) {
+    if node.kind == "matchArms" {
+        let covered: Vec<Covered> = node.children.iter().filter(|c| c.kind == "matchArm").filter_map(covered).collect();
+        for (index, arm) in covered.iter().enumerate() {
+            if covered[..index].iter().any(|earlier| earlier.low <= arm.high && arm.low <= earlier.high) {
+                found.push(Found::sure(arm.span));
+            }
+        }
+    }
+    node.children.iter().for_each(|child| visit_overlaps(child, found));
+}
+
+fn covered(arm: &SyntaxNode) -> Option<Covered> {
+    if arm.children.iter().any(|c| c.kind == "matchArmGuard") {
+        return None;
+    }
+    let pattern = find(arm, "pattern")?;
+    if let Some(range) = find(pattern, "rangePattern").filter(|r| text(r) == text(pattern)) {
+        return range_of(range, arm.span);
+    }
+    let literal = find(pattern, "literalPattern").filter(|l| text(l) == text(pattern))?;
+    let value = ranges::integer(&text(literal))?;
+    Some(Covered { low: value, high: value, span: arm.span })
+}
+
+fn range_of(range: &SyntaxNode, span: Span) -> Option<Covered> {
+    let [start, operator, end] = range.children.as_slice() else { return None };
+    let (low, high) = (ranges::integer(&text(start))?, ranges::integer(&text(end))?);
+    let high = if operator.kind == "'..='" { high } else { high.checked_sub(1)? };
+    (low <= high).then_some(Covered { low, high, span })
 }

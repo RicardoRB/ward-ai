@@ -1,0 +1,19 @@
+pub fn pick<'a>(left: &'a str, right: &'a str) -> &'a str {
+	if left.len() > right.len() { left } else { right }
+}
+pub fn elided(items: &[u32]) -> &u32 {
+	&items[0]
+}
+pub fn bounded<'a, T: 'a>(item: &'a T) -> &'a T {
+	item
+}
+pub struct Parser<'a> {
+	source: &'a str,
+}
+pub fn inside<'a>(parser: &Parser<'a>) -> &'a str {
+	parser.source
+}
+pub fn text<'a>(_unused: &'a str) -> &'static str {
+	"fn f<'a>(x: &'a str) -> &'a str"
+}
+// fn f<'a>(x: &'a str) -> &'a str
