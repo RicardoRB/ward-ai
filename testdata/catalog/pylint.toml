@@ -225,6 +225,7 @@ name = "consider-using-f-string"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["consider-using-f-string"]
+ruff = ["UP032"]
 
 [[rule]]
 name = "consider-using-from-import"

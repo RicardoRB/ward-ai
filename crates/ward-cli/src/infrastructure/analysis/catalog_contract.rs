@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 119] = [
+const OPT_IN_ONLY: [&str; 138] = [
     // no-import-cycles reports the import cycles that knip-cycles, in the strict preset, reports
     "ward:typescript/no-import-cycles",
     "ward:javascript/no-import-cycles",
@@ -45,6 +45,12 @@ const OPT_IN_ONLY: [&str; 119] = [
     // annotation-on-same-line asks for the opposite layout of annotation-location, in the strict preset
     "ward:typescript/annotation-on-same-line",
     "ward:javascript/annotation-on-same-line",
+    // unused-argument, in the standard and strict presets, already reports every unused argument of a function, method or lambda
+    "ward:python/unused-function-argument",
+    "ward:python/unused-method-argument",
+    "ward:python/unused-class-method-argument",
+    "ward:python/unused-static-method-argument",
+    "ward:python/unused-lambda-argument",
     // avoid-nested-blocks reports the blocks that no-useless-lone-block-statements, in the standard and strict presets, reports when they declare nothing
     "ward:typescript/avoid-nested-blocks",
     "ward:javascript/avoid-nested-blocks",
@@ -194,6 +200,21 @@ const OPT_IN_ONLY: [&str; 119] = [
     "ward:rust/missing-panics-doc",
     "ward:rust/unnecessary-safety-doc",
     "ward:rust/many-single-char-names",
+    // pedantic, restriction and style rules about casts, literals, naming, docs and bounds, which most Rust code does not follow
+    "ward:rust/tuple-array-conversions",
+    "ward:rust/ptr-cast-constness",
+    "ward:rust/same-length-and-capacity",
+    "ward:rust/default-numeric-fallback",
+    "ward:rust/checked-conversions",
+    "ward:rust/implicit-return",
+    "ward:rust/missing-docs-in-private-items",
+    "ward:rust/copy-iterator",
+    "ward:rust/inconsistent-struct-constructor",
+    "ward:rust/struct-field-names",
+    "ward:rust/enum-variant-names",
+    "ward:rust/module-name-repetitions",
+    "ward:rust/inline-trait-bounds",
+    "ward:rust/single-option-map",
 ];
 
 const SECURITY_PAGE: &str = "security";

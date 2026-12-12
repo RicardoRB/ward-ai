@@ -1,7 +1,7 @@
 # Status of the clippy rows in rust: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
 absolute-paths = "implemented"
-absurd-extreme-comparisons = { status = "planned", issue = "#681" }
+absurd-extreme-comparisons = "implemented"
 alloc-instead-of-core = "implemented"
 allow-attributes = "implemented"
 allow-attributes-without-reason = "implemented"
@@ -63,7 +63,7 @@ char-indices-as-byte-indices = { status = "planned", issue = "#681" }
 char-lit-as-u8 = "implemented"
 chars-last-cmp = "implemented"
 chars-next-cmp = "implemented"
-checked-conversions = { status = "planned", issue = "#681" }
+checked-conversions = "implemented"
 chunks-exact-to-as-chunks = "implemented"
 clear-with-drain = "implemented"
 clone-on-copy = { status = "planned", issue = "#681" }
@@ -80,7 +80,7 @@ comparison-chain = "implemented"
 comparison-to-empty = "implemented"
 confusing-method-to-numeric-cast = "implemented"
 const-is-empty = "implemented"
-copy-iterator = { status = "planned", issue = "#681" }
+copy-iterator = "implemented"
 crate-in-macro-def = "implemented"
 create-dir = "implemented"
 crosspointer-transmute = { status = "planned", issue = "#681" }
@@ -89,9 +89,9 @@ debug-assert-with-mut-call = { status = "planned", issue = "#681" }
 decimal-bitwise-operands = { status = "planned", issue = "#682" }
 decimal-literal-representation = { status = "planned", issue = "#682" }
 declare-interior-mutable-const = "implemented"
-default-constructed-unit-structs = { status = "planned", issue = "#681" }
+default-constructed-unit-structs = "implemented"
 default-instead-of-iter-empty = "implemented"
-default-numeric-fallback = { status = "planned", issue = "#682" }
+default-numeric-fallback = "implemented"
 default-trait-access = "implemented"
 default-union-representation = "implemented"
 definition-in-module-root = { status = "planned", issue = "#682" }
@@ -139,7 +139,7 @@ empty-loop = "implemented"
 empty-structs-with-brackets = "implemented"
 enum-clike-unportable-variant = { status = "planned", issue = "#681" }
 enum-glob-use = "implemented"
-enum-variant-names = { status = "planned", issue = "#682" }
+enum-variant-names = "implemented"
 eq-op = "implemented"
 equatable-if-let = "implemented"
 erasing-op = "implemented"
@@ -213,7 +213,7 @@ implied-bounds-in-impls = "implemented"
 impossible-comparisons = { status = "planned", issue = "#681" }
 imprecise-flops = "implemented"
 inconsistent-digit-grouping = "implemented"
-inconsistent-struct-constructor = { status = "planned", issue = "#681" }
+inconsistent-struct-constructor = "implemented"
 index-refutable-slice = { status = "planned", issue = "#681" }
 indexing-slicing = "implemented"
 ineffective-bit-mask = { status = "planned", issue = "#681" }
@@ -231,7 +231,7 @@ inline-asm-x86-att-syntax = "implemented"
 inline-asm-x86-intel-syntax = "implemented"
 inline-fn-without-body = "implemented"
 inline-modules = "implemented"
-inline-trait-bounds = { status = "planned", issue = "#682" }
+inline-trait-bounds = "implemented"
 inspect-for-each = "implemented"
 int-plus-one = "implemented"
 integer-division = "implemented"
@@ -390,13 +390,13 @@ min-ident-chars = "implemented"
 min-max = { status = "planned", issue = "#681" }
 mismatched-bit-width-type = { status = "planned", issue = "#681" }
 mismatching-type-param-order = { status = "planned", issue = "#681" }
-misnamed-getters = { status = "planned", issue = "#681" }
+misnamed-getters = "implemented"
 misrefactored-assign-op = "implemented"
 missing-assert-message = "implemented"
 missing-asserts-for-indexing = { status = "planned", issue = "#681" }
 missing-const-for-fn = { status = "planned", issue = "#681" }
 missing-const-for-thread-local = { status = "planned", issue = "#681" }
-missing-docs-in-private-items = { status = "planned", issue = "#682" }
+missing-docs-in-private-items = "implemented"
 missing-errors-doc = "implemented"
 missing-fields-in-debug = { status = "planned", issue = "#682" }
 missing-inline-in-public-items = "implemented"
@@ -411,7 +411,7 @@ mixed-case-hex-literals = "implemented"
 mixed-read-write-in-expression = { status = "planned", issue = "#681" }
 mod-module-files = { status = "planned", issue = "#682" }
 module-inception = "implemented"
-module-name-repetitions = { status = "planned", issue = "#682" }
+module-name-repetitions = "implemented"
 modulo-arithmetic = "implemented"
 modulo-one = "implemented"
 multi-assignments = "implemented"
@@ -444,9 +444,9 @@ needless-doctest-main = "implemented"
 needless-for-each = "implemented"
 needless-if = "implemented"
 needless-late-init = "implemented"
-needless-lifetimes = { status = "planned", issue = "#682" }
+needless-lifetimes = "implemented"
 needless-match = "implemented"
-needless-maybe-sized = { status = "planned", issue = "#681" }
+needless-maybe-sized = "implemented"
 needless-nonzero-get = { status = "planned", issue = "#681" }
 needless-option-as-deref = { status = "planned", issue = "#681" }
 needless-option-take = "implemented"
@@ -478,7 +478,7 @@ non-canonical-clone-impl = "implemented"
 non-canonical-partial-ord-impl = "implemented"
 non-minimal-cfg = "implemented"
 non-octal-unix-permissions = "implemented"
-non-send-fields-in-send-ty = { status = "planned", issue = "#681" }
+non-send-fields-in-send-ty = "implemented"
 non-std-lazy-statics = "implemented"
 non-zero-suggestions = { status = "planned", issue = "#681" }
 nonminimal-bool = "implemented"
@@ -507,7 +507,7 @@ overly-complex-bool-expr = "implemented"
 owned-cow = "implemented"
 panic = "implemented"
 panic-in-result-fn = "implemented"
-panicking-overflow-checks = { status = "planned", issue = "#681" }
+panicking-overflow-checks = "implemented"
 panicking-unwrap = { status = "planned", issue = "#681" }
 partial-pub-fields = "implemented"
 partialeq-ne-impl = "implemented"
@@ -531,7 +531,7 @@ print-with-newline = "implemented"
 println-empty-string = "implemented"
 ptr-arg = "implemented"
 ptr-as-ptr = "implemented"
-ptr-cast-constness = { status = "planned", issue = "#681" }
+ptr-cast-constness = "implemented"
 ptr-eq = "implemented"
 ptr-offset-by-literal = "implemented"
 ptr-offset-with-cast = "implemented"
@@ -594,7 +594,7 @@ reversed-empty-ranges = { status = "planned", issue = "#681" }
 rust-cognitive-complexity = { status = "planned", issue = "#682" }
 rust-collapsible-else-if = "implemented"
 rust-collapsible-if = "implemented"
-rust-implicit-return = { status = "planned", issue = "#681" }
+rust-implicit-return = "implemented"
 rust-needless-else = "implemented"
 rust-self-assignment = "implemented"
 rust-unnecessary-cast = "implemented"
@@ -603,7 +603,7 @@ rust-unreachable = "implemented"
 rust-unused-async = "implemented"
 same-functions-in-if-condition = "implemented"
 same-item-push = "implemented"
-same-length-and-capacity = { status = "planned", issue = "#681" }
+same-length-and-capacity = "implemented"
 same-name-method = { status = "planned", issue = "#681" }
 search-is-some = "implemented"
 seek-from-current = "implemented"
@@ -634,7 +634,7 @@ single-component-path-imports = "implemented"
 single-element-loop = "implemented"
 single-match = "implemented"
 single-match-else = "implemented"
-single-option-map = { status = "planned", issue = "#681" }
+single-option-map = "implemented"
 single-range-in-vec-init = "implemented"
 size-of-in-element-count = "implemented"
 size-of-ref = { status = "planned", issue = "#681" }
@@ -655,7 +655,7 @@ string-lit-chars-any = "implemented"
 string-slice = "implemented"
 strlen-on-c-strings = "implemented"
 struct-excessive-bools = "implemented"
-struct-field-names = { status = "planned", issue = "#682" }
+struct-field-names = "implemented"
 suboptimal-flops = { status = "planned", issue = "#681" }
 suspicious-arithmetic-impl = { status = "planned", issue = "#681" }
 suspicious-assignment-formatting = { status = "planned", issue = "#682" }
@@ -698,7 +698,7 @@ trim-split-whitespace = "implemented"
 trivial-regex = "implemented"
 trivially-copy-pass-by-ref = "implemented"
 try-err = "implemented"
-tuple-array-conversions = { status = "planned", issue = "#682" }
+tuple-array-conversions = "implemented"
 type-complexity = { status = "planned", issue = "#682" }
 type-id-on-box = { status = "planned", issue = "#681" }
 type-repetition-in-bounds = "implemented"
@@ -750,7 +750,7 @@ unneeded-struct-pattern = "implemented"
 unneeded-wildcard-pattern = "implemented"
 unnested-or-patterns = "implemented"
 unreadable-literal = "implemented"
-unsafe-derive-deserialize = { status = "planned", issue = "#681" }
+unsafe-derive-deserialize = "implemented"
 unsafe-removed-from-name = "implemented"
 unseparated-literal-suffix = "implemented"
 unsound-collection-transmute = { status = "planned", issue = "#681" }
@@ -777,7 +777,7 @@ useless-asref = { status = "planned", issue = "#681" }
 useless-attribute = "implemented"
 useless-borrows-in-formatting = "implemented"
 useless-concat = "implemented"
-useless-conversion = { status = "planned", issue = "#681" }
+useless-conversion = "implemented"
 useless-format = "implemented"
 useless-let-if-seq = { status = "planned", issue = "#681" }
 useless-nonzero-new-unchecked = "implemented"

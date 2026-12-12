@@ -85,12 +85,12 @@ call-datetime-utcfromtimestamp = "implemented"
 call-datetime-utcnow = "implemented"
 call-datetime-without-tzinfo = "implemented"
 call-with-shell-equals-true = "implemented"
-camelcase-imported-as-acronym = { status = "planned", issue = "#297" }
+camelcase-imported-as-acronym = "implemented"
 camelcase-imported-as-constant = "implemented"
 camelcase-imported-as-lowercase = "implemented"
-cancel-scope-no-checkpoint = { status = "planned", issue = "#334" }
+cancel-scope-no-checkpoint = "implemented"
 check-and-remove-from-set = "implemented"
-class-as-data-structure = { status = "planned", issue = "#332" }
+class-as-data-structure = "implemented"
 class-with-mixed-type-vars = { status = "planned", issue = "#334" }
 collapsible-else-if = "implemented"
 collapsible-if = "implemented"
@@ -134,13 +134,13 @@ django-nullable-model-string-field = "implemented"
 django-raw-sql = "implemented"
 django-unordered-body-content-in-model = { status = "planned", issue = "#334" }
 doc-line-too-long = { status = "planned", issue = "#332" }
-docstring-extraneous-exception = { status = "planned", issue = "#297" }
-docstring-extraneous-parameter = { status = "planned", issue = "#297" }
-docstring-extraneous-returns = { status = "planned", issue = "#297" }
-docstring-extraneous-yields = { status = "planned", issue = "#297" }
-docstring-missing-exception = { status = "planned", issue = "#297" }
-docstring-missing-returns = { status = "planned", issue = "#297" }
-docstring-missing-yields = { status = "planned", issue = "#297" }
+docstring-extraneous-exception = "implemented"
+docstring-extraneous-parameter = "implemented"
+docstring-extraneous-returns = "implemented"
+docstring-extraneous-yields = "implemented"
+docstring-missing-exception = "implemented"
+docstring-missing-returns = "implemented"
+docstring-missing-yields = "implemented"
 docstring-starts-with-this = "implemented"
 docstring-tab-indentation = "implemented"
 dot-format-in-exception = "implemented"
@@ -156,7 +156,7 @@ duplicate-union-member = "implemented"
 duplicate-value = "implemented"
 empty-comment = "implemented"
 empty-docstring = "implemented"
-empty-docstring-section = { status = "planned", issue = "#297" }
+empty-docstring-section = "implemented"
 empty-method-without-abstract-decorator = "implemented"
 empty-type-checking-block = "implemented"
 enumerate-for-loop = { status = "planned", issue = "#334" }
@@ -175,7 +175,6 @@ expr-or-not-expr = "implemented"
 expr-or-true = "implemented"
 expressions-in-star-assignment = "implemented"
 extraneous-parentheses = "implemented"
-f-string = { status = "planned", issue = "#334" }
 f-string-docstring = "implemented"
 f-string-in-exception = "implemented"
 f-string-in-get-text-func-call = "implemented"
@@ -184,7 +183,7 @@ f-string-number-format = "implemented"
 f-string-percent-format = "implemented"
 fallible-context-manager = { status = "planned", issue = "#334" }
 falsy-dict-get-fallback = "implemented"
-fast-api-non-annotated-dependency = { status = "planned", issue = "#334" }
+fast-api-non-annotated-dependency = "implemented"
 fast-api-redundant-response-model = { status = "planned", issue = "#334" }
 fast-api-unused-path-parameter = { status = "planned", issue = "#334" }
 first-word-uncapitalized = "implemented"
@@ -226,7 +225,7 @@ if-expr-with-twisted-arms = "implemented"
 if-key-in-dict-del = "implemented"
 if-tuple = "implemented"
 if-with-same-arms = "implemented"
-implicit-class-var-in-dataclass = { status = "planned", issue = "#334" }
+implicit-class-var-in-dataclass = "implemented"
 implicit-cwd = "implemented"
 implicit-namespace-package = { status = "planned", issue = "#334" }
 implicit-optional = "implemented"
@@ -242,13 +241,13 @@ incorrect-blank-line-after-class = "implemented"
 incorrect-blank-line-before-class = { status = "planned", issue = "#297" }
 incorrect-decorator-order = { status = "planned", issue = "#334" }
 incorrect-dict-iterator = "implemented"
-incorrect-section-order = { status = "planned", issue = "#297" }
-incorrectly-parenthesized-tuple-in-subscript = { status = "planned", issue = "#334" }
+incorrect-section-order = "implemented"
+incorrectly-parenthesized-tuple-in-subscript = "implemented"
 indented-form-feed = { status = "planned", issue = "#334" }
 int-on-sliced-str = "implemented"
 invalid-all-format = "implemented"
 invalid-all-object = "implemented"
-invalid-assert-message-literal-argument = { status = "planned", issue = "#334" }
+invalid-assert-message-literal-argument = "implemented"
 invalid-character-backspace = "implemented"
 invalid-character-esc = "implemented"
 invalid-character-nul = "implemented"
@@ -261,7 +260,7 @@ invalid-first-argument-name-for-method = "implemented"
 invalid-formatter-suppression-comment = { status = "planned", issue = "#334" }
 invalid-get-logger-argument = "implemented"
 invalid-index-type = "implemented"
-invalid-mock-access = { status = "planned", issue = "#334" }
+invalid-mock-access = "implemented"
 invalid-module-name = { status = "planned", issue = "#297" }
 invalid-pathlib-with-suffix = "implemented"
 invalid-print-syntax = "implemented"
@@ -313,22 +312,22 @@ map-without-explicit-strict = "implemented"
 math-constant = "implemented"
 meta-class-abc-meta = "implemented"
 method-receiver-default = { status = "planned", issue = "#334" }
-mismatched-section-underline-length = { status = "planned", issue = "#297" }
+mismatched-section-underline-length = "implemented"
 misplaced-bare-raise = "implemented"
-missing-blank-line-after-last-section = { status = "planned", issue = "#297" }
+missing-blank-line-after-last-section = "implemented"
 missing-blank-line-after-summary = "implemented"
 missing-copyright-notice = "implemented"
-missing-dashed-underline-after-section = { status = "planned", issue = "#297" }
+missing-dashed-underline-after-section = "implemented"
 missing-f-string-syntax = { status = "planned", issue = "#334" }
-missing-new-line-after-section-name = { status = "planned", issue = "#297" }
+missing-new-line-after-section-name = "implemented"
 missing-required-import = { status = "planned", issue = "#297" }
 missing-return-type-class-method = "implemented"
 missing-return-type-private-function = "implemented"
 missing-return-type-special-method = "implemented"
 missing-return-type-static-method = "implemented"
 missing-return-type-undocumented-public-function = "implemented"
-missing-section-name-colon = { status = "planned", issue = "#297" }
-missing-section-underline-after-name = { status = "planned", issue = "#297" }
+missing-section-name-colon = "implemented"
+missing-section-underline-after-name = "implemented"
 missing-space-after-todo-colon = "implemented"
 missing-terminal-punctuation = "implemented"
 missing-todo-author = "implemented"
@@ -363,18 +362,18 @@ needless-else = "implemented"
 nested-min-max = "implemented"
 never-union = "implemented"
 new-line-after-last-paragraph = "implemented"
-no-blank-line-after-section = { status = "planned", issue = "#297" }
-no-blank-line-before-section = { status = "planned", issue = "#297" }
+no-blank-line-after-section = "implemented"
+no-blank-line-before-section = "implemented"
 no-classmethod-decorator = "implemented"
 no-explicit-stacklevel = "implemented"
-no-self-use = { status = "planned", issue = "#334" }
+no-self-use = "implemented"
 no-slots-in-namedtuple-subclass = "implemented"
 no-slots-in-str-subclass = "implemented"
 no-slots-in-tuple-subclass = "implemented"
 no-staticmethod-decorator = "implemented"
 non-ascii-name = "implemented"
 non-augmented-assignment = "implemented"
-non-capitalized-section-name = { status = "planned", issue = "#297" }
+non-capitalized-section-name = "implemented"
 non-empty-init-module = { status = "planned", issue = "#334" }
 non-imperative-mood = { status = "planned", issue = "#297" }
 non-octal-permissions = "implemented"
@@ -432,9 +431,9 @@ os-symlink = "implemented"
 os-unlink = "implemented"
 outdated-version-block = { status = "planned", issue = "#334" }
 over-indentation = "implemented"
-overindented-section = { status = "planned", issue = "#297" }
-overindented-section-underline = { status = "planned", issue = "#297" }
-overload-with-docstring = { status = "planned", issue = "#297" }
+overindented-section = "implemented"
+overindented-section-underline = "implemented"
+overload-with-docstring = "implemented"
 p-print = "implemented"
 pandas-nunique-constant-series-check = "implemented"
 pandas-use-of-dot-at = "implemented"
@@ -469,7 +468,7 @@ printf-in-get-text-func-call = "implemented"
 printf-string-formatting = "implemented"
 private-member-access = "implemented"
 private-type-parameter = { status = "planned", issue = "#334" }
-property-docstring-starts-with-verb = { status = "planned", issue = "#297" }
+property-docstring-starts-with-verb = "implemented"
 property-with-parameters = "implemented"
 property-without-return = "implemented"
 py-path = "implemented"
@@ -484,7 +483,7 @@ pytest-fail-without-message = "implemented"
 pytest-fixture-autouse = { status = "planned", issue = "#334" }
 pytest-fixture-finalizer-callback = "implemented"
 pytest-fixture-incorrect-parentheses-style = "implemented"
-pytest-fixture-param-without-value = { status = "planned", issue = "#334" }
+pytest-fixture-param-without-value = "implemented"
 pytest-fixture-positional-args = "implemented"
 pytest-incorrect-mark-parentheses-style = "implemented"
 pytest-incorrect-pytest-import = "implemented"
@@ -621,7 +620,7 @@ suspicious-pyghmi-import = "implemented"
 suspicious-subprocess-import = "implemented"
 suspicious-telnet-usage = "implemented"
 suspicious-telnetlib-import = "implemented"
-suspicious-url-open-usage = { status = "planned", issue = "#334" }
+suspicious-url-open-usage = "implemented"
 suspicious-xml-element-tree-usage = "implemented"
 suspicious-xml-etree-import = "implemented"
 suspicious-xml-expat-builder-usage = "implemented"
@@ -656,7 +655,7 @@ too-many-positional-arguments = "implemented"
 too-many-public-methods = "implemented"
 too-many-statements = "implemented"
 too-many-statements-in-try-clause = { status = "planned", issue = "#334" }
-trio-sync-call = { status = "planned", issue = "#334" }
+trio-sync-call = "implemented"
 triple-single-quotes = "implemented"
 true-false-comparison = "implemented"
 try-consider-else = "implemented"
@@ -714,7 +713,7 @@ unnecessary-future-import = "implemented"
 unnecessary-generator-dict = "implemented"
 unnecessary-generator-list = "implemented"
 unnecessary-generator-set = "implemented"
-unnecessary-if = { status = "planned", issue = "#334" }
+unnecessary-if = "implemented"
 unnecessary-iterable-allocation-for-first-element = "implemented"
 unnecessary-key-check = "implemented"
 unnecessary-list-call = "implemented"
@@ -744,27 +743,27 @@ unprefixed-type-param = { status = "planned", issue = "#334" }
 unquoted-type-alias = { status = "planned", issue = "#334" }
 unraw-re-pattern = "implemented"
 unreliable-callable-check = "implemented"
-unsafe-markup-use = { status = "planned", issue = "#334" }
+unsafe-markup-use = "implemented"
 unsafe-yaml-load = "implemented"
 unsorted-dunder-all = "implemented"
 unsorted-dunder-slots = "implemented"
 unspecified-encoding = "implemented"
 unsupported-method-call-on-all = "implemented"
 unused-annotation = "implemented"
-unused-async = { status = "planned", issue = "#334" }
-unused-class-method-argument = { status = "planned", issue = "#334" }
-unused-function-argument = { status = "planned", issue = "#334" }
-unused-lambda-argument = { status = "planned", issue = "#334" }
+unused-async = "implemented"
+unused-class-method-argument = "implemented"
+unused-function-argument = "implemented"
+unused-lambda-argument = "implemented"
 unused-loop-control-variable = "implemented"
-unused-method-argument = { status = "planned", issue = "#334" }
+unused-method-argument = "implemented"
 unused-noqa = { status = "planned", issue = "#334" }
-unused-private-protocol = { status = "planned", issue = "#334" }
-unused-private-type-alias = { status = "planned", issue = "#334" }
-unused-private-type-var = { status = "planned", issue = "#334" }
-unused-private-typed-dict = { status = "planned", issue = "#334" }
-unused-static-method-argument = { status = "planned", issue = "#334" }
+unused-private-protocol = "implemented"
+unused-private-type-alias = "implemented"
+unused-private-type-var = "implemented"
+unused-private-typed-dict = "implemented"
+unused-static-method-argument = "implemented"
 unused-unpacked-variable = "implemented"
-used-dummy-variable = { status = "planned", issue = "#334" }
+used-dummy-variable = "implemented"
 useless-class-metaclass-type = "implemented"
 useless-comparison = "implemented"
 useless-contextlib-suppress = "implemented"

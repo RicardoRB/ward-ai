@@ -7,7 +7,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 /// What one scope says about its types.
 struct Facts<'a> {
     /// The types the scope defines and the traits each one derives.
-    types: Vec<(String, Vec<String>)>,
+    types: Vec<(String, Vec<String>, &'a SyntaxNode)>,
     /// The `impl` blocks that name a trait, with the trait and the type each one implements it for.
     traits: Vec<TraitImpl<'a>>,
     /// The inherent `impl` blocks of a type without generic parameters.
@@ -24,7 +24,7 @@ struct TraitImpl<'a> {
 
 impl Facts<'_> {
     fn derives(&self, on: &str, name: &str) -> bool {
-        self.types.iter().any(|(t, derived)| t == on && derived.iter().any(|d| d == name))
+        self.types.iter().any(|(t, derived, _)| t == on && derived.iter().any(|d| d == name))
     }
 
     fn implements(&self, on: &str, name: &str) -> bool {
@@ -36,7 +36,7 @@ impl Facts<'_> {
     }
 
     fn defines(&self, on: &str) -> bool {
-        self.types.iter().any(|(t, _)| t == on)
+        self.types.iter().any(|(t, _, _)| t == on)
     }
 }
 
@@ -44,6 +44,33 @@ type Scan = fn(&Facts) -> Vec<Found>;
 
 pub(super) fn derived_hash_with_manual_eq(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| manual(facts, "PartialEq", |on| facts.derives(on, "Hash")))
+}
+
+pub(super) fn copy_iterator(root: &SyntaxNode) -> Vec<Found> {
+    run(root, |facts| manual(facts, "Iterator", |on| facts.has(on, "Copy")))
+}
+
+pub(super) fn unsafe_derive_deserialize(root: &SyntaxNode) -> Vec<Found> {
+    run(root, |facts| {
+        let unsafe_impl = |on: &str| {
+            let inherent = facts.inherent.iter().any(|(t, block)| t == on && has_unsafe(block));
+            inherent || facts.traits.iter().any(|t| t.on == on && has_unsafe(t.block))
+        };
+        facts
+            .types
+            .iter()
+            .filter(|(on, derived, _)| derived.iter().any(|d| d == "Deserialize") && unsafe_impl(on))
+            .map(|(_, _, item)| Found::sure(item.span))
+            .collect()
+    })
+}
+
+/// Whether an unsafe block or an unsafe method sits in `block`.
+fn has_unsafe(block: &SyntaxNode) -> bool {
+    find(block, "unsafeBlockExpression").is_some()
+        || children(block, "associatedItem")
+            .filter_map(function)
+            .any(|f| child(f, "functionQualifiers").is_some_and(|q| text(q).contains("unsafe")))
 }
 
 pub(super) fn derive_ord_xor_partial_ord(root: &SyntaxNode) -> Vec<Found> {
@@ -137,7 +164,7 @@ fn facts(scope: &SyntaxNode) -> Facts<'_> {
     for item in children(scope, "item") {
         let Some(visible) = child(item, "visItem") else { continue };
         if let Some(defined) = defined_type(visible) {
-            facts.types.push((defined, derived(item)));
+            facts.types.push((defined, derived(item), item));
         } else if !gated(item) {
             collect_impl(item, visible, &mut facts);
         }
@@ -167,7 +194,7 @@ fn defined_type(visible: &SyntaxNode) -> Option<String> {
 }
 
 /// The traits that the `derive` attributes of `item` name.
-fn derived(item: &SyntaxNode) -> Vec<String> {
+pub(super) fn derived(item: &SyntaxNode) -> Vec<String> {
     children(item, "outerAttribute")
         .map(text)
         .filter_map(|t| t.strip_prefix("#[derive(").map(str::to_owned))
@@ -180,7 +207,7 @@ fn gated(item: &SyntaxNode) -> bool {
 }
 
 /// The last path segment of `path`, without its generic arguments.
-fn last_segment(path: &str) -> String {
+pub(super) fn last_segment(path: &str) -> String {
     let bare = path.split('<').next().unwrap_or_default();
     bare.rsplit("::").next().unwrap_or_default().trim_start_matches(['&', '*']).trim().to_owned()
 }

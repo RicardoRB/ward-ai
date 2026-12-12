@@ -23,3 +23,4 @@ ward:typescript/annotation-location | ward:typescript/annotation-on-same-line | 
 ward:javascript/annotation-location | ward:javascript/annotation-on-same-line | one asks for decorators on their own line, the other for the line of the declaration
 ward:typescript/import-order | ward:typescript/custom-import-order | one sorts every import by module name, the other puts packages before relative paths
 ward:javascript/import-order | ward:javascript/custom-import-order | one sorts every import by module name, the other puts packages before relative paths
+ward:rust/implicit-return | ward:rust/needless-return | one asks for an explicit return at the end of a function, the other forbids it
