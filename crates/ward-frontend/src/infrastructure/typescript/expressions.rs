@@ -148,8 +148,6 @@ impl Op {
         }
     }
 
-    
-    
     fn prec(self, dialect: Dialect) -> u32 {
         100 - self.alternative(dialect)
     }

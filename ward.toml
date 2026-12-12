@@ -119,6 +119,13 @@ match = [
 ]
 full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
+# Reads the coverage report that rust-coverage writes; it runs no command.
+[checks.crap]
+enabled = true
+uses = "crap"
+profiles = ["pre-push", "ci"]
+report = ".ward/reports/coverage.lcov"
+
 [checks.cargo-mutants]
 enabled = true
 uses = "cargo-mutants"
