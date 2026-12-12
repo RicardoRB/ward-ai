@@ -79,8 +79,9 @@ pub fn newline_at_end_of_file(_root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit>
 /// Letters of other scripts that look like a Latin letter.
 const LOOKALIKES: &str = "аеорсухіјѕАВЕКМНОРСТХІЈЅΑΒΕΖΗΙΚΜΝΟΡΤΥΧον";
 
+/// The bidirectional controls are left to `bidirectional-unicode`, which reports them on every line.
 fn invisible(c: char) -> bool {
-    matches!(c, '\u{200b}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+    c == '\u{200b}'
 }
 
 /// The byte offsets of the lookalike letters that stand in a word with a Latin letter, and of the
