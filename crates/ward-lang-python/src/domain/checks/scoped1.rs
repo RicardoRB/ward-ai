@@ -3,7 +3,7 @@
 use super::helpers::of_kinds;
 use super::support::Hit;
 use std::collections::{BTreeSet, HashSet};
-use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
     Binding, BindingFlag, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes,
 };
@@ -112,19 +112,6 @@ fn submodule_follows(binding: &Binding, scope: &Scope) -> bool {
     })
 }
 
-/// Whether a line of the import statement that holds `place` ends in a `noqa` comment that covers F401.
-fn marked_noqa(root: &SyntaxNode, unit: &SourceUnit, place: &Span) -> bool {
-    let statement = of_kinds(root, &["import_name", "import_from"])
-        .into_iter()
-        .find(|visit| visit.node.span.start_offset() <= place.start_offset() && place.end_offset() <= visit.node.span.end_offset());
-    let Some(statement) = statement else { return false };
-    let lines: Vec<&str> = unit.text().lines().collect();
-    (statement.node.span.start_line()..=statement.node.span.end_line())
-        .filter_map(|line| lines.get(line - 1))
-        .filter_map(|line| line.split_once('#').map(|(_, comment)| comment.trim().to_ascii_lowercase()))
-        .any(|comment| comment.strip_prefix("noqa").is_some_and(|rest| rest.is_empty() || rest.starts_with(':') && rest.contains("f401")))
-}
-
 /// Whether `first` and `second` stand in different blocks of one `if` or `try`, so only one runs.
 fn in_different_branches(root: &SyntaxNode, first: &Span, second: &Span) -> bool {
     // A block node has no extent of its own, so its first and last leaf bound it.
@@ -169,8 +156,9 @@ pub fn unused_local_variable(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
     by_start(found)
 }
 
-/// Python imports whose bound name the file never uses and whose line carries no `noqa` for F401.
-pub fn unused_import_binding(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
+/// Python imports whose bound name the file never uses. A `noqa` for F401 is a project suppression
+/// the gate lists and `honor-suppressions` turns off, not a part of this rule.
+pub fn unused_import_binding(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
     let scopes = no_builtins(view);
     let kept = reexported(root);
     let mut found = Vec::new();
@@ -181,7 +169,7 @@ pub fn unused_import_binding(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeV
                 && !kept.contains(&binding.name)
                 && only_reads(&scopes, binding)
                 && !alternative_in_use(root, &scopes, scope, binding);
-            if unused && !submodule_follows(binding, scope) && !marked_noqa(root, unit, &binding.declaration) {
+            if unused && !submodule_follows(binding, scope) {
                 found.push(Hit::with(binding.declaration, binding.name.clone()));
             }
         }
