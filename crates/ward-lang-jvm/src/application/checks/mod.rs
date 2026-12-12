@@ -2,6 +2,7 @@
 mod api;
 mod bugs;
 mod bugs_declared;
+mod companions;
 mod compat;
 mod contracts;
 mod declaration_rules;
@@ -44,6 +45,7 @@ impl CheckProvider for JvmCheckProvider {
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
         let mut all = BTreeMap::new();
         all.extend(typed::checks());
+        all.extend(companions::checks());
         all.extend(flowed::checks());
         all.extend(kotlin::checks());
         all.extend(declared_state::checks());

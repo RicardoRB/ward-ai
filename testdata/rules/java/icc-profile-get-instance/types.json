@@ -1,0 +1,71 @@
+{
+  "6:12-6:40": {
+    "call": {
+      "declaring": {
+        "name": "java.awt.color.ICC_Profile"
+      },
+      "name": "getInstance",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ],
+      "returns": {
+        "name": "java.awt.color.ICC_Profile"
+      },
+      "static": true
+    }
+  },
+  "6:36-6:39": {
+    "type": {
+      "name": "java.lang.String"
+    }
+  },
+  "11:12-11:41": {
+    "call": {
+      "declaring": {
+        "name": "java.awt.color.ICC_Profile"
+      },
+      "name": "getInstance",
+      "params": [
+        {
+          "name": "java.io.InputStream"
+        }
+      ],
+      "returns": {
+        "name": "java.awt.color.ICC_Profile"
+      },
+      "static": true
+    }
+  },
+  "11:36-11:40": {
+    "type": {
+      "name": "java.io.InputStream"
+    }
+  },
+  "15:12-15:41": {
+    "call": {
+      "declaring": {
+        "name": "java.awt.color.ICC_Profile"
+      },
+      "name": "getInstance",
+      "params": [
+        {
+          "name": "byte",
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "java.awt.color.ICC_Profile"
+      },
+      "static": true
+    }
+  },
+  "15:36-15:40": {
+    "type": {
+      "name": "byte",
+      "primitive": true,
+      "array": 1
+    }
+  }
+}
