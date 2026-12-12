@@ -29,7 +29,7 @@ magic-number = "implemented"
 missing-ctor = "not-applicable"
 missing-null-case-in-switch = "not-applicable"
 missing-switch-default = "implemented"
-modified-control-variable = { status = "planned", issue = "#297" }
+modified-control-variable = "not-applicable"
 multiple-string-literals = { status = "planned", issue = "#297" }
 multiple-variable-declarations = "not-applicable"
 nested-for-depth = "implemented"
@@ -47,7 +47,7 @@ parameter-assignment = { status = "planned", issue = "#297" }
 pattern-variable-assignment = "not-applicable"
 redundant-this = "not-applicable"
 require-this = "not-applicable"
-return-count = { status = "planned", issue = "#297" }
+return-count = "implemented"
 simplify-boolean-expression = "implemented"
 simplify-boolean-return = "implemented"
 string-literal-equality = "not-applicable"

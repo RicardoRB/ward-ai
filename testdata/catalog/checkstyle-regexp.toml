@@ -2,21 +2,21 @@
 
 [[rule]]
 name = "regexp"
-not-applicable = { javascript = "The row reports text that a project lists in its own configuration and has no list that applies to TypeScript and JavaScript code", kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code", swift = "The row reports text that a project lists in its own configuration and has no list that applies to Swift code", typescript = "The row reports text that a project lists in its own configuration and has no list that applies to TypeScript and JavaScript code" }
+not-applicable = { javascript = "The row reports text that a project lists in its own configuration and has no list that applies to TypeScript and JavaScript code", kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code", swift = "The row reports text that a project lists in its own configuration and has no list that applies to Swift code", typescript = "The row reports text that a project lists in its own configuration and has no list that applies to TypeScript and JavaScript code", python = "The row reports text that a project lists in its own configuration and has no list that applies to Python code" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["Regexp"]
 
 [[rule]]
 name = "regexp-multiline"
-not-applicable = { javascript = "The row reports text that a project lists in its own configuration and has no list that applies to TypeScript and JavaScript code", kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code", swift = "The row reports text that a project lists in its own configuration and has no list that applies to Swift code", typescript = "The row reports text that a project lists in its own configuration and has no list that applies to TypeScript and JavaScript code" }
+not-applicable = { javascript = "The row reports text that a project lists in its own configuration and has no list that applies to TypeScript and JavaScript code", kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code", swift = "The row reports text that a project lists in its own configuration and has no list that applies to Swift code", typescript = "The row reports text that a project lists in its own configuration and has no list that applies to TypeScript and JavaScript code", python = "The row reports text that a project lists in its own configuration and has no list that applies to Python code" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["RegexpMultiline"]
 
 [[rule]]
 name = "regexp-on-filename"
-not-applicable = { javascript = "The row reports text that a project lists in its own configuration and has no list that applies to TypeScript and JavaScript code", kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code", swift = "The row reports text that a project lists in its own configuration and has no list that applies to Swift code", typescript = "The row reports text that a project lists in its own configuration and has no list that applies to TypeScript and JavaScript code" }
+not-applicable = { javascript = "The row reports text that a project lists in its own configuration and has no list that applies to TypeScript and JavaScript code", kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code", swift = "The row reports text that a project lists in its own configuration and has no list that applies to Swift code", typescript = "The row reports text that a project lists in its own configuration and has no list that applies to TypeScript and JavaScript code", python = "The row reports text that a project lists in its own configuration and has no list that applies to Python code" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["RegexpOnFilename"]

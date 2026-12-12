@@ -220,7 +220,7 @@ biome = ["useDefaultSwitchClause"]
 
 [[rule]]
 name = "modified-control-variable"
-not-applicable = { kotlin = "the control variable of a Kotlin for loop is read-only", swift = "the control variable of a Swift for-in loop is a constant and the language has no C-style for loop" }
+not-applicable = { kotlin = "the control variable of a Kotlin for loop is read-only", swift = "the control variable of a Swift for-in loop is a constant and the language has no C-style for loop", python = "an assignment to the variable of a for loop inside its body is reported by redefined-loop-name" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["ModifiedControlVariable"]

@@ -28,10 +28,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
 shape = [
-  "(comparison STRING/^[\"'][^\"']*[\"']$/ (comp_op '==') ..)",
-  "(comparison NUMBER/^\\d+$/ (comp_op '==') ..)",
+  "(comparison STRING/^[\"'][^\"']*[\"']$/ (comp_op '=='|'!='|'<'|'<='|'>'|'>=') (! (| STRING NUMBER)))",
+  "(comparison NUMBER/^\\d+$/ (comp_op '=='|'!='|'<'|'<='|'>'|'>=') (! (| STRING NUMBER)))",
 ]
-message = "literal on the left of ==; put the variable first"
+message = "literal on the left of a comparison; put the variable first"
 '''
 
 [[rules]]

@@ -45,7 +45,7 @@ detekt = ["ForbiddenImport"]
 
 [[rule]]
 name = "import-control"
-not-applicable = { kotlin = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Kotlin code", swift = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Swift code" }
+not-applicable = { kotlin = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Kotlin code", swift = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Swift code", python = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Python code" }
 ids = { java = "ward:java/import-control" }
 checkstyle = ["ImportControl"]
 
@@ -69,7 +69,7 @@ checkstyle = ["ModuleImportOrder"]
 
 [[rule]]
 name = "redundant-import"
-not-applicable = { swift = "Swift has no implicit import of the own module or package; a repeated import is reported by duplicate-imports", typescript = "a module imported twice is reported by no-duplicate-imports, and there is no implicit import of the own package or of java.lang to repeat", javascript = "a module imported twice is reported by no-duplicate-imports, and there is no implicit import of the own package or of java.lang to repeat" }
+not-applicable = { swift = "Swift has no implicit import of the own module or package; a repeated import is reported by duplicate-imports", typescript = "a module imported twice is reported by no-duplicate-imports, and there is no implicit import of the own package or of java.lang to repeat", javascript = "a module imported twice is reported by no-duplicate-imports, and there is no implicit import of the own package or of java.lang to repeat", python = "a name imported twice is reported by reimported, and there is no implicit import of the own package or of java.lang to repeat" }
 ids = { java = "ward:java/redundant-import" }
 checkstyle = ["RedundantImport"]
 

@@ -1,0 +1,83 @@
+# Python rules over pytest fixtures, test parameters and parametrize marks. A rule that reads
+# decorators by name only reports in a file that imports pytest, except the parametrize shapes,
+# which name pytest.mark in the decorator itself.
+
+[[rules]]
+id = "ward:python/pytest-erroneous-use-fixtures-on-fixture"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-erroneous-use-fixtures-on-fixture"
+message = "usefixtures has no effect on a fixture; request the other fixture as a parameter"
+'''
+
+[[rules]]
+id = "ward:python/pytest-unnecessary-asyncio-mark-on-fixture"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-unnecessary-asyncio-mark-on-fixture"
+message = "the asyncio mark has no effect on a fixture; remove it"
+'''
+
+[[rules]]
+id = "ward:python/pytest-useless-yield-fixture"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-useless-yield-fixture"
+message = "the fixture yields as its last statement and runs no teardown; return the value instead"
+'''
+
+[[rules]]
+id = "ward:python/pytest-parameter-with-default-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-parameter-with-default-argument"
+message = "pytest ignores the default of a test parameter; pass the value with parametrize or remove the parameter"
+'''
+
+[[rules]]
+id = "ward:python/pytest-parametrize-names-wrong-type"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = [
+  "(decorator '@' (atom_expr #pytest (trailer '.' #mark) (trailer '.' #parametrize) (trailer '(' (arglist (| STRING/^[rRuU]?[\"'][^\"']*,[^\"']*[\"']$/ (atom '[' ..)) ',' ..) ')')) NEWLINE)",
+]
+message = "the argument names of parametrize are given as one comma-separated string or as a list; give them as a tuple of names"
+'''
+
+[[rules]]
+id = "ward:python/pytest-parametrize-values-wrong-type"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = [
+  "(decorator '@' (atom_expr #pytest (trailer '.' #mark) (trailer '.' #parametrize) (trailer '(' (arglist _ ',' (atom '(' (testlist_comp .. ',' ..) ')') ..) ')')) NEWLINE)",
+]
+message = "the values of parametrize are given as a tuple; give them as a list"
+'''

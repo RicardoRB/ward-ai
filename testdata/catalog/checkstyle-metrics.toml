@@ -2,6 +2,7 @@
 
 [[rule]]
 name = "boolean-expression-complexity"
+not-applicable = { python = "the number of boolean operators in one condition is reported by too-many-boolean-expressions" }
 checkstyle = ["BooleanExpressionComplexity"]
 
 [[rule]]

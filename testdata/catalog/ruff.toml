@@ -682,6 +682,7 @@ name = "triple-single-quotes"
 presets = ["strict"]
 category = "style"
 ruff = ["D300"]
+pylint = ["bad-docstring-quotes"]
 
 [[rule]]
 name = "escape-sequence-in-docstring"
@@ -1302,7 +1303,7 @@ ruff = ["FBT003"]
 name = "line-contains-fixme"
 presets = ["strict"]
 category = "style"
-ruff = ["FIX001"]
+ruff = ["FIX001", "TD001"]
 
 [[rule]]
 name = "line-contains-xxx"
@@ -3853,6 +3854,7 @@ name = "reimplemented-builtin"
 presets = ["strict"]
 category = "style"
 ruff = ["SIM110"]
+pylint = ["consider-using-any-or-all"]
 
 [[rule]]
 name = "uncapitalized-environment-variables"
@@ -3934,6 +3936,7 @@ ruff = ["SIM223"]
 [[rule]]
 name = "yoda-conditions"
 ruff = ["SIM300"]
+pylint = ["misplaced-comparison-constant"]
 
 [[rule]]
 name = "split-static-string"
@@ -4034,12 +4037,6 @@ name = "runtime-string-union"
 presets = ["strict"]
 category = "style"
 ruff = ["TC010"]
-
-[[rule]]
-name = "invalid-todo-tag"
-presets = ["strict"]
-category = "style"
-ruff = ["TD001"]
 
 [[rule]]
 name = "missing-todo-author"
