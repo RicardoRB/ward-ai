@@ -35,9 +35,15 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 151] = [
+const OPT_IN_ONLY: [&str; 156] = [
     // incorrect-blank-line-before-class asks for the blank line that blank-line-before-class, in the strict preset, forbids
     "ward:python/incorrect-blank-line-before-class",
+    // restriction and heuristic rules that report idiomatic code or decide from a variable name alone
+    "ward:rust/must-use-candidate",
+    "ward:rust/arithmetic-side-effects",
+    "ward:rust/literal-string-with-formatting-args",
+    "ward:rust/hard-coded-password",
+    "ward:rust/hard-coded-secret",
     // no-implicit-globals reports the var declarations that no-var, in the strict preset, already reports
     "ward:typescript/no-implicit-globals",
     "ward:javascript/no-implicit-globals",

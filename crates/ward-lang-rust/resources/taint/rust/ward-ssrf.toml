@@ -1,0 +1,15 @@
+# Request targets of Rust programs, written for Ward from the reqwest and ureq documentation on docs.rs: the free
+# functions get and post take the URL to call, so a URL built from input lets the sender pick the server the program
+# contacts.
+
+[[sinks]]
+kind = "call"
+name = "get"
+qualifier = "*reqwest"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "get"
+qualifier = "*blocking"
+arguments = [0]
