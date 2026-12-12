@@ -7,6 +7,7 @@ checkstyle = ["AnonInnerLength"]
 
 [[rule]]
 name = "executable-statement-count"
+not-applicable = { python = "the number of statements in one function is reported by too-many-statements" }
 checkstyle = ["ExecutableStatementCount"]
 eslint = ["max-statements"]
 

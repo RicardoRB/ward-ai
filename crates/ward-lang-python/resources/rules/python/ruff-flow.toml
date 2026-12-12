@@ -1,0 +1,132 @@
+# Python rules over returns and over loops that build a collection by hand. A loop rule cannot know
+# the type of the object it calls a method on, so it reports with low certainty.
+
+[[rules]]
+id = "ward:python/unnecessary-return-none"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "unnecessary-return-none"
+message = "every return of the function gives None, so the explicit None adds nothing; write a bare return"
+'''
+
+[[rules]]
+id = "ward:python/implicit-return-value"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "implicit-return-value"
+message = "a bare return in a function that returns a value elsewhere; write return None"
+'''
+
+[[rules]]
+id = "ward:python/reimplemented-builtin"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "reimplemented-builtin"
+message = "this loop and the return after it reimplement {value}; return {value}() over the items"
+'''
+
+[[rules]]
+id = "ward:python/for-loop-set-mutations"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "for-loop-set-mutations"
+certainty = "low"
+message = "the loop calls the set method one item at a time; call {value} with the iterable"
+'''
+
+[[rules]]
+id = "ward:python/for-loop-writes"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "for-loop-writes"
+certainty = "low"
+message = "the loop writes one item at a time; call writelines with the iterable"
+'''
+
+[[rules]]
+id = "ward:python/manual-list-copy"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "manual-list-copy"
+certainty = "low"
+message = "the loop copies the items into a list one by one; call list() or extend with the iterable"
+'''
+
+[[rules]]
+id = "ward:python/manual-list-comprehension"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "manual-list-comprehension"
+certainty = "low"
+message = "the loop builds a list one append at a time; write a list comprehension"
+'''
+
+[[rules]]
+id = "ward:python/manual-dict-comprehension"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "manual-dict-comprehension"
+certainty = "low"
+message = "the loop fills a dictionary one key at a time; write a dictionary comprehension"
+'''
+
+[[rules]]
+id = "ward:python/dict-init-mutate"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "dict-init-mutate"
+message = "the dictionary is created empty and filled by the next statement; give its keys in the literal"
+'''
+
+[[rules]]
+id = "ward:python/return-count"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "count"
+kinds = ["funcdef"]
+counted = ["return_stmt"]
+skip = ["funcdef", "classdef"]
+max = 6
+message = "function has {value} return statements; the limit is {max}"
+'''

@@ -70,12 +70,6 @@ pylint = ["bad-classmethod-argument"]
 ruff = ["N804"]
 
 [[rule]]
-name = "bad-docstring-quotes"
-presets = ["strict"]
-category = "style"
-pylint = ["bad-docstring-quotes"]
-
-[[rule]]
 name = "bad-dunder-name"
 presets = ["strict"]
 category = "style"
@@ -206,12 +200,6 @@ presets = ["strict"]
 category = "style"
 pylint = ["consider-ternary-expression"]
 ruff = ["SIM108"]
-
-[[rule]]
-name = "consider-using-any-or-all"
-presets = ["strict"]
-category = "style"
-pylint = ["consider-using-any-or-all"]
 
 [[rule]]
 name = "consider-using-assignment-expr"
@@ -601,12 +589,6 @@ name = "method-hidden"
 presets = ["standard", "strict"]
 category = "correctness"
 pylint = ["method-hidden"]
-
-[[rule]]
-name = "misplaced-comparison-constant"
-presets = ["strict"]
-category = "style"
-pylint = ["misplaced-comparison-constant"]
 
 [[rule]]
 name = "misplaced-format-function"

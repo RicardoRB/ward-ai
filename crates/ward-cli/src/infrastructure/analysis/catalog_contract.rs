@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 99] = [
+const OPT_IN_ONLY: [&str; 113] = [
     // avoid-nested-blocks reports the blocks that no-useless-lone-block-statements, in the standard and strict presets, reports when they declare nothing
     "ward:typescript/avoid-nested-blocks",
     "ward:javascript/avoid-nested-blocks",
@@ -170,6 +170,21 @@ const OPT_IN_ONLY: [&str; 99] = [
     "ward:rust/shadow-reuse",
     "ward:rust/tests-outside-test-module",
     "ward:rust/wildcard-enum-match-arm",
+    // pedantic and restriction rules about casts, arithmetic, slicing, inline attributes and doc sections, which most Rust code does not follow
+    "ward:rust/cast-possible-truncation",
+    "ward:rust/cast-possible-wrap",
+    "ward:rust/cast-sign-loss",
+    "ward:rust/cast-precision-loss",
+    "ward:rust/float-arithmetic",
+    "ward:rust/integer-division",
+    "ward:rust/ptr-as-ptr",
+    "ward:rust/string-slice",
+    "ward:rust/missing-inline-in-public-items",
+    "ward:rust/expl-impl-clone-on-copy",
+    "ward:rust/missing-errors-doc",
+    "ward:rust/missing-panics-doc",
+    "ward:rust/unnecessary-safety-doc",
+    "ward:rust/many-single-char-names",
 ];
 
 const SECURITY_PAGE: &str = "security";

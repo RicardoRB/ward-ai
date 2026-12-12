@@ -1,0 +1,135 @@
+# Python rules over logging calls, f-string fields, private imports and a few annotated or
+# lambda forms. A logging rule only reports in a file that imports logging.
+
+[[rules]]
+id = "ward:python/error-instead-of-exception"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "error-handling"
+presets = ["strict"]
+body = '''
+check = "error-instead-of-exception"
+message = "an error call inside an except block drops the traceback; call exception() instead"
+'''
+
+[[rules]]
+id = "ward:python/exc-info-outside-except-handler"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "exc-info-outside-except-handler"
+message = "exc_info=True outside an except block has no exception to log"
+'''
+
+[[rules]]
+id = "ward:python/log-exception-outside-except-handler"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "log-exception-outside-except-handler"
+message = "exception() outside an except block has no exception to log; call error()"
+'''
+
+[[rules]]
+id = "ward:python/verbose-log-message"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "error-handling"
+presets = ["strict"]
+body = '''
+check = "verbose-log-message"
+message = "the exception call already logs the exception and its traceback; drop the exception from the message"
+'''
+
+[[rules]]
+id = "ward:python/logging-eager-conversion"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "logging-eager-conversion"
+message = "the logging call converts the argument to text before it checks the level; pass the value and let the format string convert it"
+'''
+
+[[rules]]
+id = "ward:python/logging-extra-attr-clash"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "logging-extra-attr-clash"
+message = "this key of extra is an attribute of the log record, so the call raises KeyError; choose another key"
+'''
+
+[[rules]]
+id = "ward:python/explicit-f-string-type-conversion"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "explicit-f-string-type-conversion"
+message = "the field calls str, repr or ascii; use the !s, !r or !a conversion flag"
+'''
+
+[[rules]]
+id = "ward:python/import-private-name"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "import-private-name"
+certainty = "low"
+message = "this import names a module or object that starts with an underscore, which its package keeps private"
+'''
+
+[[rules]]
+id = "ward:python/multi-line-implicit-string-concatenation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "multi-line-implicit-string-concatenation"
+message = "strings are joined over a backslash line continuation; put them in parentheses or use +"
+'''
+
+[[rules]]
+id = "ward:python/reimplemented-operator"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "reimplemented-operator"
+message = "this lambda only applies an operator to its parameters; use the function of the operator module"
+'''
+
+[[rules]]
+id = "ward:python/non-self-return-type"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "non-self-return-type"
+message = "the method returns its own instance but is annotated with the class name; annotate it with Self"
+'''

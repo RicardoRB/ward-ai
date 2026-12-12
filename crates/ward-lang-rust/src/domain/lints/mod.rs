@@ -1,5 +1,8 @@
 //! Rust checks that the shape language cannot state: they compare a name or a line with other parts of the same
 //! file. Each one is a function of the syntax tree that lists the places to report.
+mod bindings;
+mod derives;
+mod doc_sections;
 mod docs;
 mod format_args;
 mod generics;
@@ -106,4 +109,79 @@ pub fn dead_code(message: String) -> Box<dyn RuleCheck> {
 /// An import whose name no other part of the file spells.
 pub fn unused_imports(message: String) -> Box<dyn RuleCheck> {
     boxed(message, names::unused_imports)
+}
+
+/// A function that binds more than four distinct one-letter names.
+pub fn many_single_char_names(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, bindings::many_single_char_names)
+}
+
+/// A type that derives `Hash` next to a hand-written `PartialEq` impl.
+pub fn derived_hash_with_manual_eq(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, derives::derived_hash_with_manual_eq)
+}
+
+/// A type that derives one of `Ord` and `PartialOrd` and writes the other by hand.
+pub fn derive_ord_xor_partial_ord(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, derives::derive_ord_xor_partial_ord)
+}
+
+/// A hand-written `Clone` impl for a type that is `Copy`.
+pub fn expl_impl_clone_on_copy(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, derives::expl_impl_clone_on_copy)
+}
+
+/// A `Clone` impl of a `Copy` type whose `clone` is not `*self`.
+pub fn non_canonical_clone_impl(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, derives::non_canonical_clone_impl)
+}
+
+/// A `PartialOrd` impl of an `Ord` type whose `partial_cmp` is not `Some(self.cmp(other))`.
+pub fn non_canonical_partial_ord_impl(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, derives::non_canonical_partial_ord_impl)
+}
+
+/// A public `new` without parameters on a type that has no `Default`.
+pub fn new_without_default(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, derives::new_without_default)
+}
+
+/// A public constructor named like its type.
+pub fn self_named_constructors(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, derives::self_named_constructors)
+}
+
+/// A public unsafe function whose docs lack a `# Safety` section.
+pub fn missing_safety_doc(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_sections::missing_safety_doc)
+}
+
+/// A public function that returns a `Result` and whose docs lack an `# Errors` section.
+pub fn missing_errors_doc(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_sections::missing_errors_doc)
+}
+
+/// A public function that can panic and whose docs lack a `# Panics` section.
+pub fn missing_panics_doc(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_sections::missing_panics_doc)
+}
+
+/// A `# Safety` section on a public function that is not unsafe.
+pub fn unnecessary_safety_doc(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_sections::unnecessary_safety_doc)
+}
+
+/// A doc comment separated from its item by an empty line.
+pub fn empty_line_after_doc_comments(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_sections::empty_line_after_doc_comments)
+}
+
+/// An outer attribute separated from its item by an empty line.
+pub fn empty_line_after_outer_attr(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_sections::empty_line_after_outer_attr)
+}
+
+/// A run of doc comment lines that holds no text.
+pub fn empty_docs(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_sections::empty_docs)
 }

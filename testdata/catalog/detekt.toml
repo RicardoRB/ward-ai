@@ -704,6 +704,7 @@ detekt = ["UnreachableCatchBlock"]
 
 [[rule]]
 name = "unreachable-code"
+not-applicable = { python = "statements after return, raise, break or continue are reported by unreachable" }
 detekt = ["UnreachableCode"]
 vulture = ["V201"]
 
