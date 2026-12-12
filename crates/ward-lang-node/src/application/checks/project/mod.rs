@@ -3,6 +3,7 @@
 
 use crate::domain::checks::project::binaries::UnlistedBinaryCheck;
 use crate::domain::checks::project::catalog::CatalogCheck;
+use crate::domain::checks::project::cycles::ImportCycleCheck;
 use crate::domain::checks::project::dependencies::UnusedDependencyCheck;
 use crate::domain::checks::project::duplicates::DuplicateExportCheck;
 use crate::domain::checks::project::members::UnusedMemberCheck;
@@ -53,6 +54,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-unresolved-import".to_owned(),
             from_message(UnresolvedImportCheck::new),
+        ),
+        (
+            "node-import-cycle".to_owned(),
+            from_message(ImportCycleCheck::new),
         ),
         (
             "node-unlisted-import".to_owned(),

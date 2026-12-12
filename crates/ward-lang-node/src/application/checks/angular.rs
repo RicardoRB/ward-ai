@@ -6,11 +6,12 @@ use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
 
 /// The checks that report the spans a finder returns, by name.
-const FINDERS: [(&str, Finder); 4] = [
+const FINDERS: [(&str, Finder); 5] = [
     ("node-sort-lifecycle-methods", angular::unsorted_lifecycle_methods),
     ("node-prefer-signal-model", angular::input_output_pairs),
     ("node-component-max-inline-declarations", angular::large_inline_declarations),
     ("node-no-implicit-take-until-destroyed", angular::implicit_take_until_destroyed),
+    ("node-no-uncalled-signals", angular::uncalled_signals),
 ];
 
 fn finder(find: Finder) -> CheckFactory {

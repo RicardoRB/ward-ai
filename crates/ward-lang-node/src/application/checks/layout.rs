@@ -1,5 +1,9 @@
 //! The factories of the layout and ordering checks.
 
+use crate::domain::checks::braces;
+use crate::domain::checks::import_order;
+use crate::domain::checks::readonly_members;
+use crate::domain::checks::recursion;
 use crate::domain::checks::layout::{
     self, Finder, SpanCheck,
 };
@@ -8,7 +12,7 @@ use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 
 /// The checks that report the spans a finder returns, by name.
-const FINDERS: [(&str, Finder); 13] = [
+const FINDERS: [(&str, Finder); 21] = [
     ("node-newline-at-end-of-file", layout::newline_at_end_of_file),
     ("node-line-ending", layout::line_ending),
     ("node-trailing-comment", layout::trailing_comment),
@@ -22,6 +26,14 @@ const FINDERS: [(&str, Finder); 13] = [
     ("node-declaration-order", ordering::declaration_order),
     ("node-inner-assignment", ordering::inner_assignment),
     ("node-no-document-import-in-page", layout::document_import_outside_document),
+    ("node-import-order", import_order::import_order),
+    ("node-custom-import-order", import_order::custom_import_order),
+    ("node-prefer-readonly", readonly_members::unreassigned_private_members),
+    ("node-no-parameters-only-used-in-recursion", recursion::parameters_only_used_in_recursion),
+    ("node-left-curly", braces::left_curly),
+    ("node-right-curly", braces::right_curly),
+    ("node-decorator-shares-line", braces::decorator_shares_line),
+    ("node-decorator-alone-on-line", braces::decorator_alone_on_line),
 ];
 
 fn finder(find: Finder) -> CheckFactory {

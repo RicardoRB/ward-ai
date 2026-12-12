@@ -45,7 +45,7 @@ detekt = ["ForbiddenImport"]
 
 [[rule]]
 name = "import-control"
-not-applicable = { kotlin = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Kotlin code", swift = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Swift code", python = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Python code" }
+not-applicable = { typescript = "The row checks imports against an import-control file that a project supplies and has no default file that applies to TypeScript code", javascript = "The row checks imports against an import-control file that a project supplies and has no default file that applies to JavaScript code", kotlin = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Kotlin code", swift = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Swift code", python = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Python code" }
 ids = { java = "ward:java/import-control" }
 checkstyle = ["ImportControl"]
 

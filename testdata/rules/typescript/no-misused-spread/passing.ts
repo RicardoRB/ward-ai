@@ -1,0 +1,11 @@
+const list = [1, 2];
+const base = { a: 1 };
+export const copy = { ...base };
+export const merged = { ...base, b: 2 };
+export const items = [...list, 3];
+export const calls = Math.max(...list);
+export const nested = { ...{ a: 1 } };
+export const parts = [...new Set(list)];
+export const optional = { ...(list.length ? base : undefined) };
+// export const fromString = { ...'abc' };
+export const text = "{ ...'abc' } [...'abc']";

@@ -3,7 +3,7 @@
 knip-binaries = "implemented"
 knip-catalog = "implemented"
 knip-catalog-references = "implemented"
-knip-cycles = { status = "planned", issue = "#331" }
+knip-cycles = "implemented"
 knip-dependencies = "implemented"
 knip-dev-dependencies = "implemented"
 knip-duplicates = "implemented"
