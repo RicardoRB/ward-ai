@@ -1,0 +1,89 @@
+# Test hook order rules of the catalog rows of #1088. Each runs on the shared syntax tree and reports the suite at low certainty unless the hooks have callbacks.
+
+[[rules]]
+id = "ward:typescript/use-test-hooks-on-top"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElements"]
+shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #describe|it|test) arguments)) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeEach|afterEach|beforeAll|afterAll) arguments)) ..) ..)",
+]
+high-shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #it|test) (arguments '(' (argumentList (argument StringLiteral) ',' (argument (singleExpression anonymousFunction)) ..) ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeEach|afterEach|beforeAll|afterAll) (arguments '(' (argumentList (argument (singleExpression anonymousFunction)) ..) ')'))) ..) ..)",
+]
+certainty = "low"
+message = "a hook comes after a test of its suite; declare the hooks before the first test so a reader sees the setup first"
+'''
+
+[[rules]]
+id = "ward:javascript/use-test-hooks-on-top"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElements"]
+shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #describe|it|test) arguments)) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeEach|afterEach|beforeAll|afterAll) arguments)) ..) ..)",
+]
+high-shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #it|test) (arguments '(' (argument StringLiteral) ',' (argument (singleExpression anonymousFunction)) .. ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeEach|afterEach|beforeAll|afterAll) (arguments '(' (argument (singleExpression anonymousFunction)) .. ')'))) ..) ..)",
+]
+certainty = "low"
+message = "a hook comes after a test of its suite; declare the hooks before the first test so a reader sees the setup first"
+'''
+
+[[rules]]
+id = "ward:typescript/use-test-hooks-in-order"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElements"]
+shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeEach|afterEach|afterAll) arguments)) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeAll) arguments)) ..) ..)",
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #afterEach|afterAll) arguments)) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeEach) arguments)) ..) ..)",
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #afterAll) arguments)) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #afterEach) arguments)) ..) ..)",
+]
+high-shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeEach|afterEach|afterAll) (arguments '(' (argumentList (argument (singleExpression anonymousFunction)) ..) ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeAll) (arguments '(' (argumentList (argument (singleExpression anonymousFunction)) ..) ')'))) ..) ..)",
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #afterEach|afterAll) (arguments '(' (argumentList (argument (singleExpression anonymousFunction)) ..) ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeEach) (arguments '(' (argumentList (argument (singleExpression anonymousFunction)) ..) ')'))) ..) ..)",
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #afterAll) (arguments '(' (argumentList (argument (singleExpression anonymousFunction)) ..) ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #afterEach) (arguments '(' (argumentList (argument (singleExpression anonymousFunction)) ..) ')'))) ..) ..)",
+]
+certainty = "low"
+message = "the hooks of this suite are out of order; declare beforeAll, beforeEach, afterEach and afterAll in that order"
+'''
+
+[[rules]]
+id = "ward:javascript/use-test-hooks-in-order"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElements"]
+shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeEach|afterEach|afterAll) arguments)) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeAll) arguments)) ..) ..)",
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #afterEach|afterAll) arguments)) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeEach) arguments)) ..) ..)",
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #afterAll) arguments)) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #afterEach) arguments)) ..) ..)",
+]
+high-shape = [
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeEach|afterEach|afterAll) (arguments '(' (argument (singleExpression anonymousFunction)) .. ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeAll) (arguments '(' (argument (singleExpression anonymousFunction)) .. ')'))) ..) ..)",
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #afterEach|afterAll) (arguments '(' (argument (singleExpression anonymousFunction)) .. ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #beforeEach) (arguments '(' (argument (singleExpression anonymousFunction)) .. ')'))) ..) ..)",
+  "(sourceElements .. (expressionStatement (expressionSequence (singleExpression (singleExpression #afterAll) (arguments '(' (argument (singleExpression anonymousFunction)) .. ')'))) ..) .. (expressionStatement (expressionSequence (singleExpression (singleExpression #afterEach) (arguments '(' (argument (singleExpression anonymousFunction)) .. ')'))) ..) ..)",
+]
+certainty = "low"
+message = "the hooks of this suite are out of order; declare beforeAll, beforeEach, afterEach and afterAll in that order"
+'''

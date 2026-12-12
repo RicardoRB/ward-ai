@@ -84,7 +84,7 @@ no-multiline-string = "implemented"
 no-negation-in-equality-check = "implemented"
 no-nested-component-definitions = { status = "planned", issue = "#329" }
 no-nested-promises = "implemented"
-no-next-async-client-component = { status = "planned", issue = "#329" }
+no-next-async-client-component = "implemented"
 no-nodejs-modules = "implemented"
 no-non-scalable-viewport = "implemented"
 no-noninteractive-element-interactions = "implemented"
@@ -117,7 +117,7 @@ no-react-prop-assignments = { status = "planned", issue = "#329" }
 no-react-specific-props = "implemented"
 no-react-string-refs = "implemented"
 no-redundant-alt = "implemented"
-no-redundant-default-export = { status = "planned", issue = "#329" }
+no-redundant-default-export = "implemented"
 no-redundant-roles = "implemented"
 no-render-return-value = "implemented"
 no-restricted-elements = { status = "planned", issue = "#329" }
@@ -238,7 +238,7 @@ use-qwik-classlist = "implemented"
 use-qwik-loader-location = { status = "planned", issue = "#329" }
 use-qwik-method-usage = { status = "planned", issue = "#329" }
 use-qwik-valid-lexical-scope = { status = "planned", issue = "#329" }
-use-react-async-server-function = { status = "planned", issue = "#329" }
+use-react-async-server-function = "implemented"
 use-react-compiler = { status = "planned", issue = "#329" }
 use-react-function-component-definition = { status = "planned", issue = "#329" }
 use-react-function-components = "implemented"
@@ -256,8 +256,8 @@ use-sorted-classes = { status = "planned", issue = "#329" }
 use-static-response-methods = "implemented"
 use-svelte-kit-rune-imports = { status = "planned", issue = "#329" }
 use-tailwind-shorthand-classes = { status = "planned", issue = "#329" }
-use-test-hooks-in-order = { status = "planned", issue = "#329" }
-use-test-hooks-on-top = { status = "planned", issue = "#329" }
+use-test-hooks-in-order = "implemented"
+use-test-hooks-on-top = "implemented"
 use-throw-new-error = "implemented"
 use-top-level-regex = "implemented"
 use-trim-start-end = "implemented"

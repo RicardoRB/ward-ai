@@ -3,7 +3,7 @@
 component-class-suffix = "implemented"
 component-max-inline-declarations = { status = "planned", issue = "#328" }
 component-selector = { status = "planned", issue = "#328" }
-computed-must-return = { status = "planned", issue = "#328" }
+computed-must-return = "implemented"
 consistent-component-styles = { status = "planned", issue = "#328" }
 contextual-decorator = { status = "planned", issue = "#328" }
 contextual-lifecycle = "implemented"

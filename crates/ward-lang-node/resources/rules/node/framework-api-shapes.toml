@@ -240,3 +240,22 @@ not-root-shape = [
 ]
 message = "an output built with new EventEmitter is the legacy form; declare it with the output() function, which returns an OutputEmitterRef"
 '''
+
+[[rules]]
+id = "ward:typescript/computed-must-return"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(& (singleExpression (singleExpression #computed) (arguments '(' (argumentList (argument (singleExpression (anonymousFunction (arrowFunctionDeclaration .. (arrowFunctionBody '{' ..))))) ..) ')')) (! (^ returnStatement)))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.@angular./)))",
+]
+message = "a computed signal takes its value from the return of its function; this block body never returns"
+'''
