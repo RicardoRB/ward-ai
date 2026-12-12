@@ -35,7 +35,19 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 158] = [
+const OPT_IN_ONLY: [&str; 169] = [
+    // restriction, pedantic and nursery shapes that report idiomatic code or decide from a name alone
+    "ward:rust/use-self",
+    "ward:rust/semicolon-if-nothing-returned",
+    "ward:rust/unnecessary-wraps",
+    "ward:rust/unchecked-time-subtraction",
+    "ward:rust/suboptimal-flops",
+    "ward:rust/decimal-bitwise-operands",
+    "ward:rust/clone-on-ref-ptr",
+    "ward:rust/iter-over-hash-type",
+    "ward:rust/lossy-float-literal",
+    "ward:rust/implicit-hasher",
+    "ward:rust/insecure-random",
     // empty-string-comparison reports the comparisons with "" that string-empty-literal, in the strict preset, also reports; null-guard-throw-helper needs .NET 6 or later
     "ward:csharp/empty-string-comparison",
     "ward:csharp/null-guard-throw-helper",

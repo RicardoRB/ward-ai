@@ -98,11 +98,6 @@ category = "correctness"
 clippy = ["clippy::async-yields-async"]
 
 [[rule]]
-name = "await-holding-invalid-type"
-category = "correctness"
-clippy = ["clippy::await-holding-invalid-type"]
-
-[[rule]]
 name = "await-holding-lock"
 category = "correctness"
 clippy = ["clippy::await-holding-lock"]

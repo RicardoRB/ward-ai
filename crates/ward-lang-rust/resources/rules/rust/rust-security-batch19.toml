@@ -1,0 +1,231 @@
+# Security rules for Rust written for Ward from the documentation of the sqlx, rusqlite, rand, fastrand, cookie, tera,
+# handlebars, ldap3, sxd-xpath, rhai, evalexpr and reqwest crates on docs.rs, the std::env documentation, and the MITRE
+# CWE entries named in the catalog rows. The shape rules read method and path names, so each reports low certainty.
+
+[[rules]]
+id = "ward:rust/sql-string-formatting"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #execute|execute_batch|batch_execute|prepare|prepare_cached|query|query_row|query_one|query_opt|query_map|query_as|query_scalar|sql_query '(' (callParams (| (expression (macroInvocation #format '!' ..)) (expression '&' (expression (macroInvocation #format '!' ..)))) ..) ')')",
+  "(expression (pathInExpression .. #query|query_as|query_scalar|sql_query) '(' (callParams (| (expression (macroInvocation #format '!' ..)) (expression '&' (expression (macroInvocation #format '!' ..)))) ..) ')')",
+]
+certainty = "low"
+message = "the SQL text is built with format!, so a value placed in it becomes part of the statement; write a placeholder in the text and pass the value as a bound parameter"
+'''
+
+[[rules]]
+id = "ward:rust/insecure-random"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #SmallRng '::' _) '(' ..)",
+  "(expression (pathInExpression .. #fastrand '::' ..) '(' ..)",
+]
+certainty = "low"
+message = "the generator is not cryptographically secure, so its output can be predicted from earlier output; draw secrets, tokens and keys from OsRng or rand::rng()"
+'''
+
+[[rules]]
+id = "ward:rust/cleartext-url"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #get|post|put|patch|delete|head '(' (callParams (expression STRING_LITERAL/^\"http:\\/\\/[^\"]/)) ')')",
+  "(expression (pathInExpression .. #reqwest|ureq|surf|isahc '::' #get|post|put|patch|delete|head) '(' (callParams (expression STRING_LITERAL/^\"http:\\/\\/[^\"]/)) ')')",
+]
+not-shape = [
+  "(^ STRING_LITERAL/^\"http:\\/\\/(localhost|127\\.0\\.0\\.1|\\[::1\\])[:\\/\"]/)",
+]
+certainty = "low"
+message = "the request goes to an http URL, so everything it sends and receives crosses the network unencrypted; use an https URL"
+'''
+
+[[rules]]
+id = "ward:rust/cookie-missing-secure"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(& (expression _ '.' #build|finish '(' ')') (^ (expression (pathInExpression .. #Cookie '::' #build) '(' ..)))",
+]
+not-descendant-shape = [
+  "(expression _ '.' #secure '(' (callParams (expression 'true')) ')')",
+]
+certainty = "low"
+message = "the cookie is built without secure(true), so a browser sends it over plain http as well; mark it secure"
+'''
+
+[[rules]]
+id = "ward:rust/cookie-missing-http-only"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(& (expression _ '.' #build|finish '(' ')') (^ (expression (pathInExpression .. #Cookie '::' #build) '(' ..)))",
+]
+not-descendant-shape = [
+  "(expression _ '.' #http_only '(' (callParams (expression 'true')) ')')",
+]
+certainty = "low"
+message = "the cookie is built without http_only(true), so a script on the page can read it; mark it http-only unless a script must read it"
+'''
+
+[[rules]]
+id = "ward:rust/cookie-missing-same-site"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(& (expression _ '.' #build|finish '(' ')') (^ (expression (pathInExpression .. #Cookie '::' #build) '(' ..)))",
+]
+not-descendant-shape = [
+  "(expression _ '.' #same_site '(' ..)",
+]
+certainty = "low"
+message = "the cookie is built without a same_site value, so the browser picks its own default for requests from other sites; set SameSite::Lax or SameSite::Strict"
+'''
+
+[[rules]]
+id = "ward:rust/insecure-cookie"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #secure|http_only '(' (callParams (expression 'false')) ')')",
+]
+certainty = "low"
+message = "the cookie is switched to secure or http-only off on purpose, so it travels over plain http or is readable by scripts; set the flag to true"
+'''
+
+[[rules]]
+id = "ward:rust/template-autoescape-disabled"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #autoescape_on '(' (callParams (| (expression (macroInvocation #vec '!' (delimTokenTree '[' ']'))) (expression (pathInExpression #Vec '::' #new) '(' ')') (expression '[' ']'))) ')')",
+  "(expression _ '.' #register_escape_fn '(' (callParams (expression (pathInExpression .. #no_escape))) ')')",
+  "(expression (pathInExpression .. #Tera '::' #one_off) '(' (callParams _ ',' _ ',' (expression 'false')) ')')",
+]
+certainty = "low"
+message = "the call turns off the escaping of template values, so text that reaches a page is not made safe for HTML; keep the escape on"
+'''
+
+[[rules]]
+id = "ward:rust/ldap-injection"
+language = "rust"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/rust/sources.toml", "taint/rust/ward-ldap-injection.toml"]
+message = "untrusted data from {source} is part of the filter that {sink} sends, so the sender rewrites the query; escape the value for an LDAP filter, or check it against a list, before it enters the filter"
+'''
+
+[[rules]]
+id = "ward:rust/xpath-injection"
+language = "rust"
+capability = "DATAFLOW"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/rust/sources.toml", "taint/rust/ward-xpath-injection.toml"]
+message = "untrusted data from {source} is part of the expression that {sink} evaluates, so the sender changes which nodes it selects; build the expression from fixed text and check the value against a list"
+'''
+
+[[rules]]
+id = "ward:rust/environment-injection"
+language = "rust"
+capability = "DATAFLOW"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/rust/sources.toml", "taint/rust/ward-environment-injection.toml"]
+message = "untrusted data from {source} names or fills an environment variable that {sink} sets, so the sender changes how this program and its children behave; set only variables the program names itself"
+'''
+
+[[rules]]
+id = "ward:rust/code-injection"
+language = "rust"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/rust/sources.toml", "taint/rust/ward-code-injection.toml"]
+message = "untrusted data from {source} is the script that {sink} runs, so the sender runs code of their choice; run only scripts the program ships"
+'''
+
+[[rules]]
+id = "ward:rust/expression-injection"
+language = "rust"
+capability = "DATAFLOW"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/rust/sources.toml", "taint/rust/ward-expression-injection.toml"]
+message = "untrusted data from {source} is the expression that {sink} evaluates, so the sender computes what the engine can reach; pass values as variables of the scope and keep the expression fixed"
+'''
