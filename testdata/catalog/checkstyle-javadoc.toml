@@ -30,7 +30,7 @@ checkstyle = ["InappropriateJavadocBlockTagsOnPackage"]
 name = "inappropriate-javadoc-block-tags-on-type"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { javascript = "JavaScript has no interface, enum or type alias declaration for a doc comment to describe", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
 checkstyle = ["InappropriateJavadocBlockTagsOnType"]
 
 [[rule]]

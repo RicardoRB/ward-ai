@@ -4,7 +4,8 @@ mod decorated;
 
 use crate::domain::checks::style::{
     ArrowCallbackCheck, CommentTextCheck, ConfusingVoidTypeCheck, ImplicitAnyLetCheck,
-    JavadocAlignCheck, JavadocMethodCheck, JavadocParamOrderCheck, JavadocPositionCheck,
+    IllegalTagCheck, JavadocAlignCheck, JavadocEndDelimiterCheck, JavadocMethodCheck, LinkFirstOccurrenceCheck,
+    MisplacedTagsCheck, MissingMemberDocCheck, TagContinuationCheck, Target, ThrowsOrderCheck, JavadocParamOrderCheck, JavadocPositionCheck,
     MemberPropertyCheck,
     MisleadingInstantiatorCheck, MissingJavadocTypeCheck, ShellOptionCheck, VoidTypeReturnCheck,
 };
@@ -49,6 +50,30 @@ fn missing_javadoc_type(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     ))))
 }
 
+fn target(body: &RuleBody) -> Result<Target, BodyError> {
+    match body.required("target")?.as_str() {
+        "field" => Ok(Target::Field),
+        "type" => Ok(Target::Type),
+        "callable" => Ok(Target::Callable),
+        other => Err(BodyError::Invalid(format!("target: unknown target {other}"))),
+    }
+}
+
+fn misplaced_tags(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(MisplacedTagsCheck::new(target(body)?, body.required("message")?))))
+}
+
+fn missing_member_doc(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(MissingMemberDocCheck::new(target(body)?, body.required("message")?))))
+}
+
+fn tag_continuation(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(TagContinuationCheck::new(
+        body.integer_or("offset", 4)?,
+        body.required("message")?,
+    ))))
+}
+
 fn arrow_callback(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(ArrowCallbackCheck::new(
         body.boolean_or("allow-named-functions", false)?,
@@ -75,6 +100,34 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-javadoc-position".to_owned(),
             CheckFactory::new(javadoc_position),
+        ),
+        (
+            "node-javadoc-end-delimiter".to_owned(),
+            message_only(JavadocEndDelimiterCheck::new),
+        ),
+        (
+            "node-javadoc-tag-continuation".to_owned(),
+            CheckFactory::new(tag_continuation),
+        ),
+        (
+            "node-javadoc-throws-order".to_owned(),
+            message_only(ThrowsOrderCheck::new),
+        ),
+        (
+            "node-illegal-javadoc-tag".to_owned(),
+            message_only(IllegalTagCheck::new),
+        ),
+        (
+            "node-javadoc-link-first-occurrence".to_owned(),
+            message_only(LinkFirstOccurrenceCheck::new),
+        ),
+        (
+            "node-javadoc-misplaced-tags".to_owned(),
+            CheckFactory::new(misplaced_tags),
+        ),
+        (
+            "node-missing-javadoc-member".to_owned(),
+            CheckFactory::new(missing_member_doc),
         ),
         (
             "node-javadoc-param-order".to_owned(),

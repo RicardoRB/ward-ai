@@ -6,7 +6,9 @@ mod comment_text;
 mod declarations;
 mod decorated;
 mod javadoc;
+mod javadoc_members;
 mod javadoc_method;
+mod javadoc_tags;
 mod members;
 mod shell;
 mod tree;
@@ -20,7 +22,12 @@ pub use decorated::{
     NodeCondition, ScopeCondition,
 };
 pub use javadoc::{JavadocAlignCheck, JavadocPositionCheck, MissingJavadocTypeCheck};
+pub use javadoc_members::{MisplacedTagsCheck, MissingMemberDocCheck, Target};
 pub use javadoc_method::{JavadocMethodCheck, JavadocParamOrderCheck};
+pub use javadoc_tags::{
+    IllegalTagCheck, JavadocEndDelimiterCheck, LinkFirstOccurrenceCheck, TagContinuationCheck,
+    ThrowsOrderCheck,
+};
 pub use members::MemberPropertyCheck;
 pub use shell::ShellOptionCheck;
 pub use void_types::{ConfusingVoidTypeCheck, VoidTypeReturnCheck};

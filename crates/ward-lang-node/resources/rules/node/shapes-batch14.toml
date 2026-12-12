@@ -1,0 +1,360 @@
+# Rules of epic #1092 (batch 14) for TypeScript and JavaScript: doc comments, braces, decorators, imports and members.
+
+[[rules]]
+id = "ward:typescript/illegal-block-tag"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-illegal-javadoc-tag"
+message = "{value} is no tag that a doc tool reads; fix its spelling or remove it"
+'''
+
+[[rules]]
+id = "ward:javascript/illegal-block-tag"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-illegal-javadoc-tag"
+message = "{value} is no tag that a doc tool reads; fix its spelling or remove it"
+'''
+
+[[rules]]
+id = "ward:typescript/inappropriate-javadoc-block-tags-on-field"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-javadoc-misplaced-tags"
+target = "field"
+message = "{value} describes a function; a property takes no such tag"
+'''
+
+[[rules]]
+id = "ward:javascript/inappropriate-javadoc-block-tags-on-field"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-javadoc-misplaced-tags"
+target = "field"
+message = "{value} describes a function; a property takes no such tag"
+'''
+
+[[rules]]
+id = "ward:typescript/inappropriate-javadoc-block-tags-on-type"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-javadoc-misplaced-tags"
+target = "type"
+message = "{value} describes a function; an interface, an enum or a plain type alias takes no such tag"
+'''
+
+[[rules]]
+id = "ward:typescript/javadoc-end-comment-delimiter"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-javadoc-end-delimiter"
+message = "the doc comment closes with more than one asterisk before the slash; close it with */"
+'''
+
+[[rules]]
+id = "ward:javascript/javadoc-end-comment-delimiter"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-javadoc-end-delimiter"
+message = "the doc comment closes with more than one asterisk before the slash; close it with */"
+'''
+
+[[rules]]
+id = "ward:typescript/javadoc-tag-continuation-indentation"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+options.offset = { type = "integer", min = 0 }
+body = '''
+check = "node-javadoc-tag-continuation"
+offset = 4
+message = "a line that continues a block tag is indented less than four spaces past the tag"
+'''
+
+[[rules]]
+id = "ward:javascript/javadoc-tag-continuation-indentation"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+options.offset = { type = "integer", min = 0 }
+body = '''
+check = "node-javadoc-tag-continuation"
+offset = 4
+message = "a line that continues a block tag is indented less than four spaces past the tag"
+'''
+
+[[rules]]
+id = "ward:typescript/javadoc-throws-order"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-javadoc-throws-order"
+message = "the tag for {value} follows a throws tag of a later name; list the thrown types in alphabetical order"
+'''
+
+[[rules]]
+id = "ward:javascript/javadoc-throws-order"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-javadoc-throws-order"
+message = "the tag for {value} follows a throws tag of a later name; list the thrown types in alphabetical order"
+'''
+
+[[rules]]
+id = "ward:typescript/javadoc-link-first-occurrence"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-javadoc-link-first-occurrence"
+message = "{value} is linked again in this comment; link a name only where it first appears"
+'''
+
+[[rules]]
+id = "ward:javascript/javadoc-link-first-occurrence"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-javadoc-link-first-occurrence"
+message = "{value} is linked again in this comment; link a name only where it first appears"
+'''
+
+[[rules]]
+id = "ward:typescript/missing-javadoc-method"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-missing-javadoc-member"
+target = "callable"
+message = "an exported function or a public method has no doc comment"
+'''
+
+[[rules]]
+id = "ward:javascript/missing-javadoc-method"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-missing-javadoc-member"
+target = "callable"
+message = "an exported function or a public method has no doc comment"
+'''
+
+[[rules]]
+id = "ward:typescript/javadoc-variable"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-missing-javadoc-member"
+target = "field"
+message = "a public property of an exported class or interface has no doc comment"
+'''
+
+[[rules]]
+id = "ward:javascript/javadoc-variable"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "node-missing-javadoc-member"
+target = "field"
+message = "a public property of an exported class or interface has no doc comment"
+'''
+
+[[rules]]
+id = "ward:typescript/left-curly"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-left-curly"
+message = "the opening brace starts a line of its own; put it at the end of the line before it"
+'''
+
+[[rules]]
+id = "ward:javascript/left-curly"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-left-curly"
+message = "the opening brace starts a line of its own; put it at the end of the line before it"
+'''
+
+[[rules]]
+id = "ward:typescript/right-curly"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-right-curly"
+message = "else, catch and finally belong on the line of the closing brace before them"
+'''
+
+[[rules]]
+id = "ward:javascript/right-curly"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-right-curly"
+message = "else, catch and finally belong on the line of the closing brace before them"
+'''
+
+[[rules]]
+id = "ward:typescript/annotation-location"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-decorator-shares-line"
+message = "the decorator shares its line with what follows it; put it on a line of its own"
+'''
+
+[[rules]]
+id = "ward:javascript/annotation-location"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-decorator-shares-line"
+message = "the decorator shares its line with what follows it; put it on a line of its own"
+'''
+
+[[rules]]
+id = "ward:typescript/annotation-on-same-line"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = []
+body = '''
+check = "node-decorator-alone-on-line"
+message = "the decorator stands on a line of its own; put it on the line of the declaration"
+'''
+
+[[rules]]
+id = "ward:javascript/annotation-on-same-line"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = []
+body = '''
+check = "node-decorator-alone-on-line"
+message = "the decorator stands on a line of its own; put it on the line of the declaration"
+'''
+
+[[rules]]
+id = "ward:typescript/import-order"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = []
+body = '''
+check = "node-import-order"
+message = "this import sorts before the import above it; order the imports of a group by module name"
+'''
+
+[[rules]]
+id = "ward:javascript/import-order"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = []
+body = '''
+check = "node-import-order"
+message = "this import sorts before the import above it; order the imports of a group by module name"
+'''
+
+[[rules]]
+id = "ward:typescript/custom-import-order"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-custom-import-order"
+message = "this import is out of order; list packages first, then parent folders, then siblings"
+'''
+
+[[rules]]
+id = "ward:javascript/custom-import-order"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-custom-import-order"
+message = "this import is out of order; list packages first, then parent folders, then siblings"
+'''

@@ -1,10 +1,12 @@
 //! The checks of TypeScript and JavaScript rules, one module per family.
 pub mod angular;
 pub mod aria;
+pub mod braces;
 pub mod classes;
 pub mod eslint;
 pub mod expressions;
 pub mod flow;
+pub mod import_order;
 pub mod layout;
 pub mod lint;
 pub mod literals;
