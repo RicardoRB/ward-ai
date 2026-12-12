@@ -544,7 +544,6 @@ repeated-keyword-argument = { status = "planned", issue = "#332" }
 replace-stdout-stderr = "implemented"
 replace-str-enum = { status = "planned", issue = "#334" }
 replace-universal-newlines = "implemented"
-request-with-no-cert-validation = { status = "planned", issue = "#334" }
 request-without-timeout = "implemented"
 return-in-generator = { status = "planned", issue = "#332" }
 return-in-init = "implemented"
@@ -580,9 +579,6 @@ snmp-weak-cryptography = "implemented"
 sorted-min-max = "implemented"
 split-static-string = "implemented"
 ssh-no-host-key-verification = "implemented"
-ssl-insecure-version = { status = "planned", issue = "#334" }
-ssl-with-bad-defaults = { status = "planned", issue = "#334" }
-ssl-with-no-version = { status = "planned", issue = "#334" }
 star-arg-unpacking-after-keyword-arg = "implemented"
 starmap-zip = "implemented"
 start-process-with-a-shell = "implemented"
@@ -615,8 +611,6 @@ suspicious-eval-usage = "implemented"
 suspicious-ftp-lib-usage = "implemented"
 suspicious-ftplib-import = "implemented"
 suspicious-httpoxy-import = "implemented"
-suspicious-insecure-cipher-mode-usage = { status = "planned", issue = "#334" }
-suspicious-insecure-cipher-usage = { status = "planned", issue = "#334" }
 suspicious-insecure-hash-usage = "implemented"
 suspicious-mark-safe-usage = "implemented"
 suspicious-marshal-usage = "implemented"
@@ -629,7 +623,6 @@ suspicious-pyghmi-import = "implemented"
 suspicious-subprocess-import = "implemented"
 suspicious-telnet-usage = "implemented"
 suspicious-telnetlib-import = "implemented"
-suspicious-unverified-context-usage = { status = "planned", issue = "#334" }
 suspicious-url-open-usage = { status = "planned", issue = "#334" }
 suspicious-xml-element-tree-usage = "implemented"
 suspicious-xml-etree-import = "implemented"
@@ -656,7 +649,6 @@ sys-version0 = "implemented"
 sys-version2 = "implemented"
 t-suffixed-type-alias = "implemented"
 tarfile-ignore-zeros-true = { status = "planned", issue = "#334" }
-tarfile-unsafe-members = { status = "planned", issue = "#334" }
 timeout-error-alias = { status = "planned", issue = "#334" }
 too-many-boolean-expressions = "implemented"
 too-many-branches = "implemented"
@@ -794,7 +786,6 @@ verbose-decimal-constructor = "implemented"
 verbose-log-message = { status = "planned", issue = "#334" }
 verbose-raise = "implemented"
 wait-for-process-in-async-function = "implemented"
-weak-cryptographic-key = { status = "planned", issue = "#334" }
 while-one = "implemented"
 write-whole-file = "implemented"
 yield-from-in-async-function = "implemented"
