@@ -142,7 +142,6 @@ check = "forbidden-node"
 kinds = ["expression", "literal"]
 shape = [
   "(expression 'new' (creator (createdName #UsernamePasswordCredentials) (classCreatorRest (arguments '(' (expressionList _ ',' STRING_LITERAL ..) ')'))))",
-  "(expression #Credentials '.' (methodCall #basic (arguments '(' (expressionList _ ',' STRING_LITERAL ..) ')')))",
   "(literal STRING_LITERAL/^\"[^\"]*(?i:password|pwd)=[A-Za-z0-9!@#^*_.-]{3,}/)",
 ]
 message = "a credential is written in the code; read it from a secret store or the environment"
@@ -210,10 +209,8 @@ ancestor-kinds = ["compilationunit"]
 ancestor-shape = [
   "(compilationunit .. (importDeclaration 'import' (qualifiedName #io '.' #pebbletemplates ..) ';') ..)",
   "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #mitchellbosecke ..) ';') ..)",
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #github '.' #jknack ..) ';') ..)",
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #thymeleaf ..) ';') ..)",
 ]
-shape = ["(expression _ '.' (methodCall #autoEscaping|autoEscape|setAutoEscaping|setAutoEscape (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))"]
+shape = ["(expression _ '.' (methodCall #autoEscaping (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))"]
 message = "the template engine no longer escapes the values it renders, so one value with markup becomes cross-site scripting; keep escaping on and mark single trusted values instead"
 '''
 

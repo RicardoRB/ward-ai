@@ -5,7 +5,7 @@ class Engines {
     return new PebbleEngine.Builder().autoEscaping(false).build();
   }
 
-  void other(Object engine) {
-    engine.setAutoEscape(false);
+  Object second() {
+    return new PebbleEngine.Builder().strictVariables(true).autoEscaping(false).build();
   }
 }

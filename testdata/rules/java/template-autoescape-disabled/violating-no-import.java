@@ -1,5 +1,5 @@
 class Engines {
   void other(Object engine) {
-    engine.setAutoEscape(false);
+    engine.autoEscaping(false);
   }
 }

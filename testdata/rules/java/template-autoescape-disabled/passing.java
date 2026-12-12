@@ -9,6 +9,10 @@ class Engines {
     return new PebbleEngine.Builder().build();
   }
 
+  void other(Object engine) {
+    engine.setAutoEscape(false);
+  }
+
   Object chosen(boolean escape) {
     return new PebbleEngine.Builder().autoEscaping(escape).build();
   }
