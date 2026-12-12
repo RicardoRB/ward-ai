@@ -1,0 +1,263 @@
+# Python rules whose check reads a definition or a file as a whole: unused parameters and private
+# typing names, reassigned parameters, repeated string literals, dataclass fields, async functions
+# that never await and classes that only hold data.
+
+[[rules]]
+id = "ward:python/unused-function-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "dead-code"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "unused-function-argument"
+message = "a parameter of the function is never used"
+'''
+
+[[rules]]
+id = "ward:python/unused-method-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "dead-code"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "unused-method-argument"
+message = "a parameter of the method is never used"
+'''
+
+[[rules]]
+id = "ward:python/unused-class-method-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "dead-code"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "unused-class-method-argument"
+message = "a parameter of the class method is never used"
+'''
+
+[[rules]]
+id = "ward:python/unused-static-method-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "dead-code"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "unused-static-method-argument"
+message = "a parameter of the static method is never used"
+'''
+
+[[rules]]
+id = "ward:python/unused-lambda-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "dead-code"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "unused-lambda-argument"
+message = "a parameter of the lambda is never used"
+'''
+
+[[rules]]
+id = "ward:python/parameter-assignment"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "parameter-assignment"
+message = "a parameter is assigned a new value; bind the new value to a local name"
+'''
+
+[[rules]]
+id = "ward:python/multiple-string-literals"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "multiple-string-literals"
+message = "the string literal {value}; name it once as a constant"
+'''
+
+[[rules]]
+id = "ward:python/implicit-class-var-in-dataclass"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "implicit-class-var-in-dataclass"
+message = "an assignment without an annotation in a dataclass body is a class variable, not a field; annotate it, or mark it ClassVar"
+'''
+
+[[rules]]
+id = "ward:python/unused-async"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "unused-async"
+message = "an async function that never awaits; declare it without async"
+'''
+
+[[rules]]
+id = "ward:python/cancel-scope-no-checkpoint"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "cancel-scope-no-checkpoint"
+message = "a cancel scope whose body has no await, so it can never cancel anything"
+'''
+
+[[rules]]
+id = "ward:python/no-self-use"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "no-self-use"
+message = "the method never uses self; make it a function or a static method"
+'''
+
+[[rules]]
+id = "ward:python/class-as-data-structure"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "class-as-data-structure"
+message = "a class that only copies its arguments to attributes; use a dataclass or a named tuple"
+'''
+
+[[rules]]
+id = "ward:python/pytest-fixture-param-without-value"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "pytest-fixture-param-without-value"
+message = "a test parameter with a leading underscore is a fixture that gives no value; request it with usefixtures"
+'''
+
+[[rules]]
+id = "ward:python/overload-with-docstring"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "overload-with-docstring"
+message = "an overload signature has a docstring; document the implementation instead"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-if"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "unnecessary-if"
+message = "an if whose body is only pass and whose condition has no effect does nothing; remove it"
+'''
+
+[[rules]]
+id = "ward:python/used-dummy-variable"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "used-dummy-variable"
+message = "a variable named as a dummy is read after it is assigned; rename it"
+'''
+
+[[rules]]
+id = "ward:python/unused-private-type-var"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "unused-private-type-var"
+message = "the private type variable {value} is never used"
+'''
+
+[[rules]]
+id = "ward:python/unused-private-type-alias"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "unused-private-type-alias"
+message = "the private type alias {value} is never used"
+'''
+
+[[rules]]
+id = "ward:python/unused-private-protocol"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "unused-private-protocol"
+message = "the private protocol {value} is never used"
+'''
+
+[[rules]]
+id = "ward:python/unused-private-typed-dict"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "python-source-check"
+problem = "unused-private-typed-dict"
+message = "the private typed dict {value} is never used"
+'''

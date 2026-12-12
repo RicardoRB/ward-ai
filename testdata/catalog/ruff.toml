@@ -4309,12 +4309,6 @@ category = "style"
 ruff = ["UP031"]
 
 [[rule]]
-name = "f-string"
-presets = ["strict"]
-category = "style"
-ruff = ["UP032"]
-
-[[rule]]
 name = "lru-cache-with-maxsize-none"
 presets = ["strict"]
 category = "style"

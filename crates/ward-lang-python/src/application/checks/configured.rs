@@ -36,6 +36,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("logging-format".to_owned(), with_body(logging_format)),
         ("logging-args".to_owned(), with_body(logging_args)),
         ("unused-name".to_owned(), with_body(unused_name)),
+        ("python-source-check".to_owned(), with_body(source_check)),
         ("unpacking-count".to_owned(), with_body(unpacking_count)),
         (
             "consecutive-statements".to_owned(),
@@ -141,6 +142,12 @@ fn same_module_call(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError>
 fn class_override(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
     let problem = body.required("problem")?;
     c::class_override(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn source_check(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::source_check(&problem)
         .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
 }
 
