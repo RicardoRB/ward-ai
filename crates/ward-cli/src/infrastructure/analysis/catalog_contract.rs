@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 145] = [
+const OPT_IN_ONLY: [&str; 148] = [
     // no-import-cycles reports the import cycles that knip-cycles, in the strict preset, reports
     "ward:typescript/no-import-cycles",
     "ward:javascript/no-import-cycles",
@@ -224,6 +224,10 @@ const OPT_IN_ONLY: [&str; 145] = [
     "ward:rust/float-cmp-const",
     "ward:rust/fn-to-numeric-cast-any",
     "ward:rust/unicode-not-nfc",
+    // nursery and restriction rules that most Rust code does not follow: panics in From impls, deep blocks, and doc paragraphs without a period
+    "ward:rust/fallible-impl-from",
+    "ward:rust/excessive-nesting",
+    "ward:rust/doc-paragraphs-missing-punctuation",
 ];
 
 const SECURITY_PAGE: &str = "security";

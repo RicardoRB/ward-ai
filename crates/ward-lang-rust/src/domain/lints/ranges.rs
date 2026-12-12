@@ -27,7 +27,7 @@ fn is_reversed(node: &SyntaxNode) -> bool {
 }
 
 /// The value of an unsuffixed or suffixed integer literal that `node` spells alone.
-fn literal(node: &SyntaxNode) -> Option<u128> {
+pub(super) fn literal(node: &SyntaxNode) -> Option<u128> {
     if node.kind != "expression" || node.children.len() != 1 {
         return None;
     }

@@ -2901,7 +2901,7 @@ clippy = ["clippy::reversed-empty-ranges"]
 
 [[rule]]
 name = "rust-cognitive-complexity"
-category = "style"
+category = "complexity"
 ids = { rust = "ward:rust/cognitive-complexity" }
 clippy = ["clippy::cognitive-complexity"]
 
