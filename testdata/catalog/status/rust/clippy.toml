@@ -87,7 +87,7 @@ crosspointer-transmute = { status = "planned", issue = "#681" }
 dbg-macro = "implemented"
 debug-assert-with-mut-call = { status = "planned", issue = "#681" }
 decimal-bitwise-operands = { status = "planned", issue = "#682" }
-decimal-literal-representation = { status = "planned", issue = "#682" }
+decimal-literal-representation = "implemented"
 declare-interior-mutable-const = "implemented"
 default-constructed-unit-structs = "implemented"
 default-instead-of-iter-empty = "implemented"
@@ -111,7 +111,7 @@ doc-lazy-continuation = { status = "planned", issue = "#682" }
 doc-link-code = { status = "planned", issue = "#681" }
 doc-link-with-quotes = "implemented"
 doc-markdown = { status = "planned", issue = "#682" }
-doc-nested-refdefs = { status = "planned", issue = "#682" }
+doc-nested-refdefs = "implemented"
 doc-overindented-list-items = { status = "planned", issue = "#682" }
 doc-paragraphs-missing-punctuation = { status = "planned", issue = "#682" }
 doc-suspicious-footnotes = { status = "planned", issue = "#682" }
@@ -121,12 +121,12 @@ double-must-use = "implemented"
 double-parens = "implemented"
 drain-collect = "implemented"
 drop-non-drop = { status = "planned", issue = "#681" }
-duplicate-mod = { status = "planned", issue = "#681" }
+duplicate-mod = "implemented"
 duplicate-underscore-argument = "implemented"
 duplicated-attributes = "implemented"
 duration-suboptimal-units = { status = "planned", issue = "#681" }
 duration-subsec = "implemented"
-eager-transmute = { status = "planned", issue = "#681" }
+eager-transmute = "implemented"
 elidable-lifetime-names = { status = "planned", issue = "#681" }
 else-if-without-else = "implemented"
 empty-docs = "implemented"
@@ -165,7 +165,7 @@ extra-unused-type-parameters = "implemented"
 fallible-impl-from = { status = "planned", issue = "#682" }
 field-reassign-with-default = "implemented"
 field-scoped-visibility-modifiers = "implemented"
-filetype-is-file = { status = "planned", issue = "#681" }
+filetype-is-file = "implemented"
 filter-map-bool-then = "implemented"
 filter-map-identity = "implemented"
 filter-map-next = "implemented"
@@ -174,12 +174,12 @@ flat-map-identity = "implemented"
 flat-map-option = { status = "planned", issue = "#681" }
 float-arithmetic = "implemented"
 float-cmp = "implemented"
-float-cmp-const = { status = "planned", issue = "#681" }
+float-cmp-const = "implemented"
 float-equality-without-abs = "implemented"
 fn-params-excessive-bools = "implemented"
-fn-to-numeric-cast = { status = "planned", issue = "#681" }
-fn-to-numeric-cast-any = { status = "planned", issue = "#681" }
-fn-to-numeric-cast-with-truncation = { status = "planned", issue = "#681" }
+fn-to-numeric-cast = "implemented"
+fn-to-numeric-cast-any = "implemented"
+fn-to-numeric-cast-with-truncation = "implemented"
 for-kv-map = "implemented"
 for-unbounded-range = { status = "planned", issue = "#682" }
 forget-non-drop = { status = "planned", issue = "#681" }
@@ -222,7 +222,7 @@ inefficient-to-string = { status = "planned", issue = "#681" }
 infallible-destructuring-match = "implemented"
 infallible-try-from = { status = "planned", issue = "#681" }
 infinite-iter = "implemented"
-infinite-loop = { status = "planned", issue = "#681" }
+infinite-loop = "implemented"
 inherent-to-string = "implemented"
 inherent-to-string-shadow-display = { status = "planned", issue = "#681" }
 init-numbered-fields = "implemented"
@@ -235,7 +235,7 @@ inline-trait-bounds = "implemented"
 inspect-for-each = "implemented"
 int-plus-one = "implemented"
 integer-division = "implemented"
-integer-division-remainder-used = { status = "planned", issue = "#681" }
+integer-division-remainder-used = "implemented"
 into-iter-on-ref = "implemented"
 into-iter-without-iter = { status = "planned", issue = "#681" }
 invalid-regex = { status = "planned", issue = "#681" }
@@ -254,7 +254,7 @@ iter-filter-is-some = "implemented"
 iter-kv-map = "implemented"
 iter-next-loop = "implemented"
 iter-next-slice = "implemented"
-iter-not-returning-iterator = { status = "planned", issue = "#681" }
+iter-not-returning-iterator = "implemented"
 iter-nth = "implemented"
 iter-nth-zero = "implemented"
 iter-on-empty-collections = "implemented"
@@ -340,7 +340,7 @@ manual-option-zip = "implemented"
 manual-pattern-char-comparison = "implemented"
 manual-pop-if = { status = "planned", issue = "#682" }
 manual-range-contains = "implemented"
-manual-range-patterns = { status = "planned", issue = "#682" }
+manual-range-patterns = "implemented"
 manual-rem-euclid = "implemented"
 manual-repeat-n = "implemented"
 manual-retain = "implemented"
@@ -508,12 +508,12 @@ owned-cow = "implemented"
 panic = "implemented"
 panic-in-result-fn = "implemented"
 panicking-overflow-checks = "implemented"
-panicking-unwrap = { status = "planned", issue = "#681" }
+panicking-unwrap = "implemented"
 partial-pub-fields = "implemented"
 partialeq-ne-impl = "implemented"
 partialeq-to-none = "implemented"
 path-buf-push-overwrite = "implemented"
-path-ends-with-ext = { status = "planned", issue = "#681" }
+path-ends-with-ext = "implemented"
 pathbuf-init-then-push = "implemented"
 pattern-type-mismatch = { status = "planned", issue = "#681" }
 permissions-set-readonly-false = "implemented"
@@ -590,7 +590,7 @@ result-large-err = { status = "planned", issue = "#681" }
 result-unit-err = "implemented"
 return-and-then = { status = "planned", issue = "#681" }
 return-self-not-must-use = "implemented"
-reversed-empty-ranges = { status = "planned", issue = "#681" }
+reversed-empty-ranges = "implemented"
 rust-cognitive-complexity = { status = "planned", issue = "#682" }
 rust-collapsible-else-if = "implemented"
 rust-collapsible-if = "implemented"
@@ -637,7 +637,7 @@ single-match-else = "implemented"
 single-option-map = "implemented"
 single-range-in-vec-init = "implemented"
 size-of-in-element-count = "implemented"
-size-of-ref = { status = "planned", issue = "#681" }
+size-of-ref = "implemented"
 skip-while-next = "implemented"
 sliced-string-as-bytes = "implemented"
 slow-vector-initialization = { status = "planned", issue = "#681" }
@@ -705,7 +705,7 @@ type-repetition-in-bounds = "implemented"
 unbuffered-bytes = "implemented"
 unchecked-time-subtraction = { status = "planned", issue = "#681" }
 undocumented-unsafe-blocks = "implemented"
-unicode-not-nfc = { status = "planned", issue = "#681" }
+unicode-not-nfc = "implemented"
 unimplemented = "implemented"
 uninhabited-references = { status = "planned", issue = "#681" }
 uninit-assumed-init = "implemented"
@@ -729,7 +729,7 @@ unnecessary-literal-bound = "implemented"
 unnecessary-literal-unwrap = "implemented"
 unnecessary-map-on-constructor = "implemented"
 unnecessary-map-or = "implemented"
-unnecessary-min-or-max = { status = "planned", issue = "#681" }
+unnecessary-min-or-max = "implemented"
 unnecessary-mut-passed = { status = "planned", issue = "#681" }
 unnecessary-operation = { status = "planned", issue = "#681" }
 unnecessary-option-map-or-else = "implemented"
@@ -742,7 +742,7 @@ unnecessary-sort-by = "implemented"
 unnecessary-struct-initialization = "implemented"
 unnecessary-to-owned = { status = "planned", issue = "#681" }
 unnecessary-trailing-comma = { status = "planned", issue = "#682" }
-unnecessary-unwrap = { status = "planned", issue = "#681" }
+unnecessary-unwrap = "implemented"
 unnecessary-unwrap-unchecked = { status = "planned", issue = "#681" }
 unnecessary-wraps = { status = "planned", issue = "#681" }
 unneeded-field-pattern = "implemented"
