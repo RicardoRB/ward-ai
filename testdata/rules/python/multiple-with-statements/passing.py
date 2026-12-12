@@ -12,3 +12,12 @@ def copy(a, b):
     # with a:
     #     with b:
     _text = "with a: with b:"
+
+
+async def mixed(client):
+    async with client as session:
+        with open("a") as handle:
+            print(session, handle)
+    with open("b") as handle:
+        async with client as session:
+            print(session, handle)

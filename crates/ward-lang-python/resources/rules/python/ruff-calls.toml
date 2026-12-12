@@ -11,6 +11,7 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
+certainty = "low"
 kinds = ["except_clause", "raise_stmt"]
 shape = [
   "(except_clause 'except' (^ (| (atom_expr #socket (trailer '.' #timeout) ..) (atom_expr #asyncio (trailer '.' #TimeoutError) ..) (atom_expr #asyncio (trailer '.' #exceptions) (trailer '.' #TimeoutError) ..))) ..)",
@@ -131,6 +132,7 @@ shape = [
 ]
 not-shape = [
   "(^ (| (comp_for ..) (star_expr ..)))",
+  "(atom_expr STRING/^[rR]?[bB]/ ..)",
 ]
 message = "the separator joins a list that is written out in the call; an f-string states the same text directly"
 '''

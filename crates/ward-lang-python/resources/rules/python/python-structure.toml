@@ -14,6 +14,11 @@ shape = [
   "(comparison _ (comp_op '=='|'!=') NUMBER/^0$/)",
   "(comparison NUMBER/^0$/ (comp_op '=='|'!=') _)",
 ]
+# A column of a model class compares to zero as a SQL expression, which has no truth value to test.
+not-shape = [
+  "(comparison (atom_expr NAME/^[A-Z]/ (trailer '.' _)) (comp_op '=='|'!=') NUMBER/^0$/)",
+  "(comparison NUMBER/^0$/ (comp_op '=='|'!=') (atom_expr NAME/^[A-Z]/ (trailer '.' _)))",
+]
 certainty = "low"
 message = "comparing to zero; when the value is an integer, test its truth value (if value, if not value)"
 '''
@@ -114,6 +119,10 @@ check = "forbidden-node"
 kinds = ["with_stmt"]
 shape = [
   "(with_stmt 'with' .. ':' (block NEWLINE INDENT (with_stmt ..) DEDENT))",
+]
+# An async with and a with cannot be one statement: the async marks the whole statement.
+not-parent-shape = [
+  "(async_stmt ..)",
 ]
 message = "the with statement only holds another with statement; join them into one with statement"
 '''
@@ -232,6 +241,11 @@ check = "forbidden-node"
 kinds = ["atom_expr"]
 shape = [
   "(atom_expr .. (trailer '[' ':' ']'))",
+]
+ancestor-kinds = ["expr_stmt", "del_stmt"]
+not-ancestor-shape = [
+  "(expr_stmt (atom_expr .. (trailer '[' ':' ']')) '=' ..)",
+  "(del_stmt 'del' (atom_expr .. (trailer '[' ':' ']')))",
 ]
 certainty = "low"
 message = "slicing the whole sequence copies it; call copy() on a list, dict or set"
@@ -399,7 +413,7 @@ shape = [
 inside = ["classdef"]
 not-inside = ["funcdef"]
 not-shape = [
-  "(expr_stmt _ (annassign ':' (| #ClassVar (atom_expr #ClassVar ..) (atom_expr #typing (trailer '.' #ClassVar) ..)) ..))",
+  "(expr_stmt _ (annassign ':' (| #ClassVar (atom_expr #ClassVar ..) (atom_expr _ (trailer '.' #ClassVar) ..)) ..))",
 ]
 message = "the class attribute is a mutable value shared by every instance; build it in __init__ or annotate it with ClassVar"
 '''

@@ -7,21 +7,23 @@
 //! not honored: it hides every rule over any number of lines without a decision about one finding.
 //! A rule of ESLint is honored for the Ward rule that mirrors it.
 
+/// The comment of a Python file that marks a line as reviewed for one code of its checker.
+pub const NOQA: &str = "noqa";
 /// The comment that suppressed a finding of the next line.
 pub const NEXT_LINE: &str = "eslint-disable-next-line";
 /// The comment that suppressed a finding of its own line.
 pub const SAME_LINE: &str = "eslint-disable-line";
 
-/// One rule of ESLint that a comment suppresses on one line.
+/// One rule that a comment suppresses on one line.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct EslintSuppression {
+pub struct ProjectSuppression {
     /// The line the comment covers, 1-based.
     pub line: usize,
-    /// The ESLint rule id as written, such as `no-eval` or `@typescript-eslint/no-explicit-any`.
+    /// The rule id as written: an ESLint id such as `no-eval` or `@typescript-eslint/no-explicit-any`, or the code of a `noqa`.
     pub rule: String,
     /// What follows `--` in the comment, when it says something.
     pub reason: Option<String>,
-    /// `eslint-disable-next-line` or `eslint-disable-line`.
+    /// `eslint-disable-next-line`, `eslint-disable-line` or `noqa`.
     pub directive: &'static str,
 }
 
@@ -74,11 +76,48 @@ pub fn eslint_mirrors(eslint: &str, ward: &str) -> bool {
 
 /// The suppressions of ESLint that the comments of a JavaScript or TypeScript text hold.
 #[must_use]
-pub fn eslint_suppressions(text: &str) -> Vec<EslintSuppression> {
+pub fn eslint_suppressions(text: &str) -> Vec<ProjectSuppression> {
     text.lines().enumerate().flat_map(|(index, line)| line_suppressions(index + 1, line)).collect()
 }
 
-fn line_suppressions(line_number: usize, line: &str) -> Vec<EslintSuppression> {
+impl ProjectSuppression {
+    /// Whether the comment is for the Ward rule `ward`. A `noqa` of F401 is for `unused-import`.
+    #[must_use]
+    pub fn covers(&self, ward: &str) -> bool {
+        if self.directive == NOQA {
+            return self.rule == "F401" && last_segment(ward) == "unused-import";
+        }
+        eslint_mirrors(&self.rule, ward)
+    }
+}
+
+/// The `noqa` comments of a Python text that cover F401: a bare `# noqa` or one listing F401. A
+/// comment covers every line of its statement, as a statement stays open while its brackets do.
+#[must_use]
+pub fn noqa_suppressions(text: &str) -> Vec<ProjectSuppression> {
+    let mut found = Vec::new();
+    let (mut depth, mut start, mut marked) = (0_i64, 1, false);
+    for (index, line) in text.lines().enumerate() {
+        let (code, comment) = line.split_once('#').map_or((line, ""), |(code, comment)| (code, comment));
+        marked |= covers_f401(comment);
+        depth += code.matches(['(', '[', '{']).count() as i64 - code.matches([')', ']', '}']).count() as i64;
+        if depth <= 0 {
+            depth = 0;
+            if marked {
+                found.extend((start..=index + 1).map(|line| ProjectSuppression { line, rule: "F401".to_owned(), reason: None, directive: NOQA }));
+            }
+            (start, marked) = (index + 2, false);
+        }
+    }
+    found
+}
+
+fn covers_f401(comment: &str) -> bool {
+    let comment = comment.trim().to_ascii_lowercase();
+    comment.strip_prefix(NOQA).is_some_and(|rest| rest.is_empty() || rest.starts_with(':') && rest.contains("f401"))
+}
+
+fn line_suppressions(line_number: usize, line: &str) -> Vec<ProjectSuppression> {
     let mut found = Vec::new();
     for (start, opener) in line.match_indices("//").chain(line.match_indices("/*")) {
         let body = line[start + opener.len()..].trim_start();
@@ -93,14 +132,14 @@ fn line_suppressions(line_number: usize, line: &str) -> Vec<EslintSuppression> {
 }
 
 /// One suppression per rule the comment names; none when it names no rule.
-fn named(rest: &str, line: usize, directive: &'static str) -> Vec<EslintSuppression> {
+fn named(rest: &str, line: usize, directive: &'static str) -> Vec<ProjectSuppression> {
     let (rules, reason) = rest.split_once(" -- ").map_or((rest, None), |(rules, reason)| (rules, Some(reason.trim())));
     let reason = reason.filter(|reason| !reason.is_empty()).map(str::to_owned);
     rules
         .split(',')
         .map(str::trim)
         .filter(|rule| !rule.is_empty() && !rule.contains(char::is_whitespace))
-        .map(|rule| EslintSuppression { line, rule: rule.to_owned(), reason: reason.clone(), directive })
+        .map(|rule| ProjectSuppression { line, rule: rule.to_owned(), reason: reason.clone(), directive })
         .collect()
 }
 
@@ -143,6 +182,21 @@ mod tests {
         ] {
             assert_eq!(one(text), [], "{text}");
         }
+    }
+
+    #[test]
+    fn a_noqa_for_f401_covers_every_line_of_its_statement() {
+        let text = "import a  # noqa\nfrom b import (  # NOQA:E501,F401\n    c,\n)\nimport d  # noqa: E501\nimport e  # noqa because\n";
+        let lines: Vec<usize> = noqa_suppressions(text).iter().map(|s| s.line).collect();
+        assert_eq!(lines, [1, 2, 3, 4]);
+        assert!(noqa_suppressions("import a\n")[..].is_empty());
+    }
+
+    #[test]
+    fn a_noqa_is_for_the_unused_import_rule_only() {
+        let noqa = &noqa_suppressions("import a  # noqa\n")[0];
+        assert!(noqa.covers("ward:python/unused-import"));
+        assert!(!noqa.covers("ward:python/unused-local-variable"));
     }
 
     #[test]
