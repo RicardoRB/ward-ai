@@ -1,13 +1,12 @@
 import com.google.inject.Inject;
 import com.google.inject.name.Named;
 
-class T {
-    @Inject(optional = true)
-    T(String a) {}
+final class First {
+  @Inject(optional = true) First(Dep dep) {}
 }
 
-class U {
-    @Inject
-    @Named("x")
-    U(String a) {}
+final class Second {
+  @Inject
+  @Named("a")
+  Second(Dep dep) {}
 }

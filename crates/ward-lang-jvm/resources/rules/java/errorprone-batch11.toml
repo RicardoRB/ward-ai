@@ -3,86 +3,6 @@
 # limited to files that import it, and a rule that decides from a name alone reports with low certainty.
 
 [[rules]]
-id = "ward:java/flogger-message-format"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = []
-body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-ancestor-kinds = ["compilationunit"]
-ancestor-shape = [
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger ..) ';') ..)",
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger) '.' '*' ';') ..)",
-]
-shape = [
-  "(expression (^ (methodCall #atSevere|atWarning|atInfo|atConfig|atFine|atFiner|atFinest|at (arguments ..))) '.' (methodCall #log (arguments '(' (| (expressionList (expression (primary (literal STRING_LITERAL/\\{[0-9]+[,}]/))) ..) (expression (primary (literal STRING_LITERAL/\\{[0-9]+[,}]/)))) ')')))",
-]
-message = "Flogger formats with printf specifiers such as %s, so a {0} placeholder is printed as it is; use %s"
-'''
-
-[[rules]]
-id = "ward:java/flogger-log-with-cause"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-certainty = "low"
-kinds = ["expression"]
-inside = ["catchClause"]
-ancestor-kinds = ["compilationunit"]
-ancestor-shape = [
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger ..) ';') ..)",
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger) '.' '*' ';') ..)",
-]
-shape = [
-  "(expression (^ (methodCall #atSevere|atWarning|atInfo|atConfig|atFine|atFiner|atFinest|at (arguments ..))) '.' (methodCall #log (arguments ..)))",
-]
-not-shape = [
-  "(^ (methodCall #withCause (arguments ..)))",
-]
-message = "this log statement runs in a catch block but does not record the exception; add withCause(e) before log"
-'''
-
-[[rules]]
-id = "ward:java/using-jsr305-check-return-value"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["importDeclaration", "annotation"]
-shape = [
-  "(importDeclaration 'import' (qualifiedName #javax '.' #annotation '.' #CheckReturnValue) ';')",
-  "(annotation '@' (qualifiedName #javax '.' #annotation '.' #CheckReturnValue) ..)",
-]
-message = "this is the JSR 305 CheckReturnValue; use com.google.errorprone.annotations.CheckReturnValue, which tools enforce"
-'''
-
-[[rules]]
-id = "ward:java/rethrow-reflective-operation-exception-as-linkage-error"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["catchClause"]
-shape = [
-  "(catchClause 'catch' '(' .. (catchType .. (| #ReflectiveOperationException|ClassNotFoundException|NoSuchMethodException|NoSuchFieldException|IllegalAccessException|InstantiationException|InvocationTargetException (qualifiedName #java '.' #lang '.' #ReflectiveOperationException) (qualifiedName #java '.' #lang '.' #ClassNotFoundException)) ..) _ ')' (block '{' .. (^ (statement 'throw' (expression 'new' (creator (createdName #AssertionError) ..)) ';')) .. '}'))",
-]
-message = "a failed reflective lookup means the classpath changed; rethrow it as a LinkageError, which says so, instead of an AssertionError"
-'''
-
-[[rules]]
 id = "ward:java/record-component-override"
 language = "java"
 capability = "SYNTAX"
@@ -120,26 +40,6 @@ message = "a field annotated with @Mock is set by the Mockito runner or initMock
 '''
 
 [[rules]]
-id = "ward:java/optional-not-present"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = []
-body = '''
-check = "forbidden-node"
-kinds = ["statement"]
-shape = [
-  "(statement 'if' '(' (expression '!' (expression $o@chain '.' (methodCall #isPresent (arguments '(' ')')))) ')' (statement (block '{' .. (^ (expression $o@chain '.' (methodCall #get (arguments '(' ')')))) .. '}')) ..)",
-  "(statement 'if' '(' (expression $o@chain '.' (methodCall #isEmpty (arguments '(' ')'))) ')' (statement (block '{' .. (^ (expression $o@chain '.' (methodCall #get (arguments '(' ')')))) .. '}')) ..)",
-]
-not-shape = [
-  "(^ (expression $o@chain '=' _))",
-]
-message = "get() is called in the branch where the optional is known to be empty, so it throws; the test is probably inverted"
-'''
-
-[[rules]]
 id = "ward:java/unnecessary-optional-get"
 language = "java"
 capability = "SYNTAX"
@@ -171,71 +71,6 @@ shape = [
   "(expression (expression (expression (expression $c@chain '.' (methodCall #stream|parallelStream (arguments '(' ')'))) '.' (methodCall #filter|map|mapToInt|mapToLong|mapToDouble|mapToObj|flatMap|peek|sorted|distinct|limit|skip|boxed|takeWhile|dropWhile (arguments ..))) '.' (methodCall #filter|map|mapToInt|mapToLong|mapToDouble|mapToObj|flatMap|peek|sorted|distinct|limit|skip|boxed|takeWhile|dropWhile (arguments ..))) '.' (methodCall _ (arguments .. (^ (| (expression $c@chain '.' (methodCall #add|addAll|remove|removeAll|removeIf|retainAll|clear|put|putAll|putIfAbsent|push|pop|poll|offer|addFirst|addLast|removeFirst|removeLast (arguments ..))) (expression $c@chain '::' #add|addAll|remove|removeAll|removeIf|retainAll|clear|put|putAll|putIfAbsent|push|pop|poll|offer|addFirst|addLast|removeFirst|removeLast))) ..)))",
 ]
 message = "this stream pipeline changes the collection it reads from, which the stream contract forbids; collect the result first, then change the source"
-'''
-
-[[rules]]
-id = "ward:java/truth-get-or-default"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-ancestor-kinds = ["compilationunit"]
-ancestor-shape = [
-  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #truth ..) ..) ..)",
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #truth) '.' '*' ';') ..)",
-]
-shape = [
-  "(expression (expression (methodCall #assertThat (arguments '(' (expressionList (expression (expression $m@chain) '.' (methodCall #getOrDefault (arguments '(' (expressionList _ ',' $d) ')')))) ')'))) '.' (methodCall #isEqualTo (arguments '(' (expressionList $d) ')')))",
-]
-message = "the default of getOrDefault is also the expected value, so the assertion passes whether or not the key is present; check the key with containsEntry or doesNotContainKey"
-'''
-
-[[rules]]
-id = "ward:java/truth-contains-exactly-elements-in-usage"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["methodCall"]
-ancestor-kinds = ["compilationunit"]
-ancestor-shape = [
-  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #truth ..) ..) ..)",
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #truth) '.' '*' ';') ..)",
-]
-shape = [
-  "(methodCall #containsExactlyElementsIn|containsAtLeastElementsIn (arguments '(' (expressionList (expression (expression #ImmutableList|ImmutableSet|List|Set) '.' (methodCall #of (arguments ..)))) ')'))",
-  "(methodCall #containsExactlyElementsIn|containsAtLeastElementsIn (arguments '(' (expressionList (expression (expression #Arrays|Lists|Sets) '.' (methodCall #asList|newArrayList|newHashSet|newLinkedHashSet (arguments '(' (expressionList _ ',' _ ..) ')')))) ')'))",
-]
-message = "the elements are listed in a new collection only to be passed on; pass them to containsExactly or containsAtLeast directly"
-'''
-
-[[rules]]
-id = "ward:java/truth-assert-expected"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-certainty = "low"
-ancestor-kinds = ["compilationunit"]
-ancestor-shape = [
-  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #truth ..) ..) ..)",
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #truth) '.' '*' ';') ..)",
-]
-shape = [
-  "(expression (expression (methodCall #assertThat (arguments '(' (expressionList (expression (primary (identifier IDENTIFIER/^expected(?:[A-Z]\\w*)?$/)))) ')'))) '.' (methodCall #isEqualTo|isNotEqualTo|isSameInstanceAs|containsExactly|containsExactlyElementsIn (arguments ..)))",
-]
-message = "the subject of this assertion is named like the expected value, so the arguments look swapped; assert on the actual value and compare it with the expected one"
 '''
 
 [[rules]]
@@ -279,26 +114,6 @@ shape = [
   "(classBodyDeclaration .. (modifier (annotation '@' #TestParameters ..)) .. (memberDeclaration (| (methodDeclaration _ _ (formalParameters '(' (formalParameter ..) ')') ..) (constructorDeclaration _ (formalParameters '(' (formalParameter ..) ')') ..))))",
 ]
 message = "this method takes one parameter, so annotate the parameter with @TestParameter instead of listing its values in a @TestParameters mapping"
-'''
-
-[[rules]]
-id = "ward:java/public-api-named-stream-should-return-stream"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "style"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["methodDeclaration"]
-modifiers = ["public"]
-shape = [
-  "(methodDeclaration (typeTypeOrVoid (typeType ..)) (identifier #stream) (formalParameters '(' ')') ..)",
-]
-not-shape = [
-  "(methodDeclaration (typeTypeOrVoid (^ IDENTIFIER/Stream$/)) ..)",
-]
-message = "a public method named stream is expected to return a stream; return one, or choose another name"
 '''
 
 [[rules]]
@@ -373,22 +188,6 @@ message = "the same value is passed twice to a method that expects distinct argu
 '''
 
 [[rules]]
-id = "ward:java/erroneous-thread-pool-constructor-checker"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-shape = [
-  "(expression 'new' (creator (createdName #ThreadPoolExecutor ..) (classCreatorRest (arguments '(' (expressionList (expression (primary (literal (integerLiteral $c)))) ',' (& (expression (primary (literal (integerLiteral _)))) (! (expression (primary (literal (integerLiteral $c)))))) ',' .. (expression 'new' (creator (createdName #LinkedBlockingQueue|LinkedBlockingDeque|PriorityBlockingQueue|LinkedTransferQueue ..) (classCreatorRest (arguments '(' ')')))) ..) ')'))))",
-]
-message = "a pool with an unbounded queue never grows beyond its core size, so this maximum size has no effect; make the maximum equal to the core size or bound the queue"
-'''
-
-[[rules]]
 id = "ward:java/inline-trivial-constant"
 language = "java"
 capability = "SYNTAX"
@@ -412,23 +211,6 @@ message = "this constant is named after its value, so it says nothing the value 
 '''
 
 [[rules]]
-id = "ward:java/orphaned-format-string"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-certainty = "low"
-shape = [
-  "(expression 'new' (creator (createdName IDENTIFIER/(?:Exception|Error)$/) (classCreatorRest (arguments '(' (expressionList (expression (primary (literal STRING_LITERAL/%(?:[0-9]+[$])?[-#+0,(]*[0-9]*(?:[.][0-9]+)?[sdfxXeEgGcbBhHo]/)))) ')'))))",
-]
-message = "this message holds a format specifier, but an exception constructor does not format it, so the text is shown as written; format it with String.format"
-'''
-
-[[rules]]
 id = "ward:java/narrow-calculation"
 language = "java"
 capability = "SYNTAX"
@@ -442,93 +224,6 @@ shape = [
   "(| (fieldDeclaration .. (typeType (primitiveType 'double'|'float')) (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression (expression (primary (literal (integerLiteral _)))) '/' (expression (primary (literal (integerLiteral _)))))))) ';') (localVariableDeclaration .. (typeType (primitiveType 'double'|'float')) (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression (expression (primary (literal (integerLiteral _)))) '/' (expression (primary (literal (integerLiteral _)))))))) ..))",
 ]
 message = "both operands are integers, so the division drops the fraction before the result is widened; write one operand as a floating-point literal"
-'''
-
-[[rules]]
-id = "ward:java/empty-set-multibinding-contributions"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["classBodyDeclaration"]
-ancestor-kinds = ["compilationunit"]
-ancestor-shape = [
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #dagger '.' #multibindings '.' #ElementsIntoSet) ';') ..)",
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #dagger '.' #multibindings) '.' '*' ';') ..)",
-]
-shape = [
-  "(classBodyDeclaration .. (modifier (annotation '@' #ElementsIntoSet)) .. (memberDeclaration (methodDeclaration _ _ (formalParameters '(' ')') .. (methodBody (block '{' (blockStatement (statement 'return' (| (expression 'new' (creator (createdName #HashSet|LinkedHashSet|TreeSet ..) (classCreatorRest (arguments '(' ')')))) (expression (expression #Collections|ImmutableSet|Set) '.' (methodCall #emptySet|of (arguments '(' ')')))) ';')) '}')))))",
-]
-message = "this method only contributes an empty set; declare it with @Multibinds on an abstract method of the module instead"
-'''
-
-[[rules]]
-id = "ward:java/injected-constructor-annotations"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["classBodyDeclaration"]
-ancestor-kinds = ["compilationunit"]
-ancestor-shape = [
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #inject '.' #Inject) ';') ..)",
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #inject) '.' '*' ';') ..)",
-]
-shape = [
-  "(classBodyDeclaration .. (modifier (annotation '@' #Inject (annotationFieldValues '(' (annotationFieldValue #optional '=' (annotationValue BOOL_LITERAL/^true$/)) ')'))) .. (memberDeclaration (constructorDeclaration ..)))",
-  "(& (classBodyDeclaration .. (modifier (annotation '@' #Inject)) .. (memberDeclaration (constructorDeclaration ..))) (classBodyDeclaration .. (modifier (annotation '@' #Named ..)) ..))",
-]
-message = "Guice rejects a constructor marked @Inject(optional = true) or carrying a binding annotation at run time; remove the option or move the annotation to the parameter"
-'''
-
-[[rules]]
-id = "ward:java/unsafe-locale-usage"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-ancestor-kinds = ["compilationunit"]
-ancestor-shape = [
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util '.' #Locale) ';') ..)",
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util) '.' '*' ';') ..)",
-]
-shape = [
-  "(expression 'new' (creator (createdName #Locale) (classCreatorRest (arguments '(' (expressionList _ ..) ')'))))",
-  "(expression (expression #Locale) '.' (methodCall #of (arguments '(' (expressionList _ ..) ')')))",
-]
-message = "the Locale constructors and Locale.of accept any text without checking it; build the locale from a language tag with Locale.forLanguageTag"
-'''
-
-[[rules]]
-id = "ward:java/time-unit-conversion-checker"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-shape = [
-  "(expression (expression (expression #TimeUnit) '.' #NANOSECONDS) '.' (methodCall #toNanos (arguments ..)))",
-  "(expression (expression (expression #TimeUnit) '.' #MICROSECONDS) '.' (methodCall #toMicros (arguments ..)))",
-  "(expression (expression (expression #TimeUnit) '.' #MILLISECONDS) '.' (methodCall #toMillis (arguments ..)))",
-  "(expression (expression (expression #TimeUnit) '.' #SECONDS) '.' (methodCall #toSeconds (arguments ..)))",
-  "(expression (expression (expression #TimeUnit) '.' #MINUTES) '.' (methodCall #toMinutes (arguments ..)))",
-  "(expression (expression (expression #TimeUnit) '.' #HOURS) '.' (methodCall #toHours (arguments ..)))",
-  "(expression (expression (expression #TimeUnit) '.' #DAYS) '.' (methodCall #toDays (arguments ..)))",
-]
-message = "this converts a time unit to itself, which returns its argument unchanged"
 '''
 
 [[rules]]
@@ -555,27 +250,6 @@ message = "turning a host name into a single address picks IPv4 or IPv6 by a sys
 '''
 
 [[rules]]
-id = "ward:java/preconditions-check-not-null-repeated"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["methodCall"]
-ancestor-kinds = ["compilationunit"]
-ancestor-shape = [
-  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #base '.' #Preconditions|Verify ..) ..) ..)",
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #base) '.' '*' ';') ..)",
-]
-shape = [
-  "(methodCall #checkNotNull|verifyNotNull (arguments '(' (expressionList (expression $a@chain) ',' .. (^ (expression $a@chain)) ..) ')'))",
-]
-message = "the checked value is passed to the failure message again, but the check fails only when it is null, so the message always shows null"
-'''
-
-[[rules]]
 id = "ward:java/canonical-duration"
 language = "java"
 capability = "SYNTAX"
@@ -597,54 +271,6 @@ presets = ["strict"]
 body = '''
 check = "package-location"
 message = "the package {value} does not match the directory of this file; move the file or change the package"
-'''
-
-[[rules]]
-id = "ward:java/flogger-without-cause"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-certainty = "low"
-ancestor-kinds = ["compilationunit"]
-ancestor-shape = [
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger ..) ';') ..)",
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger) '.' '*' ';') ..)",
-]
-shape = [
-  "(expression (^ (methodCall #atSevere|atWarning|atInfo|atConfig|atFine|atFiner|atFinest|at (arguments ..))) '.' (methodCall #log (arguments '(' (expressionList .. (expression (primary (identifier IDENTIFIER/^(?:e|ex|exc|exception|t|th|throwable|error|err|cause|\\w+(?:Exception|Error|Throwable))$/))) ..) ')')))",
-]
-not-shape = [
-  "(^ (methodCall #withCause (arguments ..)))",
-]
-message = "log() records only the name and message of an exception passed to it; attach it with withCause so the stack trace is kept"
-'''
-
-[[rules]]
-id = "ward:java/flogger-required-modifiers"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "correctness"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["classBodyDeclaration"]
-ancestor-kinds = ["compilationunit"]
-ancestor-shape = [
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger ..) ';') ..)",
-  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #flogger) '.' '*' ';') ..)",
-]
-shape = [
-  "(& (classBodyDeclaration .. (memberDeclaration (fieldDeclaration _ (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression (expression #FluentLogger) '.' (methodCall #forEnclosingClass (arguments '(' ')')))))) ';'))) (! (classBodyDeclaration .. (modifier (classOrInterfaceModifier 'private')) ..)))",
-  "(& (classBodyDeclaration .. (memberDeclaration (fieldDeclaration _ (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression (expression #FluentLogger) '.' (methodCall #forEnclosingClass (arguments '(' ')')))))) ';'))) (! (classBodyDeclaration .. (modifier (classOrInterfaceModifier 'static')) ..)))",
-  "(& (classBodyDeclaration .. (memberDeclaration (fieldDeclaration _ (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression (expression #FluentLogger) '.' (methodCall #forEnclosingClass (arguments '(' ')')))))) ';'))) (! (classBodyDeclaration .. (modifier (classOrInterfaceModifier 'final')) ..)))",
-]
-message = "a logger made with forEnclosingClass looks up its caller each time it is created; keep it in a private static final field"
 '''
 
 [[rules]]

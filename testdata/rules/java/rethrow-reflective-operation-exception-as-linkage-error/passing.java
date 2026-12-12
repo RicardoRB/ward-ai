@@ -1,27 +1,24 @@
-class T {
-    Object f() {
-        try {
-            return Class.forName("x").newInstance();
-        } catch (ReflectiveOperationException e) {
-            throw new LinkageError("x", e);
-        }
+final class Loader {
+  Class<?> load(String name) {
+    try {
+      return Class.forName(name);
+    } catch (ClassNotFoundException e) {
+      throw new LinkageError(name, e);
     }
+  }
 
-    Object g() {
-        try {
-            return run();
-        } catch (IllegalStateException e) {
-            throw new AssertionError(e);
-        }
+  void read() {
+    try {
+      source();
+    } catch (IOException e) {
+      throw new AssertionError(e);
     }
-
-    Object h() {
-        try {
-            return Class.forName("x");
-        } catch (ClassNotFoundException e) {
-            // throw new AssertionError(e);
-            String s = "throw new AssertionError(e);";
-            return s;
-        }
+    try {
+      source();
+    } catch (IllegalAccessException e) {
+      throw new IllegalStateException(e);
     }
+    // catch (ClassNotFoundException e) { throw new AssertionError(e); }
+    String text = "catch (ClassNotFoundException e) { throw new AssertionError(e); }";
+  }
 }

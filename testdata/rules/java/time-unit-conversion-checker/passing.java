@@ -1,11 +1,9 @@
 import java.util.concurrent.TimeUnit;
 
-class T {
-    long f(long n) {
-        long a = TimeUnit.SECONDS.toMillis(n);
-        long b = TimeUnit.MINUTES.toSeconds(n);
-        // TimeUnit.SECONDS.toSeconds(n)
-        String s = "TimeUnit.SECONDS.toSeconds(n)";
-        return a + b + other.SECONDS.toSeconds(n);
-    }
+final class Waits {
+  long a = TimeUnit.SECONDS.toMillis(5);
+  long b = TimeUnit.MILLISECONDS.toSeconds(elapsed());
+  long c = TimeUnit.DAYS.toHours(2);
+  // long d = TimeUnit.SECONDS.toSeconds(timeout());
+  String text = "TimeUnit.SECONDS.toSeconds(timeout())";
 }

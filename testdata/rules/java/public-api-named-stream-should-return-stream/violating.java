@@ -1,9 +1,13 @@
-public class T {
-    public Collection<String> stream() {
-        return null;
-    }
+import java.util.List;
 
-    public java.util.List<String> stream() {
-        return null;
-    }
+public final class Source {
+  public List<String> stream() {
+    return load();
+  }
+
+  public void stream(int n) {}
+
+  public String stream() {
+    return "x";
+  }
 }

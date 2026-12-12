@@ -1,5 +1,3 @@
-class T {
-    Object f(String tag) {
-        return new Locale(tag);
-    }
+final class Names {
+  Locale a = new Locale("en");
 }

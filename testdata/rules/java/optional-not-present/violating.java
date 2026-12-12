@@ -1,19 +1,13 @@
 import java.util.Optional;
 
-class T {
-    String f(Optional<String> o) {
-        if (!o.isPresent()) {
-            return o.get();
-        }
-        return "";
+final class Reader {
+  String read(Optional<String> o) {
+    if (!o.isPresent()) {
+      return o.get();
     }
-
-    String g(Optional<String> name) {
-        if (name.isEmpty()) {
-            log("none");
-            return name.get();
-        } else {
-            return "x";
-        }
+    if (o.isEmpty()) {
+      return o.orElseThrow();
     }
+    return "";
+  }
 }

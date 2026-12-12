@@ -1,3 +1,3 @@
-class T {
-    FluentLogger a = FluentLogger.forEnclosingClass();
+final class Service {
+  static final FluentLogger shared = FluentLogger.forEnclosingClass();
 }

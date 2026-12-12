@@ -1,13 +1,13 @@
-class T {
-    void f(int arg) {
-        throw new IllegalArgumentException("invalid arg: %s");
-    }
+final class Checks {
+  void run(Object arg) {
+    throw new IllegalArgumentException("invalid arg: %s");
+  }
 
-    void g() {
-        throw new IllegalStateException("expected %d items");
-    }
+  void count() {
+    throw new IllegalStateException("count %d");
+  }
 
-    void h() {
-        throw new MyError("bad %5.2f");
-    }
+  void fail() {
+    throw new AssertionError("%s");
+  }
 }

@@ -1,5 +1,5 @@
-class T {
-    void f() {
-        assertThat(expected).isEqualTo(compute());
-    }
+final class ValueTest {
+  void check(int expected) {
+    assertThat(expected).isEqualTo(compute());
+  }
 }

@@ -1,9 +1,9 @@
 import com.google.common.flogger.FluentLogger;
 
-class T {
-    private static final FluentLogger logger = FluentLogger.forEnclosingClass();
-    static final private FluentLogger other = FluentLogger.forEnclosingClass();
-    private final Object o = Other.forEnclosingClass();
-    // FluentLogger a = FluentLogger.forEnclosingClass();
-    String s = "FluentLogger a = FluentLogger.forEnclosingClass();";
+final class Service {
+  private static final FluentLogger logger = FluentLogger.forEnclosingClass();
+  final static private FluentLogger other = FluentLogger.forEnclosingClass();
+  private final java.util.logging.Logger plain = java.util.logging.Logger.getLogger("x");
+  // static final FluentLogger shared = FluentLogger.forEnclosingClass();
+  static final String text = "FluentLogger shared = FluentLogger.forEnclosingClass()";
 }

@@ -875,6 +875,7 @@ errorprone = ["FloggerLogWithCause"]
 
 [[rule]]
 name = "flogger-message-format"
+presets = ["strict"]
 category = "correctness"
 errorprone = ["FloggerMessageFormat"]
 
@@ -2043,6 +2044,7 @@ errorprone = ["OptionalMapUnusedValue"]
 
 [[rule]]
 name = "optional-not-present"
+presets = ["strict"]
 category = "correctness"
 errorprone = ["OptionalNotPresent"]
 

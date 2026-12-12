@@ -1,28 +1,27 @@
 import dagger.Module;
 import dagger.Provides;
 import dagger.multibindings.ElementsIntoSet;
+import dagger.multibindings.Multibinds;
 
 @Module
-class T {
-    @Provides
-    @ElementsIntoSet
-    Set<String> names() {
-        return ImmutableSet.of("a");
-    }
+abstract class FeatureModule {
+  @Multibinds
+  abstract Set<Feature> features();
 
-    @Provides
-    @ElementsIntoSet
-    Set<String> loaded() {
-        Set<String> out = new HashSet<>();
-        out.add("a");
-        return out;
-    }
+  @Provides
+  @ElementsIntoSet
+  static Set<Extra> some() {
+    return new HashSet<>(defaults());
+  }
 
-    @Provides
-    Set<String> plain() {
-        return new HashSet<>();
-    }
+  @Provides @ElementsIntoSet static Set<Other> one() { return ImmutableSet.of(OTHER); }
 
-    // @ElementsIntoSet Set<String> names() { return new HashSet<>(); }
-    String s = "return new HashSet<>();";
+  @Provides @ElementsIntoSet static Set<More> logged() {
+    log();
+    return new HashSet<>();
+  }
+
+  @Provides static Set<Plain> plain() { return new HashSet<>(); }
+  // @ElementsIntoSet static Set<A> a() { return new HashSet<>(); }
+  static final String TEXT = "@ElementsIntoSet return new HashSet<>();";
 }

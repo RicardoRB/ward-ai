@@ -1,8 +1,6 @@
-@Module
-class T {
-    @Provides
-    @ElementsIntoSet
-    Set<String> names() {
-        return new HashSet<>();
-    }
+final class FeatureModule {
+  @ElementsIntoSet
+  static Set<Feature> none() {
+    return new HashSet<>();
+  }
 }

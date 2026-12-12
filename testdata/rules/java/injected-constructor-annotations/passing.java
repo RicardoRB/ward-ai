@@ -1,24 +1,17 @@
 import com.google.inject.Inject;
 import com.google.inject.name.Named;
 
-class T {
-    @Inject
-    T(@Named("x") String a) {}
+final class First {
+  @Inject(optional = true) Dep dep;
 
-    @Inject(optional = true)
-    String field;
-
-    @Inject(optional = true)
-    void setIt(String v) {}
+  @Inject(optional = false) First(Dep dep) {}
 }
 
-class U {
-    @Named("x")
-    String text;
+final class Second {
+  @Inject Second(@Named("a") Dep dep) {}
 
-    @Named("x")
-    U(int a) {}
+  @Named("b") Second() {}
 
-    // @Inject(optional = true) T(String a) {}
-    String s = "@Inject(optional = true) T(String a)";
+  // @Inject(optional = true) Second(int x) {}
+  static final String TEXT = "@Inject(optional = true) Second(int x)";
 }

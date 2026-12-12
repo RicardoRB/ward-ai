@@ -1,7 +1,7 @@
 import com.google.common.flogger.FluentLogger;
 
-class T {
-    private FluentLogger a = FluentLogger.forEnclosingClass();
-    static final FluentLogger b = FluentLogger.forEnclosingClass();
-    private static FluentLogger c = FluentLogger.forEnclosingClass();
+final class Service {
+  static final FluentLogger shared = FluentLogger.forEnclosingClass();
+  private final FluentLogger instance = FluentLogger.forEnclosingClass();
+  private static FluentLogger mutable = FluentLogger.forEnclosingClass();
 }

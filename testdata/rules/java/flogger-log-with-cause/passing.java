@@ -1,21 +1,21 @@
 import com.google.common.flogger.FluentLogger;
 
-class T {
-    private static final FluentLogger logger = FluentLogger.forEnclosingClass();
+final class Service {
+  private static final FluentLogger logger = FluentLogger.forEnclosingClass();
 
-    void f() {
-        try {
-            work();
-        } catch (Exception e) {
-            logger.atWarning().withCause(e).log("Failed!");
-        }
-        try {
-            work();
-        } catch (Exception e) {
-            // logger.atWarning().log("Failed!");
-            String text = "logger.atWarning().log(\"Failed!\")";
-            other.log("Failed!");
-        }
-        logger.atInfo().log("started");
+  void run() {
+    try {
+      work();
+    } catch (RuntimeException e) {
+      logger.atWarning().withCause(e).log("failed");
     }
+    try {
+      work();
+    } catch (IllegalStateException e) {
+      cleanup();
+    }
+    logger.atInfo().log("done");
+    String text = "catch (RuntimeException e) { logger.atWarning().log(\"failed\"); }";
+    // catch (RuntimeException e) { logger.atWarning().log("failed"); }
+  }
 }

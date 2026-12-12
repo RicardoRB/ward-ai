@@ -1,4 +1,3 @@
-class T {
-    @Inject(optional = true)
-    T(String a) {}
+final class First {
+  @Inject(optional = true) First(Dep dep) {}
 }

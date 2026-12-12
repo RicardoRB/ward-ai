@@ -1,13 +1,11 @@
 import static com.google.common.truth.Truth.assertThat;
-import com.google.common.collect.ImmutableList;
 
-class T {
-    void f(java.util.List<String> actual, java.util.List<String> expected) {
-        assertThat(actual).containsExactly("a", "b");
-        assertThat(actual).containsExactlyElementsIn(expected);
-        assertThat(actual).containsExactlyElementsIn(ImmutableList.copyOf(expected));
-        assertThat(actual).containsExactlyElementsIn(Arrays.asList(array));
-        // assertThat(actual).containsExactlyElementsIn(ImmutableList.of("a", "b"));
-        String s = "containsExactlyElementsIn(ImmutableList.of(a, b))";
-    }
+final class ListTest {
+  void check(java.util.List<Integer> actual, java.util.List<Integer> expected) {
+    assertThat(actual).containsExactlyElementsIn(expected);
+    assertThat(actual).containsExactlyElementsIn(load());
+    assertThat(actual).containsExactly(1, 2);
+    String text = "containsExactlyElementsIn(ImmutableList.of(1, 2))";
+    // assertThat(actual).containsExactlyElementsIn(ImmutableList.of(1, 2));
+  }
 }

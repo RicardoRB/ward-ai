@@ -1,28 +1,24 @@
-public class T {
-    public Stream<String> stream() {
-        return null;
-    }
+import java.io.InputStream;
+import java.util.stream.Stream;
 
-    public java.util.stream.IntStream stream() {
-        return null;
-    }
+public final class Source {
+  public Stream<String> stream() {
+    return load().stream();
+  }
 
-    public FluentStream stream() {
-        return null;
-    }
+  public InputStream stream(int n) {
+    return open();
+  }
 
-    Collection<String> stream() {
-        return null;
-    }
+  List<String> stream() {
+    return load();
+  }
 
-    public Collection<String> stream(int limit) {
-        return null;
-    }
+  @Override
+  public List<String> stream() {
+    return load();
+  }
 
-    public Collection<String> streams() {
-        return null;
-    }
-
-    // public Collection<String> stream() { return null; }
-    String s = "public Collection<String> stream()";
+  // public List<String> stream() { return load(); }
+  public static final String TEXT = "public List<String> stream()";
 }

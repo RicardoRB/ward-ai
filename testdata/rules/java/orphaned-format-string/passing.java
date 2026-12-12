@@ -1,24 +1,23 @@
-class T {
-    void f(int arg) {
-        throw new IllegalArgumentException(String.format("invalid arg: %s", arg));
-    }
+final class Checks {
+  void run(Object arg) {
+    throw new IllegalArgumentException(String.format("invalid arg: %s", arg));
+  }
 
-    void g() {
-        throw new IllegalStateException("50% done");
-    }
+  void done() {
+    throw new IllegalStateException("100% done");
+  }
 
-    void h() {
-        throw new IllegalStateException("100%");
-    }
+  void percent() {
+    throw new IllegalStateException("half is 50%% of it");
+  }
 
-    void i() {
-        throw new IllegalStateException("no format here");
-    }
+  void cause(Throwable cause) {
+    throw new IllegalStateException("bad %s", cause);
+  }
 
-    void j() {
-        throw new Problem("invalid arg: %s");
-    }
-
-    // throw new IllegalArgumentException("invalid arg: %s");
-    String s = "new IllegalArgumentException(\"invalid arg: %s\")";
+  void plain() {
+    // throw new IllegalStateException("count %d");
+    String text = "throw new IllegalStateException(\"count %d\")";
+    throw new IllegalStateException("plain message");
+  }
 }

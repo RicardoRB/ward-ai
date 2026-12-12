@@ -41,7 +41,7 @@ avoid-common-type-names = "implemented"
 avoid-object-arrays = "implemented"
 avoid-value-setter = { status = "planned", issue = "#319" }
 bad-annotation-implementation = "implemented"
-bad-comparable = { status = "planned", issue = "#319" }
+bad-comparable = "implemented"
 bad-import = "implemented"
 bad-instanceof = { status = "planned", issue = "#319" }
 bad-shift-amount = "implemented"
@@ -80,7 +80,7 @@ class-initialization-deadlock = { status = "planned", issue = "#319" }
 class-name = "implemented"
 class-named-like-type-parameter = "implemented"
 class-new-instance = "implemented"
-closeable-provides = { status = "planned", issue = "#319" }
+closeable-provides = "implemented"
 closing-standard-output-streams = "implemented"
 collection-incompatible-type = "implemented"
 collection-to-array-safe-parameter = "implemented"
@@ -174,7 +174,7 @@ flogger-split-log-statement = "implemented"
 flogger-string-concatenation = "implemented"
 flogger-with-cause = "implemented"
 flogger-without-cause = "implemented"
-for-each-iterable = { status = "planned", issue = "#319" }
+for-each-iterable = "implemented"
 for-override = "implemented"
 format-string = "implemented"
 format-string-annotation = "implemented"
@@ -204,7 +204,7 @@ icc-profile-get-instance = "implemented"
 identifier-name = "implemented"
 identity-binary-expression = "implemented"
 identity-hash-map-boxing = "implemented"
-identity-hash-map-usage = { status = "planned", issue = "#319" }
+identity-hash-map-usage = "implemented"
 if-chain-to-switch = { status = "planned", issue = "#319" }
 ignored-pure-getter = { status = "planned", issue = "#319" }
 immutable = "implemented"
@@ -266,10 +266,10 @@ j-unit-assert-same-check = "implemented"
 j-unit-incompatible-type = { status = "planned", issue = "#319" }
 j-unit-method-invoked = { status = "planned", issue = "#319" }
 j-unit-parameter-method-not-found = "implemented"
-j-unit3-floating-point-comparison-without-delta = { status = "planned", issue = "#319" }
+j-unit3-floating-point-comparison-without-delta = "implemented"
 j-unit3-test-not-run = "implemented"
 j-unit4-class-annotation-non-static = "implemented"
-j-unit4-class-used-in-j-unit3 = { status = "planned", issue = "#319" }
+j-unit4-class-used-in-j-unit3 = "implemented"
 j-unit4-empty-methods = "implemented"
 j-unit4-set-up-not-run = "implemented"
 j-unit4-tear-down-not-run = "implemented"
@@ -337,7 +337,7 @@ misused-day-of-year = "implemented"
 misused-week-year = "implemented"
 mixed-array-dimensions = "implemented"
 mixed-descriptors = "implemented"
-mixed-mutability-return-type = { status = "planned", issue = "#319" }
+mixed-mutability-return-type = "implemented"
 mock-illegal-throws = { status = "planned", issue = "#319" }
 mock-not-used-in-production = { status = "planned", issue = "#319" }
 mockito-do-setup = "implemented"
@@ -421,7 +421,7 @@ prefer-throws-tag = "implemented"
 preferred-interface-type = { status = "planned", issue = "#319" }
 primitive-array-passed-to-varargs-method = "implemented"
 primitive-atomic-reference = "implemented"
-private-constructor-for-noninstantiable-module = { status = "planned", issue = "#319" }
+private-constructor-for-noninstantiable-module = "implemented"
 private-security-contract-proto-access = "implemented"
 protected-members-in-final-class = "implemented"
 proto-builder-return-value-ignored = "implemented"
@@ -432,7 +432,7 @@ proto-truth-mixed-descriptors = "implemented"
 protocol-buffer-ordinal = "implemented"
 provides-method-outside-of-module = "implemented"
 public-api-named-stream-should-return-stream = "implemented"
-qualifier-or-scope-on-inject-method = { status = "planned", issue = "#319" }
+qualifier-or-scope-on-inject-method = "implemented"
 qualifier-with-type-use = "implemented"
 random-cast = "implemented"
 random-mod-integer = "implemented"

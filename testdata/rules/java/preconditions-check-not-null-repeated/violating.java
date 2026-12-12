@@ -1,8 +1,13 @@
+import static com.google.common.base.Preconditions.checkNotNull;
+
 import com.google.common.base.Preconditions;
 
-class T {
-    void f(Object value, Object other) {
-        Preconditions.checkNotNull(value, "value was %s", value);
-        Preconditions.checkNotNull(other, "other: " + other);
-    }
+final class Holder {
+  private final Object value;
+  private final Object other;
+
+  Holder(Object value, Object other) {
+    this.value = Preconditions.checkNotNull(value, value);
+    this.other = checkNotNull(other, other);
+  }
 }

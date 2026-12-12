@@ -1,18 +1,17 @@
-class T {
-    Object f() {
-        try {
-            return Class.forName("x").newInstance();
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
-        }
+final class Loader {
+  Class<?> load(String name) {
+    try {
+      return Class.forName(name);
+    } catch (ClassNotFoundException e) {
+      throw new AssertionError(e);
     }
+  }
 
-    Object g() {
-        try {
-            return Class.forName("x");
-        } catch (ClassNotFoundException | RuntimeException e) {
-            log(e);
-            throw new AssertionError("missing", e);
-        }
+  Object call(Method m) {
+    try {
+      return m.invoke(null);
+    } catch (IllegalAccessException | InvocationTargetException e) {
+      throw new AssertionError(e);
     }
+  }
 }

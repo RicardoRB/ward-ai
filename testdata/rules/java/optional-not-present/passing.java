@@ -1,29 +1,18 @@
 import java.util.Optional;
 
-class T {
-    String f(Optional<String> o) {
-        if (o.isPresent()) {
-            return o.get();
-        }
-        return "";
+final class Reader {
+  String read(Optional<String> o, Optional<String> p) {
+    if (o.isPresent()) {
+      return o.get();
     }
-
-    String g(Optional<String> o, Optional<String> other) {
-        if (!o.isPresent()) {
-            return other.get();
-        }
-        if (!o.isPresent()) {
-            // o.get()
-            String s = "o.get()";
-            return s;
-        }
-        if (o.isEmpty()) {
-            o = other;
-            return o.get();
-        }
-        if (!o.isPresent()) {
-            throw new IllegalStateException();
-        }
-        return o.get();
+    if (!o.isPresent()) {
+      return p.get();
     }
+    if (o.isEmpty()) {
+      return "none";
+    }
+    // if (!o.isPresent()) { return o.get(); }
+    String text = "if (!o.isPresent()) { return o.get(); }";
+    return text;
+  }
 }

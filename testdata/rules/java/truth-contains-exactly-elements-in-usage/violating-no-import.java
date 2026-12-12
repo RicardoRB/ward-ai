@@ -1,5 +1,5 @@
-class T {
-    void f(java.util.List<String> actual) {
-        assertThat(actual).containsExactlyElementsIn(ImmutableList.of("a", "b"));
-    }
+final class ListTest {
+  void check(java.util.List<Integer> actual) {
+    assertThat(actual).containsExactlyElementsIn(ImmutableList.of(1, 2));
+  }
 }

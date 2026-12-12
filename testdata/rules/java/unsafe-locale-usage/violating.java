@@ -1,11 +1,7 @@
 import java.util.Locale;
 
-class T {
-    Locale f(String tag) {
-        return new Locale(tag);
-    }
-
-    Locale g() {
-        return Locale.of("en", "AU");
-    }
+final class Names {
+  Locale a = new Locale("en_AU");
+  Locale b = new Locale("en", "AU");
+  Locale c = Locale.of("en");
 }

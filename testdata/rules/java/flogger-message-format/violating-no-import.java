@@ -1,5 +1,5 @@
-class T {
-    void f(String name) {
-        logger.atInfo().log("user {0} signed in", name);
-    }
+final class Service {
+  void run(String name) {
+    log.log("started {0}", name);
+  }
 }

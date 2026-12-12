@@ -3,16 +3,14 @@ import dagger.Provides;
 import dagger.multibindings.ElementsIntoSet;
 
 @Module
-class T {
-    @Provides
-    @ElementsIntoSet
-    Set<String> names() {
-        return new HashSet<>();
-    }
+final class FeatureModule {
+  @Provides
+  @ElementsIntoSet
+  static Set<Feature> none() {
+    return new HashSet<>();
+  }
 
-    @Provides
-    @ElementsIntoSet
-    static Set<Integer> numbers() {
-        return Collections.emptySet();
-    }
+  @Provides @ElementsIntoSet static Set<Extra> extra() { return Collections.emptySet(); }
+
+  @Provides @ElementsIntoSet static Set<Other> other() { return ImmutableSet.of(); }
 }

@@ -1,16 +1,13 @@
 import com.google.errorprone.annotations.CheckReturnValue;
+import javax.annotation.Nullable;
 
-class T {
-    // import javax.annotation.CheckReturnValue;
-    String s = "import javax.annotation.CheckReturnValue;";
+final class Api {
+  @CheckReturnValue
+  int value() {
+    return 1;
+  }
 
-    @CheckReturnValue
-    int f() {
-        return 1;
-    }
-
-    @javax.annotation.Nullable
-    String g() {
-        return null;
-    }
+  @Nullable
+  // import javax.annotation.CheckReturnValue;
+  String text = "import javax.annotation.CheckReturnValue;";
 }
