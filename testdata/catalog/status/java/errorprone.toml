@@ -2,10 +2,9 @@
 
 add-null-marked-to-class = { status = "planned", issue = "#319" }
 add-null-marked-to-package-info = { status = "planned", issue = "#319" }
-address-selection = { status = "planned", issue = "#319" }
+address-selection = "implemented"
 almost-exhaustive-test-parameter = { status = "planned", issue = "#319" }
 almost-javadoc = "implemented"
-already-checked = { status = "planned", issue = "#319" }
 always-throws = "implemented"
 ambiguous-method-reference = { status = "planned", issue = "#319" }
 android-injection-before-super = "implemented"
@@ -67,7 +66,7 @@ cache-loader-null = "implemented"
 can-ignore-return-value-suggester = { status = "planned", issue = "#319" }
 cannot-mock-final-class = { status = "planned", issue = "#319" }
 cannot-mock-method = { status = "planned", issue = "#319" }
-canonical-duration = { status = "planned", issue = "#319" }
+canonical-duration = "implemented"
 catch-and-print-stack-trace = "implemented"
 catch-fail = "implemented"
 catching-unchecked = { status = "planned", issue = "#319" }
@@ -118,14 +117,14 @@ different-name-but-same = { status = "planned", issue = "#319" }
 direct-invocation-on-mock = { status = "planned", issue = "#319" }
 discarded-postfix-expression = "implemented"
 discouraged-hash-key = { status = "planned", issue = "#932" }
-distinct-varargs-checker = { status = "planned", issue = "#319" }
+distinct-varargs-checker = "implemented"
 do-not-call = "implemented"
 do-not-call-suggester = { status = "planned", issue = "#319" }
 do-not-mock = "implemented"
 do-not-mock-auto-value = { status = "planned", issue = "#319" }
 double-brace-initialization = "implemented"
 duplicate-assertion = { status = "planned", issue = "#319" }
-duplicate-date-format-field = { status = "planned", issue = "#319" }
+duplicate-date-format-field = "implemented"
 duplicate-map-keys = "implemented"
 duration-from = "implemented"
 duration-get-temporal-unit = "implemented"
@@ -179,7 +178,7 @@ for-each-iterable = "implemented"
 for-override = "implemented"
 format-string = "implemented"
 format-string-annotation = "implemented"
-format-string-should-use-placeholders = { status = "planned", issue = "#319" }
+format-string-should-use-placeholders = "implemented"
 fragment-injection = "implemented"
 fragment-not-instantiable = { status = "planned", issue = "#319" }
 from-temporal-accessor = "implemented"
@@ -210,7 +209,6 @@ if-chain-to-switch = { status = "planned", issue = "#319" }
 ignored-pure-getter = { status = "planned", issue = "#319" }
 immutable = "implemented"
 immutable-annotation-checker = { status = "planned", issue = "#319" }
-immutable-enum-checker = { status = "planned", issue = "#319" }
 immutable-member-collection = { status = "planned", issue = "#319" }
 immutable-set-for-contains = { status = "planned", issue = "#319" }
 implement-assertion-with-chaining = { status = "planned", issue = "#319" }
@@ -236,7 +234,7 @@ inject-scope-annotation-on-interface-or-abstract-class = "implemented"
 injected-constructor-annotations = "implemented"
 inline-format-string = "implemented"
 inline-me-validator = "implemented"
-inline-trivial-constant = { status = "planned", issue = "#319" }
+inline-trivial-constant = "implemented"
 input-stream-slow-multibyte-read = "implemented"
 insecure-crypto-usage = "implemented"
 instance-of-and-cast-match-wrong-type = { status = "planned", issue = "#319" }
@@ -345,7 +343,7 @@ mock-not-used-in-production = { status = "planned", issue = "#319" }
 mockito-do-setup = "implemented"
 mockito-usage = "implemented"
 modify-collection-in-enhanced-for-loop = "implemented"
-modify-source-collection-in-stream = { status = "planned", issue = "#319" }
+modify-source-collection-in-stream = "implemented"
 modifying-collection-with-itself = "implemented"
 more-than-one-injectable-constructor = "implemented"
 more-than-one-qualifier = "implemented"
@@ -360,7 +358,7 @@ mutable-guice-module = "implemented"
 mutable-public-array = "implemented"
 n-copies-of-char = "implemented"
 named-like-contextual-keyword = "implemented"
-narrow-calculation = { status = "planned", issue = "#319" }
+narrow-calculation = "implemented"
 narrowing-compound-assignment = "implemented"
 negative-boolean = "implemented"
 negative-char-literal = "implemented"
@@ -404,7 +402,7 @@ overrides-guice-injectable-method = { status = "planned", issue = "#319" }
 overrides-javax-injectable-method = "implemented"
 overriding-method-inconsistent-argument-names-checker = { status = "planned", issue = "#319" }
 package-info = "implemented"
-package-location = { status = "planned", issue = "#319" }
+package-location = "implemented"
 parameter-comment = { status = "planned", issue = "#319" }
 parameter-missing-nullable = "implemented"
 parameters-but-not-parameterized = "implemented"
@@ -418,7 +416,7 @@ preconditions-invalid-placeholder = "implemented"
 prefer-charset-overload = { status = "planned", issue = "#319" }
 prefer-instanceof-over-get-kind = { status = "planned", issue = "#319" }
 prefer-java-time-overload = { status = "planned", issue = "#319" }
-prefer-preconditions = { status = "planned", issue = "#319" }
+prefer-preconditions = "implemented"
 prefer-throws-tag = "implemented"
 preferred-interface-type = { status = "planned", issue = "#319" }
 primitive-array-passed-to-varargs-method = "implemented"
@@ -441,7 +439,7 @@ random-mod-integer = "implemented"
 reachability-fence-usage = "implemented"
 record-accessor-in-compact-constructor = "implemented"
 record-component-accessor-annotation-conflict = { status = "planned", issue = "#319" }
-record-component-override = { status = "planned", issue = "#319" }
+record-component-override = "implemented"
 rect-intersect-return-value-ignored = "implemented"
 redundant-control-flow = "implemented"
 redundant-null-check = { status = "planned", issue = "#319" }
@@ -473,8 +471,8 @@ self-set = "implemented"
 set-unrecognized = "implemented"
 short-circuit-boolean = "implemented"
 should-have-even-args = "implemented"
-simplify-test-parameter = { status = "planned", issue = "#319" }
-single-test-parameter = { status = "planned", issue = "#319" }
+simplify-test-parameter = "implemented"
+single-test-parameter = "implemented"
 single-value-test-parameter = "implemented"
 size-greater-than-or-equals-zero = "implemented"
 statement-switch-to-expression-switch = { status = "planned", issue = "#319" }
@@ -484,7 +482,7 @@ static-guarded-by-instance = "implemented"
 static-mock-member = "implemented"
 static-or-default-interface-method = "implemented"
 static-qualified-using-expression = "implemented"
-stream-resource-leak = { status = "planned", issue = "#319" }
+stream-resource-leak = "implemented"
 stream-to-iterable = "implemented"
 stream-to-string = "implemented"
 string-builder-init-with-char = "implemented"
@@ -550,7 +548,7 @@ unnamed-variable = { status = "planned", issue = "#319" }
 unnecessarily-used-value = { status = "planned", issue = "#319" }
 unnecessarily-visible = { status = "planned", issue = "#319" }
 unnecessary-anonymous-class = { status = "planned", issue = "#319" }
-unnecessary-assignment = { status = "planned", issue = "#319" }
+unnecessary-assignment = "implemented"
 unnecessary-async = { status = "planned", issue = "#319" }
 unnecessary-boxed-assignment = { status = "planned", issue = "#319" }
 unnecessary-boxed-variable = { status = "planned", issue = "#319" }
@@ -562,7 +560,7 @@ unnecessary-final = "implemented"
 unnecessary-lambda = "implemented"
 unnecessary-long-to-int-conversion = { status = "planned", issue = "#319" }
 unnecessary-method-reference = { status = "planned", issue = "#319" }
-unnecessary-optional-get = { status = "planned", issue = "#319" }
+unnecessary-optional-get = "implemented"
 unnecessary-qualifier = { status = "planned", issue = "#319" }
 unnecessary-semicolon = "implemented"
 unnecessary-set-default = { status = "planned", issue = "#319" }

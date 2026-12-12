@@ -1,0 +1,314 @@
+# Java rules on fluent logger calls, Guice and Dagger bindings, Truth and TestParameterInjector tests,
+# Optional and stream misuse, and a few declarations and literals. A rule that needs a library is
+# limited to files that import it, and a rule that decides from a name alone reports with low certainty.
+
+[[rules]]
+id = "ward:java/record-component-override"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["recordComponent"]
+shape = [
+  "(recordComponent .. (annotation '@' (| #Override (qualifiedName #java '.' #lang '.' #Override)) ..) ..)",
+]
+message = "@Override on a record component does nothing, because the annotation has source retention; override the accessor method itself"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-assignment"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #mockito '.' #Mock) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #mockito) '.' '*' ';') ..)",
+]
+shape = [
+  "(classBodyDeclaration .. (modifier (annotation '@' #Mock ..)) .. (memberDeclaration (fieldDeclaration _ (variableDeclarators (variableDeclarator _ '=' _) ..) ';')))",
+]
+message = "a field annotated with @Mock is set by the Mockito runner or initMocks, which replaces this initializer; remove it"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-optional-get"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $o@chain '.' (methodCall #ifPresent|ifPresentOrElse (arguments '(' (expressionList (^ (lambdaExpression .. (^ (expression $o@chain '.' (methodCall #get (arguments '(' ')')))) ..)) ..) ')')))",
+]
+message = "the lambda already receives the value of the optional as its parameter; use it instead of calling get() again"
+'''
+
+[[rules]]
+id = "ward:java/modify-source-collection-in-stream"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression $c@chain '.' (methodCall #stream|parallelStream (arguments '(' ')'))) '.' (methodCall _ (arguments .. (^ (| (expression $c@chain '.' (methodCall #add|addAll|remove|removeAll|removeIf|retainAll|clear|put|putAll|putIfAbsent|push|pop|poll|offer|addFirst|addLast|removeFirst|removeLast (arguments ..))) (expression $c@chain '::' #add|addAll|remove|removeAll|removeIf|retainAll|clear|put|putAll|putIfAbsent|push|pop|poll|offer|addFirst|addLast|removeFirst|removeLast))) ..)))",
+  "(expression (expression (expression $c@chain '.' (methodCall #stream|parallelStream (arguments '(' ')'))) '.' (methodCall #filter|map|mapToInt|mapToLong|mapToDouble|mapToObj|flatMap|peek|sorted|distinct|limit|skip|boxed|takeWhile|dropWhile (arguments ..))) '.' (methodCall _ (arguments .. (^ (| (expression $c@chain '.' (methodCall #add|addAll|remove|removeAll|removeIf|retainAll|clear|put|putAll|putIfAbsent|push|pop|poll|offer|addFirst|addLast|removeFirst|removeLast (arguments ..))) (expression $c@chain '::' #add|addAll|remove|removeAll|removeIf|retainAll|clear|put|putAll|putIfAbsent|push|pop|poll|offer|addFirst|addLast|removeFirst|removeLast))) ..)))",
+  "(expression (expression (expression (expression $c@chain '.' (methodCall #stream|parallelStream (arguments '(' ')'))) '.' (methodCall #filter|map|mapToInt|mapToLong|mapToDouble|mapToObj|flatMap|peek|sorted|distinct|limit|skip|boxed|takeWhile|dropWhile (arguments ..))) '.' (methodCall #filter|map|mapToInt|mapToLong|mapToDouble|mapToObj|flatMap|peek|sorted|distinct|limit|skip|boxed|takeWhile|dropWhile (arguments ..))) '.' (methodCall _ (arguments .. (^ (| (expression $c@chain '.' (methodCall #add|addAll|remove|removeAll|removeIf|retainAll|clear|put|putAll|putIfAbsent|push|pop|poll|offer|addFirst|addLast|removeFirst|removeLast (arguments ..))) (expression $c@chain '::' #add|addAll|remove|removeAll|removeIf|retainAll|clear|put|putAll|putIfAbsent|push|pop|poll|offer|addFirst|addLast|removeFirst|removeLast))) ..)))",
+]
+message = "this stream pipeline changes the collection it reads from, which the stream contract forbids; collect the result first, then change the source"
+'''
+
+[[rules]]
+id = "ward:java/simplify-test-parameter"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["formalParameter"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #testing '.' #junit '.' #testparameterinjector ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #testing '.' #junit '.' #testparameterinjector) '.' '*' ';') ..)",
+]
+shape = [
+  "(formalParameter (variableModifier (annotation '@' #TestParameter (annotationFieldValues '(' (annotationFieldValue (annotationValue '{' (annotationValue (expression (primary (literal STRING_LITERAL/^\"true\"$/)))) ',' (annotationValue (expression (primary (literal STRING_LITERAL/^\"false\"$/)))) '}')) ')'))) .. (typeType (| (primitiveType 'boolean') (classOrInterfaceType (classType #Boolean)))) ..)",
+  "(formalParameter (variableModifier (annotation '@' #TestParameter (annotationFieldValues '(' (annotationFieldValue (annotationValue '{' (annotationValue (expression (primary (literal STRING_LITERAL/^\"false\"$/)))) ',' (annotationValue (expression (primary (literal STRING_LITERAL/^\"true\"$/)))) '}')) ')'))) .. (typeType (| (primitiveType 'boolean') (classOrInterfaceType (classType #Boolean)))) ..)",
+]
+message = "a boolean parameter annotated with @TestParameter already takes both values; drop the list"
+'''
+
+[[rules]]
+id = "ward:java/single-test-parameter"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #testing '.' #junit '.' #testparameterinjector ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #testing '.' #junit '.' #testparameterinjector) '.' '*' ';') ..)",
+]
+shape = [
+  "(classBodyDeclaration .. (modifier (annotation '@' #TestParameters ..)) .. (memberDeclaration (| (methodDeclaration _ _ (formalParameters '(' (formalParameter ..) ')') ..) (constructorDeclaration _ (formalParameters '(' (formalParameter ..) ')') ..))))",
+]
+message = "this method takes one parameter, so annotate the parameter with @TestParameter instead of listing its values in a @TestParameters mapping"
+'''
+
+[[rules]]
+id = "ward:java/stream-resource-leak"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+certainty = "low"
+not-inside = ["resource"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #nio '.' #file '.' #Files) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #nio '.' #file) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression (expression #Files) '.' (methodCall #lines|list|walk|find|newDirectoryStream (arguments ..)))",
+]
+not-parent-shape = [
+  "(statement 'return' ..)",
+]
+message = "this stream or directory stream holds an open file; open it in a try-with-resources statement so that it is closed"
+'''
+
+[[rules]]
+id = "ward:java/format-string-should-use-placeholders"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #base '.' #Preconditions|Verify ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #base) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression (methodCall #checkArgument|checkState|checkNotNull|verify (arguments '(' (expressionList _ ',' (& (expression _ '+' _) (^ STRING_LITERAL) (^ (| (identifier ..) (methodCall ..)))) ..) ')')))",
+  "(expression (expression #Preconditions|Verify) '.' (methodCall #checkArgument|checkState|checkNotNull|verify (arguments '(' (expressionList _ ',' (& (expression _ '+' _) (^ STRING_LITERAL) (^ (| (identifier ..) (methodCall ..)))) ..) ')')))",
+]
+message = "the message is built with + even when the check passes; pass a format string with %s placeholders and the values as arguments"
+'''
+
+[[rules]]
+id = "ward:java/distinct-varargs-checker"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #collect '.' #ImmutableSet|ImmutableSortedSet) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #collect) '.' '*' ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util '.' #Set) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression (expression #ImmutableSet|ImmutableSortedSet|Set) '.' (methodCall #of (arguments '(' (expressionList .. (expression (primary $k)) ',' .. (expression (primary $k)) ..) ')')))",
+]
+message = "the same value is passed twice to a method that expects distinct arguments; Set.of throws for it and ImmutableSet.of silently drops one"
+'''
+
+[[rules]]
+id = "ward:java/inline-trivial-constant"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["fieldDeclaration"]
+modifiers = ["private", "static", "final"]
+shape = [
+  "(fieldDeclaration _ (variableDeclarators (variableDeclarator (variableDeclaratorId (identifier #ZERO)) '=' (variableInitializer (expression (primary (literal (integerLiteral DECIMAL_LITERAL/^0[lL]?$/))))))) ';')",
+  "(fieldDeclaration _ (variableDeclarators (variableDeclarator (variableDeclaratorId (identifier #ONE)) '=' (variableInitializer (expression (primary (literal (integerLiteral DECIMAL_LITERAL/^1[lL]?$/))))))) ';')",
+  "(fieldDeclaration _ (variableDeclarators (variableDeclarator (variableDeclaratorId (identifier #TWO)) '=' (variableInitializer (expression (primary (literal (integerLiteral DECIMAL_LITERAL/^2[lL]?$/))))))) ';')",
+  "(fieldDeclaration _ (variableDeclarators (variableDeclarator (variableDeclaratorId (identifier #TEN)) '=' (variableInitializer (expression (primary (literal (integerLiteral DECIMAL_LITERAL/^10[lL]?$/))))))) ';')",
+  "(fieldDeclaration _ (variableDeclarators (variableDeclarator (variableDeclaratorId (identifier #EMPTY|EMPTY_STRING|EMPTY_STR|BLANK|BLANK_STRING)) '=' (variableInitializer (expression (primary (literal STRING_LITERAL/^\"\"$/)))))) ';')",
+  "(fieldDeclaration _ (variableDeclarators (variableDeclarator (variableDeclaratorId (identifier #TRUE)) '=' (variableInitializer (expression (primary (literal BOOL_LITERAL/^true$/)))))) ';')",
+  "(fieldDeclaration _ (variableDeclarators (variableDeclarator (variableDeclaratorId (identifier #FALSE)) '=' (variableInitializer (expression (primary (literal BOOL_LITERAL/^false$/)))))) ';')",
+]
+message = "this constant is named after its value, so it says nothing the value does not; use the value where it is read"
+'''
+
+[[rules]]
+id = "ward:java/narrow-calculation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["fieldDeclaration", "localVariableDeclaration"]
+shape = [
+  "(| (fieldDeclaration .. (typeType (primitiveType 'double'|'float')) (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression (expression (primary (literal (integerLiteral _)))) '/' (expression (primary (literal (integerLiteral _)))))))) ';') (localVariableDeclaration .. (typeType (primitiveType 'double'|'float')) (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression (expression (primary (literal (integerLiteral _)))) '/' (expression (primary (literal (integerLiteral _)))))))) ..))",
+]
+message = "both operands are integers, so the division drops the fraction before the result is widened; write one operand as a floating-point literal"
+'''
+
+[[rules]]
+id = "ward:java/address-selection"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+certainty = "low"
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #net '.' #Socket|InetSocketAddress|InetAddress) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #net) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression 'new' (creator (createdName #Socket|InetSocketAddress) (classCreatorRest (arguments '(' (expressionList _ ',' _) ')'))))",
+  "(expression (expression #InetAddress) '.' (methodCall #getByName (arguments '(' (expressionList _) ')')))",
+]
+message = "turning a host name into a single address picks IPv4 or IPv6 by a system property and can fail for a client with only one of them; resolve every address with InetAddress.getAllByName and try each"
+'''
+
+[[rules]]
+id = "ward:java/canonical-duration"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "canonical-duration"
+message = "this duration is a whole number of a larger unit; write it as {value}"
+'''
+
+[[rules]]
+id = "ward:java/package-location"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "package-location"
+message = "the package {value} does not match the directory of this file; move the file or change the package"
+'''
+
+[[rules]]
+id = "ward:java/duplicate-date-format-field"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'new' (creator (| (createdName #SimpleDateFormat) (createdName #java '.' #text '.' #SimpleDateFormat)) (classCreatorRest (| (arguments '(' STRING_LITERAL/^\"[^'\"]*(\\p{L})\\1*[^\\p{L}\"][^'\"]*(?<!\\p{L})\\1/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"[^'\"]*(\\p{L})\\1*[^\\p{L}\"][^'\"]*(?<!\\p{L})\\1/ ',' ..) ')')))))",
+  "(expression (expression #DateTimeFormatter) '.' (methodCall #ofPattern (| (arguments '(' STRING_LITERAL/^\"[^'\"]*(\\p{L})\\1*[^\\p{L}\"][^'\"]*(?<!\\p{L})\\1/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"[^'\"]*(\\p{L})\\1*[^\\p{L}\"][^'\"]*(?<!\\p{L})\\1/ ',' ..) ')'))))",
+]
+message = "this date pattern uses the same field letter twice, so one part of the date is written twice or one was meant to be another letter"
+'''
+
+[[rules]]
+id = "ward:java/prefer-preconditions"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+certainty = "low"
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' .. (qualifiedName #com '.' #google '.' #common '.' #base '.' #Preconditions ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #base) '.' '*' ';') ..)",
+]
+shape = [
+  "(statement 'if' '(' _ ')' (statement (block '{' (blockStatement (statement 'throw' (expression 'new' (creator (createdName #IllegalArgumentException|IllegalStateException ..) ..)) ';')) '}')))",
+  "(statement 'if' '(' _ ')' (statement 'throw' (expression 'new' (creator (createdName #IllegalArgumentException|IllegalStateException ..) ..)) ';'))",
+]
+message = "this if statement only throws when a precondition fails; state the precondition with Preconditions.checkArgument or checkState instead"
+'''

@@ -1,0 +1,24 @@
+function Counter() {
+  this.count = 0;
+}
+const holder = {
+  value: 1,
+  read() {
+    return this.value;
+  },
+  other: function () {
+    return this.value;
+  },
+};
+class Box {
+  size = 1;
+  grow() {
+    const inner = () => this.size;
+    return inner();
+  }
+}
+Box.prototype.shrink = function () {
+  return this.size;
+};
+// function plain() { return this.value; } in a comment
+const text = "function plain() { return this.value; }";
