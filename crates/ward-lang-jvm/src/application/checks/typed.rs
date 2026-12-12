@@ -723,11 +723,19 @@ const ILLEGAL_TYPES: [&str; 12] = [
     "java.util.TreeSet",
 ];
 
+/// A check over a finder; a body with `certainty = "low"` reports every finding with low certainty.
 pub(super) fn built(body: &RuleBody, find: FindBoxed) -> Result<BuiltCheck, BodyError> {
-    Ok(BuiltCheck::Unit(Box::new(FindCheck::new(
-        body.required("message")?,
-        find,
-    ))))
+    let check = FindCheck::new(body.required("message")?, find);
+    let check = match body.string_or("certainty", "high")?.as_str() {
+        "high" => check,
+        "low" => check.low(),
+        other => {
+            return Err(BodyError::Invalid(format!(
+                "certainty must be high or low, not {other}"
+            )));
+        }
+    };
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
 fn illegal_import(body: &RuleBody) -> Result<BuiltCheck, BodyError> {

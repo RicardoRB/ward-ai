@@ -1,0 +1,54 @@
+{
+  "5:12-5:26": {
+    "call": {
+      "declaring": {
+        "name": "java.time.LocalDateTime"
+      },
+      "name": "getNano",
+      "params": [],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  },
+  "9:12-9:28": {
+    "call": {
+      "declaring": {
+        "name": "java.time.LocalDateTime"
+      },
+      "name": "getSecond",
+      "params": [],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  },
+  "9:40-9:54": {
+    "call": {
+      "declaring": {
+        "name": "java.time.LocalDateTime"
+      },
+      "name": "getNano",
+      "params": [],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  },
+  "13:12-13:28": {
+    "call": {
+      "declaring": {
+        "name": "Counter"
+      },
+      "name": "getNano",
+      "params": [],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  }
+}

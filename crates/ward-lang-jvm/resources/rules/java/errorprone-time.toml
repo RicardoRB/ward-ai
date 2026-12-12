@@ -1,0 +1,210 @@
+# Java rules on date and time calls whose units are easy to misread: Joda-Time methods that take a
+# bare long, partial reads of a split time value, and one class-path search. They read the types of
+# the receiver and of the call.
+
+[[rules]]
+id = "ward:java/joda-duration-with-millis"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["org.joda.time.Duration"]
+names = ["withMillis"]
+message = "Duration.withMillis returns a new Duration and leaves this one unchanged; write Duration.millis, or the standard seconds, minutes, hours or days factory"
+'''
+
+[[rules]]
+id = "ward:java/joda-instant-with-millis"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["org.joda.time.Instant"]
+names = ["withMillis"]
+message = "Instant.withMillis returns a new Instant and leaves this one unchanged; build the value with Instant.ofEpochMilli"
+'''
+
+[[rules]]
+id = "ward:java/joda-time-converter-manager"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["org.joda.time.convert.ConverterManager"]
+names = ["getInstance"]
+message = "the converter manager is global state, so a converter added here changes how every date and time is built; write the conversion in a helper"
+'''
+
+[[rules]]
+id = "ward:java/joda-with-duration-added-long"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["org.joda.time.Duration", "org.joda.time.Instant", "org.joda.time.DateTime"]
+names = ["withDurationAdded"]
+argument-types = ["long"]
+message = "withDurationAdded of a bare long hides the unit of the amount; pass a Duration, such as Duration.millis(amount)"
+'''
+
+[[rules]]
+id = "ward:java/joda-plus-minus-long"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["org.joda.time.Duration", "org.joda.time.Instant", "org.joda.time.DateTime", "org.joda.time.DateMidnight"]
+names = ["plus", "minus"]
+argument-types = ["long"]
+message = "plus and minus of a bare long hide the unit of the amount; pass a Duration, such as Duration.millis(amount)"
+'''
+
+[[rules]]
+id = "ward:java/icc-profile-get-instance"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.awt.color.ICC_Profile"]
+names = ["getInstance"]
+argument-types = ["java.lang.String"]
+message = "ICC_Profile.getInstance of a file name searches the whole class path; read the file and pass a byte array or a stream"
+'''
+
+[[rules]]
+id = "ward:java/java-period-get-days"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-without-companion"
+declaring-types = ["java.time.Period"]
+names = ["getDays"]
+companions = ["getMonths", "getYears", "toTotalMonths"]
+message = "getDays gives only the days part of the period, not its whole length; read the months and years too, or count the days between the two dates"
+'''
+
+[[rules]]
+id = "ward:java/java-local-time-get-nano"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-without-companion"
+declaring-types = ["java.time.LocalTime"]
+names = ["getNano"]
+companions = ["getSecond", "toNanoOfDay", "toSecondOfDay"]
+message = "getNano gives only the nanosecond part of the second; read the second with it, or use toNanoOfDay"
+'''
+
+[[rules]]
+id = "ward:java/java-local-date-time-get-nano"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-without-companion"
+declaring-types = ["java.time.LocalDateTime"]
+names = ["getNano"]
+companions = ["getSecond", "toLocalTime"]
+message = "getNano gives only the nanosecond part of the second; read the second with it"
+'''
+
+[[rules]]
+id = "ward:java/java-instant-get-seconds-get-nano"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-without-companion"
+declaring-types = ["java.time.Instant"]
+names = ["getNano"]
+companions = ["getEpochSecond", "toEpochMilli"]
+message = "getNano gives only the nanosecond part of the second; read getEpochSecond with it"
+'''
+
+[[rules]]
+id = "ward:java/java-duration-get-seconds-get-nano"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-without-companion"
+declaring-types = ["java.time.Duration"]
+names = ["getNano"]
+companions = ["getSeconds", "toSeconds", "toNanos", "toMillis"]
+message = "getNano gives only the nanosecond part of the second; read getSeconds with it, or use toNanos"
+'''
+
+[[rules]]
+id = "ward:java/java-duration-get-seconds-to-to-seconds"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-without-companion"
+declaring-types = ["java.time.Duration"]
+names = ["getSeconds"]
+companions = ["getNano", "toNanos", "toMillis"]
+message = "getSeconds takes the seconds part of a split value; to convert the duration to seconds use toSeconds"
+'''
+
+[[rules]]
+id = "ward:java/proto-duration-get-seconds-get-nano"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-without-companion"
+declaring-types = ["com.google.protobuf.Duration"]
+names = ["getNanos"]
+companions = ["getSeconds"]
+message = "getNanos gives only the nanosecond part of the second; read getSeconds with it"
+'''
+
+[[rules]]
+id = "ward:java/proto-timestamp-get-seconds-get-nano"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-without-companion"
+declaring-types = ["com.google.protobuf.Timestamp"]
+names = ["getNanos"]
+companions = ["getSeconds"]
+message = "getNanos gives only the nanosecond part of the second; read getSeconds with it"
+'''
