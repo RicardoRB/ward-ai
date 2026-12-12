@@ -52081,6 +52081,82 @@
         }
       }
     },
+    "ward:python/cdk-open-security-group": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/cdk-public-bucket": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/cdk-unencrypted-storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/cdk-wildcard-iam-policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/chained-comparison": {
       "type": "object",
       "additionalProperties": false,
@@ -52840,6 +52916,25 @@
         }
       }
     },
+    "ward:python/constant-gcm-nonce": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/constant-imported-as-non-constant": {
       "type": "object",
       "additionalProperties": false,
@@ -52954,7 +53049,83 @@
         }
       }
     },
+    "ward:python/cookie-missing-http-only": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/cookie-missing-same-site": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/cookie-missing-secure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/create-subprocess-in-async-function": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/csrf-protection-disabled": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -53714,6 +53885,25 @@
         }
       }
     },
+    "ward:python/dsa-signature-algorithm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/dunder-function-name": {
       "type": "object",
       "additionalProperties": false,
@@ -54128,6 +54318,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:python/environment-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -56825,6 +57041,25 @@
         }
       }
     },
+    "ward:python/jwt-without-verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/keyword-arg-before-vararg": {
       "type": "object",
       "additionalProperties": false,
@@ -56917,6 +57152,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:python/ldap-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -57088,6 +57349,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:python/log-forging": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -59573,6 +59860,32 @@
         }
       }
     },
+    "ward:python/nosql-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:python/not-a-mapping": {
       "type": "object",
       "additionalProperties": false,
@@ -61180,6 +61493,25 @@
         }
       }
     },
+    "ward:python/permissive-cors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/pointless-exception-statement": {
       "type": "object",
       "additionalProperties": false,
@@ -62643,6 +62975,32 @@
         }
       }
     },
+    "ward:python/regex-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:python/regexp-singleline": {
       "type": "object",
       "additionalProperties": false,
@@ -63821,6 +64179,25 @@
       }
     },
     "ward:python/start-process-with-partial-path": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/static-iv": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -67462,6 +67839,32 @@
         }
       }
     },
+    "ward:python/unsafe-reflection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:python/unsafe-yaml-load": {
       "type": "object",
       "additionalProperties": false,
@@ -68718,7 +69121,45 @@
         }
       }
     },
+    "ward:python/weak-argon2-parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/weak-cipher": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/weak-gcm-tag-length": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -68886,6 +69327,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:python/xpath-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -70150,6 +70617,25 @@
         }
       }
     },
+    "ward:rust/constant-gcm-nonce": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/copy-iterator": {
       "type": "object",
       "additionalProperties": false,
@@ -70683,6 +71169,25 @@
       }
     },
     "ward:rust/drain-collect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/dsa-signature-algorithm": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -73039,6 +73544,25 @@
       }
     },
     "ward:rust/just-underscores-and-digits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/jwt-without-verification": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -76971,6 +77495,25 @@
         }
       }
     },
+    "ward:rust/permissive-cors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/pointer-format": {
       "type": "object",
       "additionalProperties": false,
@@ -78055,6 +78598,25 @@
       }
     },
     "ward:rust/reversed-empty-ranges": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/rsa-without-padding": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -79703,6 +80265,25 @@
         }
       }
     },
+    "ward:rust/unauthenticated-cbc": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/unbuffered-bytes": {
       "type": "object",
       "additionalProperties": false,
@@ -81318,7 +81899,64 @@
         }
       }
     },
+    "ward:rust/weak-gcm-tag-length": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/weak-hash": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/weak-key-size": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/weak-tls-protocol": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -109471,6 +110109,10 @@
               "python.camelcase-imported-as-lowercase",
               "python.cancel-scope-no-checkpoint",
               "python.catch-parameter-name",
+              "python.cdk-open-security-group",
+              "python.cdk-public-bucket",
+              "python.cdk-unencrypted-storage",
+              "python.cdk-wildcard-iam-policy",
               "python.chained-comparison",
               "python.chained-comparison-all-equal",
               "python.check-and-remove-from-set",
@@ -109510,13 +110152,18 @@
               "python.consider-using-ternary",
               "python.consider-using-tuple",
               "python.consider-using-with",
+              "python.constant-gcm-nonce",
               "python.constant-imported-as-non-constant",
               "python.constant-name",
               "python.contextmanager-generator-missing-cleanup",
               "python.continue-outside-loop",
               "python.convert-named-tuple-functional-to-class",
               "python.convert-typed-dict-functional-to-class",
+              "python.cookie-missing-http-only",
+              "python.cookie-missing-same-site",
+              "python.cookie-missing-secure",
               "python.create-subprocess-in-async-function",
+              "python.csrf-protection-disabled",
               "python.cyclic-import",
               "python.dataclass-enum",
               "python.datetime-min-max",
@@ -109556,6 +110203,7 @@
               "python.docstring-starts-with-this",
               "python.docstring-tab-indentation",
               "python.dot-format-in-exception",
+              "python.dsa-signature-algorithm",
               "python.dunder-function-name",
               "python.duplicate-argument-name",
               "python.duplicate-bases",
@@ -109577,6 +110225,7 @@
               "python.empty-method-without-abstract-decorator",
               "python.empty-statement",
               "python.empty-type-checking-block",
+              "python.environment-injection",
               "python.eq-without-hash",
               "python.error-instead-of-exception",
               "python.escape-sequence-in-docstring",
@@ -109718,11 +110367,13 @@
               "python.iter-method-return-iterable",
               "python.iteration-over-set",
               "python.jump-statement-in-finally",
+              "python.jwt-without-verification",
               "python.keyword-arg-before-vararg",
               "python.kwarg-superseded-by-positional-arg",
               "python.lambda-assignment",
               "python.lambda-parameter-name",
               "python.late-future-import",
+              "python.ldap-injection",
               "python.legacy-form-pytest-raises",
               "python.line-contains-fixme",
               "python.line-contains-hack",
@@ -109732,6 +110383,7 @@
               "python.literal-membership",
               "python.local-variable-name",
               "python.log-exception-outside-except-handler",
+              "python.log-forging",
               "python.logging-config-insecure-listen",
               "python.logging-eager-conversion",
               "python.logging-exc-info",
@@ -109862,6 +110514,7 @@
               "python.none-comparison",
               "python.none-not-at-end-of-union",
               "python.nonlocal-without-binding",
+              "python.nosql-injection",
               "python.not-a-mapping",
               "python.not-an-iterable",
               "python.not-async-context-manager",
@@ -109946,6 +110599,7 @@
               "python.percent-format-positional-count-mismatch",
               "python.percent-format-star-requires-sequence",
               "python.percent-format-unsupported-format-character",
+              "python.permissive-cors",
               "python.pointless-exception-statement",
               "python.pointless-string-statement",
               "python.positional-only-arguments-expected",
@@ -110023,6 +110677,7 @@
               "python.redundant-u-string-prefix",
               "python.redundant-unittest-assert",
               "python.regex-flag-alias",
+              "python.regex-injection",
               "python.regexp-singleline",
               "python.reimplemented-builtin",
               "python.reimplemented-container-builtin",
@@ -110085,6 +110740,7 @@
               "python.start-process-with-a-shell",
               "python.start-process-with-no-shell",
               "python.start-process-with-partial-path",
+              "python.static-iv",
               "python.static-join-to-f-string",
               "python.static-key-dict-comprehension",
               "python.static-variable-name",
@@ -110273,6 +110929,7 @@
               "python.unreachable",
               "python.unreliable-callable-check",
               "python.unsafe-markup-use",
+              "python.unsafe-reflection",
               "python.unsafe-yaml-load",
               "python.unsorted-dunder-all",
               "python.unsorted-dunder-slots",
@@ -110338,7 +110995,9 @@
               "python.verbose-log-message",
               "python.verbose-raise",
               "python.wait-for-process-in-async-function",
+              "python.weak-argon2-parameters",
               "python.weak-cipher",
+              "python.weak-gcm-tag-length",
               "python.weak-key-size",
               "python.weak-password-hash",
               "python.weak-tls-protocol",
@@ -110347,6 +111006,7 @@
               "python.write-whole-file",
               "python.wrong-import-order",
               "python.xml-external-entities",
+              "python.xpath-injection",
               "python.yield-from-in-async-function",
               "python.yield-in-for-loop",
               "python.yield-in-init",
@@ -110413,6 +111073,7 @@
               "rust.comparison-to-empty",
               "rust.confusing-method-to-numeric-cast",
               "rust.const-is-empty",
+              "rust.constant-gcm-nonce",
               "rust.copy-iterator",
               "rust.crate-in-macro-def",
               "rust.create-dir",
@@ -110442,6 +111103,7 @@
               "rust.double-negations",
               "rust.double-parens",
               "rust.drain-collect",
+              "rust.dsa-signature-algorithm",
               "rust.duplicate-macro-attributes",
               "rust.duplicate-mod",
               "rust.duplicate-underscore-argument",
@@ -110566,6 +111228,7 @@
               "rust.iterator-step-by-zero",
               "rust.join-absolute-paths",
               "rust.just-underscores-and-digits",
+              "rust.jwt-without-verification",
               "rust.large-const-arrays",
               "rust.large-digit-groups",
               "rust.large-stack-arrays",
@@ -110771,6 +111434,7 @@
               "rust.path-statements",
               "rust.pathbuf-init-then-push",
               "rust.permissions-set-readonly-false",
+              "rust.permissive-cors",
               "rust.pointer-format",
               "rust.precedence",
               "rust.precedence-bits",
@@ -110829,6 +111493,7 @@
               "rust.result-unit-err",
               "rust.return-self-not-must-use",
               "rust.reversed-empty-ranges",
+              "rust.rsa-without-padding",
               "rust.same-functions-in-if-condition",
               "rust.same-item-push",
               "rust.same-length-and-capacity",
@@ -110914,6 +111579,7 @@
               "rust.tuple-array-conversions",
               "rust.type-alias-bounds",
               "rust.type-repetition-in-bounds",
+              "rust.unauthenticated-cbc",
               "rust.unbuffered-bytes",
               "rust.unconditional-recursion",
               "rust.undocumented-unsafe-blocks",
@@ -110999,7 +111665,10 @@
               "rust.verbose-file-reads",
               "rust.waker-clone-wake",
               "rust.weak-cipher",
+              "rust.weak-gcm-tag-length",
               "rust.weak-hash",
+              "rust.weak-key-size",
+              "rust.weak-tls-protocol",
               "rust.while-float",
               "rust.while-let-loop",
               "rust.while-let-on-iterator",
@@ -114903,6 +115572,10 @@
               "python.camelcase-imported-as-lowercase",
               "python.cancel-scope-no-checkpoint",
               "python.catch-parameter-name",
+              "python.cdk-open-security-group",
+              "python.cdk-public-bucket",
+              "python.cdk-unencrypted-storage",
+              "python.cdk-wildcard-iam-policy",
               "python.chained-comparison",
               "python.chained-comparison-all-equal",
               "python.check-and-remove-from-set",
@@ -114942,13 +115615,18 @@
               "python.consider-using-ternary",
               "python.consider-using-tuple",
               "python.consider-using-with",
+              "python.constant-gcm-nonce",
               "python.constant-imported-as-non-constant",
               "python.constant-name",
               "python.contextmanager-generator-missing-cleanup",
               "python.continue-outside-loop",
               "python.convert-named-tuple-functional-to-class",
               "python.convert-typed-dict-functional-to-class",
+              "python.cookie-missing-http-only",
+              "python.cookie-missing-same-site",
+              "python.cookie-missing-secure",
               "python.create-subprocess-in-async-function",
+              "python.csrf-protection-disabled",
               "python.cyclic-import",
               "python.dataclass-enum",
               "python.datetime-min-max",
@@ -114988,6 +115666,7 @@
               "python.docstring-starts-with-this",
               "python.docstring-tab-indentation",
               "python.dot-format-in-exception",
+              "python.dsa-signature-algorithm",
               "python.dunder-function-name",
               "python.duplicate-argument-name",
               "python.duplicate-bases",
@@ -115009,6 +115688,7 @@
               "python.empty-method-without-abstract-decorator",
               "python.empty-statement",
               "python.empty-type-checking-block",
+              "python.environment-injection",
               "python.eq-without-hash",
               "python.error-instead-of-exception",
               "python.escape-sequence-in-docstring",
@@ -115150,11 +115830,13 @@
               "python.iter-method-return-iterable",
               "python.iteration-over-set",
               "python.jump-statement-in-finally",
+              "python.jwt-without-verification",
               "python.keyword-arg-before-vararg",
               "python.kwarg-superseded-by-positional-arg",
               "python.lambda-assignment",
               "python.lambda-parameter-name",
               "python.late-future-import",
+              "python.ldap-injection",
               "python.legacy-form-pytest-raises",
               "python.line-contains-fixme",
               "python.line-contains-hack",
@@ -115164,6 +115846,7 @@
               "python.literal-membership",
               "python.local-variable-name",
               "python.log-exception-outside-except-handler",
+              "python.log-forging",
               "python.logging-config-insecure-listen",
               "python.logging-eager-conversion",
               "python.logging-exc-info",
@@ -115294,6 +115977,7 @@
               "python.none-comparison",
               "python.none-not-at-end-of-union",
               "python.nonlocal-without-binding",
+              "python.nosql-injection",
               "python.not-a-mapping",
               "python.not-an-iterable",
               "python.not-async-context-manager",
@@ -115378,6 +116062,7 @@
               "python.percent-format-positional-count-mismatch",
               "python.percent-format-star-requires-sequence",
               "python.percent-format-unsupported-format-character",
+              "python.permissive-cors",
               "python.pointless-exception-statement",
               "python.pointless-string-statement",
               "python.positional-only-arguments-expected",
@@ -115455,6 +116140,7 @@
               "python.redundant-u-string-prefix",
               "python.redundant-unittest-assert",
               "python.regex-flag-alias",
+              "python.regex-injection",
               "python.regexp-singleline",
               "python.reimplemented-builtin",
               "python.reimplemented-container-builtin",
@@ -115517,6 +116203,7 @@
               "python.start-process-with-a-shell",
               "python.start-process-with-no-shell",
               "python.start-process-with-partial-path",
+              "python.static-iv",
               "python.static-join-to-f-string",
               "python.static-key-dict-comprehension",
               "python.static-variable-name",
@@ -115705,6 +116392,7 @@
               "python.unreachable",
               "python.unreliable-callable-check",
               "python.unsafe-markup-use",
+              "python.unsafe-reflection",
               "python.unsafe-yaml-load",
               "python.unsorted-dunder-all",
               "python.unsorted-dunder-slots",
@@ -115770,7 +116458,9 @@
               "python.verbose-log-message",
               "python.verbose-raise",
               "python.wait-for-process-in-async-function",
+              "python.weak-argon2-parameters",
               "python.weak-cipher",
+              "python.weak-gcm-tag-length",
               "python.weak-key-size",
               "python.weak-password-hash",
               "python.weak-tls-protocol",
@@ -115779,6 +116469,7 @@
               "python.write-whole-file",
               "python.wrong-import-order",
               "python.xml-external-entities",
+              "python.xpath-injection",
               "python.yield-from-in-async-function",
               "python.yield-in-for-loop",
               "python.yield-in-init",
@@ -115845,6 +116536,7 @@
               "rust.comparison-to-empty",
               "rust.confusing-method-to-numeric-cast",
               "rust.const-is-empty",
+              "rust.constant-gcm-nonce",
               "rust.copy-iterator",
               "rust.crate-in-macro-def",
               "rust.create-dir",
@@ -115874,6 +116566,7 @@
               "rust.double-negations",
               "rust.double-parens",
               "rust.drain-collect",
+              "rust.dsa-signature-algorithm",
               "rust.duplicate-macro-attributes",
               "rust.duplicate-mod",
               "rust.duplicate-underscore-argument",
@@ -115998,6 +116691,7 @@
               "rust.iterator-step-by-zero",
               "rust.join-absolute-paths",
               "rust.just-underscores-and-digits",
+              "rust.jwt-without-verification",
               "rust.large-const-arrays",
               "rust.large-digit-groups",
               "rust.large-stack-arrays",
@@ -116203,6 +116897,7 @@
               "rust.path-statements",
               "rust.pathbuf-init-then-push",
               "rust.permissions-set-readonly-false",
+              "rust.permissive-cors",
               "rust.pointer-format",
               "rust.precedence",
               "rust.precedence-bits",
@@ -116261,6 +116956,7 @@
               "rust.result-unit-err",
               "rust.return-self-not-must-use",
               "rust.reversed-empty-ranges",
+              "rust.rsa-without-padding",
               "rust.same-functions-in-if-condition",
               "rust.same-item-push",
               "rust.same-length-and-capacity",
@@ -116346,6 +117042,7 @@
               "rust.tuple-array-conversions",
               "rust.type-alias-bounds",
               "rust.type-repetition-in-bounds",
+              "rust.unauthenticated-cbc",
               "rust.unbuffered-bytes",
               "rust.unconditional-recursion",
               "rust.undocumented-unsafe-blocks",
@@ -116431,7 +117128,10 @@
               "rust.verbose-file-reads",
               "rust.waker-clone-wake",
               "rust.weak-cipher",
+              "rust.weak-gcm-tag-length",
               "rust.weak-hash",
+              "rust.weak-key-size",
+              "rust.weak-tls-protocol",
               "rust.while-float",
               "rust.while-let-loop",
               "rust.while-let-on-iterator",
@@ -125640,6 +126340,18 @@
             "catch-parameter-name": {
               "$ref": "#/$defs/ward:python~1catch-parameter-name"
             },
+            "cdk-open-security-group": {
+              "$ref": "#/$defs/ward:python~1cdk-open-security-group"
+            },
+            "cdk-public-bucket": {
+              "$ref": "#/$defs/ward:python~1cdk-public-bucket"
+            },
+            "cdk-unencrypted-storage": {
+              "$ref": "#/$defs/ward:python~1cdk-unencrypted-storage"
+            },
+            "cdk-wildcard-iam-policy": {
+              "$ref": "#/$defs/ward:python~1cdk-wildcard-iam-policy"
+            },
             "chained-comparison": {
               "$ref": "#/$defs/ward:python~1chained-comparison"
             },
@@ -125757,6 +126469,9 @@
             "consider-using-with": {
               "$ref": "#/$defs/ward:python~1consider-using-with"
             },
+            "constant-gcm-nonce": {
+              "$ref": "#/$defs/ward:python~1constant-gcm-nonce"
+            },
             "constant-imported-as-non-constant": {
               "$ref": "#/$defs/ward:python~1constant-imported-as-non-constant"
             },
@@ -125775,8 +126490,20 @@
             "convert-typed-dict-functional-to-class": {
               "$ref": "#/$defs/ward:python~1convert-typed-dict-functional-to-class"
             },
+            "cookie-missing-http-only": {
+              "$ref": "#/$defs/ward:python~1cookie-missing-http-only"
+            },
+            "cookie-missing-same-site": {
+              "$ref": "#/$defs/ward:python~1cookie-missing-same-site"
+            },
+            "cookie-missing-secure": {
+              "$ref": "#/$defs/ward:python~1cookie-missing-secure"
+            },
             "create-subprocess-in-async-function": {
               "$ref": "#/$defs/ward:python~1create-subprocess-in-async-function"
+            },
+            "csrf-protection-disabled": {
+              "$ref": "#/$defs/ward:python~1csrf-protection-disabled"
             },
             "cyclic-import": {
               "$ref": "#/$defs/ward:python~1cyclic-import"
@@ -125895,6 +126622,9 @@
             "dot-format-in-exception": {
               "$ref": "#/$defs/ward:python~1dot-format-in-exception"
             },
+            "dsa-signature-algorithm": {
+              "$ref": "#/$defs/ward:python~1dsa-signature-algorithm"
+            },
             "dunder-function-name": {
               "$ref": "#/$defs/ward:python~1dunder-function-name"
             },
@@ -125957,6 +126687,9 @@
             },
             "empty-type-checking-block": {
               "$ref": "#/$defs/ward:python~1empty-type-checking-block"
+            },
+            "environment-injection": {
+              "$ref": "#/$defs/ward:python~1environment-injection"
             },
             "eq-without-hash": {
               "$ref": "#/$defs/ward:python~1eq-without-hash"
@@ -126381,6 +127114,9 @@
             "jump-statement-in-finally": {
               "$ref": "#/$defs/ward:python~1jump-statement-in-finally"
             },
+            "jwt-without-verification": {
+              "$ref": "#/$defs/ward:python~1jwt-without-verification"
+            },
             "keyword-arg-before-vararg": {
               "$ref": "#/$defs/ward:python~1keyword-arg-before-vararg"
             },
@@ -126395,6 +127131,9 @@
             },
             "late-future-import": {
               "$ref": "#/$defs/ward:python~1late-future-import"
+            },
+            "ldap-injection": {
+              "$ref": "#/$defs/ward:python~1ldap-injection"
             },
             "legacy-form-pytest-raises": {
               "$ref": "#/$defs/ward:python~1legacy-form-pytest-raises"
@@ -126422,6 +127161,9 @@
             },
             "log-exception-outside-except-handler": {
               "$ref": "#/$defs/ward:python~1log-exception-outside-except-handler"
+            },
+            "log-forging": {
+              "$ref": "#/$defs/ward:python~1log-forging"
             },
             "logging-config-insecure-listen": {
               "$ref": "#/$defs/ward:python~1logging-config-insecure-listen"
@@ -126813,6 +127555,9 @@
             "nonlocal-without-binding": {
               "$ref": "#/$defs/ward:python~1nonlocal-without-binding"
             },
+            "nosql-injection": {
+              "$ref": "#/$defs/ward:python~1nosql-injection"
+            },
             "not-a-mapping": {
               "$ref": "#/$defs/ward:python~1not-a-mapping"
             },
@@ -127065,6 +127810,9 @@
             "percent-format-unsupported-format-character": {
               "$ref": "#/$defs/ward:python~1percent-format-unsupported-format-character"
             },
+            "permissive-cors": {
+              "$ref": "#/$defs/ward:python~1permissive-cors"
+            },
             "pointless-exception-statement": {
               "$ref": "#/$defs/ward:python~1pointless-exception-statement"
             },
@@ -127296,6 +128044,9 @@
             "regex-flag-alias": {
               "$ref": "#/$defs/ward:python~1regex-flag-alias"
             },
+            "regex-injection": {
+              "$ref": "#/$defs/ward:python~1regex-injection"
+            },
             "regexp-singleline": {
               "$ref": "#/$defs/ward:python~1regexp-singleline"
             },
@@ -127481,6 +128232,9 @@
             },
             "start-process-with-partial-path": {
               "$ref": "#/$defs/ward:python~1start-process-with-partial-path"
+            },
+            "static-iv": {
+              "$ref": "#/$defs/ward:python~1static-iv"
             },
             "static-join-to-f-string": {
               "$ref": "#/$defs/ward:python~1static-join-to-f-string"
@@ -128046,6 +128800,9 @@
             "unsafe-markup-use": {
               "$ref": "#/$defs/ward:python~1unsafe-markup-use"
             },
+            "unsafe-reflection": {
+              "$ref": "#/$defs/ward:python~1unsafe-reflection"
+            },
             "unsafe-yaml-load": {
               "$ref": "#/$defs/ward:python~1unsafe-yaml-load"
             },
@@ -128241,8 +128998,14 @@
             "wait-for-process-in-async-function": {
               "$ref": "#/$defs/ward:python~1wait-for-process-in-async-function"
             },
+            "weak-argon2-parameters": {
+              "$ref": "#/$defs/ward:python~1weak-argon2-parameters"
+            },
             "weak-cipher": {
               "$ref": "#/$defs/ward:python~1weak-cipher"
+            },
+            "weak-gcm-tag-length": {
+              "$ref": "#/$defs/ward:python~1weak-gcm-tag-length"
             },
             "weak-key-size": {
               "$ref": "#/$defs/ward:python~1weak-key-size"
@@ -128267,6 +129030,9 @@
             },
             "xml-external-entities": {
               "$ref": "#/$defs/ward:python~1xml-external-entities"
+            },
+            "xpath-injection": {
+              "$ref": "#/$defs/ward:python~1xpath-injection"
             },
             "yield-from-in-async-function": {
               "$ref": "#/$defs/ward:python~1yield-from-in-async-function"
@@ -128472,6 +129238,9 @@
             "const-is-empty": {
               "$ref": "#/$defs/ward:rust~1const-is-empty"
             },
+            "constant-gcm-nonce": {
+              "$ref": "#/$defs/ward:rust~1constant-gcm-nonce"
+            },
             "copy-iterator": {
               "$ref": "#/$defs/ward:rust~1copy-iterator"
             },
@@ -128558,6 +129327,9 @@
             },
             "drain-collect": {
               "$ref": "#/$defs/ward:rust~1drain-collect"
+            },
+            "dsa-signature-algorithm": {
+              "$ref": "#/$defs/ward:rust~1dsa-signature-algorithm"
             },
             "duplicate-macro-attributes": {
               "$ref": "#/$defs/ward:rust~1duplicate-macro-attributes"
@@ -128930,6 +129702,9 @@
             },
             "just-underscores-and-digits": {
               "$ref": "#/$defs/ward:rust~1just-underscores-and-digits"
+            },
+            "jwt-without-verification": {
+              "$ref": "#/$defs/ward:rust~1jwt-without-verification"
             },
             "large-const-arrays": {
               "$ref": "#/$defs/ward:rust~1large-const-arrays"
@@ -129546,6 +130321,9 @@
             "permissions-set-readonly-false": {
               "$ref": "#/$defs/ward:rust~1permissions-set-readonly-false"
             },
+            "permissive-cors": {
+              "$ref": "#/$defs/ward:rust~1permissive-cors"
+            },
             "pointer-format": {
               "$ref": "#/$defs/ward:rust~1pointer-format"
             },
@@ -129719,6 +130497,9 @@
             },
             "reversed-empty-ranges": {
               "$ref": "#/$defs/ward:rust~1reversed-empty-ranges"
+            },
+            "rsa-without-padding": {
+              "$ref": "#/$defs/ward:rust~1rsa-without-padding"
             },
             "same-functions-in-if-condition": {
               "$ref": "#/$defs/ward:rust~1same-functions-in-if-condition"
@@ -129975,6 +130756,9 @@
             "type-repetition-in-bounds": {
               "$ref": "#/$defs/ward:rust~1type-repetition-in-bounds"
             },
+            "unauthenticated-cbc": {
+              "$ref": "#/$defs/ward:rust~1unauthenticated-cbc"
+            },
             "unbuffered-bytes": {
               "$ref": "#/$defs/ward:rust~1unbuffered-bytes"
             },
@@ -130230,8 +131014,17 @@
             "weak-cipher": {
               "$ref": "#/$defs/ward:rust~1weak-cipher"
             },
+            "weak-gcm-tag-length": {
+              "$ref": "#/$defs/ward:rust~1weak-gcm-tag-length"
+            },
             "weak-hash": {
               "$ref": "#/$defs/ward:rust~1weak-hash"
+            },
+            "weak-key-size": {
+              "$ref": "#/$defs/ward:rust~1weak-key-size"
+            },
+            "weak-tls-protocol": {
+              "$ref": "#/$defs/ward:rust~1weak-tls-protocol"
             },
             "while-float": {
               "$ref": "#/$defs/ward:rust~1while-float"

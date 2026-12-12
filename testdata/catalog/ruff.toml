@@ -3594,10 +3594,6 @@ category = "security"
 ruff = ["S310"]
 
 [[rule]]
-name = "suspicious-non-cryptographic-random-usage"
-ruff = ["S311"]
-
-[[rule]]
 name = "suspicious-telnet-usage"
 presets = ["strict"]
 category = "security"
@@ -3650,10 +3646,6 @@ name = "suspicious-ftp-lib-usage"
 presets = ["strict"]
 category = "security"
 ruff = ["S321"]
-
-[[rule]]
-name = "hashlib-insecure-hash-function"
-ruff = ["S324"]
 
 [[rule]]
 name = "suspicious-telnetlib-import"

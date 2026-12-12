@@ -1,0 +1,166 @@
+# Security rules for Rust written for Ward from the documentation of the tower-http, actix-cors, reqwest, native-tls,
+# openssl, cbc, aes-gcm, ring, dsa and jsonwebtoken crates and the MITRE CWE entries named in the catalog rows. The rules
+# read the names of the calls and types, so each reports low certainty.
+
+[[rules]]
+id = "ward:rust/permissive-cors"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #CorsLayer|Cors '::' #permissive) '(' ')')",
+  "(expression _ '.' #allow_any_origin '(' ')')",
+  "(expression _ '.' #allow_origin '(' (callParams (expression (pathInExpression #Any))) ')')",
+]
+certainty = "low"
+message = "the policy lets a page of any origin read the responses, so a hostile site can call the service with the visitor's session; list the origins that may call it"
+'''
+
+[[rules]]
+id = "ward:rust/weak-tls-protocol"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathInExpression"]
+shape = [
+  "(pathInExpression .. #Version '::' #TLS_1_0|TLS_1_1)",
+  "(pathInExpression .. #Protocol '::' #Sslv3|Tlsv10|Tlsv11)",
+  "(pathInExpression .. #SslVersion '::' #SSL3|TLS1|TLS1_1)",
+]
+certainty = "low"
+message = "the protocol version is deprecated and has known attacks; require TLS 1.2 or later"
+'''
+
+[[rules]]
+id = "ward:rust/unauthenticated-cbc"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "typePath"]
+shape = [
+  "(expression (pathInExpression #cbc '::' ..) '(' ..)",
+  "(expression (pathInExpression .. #Cipher '::' (pathExprSegment (pathIdentSegment (identifier NON_KEYWORD_IDENTIFIER/_cbc$/)))) '(' ')')",
+  "(typePath (typePathSegment #cbc) '::' ..)",
+]
+certainty = "low"
+message = "the cipher block chaining mode does not detect a changed ciphertext, so an attacker can alter the message or probe it with padding errors; use an authenticated mode such as GCM"
+'''
+
+[[rules]]
+id = "ward:rust/rsa-without-padding"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathInExpression"]
+shape = [
+  "(pathInExpression .. #Padding '::' #NONE)",
+]
+certainty = "low"
+message = "the RSA operation adds no padding, so equal messages give equal ciphertexts and the message can be forged or guessed; use OAEP for encryption and PSS for signatures"
+'''
+
+[[rules]]
+id = "ward:rust/jwt-without-verification"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #dangerous '::' (pathExprSegment #insecure_decode|insecure_decode_claims ..)) '(' ..)",
+]
+certainty = "low"
+message = "the token is decoded with no check of its signature or claims, so anyone can forge one; decode it with decode and a Validation"
+'''
+
+[[rules]]
+id = "ward:rust/weak-gcm-tag-length"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typePath", "expression"]
+shape = [
+  "(typePath .. (typePathSegment #AesGcm (genericArgs '<' (genericArgsTypes _ ',' _ ',' (typePath (typePathSegment #U4|U8))) '>')))",
+]
+certainty = "low"
+message = "the authentication tag is shorter than 12 bytes, so a forged message has a real chance to pass; keep the default 16-byte tag"
+'''
+
+[[rules]]
+id = "ward:rust/dsa-signature-algorithm"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "typePath"]
+shape = [
+  "(expression (pathInExpression #dsa '::' ..) '(' ..)",
+  "(expression (pathInExpression .. #Dsa '::' #generate|generate_params|from_private_components) '(' ..)",
+  "(typePath (typePathSegment #dsa) '::' ..)",
+]
+certainty = "low"
+message = "DSA signatures break when a nonce repeats or leaks and the algorithm is being retired; sign with ECDSA or Ed25519"
+'''
+
+[[rules]]
+id = "ward:rust/weak-key-size"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #Rsa '::' #generate|generate_with_e) '(' (callParams INTEGER_LITERAL/^(?:[1-9][0-9]{0,2}|1[0-9]{3}|20[0-3][0-9]|204[0-7])(?:_?u32)?$/ ..) ')')",
+]
+certainty = "low"
+message = "the RSA key has fewer than 2048 bits, which can be factored with modest resources; generate at least 2048 bits"
+'''
+
+[[rules]]
+id = "ward:rust/constant-gcm-nonce"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #Nonce '::' #assume_unique_for_key) '(' (callParams (expression '[' (arrayElements INTEGER_LITERAL ..) ']')) ')')",
+  "(expression (pathInExpression .. #Nonce '::' #try_assume_unique_for_key) '(' (callParams (expression '&' (expression '[' (arrayElements INTEGER_LITERAL ..) ']'))) ')')",
+  "(expression (pathInExpression .. #Nonce '::' #try_assume_unique_for_key) '(' (callParams BYTE_STRING_LITERAL) ')')",
+]
+certainty = "low"
+message = "the nonce is a constant, so every message under the key reuses it and its plaintext and authentication key leak; draw a fresh nonce or count messages"
+'''

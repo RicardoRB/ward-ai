@@ -1,0 +1,37 @@
+# Attribute lookups by a computed name: the name is argument 1 of getattr, setattr and delattr. import_module and __import__ belong to code-injection.
+
+[[sinks]]
+kind = "call"
+name = "getattr"
+qualifier = "<none>"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "setattr"
+qualifier = "<none>"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "delattr"
+qualifier = "<none>"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "attrgetter"
+receiver = "operator"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "bool"

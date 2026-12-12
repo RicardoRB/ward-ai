@@ -1,5 +1,4 @@
 # Status of the security rows in rust: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
-
 allow-backup = "not-applicable"
 argument-injection = { status = "planned", issue = "#1084" }
 cdk-open-security-group = "not-applicable"
@@ -10,7 +9,7 @@ certificate-revocation-check-disabled = "not-applicable"
 cleartext-transport = { status = "planned", issue = "#1084" }
 cleartext-url = { status = "planned", issue = "#1084" }
 code-injection = { status = "planned", issue = "#1084" }
-constant-gcm-nonce = { status = "planned", issue = "#1084" }
+constant-gcm-nonce = "implemented"
 cookie-broad-scope = { status = "planned", issue = "#1084" }
 cookie-missing-http-only = { status = "planned", issue = "#1084" }
 cookie-missing-same-site = { status = "planned", issue = "#1084" }
@@ -19,7 +18,7 @@ csrf-protection-disabled = { status = "planned", issue = "#1084" }
 debuggable-application = "not-applicable"
 django-insecure-settings = "not-applicable"
 dom-xss = { status = "planned", issue = "#1084" }
-dsa-signature-algorithm = { status = "planned", issue = "#1085" }
+dsa-signature-algorithm = "implemented"
 ecb-mode = "implemented"
 environment-injection = { status = "planned", issue = "#1084" }
 exported-content-provider = "not-applicable"
@@ -34,22 +33,22 @@ hard-coded-security-protocol = "not-applicable"
 hard-coded-ssl-protocols = "not-applicable"
 header-injection = { status = "planned", issue = "#1084" }
 header-splitting = "not-applicable"
-hostname-verification-disabled = { status = "planned", issue = "#1084" }
+hostname-verification-disabled = "not-applicable"
 identity-cipher = "not-applicable"
 insecure-cookie = { status = "planned", issue = "#1084" }
 insecure-random = { status = "planned", issue = "#1084" }
 jndi-injection = "not-applicable"
-jwt-without-verification = { status = "planned", issue = "#1084" }
+jwt-without-verification = "implemented"
 ldap-injection = { status = "planned", issue = "#1084" }
 log-forging = { status = "planned", issue = "#1084" }
 missing-frame-protection = { status = "planned", issue = "#1084" }
 nosql-injection = { status = "planned", issue = "#1084" }
 obsolete-key-derivation = "not-applicable"
 path-injection = "implemented"
-permissive-cors = { status = "planned", issue = "#1084" }
+permissive-cors = "implemented"
 prototype-pollution = "not-applicable"
 regex-injection = { status = "planned", issue = "#1084" }
-rsa-without-padding = { status = "planned", issue = "#1084" }
+rsa-without-padding = "implemented"
 script-injection = { status = "planned", issue = "#1084" }
 server-side-request-forgery = { status = "planned", issue = "#1084" }
 session-attribute-injection = { status = "planned", issue = "#1084" }
@@ -62,7 +61,7 @@ template-injection = { status = "planned", issue = "#1084" }
 tls-verification-disabled = "implemented"
 token-validation-disabled = "not-applicable"
 trust-all-certificates = "not-applicable"
-unauthenticated-cbc = { status = "planned", issue = "#1084" }
+unauthenticated-cbc = "implemented"
 unfinished-aead = { status = "planned", issue = "#1084" }
 unsafe-deserialization-settings = { status = "planned", issue = "#1084" }
 unsafe-framework-trust = { status = "planned", issue = "#1084" }
@@ -74,12 +73,12 @@ untrusted-request-url = "not-applicable"
 userdefaults-secret = "not-applicable"
 weak-argon2-parameters = { status = "planned", issue = "#1084" }
 weak-cipher = "implemented"
-weak-gcm-tag-length = { status = "planned", issue = "#1084" }
+weak-gcm-tag-length = "implemented"
 weak-hash = "implemented"
-weak-key-size = { status = "planned", issue = "#1084" }
+weak-key-size = "implemented"
 weak-password-hash = { status = "planned", issue = "#1084" }
 weak-random = "not-applicable"
-weak-tls-protocol = { status = "planned", issue = "#1084" }
+weak-tls-protocol = "implemented"
 wildcard-post-message = { status = "planned", issue = "#1084" }
 xml-external-entities = { status = "planned", issue = "#1084" }
 xpath-injection = { status = "planned", issue = "#1084" }
