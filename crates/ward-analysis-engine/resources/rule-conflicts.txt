@@ -11,3 +11,9 @@ ward:python/multi-line-summary-first-line | ward:python/multi-line-summary-secon
 ward:kotlin/array-trailing-comma | ward:kotlin/no-array-trailing-comma | one requires the trailing comma, the other forbids it
 ward:kotlin/annotation-location | ward:kotlin/annotation-on-same-line | one asks for annotations on their own line, the other for the line of the declaration
 ward:kotlin/import-order | ward:kotlin/custom-import-order | one sorts every import by character, the other puts java, javax and kotlin after the others
+ward:swift/annotation-location | ward:swift/annotation-on-same-line | one asks for attributes on their own line, the other for the line of the declaration
+ward:swift/annotation-on-same-line | ward:swift/attributes | one asks for the attributes of a function on the line of its declaration, the other on a line above it
+ward:swift/extension-access-modifier | ward:swift/no-extension-access-modifier | one asks for the access level on the extension, the other on each member
+ward:swift/contrasted-opening-brace | ward:swift/left-curly | one asks for the opening brace on a line of its own, the other on the line of the declaration
+ward:swift/object-literal | ward:swift/discouraged-object-literal | one asks for an object literal, the other forbids it
+ward:rust/semicolon-inside-block | ward:rust/semicolon-outside-block | one asks for the semicolon inside the block, the other for it outside

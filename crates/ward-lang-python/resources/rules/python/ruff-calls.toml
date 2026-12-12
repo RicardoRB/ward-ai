@@ -1,0 +1,280 @@
+# Python rules over calls that have a plainer or safer spelling. A rule that names a module or a
+# library function only reports in a file that imports the module; a rule that can only go by the
+# spelling of a method reports with low certainty.
+
+[[rules]]
+id = "ward:python/timeout-error-alias"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["except_clause", "raise_stmt"]
+shape = [
+  "(except_clause 'except' (^ (| (atom_expr #socket (trailer '.' #timeout) ..) (atom_expr #asyncio (trailer '.' #TimeoutError) ..) (atom_expr #asyncio (trailer '.' #exceptions) (trailer '.' #TimeoutError) ..))) ..)",
+  "(raise_stmt 'raise' (^ (| (atom_expr #socket (trailer '.' #timeout) ..) (atom_expr #asyncio (trailer '.' #TimeoutError) ..) (atom_expr #asyncio (trailer '.' #exceptions) (trailer '.' #TimeoutError) ..))) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #socket|asyncio)) (import_from 'from' (| #socket #asyncio (dotted_name #asyncio '.' ..)) 'import' ..))))",
+]
+message = "this is an alias of the built-in TimeoutError since Python 3.10; use TimeoutError"
+'''
+
+[[rules]]
+id = "ward:python/long-sleep-not-forever"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. #trio|anyio (trailer '.' #sleep) (trailer '(' (arglist NUMBER/^(864(0[1-9]|[1-9]\\d)|86[5-9]\\d\\d|8[7-9]\\d{3}|9\\d{4}|[1-9]\\d{5,})$/) ')'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #trio|anyio)) (import_from 'from' #trio|anyio 'import' ..))))",
+]
+message = "the sleep lasts more than a day; call sleep_forever() when the task has to wait without end"
+'''
+
+[[rules]]
+id = "ward:python/blocking-path-method-in-async-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. #Path (trailer '(' ..) (trailer '.' #read_text|read_bytes|write_text|write_bytes|exists|is_file|is_dir|is_symlink|stat|lstat|open|mkdir|rmdir|unlink|rename|replace|touch|resolve|iterdir|glob|rglob|chmod) (trailer '(' ..) ..)",
+]
+ancestor-kinds = ["async_stmt"]
+ancestor-shape = [
+  "(async_stmt 'async' (funcdef ..))",
+]
+not-root-shape = [
+  "(! (^ (import_from 'from' #pathlib 'import' ..)))",
+]
+message = "the Path method blocks the event loop; run it in a worker thread or use an asynchronous file library"
+'''
+
+[[rules]]
+id = "ward:python/exception-without-exc-info"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #exception) (trailer '(' (arglist .. (argument #exc_info '=' (| 'False' 'None')) ..) ')') ..)",
+]
+certainty = "low"
+message = "exception() logs the active exception; exc_info set to a false value turns that off, so call error() instead"
+'''
+
+[[rules]]
+id = "ward:python/falsy-dict-get-fallback"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_stmt", "while_stmt"]
+shape = [
+  "(if_stmt 'if' (atom_expr .. (trailer '.' #get) (trailer '(' (arglist _ ',' (| 'False' 'None' NUMBER/^0$/ STRING/^[\"']{2}$/)) ')') ..) ..)",
+  "(while_stmt 'while' (atom_expr .. (trailer '.' #get) (trailer '(' (arglist _ ',' (| 'False' 'None' NUMBER/^0$/ STRING/^[\"']{2}$/)) ')') ..) ..)",
+]
+certainty = "low"
+message = "get() returns None for a missing key already, and the condition reads a falsy fallback the same way; drop the second argument"
+'''
+
+[[rules]]
+id = "ward:python/zip-instead-of-pairwise"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #zip (trailer '(' (arglist $x@chain ',' (atom_expr $x@chain (trailer '[' (subscript_ NUMBER/^1$/ ':') ']'))) ')'))",
+  "(atom_expr #zip (trailer '(' (arglist (atom_expr $a (trailer '.' $b)) ',' (atom_expr $a (trailer '.' $b) (trailer '[' (subscript_ NUMBER/^1$/ ':') ']'))) ')'))",
+]
+message = "the sequence is zipped with itself shifted by one; itertools.pairwise() reads each pair once without the copy"
+'''
+
+[[rules]]
+id = "ward:python/static-join-to-f-string"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr STRING (trailer '.' #join) (trailer '(' (arglist (| (atom '[' (testlist_comp _ ',' _ ..) ']') (atom '(' (testlist_comp _ ',' _ ..) ')'))) ')'))",
+]
+not-shape = [
+  "(^ (| (comp_for ..) (star_expr ..)))",
+]
+message = "the separator joins a list that is written out in the call; an f-string states the same text directly"
+'''
+
+[[rules]]
+id = "ward:python/literal-membership"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comparison"]
+shape = [
+  "(comparison _ (| (comp_op 'in') (comp_op 'not' 'in')) (atom '[' (testlist_comp (| NUMBER STRING 'True' 'False' 'None') ',' (| NUMBER STRING 'True' 'False' 'None') (| ',' (| NUMBER STRING 'True' 'False' 'None'))*) ']'))",
+  "(comparison _ (| (comp_op 'in') (comp_op 'not' 'in')) (atom '(' (testlist_comp (| NUMBER STRING 'True' 'False' 'None') ',' (| NUMBER STRING 'True' 'False' 'None') (| ',' (| NUMBER STRING 'True' 'False' 'None'))*) ')'))",
+]
+message = "membership is tested against a list or tuple of constants; a set literal looks the value up in one step"
+'''
+
+[[rules]]
+id = "ward:python/unraw-re-pattern"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #re (trailer '.' #compile|search|match|fullmatch|sub|subn|split|findall|finditer) (trailer '(' (arglist STRING/^[bBuU]?[\"'](?:[^\\\\]|\\\\\\\\)*\\\\[^\\\\]/ ..) ')'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #re)) (import_from 'from' #re 'import' ..))))",
+]
+message = "the pattern is a plain string with a backslash escape; write it as a raw string so the backslash reaches the regular expression"
+'''
+
+[[rules]]
+id = "ward:python/f-string-in-get-text-func-call"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr (| #gettext|ngettext '_') (trailer '(' (arglist STRING/^(?i:f|rf|fr)[\"']/ ..) ')'))",
+]
+certainty = "low"
+message = "the message is an f-string, so the translation catalog never holds its text; pass a fixed string and fill the value in afterwards"
+'''
+
+[[rules]]
+id = "ward:python/format-in-get-text-func-call"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr (| #gettext|ngettext '_') (trailer '(' (arglist (atom_expr STRING (trailer '.' #format) (trailer '(' ..)) ..) ')'))",
+]
+certainty = "low"
+message = "the message is built with format() before it is translated, so the catalog never holds its text; translate the fixed string and format the result"
+'''
+
+[[rules]]
+id = "ward:python/printf-in-get-text-func-call"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr (| #gettext|ngettext '_') (trailer '(' (arglist (expr STRING '%' _) ..) ')'))",
+]
+certainty = "low"
+message = "the message is built with the percent operator before it is translated, so the catalog never holds its text; translate the fixed string and format the result"
+'''
+
+[[rules]]
+id = "ward:python/raise-vanilla-args"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "error-handling"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["raise_stmt"]
+shape = [
+  "(raise_stmt 'raise' (atom_expr name (trailer '.' _)* (trailer '(' (| STRING/^[a-zA-Z]{0,2}[\"'][^\"']*\\s/ (arglist STRING/^[a-zA-Z]{0,2}[\"'][^\"']*\\s/ ',' ..)) ..) ..) ..)",
+]
+message = "the exception is raised with a sentence written at the raise site; define an exception class whose constructor carries the message"
+'''
+
+[[rules]]
+id = "ward:python/paramiko-call"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #exec_command) (trailer '(' ..) ..)",
+]
+not-shape = [
+  "(atom_expr .. (trailer '.' #exec_command) (trailer '(' (arglist STRING/^(?i:r|b|u)?[\"']/ ..) ')') ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #paramiko)) (import_from 'from' (| #paramiko (dotted_name #paramiko '.' ..)) 'import' ..))))",
+]
+message = "the command string runs on the remote shell; build it from fixed text, and quote any value that comes from outside"
+'''
+
+[[rules]]
+id = "ward:python/tarfile-ignore-zeros-true"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #tarfile (trailer '.' #open|TarFile) (trailer '(' (arglist .. (argument #ignore_zeros '=' 'True') ..) ')'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #tarfile)) (import_from 'from' #tarfile 'import' ..))))",
+]
+message = "the archive is read past the end-of-archive marker, so appended bytes are read as further members; leave ignore_zeros off"
+'''

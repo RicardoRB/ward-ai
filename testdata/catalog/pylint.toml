@@ -852,6 +852,7 @@ name = "repeated-keyword"
 presets = ["standard", "strict"]
 category = "correctness"
 pylint = ["repeated-keyword"]
+ruff = ["PLE1132"]
 
 [[rule]]
 name = "self-cls-assignment"
