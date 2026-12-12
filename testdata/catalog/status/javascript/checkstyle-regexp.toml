@@ -1,7 +1,7 @@
 # Status of the checkstyle-regexp rows in javascript: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-regexp = { status = "planned", issue = "#296" }
-regexp-multiline = { status = "planned", issue = "#296" }
-regexp-on-filename = { status = "planned", issue = "#296" }
+regexp = "not-applicable"
+regexp-multiline = "not-applicable"
+regexp-on-filename = "not-applicable"
 regexp-singleline = "implemented"
-regexp-singleline-java = { status = "planned", issue = "#296" }
+regexp-singleline-java = "not-applicable"

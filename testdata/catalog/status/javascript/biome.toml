@@ -67,7 +67,7 @@ no-import-cycles = { status = "planned", issue = "#329" }
 no-inline-styles = "implemented"
 no-interactive-element-to-noninteractive-role = "implemented"
 no-invalid-builtin-instantiation = "implemented"
-no-invalid-file-input-accept = { status = "planned", issue = "#329" }
+no-invalid-file-input-accept = "implemented"
 no-js-restricted-properties = { status = "planned", issue = "#329" }
 no-jsx-leaked-dollar = "implemented"
 no-jsx-literals = "implemented"
@@ -211,7 +211,7 @@ use-global-this = "implemented"
 use-google-font-display = "implemented"
 use-google-font-preconnect = { status = "planned", issue = "#329" }
 use-heading-content = "implemented"
-use-hook-at-top-level = { status = "planned", issue = "#329" }
+use-hook-at-top-level = "implemented"
 use-html-lang = "implemented"
 use-iframe-sandbox = "implemented"
 use-iframe-title = "implemented"

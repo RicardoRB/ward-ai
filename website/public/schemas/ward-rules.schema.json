@@ -34585,6 +34585,25 @@
         }
       }
     },
+    "ward:javascript/no-invalid-file-input-accept": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/no-invalid-regexp": {
       "type": "object",
       "additionalProperties": false,
@@ -39288,6 +39307,25 @@
       }
     },
     "ward:javascript/use-heading-content": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/use-hook-at-top-level": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -90813,6 +90851,25 @@
         }
       }
     },
+    "ward:typescript/no-invalid-file-input-accept": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-invalid-regexp": {
       "type": "object",
       "additionalProperties": false,
@@ -96716,6 +96773,25 @@
         }
       }
     },
+    "ward:typescript/use-hook-at-top-level": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/use-html-lang": {
       "type": "object",
       "additionalProperties": false,
@@ -99835,6 +99911,7 @@
               "javascript.no-inner-declarations",
               "javascript.no-interactive-element-to-noninteractive-role",
               "javascript.no-invalid-builtin-instantiation",
+              "javascript.no-invalid-file-input-accept",
               "javascript.no-invalid-regexp",
               "javascript.no-irregular-whitespace",
               "javascript.no-iterator",
@@ -100074,6 +100151,7 @@
               "javascript.use-global-this",
               "javascript.use-google-font-display",
               "javascript.use-heading-content",
+              "javascript.use-hook-at-top-level",
               "javascript.use-html-lang",
               "javascript.use-iframe-sandbox",
               "javascript.use-iframe-title",
@@ -102689,6 +102767,7 @@
               "typescript.no-inputs-metadata-property",
               "typescript.no-interactive-element-to-noninteractive-role",
               "typescript.no-invalid-builtin-instantiation",
+              "typescript.no-invalid-file-input-accept",
               "typescript.no-invalid-regexp",
               "typescript.no-irregular-whitespace",
               "typescript.no-iterator",
@@ -102985,6 +103064,7 @@
               "typescript.use-global-this",
               "typescript.use-google-font-display",
               "typescript.use-heading-content",
+              "typescript.use-hook-at-top-level",
               "typescript.use-html-lang",
               "typescript.use-iframe-sandbox",
               "typescript.use-iframe-title",
@@ -104810,6 +104890,7 @@
               "javascript.no-inner-declarations",
               "javascript.no-interactive-element-to-noninteractive-role",
               "javascript.no-invalid-builtin-instantiation",
+              "javascript.no-invalid-file-input-accept",
               "javascript.no-invalid-regexp",
               "javascript.no-irregular-whitespace",
               "javascript.no-iterator",
@@ -105049,6 +105130,7 @@
               "javascript.use-global-this",
               "javascript.use-google-font-display",
               "javascript.use-heading-content",
+              "javascript.use-hook-at-top-level",
               "javascript.use-html-lang",
               "javascript.use-iframe-sandbox",
               "javascript.use-iframe-title",
@@ -107664,6 +107746,7 @@
               "typescript.no-inputs-metadata-property",
               "typescript.no-interactive-element-to-noninteractive-role",
               "typescript.no-invalid-builtin-instantiation",
+              "typescript.no-invalid-file-input-accept",
               "typescript.no-invalid-regexp",
               "typescript.no-irregular-whitespace",
               "typescript.no-iterator",
@@ -107960,6 +108043,7 @@
               "typescript.use-global-this",
               "typescript.use-google-font-display",
               "typescript.use-heading-content",
+              "typescript.use-hook-at-top-level",
               "typescript.use-html-lang",
               "typescript.use-iframe-sandbox",
               "typescript.use-iframe-title",
@@ -113306,6 +113390,9 @@
             "no-invalid-builtin-instantiation": {
               "$ref": "#/$defs/ward:javascript~1no-invalid-builtin-instantiation"
             },
+            "no-invalid-file-input-accept": {
+              "$ref": "#/$defs/ward:javascript~1no-invalid-file-input-accept"
+            },
             "no-invalid-regexp": {
               "$ref": "#/$defs/ward:javascript~1no-invalid-regexp"
             },
@@ -114022,6 +114109,9 @@
             },
             "use-heading-content": {
               "$ref": "#/$defs/ward:javascript~1use-heading-content"
+            },
+            "use-hook-at-top-level": {
+              "$ref": "#/$defs/ward:javascript~1use-hook-at-top-level"
             },
             "use-html-lang": {
               "$ref": "#/$defs/ward:javascript~1use-html-lang"
@@ -121910,6 +122000,9 @@
             "no-invalid-builtin-instantiation": {
               "$ref": "#/$defs/ward:typescript~1no-invalid-builtin-instantiation"
             },
+            "no-invalid-file-input-accept": {
+              "$ref": "#/$defs/ward:typescript~1no-invalid-file-input-accept"
+            },
             "no-invalid-regexp": {
               "$ref": "#/$defs/ward:typescript~1no-invalid-regexp"
             },
@@ -122797,6 +122890,9 @@
             },
             "use-heading-content": {
               "$ref": "#/$defs/ward:typescript~1use-heading-content"
+            },
+            "use-hook-at-top-level": {
+              "$ref": "#/$defs/ward:typescript~1use-hook-at-top-level"
             },
             "use-html-lang": {
               "$ref": "#/$defs/ward:typescript~1use-html-lang"
