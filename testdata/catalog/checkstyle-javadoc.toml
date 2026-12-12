@@ -75,7 +75,7 @@ checkstyle = ["JavadocLinkFirstOccurrence"]
 name = "javadoc-link-well-known-api"
 category = "docs"
 presets = ["strict"]
-not-applicable = { kotlin = "KDoc links use square brackets; it has no {@link} inline tag", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "KDoc links use square brackets; it has no {@link} inline tag", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments", typescript = "JSDoc and TSDoc links name the symbols of the project and of the platform by their plain names; there is no well-known JDK class that a link has to qualify", javascript = "JSDoc and TSDoc links name the symbols of the project and of the platform by their plain names; there is no well-known JDK class that a link has to qualify" }
 checkstyle = ["JavadocLinkWellKnownApi"]
 
 [[rule]]
@@ -99,7 +99,7 @@ checkstyle = ["JavadocMissingWhitespaceAfterAsterisk"]
 name = "javadoc-no-error-in-throws-tag"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments", typescript = "the Java rule keeps a throws tag from naming java.lang.Error, a class for unrecoverable JVM failures; Error is the ordinary base class of exceptions in JavaScript, and a tag that names it is the idiom", javascript = "the Java rule keeps a throws tag from naming java.lang.Error, a class for unrecoverable JVM failures; Error is the ordinary base class of exceptions in JavaScript, and a tag that names it is the idiom" }
 checkstyle = ["JavadocNoErrorInThrowsTag"]
 
 [[rule]]
@@ -192,14 +192,14 @@ errorprone = ["EmptyBlockTag"]
 name = "prefer-code-or-snippet-javadoc-inline-tag"
 category = "docs"
 presets = ["strict"]
-not-applicable = { kotlin = "KDoc has no {@code} or {@snippet} inline tag; code is written in backticks", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "KDoc has no {@code} or {@snippet} inline tag; code is written in backticks", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments", typescript = "JSDoc and TSDoc have no {@code} or {@snippet} inline tag; code in a comment is written in backticks", javascript = "JSDoc and TSDoc have no {@code} or {@snippet} inline tag; code in a comment is written in backticks" }
 checkstyle = ["PreferCodeOrSnippetJavadocInlineTag"]
 
 [[rule]]
 name = "prefer-literal-javadoc-inline-tag"
 category = "docs"
 presets = ["strict"]
-not-applicable = { kotlin = "KDoc has no {@literal} inline tag; Markdown escapes take its place", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "KDoc has no {@literal} inline tag; Markdown escapes take its place", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments", typescript = "JSDoc and TSDoc have no {@literal} inline tag to replace an HTML entity with", javascript = "JSDoc and TSDoc have no {@literal} inline tag to replace an HTML entity with" }
 checkstyle = ["PreferLiteralJavadocInlineTag"]
 
 [[rule]]

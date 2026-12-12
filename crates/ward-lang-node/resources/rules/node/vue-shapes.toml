@@ -191,3 +191,73 @@ not-root-shape = [
 ]
 message = "scoped slots are merged into slots in Vue 3; read this.$slots, which holds functions, instead"
 '''
+
+[[rules]]
+id = "ward:typescript/no-vue-options-api"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["objectLiteral"]
+shape = [
+  "(objectLiteral '{' .. (propertyAssignment (propertyName #methods|computed|watch) ':' (singleExpression objectLiteral)) .. '}')",
+  "(objectLiteral '{' .. (propertyAssignment (generatorMethod (propertyName #data|created|mounted|beforeCreate|beforeMount|updated|beforeUpdate|beforeUnmount|unmounted|activated|deactivated) ..)) .. '}')",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))"]
+message = "this component is written with the Options API; use the Composition API with a setup function"
+'''
+
+[[rules]]
+id = "ward:javascript/no-vue-options-api"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["objectLiteral"]
+shape = [
+  "(objectLiteral '{' .. (propertyAssignment (propertyName #methods|computed|watch) ':' (singleExpression objectLiteral)) .. '}')",
+  "(objectLiteral '{' .. (propertyAssignment (propertyName #data|created|mounted|beforeCreate|beforeMount|updated|beforeUpdate|beforeUnmount|unmounted|activated|deactivated) '(' ..) .. '}')",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))"]
+message = "this component is written with the Options API; use the Composition API with a setup function"
+'''
+
+[[rules]]
+id = "ward:typescript/use-vue-multi-word-component-names"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #defineComponent) (arguments '(' (argumentList (argument (singleExpression (objectLiteral '{' .. (propertyAssignment (propertyName #name) ':' (singleExpression (literal StringLiteral/^[\"'][A-Za-z][a-z0-9]*[\"']$/))) .. '}'))) ..) ')'))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))"]
+message = "a component name made of one word can clash with an HTML element; use two or more words, like TodoItem"
+'''
+
+[[rules]]
+id = "ward:javascript/use-vue-multi-word-component-names"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #defineComponent) (arguments '(' (argument (singleExpression (objectLiteral '{' .. (propertyAssignment (propertyName #name) ':' (singleExpression (literal StringLiteral/^[\"'][A-Za-z][a-z0-9]*[\"']$/))) .. '}'))) ..))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))"]
+message = "a component name made of one word can clash with an HTML element; use two or more words, like TodoItem"
+'''

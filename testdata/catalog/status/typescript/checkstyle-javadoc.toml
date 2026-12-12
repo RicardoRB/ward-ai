@@ -1,21 +1,21 @@
 # Status of the checkstyle-javadoc rows in typescript: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-atclause-order = { status = "planned", issue = "#296" }
+atclause-order = "implemented"
 illegal-block-tag = { status = "planned", issue = "#296" }
 inappropriate-javadoc-block-tags-on-field = { status = "planned", issue = "#296" }
 inappropriate-javadoc-block-tags-on-package = "not-applicable"
 inappropriate-javadoc-block-tags-on-type = { status = "planned", issue = "#296" }
 invalid-javadoc-position = "implemented"
-javadoc-block-tag-location = { status = "planned", issue = "#296" }
+javadoc-block-tag-location = "implemented"
 javadoc-content-location = "implemented"
 javadoc-end-comment-delimiter = { status = "planned", issue = "#296" }
 javadoc-leading-asterisk-align = "implemented"
 javadoc-link-first-occurrence = { status = "planned", issue = "#296" }
-javadoc-link-well-known-api = { status = "planned", issue = "#296" }
+javadoc-link-well-known-api = "not-applicable"
 javadoc-method = "implemented"
 javadoc-missing-leading-asterisk = "implemented"
-javadoc-missing-whitespace-after-asterisk = { status = "planned", issue = "#296" }
-javadoc-no-error-in-throws-tag = { status = "planned", issue = "#296" }
+javadoc-missing-whitespace-after-asterisk = "implemented"
+javadoc-no-error-in-throws-tag = "not-applicable"
 javadoc-package = "not-applicable"
 javadoc-paragraph = "implemented"
 javadoc-param-order = { status = "planned", issue = "#296" }
@@ -28,9 +28,9 @@ javadoc-variable = { status = "planned", issue = "#296" }
 missing-javadoc-method = { status = "planned", issue = "#296" }
 missing-javadoc-package = "not-applicable"
 missing-javadoc-type = "implemented"
-non-empty-atclause-description = { status = "planned", issue = "#296" }
-prefer-code-or-snippet-javadoc-inline-tag = { status = "planned", issue = "#296" }
-prefer-literal-javadoc-inline-tag = { status = "planned", issue = "#296" }
+non-empty-atclause-description = "implemented"
+prefer-code-or-snippet-javadoc-inline-tag = "not-applicable"
+prefer-literal-javadoc-inline-tag = "not-applicable"
 require-empty-line-before-block-tag-group = "implemented"
 single-line-javadoc = "implemented"
 summary-javadoc = "implemented"

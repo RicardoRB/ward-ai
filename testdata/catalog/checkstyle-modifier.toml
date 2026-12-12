@@ -17,7 +17,7 @@ checkstyle = ["InterfaceMemberImpliedModifier"]
 
 [[rule]]
 name = "modifier-order"
-not-applicable = { python = "Java declaration modifiers; Python has no modifier keywords" }
+not-applicable = { python = "Java declaration modifiers; Python has no modifier keywords", typescript = "the TypeScript compiler rejects modifiers in the wrong order (TS1029), so a file that compiles is already ordered, and JavaScript class members take only static and async in an order that the grammar fixes", javascript = "the TypeScript compiler rejects modifiers in the wrong order (TS1029), so a file that compiles is already ordered, and JavaScript class members take only static and async in an order that the grammar fixes" }
 detekt = ["ModifierOrder"]
 pmd = ["ModifierOrder"]
 checkstyle = ["ModifierOrder"]

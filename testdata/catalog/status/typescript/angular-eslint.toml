@@ -5,7 +5,7 @@ component-max-inline-declarations = { status = "planned", issue = "#328" }
 component-selector = { status = "planned", issue = "#328" }
 computed-must-return = "implemented"
 consistent-component-styles = { status = "planned", issue = "#328" }
-contextual-decorator = { status = "planned", issue = "#328" }
+contextual-decorator = "implemented"
 contextual-lifecycle = "implemented"
 directive-class-suffix = "implemented"
 directive-selector = { status = "planned", issue = "#328" }
@@ -41,7 +41,7 @@ prefer-signals = { status = "planned", issue = "#328" }
 prefer-standalone = "implemented"
 reactive-context-must-read-signal = { status = "planned", issue = "#328" }
 relative-url-prefix = "implemented"
-require-lifecycle-on-prototype = { status = "planned", issue = "#328" }
+require-lifecycle-on-prototype = "implemented"
 require-localize-metadata = { status = "planned", issue = "#328" }
 runtime-localize = { status = "planned", issue = "#328" }
 sort-keys-in-type-decorator = { status = "planned", issue = "#328" }

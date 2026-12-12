@@ -67,7 +67,7 @@ no-import-cycles = { status = "planned", issue = "#329" }
 no-inline-styles = "implemented"
 no-interactive-element-to-noninteractive-role = "implemented"
 no-invalid-builtin-instantiation = "implemented"
-no-invalid-file-input-accept = { status = "planned", issue = "#329" }
+no-invalid-file-input-accept = "implemented"
 no-js-restricted-properties = { status = "planned", issue = "#329" }
 no-jsx-leaked-dollar = "implemented"
 no-jsx-literals = "implemented"
@@ -113,7 +113,7 @@ no-react-native-deep-imports = "implemented"
 no-react-native-literal-colors = "implemented"
 no-react-native-raw-text = "implemented"
 no-react-object-type-as-default-prop = { status = "planned", issue = "#329" }
-no-react-prop-assignments = { status = "planned", issue = "#329" }
+no-react-prop-assignments = "implemented"
 no-react-specific-props = "implemented"
 no-react-string-refs = "implemented"
 no-redundant-alt = "implemented"
@@ -168,7 +168,7 @@ no-vue-data-object-declaration = "implemented"
 no-vue-deprecated-scoped-slots = "implemented"
 no-vue-duplicate-keys = { status = "planned", issue = "#329" }
 no-vue-import-compiler-macros = "implemented"
-no-vue-options-api = { status = "planned", issue = "#296" }
+no-vue-options-api = "implemented"
 no-vue-ref-as-operand = { status = "planned", issue = "#329" }
 no-vue-reserved-keys = { status = "planned", issue = "#329" }
 no-vue-reserved-props = { status = "planned", issue = "#329" }
@@ -211,7 +211,7 @@ use-global-this = "implemented"
 use-google-font-display = "implemented"
 use-google-font-preconnect = { status = "planned", issue = "#329" }
 use-heading-content = "implemented"
-use-hook-at-top-level = { status = "planned", issue = "#329" }
+use-hook-at-top-level = "implemented"
 use-html-lang = "implemented"
 use-iframe-sandbox = "implemented"
 use-iframe-title = "implemented"
@@ -273,6 +273,6 @@ use-valid-test-title = "implemented"
 use-vue-base-import = { status = "planned", issue = "#329" }
 use-vue-consistent-define-props-declaration = { status = "planned", issue = "#329" }
 use-vue-define-macros-order = { status = "planned", issue = "#296" }
-use-vue-multi-word-component-names = { status = "planned", issue = "#296" }
+use-vue-multi-word-component-names = "implemented"
 use-vue-next-tick-promise = "implemented"
 use-while = "implemented"
