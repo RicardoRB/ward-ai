@@ -5884,6 +5884,25 @@
         }
       }
     },
+    "ward:java/bad-comparable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/bad-import": {
       "type": "object",
       "additionalProperties": false,
@@ -7218,6 +7237,25 @@
       }
     },
     "ward:java/close-resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/closeable-provides": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -10792,6 +10830,25 @@
         }
       }
     },
+    "ward:java/empty-set-multibinding-contributions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/empty-statement": {
       "type": "object",
       "additionalProperties": false,
@@ -11392,6 +11449,25 @@
       }
     },
     "ward:java/equals-wrong-thing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/erroneous-thread-pool-constructor-checker": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -12431,6 +12507,44 @@
         }
       }
     },
+    "ward:java/flogger-log-with-cause": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/flogger-message-format": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/flogger-per-without-rate-limit": {
       "type": "object",
       "additionalProperties": false,
@@ -12451,6 +12565,25 @@
       }
     },
     "ward:java/flogger-redundant-is-enabled": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/flogger-required-modifiers": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -12508,6 +12641,44 @@
       }
     },
     "ward:java/flogger-with-cause": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/flogger-without-cause": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/for-each-iterable": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -13829,6 +14000,25 @@
         }
       }
     },
+    "ward:java/identity-hash-map-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/iil-elements-get-length-in-loop": {
       "type": "object",
       "additionalProperties": false,
@@ -14880,6 +15070,25 @@
       }
     },
     "ward:java/inject-scope-annotation-on-interface-or-abstract-class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/injected-constructor-annotations": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -16053,6 +16262,25 @@
         }
       }
     },
+    "ward:java/j-unit3-floating-point-comparison-without-delta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/j-unit3-test-not-run": {
       "type": "object",
       "additionalProperties": false,
@@ -16073,6 +16301,25 @@
       }
     },
     "ward:java/j-unit4-class-annotation-non-static": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/j-unit4-class-used-in-j-unit3": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -18632,6 +18879,25 @@
       }
     },
     "ward:java/mixed-descriptors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/mixed-mutability-return-type": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -21666,7 +21932,45 @@
         }
       }
     },
+    "ward:java/optional-not-present": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/optional-of-redundant-method": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/orphaned-format-string": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -22513,6 +22817,25 @@
         }
       }
     },
+    "ward:java/preconditions-check-not-null-repeated": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/preconditions-invalid-placeholder": {
       "type": "object",
       "additionalProperties": false,
@@ -22628,6 +22951,25 @@
       }
     },
     "ward:java/primitive-wrapper-instantiation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/private-constructor-for-noninstantiable-module": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -22893,6 +23235,25 @@
         }
       }
     },
+    "ward:java/public-api-named-stream-should-return-stream": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/public-member-in-non-public-type": {
       "type": "object",
       "additionalProperties": false,
@@ -22970,6 +23331,25 @@
       }
     },
     "ward:java/qf-questionable-for-loop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/qualifier-or-scope-on-inject-method": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -23886,6 +24266,25 @@
       }
     },
     "ward:java/restricted-api": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/rethrow-reflective-operation-exception-as-linkage-error": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -27594,6 +27993,25 @@
         }
       }
     },
+    "ward:java/time-unit-conversion-checker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/tlw-two-lock-wait": {
       "type": "object",
       "additionalProperties": false,
@@ -27971,7 +28389,64 @@
         }
       }
     },
+    "ward:java/truth-assert-expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/truth-constant-asserts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/truth-contains-exactly-elements-in-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/truth-get-or-default": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -29431,6 +29906,25 @@
         }
       }
     },
+    "ward:java/unsafe-locale-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/unsafe-reflection": {
       "type": "object",
       "additionalProperties": false,
@@ -30539,6 +31033,25 @@
       }
     },
     "ward:java/useless-string-value-of": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/using-jsr305-check-return-value": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -109423,6 +109936,7 @@
               "java.avoid-using-volatile",
               "java.bac-bad-applet-constructor",
               "java.bad-annotation-implementation",
+              "java.bad-comparable",
               "java.bad-import",
               "java.bad-shift-amount",
               "java.ban-class-loader",
@@ -109492,6 +110006,7 @@
               "java.clone-method-must-implement-cloneable",
               "java.clone-method-return-type-must-match-class-name",
               "java.close-resource",
+              "java.closeable-provides",
               "java.closing-standard-output-streams",
               "java.cn-idiom",
               "java.cn-idiom-no-super-call",
@@ -109673,6 +110188,7 @@
               "java.empty-finalizer",
               "java.empty-if",
               "java.empty-method-in-abstract-class-should-be-abstract",
+              "java.empty-set-multibinding-contributions",
               "java.empty-statement",
               "java.empty-top-level-declaration",
               "java.enum-comparison",
@@ -109705,6 +110221,7 @@
               "java.equals-unsafe-cast",
               "java.equals-using-hash-code",
               "java.equals-wrong-thing",
+              "java.erroneous-thread-pool-constructor-checker",
               "java.es-comparing-parameter-string-with-eq",
               "java.escaped-entity",
               "java.exception-as-flow-control",
@@ -109757,11 +110274,16 @@
               "java.flogger-format-string",
               "java.flogger-log-string",
               "java.flogger-log-varargs",
+              "java.flogger-log-with-cause",
+              "java.flogger-message-format",
               "java.flogger-per-without-rate-limit",
               "java.flogger-redundant-is-enabled",
+              "java.flogger-required-modifiers",
               "java.flogger-split-log-statement",
               "java.flogger-string-concatenation",
               "java.flogger-with-cause",
+              "java.flogger-without-cause",
+              "java.for-each-iterable",
               "java.for-loop-can-be-foreach",
               "java.for-loop-should-be-while-loop",
               "java.for-loop-variable-count",
@@ -109828,6 +110350,7 @@
               "java.identity-binary-expression",
               "java.identity-cipher",
               "java.identity-hash-map-boxing",
+              "java.identity-hash-map-usage",
               "java.iil-elements-get-length-in-loop",
               "java.iil-pattern-compile-in-loop",
               "java.iil-prepare-statement-in-loop",
@@ -109880,6 +110403,7 @@
               "java.inject-on-constructor-of-abstract-class",
               "java.inject-on-member-and-constructor",
               "java.inject-scope-annotation-on-interface-or-abstract-class",
+              "java.injected-constructor-annotations",
               "java.inline-format-string",
               "java.inline-me-validator",
               "java.inner-assignment",
@@ -109939,8 +110463,10 @@
               "java.j-unit-spelling",
               "java.j-unit-static-suite",
               "java.j-unit-use-expected",
+              "java.j-unit3-floating-point-comparison-without-delta",
               "java.j-unit3-test-not-run",
               "java.j-unit4-class-annotation-non-static",
+              "java.j-unit4-class-used-in-j-unit3",
               "java.j-unit4-empty-methods",
               "java.j-unit4-set-up-not-run",
               "java.j-unit4-suites-should-use-suite-annotation",
@@ -110068,6 +110594,7 @@
               "java.misused-week-year",
               "java.mixed-array-dimensions",
               "java.mixed-descriptors",
+              "java.mixed-mutability-return-type",
               "java.ml-sync-on-field-to-guard-changing-that-field",
               "java.ml-sync-on-updated-field",
               "java.mockito-do-setup",
@@ -110223,7 +110750,9 @@
               "java.optimizable-to-array-call",
               "java.optional-equality",
               "java.optional-map-unused-value",
+              "java.optional-not-present",
               "java.optional-of-redundant-method",
+              "java.orphaned-format-string",
               "java.os-open-stream",
               "java.os-open-stream-exception-path",
               "java.outer-type-filename",
@@ -110266,6 +110795,7 @@
               "java.pi-do-not-reuse-public-identifiers-method-names",
               "java.postcondition-not-satisfied",
               "java.precondition-not-satisfied",
+              "java.preconditions-check-not-null-repeated",
               "java.preconditions-invalid-placeholder",
               "java.prefer-throws-tag",
               "java.premature-declaration",
@@ -110273,6 +110803,7 @@
               "java.primitive-array-passed-to-varargs-method",
               "java.primitive-atomic-reference",
               "java.primitive-wrapper-instantiation",
+              "java.private-constructor-for-noninstantiable-module",
               "java.private-security-contract-proto-access",
               "java.proper-clone-implementation",
               "java.proper-logger",
@@ -110286,11 +110817,13 @@
               "java.protocol-buffer-ordinal",
               "java.provides-method-outside-of-module",
               "java.ps-public-semaphores",
+              "java.public-api-named-stream-should-return-stream",
               "java.public-member-in-non-public-type",
               "java.pz-dont-reuse-entry-objects-in-iterators",
               "java.pzla-prefer-zero-length-arrays",
               "java.qba-questionable-boolean-assignment",
               "java.qf-questionable-for-loop",
+              "java.qualifier-or-scope-on-inject-method",
               "java.qualifier-with-type-use",
               "java.random-cast",
               "java.random-mod-integer",
@@ -110338,6 +110871,7 @@
               "java.require-empty-line-before-block-tag-group",
               "java.required-modifiers",
               "java.restricted-api",
+              "java.rethrow-reflective-operation-exception-as-linkage-error",
               "java.return-at-the-end-of-void-function",
               "java.return-count",
               "java.return-empty-collection-rather-than-null",
@@ -110528,6 +111062,7 @@
               "java.throws-method-throws-clause-throwable",
               "java.throws-method-throws-runtimeexception",
               "java.time-in-static-initializer",
+              "java.time-unit-conversion-checker",
               "java.tlw-two-lock-wait",
               "java.todo-comment",
               "java.too-few-branches-for-switch",
@@ -110547,7 +111082,10 @@
               "java.transient-misuse",
               "java.tree-to-string",
               "java.trust-all-certificates",
+              "java.truth-assert-expected",
               "java.truth-constant-asserts",
+              "java.truth-contains-exactly-elements-in-usage",
+              "java.truth-get-or-default",
               "java.try-fail-throwable",
               "java.try-with-resources-variable",
               "java.type-name",
@@ -110623,6 +111161,7 @@
               "java.unrecognised-javadoc-tag",
               "java.unrecognized-nullness-annotation-location",
               "java.unsafe-deserialization-settings",
+              "java.unsafe-locale-usage",
               "java.unsafe-reflection",
               "java.unsafe-reflective-construction-cast",
               "java.unsafe-wildcard",
@@ -110681,6 +111220,7 @@
               "java.useless-overriding-method",
               "java.useless-qualified-this",
               "java.useless-string-value-of",
+              "java.using-jsr305-check-return-value",
               "java.uuf-unused-field",
               "java.uuf-unused-public-or-protected-field",
               "java.uw-uncond-wait",
@@ -114969,6 +115509,7 @@
               "java.avoid-using-volatile",
               "java.bac-bad-applet-constructor",
               "java.bad-annotation-implementation",
+              "java.bad-comparable",
               "java.bad-import",
               "java.bad-shift-amount",
               "java.ban-class-loader",
@@ -115038,6 +115579,7 @@
               "java.clone-method-must-implement-cloneable",
               "java.clone-method-return-type-must-match-class-name",
               "java.close-resource",
+              "java.closeable-provides",
               "java.closing-standard-output-streams",
               "java.cn-idiom",
               "java.cn-idiom-no-super-call",
@@ -115219,6 +115761,7 @@
               "java.empty-finalizer",
               "java.empty-if",
               "java.empty-method-in-abstract-class-should-be-abstract",
+              "java.empty-set-multibinding-contributions",
               "java.empty-statement",
               "java.empty-top-level-declaration",
               "java.enum-comparison",
@@ -115251,6 +115794,7 @@
               "java.equals-unsafe-cast",
               "java.equals-using-hash-code",
               "java.equals-wrong-thing",
+              "java.erroneous-thread-pool-constructor-checker",
               "java.es-comparing-parameter-string-with-eq",
               "java.escaped-entity",
               "java.exception-as-flow-control",
@@ -115303,11 +115847,16 @@
               "java.flogger-format-string",
               "java.flogger-log-string",
               "java.flogger-log-varargs",
+              "java.flogger-log-with-cause",
+              "java.flogger-message-format",
               "java.flogger-per-without-rate-limit",
               "java.flogger-redundant-is-enabled",
+              "java.flogger-required-modifiers",
               "java.flogger-split-log-statement",
               "java.flogger-string-concatenation",
               "java.flogger-with-cause",
+              "java.flogger-without-cause",
+              "java.for-each-iterable",
               "java.for-loop-can-be-foreach",
               "java.for-loop-should-be-while-loop",
               "java.for-loop-variable-count",
@@ -115374,6 +115923,7 @@
               "java.identity-binary-expression",
               "java.identity-cipher",
               "java.identity-hash-map-boxing",
+              "java.identity-hash-map-usage",
               "java.iil-elements-get-length-in-loop",
               "java.iil-pattern-compile-in-loop",
               "java.iil-prepare-statement-in-loop",
@@ -115426,6 +115976,7 @@
               "java.inject-on-constructor-of-abstract-class",
               "java.inject-on-member-and-constructor",
               "java.inject-scope-annotation-on-interface-or-abstract-class",
+              "java.injected-constructor-annotations",
               "java.inline-format-string",
               "java.inline-me-validator",
               "java.inner-assignment",
@@ -115485,8 +116036,10 @@
               "java.j-unit-spelling",
               "java.j-unit-static-suite",
               "java.j-unit-use-expected",
+              "java.j-unit3-floating-point-comparison-without-delta",
               "java.j-unit3-test-not-run",
               "java.j-unit4-class-annotation-non-static",
+              "java.j-unit4-class-used-in-j-unit3",
               "java.j-unit4-empty-methods",
               "java.j-unit4-set-up-not-run",
               "java.j-unit4-suites-should-use-suite-annotation",
@@ -115614,6 +116167,7 @@
               "java.misused-week-year",
               "java.mixed-array-dimensions",
               "java.mixed-descriptors",
+              "java.mixed-mutability-return-type",
               "java.ml-sync-on-field-to-guard-changing-that-field",
               "java.ml-sync-on-updated-field",
               "java.mockito-do-setup",
@@ -115769,7 +116323,9 @@
               "java.optimizable-to-array-call",
               "java.optional-equality",
               "java.optional-map-unused-value",
+              "java.optional-not-present",
               "java.optional-of-redundant-method",
+              "java.orphaned-format-string",
               "java.os-open-stream",
               "java.os-open-stream-exception-path",
               "java.outer-type-filename",
@@ -115812,6 +116368,7 @@
               "java.pi-do-not-reuse-public-identifiers-method-names",
               "java.postcondition-not-satisfied",
               "java.precondition-not-satisfied",
+              "java.preconditions-check-not-null-repeated",
               "java.preconditions-invalid-placeholder",
               "java.prefer-throws-tag",
               "java.premature-declaration",
@@ -115819,6 +116376,7 @@
               "java.primitive-array-passed-to-varargs-method",
               "java.primitive-atomic-reference",
               "java.primitive-wrapper-instantiation",
+              "java.private-constructor-for-noninstantiable-module",
               "java.private-security-contract-proto-access",
               "java.proper-clone-implementation",
               "java.proper-logger",
@@ -115832,11 +116390,13 @@
               "java.protocol-buffer-ordinal",
               "java.provides-method-outside-of-module",
               "java.ps-public-semaphores",
+              "java.public-api-named-stream-should-return-stream",
               "java.public-member-in-non-public-type",
               "java.pz-dont-reuse-entry-objects-in-iterators",
               "java.pzla-prefer-zero-length-arrays",
               "java.qba-questionable-boolean-assignment",
               "java.qf-questionable-for-loop",
+              "java.qualifier-or-scope-on-inject-method",
               "java.qualifier-with-type-use",
               "java.random-cast",
               "java.random-mod-integer",
@@ -115884,6 +116444,7 @@
               "java.require-empty-line-before-block-tag-group",
               "java.required-modifiers",
               "java.restricted-api",
+              "java.rethrow-reflective-operation-exception-as-linkage-error",
               "java.return-at-the-end-of-void-function",
               "java.return-count",
               "java.return-empty-collection-rather-than-null",
@@ -116074,6 +116635,7 @@
               "java.throws-method-throws-clause-throwable",
               "java.throws-method-throws-runtimeexception",
               "java.time-in-static-initializer",
+              "java.time-unit-conversion-checker",
               "java.tlw-two-lock-wait",
               "java.todo-comment",
               "java.too-few-branches-for-switch",
@@ -116093,7 +116655,10 @@
               "java.transient-misuse",
               "java.tree-to-string",
               "java.trust-all-certificates",
+              "java.truth-assert-expected",
               "java.truth-constant-asserts",
+              "java.truth-contains-exactly-elements-in-usage",
+              "java.truth-get-or-default",
               "java.try-fail-throwable",
               "java.try-with-resources-variable",
               "java.type-name",
@@ -116169,6 +116734,7 @@
               "java.unrecognised-javadoc-tag",
               "java.unrecognized-nullness-annotation-location",
               "java.unsafe-deserialization-settings",
+              "java.unsafe-locale-usage",
               "java.unsafe-reflection",
               "java.unsafe-reflective-construction-cast",
               "java.unsafe-wildcard",
@@ -116227,6 +116793,7 @@
               "java.useless-overriding-method",
               "java.useless-qualified-this",
               "java.useless-string-value-of",
+              "java.using-jsr305-check-return-value",
               "java.uuf-unused-field",
               "java.uuf-unused-public-or-protected-field",
               "java.uw-uncond-wait",
@@ -121114,6 +121681,9 @@
             "bad-annotation-implementation": {
               "$ref": "#/$defs/ward:java~1bad-annotation-implementation"
             },
+            "bad-comparable": {
+              "$ref": "#/$defs/ward:java~1bad-comparable"
+            },
             "bad-import": {
               "$ref": "#/$defs/ward:java~1bad-import"
             },
@@ -121320,6 +121890,9 @@
             },
             "close-resource": {
               "$ref": "#/$defs/ward:java~1close-resource"
+            },
+            "closeable-provides": {
+              "$ref": "#/$defs/ward:java~1closeable-provides"
             },
             "closing-standard-output-streams": {
               "$ref": "#/$defs/ward:java~1closing-standard-output-streams"
@@ -121864,6 +122437,9 @@
             "empty-method-in-abstract-class-should-be-abstract": {
               "$ref": "#/$defs/ward:java~1empty-method-in-abstract-class-should-be-abstract"
             },
+            "empty-set-multibinding-contributions": {
+              "$ref": "#/$defs/ward:java~1empty-set-multibinding-contributions"
+            },
             "empty-statement": {
               "$ref": "#/$defs/ward:java~1empty-statement"
             },
@@ -121959,6 +122535,9 @@
             },
             "equals-wrong-thing": {
               "$ref": "#/$defs/ward:java~1equals-wrong-thing"
+            },
+            "erroneous-thread-pool-constructor-checker": {
+              "$ref": "#/$defs/ward:java~1erroneous-thread-pool-constructor-checker"
             },
             "es-comparing-parameter-string-with-eq": {
               "$ref": "#/$defs/ward:java~1es-comparing-parameter-string-with-eq"
@@ -122116,11 +122695,20 @@
             "flogger-log-varargs": {
               "$ref": "#/$defs/ward:java~1flogger-log-varargs"
             },
+            "flogger-log-with-cause": {
+              "$ref": "#/$defs/ward:java~1flogger-log-with-cause"
+            },
+            "flogger-message-format": {
+              "$ref": "#/$defs/ward:java~1flogger-message-format"
+            },
             "flogger-per-without-rate-limit": {
               "$ref": "#/$defs/ward:java~1flogger-per-without-rate-limit"
             },
             "flogger-redundant-is-enabled": {
               "$ref": "#/$defs/ward:java~1flogger-redundant-is-enabled"
+            },
+            "flogger-required-modifiers": {
+              "$ref": "#/$defs/ward:java~1flogger-required-modifiers"
             },
             "flogger-split-log-statement": {
               "$ref": "#/$defs/ward:java~1flogger-split-log-statement"
@@ -122130,6 +122718,12 @@
             },
             "flogger-with-cause": {
               "$ref": "#/$defs/ward:java~1flogger-with-cause"
+            },
+            "flogger-without-cause": {
+              "$ref": "#/$defs/ward:java~1flogger-without-cause"
+            },
+            "for-each-iterable": {
+              "$ref": "#/$defs/ward:java~1for-each-iterable"
             },
             "for-loop-can-be-foreach": {
               "$ref": "#/$defs/ward:java~1for-loop-can-be-foreach"
@@ -122329,6 +122923,9 @@
             "identity-hash-map-boxing": {
               "$ref": "#/$defs/ward:java~1identity-hash-map-boxing"
             },
+            "identity-hash-map-usage": {
+              "$ref": "#/$defs/ward:java~1identity-hash-map-usage"
+            },
             "iil-elements-get-length-in-loop": {
               "$ref": "#/$defs/ward:java~1iil-elements-get-length-in-loop"
             },
@@ -122484,6 +123081,9 @@
             },
             "inject-scope-annotation-on-interface-or-abstract-class": {
               "$ref": "#/$defs/ward:java~1inject-scope-annotation-on-interface-or-abstract-class"
+            },
+            "injected-constructor-annotations": {
+              "$ref": "#/$defs/ward:java~1injected-constructor-annotations"
             },
             "inline-format-string": {
               "$ref": "#/$defs/ward:java~1inline-format-string"
@@ -122662,11 +123262,17 @@
             "j-unit-use-expected": {
               "$ref": "#/$defs/ward:java~1j-unit-use-expected"
             },
+            "j-unit3-floating-point-comparison-without-delta": {
+              "$ref": "#/$defs/ward:java~1j-unit3-floating-point-comparison-without-delta"
+            },
             "j-unit3-test-not-run": {
               "$ref": "#/$defs/ward:java~1j-unit3-test-not-run"
             },
             "j-unit4-class-annotation-non-static": {
               "$ref": "#/$defs/ward:java~1j-unit4-class-annotation-non-static"
+            },
+            "j-unit4-class-used-in-j-unit3": {
+              "$ref": "#/$defs/ward:java~1j-unit4-class-used-in-j-unit3"
             },
             "j-unit4-empty-methods": {
               "$ref": "#/$defs/ward:java~1j-unit4-empty-methods"
@@ -123048,6 +123654,9 @@
             },
             "mixed-descriptors": {
               "$ref": "#/$defs/ward:java~1mixed-descriptors"
+            },
+            "mixed-mutability-return-type": {
+              "$ref": "#/$defs/ward:java~1mixed-mutability-return-type"
             },
             "ml-sync-on-field-to-guard-changing-that-field": {
               "$ref": "#/$defs/ward:java~1ml-sync-on-field-to-guard-changing-that-field"
@@ -123514,8 +124123,14 @@
             "optional-map-unused-value": {
               "$ref": "#/$defs/ward:java~1optional-map-unused-value"
             },
+            "optional-not-present": {
+              "$ref": "#/$defs/ward:java~1optional-not-present"
+            },
             "optional-of-redundant-method": {
               "$ref": "#/$defs/ward:java~1optional-of-redundant-method"
+            },
+            "orphaned-format-string": {
+              "$ref": "#/$defs/ward:java~1orphaned-format-string"
             },
             "os-open-stream": {
               "$ref": "#/$defs/ward:java~1os-open-stream"
@@ -123643,6 +124258,9 @@
             "precondition-not-satisfied": {
               "$ref": "#/$defs/ward:java~1precondition-not-satisfied"
             },
+            "preconditions-check-not-null-repeated": {
+              "$ref": "#/$defs/ward:java~1preconditions-check-not-null-repeated"
+            },
             "preconditions-invalid-placeholder": {
               "$ref": "#/$defs/ward:java~1preconditions-invalid-placeholder"
             },
@@ -123663,6 +124281,9 @@
             },
             "primitive-wrapper-instantiation": {
               "$ref": "#/$defs/ward:java~1primitive-wrapper-instantiation"
+            },
+            "private-constructor-for-noninstantiable-module": {
+              "$ref": "#/$defs/ward:java~1private-constructor-for-noninstantiable-module"
             },
             "private-security-contract-proto-access": {
               "$ref": "#/$defs/ward:java~1private-security-contract-proto-access"
@@ -123703,6 +124324,9 @@
             "ps-public-semaphores": {
               "$ref": "#/$defs/ward:java~1ps-public-semaphores"
             },
+            "public-api-named-stream-should-return-stream": {
+              "$ref": "#/$defs/ward:java~1public-api-named-stream-should-return-stream"
+            },
             "public-member-in-non-public-type": {
               "$ref": "#/$defs/ward:java~1public-member-in-non-public-type"
             },
@@ -123717,6 +124341,9 @@
             },
             "qf-questionable-for-loop": {
               "$ref": "#/$defs/ward:java~1qf-questionable-for-loop"
+            },
+            "qualifier-or-scope-on-inject-method": {
+              "$ref": "#/$defs/ward:java~1qualifier-or-scope-on-inject-method"
             },
             "qualifier-with-type-use": {
               "$ref": "#/$defs/ward:java~1qualifier-with-type-use"
@@ -123858,6 +124485,9 @@
             },
             "restricted-api": {
               "$ref": "#/$defs/ward:java~1restricted-api"
+            },
+            "rethrow-reflective-operation-exception-as-linkage-error": {
+              "$ref": "#/$defs/ward:java~1rethrow-reflective-operation-exception-as-linkage-error"
             },
             "return-at-the-end-of-void-function": {
               "$ref": "#/$defs/ward:java~1return-at-the-end-of-void-function"
@@ -124429,6 +125059,9 @@
             "time-in-static-initializer": {
               "$ref": "#/$defs/ward:java~1time-in-static-initializer"
             },
+            "time-unit-conversion-checker": {
+              "$ref": "#/$defs/ward:java~1time-unit-conversion-checker"
+            },
             "tlw-two-lock-wait": {
               "$ref": "#/$defs/ward:java~1tlw-two-lock-wait"
             },
@@ -124486,8 +125119,17 @@
             "trust-all-certificates": {
               "$ref": "#/$defs/ward:java~1trust-all-certificates"
             },
+            "truth-assert-expected": {
+              "$ref": "#/$defs/ward:java~1truth-assert-expected"
+            },
             "truth-constant-asserts": {
               "$ref": "#/$defs/ward:java~1truth-constant-asserts"
+            },
+            "truth-contains-exactly-elements-in-usage": {
+              "$ref": "#/$defs/ward:java~1truth-contains-exactly-elements-in-usage"
+            },
+            "truth-get-or-default": {
+              "$ref": "#/$defs/ward:java~1truth-get-or-default"
             },
             "try-fail-throwable": {
               "$ref": "#/$defs/ward:java~1try-fail-throwable"
@@ -124714,6 +125356,9 @@
             "unsafe-deserialization-settings": {
               "$ref": "#/$defs/ward:java~1unsafe-deserialization-settings"
             },
+            "unsafe-locale-usage": {
+              "$ref": "#/$defs/ward:java~1unsafe-locale-usage"
+            },
             "unsafe-reflection": {
               "$ref": "#/$defs/ward:java~1unsafe-reflection"
             },
@@ -124887,6 +125532,9 @@
             },
             "useless-string-value-of": {
               "$ref": "#/$defs/ward:java~1useless-string-value-of"
+            },
+            "using-jsr305-check-return-value": {
+              "$ref": "#/$defs/ward:java~1using-jsr305-check-return-value"
             },
             "uuf-unused-field": {
               "$ref": "#/$defs/ward:java~1uuf-unused-field"
