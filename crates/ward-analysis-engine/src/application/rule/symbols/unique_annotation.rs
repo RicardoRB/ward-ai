@@ -606,6 +606,12 @@ mod tests {
     }
 
     #[test]
+    fn a_backslash_in_a_string_reads_as_the_character_it_escapes() {
+        let escaped = |text: &str| Lexer { chars: text.chars().collect(), at: 0, line: 1, column: 1, kotlin: false, out: Vec::new() }.escape();
+        assert_eq!(["n", "t", "r", "u0061", "u00zz", "q", ""].map(escaped), ['\n', '\t', '\r', 'a', '?', 'q', '\\']);
+    }
+
+    #[test]
     fn two_entities_of_one_table_are_both_reported_with_the_table() {
         let found = run(
             jpa(),

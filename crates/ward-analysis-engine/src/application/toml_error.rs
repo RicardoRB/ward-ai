@@ -33,15 +33,27 @@ fn located(text: &str, error: &toml::de::Error) -> Option<(String, usize)> {
 }
 
 fn translate(text: &str, message: &str, at: usize, spanned: &str) -> Option<(String, usize)> {
-    let date = |part: &str, range: &str, offset: usize| Some((format!("Invalid {part} (valid range {range})"), at + offset));
-    match message {
+    None::<Option<(String, usize)>>
+        .or_else(|| translate_first(text, message, at))
+        .or_else(|| translate_second(text, message, at, spanned))
+        .or_else(|| translate_third(text, message, at))
+        .or_else(|| translate_fourth(text, message, at))
+        .flatten()
+}
+
+fn date(at: usize, part: &str, range: &str, offset: usize) -> Option<(String, usize)> {
+    Some((format!("Invalid {part} (valid range {range})"), at + offset))
+}
+
+fn translate_first(text: &str, message: &str, at: usize) -> Option<Option<(String, usize)>> {
+    Some(match message {
         "duplicate key" => duplicate(text, at),
         "unclosed table, expected `]`" => {
             let found = at + text[at..].find(|c: char| c != ' ' && c != '\t').unwrap_or(0);
             Some((format!("{}, expected ]", unexpected(text, found)), found))
         }
         "floating-point number overflowed" => Some(("Float is too large".to_owned(), value_start(text, at))),
-        "invalid date, expected a two-digit month (MM)" => date("month", "01..12", 5),
+        "invalid date, expected a two-digit month (MM)" => date(at, "month", "01..12", 5),
         "invalid time, expected hour" => {
             let end = value_start(text, at) + token(&text[value_start(text, at)..]).len();
             Some((format!("{}, expected a date/time", unexpected(text, end)), end))
@@ -51,6 +63,12 @@ fn translate(text: &str, message: &str, at: usize, spanned: &str) -> Option<(Str
         _ if message.starts_with("cannot extend value of type") => not_a_table(text, at),
         "unclosed array, expected `]`" => unclosed(text, at, ('[', "] or a comma", "] or a value"), "array"),
         "unclosed inline table, expected `}`" => unclosed(text, at, ('{', "} or a comma", "a key or }"), "inline table"),
+        _ => return None,
+    })
+}
+
+fn translate_second(text: &str, message: &str, at: usize, spanned: &str) -> Option<Option<(String, usize)>> {
+    Some(match message {
         "invalid basic string, expected `\"`" if text[..at].ends_with('\\') => Some(("Unexpected '\\\\', expected \" or a character".to_owned(), at - 1)),
         "invalid basic string, expected `\"`" => Some((format!("{}, expected \" or a character", unexpected(text, at)), at)),
         "invalid literal string, expected `'`" => Some(literal(text, at)),
@@ -61,28 +79,40 @@ fn translate(text: &str, message: &str, at: usize, spanned: &str) -> Option<(Str
         "invalid multi-line basic string, expected `\"`" => Some((format!("{}, expected \"\"\" or a character", unexpected(text, at)), at)),
         "invalid multi-line literal string, expected `'`" => Some((format!("{}, expected '''", unexpected(text, at)), at)),
         "unexpected leading zero, expected nothing" => Some(("Leading zeros are not allowed".to_owned(), at)),
+        _ => return None,
+    })
+}
+
+fn translate_third(text: &str, message: &str, at: usize) -> Option<Option<(String, usize)>> {
+    Some(match message {
         "extra comma in array, expected value" => Some((format!("{}, expected ], a value, or a newline", unexpected(text, at)), at)),
         "key with no value, expected `=`" if text[at..].starts_with(['\n', '\r']) || at == text.len() => Some((format!("{}, expected . or =", unexpected(text, at)), at)),
         "key with no value, expected `=`" => Some((format!("Unexpected '{}', expected . or =", word(&text[at..])), at)),
         "unclosed array table, expected `]`" if at > 0 && text[..at].ends_with(']') => Some(("Unexpected ']', expected ]] or .".to_owned(), at - 1)),
         "extra assignment between key-value pairs, expected `,`" => key_before(text, at).map(|key| (format!("Unexpected '{}', expected }}, a comma, or a newline", token(&text[key..])), key)),
-        "invalid time, expected minute between 00 and 59" => date("minutes", "00..59", time_offset(text, at) + 3),
-        "invalid time, expected second between 00 and 60" => date("seconds", "00..59", time_offset(text, at) + 6),
+        "invalid time, expected minute between 00 and 59" => date(at, "minutes", "00..59", time_offset(text, at) + 3),
+        "invalid time, expected second between 00 and 60" => date(at, "seconds", "00..59", time_offset(text, at) + 6),
         "string values must be quoted, expected literal string" | "integer number overflowed" | "`_` may only go between digits, expected nothing" => number(text, value_start(text, at)),
         _ if NUMBER_ERRORS.iter().any(|prefix| message.starts_with(prefix)) => number(text, value_start(text, at)),
         _ if message.starts_with("too few unicode value digits") || message.starts_with("invalid unicode") || message.starts_with("invalid value, expected unicode") => text[..at].rfind('\\').map(|escape| ("Invalid unicode escape sequence".to_owned(), escape)),
+        _ => return None,
+    })
+}
+
+fn translate_fourth(text: &str, message: &str, at: usize) -> Option<Option<(String, usize)>> {
+    Some(match message {
         "unexpected key or value, expected newline, `#`" if header_closed_twice(text, at) => Some(("Unexpected ']]', expected ] or .".to_owned(), at - 1)),
         "extra `=`, expected nothing" => Some((format!("{}, expected a value", unexpected(text, at)), at)),
         "unexpected key or value, expected newline, `#`" => Some((format!("{}, expected a newline or end-of-input", unexpected(text, at)), at)),
         "unquoted keys cannot be empty, expected letters, numbers, `-`, `_`" => empty_key(text, at),
-        "invalid date, expected month between 01 and 12" => date("month", "01..12", 5),
-        "invalid date, expected day between 01 and 31" => date("day", "01..28/31", 8),
+        "invalid date, expected month between 01 and 12" => date(at, "month", "01..12", 5),
+        "invalid date, expected day between 01 and 31" => date(at, "day", "01..28/31", 8),
         _ if message.starts_with("invalid date, expected day between 01 and ") => month_day(text, at),
-        "invalid time, expected hour between 00 and 23" => date("hour", "00..23", time_offset(text, at)),
+        "invalid time, expected hour between 00 and 23" => date(at, "hour", "00..23", time_offset(text, at)),
         _ if message.starts_with("missing escaped value") && at > 0 => Some((format!("Invalid escape sequence '{}'", text.get(at - 1..=at).unwrap_or("\\")), at - 1)),
         _ if message.starts_with("invalid type: integer") => Some(("Integer is too large".to_owned(), at)),
-        _ => None,
-    }
+        _ => return None,
+    })
 }
 
 /// `Unexpected 'c'`, or the end of the line or of the input, at byte `at`.
