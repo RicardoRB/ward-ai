@@ -1,25 +1,25 @@
 # Status of the security rows in java: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
 allow-backup = "not-applicable"
-argument-injection = { status = "planned", issue = "#1087" }
-cdk-open-security-group = { status = "planned", issue = "#1087" }
-cdk-public-bucket = { status = "planned", issue = "#1087" }
-cdk-unencrypted-storage = { status = "planned", issue = "#1087" }
-cdk-wildcard-iam-policy = { status = "planned", issue = "#1087" }
+argument-injection = "not-applicable"
+cdk-open-security-group = "implemented"
+cdk-public-bucket = "implemented"
+cdk-unencrypted-storage = "implemented"
+cdk-wildcard-iam-policy = "implemented"
 certificate-revocation-check-disabled = "not-applicable"
 cleartext-transport = "implemented"
-cleartext-url = { status = "planned", issue = "#1087" }
+cleartext-url = "not-applicable"
 code-injection = "not-applicable"
 constant-gcm-nonce = "implemented"
-cookie-broad-scope = { status = "planned", issue = "#1087" }
-cookie-missing-http-only = { status = "planned", issue = "#1087" }
-cookie-missing-same-site = { status = "planned", issue = "#1087" }
+cookie-broad-scope = "implemented"
+cookie-missing-http-only = "not-applicable"
+cookie-missing-same-site = "implemented"
 cookie-missing-secure = "implemented"
 csrf-protection-disabled = "implemented"
 debuggable-application = "not-applicable"
 django-insecure-settings = "not-applicable"
 dom-xss = "not-applicable"
-dsa-signature-algorithm = { status = "planned", issue = "#1085" }
+dsa-signature-algorithm = "implemented"
 ecb-mode = "implemented"
 environment-injection = "implemented"
 exported-content-provider = "not-applicable"
@@ -27,9 +27,9 @@ exported-receiver = "not-applicable"
 exported-service = "not-applicable"
 expression-injection = "implemented"
 flask-insecure-config = "not-applicable"
-hard-coded-credential = { status = "planned", issue = "#1087" }
+hard-coded-credential = "implemented"
 hard-coded-password = "implemented"
-hard-coded-secret = { status = "planned", issue = "#1087" }
+hard-coded-secret = "implemented"
 hard-coded-security-protocol = "not-applicable"
 hard-coded-ssl-protocols = "not-applicable"
 header-injection = "not-applicable"
@@ -42,8 +42,8 @@ jndi-injection = "implemented"
 jwt-without-verification = "implemented"
 ldap-injection = "implemented"
 log-forging = "implemented"
-missing-frame-protection = { status = "planned", issue = "#1087" }
-nosql-injection = { status = "planned", issue = "#1087" }
+missing-frame-protection = "implemented"
+nosql-injection = "implemented"
 obsolete-key-derivation = "not-applicable"
 path-injection = "not-applicable"
 permissive-cors = "implemented"
@@ -54,30 +54,30 @@ script-injection = "implemented"
 server-side-request-forgery = "implemented"
 session-attribute-injection = "implemented"
 shell-option = "not-applicable"
-sql-built-from-parameter = { status = "planned", issue = "#1087" }
-sql-string-formatting = { status = "planned", issue = "#1087" }
+sql-built-from-parameter = "implemented"
+sql-string-formatting = "implemented"
 static-iv = "implemented"
-template-autoescape-disabled = { status = "planned", issue = "#1087" }
-template-injection = { status = "planned", issue = "#1087" }
+template-autoescape-disabled = "implemented"
+template-injection = "implemented"
 tls-verification-disabled = "not-applicable"
 token-validation-disabled = "not-applicable"
 trust-all-certificates = "implemented"
 unauthenticated-cbc = "implemented"
-unfinished-aead = { status = "planned", issue = "#1087" }
+unfinished-aead = "not-applicable"
 unsafe-deserialization-settings = "implemented"
-unsafe-framework-trust = { status = "planned", issue = "#1087" }
+unsafe-framework-trust = "not-applicable"
 unsafe-public-function = "not-applicable"
 unsafe-reflection = "implemented"
 untrusted-deserialization = "implemented"
 untrusted-redirect = "implemented"
 untrusted-request-url = "not-applicable"
 userdefaults-secret = "not-applicable"
-weak-argon2-parameters = { status = "planned", issue = "#1087" }
+weak-argon2-parameters = "implemented"
 weak-cipher = "implemented"
-weak-gcm-tag-length = { status = "planned", issue = "#1087" }
+weak-gcm-tag-length = "implemented"
 weak-hash = "implemented"
 weak-key-size = "implemented"
-weak-password-hash = { status = "planned", issue = "#1087" }
+weak-password-hash = "implemented"
 weak-random = "not-applicable"
 weak-tls-protocol = "implemented"
 wildcard-post-message = "not-applicable"

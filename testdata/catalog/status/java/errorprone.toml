@@ -10,7 +10,7 @@ ambiguous-method-reference = { status = "planned", issue = "#319" }
 android-injection-before-super = "implemented"
 annotate-format-method = { status = "planned", issue = "#319" }
 annotation-mirror-to-string = "implemented"
-annotation-position = { status = "planned", issue = "#319" }
+annotation-position = "implemented"
 annotation-value-to-string = "implemented"
 argument-selection-defect-checker = { status = "planned", issue = "#319" }
 array-equals = "implemented"
@@ -51,8 +51,8 @@ ban-serializable-read = "implemented"
 bare-dot-metacharacter = "implemented"
 big-decimal-equals = "implemented"
 big-decimal-literal-double = "implemented"
-binder-identity-restored-dangerously = { status = "planned", issue = "#319" }
-binding-to-unqualified-common-type = { status = "planned", issue = "#319" }
+binder-identity-restored-dangerously = "implemented"
+binding-to-unqualified-common-type = "implemented"
 boolean-literal = "implemented"
 boolean-parameter = { status = "planned", issue = "#319" }
 bootclasspath-shadowing = { status = "planned", issue = "#932" }
@@ -136,7 +136,7 @@ empty-if = "implemented"
 empty-set-multibinding-contributions = "implemented"
 empty-top-level-declaration = "implemented"
 enum-ordinal = "implemented"
-equals-broken-for-null = { status = "planned", issue = "#319" }
+equals-broken-for-null = "implemented"
 equals-get-class = "implemented"
 equals-incompatible-type = { status = "planned", issue = "#319" }
 equals-missing-nullable = "implemented"
@@ -328,7 +328,7 @@ misleading-escaped-space = "implemented"
 misplaced-scope-annotations = "implemented"
 missing-cases-in-enum-switch = { status = "planned", issue = "#319" }
 missing-default = "implemented"
-missing-fail = { status = "planned", issue = "#319" }
+missing-fail = "implemented"
 missing-implements-comparable = "implemented"
 missing-runtime-retention = "implemented"
 missing-super-call = "implemented"
@@ -348,7 +348,7 @@ modifying-collection-with-itself = "implemented"
 more-than-one-injectable-constructor = "implemented"
 more-than-one-qualifier = "implemented"
 multi-variable-declaration = "implemented"
-multimap-keys = { status = "planned", issue = "#319" }
+multimap-keys = "implemented"
 multiple-nullness-annotations = "implemented"
 multiple-parallel-or-sequential-calls = "implemented"
 multiple-top-level-classes = "implemented"
@@ -389,7 +389,7 @@ object-to-string = { status = "planned", issue = "#319" }
 objects-hash-code-primitive = "implemented"
 operator-precedence = "implemented"
 optional-equality = "implemented"
-optional-map-to-optional = { status = "planned", issue = "#319" }
+optional-map-to-optional = "implemented"
 optional-map-unused-value = "implemented"
 optional-not-present = "implemented"
 optional-of-redundant-method = "implemented"
@@ -414,7 +414,7 @@ period-time-math = "implemented"
 preconditions-check-not-null-repeated = "implemented"
 preconditions-invalid-placeholder = "implemented"
 prefer-charset-overload = { status = "planned", issue = "#319" }
-prefer-instanceof-over-get-kind = { status = "planned", issue = "#319" }
+prefer-instanceof-over-get-kind = "implemented"
 prefer-java-time-overload = { status = "planned", issue = "#319" }
 prefer-preconditions = "implemented"
 prefer-throws-tag = "implemented"
@@ -547,7 +547,7 @@ unicode-in-code = "implemented"
 unnamed-variable = { status = "planned", issue = "#319" }
 unnecessarily-used-value = { status = "planned", issue = "#319" }
 unnecessarily-visible = { status = "planned", issue = "#319" }
-unnecessary-anonymous-class = { status = "planned", issue = "#319" }
+unnecessary-anonymous-class = "implemented"
 unnecessary-assignment = "implemented"
 unnecessary-async = { status = "planned", issue = "#319" }
 unnecessary-boxed-assignment = { status = "planned", issue = "#319" }
@@ -592,7 +592,7 @@ var-with-primitive = "implemented"
 variable-name-same-as-type = "implemented"
 varifier = { status = "planned", issue = "#319" }
 void-missing-nullable = "implemented"
-void-used = { status = "planned", issue = "#319" }
+void-used = "implemented"
 wait-not-in-loop = "implemented"
 wakelock-released-dangerously = { status = "planned", issue = "#319" }
 wrong-oneof = "implemented"

@@ -4903,6 +4903,25 @@
         }
       }
     },
+    "ward:java/annotation-position": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/annotation-use-style": {
       "type": "object",
       "additionalProperties": false,
@@ -7024,6 +7043,44 @@
         }
       }
     },
+    "ward:java/binder-identity-restored-dangerously": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/binding-to-unqualified-common-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/bit-add-of-signed-byte": {
       "type": "object",
       "additionalProperties": false,
@@ -7446,6 +7503,63 @@
         }
       }
     },
+    "ward:java/caa-covariant-array-field": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/caa-covariant-array-local": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/caa-covariant-array-return": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/cache-loader-null": {
       "type": "object",
       "additionalProperties": false,
@@ -7618,6 +7732,82 @@
         "pattern": {
           "type": "string",
           "description": "A regular expression."
+        }
+      }
+    },
+    "ward:java/cdk-open-security-group": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/cdk-public-bucket": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/cdk-unencrypted-storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/cdk-wildcard-iam-policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -8897,6 +9087,44 @@
       }
     },
     "ward:java/control-statement-braces": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/cookie-broad-scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/cookie-missing-same-site": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -11055,6 +11283,25 @@
         }
       }
     },
+    "ward:java/dsa-signature-algorithm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/duplicate-code": {
       "type": "object",
       "additionalProperties": false,
@@ -12072,6 +12319,25 @@
         },
         "ignore-equals-ignore-case": {
           "type": "boolean"
+        }
+      }
+    },
+    "ward:java/equals-broken-for-null": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -14058,6 +14324,25 @@
         }
       }
     },
+    "ward:java/hard-coded-credential": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/hard-coded-crypto-key": {
       "type": "object",
       "additionalProperties": false,
@@ -14111,6 +14396,25 @@
       }
     },
     "ward:java/hard-coded-sd-card-path": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/hard-coded-secret": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -19429,6 +19733,44 @@
         }
       }
     },
+    "ward:java/missing-fail": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/missing-frame-protection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/missing-implements-comparable": {
       "type": "object",
       "additionalProperties": false,
@@ -20338,6 +20680,25 @@
       }
     },
     "ward:java/multiline-comment-leading-asterisk-presence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/multimap-keys": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -21644,6 +22005,32 @@
         }
       }
     },
+    "ward:java/nosql-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:java/np-always-null": {
       "type": "object",
       "additionalProperties": false,
@@ -22787,6 +23174,25 @@
         }
       }
     },
+    "ward:java/optional-map-to-optional": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/optional-map-unused-value": {
       "type": "object",
       "additionalProperties": false,
@@ -23730,6 +24136,25 @@
       }
     },
     "ward:java/preconditions-invalid-placeholder": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/prefer-instanceof-over-get-kind": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -27448,6 +27873,25 @@
         }
       }
     },
+    "ward:java/sql-built-from-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/sql-injection": {
       "type": "object",
       "additionalProperties": false,
@@ -27471,6 +27915,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:java/sql-string-formatting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -28553,6 +29016,51 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:java/template-autoescape-disabled": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/template-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -30249,6 +30757,25 @@
       }
     },
     "ward:java/unnecessary-annotation-value-element": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/unnecessary-anonymous-class": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -32491,6 +33018,25 @@
         }
       }
     },
+    "ward:java/void-used": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/vsc-vulnerable-security-check-methods": {
       "type": "object",
       "additionalProperties": false,
@@ -32567,7 +33113,45 @@
         }
       }
     },
+    "ward:java/weak-argon2-parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/weak-cipher": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/weak-gcm-tag-length": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -32606,6 +33190,25 @@
       }
     },
     "ward:java/weak-key-size": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/weak-password-hash": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -113253,6 +113856,7 @@
               "java.annotation-location",
               "java.annotation-mirror-to-string",
               "java.annotation-on-same-line",
+              "java.annotation-position",
               "java.annotation-use-style",
               "java.annotation-value-invalid",
               "java.annotation-value-to-string",
@@ -113360,6 +113964,8 @@
               "java.big-decimal-equals",
               "java.big-decimal-literal-double",
               "java.big-integer-instantiation",
+              "java.binder-identity-restored-dangerously",
+              "java.binding-to-unqualified-common-type",
               "java.bit-add-of-signed-byte",
               "java.bit-and",
               "java.bit-and-zz",
@@ -113382,6 +113988,9 @@
               "java.bx-unboxing-immediately-reboxed",
               "java.byte-buffer-backing-array",
               "java.c-style-array-declaration",
+              "java.caa-covariant-array-field",
+              "java.caa-covariant-array-local",
+              "java.caa-covariant-array-return",
               "java.cache-loader-null",
               "java.call-super-first",
               "java.call-super-in-constructor",
@@ -113391,6 +114000,10 @@
               "java.catch-and-print-stack-trace",
               "java.catch-fail",
               "java.catch-parameter-name",
+              "java.cdk-open-security-group",
+              "java.cdk-public-bucket",
+              "java.cdk-unencrypted-storage",
+              "java.cdk-wildcard-iam-policy",
               "java.chaining-constructor-ignores-parameter",
               "java.character-get-numeric-value",
               "java.check-not-null-multiple-times",
@@ -113456,6 +114069,8 @@
               "java.constructors-declaration-grouping",
               "java.control-flow-in-test",
               "java.control-statement-braces",
+              "java.cookie-broad-scope",
+              "java.cookie-missing-same-site",
               "java.cookie-missing-secure",
               "java.coupling-between-objects",
               "java.covariant-equals",
@@ -113566,6 +114181,7 @@
               "java.double-checked-locking",
               "java.dp-create-classloader-inside-do-privileged",
               "java.dp-do-inside-do-privileged",
+              "java.dsa-signature-algorithm",
               "java.duplicate-code",
               "java.duplicate-date-format-field",
               "java.duplicate-map-keys",
@@ -113617,6 +114233,7 @@
               "java.eq-self-use-object",
               "java.eq-unusual",
               "java.equals-avoid-null",
+              "java.equals-broken-for-null",
               "java.equals-get-class",
               "java.equals-hash-code",
               "java.equals-missing-nullable",
@@ -113719,9 +114336,11 @@
               "java.guice-assisted-parameters",
               "java.guice-inject-on-final-field",
               "java.guice-nested-combine",
+              "java.hard-coded-credential",
               "java.hard-coded-crypto-key",
               "java.hard-coded-password",
               "java.hard-coded-sd-card-path",
+              "java.hard-coded-secret",
               "java.hash-code-in-objects-hash",
               "java.hashtable-contains",
               "java.he-equals-use-hashcode",
@@ -113986,6 +114605,8 @@
               "java.missing-ctor",
               "java.missing-default",
               "java.missing-deprecated",
+              "java.missing-fail",
+              "java.missing-frame-protection",
               "java.missing-implements-comparable",
               "java.missing-javadoc",
               "java.missing-javadoc-type",
@@ -114034,6 +114655,7 @@
               "java.mtia-suspect-struts-instance-field",
               "java.multi-variable-declaration",
               "java.multiline-comment-leading-asterisk-presence",
+              "java.multimap-keys",
               "java.multiple-nullness-annotations",
               "java.multiple-parallel-or-sequential-calls",
               "java.multiple-string-literals",
@@ -114099,6 +114721,7 @@
               "java.non-static-initializer",
               "java.non-thread-safe-singleton",
               "java.nonnull-field-read-before-init",
+              "java.nosql-injection",
               "java.np-always-null",
               "java.np-always-null-exception",
               "java.np-argument-might-be-null",
@@ -114159,6 +114782,7 @@
               "java.operator-precedence",
               "java.optimizable-to-array-call",
               "java.optional-equality",
+              "java.optional-map-to-optional",
               "java.optional-map-unused-value",
               "java.optional-not-present",
               "java.optional-of-redundant-method",
@@ -114208,6 +114832,7 @@
               "java.precondition-not-satisfied",
               "java.preconditions-check-not-null-repeated",
               "java.preconditions-invalid-placeholder",
+              "java.prefer-instanceof-over-get-kind",
               "java.prefer-preconditions",
               "java.prefer-throws-tag",
               "java.premature-declaration",
@@ -114399,7 +115024,9 @@
               "java.sp-spin-on-field",
               "java.sql-bad-prepared-statement-access",
               "java.sql-bad-resultset-access",
+              "java.sql-built-from-parameter",
               "java.sql-injection",
+              "java.sql-string-formatting",
               "java.sr-not-checked",
               "java.ss-should-be-static",
               "java.ssd-do-not-use-instance-lock-on-shared-static-data",
@@ -114456,6 +115083,8 @@
               "java.system-exit-outside-main",
               "java.system-out",
               "java.system-println",
+              "java.template-autoescape-disabled",
+              "java.template-injection",
               "java.temporal-accessor-get-chrono-field",
               "java.test-class-without-test-cases",
               "java.test-exception-checker",
@@ -114544,6 +115173,7 @@
               "java.unit-test-should-use-before-annotation",
               "java.unit-test-should-use-test-annotation",
               "java.unnecessary-annotation-value-element",
+              "java.unnecessary-anonymous-class",
               "java.unnecessary-assignment",
               "java.unnecessary-block",
               "java.unnecessary-boolean-assertion",
@@ -114658,13 +115288,17 @@
               "java.vo-volatile-increment",
               "java.vo-volatile-reference-to-array",
               "java.void-missing-nullable",
+              "java.void-used",
               "java.vsc-vulnerable-security-check-methods",
               "java.wa-await-not-in-loop",
               "java.wa-not-in-loop",
               "java.wait-not-in-loop",
+              "java.weak-argon2-parameters",
               "java.weak-cipher",
+              "java.weak-gcm-tag-length",
               "java.weak-hash",
               "java.weak-key-size",
+              "java.weak-password-hash",
               "java.weak-tls-protocol",
               "java.when-should-be-used",
               "java.while-loop-with-literal-boolean",
@@ -118998,6 +119632,7 @@
               "java.annotation-location",
               "java.annotation-mirror-to-string",
               "java.annotation-on-same-line",
+              "java.annotation-position",
               "java.annotation-use-style",
               "java.annotation-value-invalid",
               "java.annotation-value-to-string",
@@ -119105,6 +119740,8 @@
               "java.big-decimal-equals",
               "java.big-decimal-literal-double",
               "java.big-integer-instantiation",
+              "java.binder-identity-restored-dangerously",
+              "java.binding-to-unqualified-common-type",
               "java.bit-add-of-signed-byte",
               "java.bit-and",
               "java.bit-and-zz",
@@ -119127,6 +119764,9 @@
               "java.bx-unboxing-immediately-reboxed",
               "java.byte-buffer-backing-array",
               "java.c-style-array-declaration",
+              "java.caa-covariant-array-field",
+              "java.caa-covariant-array-local",
+              "java.caa-covariant-array-return",
               "java.cache-loader-null",
               "java.call-super-first",
               "java.call-super-in-constructor",
@@ -119136,6 +119776,10 @@
               "java.catch-and-print-stack-trace",
               "java.catch-fail",
               "java.catch-parameter-name",
+              "java.cdk-open-security-group",
+              "java.cdk-public-bucket",
+              "java.cdk-unencrypted-storage",
+              "java.cdk-wildcard-iam-policy",
               "java.chaining-constructor-ignores-parameter",
               "java.character-get-numeric-value",
               "java.check-not-null-multiple-times",
@@ -119201,6 +119845,8 @@
               "java.constructors-declaration-grouping",
               "java.control-flow-in-test",
               "java.control-statement-braces",
+              "java.cookie-broad-scope",
+              "java.cookie-missing-same-site",
               "java.cookie-missing-secure",
               "java.coupling-between-objects",
               "java.covariant-equals",
@@ -119311,6 +119957,7 @@
               "java.double-checked-locking",
               "java.dp-create-classloader-inside-do-privileged",
               "java.dp-do-inside-do-privileged",
+              "java.dsa-signature-algorithm",
               "java.duplicate-code",
               "java.duplicate-date-format-field",
               "java.duplicate-map-keys",
@@ -119362,6 +120009,7 @@
               "java.eq-self-use-object",
               "java.eq-unusual",
               "java.equals-avoid-null",
+              "java.equals-broken-for-null",
               "java.equals-get-class",
               "java.equals-hash-code",
               "java.equals-missing-nullable",
@@ -119464,9 +120112,11 @@
               "java.guice-assisted-parameters",
               "java.guice-inject-on-final-field",
               "java.guice-nested-combine",
+              "java.hard-coded-credential",
               "java.hard-coded-crypto-key",
               "java.hard-coded-password",
               "java.hard-coded-sd-card-path",
+              "java.hard-coded-secret",
               "java.hash-code-in-objects-hash",
               "java.hashtable-contains",
               "java.he-equals-use-hashcode",
@@ -119731,6 +120381,8 @@
               "java.missing-ctor",
               "java.missing-default",
               "java.missing-deprecated",
+              "java.missing-fail",
+              "java.missing-frame-protection",
               "java.missing-implements-comparable",
               "java.missing-javadoc",
               "java.missing-javadoc-type",
@@ -119779,6 +120431,7 @@
               "java.mtia-suspect-struts-instance-field",
               "java.multi-variable-declaration",
               "java.multiline-comment-leading-asterisk-presence",
+              "java.multimap-keys",
               "java.multiple-nullness-annotations",
               "java.multiple-parallel-or-sequential-calls",
               "java.multiple-string-literals",
@@ -119844,6 +120497,7 @@
               "java.non-static-initializer",
               "java.non-thread-safe-singleton",
               "java.nonnull-field-read-before-init",
+              "java.nosql-injection",
               "java.np-always-null",
               "java.np-always-null-exception",
               "java.np-argument-might-be-null",
@@ -119904,6 +120558,7 @@
               "java.operator-precedence",
               "java.optimizable-to-array-call",
               "java.optional-equality",
+              "java.optional-map-to-optional",
               "java.optional-map-unused-value",
               "java.optional-not-present",
               "java.optional-of-redundant-method",
@@ -119953,6 +120608,7 @@
               "java.precondition-not-satisfied",
               "java.preconditions-check-not-null-repeated",
               "java.preconditions-invalid-placeholder",
+              "java.prefer-instanceof-over-get-kind",
               "java.prefer-preconditions",
               "java.prefer-throws-tag",
               "java.premature-declaration",
@@ -120144,7 +120800,9 @@
               "java.sp-spin-on-field",
               "java.sql-bad-prepared-statement-access",
               "java.sql-bad-resultset-access",
+              "java.sql-built-from-parameter",
               "java.sql-injection",
+              "java.sql-string-formatting",
               "java.sr-not-checked",
               "java.ss-should-be-static",
               "java.ssd-do-not-use-instance-lock-on-shared-static-data",
@@ -120201,6 +120859,8 @@
               "java.system-exit-outside-main",
               "java.system-out",
               "java.system-println",
+              "java.template-autoescape-disabled",
+              "java.template-injection",
               "java.temporal-accessor-get-chrono-field",
               "java.test-class-without-test-cases",
               "java.test-exception-checker",
@@ -120289,6 +120949,7 @@
               "java.unit-test-should-use-before-annotation",
               "java.unit-test-should-use-test-annotation",
               "java.unnecessary-annotation-value-element",
+              "java.unnecessary-anonymous-class",
               "java.unnecessary-assignment",
               "java.unnecessary-block",
               "java.unnecessary-boolean-assertion",
@@ -120403,13 +121064,17 @@
               "java.vo-volatile-increment",
               "java.vo-volatile-reference-to-array",
               "java.void-missing-nullable",
+              "java.void-used",
               "java.vsc-vulnerable-security-check-methods",
               "java.wa-await-not-in-loop",
               "java.wa-not-in-loop",
               "java.wait-not-in-loop",
+              "java.weak-argon2-parameters",
               "java.weak-cipher",
+              "java.weak-gcm-tag-length",
               "java.weak-hash",
               "java.weak-key-size",
+              "java.weak-password-hash",
               "java.weak-tls-protocol",
               "java.when-should-be-used",
               "java.while-loop-with-literal-boolean",
@@ -125248,6 +125913,9 @@
             "annotation-on-same-line": {
               "$ref": "#/$defs/ward:java~1annotation-on-same-line"
             },
+            "annotation-position": {
+              "$ref": "#/$defs/ward:java~1annotation-position"
+            },
             "annotation-use-style": {
               "$ref": "#/$defs/ward:java~1annotation-use-style"
             },
@@ -125569,6 +126237,12 @@
             "big-integer-instantiation": {
               "$ref": "#/$defs/ward:java~1big-integer-instantiation"
             },
+            "binder-identity-restored-dangerously": {
+              "$ref": "#/$defs/ward:java~1binder-identity-restored-dangerously"
+            },
+            "binding-to-unqualified-common-type": {
+              "$ref": "#/$defs/ward:java~1binding-to-unqualified-common-type"
+            },
             "bit-add-of-signed-byte": {
               "$ref": "#/$defs/ward:java~1bit-add-of-signed-byte"
             },
@@ -125635,6 +126309,15 @@
             "c-style-array-declaration": {
               "$ref": "#/$defs/ward:java~1c-style-array-declaration"
             },
+            "caa-covariant-array-field": {
+              "$ref": "#/$defs/ward:java~1caa-covariant-array-field"
+            },
+            "caa-covariant-array-local": {
+              "$ref": "#/$defs/ward:java~1caa-covariant-array-local"
+            },
+            "caa-covariant-array-return": {
+              "$ref": "#/$defs/ward:java~1caa-covariant-array-return"
+            },
             "cache-loader-null": {
               "$ref": "#/$defs/ward:java~1cache-loader-null"
             },
@@ -125661,6 +126344,18 @@
             },
             "catch-parameter-name": {
               "$ref": "#/$defs/ward:java~1catch-parameter-name"
+            },
+            "cdk-open-security-group": {
+              "$ref": "#/$defs/ward:java~1cdk-open-security-group"
+            },
+            "cdk-public-bucket": {
+              "$ref": "#/$defs/ward:java~1cdk-public-bucket"
+            },
+            "cdk-unencrypted-storage": {
+              "$ref": "#/$defs/ward:java~1cdk-unencrypted-storage"
+            },
+            "cdk-wildcard-iam-policy": {
+              "$ref": "#/$defs/ward:java~1cdk-wildcard-iam-policy"
             },
             "chaining-constructor-ignores-parameter": {
               "$ref": "#/$defs/ward:java~1chaining-constructor-ignores-parameter"
@@ -125856,6 +126551,12 @@
             },
             "control-statement-braces": {
               "$ref": "#/$defs/ward:java~1control-statement-braces"
+            },
+            "cookie-broad-scope": {
+              "$ref": "#/$defs/ward:java~1cookie-broad-scope"
+            },
+            "cookie-missing-same-site": {
+              "$ref": "#/$defs/ward:java~1cookie-missing-same-site"
             },
             "cookie-missing-secure": {
               "$ref": "#/$defs/ward:java~1cookie-missing-secure"
@@ -126187,6 +126888,9 @@
             "dp-do-inside-do-privileged": {
               "$ref": "#/$defs/ward:java~1dp-do-inside-do-privileged"
             },
+            "dsa-signature-algorithm": {
+              "$ref": "#/$defs/ward:java~1dsa-signature-algorithm"
+            },
             "duplicate-code": {
               "$ref": "#/$defs/ward:java~1duplicate-code"
             },
@@ -126339,6 +127043,9 @@
             },
             "equals-avoid-null": {
               "$ref": "#/$defs/ward:java~1equals-avoid-null"
+            },
+            "equals-broken-for-null": {
+              "$ref": "#/$defs/ward:java~1equals-broken-for-null"
             },
             "equals-get-class": {
               "$ref": "#/$defs/ward:java~1equals-get-class"
@@ -126646,6 +127353,9 @@
             "guice-nested-combine": {
               "$ref": "#/$defs/ward:java~1guice-nested-combine"
             },
+            "hard-coded-credential": {
+              "$ref": "#/$defs/ward:java~1hard-coded-credential"
+            },
             "hard-coded-crypto-key": {
               "$ref": "#/$defs/ward:java~1hard-coded-crypto-key"
             },
@@ -126654,6 +127364,9 @@
             },
             "hard-coded-sd-card-path": {
               "$ref": "#/$defs/ward:java~1hard-coded-sd-card-path"
+            },
+            "hard-coded-secret": {
+              "$ref": "#/$defs/ward:java~1hard-coded-secret"
             },
             "hash-code-in-objects-hash": {
               "$ref": "#/$defs/ward:java~1hash-code-in-objects-hash"
@@ -127447,6 +128160,12 @@
             "missing-deprecated": {
               "$ref": "#/$defs/ward:java~1missing-deprecated"
             },
+            "missing-fail": {
+              "$ref": "#/$defs/ward:java~1missing-fail"
+            },
+            "missing-frame-protection": {
+              "$ref": "#/$defs/ward:java~1missing-frame-protection"
+            },
             "missing-implements-comparable": {
               "$ref": "#/$defs/ward:java~1missing-implements-comparable"
             },
@@ -127590,6 +128309,9 @@
             },
             "multiline-comment-leading-asterisk-presence": {
               "$ref": "#/$defs/ward:java~1multiline-comment-leading-asterisk-presence"
+            },
+            "multimap-keys": {
+              "$ref": "#/$defs/ward:java~1multimap-keys"
             },
             "multiple-nullness-annotations": {
               "$ref": "#/$defs/ward:java~1multiple-nullness-annotations"
@@ -127786,6 +128508,9 @@
             "nonnull-field-read-before-init": {
               "$ref": "#/$defs/ward:java~1nonnull-field-read-before-init"
             },
+            "nosql-injection": {
+              "$ref": "#/$defs/ward:java~1nosql-injection"
+            },
             "np-always-null": {
               "$ref": "#/$defs/ward:java~1np-always-null"
             },
@@ -127966,6 +128691,9 @@
             "optional-equality": {
               "$ref": "#/$defs/ward:java~1optional-equality"
             },
+            "optional-map-to-optional": {
+              "$ref": "#/$defs/ward:java~1optional-map-to-optional"
+            },
             "optional-map-unused-value": {
               "$ref": "#/$defs/ward:java~1optional-map-unused-value"
             },
@@ -128112,6 +128840,9 @@
             },
             "preconditions-invalid-placeholder": {
               "$ref": "#/$defs/ward:java~1preconditions-invalid-placeholder"
+            },
+            "prefer-instanceof-over-get-kind": {
+              "$ref": "#/$defs/ward:java~1prefer-instanceof-over-get-kind"
             },
             "prefer-preconditions": {
               "$ref": "#/$defs/ward:java~1prefer-preconditions"
@@ -128686,8 +129417,14 @@
             "sql-bad-resultset-access": {
               "$ref": "#/$defs/ward:java~1sql-bad-resultset-access"
             },
+            "sql-built-from-parameter": {
+              "$ref": "#/$defs/ward:java~1sql-built-from-parameter"
+            },
             "sql-injection": {
               "$ref": "#/$defs/ward:java~1sql-injection"
+            },
+            "sql-string-formatting": {
+              "$ref": "#/$defs/ward:java~1sql-string-formatting"
             },
             "sr-not-checked": {
               "$ref": "#/$defs/ward:java~1sr-not-checked"
@@ -128856,6 +129593,12 @@
             },
             "system-println": {
               "$ref": "#/$defs/ward:java~1system-println"
+            },
+            "template-autoescape-disabled": {
+              "$ref": "#/$defs/ward:java~1template-autoescape-disabled"
+            },
+            "template-injection": {
+              "$ref": "#/$defs/ward:java~1template-injection"
             },
             "temporal-accessor-get-chrono-field": {
               "$ref": "#/$defs/ward:java~1temporal-accessor-get-chrono-field"
@@ -129120,6 +129863,9 @@
             },
             "unnecessary-annotation-value-element": {
               "$ref": "#/$defs/ward:java~1unnecessary-annotation-value-element"
+            },
+            "unnecessary-anonymous-class": {
+              "$ref": "#/$defs/ward:java~1unnecessary-anonymous-class"
             },
             "unnecessary-assignment": {
               "$ref": "#/$defs/ward:java~1unnecessary-assignment"
@@ -129463,6 +130209,9 @@
             "void-missing-nullable": {
               "$ref": "#/$defs/ward:java~1void-missing-nullable"
             },
+            "void-used": {
+              "$ref": "#/$defs/ward:java~1void-used"
+            },
             "vsc-vulnerable-security-check-methods": {
               "$ref": "#/$defs/ward:java~1vsc-vulnerable-security-check-methods"
             },
@@ -129475,14 +130224,23 @@
             "wait-not-in-loop": {
               "$ref": "#/$defs/ward:java~1wait-not-in-loop"
             },
+            "weak-argon2-parameters": {
+              "$ref": "#/$defs/ward:java~1weak-argon2-parameters"
+            },
             "weak-cipher": {
               "$ref": "#/$defs/ward:java~1weak-cipher"
+            },
+            "weak-gcm-tag-length": {
+              "$ref": "#/$defs/ward:java~1weak-gcm-tag-length"
             },
             "weak-hash": {
               "$ref": "#/$defs/ward:java~1weak-hash"
             },
             "weak-key-size": {
               "$ref": "#/$defs/ward:java~1weak-key-size"
+            },
+            "weak-password-hash": {
+              "$ref": "#/$defs/ward:java~1weak-password-hash"
             },
             "weak-tls-protocol": {
               "$ref": "#/$defs/ward:java~1weak-tls-protocol"
