@@ -77,7 +77,7 @@ Some gates need extra input:
   [OpenAPI contract gates](/configuration/gates/#openapi-contract-gates). When the project's
   framework serves HTTP (such as Spring Boot, FastAPI or Express) but has no tracked spec, init's plan
   says so and asks you to commit one first.
-- **`crap`** is opt-in for Maven, Gradle, Vitest, Jest, Bun and Python projects: no preset selects it
+- **`crap`** is opt-in for Maven, Gradle, Vitest, Jest, Bun, Python, Cargo and .NET projects: no preset selects it
   and the wizard lists it unselected. It needs the coverage gate (`coverage`, the test gate, or
   `pytest`) and `--gate crap` fails with exit code 2 without it. Init writes `[checks.crap]` after
   that gate, and reads the report that the `coverage` check already makes the tool write; see

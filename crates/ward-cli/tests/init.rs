@@ -506,3 +506,21 @@ fn a_multi_module_maven_build_gets_the_module_poms_of_0_12_4() {
     }
     assert_eq!(repository.read("docs/pom.xml"), fs::read_to_string(fixture_dir("maven-multi-module").join("docs/pom.xml")).ok());
 }
+
+#[test]
+fn the_crap_gate_follows_the_coverage_gate_of_cargo_and_dotnet_projects_with_its_report() {
+    let cargo = Repository::empty();
+    cargo.write("Cargo.toml", "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+    cargo.write("src/main.rs", "fn main() {}\n");
+    let dotnet = Repository::empty();
+    dotnet.write("App.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+    dotnet.write("A.cs", "class A {}\n");
+    for (repository, report, last) in [(&cargo, ".ward/reports/coverage.lcov", "cargo-test"), (&dotnet, ".ward/reports/dotnet/*/coverage.cobertura.xml", "dotnet-test")] {
+        assert_eq!(repository.init_with_bin_only(&["--yes", "--gate", "crap", "--gate", last]).2, Some(2));
+        assert_eq!(repository.init_with_bin_only(&["--yes", "--gate", last, "--gate", "crap", "--gate", "coverage"]).2, Some(0));
+        let configuration = repository.read("ward.toml").unwrap_or_default();
+        let order: Vec<&str> = configuration.lines().filter(|line| line.starts_with("[checks.")).collect();
+        assert_eq!(order[..3], [format!("[checks.{last}]"), "[checks.coverage]".to_owned(), "[checks.crap]".to_owned()], "{configuration}");
+        assert!(configuration.contains(&format!("[checks.crap]\nenabled = true\nprofiles = [\"pre-push\", \"ci\"]\nuses = \"crap\"\nreport = \"{report}\"\n")), "{configuration}");
+    }
+}

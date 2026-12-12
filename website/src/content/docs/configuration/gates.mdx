@@ -716,11 +716,11 @@ To make each tool write the report:
 
 `crap` is opt-in: no preset selects it, and `ward init --preset standard --gate crap` adds it. It
 needs the gate that produces the coverage data (`coverage` for Maven and Gradle, the test gate for
-Node, `pytest` for Python); init stops with exit code 2 and writes no file when that gate is missing.
+Node, `pytest` for Python, `coverage` for Cargo and .NET); init stops with exit code 2 and writes no file when that gate is missing.
 Init writes `[checks.crap]` after the `coverage` check, in the `pre-push` and `ci` profiles. The
 `coverage` check already makes each tool write the report that `crap` reads (the JaCoCo XML report for
 Maven and Gradle, `coverage/lcov.info` for Vitest, Jest and Bun, `.ward/reports/coverage.lcov` for
-Python), so `crap` adds no report-writing of its own.
+Python and Cargo, `.ward/reports/dotnet/*/coverage.cobertura.xml` for .NET), so `crap` adds no report-writing of its own.
 
 Init does not offer `crap` for Swift, Android and Angular (`ng test`) projects, because it cannot
 make their coverage tool write a report at a known path. Add the table by hand with a `report`: for

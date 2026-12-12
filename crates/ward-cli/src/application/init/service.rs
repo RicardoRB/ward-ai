@@ -215,6 +215,8 @@ impl InitService {
     fn crap_setup(&self, setup: &dyn ToolchainSetup, project: &Project) -> Option<crap::Setup> {
         match project.build_tool.toolchain() {
             Toolchain::Python => Some(crap::Setup { needs: "pytest", also_after: &["coverage"], settings: vec![("report".to_owned(), python::REPORT.to_owned())] }),
+            Toolchain::Rust => Some(crap::Setup { needs: "coverage", also_after: &[], settings: vec![("report".to_owned(), rust::REPORT.to_owned())] }),
+            Toolchain::Dotnet => Some(crap::Setup { needs: "coverage", also_after: &[], settings: vec![("report".to_owned(), dotnet::REPORT.to_owned())] }),
             Toolchain::Jvm if project.framework != Framework::Android => Some(crap::Setup { needs: "coverage", also_after: &[], settings: Vec::new() }),
             Toolchain::Node if project.task_runner != TaskRunner::Turbo => {
                 let test = self.node_tools(setup, project, None).test_gate;
