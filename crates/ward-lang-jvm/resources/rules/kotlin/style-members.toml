@@ -1,0 +1,41 @@
+# Kotlin rules on how the members of a class refer to each other.
+
+[[rules]]
+id = "ward:kotlin/property-used-before-declaration"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "kotlin-property-used-before-declaration"
+message = "the property {value} is read before its declaration has run; move the declaration above this one"
+'''
+
+[[rules]]
+id = "ward:kotlin/unnecessary-inner-class"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-unnecessary-inner-class"
+message = "the inner class {value} reads nothing of its outer class; drop the inner modifier so it holds no reference to it"
+'''
+
+[[rules]]
+id = "ward:kotlin/annotated-declaration-visibility"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration", "propertyDeclaration", "classDeclaration"]
+shape = ["(functionDeclaration (functionModifierList (^ (annotation LabelReference/^@VisibleForTesting$/ ..)) ..) ..)", "(propertyDeclaration (modifierList (^ (annotation LabelReference/^@VisibleForTesting$/ ..)) ..) ..)", "(classDeclaration (modifierList (^ (annotation LabelReference/^@VisibleForTesting$/ ..)) ..) ..)"]
+not-shape = ["(functionDeclaration (functionModifierList .. (^ (| 'internal' 'protected')) ..) ..)", "(propertyDeclaration (modifierList .. (^ (| 'internal' 'protected')) ..) ..)", "(classDeclaration (modifierList .. (^ (| 'internal' 'protected')) ..) ..)"]
+not-root-shape = ["(! (^ (importHeader 'import' (identifier .. #VisibleForTesting ..) ..)))"]
+message = "a declaration marked VisibleForTesting should be internal or protected, so that only the tests of its module reach it"
+'''

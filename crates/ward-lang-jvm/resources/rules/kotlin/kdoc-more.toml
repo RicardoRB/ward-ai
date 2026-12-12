@@ -71,3 +71,39 @@ body = '''
 check = "kotlin-undocumented-member-property"
 message = "the property has no KDoc comment"
 '''
+
+[[rules]]
+id = "ward:kotlin/javadoc-end-comment-delimiter"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-end-delimiter"
+message = "the KDoc comment ends with more than one asterisk before the slash; close it with */"
+'''
+
+[[rules]]
+id = "ward:kotlin/javadoc-throws-order"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-throws-order"
+message = "the tag for {value} comes after a throws tag of a later name; list the thrown types in alphabetical order"
+'''
+
+[[rules]]
+id = "ward:kotlin/javadoc-no-error-in-throws-tag"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "kotlin-kdoc-error-in-throws"
+message = "the throws tag names {value}, an Error that callers are not expected to handle; remove the tag"
+'''

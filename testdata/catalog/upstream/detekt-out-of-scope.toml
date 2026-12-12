@@ -1,0 +1,8 @@
+# Rules of detekt-1.23.8 that Ward does not implement, with the reason for each group.
+
+[[group]]
+reason = "the rule checks a license header or class names that a project supplies in its own configuration, and has no default that applies to Kotlin code"
+rules = [
+  "AbsentOrWrongFileLicense",
+  "ForbiddenClassName",
+]

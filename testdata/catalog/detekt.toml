@@ -1,12 +1,6 @@
 # Rule catalog rows, one [[rule]] per Ward rule concept. Edit by hand; the reference page website/src/content/docs/reference/rules.mdx is generated from these files.
 
 [[rule]]
-name = "absent-or-wrong-file-license"
-presets = ["strict"]
-category = "docs"
-detekt = ["AbsentOrWrongFileLicense"]
-
-[[rule]]
 name = "also-could-be-apply"
 presets = ["strict"]
 category = "style"
@@ -256,12 +250,6 @@ name = "forbidden-annotation"
 presets = ["strict"]
 category = "style"
 detekt = ["ForbiddenAnnotation"]
-
-[[rule]]
-name = "forbidden-class-name"
-presets = ["strict"]
-category = "naming"
-detekt = ["ForbiddenClassName"]
 
 [[rule]]
 name = "forbidden-method-call"
