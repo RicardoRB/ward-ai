@@ -110,6 +110,7 @@ rules = [
 [[group]]
 reason = "applies to stub files (.pyi) only, and Ward analyses .py source files"
 rules = [
+  "PYI001",
   "PYI053",
   "PYI054",
 ]
@@ -119,4 +120,11 @@ reason = "reads the executable permission bit of the file, which Ward's analysis
 rules = [
   "EXE001",
   "EXE002",
+]
+
+[[group]]
+reason = "reads the configuration files of the tool itself (the project metadata and the rule selection), not source code; Ward validates its own ward-rules.toml with a schema and the build files with the build-policy gate"
+rules = [
+  "RUF200",
+  "RUF201",
 ]
