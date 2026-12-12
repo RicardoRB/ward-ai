@@ -82,7 +82,6 @@ invalid-length-hint-returned = "implemented"
 invalid-length-returned = "implemented"
 invalid-match-args-definition = "implemented"
 invalid-metaclass = "implemented"
-invalid-name = { status = "planned", issue = "#297" }
 invalid-overridden-method = "implemented"
 invalid-repr-returned = "implemented"
 invalid-sequence-index = "implemented"

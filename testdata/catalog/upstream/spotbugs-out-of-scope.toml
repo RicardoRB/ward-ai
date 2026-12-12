@@ -67,3 +67,9 @@ reason = "a class file that references a class missing from the class path; in s
 rules = [
   "VR_UNRESOLVABLE_REFERENCE",
 ]
+
+[[group]]
+reason = "the useless-overriding-method rule reports an override that only calls the same method of the superclass, in the complexity category; this check is style, and Ward does not report one finding under two categories"
+rules = [
+  "USM_USELESS_SUBCLASS_METHOD",
+]

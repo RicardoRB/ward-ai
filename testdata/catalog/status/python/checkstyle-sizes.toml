@@ -5,7 +5,7 @@ executable-statement-count = "not-applicable"
 file-length = "implemented"
 lambda-body-length = "not-applicable"
 line-length = "implemented"
-method-count = { status = "planned", issue = "#297" }
+method-count = "implemented"
 method-length = "implemented"
 outer-type-number = "not-applicable"
 parameter-number = "implemented"

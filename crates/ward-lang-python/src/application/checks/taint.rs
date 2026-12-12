@@ -10,6 +10,7 @@ fn bundled(path: &str) -> Option<String> {
         "taint/python/ward-code-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-python/resources/taint/python/ward-code-injection.toml")),
         "taint/python/ward-command-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-python/resources/taint/python/ward-command-injection.toml")),
         "taint/python/ward-environment-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-python/resources/taint/python/ward-environment-injection.toml")),
+        "taint/python/ward-header-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-python/resources/taint/python/ward-header-injection.toml")),
         "taint/python/ward-ldap-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-python/resources/taint/python/ward-ldap-injection.toml")),
         "taint/python/ward-log-forging.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-python/resources/taint/python/ward-log-forging.toml")),
         "taint/python/ward-nosql-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-python/resources/taint/python/ward-nosql-injection.toml")),

@@ -2993,6 +2993,7 @@ ruff = ["RET502"]
 
 [[rule]]
 name = "implicit-return"
+not-applicable = { python = "the inconsistent-return-statements rule reports a function that falls off its end next to value returns, in the correctness category where this row is style" }
 presets = ["strict"]
 category = "style"
 swiftlint = ["implicit_return"]

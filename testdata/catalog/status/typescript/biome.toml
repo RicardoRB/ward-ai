@@ -144,7 +144,7 @@ no-undeclared-classes = { status = "planned", issue = "#329" }
 no-undeclared-custom-properties = { status = "planned", issue = "#329" }
 no-undeclared-dependencies = { status = "planned", issue = "#329" }
 no-undeclared-env-vars = { status = "planned", issue = "#329" }
-no-unknown-attribute = { status = "planned", issue = "#329" }
+no-unknown-attribute = "implemented"
 no-unnecessary-conditions = { status = "planned", issue = "#329" }
 no-unreachable-super = "implemented"
 no-unresolved-imports = { status = "planned", issue = "#329" }
@@ -201,7 +201,7 @@ use-expect = "implemented"
 use-explicit-length-check = "implemented"
 use-explicit-type = { status = "planned", issue = "#329" }
 use-exports-last = "implemented"
-use-filenaming-convention = { status = "planned", issue = "#296" }
+use-filenaming-convention = "implemented"
 use-flat-map = "implemented"
 use-flat-math-min-max = "implemented"
 use-focusable-interactive = "implemented"

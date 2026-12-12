@@ -126,3 +126,9 @@ reason = "the native secrets gate reads the text of every file of the project fo
 rules = [
   "noSecrets",
 ]
+
+[[group]]
+reason = "the naming rules type-name, method-name, member-name, parameter-name, local-variable-name, constant-name and class-type-parameter-name report each kind of name in the naming category; this check is style, and Ward does not report one finding under two categories"
+rules = [
+  "useNamingConvention",
+]

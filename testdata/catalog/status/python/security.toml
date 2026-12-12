@@ -11,7 +11,7 @@ cleartext-transport = { status = "planned", issue = "#1086" }
 cleartext-url = "implemented"
 code-injection = "implemented"
 constant-gcm-nonce = "implemented"
-cookie-broad-scope = { status = "planned", issue = "#1086" }
+cookie-broad-scope = "implemented"
 cookie-missing-http-only = "implemented"
 cookie-missing-same-site = "implemented"
 cookie-missing-secure = "implemented"
@@ -27,12 +27,12 @@ exported-receiver = "not-applicable"
 exported-service = "not-applicable"
 expression-injection = { status = "planned", issue = "#1086" }
 flask-insecure-config = "implemented"
-hard-coded-credential = { status = "planned", issue = "#1086" }
+hard-coded-credential = "implemented"
 hard-coded-password = "not-applicable"
-hard-coded-secret = { status = "planned", issue = "#1086" }
+hard-coded-secret = "implemented"
 hard-coded-security-protocol = "not-applicable"
 hard-coded-ssl-protocols = "not-applicable"
-header-injection = { status = "planned", issue = "#1086" }
+header-injection = "implemented"
 header-splitting = "not-applicable"
 hostname-verification-disabled = "implemented"
 identity-cipher = "not-applicable"
@@ -42,7 +42,7 @@ jndi-injection = "not-applicable"
 jwt-without-verification = "implemented"
 ldap-injection = "implemented"
 log-forging = "implemented"
-missing-frame-protection = { status = "planned", issue = "#1086" }
+missing-frame-protection = "implemented"
 nosql-injection = "implemented"
 obsolete-key-derivation = "not-applicable"
 path-injection = "implemented"
@@ -62,7 +62,7 @@ template-injection = "implemented"
 tls-verification-disabled = "implemented"
 token-validation-disabled = "not-applicable"
 trust-all-certificates = "not-applicable"
-unauthenticated-cbc = { status = "planned", issue = "#1086" }
+unauthenticated-cbc = "implemented"
 unfinished-aead = { status = "planned", issue = "#1086" }
 unsafe-deserialization-settings = "not-applicable"
 unsafe-framework-trust = "not-applicable"

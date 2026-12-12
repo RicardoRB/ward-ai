@@ -49,11 +49,11 @@ permissive-cors = "implemented"
 prototype-pollution = "not-applicable"
 regex-injection = "implemented"
 rsa-without-padding = "implemented"
-script-injection = { status = "planned", issue = "#1084" }
+script-injection = "not-applicable"
 server-side-request-forgery = "implemented"
 session-attribute-injection = "not-applicable"
 shell-option = "not-applicable"
-sql-built-from-parameter = { status = "planned", issue = "#1084" }
+sql-built-from-parameter = "not-applicable"
 sql-string-formatting = "implemented"
 static-iv = { status = "planned", issue = "#1084" }
 template-autoescape-disabled = "implemented"

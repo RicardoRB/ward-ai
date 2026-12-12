@@ -75,7 +75,11 @@ pub(crate) fn scoped_limit(key: &'static str, build: fn(usize) -> ScopedBoxed) -
 /// A scoped check whose finder also reads the unit.
 pub(crate) fn scoped_unit(build: fn() -> UnitScopedBoxed) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
-        let check = ScopedCheck::new(body.required("message")?, build());
+        let certainty = body.string_or("certainty", "high")?;
+        let certainty = Certainty::by_key(&certainty).ok_or_else(|| {
+            BodyError::Invalid(format!("certainty must be high or low, not {certainty}"))
+        })?;
+        let check = ScopedCheck::new(body.required("message")?, build()).with_certainty(certainty);
         Ok(BuiltCheck::Unit(Box::new(check)))
     })
 }

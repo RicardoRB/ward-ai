@@ -105,13 +105,20 @@ pub type UnitScopedBoxed =
 pub struct ScopedCheck {
     message: String,
     find: UnitScopedBoxed,
+    certainty: Certainty,
 }
 
 impl ScopedCheck {
     /// A check with the message of the rule.
     #[must_use]
     pub fn new(message: String, find: UnitScopedBoxed) -> Self {
-        Self { message, find }
+        Self { message, find, certainty: Certainty::High }
+    }
+
+    /// The same check, reporting each finding with `certainty`.
+    #[must_use]
+    pub fn with_certainty(self, certainty: Certainty) -> Self {
+        Self { certainty, ..self }
     }
 
     /// A check whose finder does not need the unit.
@@ -138,7 +145,10 @@ impl RuleCheck for ScopedCheck {
         };
         (self.find)(root, unit, view)
             .into_iter()
-            .map(|hit| RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value)))
+            .map(|hit| {
+                RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value))
+                    .with_certainty(self.certainty)
+            })
             .collect()
     }
 }

@@ -1,0 +1,233 @@
+# Python rules of the seventeenth batch: security settings and credentials that a shape decides
+# (catalog rows of #1086), the HTTP response lines of the standard library server, and the class
+# header that mixes the two ways to declare type parameters.
+
+[[rules]]
+id = "ward:python/unauthenticated-cbc"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #modes (trailer '.' #CBC) (trailer '(' ..) ..)",
+  "(atom_expr #CBC (trailer '(' ..) ..)",
+  "(atom_expr #AES (trailer '.' #new) (trailer '(' (arglist .. (atom_expr #AES (trailer '.' #MODE_CBC)) ..) ')') ..)",
+  "(atom_expr #AES (trailer '.' #new) (trailer '(' (arglist .. (argument #mode '=' (atom_expr #AES (trailer '.' #MODE_CBC))) ..) ')') ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #cryptography|Crypto|Cryptodome)) (import_from 'from' (| #cryptography|Crypto|Cryptodome (dotted_name #cryptography|Crypto|Cryptodome '.' ..)) 'import' ..))))",
+]
+message = "CBC mode encrypts without authenticating, so an attacker can alter the ciphertext unnoticed; use an authenticated mode such as GCM"
+'''
+
+[[rules]]
+id = "ward:python/cookie-broad-scope"
+language = "python"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr", "expr_stmt"]
+shape = [
+  "(atom_expr .. (trailer '.' #set_cookie) (trailer '(' (| (argument #domain '=' STRING/^[rRuU]?[\"']\\./) (arglist .. (argument #domain '=' STRING/^[rRuU]?[\"']\\./) ..)) ..) ..)",
+  "(expr_stmt NAME/^(?:SESSION|CSRF|LANGUAGE)_COOKIE_DOMAIN$/ '=' STRING/^[rRuU]?[\"']\\./)",
+  "(expr_stmt (atom_expr .. (trailer '[' STRING/^[rRuU]?[\"'](?:SESSION|CSRF)_COOKIE_DOMAIN[\"']$/ ']')) '=' STRING/^[rRuU]?[\"']\\./)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #django|flask|werkzeug|starlette|fastapi|aiohttp|bottle|sanic)) (import_from 'from' (| #django|flask|werkzeug|starlette|fastapi|aiohttp|bottle|sanic (dotted_name #django|flask|werkzeug|starlette|fastapi|aiohttp|bottle|sanic '.' ..)) 'import' ..) (expr_stmt NAME/^(?:SESSION|CSRF|LANGUAGE)_COOKIE_DOMAIN$/ '=' _))))",
+]
+message = "this cookie is scoped to every subdomain of the domain; leave the domain out so only the host that set it receives the cookie"
+'''
+
+[[rules]]
+id = "ward:python/hard-coded-credential"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr", "argument"]
+shape = [
+  "(atom_expr .. (| #HTTPBasicAuth|HTTPDigestAuth|HTTPProxyAuth (trailer '.' #HTTPBasicAuth|HTTPDigestAuth|HTTPProxyAuth)) (trailer '(' (arglist _ ',' STRING/^[rRuU]?[\"'](?!(?:(?i:password|passwd|pwd|secret|changeme)|\\*+|x+)[\"'])[^\"'\\s$]{3,}[\"']$/ ..) ')') ..)",
+  "(atom_expr .. (trailer '.' #login) (trailer '(' (arglist _ ',' STRING/^[rRuU]?[\"'](?!(?:(?i:password|passwd|pwd|secret|changeme)|\\*+|x+)[\"'])[^\"'\\s$]{3,}[\"']$/ ..) ')') ..)",
+  "(atom_expr .. (trailer '.' #pass_) (trailer '(' STRING/^[rRuU]?[\"'](?!(?:(?i:password|passwd|pwd|secret|changeme)|\\*+|x+)[\"'])[^\"'\\s$]{3,}[\"']$/ ')') ..)",
+  "(atom_expr .. (| #FTP|FTP_TLS (trailer '.' #FTP|FTP_TLS)) (trailer '(' (arglist _ ',' _ ',' STRING/^[rRuU]?[\"'](?!(?:(?i:password|passwd|pwd|secret|changeme)|\\*+|x+)[\"'])[^\"'\\s$]{3,}[\"']$/ ..) ')') ..)",
+  "(argument #auth '=' (atom '(' (testlist_comp _ ',' STRING/^[rRuU]?[\"'](?!(?:(?i:password|passwd|pwd|secret|changeme)|\\*+|x+)[\"'])[^\"'\\s$]{3,}[\"']$/) ')'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #requests|httpx|smtplib|ftplib|imaplib|poplib)) (import_from 'from' (| #requests|httpx|smtplib|ftplib|imaplib|poplib (dotted_name #requests|httpx|smtplib|ftplib|imaplib|poplib '.' ..)) 'import' ..))))",
+]
+message = "this password is a string literal in the source; read it from the environment or a secret store"
+'''
+
+[[rules]]
+id = "ward:python/hard-coded-secret"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr", "expr_stmt"]
+shape = [
+  "(atom_expr #jwt (trailer '.' #encode|decode) (trailer '(' (arglist _ ',' STRING/^[rRuU]?[\"'][^\"']+[\"']$/ ..) ')') ..)",
+  "(atom_expr #jwt (trailer '.' #encode|decode) (trailer '(' (arglist .. (argument #key '=' STRING/^[rRuU]?[\"'][^\"']+[\"']$/) ..) ')') ..)",
+  "(atom_expr .. (| #Fernet (trailer '.' #Fernet)) (trailer '(' STRING/^[bB]?[\"'][^\"']+[\"']$/ ')') ..)",
+  "(expr_stmt NAME/^(?:SECRET_KEY|JWT_SECRET_KEY|JWT_SECRET|WTF_CSRF_SECRET_KEY)$/ '=' STRING/^[rRuU]?[\"'][^\"']+[\"']$/)",
+  "(expr_stmt (atom_expr .. (trailer '.' #secret_key)) '=' STRING/^[rRuU]?[\"'][^\"']+[\"']$/)",
+  "(expr_stmt (atom_expr .. (trailer '[' STRING/^[rRuU]?[\"'](?:SECRET_KEY|JWT_SECRET_KEY)[\"']$/ ']')) '=' STRING/^[rRuU]?[\"'][^\"']+[\"']$/)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #jwt|cryptography|django|flask)) (import_from 'from' (| #jwt|cryptography|django|flask (dotted_name #jwt|cryptography|django|flask '.' ..)) 'import' ..) (expr_stmt NAME/^(?:SECRET_KEY|JWT_SECRET_KEY|JWT_SECRET|WTF_CSRF_SECRET_KEY)$/ '=' _))))",
+]
+message = "this secret is a string literal in the source; read it from the environment or a secret store"
+'''
+
+[[rules]]
+id = "ward:python/missing-frame-protection"
+language = "python"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = [
+  "(decorator '@' (| #xframe_options_exempt (atom_expr .. (trailer '.' #xframe_options_exempt))) NEWLINE)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #django)) (import_from 'from' (| #django (dotted_name #django '.' ..)) 'import' ..))))",
+]
+message = "this view is exempt from the X-Frame-Options header, so any site can load it in a frame and trick users into clicking; keep the header and allow framing from the same origin only where needed"
+'''
+
+[[rules]]
+id = "ward:python/class-with-mixed-type-vars"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classdef"]
+shape = [
+  "(classdef 'class' _ (typeparams ..) '(' (| (atom_expr #Generic|Protocol (trailer '[' ..) ..) (atom_expr #typing|typing_extensions (trailer '.' #Generic|Protocol) (trailer '[' ..) ..) (arglist .. (| (atom_expr #Generic|Protocol (trailer '[' ..) ..) (atom_expr #typing|typing_extensions (trailer '.' #Generic|Protocol) (trailer '[' ..) ..)) ..)) ')' ..)",
+]
+message = "this class lists its type parameters after the name and again in a Generic or Protocol base, which Python rejects when the class is created; keep the list after the name and subscript no base"
+'''
+
+[[rules]]
+id = "ward:python/header-injection"
+language = "python"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/python/ward-header-injection.toml"]
+message = "untrusted data from {source} is written into the response by {sink}; a line break in it ends the line and starts a header of the sender's choice"
+'''
+
+[[rules]]
+id = "ward:python/n-path-complexity"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "python-npath"
+max = 200
+message = "NPath complexity is {value}; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:python/method-count"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max-total = { type = "integer", min = 0 }
+body = '''
+check = "python-method-count"
+max-total = 100
+message = "class declares {value} methods; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:python/runtime-import-in-type-checking-block"
+language = "python"
+capability = "SCOPES"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "runtime-import-in-type-checking-block"
+message = "{value} is imported under TYPE_CHECKING but read where the code runs, so it does not exist then; import it outside the block"
+'''
+
+[[rules]]
+id = "ward:python/typing-only-standard-library-import"
+language = "python"
+capability = "SCOPES"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "typing-only-standard-library-import"
+certainty = "low"
+message = "{value} is a standard library import that the file reads only in annotations Python does not evaluate; import it under TYPE_CHECKING"
+'''
+
+[[rules]]
+id = "ward:python/unquoted-type-alias"
+language = "python"
+capability = "SCOPES"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "unquoted-type-alias"
+message = "the alias value uses {value}, which is imported only under TYPE_CHECKING, so the line fails when it runs; quote the value"
+'''
+
+[[rules]]
+id = "ward:python/quoted-type-alias"
+language = "python"
+capability = "SCOPES"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "quoted-type-alias"
+certainty = "low"
+message = "every name of the alias value exists when the line runs; remove the quotes"
+'''
+
+[[rules]]
+id = "ward:python/builtin-attribute-shadowing"
+language = "python"
+capability = "SCOPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "builtin-attribute-shadowing"
+message = "the class attribute {value} hides the builtin of that name, and the class body then reads {value} for the attribute; rename the attribute"
+'''
