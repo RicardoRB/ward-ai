@@ -7,6 +7,18 @@ use ward_analysis_engine::application::rule::CheckFactory;
 
 const CHECKS: &[(&str, Find)] = &[
     ("unsorted-dunder-all", c::unsorted_dunder_all),
+    ("python-redundant-backslash", c::redundant_backslash),
+    ("python-no-code-in-file", c::no_code_in_file),
+    ("python-enumerate-for-loop", c::enumerate_for_loop),
+    ("python-yield-in-context-manager-in-async-generator", c::yield_in_context_manager_in_async_generator),
+    ("python-if-else-dict-lookup", c::if_else_dict_lookup),
+    ("python-bad-exit-annotation", c::bad_exit_annotation),
+    ("python-django-unordered-model-body", c::django_unordered_body_content_in_model),
+    ("python-fastapi-unused-path-parameter", c::fast_api_unused_path_parameter),
+    ("python-fastapi-redundant-response-model", c::fast_api_redundant_response_model),
+    ("python-unnecessary-assign-before-yield", c::unnecessary_assign_before_yield),
+    ("python-legacy-type-comment", c::legacy_type_comment),
+    ("python-incorrect-blank-line-before-class", c::incorrect_blank_line_before_class),
     ("unsorted-dunder-slots", c::unsorted_dunder_slots),
     ("return-in-generator", c::return_in_generator),
     ("stop-iteration-return", c::stop_iteration_return),

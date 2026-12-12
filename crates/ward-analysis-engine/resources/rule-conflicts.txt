@@ -24,3 +24,4 @@ ward:javascript/annotation-location | ward:javascript/annotation-on-same-line | 
 ward:typescript/import-order | ward:typescript/custom-import-order | one sorts every import by module name, the other puts packages before relative paths
 ward:javascript/import-order | ward:javascript/custom-import-order | one sorts every import by module name, the other puts packages before relative paths
 ward:rust/implicit-return | ward:rust/needless-return | one asks for an explicit return at the end of a function, the other forbids it
+ward:python/incorrect-blank-line-before-class | ward:python/blank-line-before-class | one asks for a blank line between the class header and its docstring, the other forbids it

@@ -45,7 +45,7 @@ android-lint = ["InsecureBaseConfiguration"]
 [[rule]]
 name = "cleartext-url"
 cwe = ["CWE-319"]
-sources = ["https://developer.apple.com/documentation/security/preventing-insecure-network-connections", "https://developer.apple.com/documentation/foundation/url/init(string:)", "https://cwe.mitre.org/data/definitions/319.html", "https://learn.microsoft.com/en-us/aspnet/core/security/enforcing-ssl", "https://nodejs.org/api/http.html", "https://nodejs.org/api/https.html"]
+sources = ["https://requests.readthedocs.io/en/latest/api/", "https://docs.python.org/3/library/urllib.request.html", "https://developer.apple.com/documentation/security/preventing-insecure-network-connections", "https://developer.apple.com/documentation/foundation/url/init(string:)", "https://cwe.mitre.org/data/definitions/319.html", "https://learn.microsoft.com/en-us/aspnet/core/security/enforcing-ssl", "https://nodejs.org/api/http.html", "https://nodejs.org/api/https.html"]
 
 [[rule]]
 name = "code-injection"
@@ -165,6 +165,7 @@ sources = ["https://developer.apple.com/documentation/security/keychain-services
 name = "hard-coded-password"
 cwe = ["CWE-798", "CWE-259"]
 sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/DriverManager.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/PBEKeySpec.html", "https://cwe.mitre.org/data/definitions/798.html", "https://cwe.mitre.org/data/definitions/259.html", "https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets", "https://node-postgres.com/features/connecting", "https://12factor.net/config", "https://nodejs.org/api/process.html#processenv"]
+not-applicable = { python = "the hardcoded-password-string, hardcoded-password-func-arg and hardcoded-password-default rows report Python passwords written in the source" }
 
 [[rule]]
 name = "hard-coded-secret"
@@ -199,7 +200,7 @@ not-applicable = { typescript = "the identity cipher is the JVM NullCipher class
 name = "insecure-cookie"
 cwe = ["CWE-614", "CWE-1004"]
 sources = ["https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/cookie", "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/ResponseCookie.html", "https://cwe.mitre.org/data/definitions/614.html", "https://cwe.mitre.org/data/definitions/1004.html", "https://expressjs.com/en/5x/api.html#res.cookie", "https://github.com/expressjs/session#cookie", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookiebuilder", "https://docs.vapor.codes/"]
-not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+not-applicable = { python = "the cookie-missing-secure and cookie-missing-http-only rows report the Python cookie calls", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "insecure-random"

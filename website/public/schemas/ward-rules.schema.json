@@ -51337,6 +51337,63 @@
         }
       }
     },
+    "ward:python/airflow-dag-no-schedule-argument": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/airflow-variable-get-outside-task": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/airflow-variable-name-task-id-mismatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/ambiguous-class-name": {
       "type": "object",
       "additionalProperties": false,
@@ -52010,6 +52067,25 @@
       }
     },
     "ward:python/bad-exception-cause": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/bad-exit-annotation": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -53257,6 +53333,25 @@
       }
     },
     "ward:python/class-variable-slots-conflict": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/cleartext-url": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -54718,6 +54813,25 @@
         }
       }
     },
+    "ward:python/django-unordered-body-content-in-model": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/docstring-extraneous-exception": {
       "type": "object",
       "additionalProperties": false,
@@ -55344,6 +55458,25 @@
         }
       }
     },
+    "ward:python/enumerate-for-loop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/environment-injection": {
       "type": "object",
       "additionalProperties": false,
@@ -55390,6 +55523,25 @@
       }
     },
     "ward:python/error-instead-of-exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/error-suffix-on-exception-name": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -55827,6 +55979,44 @@
       }
     },
     "ward:python/fast-api-non-annotated-dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/fast-api-redundant-response-model": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/fast-api-unused-path-parameter": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -56563,6 +56753,25 @@
         }
       }
     },
+    "ward:python/if-else-block-instead-of-dict-lookup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/if-exp-instead-of-or-operator": {
       "type": "object",
       "additionalProperties": false,
@@ -56982,6 +57191,25 @@
       }
     },
     "ward:python/incorrect-blank-line-after-class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/incorrect-blank-line-before-class": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -58205,6 +58433,25 @@
       }
     },
     "ward:python/legacy-form-pytest-raises": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/legacy-type-comment": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -60333,6 +60580,25 @@
       }
     },
     "ward:python/no-classmethod-decorator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/no-code-in-file": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -63770,6 +64036,25 @@
         }
       }
     },
+    "ward:python/redundant-backslash": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/redundant-bool-literal": {
       "type": "object",
       "additionalProperties": false,
@@ -64082,6 +64367,25 @@
       }
     },
     "ward:python/reimplemented-operator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/reimplemented-starmap": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -67190,6 +67494,25 @@
         }
       }
     },
+    "ward:python/type-alias-without-annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/type-check-without-type-error": {
       "type": "object",
       "additionalProperties": false,
@@ -67799,6 +68122,25 @@
       }
     },
     "ward:python/unnecessary-assign": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/unnecessary-assign-before-yield": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -70380,6 +70722,25 @@
       }
     },
     "ward:python/yield-from-in-async-function": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/yield-in-context-manager-in-async-generator": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -111724,6 +112085,9 @@
               "python.abstract-class-instantiated",
               "python.abstract-method",
               "python.access-annotations-from-class-dict",
+              "python.airflow-dag-no-schedule-argument",
+              "python.airflow-variable-get-outside-task",
+              "python.airflow-variable-name-task-id-mismatch",
               "python.ambiguous-class-name",
               "python.ambiguous-function-name",
               "python.ambiguous-variable-name",
@@ -111760,6 +112124,7 @@
               "python.bad-dunder-name",
               "python.bad-except-order",
               "python.bad-exception-cause",
+              "python.bad-exit-annotation",
               "python.bad-file-permissions",
               "python.bad-format-string-key",
               "python.bad-mcs-classmethod-argument",
@@ -111825,6 +112190,7 @@
               "python.check-and-remove-from-set",
               "python.class-as-data-structure",
               "python.class-variable-slots-conflict",
+              "python.cleartext-url",
               "python.code-injection",
               "python.collapsible-else-if",
               "python.collapsible-if",
@@ -111900,6 +112266,7 @@
               "python.django-non-leading-receiver-decorator",
               "python.django-nullable-model-string-field",
               "python.django-raw-sql",
+              "python.django-unordered-body-content-in-model",
               "python.docstring-extraneous-exception",
               "python.docstring-extraneous-parameter",
               "python.docstring-extraneous-returns",
@@ -111932,9 +112299,11 @@
               "python.empty-method-without-abstract-decorator",
               "python.empty-statement",
               "python.empty-type-checking-block",
+              "python.enumerate-for-loop",
               "python.environment-injection",
               "python.eq-without-hash",
               "python.error-instead-of-exception",
+              "python.error-suffix-on-exception-name",
               "python.escape-sequence-in-docstring",
               "python.exc-info-outside-except-handler",
               "python.except-with-empty-tuple",
@@ -111958,6 +112327,8 @@
               "python.f-string-percent-format",
               "python.falsy-dict-get-fallback",
               "python.fast-api-non-annotated-dependency",
+              "python.fast-api-redundant-response-model",
+              "python.fast-api-unused-path-parameter",
               "python.file-length",
               "python.first-word-uncapitalized",
               "python.flask-debug-true",
@@ -111995,6 +112366,7 @@
               "python.hex-literal-case",
               "python.hidden-field",
               "python.hostname-verification-disabled",
+              "python.if-else-block-instead-of-dict-lookup",
               "python.if-exp-instead-of-or-operator",
               "python.if-expr-min-max",
               "python.if-expr-with-false-true",
@@ -112018,6 +112390,7 @@
               "python.inconsistent-mro",
               "python.inconsistent-return-statements",
               "python.incorrect-blank-line-after-class",
+              "python.incorrect-blank-line-before-class",
               "python.incorrect-dict-iterator",
               "python.incorrect-section-order",
               "python.incorrectly-parenthesized-tuple-in-subscript",
@@ -112082,6 +112455,7 @@
               "python.late-future-import",
               "python.ldap-injection",
               "python.legacy-form-pytest-raises",
+              "python.legacy-type-comment",
               "python.line-contains-fixme",
               "python.line-contains-hack",
               "python.line-contains-xxx",
@@ -112193,6 +112567,7 @@
               "python.no-blank-line-after-section",
               "python.no-blank-line-before-section",
               "python.no-classmethod-decorator",
+              "python.no-code-in-file",
               "python.no-else-break",
               "python.no-else-continue",
               "python.no-else-raise",
@@ -112372,6 +112747,7 @@
               "python.redefined-loop-name",
               "python.redefined-slots-in-subclass",
               "python.redefined-while-unused",
+              "python.redundant-backslash",
               "python.redundant-bool-literal",
               "python.redundant-final-literal",
               "python.redundant-keyword-arg",
@@ -112389,6 +112765,7 @@
               "python.reimplemented-builtin",
               "python.reimplemented-container-builtin",
               "python.reimplemented-operator",
+              "python.reimplemented-starmap",
               "python.reimported",
               "python.relative-imports",
               "python.repeated-append",
@@ -112548,6 +112925,7 @@
               "python.try-except-in-loop",
               "python.try-except-pass",
               "python.try-except-raise",
+              "python.type-alias-without-annotation",
               "python.type-check-without-type-error",
               "python.type-comparison",
               "python.type-name",
@@ -112581,6 +112959,7 @@
               "python.unintentional-type-annotation",
               "python.unix-command-wildcard-injection",
               "python.unnecessary-assign",
+              "python.unnecessary-assign-before-yield",
               "python.unnecessary-builtin-import",
               "python.unnecessary-call-around-sorted",
               "python.unnecessary-cast-to-int",
@@ -112715,6 +113094,7 @@
               "python.xml-external-entities",
               "python.xpath-injection",
               "python.yield-from-in-async-function",
+              "python.yield-in-context-manager-in-async-generator",
               "python.yield-in-for-loop",
               "python.yield-in-init",
               "python.yield-outside-function",
@@ -117270,6 +117650,9 @@
               "python.abstract-class-instantiated",
               "python.abstract-method",
               "python.access-annotations-from-class-dict",
+              "python.airflow-dag-no-schedule-argument",
+              "python.airflow-variable-get-outside-task",
+              "python.airflow-variable-name-task-id-mismatch",
               "python.ambiguous-class-name",
               "python.ambiguous-function-name",
               "python.ambiguous-variable-name",
@@ -117306,6 +117689,7 @@
               "python.bad-dunder-name",
               "python.bad-except-order",
               "python.bad-exception-cause",
+              "python.bad-exit-annotation",
               "python.bad-file-permissions",
               "python.bad-format-string-key",
               "python.bad-mcs-classmethod-argument",
@@ -117371,6 +117755,7 @@
               "python.check-and-remove-from-set",
               "python.class-as-data-structure",
               "python.class-variable-slots-conflict",
+              "python.cleartext-url",
               "python.code-injection",
               "python.collapsible-else-if",
               "python.collapsible-if",
@@ -117446,6 +117831,7 @@
               "python.django-non-leading-receiver-decorator",
               "python.django-nullable-model-string-field",
               "python.django-raw-sql",
+              "python.django-unordered-body-content-in-model",
               "python.docstring-extraneous-exception",
               "python.docstring-extraneous-parameter",
               "python.docstring-extraneous-returns",
@@ -117478,9 +117864,11 @@
               "python.empty-method-without-abstract-decorator",
               "python.empty-statement",
               "python.empty-type-checking-block",
+              "python.enumerate-for-loop",
               "python.environment-injection",
               "python.eq-without-hash",
               "python.error-instead-of-exception",
+              "python.error-suffix-on-exception-name",
               "python.escape-sequence-in-docstring",
               "python.exc-info-outside-except-handler",
               "python.except-with-empty-tuple",
@@ -117504,6 +117892,8 @@
               "python.f-string-percent-format",
               "python.falsy-dict-get-fallback",
               "python.fast-api-non-annotated-dependency",
+              "python.fast-api-redundant-response-model",
+              "python.fast-api-unused-path-parameter",
               "python.file-length",
               "python.first-word-uncapitalized",
               "python.flask-debug-true",
@@ -117541,6 +117931,7 @@
               "python.hex-literal-case",
               "python.hidden-field",
               "python.hostname-verification-disabled",
+              "python.if-else-block-instead-of-dict-lookup",
               "python.if-exp-instead-of-or-operator",
               "python.if-expr-min-max",
               "python.if-expr-with-false-true",
@@ -117564,6 +117955,7 @@
               "python.inconsistent-mro",
               "python.inconsistent-return-statements",
               "python.incorrect-blank-line-after-class",
+              "python.incorrect-blank-line-before-class",
               "python.incorrect-dict-iterator",
               "python.incorrect-section-order",
               "python.incorrectly-parenthesized-tuple-in-subscript",
@@ -117628,6 +118020,7 @@
               "python.late-future-import",
               "python.ldap-injection",
               "python.legacy-form-pytest-raises",
+              "python.legacy-type-comment",
               "python.line-contains-fixme",
               "python.line-contains-hack",
               "python.line-contains-xxx",
@@ -117739,6 +118132,7 @@
               "python.no-blank-line-after-section",
               "python.no-blank-line-before-section",
               "python.no-classmethod-decorator",
+              "python.no-code-in-file",
               "python.no-else-break",
               "python.no-else-continue",
               "python.no-else-raise",
@@ -117918,6 +118312,7 @@
               "python.redefined-loop-name",
               "python.redefined-slots-in-subclass",
               "python.redefined-while-unused",
+              "python.redundant-backslash",
               "python.redundant-bool-literal",
               "python.redundant-final-literal",
               "python.redundant-keyword-arg",
@@ -117935,6 +118330,7 @@
               "python.reimplemented-builtin",
               "python.reimplemented-container-builtin",
               "python.reimplemented-operator",
+              "python.reimplemented-starmap",
               "python.reimported",
               "python.relative-imports",
               "python.repeated-append",
@@ -118094,6 +118490,7 @@
               "python.try-except-in-loop",
               "python.try-except-pass",
               "python.try-except-raise",
+              "python.type-alias-without-annotation",
               "python.type-check-without-type-error",
               "python.type-comparison",
               "python.type-name",
@@ -118127,6 +118524,7 @@
               "python.unintentional-type-annotation",
               "python.unix-command-wildcard-injection",
               "python.unnecessary-assign",
+              "python.unnecessary-assign-before-yield",
               "python.unnecessary-builtin-import",
               "python.unnecessary-call-around-sorted",
               "python.unnecessary-cast-to-int",
@@ -118261,6 +118659,7 @@
               "python.xml-external-entities",
               "python.xpath-injection",
               "python.yield-from-in-async-function",
+              "python.yield-in-context-manager-in-async-generator",
               "python.yield-in-for-loop",
               "python.yield-in-init",
               "python.yield-outside-function",
@@ -128041,6 +128440,15 @@
             "access-annotations-from-class-dict": {
               "$ref": "#/$defs/ward:python~1access-annotations-from-class-dict"
             },
+            "airflow-dag-no-schedule-argument": {
+              "$ref": "#/$defs/ward:python~1airflow-dag-no-schedule-argument"
+            },
+            "airflow-variable-get-outside-task": {
+              "$ref": "#/$defs/ward:python~1airflow-variable-get-outside-task"
+            },
+            "airflow-variable-name-task-id-mismatch": {
+              "$ref": "#/$defs/ward:python~1airflow-variable-name-task-id-mismatch"
+            },
             "ambiguous-class-name": {
               "$ref": "#/$defs/ward:python~1ambiguous-class-name"
             },
@@ -128148,6 +128556,9 @@
             },
             "bad-exception-cause": {
               "$ref": "#/$defs/ward:python~1bad-exception-cause"
+            },
+            "bad-exit-annotation": {
+              "$ref": "#/$defs/ward:python~1bad-exit-annotation"
             },
             "bad-file-permissions": {
               "$ref": "#/$defs/ward:python~1bad-file-permissions"
@@ -128343,6 +128754,9 @@
             },
             "class-variable-slots-conflict": {
               "$ref": "#/$defs/ward:python~1class-variable-slots-conflict"
+            },
+            "cleartext-url": {
+              "$ref": "#/$defs/ward:python~1cleartext-url"
             },
             "code-injection": {
               "$ref": "#/$defs/ward:python~1code-injection"
@@ -128569,6 +128983,9 @@
             "django-raw-sql": {
               "$ref": "#/$defs/ward:python~1django-raw-sql"
             },
+            "django-unordered-body-content-in-model": {
+              "$ref": "#/$defs/ward:python~1django-unordered-body-content-in-model"
+            },
             "docstring-extraneous-exception": {
               "$ref": "#/$defs/ward:python~1docstring-extraneous-exception"
             },
@@ -128665,6 +129082,9 @@
             "empty-type-checking-block": {
               "$ref": "#/$defs/ward:python~1empty-type-checking-block"
             },
+            "enumerate-for-loop": {
+              "$ref": "#/$defs/ward:python~1enumerate-for-loop"
+            },
             "environment-injection": {
               "$ref": "#/$defs/ward:python~1environment-injection"
             },
@@ -128673,6 +129093,9 @@
             },
             "error-instead-of-exception": {
               "$ref": "#/$defs/ward:python~1error-instead-of-exception"
+            },
+            "error-suffix-on-exception-name": {
+              "$ref": "#/$defs/ward:python~1error-suffix-on-exception-name"
             },
             "escape-sequence-in-docstring": {
               "$ref": "#/$defs/ward:python~1escape-sequence-in-docstring"
@@ -128742,6 +129165,12 @@
             },
             "fast-api-non-annotated-dependency": {
               "$ref": "#/$defs/ward:python~1fast-api-non-annotated-dependency"
+            },
+            "fast-api-redundant-response-model": {
+              "$ref": "#/$defs/ward:python~1fast-api-redundant-response-model"
+            },
+            "fast-api-unused-path-parameter": {
+              "$ref": "#/$defs/ward:python~1fast-api-unused-path-parameter"
             },
             "file-length": {
               "$ref": "#/$defs/ward:python~1file-length"
@@ -128854,6 +129283,9 @@
             "hostname-verification-disabled": {
               "$ref": "#/$defs/ward:python~1hostname-verification-disabled"
             },
+            "if-else-block-instead-of-dict-lookup": {
+              "$ref": "#/$defs/ward:python~1if-else-block-instead-of-dict-lookup"
+            },
             "if-exp-instead-of-or-operator": {
               "$ref": "#/$defs/ward:python~1if-exp-instead-of-or-operator"
             },
@@ -128922,6 +129354,9 @@
             },
             "incorrect-blank-line-after-class": {
               "$ref": "#/$defs/ward:python~1incorrect-blank-line-after-class"
+            },
+            "incorrect-blank-line-before-class": {
+              "$ref": "#/$defs/ward:python~1incorrect-blank-line-before-class"
             },
             "incorrect-dict-iterator": {
               "$ref": "#/$defs/ward:python~1incorrect-dict-iterator"
@@ -129114,6 +129549,9 @@
             },
             "legacy-form-pytest-raises": {
               "$ref": "#/$defs/ward:python~1legacy-form-pytest-raises"
+            },
+            "legacy-type-comment": {
+              "$ref": "#/$defs/ward:python~1legacy-type-comment"
             },
             "line-contains-fixme": {
               "$ref": "#/$defs/ward:python~1line-contains-fixme"
@@ -129447,6 +129885,9 @@
             },
             "no-classmethod-decorator": {
               "$ref": "#/$defs/ward:python~1no-classmethod-decorator"
+            },
+            "no-code-in-file": {
+              "$ref": "#/$defs/ward:python~1no-code-in-file"
             },
             "no-else-break": {
               "$ref": "#/$defs/ward:python~1no-else-break"
@@ -129985,6 +130426,9 @@
             "redefined-while-unused": {
               "$ref": "#/$defs/ward:python~1redefined-while-unused"
             },
+            "redundant-backslash": {
+              "$ref": "#/$defs/ward:python~1redundant-backslash"
+            },
             "redundant-bool-literal": {
               "$ref": "#/$defs/ward:python~1redundant-bool-literal"
             },
@@ -130035,6 +130479,9 @@
             },
             "reimplemented-operator": {
               "$ref": "#/$defs/ward:python~1reimplemented-operator"
+            },
+            "reimplemented-starmap": {
+              "$ref": "#/$defs/ward:python~1reimplemented-starmap"
             },
             "reimported": {
               "$ref": "#/$defs/ward:python~1reimported"
@@ -130513,6 +130960,9 @@
             "try-except-raise": {
               "$ref": "#/$defs/ward:python~1try-except-raise"
             },
+            "type-alias-without-annotation": {
+              "$ref": "#/$defs/ward:python~1type-alias-without-annotation"
+            },
             "type-check-without-type-error": {
               "$ref": "#/$defs/ward:python~1type-check-without-type-error"
             },
@@ -130611,6 +131061,9 @@
             },
             "unnecessary-assign": {
               "$ref": "#/$defs/ward:python~1unnecessary-assign"
+            },
+            "unnecessary-assign-before-yield": {
+              "$ref": "#/$defs/ward:python~1unnecessary-assign-before-yield"
             },
             "unnecessary-builtin-import": {
               "$ref": "#/$defs/ward:python~1unnecessary-builtin-import"
@@ -131013,6 +131466,9 @@
             },
             "yield-from-in-async-function": {
               "$ref": "#/$defs/ward:python~1yield-from-in-async-function"
+            },
+            "yield-in-context-manager-in-async-generator": {
+              "$ref": "#/$defs/ward:python~1yield-in-context-manager-in-async-generator"
             },
             "yield-in-for-loop": {
               "$ref": "#/$defs/ward:python~1yield-in-for-loop"

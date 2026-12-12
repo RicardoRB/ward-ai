@@ -6,6 +6,7 @@ checkstyle = ["AbbreviationAsWordInName"]
 
 [[rule]]
 name = "abstract-class-name"
+ids = { python = "ward:python/error-suffix-on-exception-name" }
 not-applicable = { swift = "Swift has no abstract class modifier; protocols and base classes cover that role", javascript = "JavaScript has no abstract class modifier" }
 checkstyle = ["AbstractClassName"]
 ruff = ["N818"]

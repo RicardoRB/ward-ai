@@ -1,11 +1,11 @@
 # Status of the ruff rows in python: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 abstract-base-class-without-abstract-method = "implemented"
 access-annotations-from-class-dict = "implemented"
-airflow-dag-no-schedule-argument = { status = "planned", issue = "#334" }
+airflow-dag-no-schedule-argument = "implemented"
 airflow-task-branch-as-short-circuit = { status = "planned", issue = "#334" }
 airflow-task-implicit-multiple-outputs = { status = "planned", issue = "#334" }
-airflow-variable-get-outside-task = { status = "planned", issue = "#334" }
-airflow-variable-name-task-id-mismatch = { status = "planned", issue = "#334" }
+airflow-variable-get-outside-task = "implemented"
+airflow-variable-name-task-id-mismatch = "implemented"
 airflow-xcom-pull-in-template-string = { status = "planned", issue = "#334" }
 airflow3-dag-dynamic-value = { status = "planned", issue = "#334" }
 airflow3-incompatible-function-signature = { status = "planned", issue = "#334" }
@@ -35,7 +35,7 @@ async-zero-sleep = "implemented"
 asyncio-dangling-task = "implemented"
 await-outside-async = "implemented"
 bad-dunder-method-name = "implemented"
-bad-exit-annotation = { status = "planned", issue = "#334" }
+bad-exit-annotation = "implemented"
 bad-file-permissions = "implemented"
 bad-open-mode = "implemented"
 bad-staticmethod-argument = "implemented"
@@ -132,7 +132,7 @@ django-model-without-dunder-str = "implemented"
 django-non-leading-receiver-decorator = "implemented"
 django-nullable-model-string-field = "implemented"
 django-raw-sql = "implemented"
-django-unordered-body-content-in-model = { status = "planned", issue = "#334" }
+django-unordered-body-content-in-model = "implemented"
 doc-line-too-long = { status = "planned", issue = "#332" }
 docstring-extraneous-exception = "implemented"
 docstring-extraneous-parameter = "implemented"
@@ -159,7 +159,7 @@ empty-docstring = "implemented"
 empty-docstring-section = "implemented"
 empty-method-without-abstract-decorator = "implemented"
 empty-type-checking-block = "implemented"
-enumerate-for-loop = { status = "planned", issue = "#334" }
+enumerate-for-loop = "implemented"
 error-instead-of-exception = "implemented"
 escape-sequence-in-docstring = "implemented"
 exc-info-outside-except-handler = "implemented"
@@ -184,8 +184,8 @@ f-string-percent-format = "implemented"
 fallible-context-manager = { status = "planned", issue = "#334" }
 falsy-dict-get-fallback = "implemented"
 fast-api-non-annotated-dependency = "implemented"
-fast-api-redundant-response-model = { status = "planned", issue = "#334" }
-fast-api-unused-path-parameter = { status = "planned", issue = "#334" }
+fast-api-redundant-response-model = "implemented"
+fast-api-unused-path-parameter = "implemented"
 first-word-uncapitalized = "implemented"
 flask-debug-true = "implemented"
 float-equality-comparison = "implemented"
@@ -215,7 +215,7 @@ hardcoded-password-string = "implemented"
 hardcoded-string-charset = "implemented"
 hardcoded-temp-file = "implemented"
 hashlib-digest-hex = "implemented"
-if-else-block-instead-of-dict-lookup = { status = "planned", issue = "#334" }
+if-else-block-instead-of-dict-lookup = "implemented"
 if-exp-instead-of-or-operator = "implemented"
 if-expr-min-max = "implemented"
 if-expr-with-false-true = "implemented"
@@ -237,7 +237,7 @@ import-shadowed-by-loop-var = "implemented"
 in-dict-keys = "implemented"
 in-empty-collection = "implemented"
 incorrect-blank-line-after-class = "implemented"
-incorrect-blank-line-before-class = { status = "planned", issue = "#297" }
+incorrect-blank-line-before-class = "implemented"
 incorrect-decorator-order = { status = "planned", issue = "#334" }
 incorrect-dict-iterator = "implemented"
 incorrect-section-order = "implemented"
@@ -277,7 +277,7 @@ late-future-import = "implemented"
 lazy-import-immediately-resolved = { status = "planned", issue = "#297" }
 lazy-import-mismatch = { status = "planned", issue = "#297" }
 legacy-form-pytest-raises = "implemented"
-legacy-type-comment = { status = "planned", issue = "#334" }
+legacy-type-comment = "implemented"
 line-contains-fixme = "implemented"
 line-contains-hack = "implemented"
 line-contains-xxx = "implemented"
@@ -297,7 +297,6 @@ logging-too-few-args = "implemented"
 logging-too-many-args = "implemented"
 logging-warn = "implemented"
 long-sleep-not-forever = "implemented"
-loop-iterator-mutation = { status = "planned", issue = "#332" }
 loop-variable-overrides-iterator = "implemented"
 lowercase-imported-as-non-lowercase = "implemented"
 lru-cache-with-maxsize-none = "implemented"
@@ -520,7 +519,7 @@ redefined-loop-name = "implemented"
 redefined-slots-in-subclass = "implemented"
 redefined-while-unused = "implemented"
 redirected-noqa = { status = "planned", issue = "#334" }
-redundant-backslash = { status = "planned", issue = "#332" }
+redundant-backslash = "implemented"
 redundant-bool-literal = "implemented"
 redundant-final-literal = "implemented"
 redundant-literal-union = "implemented"
@@ -533,7 +532,7 @@ regex-flag-alias = "implemented"
 reimplemented-builtin = "implemented"
 reimplemented-container-builtin = "implemented"
 reimplemented-operator = "implemented"
-reimplemented-starmap = { status = "planned", issue = "#334" }
+reimplemented-starmap = "implemented"
 relative-imports = "implemented"
 repeated-append = "implemented"
 repeated-global = "implemented"
@@ -660,7 +659,7 @@ try-consider-else = "implemented"
 try-except-continue = "implemented"
 try-except-in-loop = "implemented"
 try-except-pass = "implemented"
-type-alias-without-annotation = { status = "planned", issue = "#334" }
+type-alias-without-annotation = "implemented"
 type-check-without-type-error = "implemented"
 type-comparison = "implemented"
 type-none-comparison = "implemented"
@@ -688,7 +687,7 @@ unintentional-type-annotation = "implemented"
 unix-command-wildcard-injection = "implemented"
 unmatched-suppression-comment = { status = "planned", issue = "#334" }
 unnecessary-assign = "implemented"
-unnecessary-assign-before-yield = { status = "planned", issue = "#334" }
+unnecessary-assign-before-yield = "implemented"
 unnecessary-builtin-import = "implemented"
 unnecessary-call-around-sorted = "implemented"
 unnecessary-cast-to-int = "implemented"
@@ -784,7 +783,7 @@ wait-for-process-in-async-function = "implemented"
 while-one = "implemented"
 write-whole-file = "implemented"
 yield-from-in-async-function = "implemented"
-yield-in-context-manager-in-async-generator = { status = "planned", issue = "#334" }
+yield-in-context-manager-in-async-generator = "implemented"
 yield-in-for-loop = "implemented"
 yield-in-init = "implemented"
 yield-outside-function = "implemented"

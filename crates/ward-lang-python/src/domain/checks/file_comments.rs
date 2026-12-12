@@ -238,3 +238,35 @@ pub fn missing_copyright_notice(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit
     let span = Span::new(1, 1, 1, first.chars().count() + 1, 0, first.len()).unwrap_or(Span::NOWHERE);
     if code && !noticed { vec![Hit::at(span)] } else { Vec::new() }
 }
+
+/// Whether `text` reads as a type and not as a sentence: no two words side by side.
+fn reads_as_type(text: &str) -> bool {
+    let (mut word, mut spaced) = (false, false);
+    for c in text.chars() {
+        if c.is_alphanumeric() || c == '_' {
+            if word && spaced {
+                return false;
+            }
+            (word, spaced) = (true, false);
+        } else if c == ' ' {
+            spaced = word;
+        } else if ".,[]()|*->".contains(c) {
+            (word, spaced) = (false, false);
+        } else {
+            return false;
+        }
+    }
+    true
+}
+
+/// A comment that gives a type with `# type:`, which an annotation says.
+#[must_use]
+pub fn legacy_type_comment(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
+    comments(root, unit)
+        .iter()
+        .filter(|c| {
+            c.body().strip_prefix("type:").map(str::trim).is_some_and(|rest| !rest.is_empty() && !rest.starts_with("ignore") && reads_as_type(rest))
+        })
+        .map(Comment::hit)
+        .collect()
+}

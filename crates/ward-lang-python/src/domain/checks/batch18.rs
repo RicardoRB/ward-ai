@@ -822,6 +822,16 @@ pub fn blank_line_before_class(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit>
     before_docstrings(root, unit, "classdef")
 }
 
+/// A class docstring that follows its header without a blank line.
+#[must_use]
+pub fn incorrect_blank_line_before_class(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    documented(root, "classdef")
+        .into_iter()
+        .filter(|(scope, string)| scope.children.iter().find(|c| is_token(c, ":")).is_some_and(|colon| colon.span.end_line() + 1 == string.span.start_line()))
+        .map(|(_, string)| Hit::at(string.span))
+        .collect()
+}
+
 /// A blank line after a function docstring, before code that is not a nested definition.
 #[must_use]
 pub fn blank_line_after_function(root: &SyntaxNode, unit: &SourceUnit) -> Vec<Hit> {
