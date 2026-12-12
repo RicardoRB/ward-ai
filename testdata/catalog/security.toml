@@ -9,7 +9,7 @@ not-applicable = { java = "an Android manifest setting, and the language has no 
 [[rule]]
 name = "argument-injection"
 cwe = ["CWE-88"]
-sources = ["https://cwe.mitre.org/data/definitions/88.html", "https://docs.python.org/3/library/subprocess.html#frequently-used-arguments", "https://docs.python.org/3/library/subprocess.html#popen-constructor", "https://docs.python.org/3/library/asyncio-subprocess.html#asyncio.create_subprocess_exec"]
+sources = ["https://cwe.mitre.org/data/definitions/88.html", "https://docs.python.org/3/library/subprocess.html#frequently-used-arguments", "https://docs.python.org/3/library/subprocess.html#popen-constructor", "https://docs.python.org/3/library/asyncio-subprocess.html#asyncio.create_subprocess_exec", "https://nodejs.org/api/child_process.html"]
 not-applicable = { swift = "the command-injection rule reports tainted data in the arguments of a process as well as in its executable", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the command-injection rule reports tainted data in the arguments of a process as well as in its file name", kotlin = "the command-injection rule reports tainted data in the arguments of a process as well as in its executable" }
 
 [[rule]]
@@ -145,7 +145,7 @@ android-lint = ["ExportedService"]
 [[rule]]
 name = "expression-injection"
 cwe = ["CWE-917"]
-sources = ["https://docs.spring.io/spring-framework/reference/core/expressions.html", "https://commons.apache.org/proper/commons-jexl/apidocs/org/apache/commons/jexl3/JexlEngine.html", "https://cwe.mitre.org/data/definitions/917.html", "https://learn.microsoft.com/en-us/dotnet/api/system.data.datatable.compute", "https://developer.apple.com/documentation/foundation/nspredicate"]
+sources = ["https://docs.spring.io/spring-framework/reference/core/expressions.html", "https://commons.apache.org/proper/commons-jexl/apidocs/org/apache/commons/jexl3/JexlEngine.html", "https://cwe.mitre.org/data/definitions/917.html", "https://learn.microsoft.com/en-us/dotnet/api/system.data.datatable.compute", "https://developer.apple.com/documentation/foundation/nspredicate", "https://mathjs.org/docs/expressions/parsing.html", "https://github.com/TomFrost/Jexl"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -225,7 +225,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "ldap-injection"
 cwe = ["CWE-90"]
 dotnet-analyzers = ["CA3005"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.naming/javax/naming/directory/DirContext.html", "https://docs.spring.io/spring-ldap/docs/current/apidocs/org/springframework/ldap/core/LdapTemplate.html", "https://cwe.mitre.org/data/definitions/90.html", "https://learn.microsoft.com/en-us/dotnet/api/system.directoryservices.directorysearcher.filter", "https://ldap3.readthedocs.io/en/latest/searches.html"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.naming/javax/naming/directory/DirContext.html", "https://docs.spring.io/spring-ldap/docs/current/apidocs/org/springframework/ldap/core/LdapTemplate.html", "https://cwe.mitre.org/data/definitions/90.html", "https://learn.microsoft.com/en-us/dotnet/api/system.directoryservices.directorysearcher.filter", "https://ldap3.readthedocs.io/en/latest/searches.html", "https://github.com/ldapts/ldapts"]
 not-applicable = { swift = "Foundation has no LDAP client, so no filter text is built by Swift code on Apple platforms", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 [[rule]]
 name = "log-forging"
@@ -250,7 +250,7 @@ name = "path-injection"
 cwe = ["CWE-22"]
 dotnet-analyzers = ["CA3003"]
 sources = ["https://docs.python.org/3/library/functions.html#open", "https://docs.python.org/3/library/os.path.html#os.path.basename", "https://werkzeug.palletsprojects.com/en/stable/utils/#werkzeug.utils.secure_filename", "https://cwe.mitre.org/data/definitions/22.html", "https://doc.rust-lang.org/std/fs/index.html", "https://doc.rust-lang.org/std/fs/struct.File.html#method.open", "https://doc.rust-lang.org/std/path/struct.Path.html#method.file_name", "https://doc.rust-lang.org/std/env/fn.args.html", "https://developer.apple.com/documentation/foundation/filemanager", "https://developer.apple.com/documentation/foundation/filehandle", "https://developer.apple.com/documentation/foundation/url/lastpathcomponent", "https://developer.apple.com/documentation/foundation/urlcomponents/queryitems", "https://learn.microsoft.com/en-us/dotnet/api/system.io.file", "https://learn.microsoft.com/en-us/dotnet/api/system.io.path.getfilename", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httprequest.query"]
-not-applicable = { java = "the path-traversal row of ward-own covers it", kotlin = "the path-traversal row of ward-own covers it", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+not-applicable = { typescript = "the path-traversal rule reports untrusted data that reaches a file path", javascript = "the path-traversal rule reports untrusted data that reaches a file path", java = "the path-traversal row of ward-own covers it", kotlin = "the path-traversal row of ward-own covers it", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 [[rule]]
 name = "permissive-cors"
 cwe = ["CWE-942"]
@@ -378,7 +378,7 @@ not-applicable = { python = "Python has no unsafe keyword or unchecked-memory co
 [[rule]]
 name = "unsafe-reflection"
 cwe = ["CWE-470"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html#forName(java.lang.String)", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ClassLoader.html", "https://cwe.mitre.org/data/definitions/470.html", "https://learn.microsoft.com/en-us/dotnet/api/system.type.gettype", "https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assembly.load", "https://developer.apple.com/documentation/foundation/nsclassfromstring(_:)", "https://developer.apple.com/documentation/foundation/nsselectorfromstring(_:)", "https://docs.python.org/3/library/functions.html"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html#forName(java.lang.String)", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ClassLoader.html", "https://cwe.mitre.org/data/definitions/470.html", "https://learn.microsoft.com/en-us/dotnet/api/system.type.gettype", "https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assembly.load", "https://developer.apple.com/documentation/foundation/nsclassfromstring(_:)", "https://developer.apple.com/documentation/foundation/nsselectorfromstring(_:)", "https://docs.python.org/3/library/functions.html", "https://nodejs.org/api/modules.html#requireid"]
 not-applicable = { rust = "Rust has no runtime reflection by name", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -474,7 +474,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "xpath-injection"
 cwe = ["CWE-643"]
 dotnet-analyzers = ["CA3008"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.xml/javax/xml/xpath/XPath.html", "https://dom4j.github.io/javadoc/2.1.4/org/dom4j/Node.html", "https://cwe.mitre.org/data/definitions/643.html", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlnode.selectnodes", "https://developer.apple.com/documentation/foundation/xmlnode", "https://lxml.de/xpathxslt.html"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.xml/javax/xml/xpath/XPath.html", "https://dom4j.github.io/javadoc/2.1.4/org/dom4j/Node.html", "https://cwe.mitre.org/data/definitions/643.html", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlnode.selectnodes", "https://developer.apple.com/documentation/foundation/xmlnode", "https://lxml.de/xpathxslt.html", "https://developer.mozilla.org/en-US/docs/Web/API/Document/evaluate", "https://github.com/goto100/xpath"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
