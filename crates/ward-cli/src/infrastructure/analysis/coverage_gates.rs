@@ -69,10 +69,12 @@ pub struct ProjectSources {
     units: Rc<dyn SourceUnits>,
 }
 
+/// The languages whose functions the `crap` gate measures.
+const MEASURED: [AnalysisLanguage; 8] = [AnalysisLanguage::Python, AnalysisLanguage::Java, AnalysisLanguage::Kotlin, AnalysisLanguage::Swift, AnalysisLanguage::Rust, AnalysisLanguage::CSharp, AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
+
 impl SourceListing for ProjectSources {
     fn sources(&self, root: &Path) -> Vec<SourceFile> {
-        let languages = [AnalysisLanguage::Python, AnalysisLanguage::Java, AnalysisLanguage::Kotlin, AnalysisLanguage::Swift, AnalysisLanguage::Rust, AnalysisLanguage::CSharp, AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
-        let units = self.units.read(root, &languages).unwrap_or_default();
+        let units = self.units.read(root, &MEASURED).unwrap_or_default();
         units.iter().filter(|unit| !minified_script(unit)).map(|unit| SourceFile { path: unit.path().to_owned(), text: unit.text().to_owned() }).collect()
     }
 }
@@ -278,6 +280,31 @@ mod tests {
     fn sources() -> ProjectSources {
         let executor: Rc<dyn CommandExecutor> = Rc::new(ProcessCommandExecutor);
         ProjectSources { units: Rc::new(FileSystemSourceUnits::new(executor)) }
+    }
+
+    #[test]
+    fn every_supported_language_has_a_function_measure_or_is_listed_as_not_code() {
+        let mut missing = Vec::new();
+        for language in ward_analysis_engine::domain::language::all() {
+            let key = ward_analysis_engine::domain::language::key(language);
+            let (path, text) = match language {
+                AnalysisLanguage::Python => ("a.py", "def f():\n    return 1\n"),
+                AnalysisLanguage::Java => ("A.java", "class A { void f() {} }"),
+                AnalysisLanguage::Kotlin => ("a.kt", "fun f() {}\n"),
+                AnalysisLanguage::Swift => ("a.swift", "func f() {}\n"),
+                AnalysisLanguage::Rust => ("a.rs", "fn f() {}\n"),
+                AnalysisLanguage::CSharp => ("A.cs", "class A { void F() {} }"),
+                AnalysisLanguage::TypeScript => ("a.ts", "function f() {}\n"),
+                AnalysisLanguage::JavaScript => ("a.js", "function f() {}\n"),
+                // Documents and resources, not code with functions.
+                AnalysisLanguage::OpenApi | AnalysisLanguage::Android => continue,
+            };
+            let measured = sources().functions(&SourceFile { path: path.to_owned(), text: text.to_owned() });
+            if !MEASURED.contains(&language) || !matches!(measured, Ok(Some(found)) if !found.is_empty()) {
+                missing.push(key);
+            }
+        }
+        assert!(missing.is_empty(), "the crap gate measures no function of: {missing:?}");
     }
 
     #[test]
