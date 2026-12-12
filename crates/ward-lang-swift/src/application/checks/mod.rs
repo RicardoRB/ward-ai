@@ -13,6 +13,7 @@ use crate::domain::checks::magic::NoMagicNumbers;
 use crate::domain::checks::sequences::TypesafeArrayInit;
 use crate::domain::checks::scoped::{self, CaptureVariable, HiddenField, UnusedClosureParameter};
 use ward_analysis_engine::domain::check::{UnusedParameterCheck, VariableDistanceCheck};
+use crate::domain::checks::{concurrency, default_parameters, escaping, file_types, quick, shadowing};
 use crate::domain::checks::{access, accessors, comments, conditions, declarations, docs, files, members};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -22,6 +23,11 @@ use ward_analysis_engine::application::rule::{
 
 /// The checks that report the rule's message at each place one finder returns.
 const FINDERS: &[(&str, Find)] = &[
+    ("swift-discouraged-default-parameter", default_parameters::discouraged_default_parameter),
+    ("swift-unneeded-escaping", escaping::unneeded_escaping),
+    ("swift-variable-shadowing", shadowing::variable_shadowing),
+    ("swift-quick-discouraged-call", quick::quick_discouraged_call),
+    ("swift-incompatible-concurrency-annotation", concurrency::incompatible_concurrency_annotation),
     ("swift-unused-definition", whole_run),
     ("swift-duplicate-imports", declarations::duplicate_imports),
     (
@@ -115,6 +121,7 @@ const FINDERS: &[(&str, Find)] = &[
 
 /// The checks that need the file as well as its tree.
 const UNIT_FINDERS: &[(&str, UnitFind)] = &[
+    ("swift-file-types-order", file_types::file_types_order),
     ("swift-newline-at-end-of-file", sources::newline_at_end_of_file),
     ("swift-line-ending", sources::line_ending),
     ("swift-file-name-no-space", sources::file_name_no_space),

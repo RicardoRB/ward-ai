@@ -235,7 +235,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "missing-frame-protection"
 cwe = ["CWE-1021"]
 sources = ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors", "https://helmetjs.github.io/", "https://cwe.mitre.org/data/definitions/1021.html", "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/"]
-not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+not-applicable = { swift = "Swift apps on Apple platforms do not serve framed pages, and a server-side Swift framework sets its response headers in middleware wired outside any one file, so a missing header cannot be decided from a file", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "nosql-injection"
@@ -289,7 +289,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "session-attribute-injection"
 cwe = ["CWE-501"]
 sources = ["https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/httpsession", "https://cwe.mitre.org/data/definitions/501.html", "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/app-state"]
-not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+not-applicable = { swift = "Apple platforms and the Swift server frameworks have no servlet-style session object with named attributes that a request can write", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "shell-option"
@@ -407,7 +407,7 @@ not-applicable = { java = "UserDefaults is an Apple API and the language has no 
 name = "weak-argon2-parameters"
 cwe = ["CWE-916"]
 sources = ["https://www.rfc-editor.org/rfc/rfc9106.html#name-parameter-choice", "https://github.com/ranisalt/node-argon2/wiki/Options", "https://cwe.mitre.org/data/definitions/916.html", "https://github.com/kmaragon/Konscious.Security.Cryptography"]
-not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+not-applicable = { swift = "Apple frameworks ship no Argon2 and the Swift packages that wrap it take no cost parameters in a documented shared shape", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "weak-cipher"
