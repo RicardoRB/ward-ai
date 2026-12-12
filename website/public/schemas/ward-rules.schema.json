@@ -53104,6 +53104,63 @@
         }
       }
     },
+    "ward:python/ambiguous-unicode-character-comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/ambiguous-unicode-character-docstring": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/ambiguous-unicode-character-string": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/ambiguous-variable-name": {
       "type": "object",
       "additionalProperties": false,
@@ -54004,6 +54061,106 @@
         }
       }
     },
+    "ward:python/banned-api": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "callees": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/banned-import-alias": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/banned-import-from": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/banned-module-level-imports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/bare-except": {
       "type": "object",
       "additionalProperties": false,
@@ -54169,6 +54326,25 @@
       }
     },
     "ward:python/blank-line-before-function": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/blank-lines-between-header-and-content": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -56504,6 +56680,29 @@
         }
       }
     },
+    "ward:python/doc-line-too-long": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max-doc-length": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "ward:python/docstring-extraneous-exception": {
       "type": "object",
       "additionalProperties": false,
@@ -58615,6 +58814,31 @@
         }
       }
     },
+    "ward:python/illegal-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/implicit-class-var-in-dataclass": {
       "type": "object",
       "additionalProperties": false,
@@ -58939,6 +59163,25 @@
       }
     },
     "ward:python/incorrectly-parenthesized-tuple-in-subscript": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/indented-form-feed": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -59584,6 +59827,25 @@
         }
       }
     },
+    "ward:python/invalid-module-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/invalid-overridden-method": {
       "type": "object",
       "additionalProperties": false,
@@ -60181,6 +60443,25 @@
       }
     },
     "ward:python/line-contains-xxx": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/line-ending": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -60978,6 +61259,25 @@
         }
       }
     },
+    "ward:python/method-receiver-default": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/mismatched-section-underline-length": {
       "type": "object",
       "additionalProperties": false,
@@ -61256,6 +61556,31 @@
           ]
         },
         "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/missing-required-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "imports": {
           "type": "array",
           "items": {
             "type": "string"
@@ -62213,6 +62538,25 @@
         }
       }
     },
+    "ward:python/newline-at-end-of-file": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/no-blank-line-after-section": {
       "type": "object",
       "additionalProperties": false,
@@ -62593,6 +62937,44 @@
         }
       }
     },
+    "ward:python/non-empty-init-module": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/non-imperative-mood": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/non-iterator-returned": {
       "type": "object",
       "additionalProperties": false,
@@ -62689,6 +63071,63 @@
       }
     },
     "ward:python/non-pep604-annotation-union": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/non-pep646-unpack": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/non-pep695-generic-class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/non-pep695-type-alias": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -64720,6 +65159,25 @@
         }
       }
     },
+    "ward:python/private-type-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/property-docstring-starts-with-verb": {
       "type": "object",
       "additionalProperties": false,
@@ -65120,6 +65578,25 @@
       }
     },
     "ward:python/pytest-patch-with-lambda": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/pytest-raises-ambiguous-pattern": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -67254,6 +67731,25 @@
       }
     },
     "ward:python/static-variable-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/stdlib-module-shadowing": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -69964,6 +70460,25 @@
         }
       }
     },
+    "ward:python/unnecessary-default-type-args": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/unnecessary-dict-comprehension-for-iterable": {
       "type": "object",
       "additionalProperties": false,
@@ -70611,6 +71126,25 @@
       }
     },
     "ward:python/unnecessary-paren-on-raise-exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/unnecessary-parentheses": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -115160,6 +115694,9 @@
               "python.airflow-variable-name-task-id-mismatch",
               "python.ambiguous-class-name",
               "python.ambiguous-function-name",
+              "python.ambiguous-unicode-character-comment",
+              "python.ambiguous-unicode-character-docstring",
+              "python.ambiguous-unicode-character-string",
               "python.ambiguous-variable-name",
               "python.anomalous-unicode-escape-in-string",
               "python.any-eq-ne-annotation",
@@ -115207,6 +115744,10 @@
               "python.bad-string-format-type",
               "python.bad-super-call",
               "python.bad-thread-instantiation",
+              "python.banned-api",
+              "python.banned-import-alias",
+              "python.banned-import-from",
+              "python.banned-module-level-imports",
               "python.bare-except",
               "python.bare-name-capture-pattern",
               "python.batched-without-explicit-strict",
@@ -115216,6 +115757,7 @@
               "python.blank-line-after-function",
               "python.blank-line-before-class",
               "python.blank-line-before-function",
+              "python.blank-lines-between-header-and-content",
               "python.blanket-noqa",
               "python.blanket-type-ignore",
               "python.blocking-http-call-httpx-in-async-function",
@@ -115337,6 +115879,7 @@
               "python.django-nullable-model-string-field",
               "python.django-raw-sql",
               "python.django-unordered-body-content-in-model",
+              "python.doc-line-too-long",
               "python.docstring-extraneous-exception",
               "python.docstring-extraneous-parameter",
               "python.docstring-extraneous-returns",
@@ -115446,6 +115989,7 @@
               "python.if-tuple",
               "python.if-with-same-arms",
               "python.illegal-catch",
+              "python.illegal-import",
               "python.implicit-class-var-in-dataclass",
               "python.implicit-cwd",
               "python.implicit-optional",
@@ -115464,6 +116008,7 @@
               "python.incorrect-dict-iterator",
               "python.incorrect-section-order",
               "python.incorrectly-parenthesized-tuple-in-subscript",
+              "python.indented-form-feed",
               "python.inherit-non-class",
               "python.init-is-generator",
               "python.int-on-sliced-str",
@@ -115497,6 +116042,7 @@
               "python.invalid-match-args-definition",
               "python.invalid-metaclass",
               "python.invalid-mock-access",
+              "python.invalid-module-name",
               "python.invalid-overridden-method",
               "python.invalid-pathlib-with-suffix",
               "python.invalid-print-syntax",
@@ -115529,6 +116075,7 @@
               "python.line-contains-fixme",
               "python.line-contains-hack",
               "python.line-contains-xxx",
+              "python.line-ending",
               "python.line-length",
               "python.list-reverse-copy",
               "python.literal-membership",
@@ -115569,6 +116116,7 @@
               "python.method-cache-max-size-none",
               "python.method-hidden",
               "python.method-name",
+              "python.method-receiver-default",
               "python.mismatched-section-underline-length",
               "python.misplaced-bare-raise",
               "python.misplaced-format-function",
@@ -115584,6 +116132,7 @@
               "python.missing-module-docstring",
               "python.missing-new-line-after-section-name",
               "python.missing-parentheses-for-call-in-test",
+              "python.missing-required-import",
               "python.missing-return-type-class-method",
               "python.missing-return-type-private-function",
               "python.missing-return-type-special-method",
@@ -115634,6 +116183,7 @@
               "python.nested-try-depth",
               "python.never-union",
               "python.new-line-after-last-paragraph",
+              "python.newline-at-end-of-file",
               "python.no-blank-line-after-section",
               "python.no-blank-line-before-section",
               "python.no-classmethod-decorator",
@@ -115654,12 +116204,17 @@
               "python.non-ascii-name",
               "python.non-augmented-assignment",
               "python.non-capitalized-section-name",
+              "python.non-empty-init-module",
+              "python.non-imperative-mood",
               "python.non-iterator-returned",
               "python.non-octal-permissions",
               "python.non-parent-init-called",
               "python.non-pep585-annotation",
               "python.non-pep604-annotation-optional",
               "python.non-pep604-annotation-union",
+              "python.non-pep646-unpack",
+              "python.non-pep695-generic-class",
+              "python.non-pep695-type-alias",
               "python.non-self-return-type",
               "python.non-str-assignment-to-dunder-name",
               "python.non-unique-enums",
@@ -115765,6 +116320,7 @@
               "python.printf-in-get-text-func-call",
               "python.printf-string-formatting",
               "python.private-member-access",
+              "python.private-type-parameter",
               "python.property-docstring-starts-with-verb",
               "python.property-with-parameters",
               "python.property-without-return",
@@ -115787,6 +116343,7 @@
               "python.pytest-parametrize-names-wrong-type",
               "python.pytest-parametrize-values-wrong-type",
               "python.pytest-patch-with-lambda",
+              "python.pytest-raises-ambiguous-pattern",
               "python.pytest-raises-too-broad",
               "python.pytest-raises-with-multiple-statements",
               "python.pytest-raises-without-exception",
@@ -115898,6 +116455,7 @@
               "python.static-join-to-f-string",
               "python.static-key-dict-comprehension",
               "python.static-variable-name",
+              "python.stdlib-module-shadowing",
               "python.stop-iteration-return",
               "python.string-dot-format-extra-named-arguments",
               "python.string-dot-format-extra-positional-arguments",
@@ -116037,6 +116595,7 @@
               "python.unnecessary-collection-call",
               "python.unnecessary-comprehension",
               "python.unnecessary-comprehension-in-call",
+              "python.unnecessary-default-type-args",
               "python.unnecessary-dict-comprehension-for-iterable",
               "python.unnecessary-dict-index-lookup",
               "python.unnecessary-dict-kwargs",
@@ -116072,6 +116631,7 @@
               "python.unnecessary-negation",
               "python.unnecessary-nested-literal",
               "python.unnecessary-paren-on-raise-exception",
+              "python.unnecessary-parentheses",
               "python.unnecessary-pass",
               "python.unnecessary-range-start",
               "python.unnecessary-regular-expression",
@@ -120879,6 +121439,9 @@
               "python.airflow-variable-name-task-id-mismatch",
               "python.ambiguous-class-name",
               "python.ambiguous-function-name",
+              "python.ambiguous-unicode-character-comment",
+              "python.ambiguous-unicode-character-docstring",
+              "python.ambiguous-unicode-character-string",
               "python.ambiguous-variable-name",
               "python.anomalous-unicode-escape-in-string",
               "python.any-eq-ne-annotation",
@@ -120926,6 +121489,10 @@
               "python.bad-string-format-type",
               "python.bad-super-call",
               "python.bad-thread-instantiation",
+              "python.banned-api",
+              "python.banned-import-alias",
+              "python.banned-import-from",
+              "python.banned-module-level-imports",
               "python.bare-except",
               "python.bare-name-capture-pattern",
               "python.batched-without-explicit-strict",
@@ -120935,6 +121502,7 @@
               "python.blank-line-after-function",
               "python.blank-line-before-class",
               "python.blank-line-before-function",
+              "python.blank-lines-between-header-and-content",
               "python.blanket-noqa",
               "python.blanket-type-ignore",
               "python.blocking-http-call-httpx-in-async-function",
@@ -121056,6 +121624,7 @@
               "python.django-nullable-model-string-field",
               "python.django-raw-sql",
               "python.django-unordered-body-content-in-model",
+              "python.doc-line-too-long",
               "python.docstring-extraneous-exception",
               "python.docstring-extraneous-parameter",
               "python.docstring-extraneous-returns",
@@ -121165,6 +121734,7 @@
               "python.if-tuple",
               "python.if-with-same-arms",
               "python.illegal-catch",
+              "python.illegal-import",
               "python.implicit-class-var-in-dataclass",
               "python.implicit-cwd",
               "python.implicit-optional",
@@ -121183,6 +121753,7 @@
               "python.incorrect-dict-iterator",
               "python.incorrect-section-order",
               "python.incorrectly-parenthesized-tuple-in-subscript",
+              "python.indented-form-feed",
               "python.inherit-non-class",
               "python.init-is-generator",
               "python.int-on-sliced-str",
@@ -121216,6 +121787,7 @@
               "python.invalid-match-args-definition",
               "python.invalid-metaclass",
               "python.invalid-mock-access",
+              "python.invalid-module-name",
               "python.invalid-overridden-method",
               "python.invalid-pathlib-with-suffix",
               "python.invalid-print-syntax",
@@ -121248,6 +121820,7 @@
               "python.line-contains-fixme",
               "python.line-contains-hack",
               "python.line-contains-xxx",
+              "python.line-ending",
               "python.line-length",
               "python.list-reverse-copy",
               "python.literal-membership",
@@ -121288,6 +121861,7 @@
               "python.method-cache-max-size-none",
               "python.method-hidden",
               "python.method-name",
+              "python.method-receiver-default",
               "python.mismatched-section-underline-length",
               "python.misplaced-bare-raise",
               "python.misplaced-format-function",
@@ -121303,6 +121877,7 @@
               "python.missing-module-docstring",
               "python.missing-new-line-after-section-name",
               "python.missing-parentheses-for-call-in-test",
+              "python.missing-required-import",
               "python.missing-return-type-class-method",
               "python.missing-return-type-private-function",
               "python.missing-return-type-special-method",
@@ -121353,6 +121928,7 @@
               "python.nested-try-depth",
               "python.never-union",
               "python.new-line-after-last-paragraph",
+              "python.newline-at-end-of-file",
               "python.no-blank-line-after-section",
               "python.no-blank-line-before-section",
               "python.no-classmethod-decorator",
@@ -121373,12 +121949,17 @@
               "python.non-ascii-name",
               "python.non-augmented-assignment",
               "python.non-capitalized-section-name",
+              "python.non-empty-init-module",
+              "python.non-imperative-mood",
               "python.non-iterator-returned",
               "python.non-octal-permissions",
               "python.non-parent-init-called",
               "python.non-pep585-annotation",
               "python.non-pep604-annotation-optional",
               "python.non-pep604-annotation-union",
+              "python.non-pep646-unpack",
+              "python.non-pep695-generic-class",
+              "python.non-pep695-type-alias",
               "python.non-self-return-type",
               "python.non-str-assignment-to-dunder-name",
               "python.non-unique-enums",
@@ -121484,6 +122065,7 @@
               "python.printf-in-get-text-func-call",
               "python.printf-string-formatting",
               "python.private-member-access",
+              "python.private-type-parameter",
               "python.property-docstring-starts-with-verb",
               "python.property-with-parameters",
               "python.property-without-return",
@@ -121506,6 +122088,7 @@
               "python.pytest-parametrize-names-wrong-type",
               "python.pytest-parametrize-values-wrong-type",
               "python.pytest-patch-with-lambda",
+              "python.pytest-raises-ambiguous-pattern",
               "python.pytest-raises-too-broad",
               "python.pytest-raises-with-multiple-statements",
               "python.pytest-raises-without-exception",
@@ -121617,6 +122200,7 @@
               "python.static-join-to-f-string",
               "python.static-key-dict-comprehension",
               "python.static-variable-name",
+              "python.stdlib-module-shadowing",
               "python.stop-iteration-return",
               "python.string-dot-format-extra-named-arguments",
               "python.string-dot-format-extra-positional-arguments",
@@ -121756,6 +122340,7 @@
               "python.unnecessary-collection-call",
               "python.unnecessary-comprehension",
               "python.unnecessary-comprehension-in-call",
+              "python.unnecessary-default-type-args",
               "python.unnecessary-dict-comprehension-for-iterable",
               "python.unnecessary-dict-index-lookup",
               "python.unnecessary-dict-kwargs",
@@ -121791,6 +122376,7 @@
               "python.unnecessary-negation",
               "python.unnecessary-nested-literal",
               "python.unnecessary-paren-on-raise-exception",
+              "python.unnecessary-parentheses",
               "python.unnecessary-pass",
               "python.unnecessary-range-start",
               "python.unnecessary-regular-expression",
@@ -132009,6 +132595,15 @@
             "ambiguous-function-name": {
               "$ref": "#/$defs/ward:python~1ambiguous-function-name"
             },
+            "ambiguous-unicode-character-comment": {
+              "$ref": "#/$defs/ward:python~1ambiguous-unicode-character-comment"
+            },
+            "ambiguous-unicode-character-docstring": {
+              "$ref": "#/$defs/ward:python~1ambiguous-unicode-character-docstring"
+            },
+            "ambiguous-unicode-character-string": {
+              "$ref": "#/$defs/ward:python~1ambiguous-unicode-character-string"
+            },
             "ambiguous-variable-name": {
               "$ref": "#/$defs/ward:python~1ambiguous-variable-name"
             },
@@ -132150,6 +132745,18 @@
             "bad-thread-instantiation": {
               "$ref": "#/$defs/ward:python~1bad-thread-instantiation"
             },
+            "banned-api": {
+              "$ref": "#/$defs/ward:python~1banned-api"
+            },
+            "banned-import-alias": {
+              "$ref": "#/$defs/ward:python~1banned-import-alias"
+            },
+            "banned-import-from": {
+              "$ref": "#/$defs/ward:python~1banned-import-from"
+            },
+            "banned-module-level-imports": {
+              "$ref": "#/$defs/ward:python~1banned-module-level-imports"
+            },
             "bare-except": {
               "$ref": "#/$defs/ward:python~1bare-except"
             },
@@ -132176,6 +132783,9 @@
             },
             "blank-line-before-function": {
               "$ref": "#/$defs/ward:python~1blank-line-before-function"
+            },
+            "blank-lines-between-header-and-content": {
+              "$ref": "#/$defs/ward:python~1blank-lines-between-header-and-content"
             },
             "blanket-noqa": {
               "$ref": "#/$defs/ward:python~1blanket-noqa"
@@ -132540,6 +133150,9 @@
             "django-unordered-body-content-in-model": {
               "$ref": "#/$defs/ward:python~1django-unordered-body-content-in-model"
             },
+            "doc-line-too-long": {
+              "$ref": "#/$defs/ward:python~1doc-line-too-long"
+            },
             "docstring-extraneous-exception": {
               "$ref": "#/$defs/ward:python~1docstring-extraneous-exception"
             },
@@ -132867,6 +133480,9 @@
             "illegal-catch": {
               "$ref": "#/$defs/ward:python~1illegal-catch"
             },
+            "illegal-import": {
+              "$ref": "#/$defs/ward:python~1illegal-import"
+            },
             "implicit-class-var-in-dataclass": {
               "$ref": "#/$defs/ward:python~1implicit-class-var-in-dataclass"
             },
@@ -132920,6 +133536,9 @@
             },
             "incorrectly-parenthesized-tuple-in-subscript": {
               "$ref": "#/$defs/ward:python~1incorrectly-parenthesized-tuple-in-subscript"
+            },
+            "indented-form-feed": {
+              "$ref": "#/$defs/ward:python~1indented-form-feed"
             },
             "inherit-non-class": {
               "$ref": "#/$defs/ward:python~1inherit-non-class"
@@ -133020,6 +133639,9 @@
             "invalid-mock-access": {
               "$ref": "#/$defs/ward:python~1invalid-mock-access"
             },
+            "invalid-module-name": {
+              "$ref": "#/$defs/ward:python~1invalid-module-name"
+            },
             "invalid-overridden-method": {
               "$ref": "#/$defs/ward:python~1invalid-overridden-method"
             },
@@ -133115,6 +133737,9 @@
             },
             "line-contains-xxx": {
               "$ref": "#/$defs/ward:python~1line-contains-xxx"
+            },
+            "line-ending": {
+              "$ref": "#/$defs/ward:python~1line-ending"
             },
             "line-length": {
               "$ref": "#/$defs/ward:python~1line-length"
@@ -133236,6 +133861,9 @@
             "method-name": {
               "$ref": "#/$defs/ward:python~1method-name"
             },
+            "method-receiver-default": {
+              "$ref": "#/$defs/ward:python~1method-receiver-default"
+            },
             "mismatched-section-underline-length": {
               "$ref": "#/$defs/ward:python~1mismatched-section-underline-length"
             },
@@ -133280,6 +133908,9 @@
             },
             "missing-parentheses-for-call-in-test": {
               "$ref": "#/$defs/ward:python~1missing-parentheses-for-call-in-test"
+            },
+            "missing-required-import": {
+              "$ref": "#/$defs/ward:python~1missing-required-import"
             },
             "missing-return-type-class-method": {
               "$ref": "#/$defs/ward:python~1missing-return-type-class-method"
@@ -133431,6 +134062,9 @@
             "new-line-after-last-paragraph": {
               "$ref": "#/$defs/ward:python~1new-line-after-last-paragraph"
             },
+            "newline-at-end-of-file": {
+              "$ref": "#/$defs/ward:python~1newline-at-end-of-file"
+            },
             "no-blank-line-after-section": {
               "$ref": "#/$defs/ward:python~1no-blank-line-after-section"
             },
@@ -133491,6 +134125,12 @@
             "non-capitalized-section-name": {
               "$ref": "#/$defs/ward:python~1non-capitalized-section-name"
             },
+            "non-empty-init-module": {
+              "$ref": "#/$defs/ward:python~1non-empty-init-module"
+            },
+            "non-imperative-mood": {
+              "$ref": "#/$defs/ward:python~1non-imperative-mood"
+            },
             "non-iterator-returned": {
               "$ref": "#/$defs/ward:python~1non-iterator-returned"
             },
@@ -133508,6 +134148,15 @@
             },
             "non-pep604-annotation-union": {
               "$ref": "#/$defs/ward:python~1non-pep604-annotation-union"
+            },
+            "non-pep646-unpack": {
+              "$ref": "#/$defs/ward:python~1non-pep646-unpack"
+            },
+            "non-pep695-generic-class": {
+              "$ref": "#/$defs/ward:python~1non-pep695-generic-class"
+            },
+            "non-pep695-type-alias": {
+              "$ref": "#/$defs/ward:python~1non-pep695-type-alias"
             },
             "non-self-return-type": {
               "$ref": "#/$defs/ward:python~1non-self-return-type"
@@ -133824,6 +134473,9 @@
             "private-member-access": {
               "$ref": "#/$defs/ward:python~1private-member-access"
             },
+            "private-type-parameter": {
+              "$ref": "#/$defs/ward:python~1private-type-parameter"
+            },
             "property-docstring-starts-with-verb": {
               "$ref": "#/$defs/ward:python~1property-docstring-starts-with-verb"
             },
@@ -133889,6 +134541,9 @@
             },
             "pytest-patch-with-lambda": {
               "$ref": "#/$defs/ward:python~1pytest-patch-with-lambda"
+            },
+            "pytest-raises-ambiguous-pattern": {
+              "$ref": "#/$defs/ward:python~1pytest-raises-ambiguous-pattern"
             },
             "pytest-raises-too-broad": {
               "$ref": "#/$defs/ward:python~1pytest-raises-too-broad"
@@ -134222,6 +134877,9 @@
             },
             "static-variable-name": {
               "$ref": "#/$defs/ward:python~1static-variable-name"
+            },
+            "stdlib-module-shadowing": {
+              "$ref": "#/$defs/ward:python~1stdlib-module-shadowing"
             },
             "stop-iteration-return": {
               "$ref": "#/$defs/ward:python~1stop-iteration-return"
@@ -134640,6 +135298,9 @@
             "unnecessary-comprehension-in-call": {
               "$ref": "#/$defs/ward:python~1unnecessary-comprehension-in-call"
             },
+            "unnecessary-default-type-args": {
+              "$ref": "#/$defs/ward:python~1unnecessary-default-type-args"
+            },
             "unnecessary-dict-comprehension-for-iterable": {
               "$ref": "#/$defs/ward:python~1unnecessary-dict-comprehension-for-iterable"
             },
@@ -134744,6 +135405,9 @@
             },
             "unnecessary-paren-on-raise-exception": {
               "$ref": "#/$defs/ward:python~1unnecessary-paren-on-raise-exception"
+            },
+            "unnecessary-parentheses": {
+              "$ref": "#/$defs/ward:python~1unnecessary-parentheses"
             },
             "unnecessary-pass": {
               "$ref": "#/$defs/ward:python~1unnecessary-pass"
