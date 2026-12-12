@@ -5,6 +5,8 @@ pub const CSHARP_RULE_FILES: &[(&str, &str)] = &[
     ("rules/csharp/security-syntax.toml", include_str!("../../resources/rules/csharp/security-syntax.toml")),
     ("rules/csharp/security-taint.toml", include_str!("../../resources/rules/csharp/security-taint.toml")),
     ("rules/csharp/security.toml", include_str!("../../resources/rules/csharp/security.toml")),
+    ("rules/dotnet-analyzers.toml", include_str!("../../resources/rules/dotnet-analyzers.toml")),
+    ("rules/dotnet-code-style.toml", include_str!("../../resources/rules/dotnet-code-style.toml")),
     ("rules/dotnet-style.toml", include_str!("../../resources/rules/dotnet-style.toml")),
     ("rules/duplication-csharp.toml", include_str!("../../resources/rules/duplication-csharp.toml")),
     ("rules/stylecop-documentation.toml", include_str!("../../resources/rules/stylecop-documentation.toml")),

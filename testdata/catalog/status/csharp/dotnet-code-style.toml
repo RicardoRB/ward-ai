@@ -1,10 +1,19 @@
 # Status of the dotnet-code-style rows in csharp: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
+compound-assignment = "implemented"
+conditional-boolean-literals = "implemented"
 expression-bodied-members = { status = "planned", issue = "#679" }
 file-scoped-namespace = "implemented"
+interpolation-to-string = "implemented"
 modern-pattern-and-collection-syntax = { status = "planned", issue = "#679" }
 modern-syntax-preferences = { status = "planned", issue = "#679" }
+negated-pattern-check = "implemented"
+null-coalescing-expression = "implemented"
+null-propagation = "implemented"
 property-expression-body = "implemented"
 redundant-boolean-comparison = "implemented"
 reference-equals-null = "implemented"
+simple-using-statement = "implemented"
+target-typed-new = "implemented"
 unnecessary-code = { status = "planned", issue = "#679" }
+utf8-string-literal = "implemented"
