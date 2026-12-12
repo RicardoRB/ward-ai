@@ -114,3 +114,9 @@ fn a_nul_byte_does_not_stop_the_parse() {
     let parsed = CSharpFrontend.parse(&unit("class A { string s = \"\0\"; }\n"));
     assert!(parsed.diagnostics.is_empty());
 }
+
+#[test]
+fn a_collection_initializer_of_braced_elements_has_an_element_initializer_each() {
+    let dumped = tree("class A { void F() { var d = new Dictionary<int, int>() { { 1, 2 }, { 3, 4 } }; var l = new List<int>() { 1, 2 }; } }\n");
+    assert!(dumped.contains("element_initializer") && dumped.contains("expression_list"), "{dumped}");
+}

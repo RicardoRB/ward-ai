@@ -8,6 +8,92 @@ use super::node::{J, r};
 use std::collections::VecDeque;
 use tree_sitter::Node;
 
+/// The alternative of each `Op` in the TypeScript grammar, in the order of its variants.
+const TS_ALTERNATIVES: [u32; 39] = [
+    3, // MemberIndex
+    4, // OptionalChain
+    5, // MemberDot
+    7, // NonNull
+    8, // Instantiation
+    12, // Arguments
+    13, // PostIncrement
+    14, // PostDecrease
+    15, // Delete
+    16, // Void
+    17, // Typeof
+    18, // PreIncrement
+    19, // PreDecrease
+    20, // UnaryPlus
+    21, // UnaryMinus
+    22, // BitNot
+    23, // Not
+    24, // Await
+    25, // Power
+    26, // Multiplicative
+    27, // Additive
+    28, // Coalesce
+    29, // BitShift
+    30, // CastAs
+    31, // Satisfies
+    32, // Relational
+    33, // Instanceof
+    34, // In
+    35, // Equality
+    36, // BitAnd
+    37, // BitXOr
+    38, // BitOr
+    39, // LogicalAnd
+    40, // LogicalOr
+    41, // Ternary
+    42, // Assignment
+    43, // AssignmentOperator
+    44, // TemplateString
+    99, // GenericTypes
+];
+
+/// The same in the JavaScript grammar.
+const JS_ALTERNATIVES: [u32; 39] = [
+    3, // MemberIndex
+    4, // OptionalChain
+    4, // MemberDot
+    4, // NonNull
+    4, // Instantiation
+    8, // Arguments
+    11, // PostIncrement
+    12, // PostDecrease
+    13, // Delete
+    14, // Void
+    15, // Typeof
+    16, // PreIncrement
+    17, // PreDecrease
+    18, // UnaryPlus
+    19, // UnaryMinus
+    20, // BitNot
+    21, // Not
+    22, // Await
+    23, // Power
+    24, // Multiplicative
+    25, // Additive
+    26, // Coalesce
+    27, // BitShift
+    28, // CastAs
+    28, // Satisfies
+    28, // Relational
+    29, // Instanceof
+    30, // In
+    31, // Equality
+    32, // BitAnd
+    33, // BitXOr
+    34, // BitOr
+    35, // LogicalAnd
+    36, // LogicalOr
+    37, // Ternary
+    38, // Assignment
+    39, // AssignmentOperator
+    41, // TemplateString
+    99, // GenericTypes
+];
+
 /// An alternative of `singleExpression` that has an operator.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Op {
@@ -57,96 +143,13 @@ impl Op {
     /// The 1-based position of the alternative in `singleExpression`: earlier binds tighter.
     fn alternative(self, dialect: Dialect) -> u32 {
         match dialect {
-            Dialect::TypeScript => self.ts_alternative(),
-            Dialect::JavaScript => self.js_alternative(),
+            Dialect::TypeScript => TS_ALTERNATIVES[self as usize],
+            Dialect::JavaScript => JS_ALTERNATIVES[self as usize],
         }
     }
 
-    fn ts_alternative(self) -> u32 {
-        use Op::*;
-        match self {
-            MemberIndex => 3,
-            OptionalChain => 4,
-            MemberDot => 5,
-            NonNull => 7,
-            Instantiation => 8,
-            Arguments => 12,
-            PostIncrement => 13,
-            PostDecrease => 14,
-            Delete => 15,
-            Void => 16,
-            Typeof => 17,
-            PreIncrement => 18,
-            PreDecrease => 19,
-            UnaryPlus => 20,
-            UnaryMinus => 21,
-            BitNot => 22,
-            Not => 23,
-            Await => 24,
-            Power => 25,
-            Multiplicative => 26,
-            Additive => 27,
-            Coalesce => 28,
-            BitShift => 29,
-            CastAs => 30,
-            Satisfies => 31,
-            Relational => 32,
-            Instanceof => 33,
-            In => 34,
-            Equality => 35,
-            BitAnd => 36,
-            BitXOr => 37,
-            BitOr => 38,
-            LogicalAnd => 39,
-            LogicalOr => 40,
-            Ternary => 41,
-            Assignment => 42,
-            AssignmentOperator => 43,
-            TemplateString => 44,
-            GenericTypes => 99,
-        }
-    }
-
-    fn js_alternative(self) -> u32 {
-        use Op::*;
-        match self {
-            MemberIndex => 3,
-            MemberDot | OptionalChain | NonNull | Instantiation => 4,
-            Arguments => 8,
-            PostIncrement => 11,
-            PostDecrease => 12,
-            Delete => 13,
-            Void => 14,
-            Typeof => 15,
-            PreIncrement => 16,
-            PreDecrease => 17,
-            UnaryPlus => 18,
-            UnaryMinus => 19,
-            BitNot => 20,
-            Not => 21,
-            Await => 22,
-            Power => 23,
-            Multiplicative => 24,
-            Additive => 25,
-            Coalesce => 26,
-            BitShift => 27,
-            Relational | CastAs | Satisfies => 28,
-            Instanceof => 29,
-            In => 30,
-            Equality => 31,
-            BitAnd => 32,
-            BitXOr => 33,
-            BitOr => 34,
-            LogicalAnd => 35,
-            LogicalOr => 36,
-            Ternary => 37,
-            Assignment => 38,
-            AssignmentOperator => 39,
-            TemplateString => 41,
-            GenericTypes => 99,
-        }
-    }
-
+    
+    
     fn prec(self, dialect: Dialect) -> u32 {
         100 - self.alternative(dialect)
     }
@@ -302,93 +305,109 @@ impl B<'_, '_> {
             "assignment_expression" | "augmented_assignment_expression" => {
                 self.flat_assignment(n, out);
             }
-            "ternary_expression" => {
-                self.flat_operand(field(n, "condition"), out);
-                let mut tokens = Vec::new();
-                for c in ch(n) {
-                    match c.kind() {
-                        "?" | ":" => tokens.push(self.lit(c)),
-                        _ if field(n, "consequence") == Some(c) => tokens.push(self.expr(c)),
-                        _ => {}
-                    }
-                }
-                out.push_back(Item::Bin(Op::Ternary, tokens));
-                self.flat_operand(field(n, "alternative"), out);
-            }
-            "unary_expression" => {
-                let operator = field(n, "operator");
-                let op = match operator.map(|o| self.src.text(o)) {
-                    Some("!") => Op::Not,
-                    Some("~") => Op::BitNot,
-                    Some("-") => Op::UnaryMinus,
-                    Some("+") => Op::UnaryPlus,
-                    Some("typeof") => Op::Typeof,
-                    Some("void") => Op::Void,
-                    _ => Op::Delete,
-                };
-                let tokens = operator.map(|o| vec![self.lit(o)]).unwrap_or_default();
-                out.push_back(Item::Prefix(op, tokens));
-                self.flat_operand(field(n, "argument"), out);
-            }
+            "ternary_expression" => self.flat_ternary(n, out),
+            "unary_expression" => self.flat_unary(n, out),
             "update_expression" => self.flat_update(n, out),
-            "await_expression" => {
-                let parts = ch(n);
-                out.push_back(Item::Prefix(Op::Await, vec![self.lit(parts[0])]));
-                if let Some(arg) = parts.get(1) {
-                    self.flat(*arg, out);
-                }
-            }
+            "await_expression" => self.flat_await(n, out),
             "member_expression" => self.flat_member(n, out),
             "subscript_expression" => self.flat_subscript(n, out),
             "call_expression" => self.flat_call(n, out),
-            "non_null_expression" => {
-                let parts = ch(n);
-                self.flat(parts[0], out);
-                out.push_back(Item::Post(Op::NonNull, vec![self.lit(parts[1])]));
-            }
-            "instantiation_expression" => {
-                let parts = ch(n);
-                self.flat(parts[0], out);
-                if let Some(args) = field(n, "type_arguments").or_else(|| parts.get(1).copied()) {
-                    self.push_type_arguments(args, out);
-                }
-            }
-            "as_expression" => {
-                let parts = ch(n);
-                self.flat(parts[0], out);
-                let target = parts[2];
-                let inner = if target.kind() == "const" {
-                    self.lit(target)
-                } else {
-                    self.type_(target)
-                };
-                out.push_back(Item::Post(
-                    Op::CastAs,
-                    vec![self.lit(parts[1]), r("asExpression", vec![inner])],
-                ));
-            }
-            "satisfies_expression" => {
-                let parts = ch(n);
-                self.flat(parts[0], out);
-                out.push_back(Item::Post(
-                    Op::Satisfies,
-                    vec![r(
-                        "satisfiesClause",
-                        vec![self.lit(parts[1]), self.type_(parts[2])],
-                    )],
-                ));
-            }
-            "type_assertion" => {
-                let parts = ch(n);
-                out.push_back(Item::Prefix(
-                    Op::GenericTypes,
-                    vec![self.type_arguments(parts[0])],
-                ));
-                self.flat(parts[1], out);
-            }
+            "non_null_expression" => self.flat_non_null(n, out),
+            "instantiation_expression" => self.flat_instantiation(n, out),
+            "as_expression" => self.flat_as(n, out),
+            "satisfies_expression" => self.flat_satisfies(n, out),
+            "type_assertion" => self.flat_type_assertion(n, out),
             "new_expression" => self.flat_new(n, out),
             _ => out.push_back(Item::Atom(self.atom(n))),
         }
+    }
+
+    fn flat_ternary(&self, n: Node, out: &mut VecDeque<Item>) {
+        self.flat_operand(field(n, "condition"), out);
+        let mut tokens = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "?" | ":" => tokens.push(self.lit(c)),
+                _ if field(n, "consequence") == Some(c) => tokens.push(self.expr(c)),
+                _ => {}
+            }
+        }
+        out.push_back(Item::Bin(Op::Ternary, tokens));
+        self.flat_operand(field(n, "alternative"), out);
+    }
+
+    fn flat_unary(&self, n: Node, out: &mut VecDeque<Item>) {
+        let operator = field(n, "operator");
+        let op = match operator.map(|o| self.src.text(o)) {
+            Some("!") => Op::Not,
+            Some("~") => Op::BitNot,
+            Some("-") => Op::UnaryMinus,
+            Some("+") => Op::UnaryPlus,
+            Some("typeof") => Op::Typeof,
+            Some("void") => Op::Void,
+            _ => Op::Delete,
+        };
+        let tokens = operator.map(|o| vec![self.lit(o)]).unwrap_or_default();
+        out.push_back(Item::Prefix(op, tokens));
+        self.flat_operand(field(n, "argument"), out);
+    }
+
+    fn flat_await(&self, n: Node, out: &mut VecDeque<Item>) {
+        let parts = ch(n);
+        out.push_back(Item::Prefix(Op::Await, vec![self.lit(parts[0])]));
+        if let Some(arg) = parts.get(1) {
+            self.flat(*arg, out);
+        }
+    }
+
+    fn flat_non_null(&self, n: Node, out: &mut VecDeque<Item>) {
+        let parts = ch(n);
+        self.flat(parts[0], out);
+        out.push_back(Item::Post(Op::NonNull, vec![self.lit(parts[1])]));
+    }
+
+    fn flat_instantiation(&self, n: Node, out: &mut VecDeque<Item>) {
+        let parts = ch(n);
+        self.flat(parts[0], out);
+        if let Some(args) = field(n, "type_arguments").or_else(|| parts.get(1).copied()) {
+            self.push_type_arguments(args, out);
+        }
+    }
+
+    fn flat_as(&self, n: Node, out: &mut VecDeque<Item>) {
+        let parts = ch(n);
+        self.flat(parts[0], out);
+        let target = parts[2];
+        let inner = if target.kind() == "const" {
+            self.lit(target)
+        } else {
+            self.type_(target)
+        };
+        out.push_back(Item::Post(
+            Op::CastAs,
+            vec![self.lit(parts[1]), r("asExpression", vec![inner])],
+        ));
+    }
+
+    fn flat_satisfies(&self, n: Node, out: &mut VecDeque<Item>) {
+        let parts = ch(n);
+        self.flat(parts[0], out);
+        out.push_back(Item::Post(
+            Op::Satisfies,
+            vec![r(
+                "satisfiesClause",
+                vec![self.lit(parts[1]), self.type_(parts[2])],
+            )],
+        ));
+    }
+
+    fn flat_type_assertion(&self, n: Node, out: &mut VecDeque<Item>) {
+        let parts = ch(n);
+        out.push_back(Item::Prefix(
+            Op::GenericTypes,
+            vec![self.type_arguments(parts[0])],
+        ));
+        self.flat(parts[1], out);
     }
 
     /// `<T>` after an expression: the `typeGeneric` of a `.name` before it, else an instantiation.

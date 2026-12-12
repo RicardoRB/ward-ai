@@ -174,3 +174,14 @@ fn flatten<'t>(n: Node<'t>, items: &mut Vec<Item<'t>>) {
         last.suffix.extend(ops);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::precedence;
+
+    #[test]
+    fn a_binary_operator_binds_tighter_the_higher_its_precedence_and_unknown_ones_bind_last() {
+        let levels = ["*", "/", "%", "+", "-", "<<", ">>>", "<=", "!=", "&", "^", "|", "&&", "||", "??"].map(precedence);
+        assert_eq!(levels, [10, 10, 10, 9, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+    }
+}

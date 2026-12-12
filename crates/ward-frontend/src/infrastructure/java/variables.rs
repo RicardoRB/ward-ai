@@ -38,24 +38,7 @@ impl B<'_, '_> {
 
     pub(super) fn formal_parameter(&self, p: Node) -> J {
         if p.kind() == "receiver_parameter" {
-            let mut c = Vec::new();
-            let k = ch(p);
-            let mut annos = Vec::new();
-            let mut seen_type = false;
-            for y in k {
-                match y.kind() {
-                    _ if is_annotation(y) && !seen_type => annos.push(self.annotation(y)),
-                    "identifier" if seen_type => c.push(self.ident(y)),
-                    "." | "this" => c.push(self.t(y)),
-                    _ => {
-                        seen_type = true;
-                        let mut t = std::mem::take(&mut annos);
-                        self.type_into(y, &mut t);
-                        c.push(r("typeType", t));
-                    }
-                }
-            }
-            return r("receiverParameter", c);
+            return self.receiver_parameter(p);
         }
         let mut c: Vec<J> = self.mods(p).into_iter().map(|m| self.varmod(m)).collect();
         let mut id = Vec::new();
@@ -68,39 +51,61 @@ impl B<'_, '_> {
                     c.push(self.t(y));
                 }
                 // The grammar writes the annotations of a varargs before its ellipsis.
-                _ if is_annotation(y) => {
-                    let annotation = self.annotation(y);
-                    match dots {
-                        Some(at) => {
-                            c.insert(at, annotation);
-                            dots = Some(at + 1);
-                        }
-                        None => c.push(annotation),
-                    }
-                }
-                "identifier" | "underscore_pattern"
-                    if !c.is_empty()
-                    || p.kind() == "formal_parameter"
-                    && id.is_empty()
-                    && self.has_type_before(p, y) =>
-                {
-                    id.push(self.ident(y))
-                }
+                _ if is_annotation(y) => self.varargs_annotation(y, &mut c, &mut dots),
+                "identifier" | "underscore_pattern" if self.names_parameter(p, y, !c.is_empty(), id.is_empty()) => id.push(self.ident(y)),
                 "dimensions" => self.dims(y, &mut id),
-                "variable_declarator" => {
-                    for v in ch(y) {
-                        if v.kind() == "dimensions" {
-                            self.dims(v, &mut id);
-                        } else {
-                            id.push(self.ident(v));
-                        }
-                    }
-                }
+                "variable_declarator" => self.declarator_names(y, &mut id),
                 _ => c.push(self.type_type(y)),
             }
         }
         c.push(r("variableDeclaratorId", id));
         r("formalParameter", c)
+    }
+
+    fn receiver_parameter(&self, p: Node) -> J {
+        let mut c = Vec::new();
+        let mut annos = Vec::new();
+        let mut seen_type = false;
+        for y in ch(p) {
+            match y.kind() {
+                _ if is_annotation(y) && !seen_type => annos.push(self.annotation(y)),
+                "identifier" if seen_type => c.push(self.ident(y)),
+                "." | "this" => c.push(self.t(y)),
+                _ => {
+                    seen_type = true;
+                    let mut t = std::mem::take(&mut annos);
+                    self.type_into(y, &mut t);
+                    c.push(r("typeType", t));
+                }
+            }
+        }
+        r("receiverParameter", c)
+    }
+
+    fn varargs_annotation(&self, y: Node, c: &mut Vec<J>, dots: &mut Option<usize>) {
+        let annotation = self.annotation(y);
+        match *dots {
+            Some(at) => {
+                c.insert(at, annotation);
+                *dots = Some(at + 1);
+            }
+            None => c.push(annotation),
+        }
+    }
+
+    /// Whether the identifier `y` names the parameter `p`: after a modifier or type, or the first name after its type.
+    fn names_parameter(&self, p: Node, y: Node, after_parts: bool, unnamed: bool) -> bool {
+        after_parts || p.kind() == "formal_parameter" && unnamed && self.has_type_before(p, y)
+    }
+
+    fn declarator_names(&self, y: Node, id: &mut Vec<J>) {
+        for v in ch(y) {
+            if v.kind() == "dimensions" {
+                self.dims(v, id);
+            } else {
+                id.push(self.ident(v));
+            }
+        }
     }
 
     pub(super) fn has_type_before(&self, p: Node, y: Node) -> bool {
