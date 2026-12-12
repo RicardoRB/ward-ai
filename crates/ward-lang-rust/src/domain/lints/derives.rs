@@ -136,6 +136,29 @@ pub(super) fn self_named_constructors(root: &SyntaxNode) -> Vec<Found> {
     })
 }
 
+pub(super) fn new_ret_no_self(root: &SyntaxNode) -> Vec<Found> {
+    run(root, |facts| {
+        let mut found = Vec::new();
+        for (on, block) in &facts.inherent {
+            for member in children(block, "associatedItem").filter(|m| is_new_of_other_type(m, on)) {
+                found.push(Found::unsure(member.span));
+            }
+        }
+        found
+    })
+}
+
+/// A `new` without a receiver whose return type names neither `Self` nor the type of the impl; an alias could hide it.
+fn is_new_of_other_type(member: &SyntaxNode, on: &str) -> bool {
+    function(member).is_some_and(|f| {
+        let named = child(f, "identifier").is_some_and(|i| text(i) == "new");
+        let no_receiver = child(f, "functionParameters").is_none_or(|p| child(p, "selfParam").is_none());
+        let returned = child(f, "functionReturnType").map(text).unwrap_or_default();
+        let mentions = returned.split(|c: char| !c.is_alphanumeric() && c != '_').any(|w| w == "Self" || w == on);
+        named && no_receiver && !mentions
+    })
+}
+
 /// The trait impls of `name` for a type that `wanted` accepts, written by hand and without generic parameters.
 fn manual(facts: &Facts, name: &str, wanted: impl Fn(&str) -> bool) -> Vec<Found> {
     facts

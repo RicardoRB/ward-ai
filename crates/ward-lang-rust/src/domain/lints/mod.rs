@@ -1,5 +1,6 @@
 //! Rust checks that the shape language cannot state: they compare a name or a line with other parts of the same
 //! file. Each one is a function of the syntax tree that lists the places to report.
+mod arms;
 mod bindings;
 mod derives;
 mod doc_sections;
@@ -10,6 +11,7 @@ mod impls;
 mod labels;
 mod modules;
 mod names;
+mod numbers;
 mod ranges;
 mod recursion;
 mod structs;
@@ -252,4 +254,29 @@ pub fn enum_variant_names(message: String) -> Box<dyn RuleCheck> {
 /// A public item named after the inline module it sits in.
 pub fn module_name_repetitions(message: String) -> Box<dyn RuleCheck> {
     boxed(message, structs::module_name_repetitions)
+}
+
+/// A `match` arm whose body is the body of an earlier arm.
+pub fn match_same_arms(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, arms::match_same_arms)
+}
+
+/// A `max` and a `min` with integer literals that leave only the outer bound.
+pub fn min_max(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, numbers::min_max)
+}
+
+/// A `new` constructor that does not return `Self`.
+pub fn new_ret_no_self(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, derives::new_ret_no_self)
+}
+
+/// A doc comment whose long first paragraph is followed by more paragraphs.
+pub fn too_long_first_doc_paragraph(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_sections::too_long_first_doc_paragraph)
+}
+
+/// A doc comment with a paragraph of text that does not end like a sentence.
+pub fn doc_paragraphs_missing_punctuation(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_sections::doc_paragraphs_missing_punctuation)
 }
