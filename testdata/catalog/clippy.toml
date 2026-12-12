@@ -2443,7 +2443,7 @@ clippy = ["clippy::option-map-or-none", "clippy::result-map-or-into-option"]
 [[rule]]
 name = "option-map-unit-fn"
 category = "complexity"
-clippy = ["clippy::option-map-unit-fn"]
+clippy = ["clippy::option-map-unit-fn", "clippy::result-map-unit-fn"]
 
 [[rule]]
 name = "option-option"
@@ -2878,11 +2878,6 @@ clippy = ["clippy::result-filter-map"]
 name = "result-large-err"
 category = "performance"
 clippy = ["clippy::result-large-err"]
-
-[[rule]]
-name = "result-map-unit-fn"
-category = "complexity"
-clippy = ["clippy::result-map-unit-fn"]
 
 [[rule]]
 name = "result-unit-err"
