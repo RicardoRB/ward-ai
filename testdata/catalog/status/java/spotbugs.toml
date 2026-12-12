@@ -36,9 +36,9 @@ bx-boxing-immediately-unboxed-to-perform-coercion = "implemented"
 bx-unboxed-and-coerced-for-ternary-operator = "implemented"
 bx-unboxing-immediately-reboxed = "implemented"
 caa-covariant-array-element-store = { status = "planned", issue = "#314" }
-caa-covariant-array-field = { status = "planned", issue = "#316" }
-caa-covariant-array-local = { status = "planned", issue = "#316" }
-caa-covariant-array-return = { status = "planned", issue = "#316" }
+caa-covariant-array-field = "implemented"
+caa-covariant-array-local = "implemented"
+caa-covariant-array-return = "implemented"
 cd-circular-dependency = { status = "planned", issue = "#316" }
 ci-confused-inheritance = "implemented"
 cn-idiom = "implemented"

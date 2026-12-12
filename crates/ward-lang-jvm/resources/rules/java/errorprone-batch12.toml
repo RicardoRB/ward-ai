@@ -1,0 +1,265 @@
+# Java rules on Void variables, Guice bindings, Binder identity, Optional mapping, javac tree kinds, JUnit
+# try and catch tests, equals methods, annotation order, Multimap keys and covariant arrays. A rule that needs a
+# library is limited to files that import it, and a rule that decides from a name alone reports with low certainty.
+
+[[rules]]
+id = "ward:java/void-used"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["localVariableDeclaration", "fieldDeclaration"]
+shape = [
+  "(localVariableDeclaration .. (typeType (classOrInterfaceType (classType #Void))) ..)",
+  "(fieldDeclaration (typeType (classOrInterfaceType (classType #Void))) ..)",
+]
+message = "a variable of type Void can only hold null; use null itself where the value is needed"
+'''
+
+[[rules]]
+id = "ward:java/binding-to-unqualified-common-type"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #inject ..) ..) ..)",
+]
+shape = [
+  "(expression (methodCall #bind (arguments '(' (expressionList (expression (primary (typeTypeOrVoid (typeType (classOrInterfaceType (classType #String|Integer|Long|Double|Float|Short|Byte|Boolean|Character)))) '.' 'class'))) ')')) '.' (methodCall #to|toInstance|toProvider|toConstructor (arguments ..)))",
+  "(expression (expression _ '.' (methodCall #bind (arguments '(' (expressionList (expression (primary (typeTypeOrVoid (typeType (classOrInterfaceType (classType #String|Integer|Long|Double|Float|Short|Byte|Boolean|Character)))) '.' 'class'))) ')'))) '.' (methodCall #to|toInstance|toProvider|toConstructor (arguments ..)))",
+]
+message = "this binds a common value type without a qualifier, so every injection point of that type receives the value; bind it with an annotation that is a binding annotation and ask for the value with the same annotation"
+'''
+
+[[rules]]
+id = "ward:java/binder-identity-restored-dangerously"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+not-inside = ["finallyBlock"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #android '.' #os '.' #Binder) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #android '.' #os) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression #Binder '.' (methodCall #restoreCallingIdentity (arguments ..)))",
+]
+message = "the calling identity is restored outside a finally block, so an exception in the code between the calls leaves the thread running as the wrong caller; restore it in finally"
+'''
+
+[[rules]]
+id = "ward:java/optional-map-to-optional"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+certainty = "low"
+shape = [
+  "(expression _ '.' (methodCall #map|transform (arguments '(' (expressionList (lambdaExpression .. '->' (lambdaBody (expression #Optional '.' (methodCall #of|ofNullable|empty (arguments ..)))))) ')')))",
+]
+message = "the mapping function returns an Optional, so the result is an Optional of an Optional; use flatMap"
+'''
+
+[[rules]]
+id = "ward:java/prefer-instanceof-over-get-kind"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+certainty = "low"
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #sun '.' #source '.' #tree ..) ..) ..)",
+]
+shape = [
+  "(expression (expression _ '.' (methodCall #getKind (arguments '(' ')'))) '==' (expression _ '.' IDENTIFIER/^[A-Z][A-Z_]*$/))",
+  "(expression (expression _ '.' (methodCall #getKind (arguments '(' ')'))) '!=' (expression _ '.' IDENTIFIER/^[A-Z][A-Z_]*$/))",
+]
+message = "this tests the kind of a tree node with getKind(); check the node type with instanceof, which also gives the typed node"
+'''
+
+[[rules]]
+id = "ward:java/missing-fail"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #junit ..) ..) ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #junit '.' #framework ..) ..) ..)",
+]
+shape = [
+  "(statement 'try' (block ..) (catchClause 'catch' '(' .. IDENTIFIER/^expected/ ')' (block ..)))",
+  "(statement 'try' (block ..) (catchClause 'catch' '(' .. ')' (block '{' .. (^ (methodCall IDENTIFIER/^assert/ (arguments ..))) .. '}')))",
+]
+not-shape = [
+  "(^ (methodCall IDENTIFIER/(?i)fail/ (arguments ..)))",
+  "(^ (statement 'throw' ..))",
+  "(^ (finallyBlock ..))",
+  "(^ (statement 'for' ..))",
+  "(^ (statement 'while' ..))",
+  "(^ (statement 'do' ..))",
+]
+message = "this test catches an exception without failing when none is thrown, so it passes when the call does not throw; call fail() at the end of the try block"
+'''
+
+[[rules]]
+id = "ward:java/equals-broken-for-null"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration _ #equals (formalParameters '(' (formalParameter .. (variableDeclaratorId $p)) ')') .. (^ (expression $p '.' (methodCall #getClass (arguments '(' ')')))))",
+]
+not-shape = [
+  "(^ 'null')",
+  "(^ 'instanceof')",
+]
+message = "this equals method calls getClass() on its argument without checking it for null, so equals(null) throws a NullPointerException instead of returning false"
+'''
+
+[[rules]]
+id = "ward:java/annotation-position"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration", "interfaceBodyDeclaration"]
+shape = [
+  "(classBodyDeclaration .. (modifier 'public'|'protected'|'private'|'static'|'final'|'abstract'|'synchronized'|'native'|'default'|'strictfp') .. (modifier (annotation '@' #Override|Deprecated|SafeVarargs|FunctionalInterface|SuppressWarnings ..)) ..)",
+  "(interfaceBodyDeclaration .. (modifier 'public'|'protected'|'private'|'static'|'final'|'abstract'|'synchronized'|'native'|'default'|'strictfp') .. (modifier (annotation '@' #Override|Deprecated|SafeVarargs|FunctionalInterface|SuppressWarnings ..)) ..)",
+]
+message = "this annotation follows a modifier; write annotations before the modifiers of the declaration"
+'''
+
+[[rules]]
+id = "ward:java/multimap-keys"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "statement"]
+certainty = "low"
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #collect ..) ..) ..)",
+]
+shape = [
+  "(expression (expression _ '.' (methodCall #keys (arguments '(' ')'))) '.' (methodCall #stream|iterator|forEach|size (arguments ..)))",
+  "(statement 'for' '(' (forControl (enhancedForControl .. ':' (expression _ '.' (methodCall #keys (arguments '(' ')'))))) ')' ..)",
+]
+message = "keys() lists a key once for every value it holds, so the loop sees duplicates; use keySet() to visit each key once"
+'''
+
+[[rules]]
+id = "ward:java/caa-covariant-array-field"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["fieldDeclaration"]
+shape = [
+  "(fieldDeclaration (typeType (classOrInterfaceType (classType #Object)) '[' ']') (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression 'new' (creator (createdName IDENTIFIER/^(?!Object$)/ ..) (arrayCreatorRest ..)))))) ';')",
+]
+message = "an array of a specific type is stored in a field of type Object[], so a store of another type fails at run time with ArrayStoreException; declare the field with the element type"
+'''
+
+[[rules]]
+id = "ward:java/caa-covariant-array-local"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["localVariableDeclaration"]
+shape = [
+  "(localVariableDeclaration .. (typeType (classOrInterfaceType (classType #Object)) '[' ']') (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression 'new' (creator (createdName IDENTIFIER/^(?!Object$)/ ..) (arrayCreatorRest ..)))))))",
+]
+message = "an array of a specific type is stored in a variable of type Object[], so a store of another type fails at run time with ArrayStoreException; declare the variable with the element type"
+'''
+
+[[rules]]
+id = "ward:java/caa-covariant-array-return"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+ancestor-kinds = ["methodDeclaration"]
+ancestor-shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType #Object)) '[' ']')) ..)",
+]
+shape = [
+  "(statement 'return' (expression 'new' (creator (createdName IDENTIFIER/^(?!Object$)/ ..) (arrayCreatorRest ..))) ';')",
+]
+message = "this method returns an Object[] that is really an array of a specific type, so a caller that stores another type gets an ArrayStoreException; return an array of the element type or a copy of type Object[]"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-anonymous-class"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util '.' #function ..) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util '.' #function) '.' '*' ';') ..)",
+]
+shape = [
+  "(classBodyDeclaration .. (modifier 'static') .. (modifier 'final') .. (memberDeclaration (fieldDeclaration _ (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression 'new' (creator (createdName #Function|BiFunction|Supplier|Consumer|BiConsumer|Predicate|BiPredicate|UnaryOperator|BinaryOperator|ToIntFunction|ToLongFunction|ToDoubleFunction|IntFunction|IntPredicate ..) (classCreatorRest (arguments '(' ')') (classBody '{' (classBodyDeclaration ..) '}'))))))) ';')))",
+  "(classBodyDeclaration .. (modifier 'final') .. (modifier 'static') .. (memberDeclaration (fieldDeclaration _ (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression 'new' (creator (createdName #Function|BiFunction|Supplier|Consumer|BiConsumer|Predicate|BiPredicate|UnaryOperator|BinaryOperator|ToIntFunction|ToLongFunction|ToDoubleFunction|IntFunction|IntPredicate ..) (classCreatorRest (arguments '(' ')') (classBody '{' (classBodyDeclaration ..) '}'))))))) ';')))",
+]
+message = "this constant is an anonymous class with one method; declare the method on its own and refer to it with a method reference or write a lambda"
+'''

@@ -10,7 +10,7 @@ not-applicable = { java = "an Android manifest setting, and the language has no 
 name = "argument-injection"
 cwe = ["CWE-88"]
 sources = ["https://cwe.mitre.org/data/definitions/88.html", "https://docs.python.org/3/library/subprocess.html#frequently-used-arguments", "https://docs.python.org/3/library/subprocess.html#popen-constructor", "https://docs.python.org/3/library/asyncio-subprocess.html#asyncio.create_subprocess_exec", "https://nodejs.org/api/child_process.html"]
-not-applicable = { rust = "the command-injection rule reports untrusted data in the arguments of a process as well as in its program", swift = "the command-injection rule reports tainted data in the arguments of a process as well as in its executable", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the command-injection rule reports tainted data in the arguments of a process as well as in its file name", kotlin = "the command-injection rule reports tainted data in the arguments of a process as well as in its executable" }
+not-applicable = { java = "the command-injection rule reports tainted data in the arguments of a ProcessBuilder as well as in its program", rust = "the command-injection rule reports untrusted data in the arguments of a process as well as in its program", swift = "the command-injection rule reports tainted data in the arguments of a process as well as in its executable", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the command-injection rule reports tainted data in the arguments of a process as well as in its file name", kotlin = "the command-injection rule reports tainted data in the arguments of a process as well as in its executable" }
 
 [[rule]]
 name = "cdk-open-security-group"
@@ -46,6 +46,7 @@ android-lint = ["InsecureBaseConfiguration"]
 name = "cleartext-url"
 cwe = ["CWE-319"]
 sources = ["https://requests.readthedocs.io/en/latest/api/", "https://docs.python.org/3/library/urllib.request.html", "https://developer.apple.com/documentation/security/preventing-insecure-network-connections", "https://developer.apple.com/documentation/foundation/url/init(string:)", "https://cwe.mitre.org/data/definitions/319.html", "https://learn.microsoft.com/en-us/aspnet/core/security/enforcing-ssl", "https://nodejs.org/api/http.html", "https://nodejs.org/api/https.html"]
+not-applicable = { java = "the cleartext-transport rule covers URL, URI and HTTP client literals that start with http or ftp" }
 
 [[rule]]
 name = "code-injection"
@@ -69,7 +70,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "cookie-missing-http-only"
 cwe = ["CWE-1004"]
 sources = ["https://expressjs.com/en/5x/api.html#res.cookie", "https://cwe.mitre.org/data/definitions/1004.html", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions", "https://docs.vapor.codes/", "https://docs.djangoproject.com/en/stable/ref/request-response/", "https://www.starlette.dev/responses/", "https://werkzeug.palletsprojects.com/en/stable/wrappers/"]
-not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+not-applicable = { java = "the insecure-cookie rule covers setHttpOnly(false) and the ResponseCookie httpOnly(false) form", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "cookie-missing-same-site"
@@ -356,7 +357,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "unfinished-aead"
 cwe = ["CWE-353"]
 sources = ["https://nodejs.org/docs/latest-v22.x/api/crypto.html#deciphersetauthtagbuffer-encoding", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#decipherfinaloutputencoding", "https://cwe.mitre.org/data/definitions/353.html"]
-not-applicable = { rust = "the AEAD crates decrypt and check the tag in one call, so there is no separate final step to forget", swift = "the CryptoKit AEAD API seals and opens in one call and has no unfinished state", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "AesGcm and AesCcm decrypt and check the tag in one call and have no unfinished state", kotlin = "the JCE Cipher in GCM or CCM mode keeps every decrypted byte until doFinal has checked the tag, so no unauthenticated plaintext leaves update and there is no unfinished state to report" }
+not-applicable = { java = "the JCE Cipher in GCM or CCM mode keeps every decrypted byte until doFinal has checked the tag, so no unauthenticated plaintext leaves update and there is no unfinished state to report", rust = "the AEAD crates decrypt and check the tag in one call, so there is no separate final step to forget", swift = "the CryptoKit AEAD API seals and opens in one call and has no unfinished state", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "AesGcm and AesCcm decrypt and check the tag in one call and have no unfinished state", kotlin = "the JCE Cipher in GCM or CCM mode keeps every decrypted byte until doFinal has checked the tag, so no unauthenticated plaintext leaves update and there is no unfinished state to report" }
 
 [[rule]]
 name = "unsafe-deserialization-settings"
@@ -368,7 +369,7 @@ not-applicable = { typescript = "the untrusted-deserialization row covers it", j
 name = "unsafe-framework-trust"
 cwe = ["CWE-79"]
 sources = ["https://angular.dev/api/platform-browser/DomSanitizer", "https://angular.dev/best-practices/security#trusting-safe-values", "https://cwe.mitre.org/data/definitions/79.html", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.rendering.ihtmlhelper.raw", "https://kotlin.github.io/kotlinx.html/"]
-not-applicable = { python = "the unsafe-markup-use rule covers Markup and the suspicious-mark-safe-usage rule covers mark_safe", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", swift = "No Swift framework offers a sanitizer bypass comparable to the web framework trust methods" }
+not-applicable = { java = "Java web frameworks mark trusted markup in template files, not through a Java call that skips escaping, so there is no call to report in Java source", python = "the unsafe-markup-use rule covers Markup and the suspicious-mark-safe-usage rule covers mark_safe", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", swift = "No Swift framework offers a sanitizer bypass comparable to the web framework trust methods" }
 
 [[rule]]
 name = "unsafe-public-function"
