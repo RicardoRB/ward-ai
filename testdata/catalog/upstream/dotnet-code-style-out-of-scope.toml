@@ -2,7 +2,7 @@
 
 [[group]]
 reason = "opposite style preference of a rule Ward implements or plans; a project picks one"
-rules = ["IDE0008", "IDE0160"]
+rules = ["IDE0008", "IDE0160", "IDE0211"]
 
 [[group]]
 reason = "formatting: covered by ward format"

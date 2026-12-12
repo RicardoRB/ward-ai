@@ -8,17 +8,17 @@ dotnet-analyzers = ["CA3077"]
 [[rule]]
 name = "tainted-data-sinks"
 category = "security"
-dotnet-analyzers = ["CA2101", "CA3002", "CA3004", "CA3009", "CA3010", "CA3011", "CA3061", "CA3147"]
+dotnet-analyzers = ["CA3002", "CA3004", "CA3009", "CA3010", "CA3011", "CA3061", "CA3147"]
 
 [[rule]]
 name = "tls-and-crypto-misuse"
 category = "security"
-dotnet-analyzers = ["CA5350", "CA5351", "CA5358", "CA5360", "CA5362", "CA5366", "CA5367", "CA5368", "CA5369", "CA5370", "CA5371", "CA5372", "CA5374", "CA5375", "CA5376", "CA5377", "CA5378", "CA5380", "CA5381", "CA5382", "CA5383", "CA5385", "CA5388", "CA5389", "CA5391", "CA5392", "CA5393", "CA5395", "CA5396", "CA5401", "CA5402", "CA5405"]
+dotnet-analyzers = ["CA5350", "CA5351", "CA5358", "CA5360", "CA5362", "CA5366", "CA5367", "CA5368", "CA5369", "CA5370", "CA5371", "CA5372", "CA5375", "CA5377", "CA5378", "CA5380", "CA5381", "CA5382", "CA5383", "CA5385", "CA5388", "CA5389", "CA5391", "CA5395", "CA5396", "CA5401", "CA5402"]
 
 [[rule]]
 name = "unsafe-deserialization-and-trust"
 category = "security"
-dotnet-analyzers = ["CA2119", "CA2153", "CA2321", "CA2322", "CA2350", "CA2351", "CA2352", "CA2353", "CA2354", "CA2355", "CA2356", "CA2361", "CA2362"]
+dotnet-analyzers = ["CA2119", "CA2350", "CA2351", "CA2352", "CA2353", "CA2354", "CA2355", "CA2356", "CA2361", "CA2362"]
 
 [[rule]]
 name = "schannel-strong-crypto-disabled"
@@ -83,3 +83,67 @@ category = "security"
 dotnet-analyzers = ["CA3076"]
 cwe = ["CWE-94"]
 sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca3076", "https://cwe.mitre.org/data/definitions/94.html"]
+
+[[rule]]
+name = "process-corrupted-state-exceptions"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA2153"]
+cwe = ["CWE-396"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2153", "https://cwe.mitre.org/data/definitions/396.html"]
+
+[[rule]]
+name = "platform-invoke-search-paths-missing"
+presets = ["strict"]
+category = "security"
+dotnet-analyzers = ["CA5392"]
+cwe = ["CWE-427"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5392", "https://cwe.mitre.org/data/definitions/427.html"]
+
+[[rule]]
+name = "unsafe-dll-search-path"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5393"]
+cwe = ["CWE-427"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5393", "https://cwe.mitre.org/data/definitions/427.html"]
+
+[[rule]]
+name = "xsl-transform-usage"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5374"]
+cwe = ["CWE-94"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5374", "https://cwe.mitre.org/data/definitions/94.html"]
+
+[[rule]]
+name = "platform-invoke-string-marshaling"
+presets = ["strict"]
+category = "security"
+dotnet-analyzers = ["CA2101"]
+cwe = ["CWE-176"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2101", "https://cwe.mitre.org/data/definitions/176.html"]
+
+[[rule]]
+name = "token-validator-always-true"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5405"]
+cwe = ["CWE-345"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5405", "https://cwe.mitre.org/data/definitions/345.html"]
+
+[[rule]]
+name = "javascript-serializer-type-resolver"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA2321", "CA2322"]
+cwe = ["CWE-502"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2321", "https://cwe.mitre.org/data/definitions/502.html"]
+
+[[rule]]
+name = "shared-access-signature-over-http"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5376"]
+cwe = ["CWE-319"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5376", "https://cwe.mitre.org/data/definitions/319.html"]
