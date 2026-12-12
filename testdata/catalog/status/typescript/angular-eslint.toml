@@ -2,13 +2,11 @@
 
 component-class-suffix = "implemented"
 component-max-inline-declarations = { status = "planned", issue = "#328" }
-component-selector = { status = "planned", issue = "#328" }
 computed-must-return = "implemented"
 consistent-component-styles = { status = "planned", issue = "#328" }
 contextual-decorator = "implemented"
 contextual-lifecycle = "implemented"
 directive-class-suffix = "implemented"
-directive-selector = { status = "planned", issue = "#328" }
 inject-at-top = { status = "planned", issue = "#328" }
 no-async-lifecycle-method = "implemented"
 no-attribute-decorator = "implemented"
@@ -18,7 +16,6 @@ no-empty-lifecycle-method = "implemented"
 no-experimental = { status = "planned", issue = "#328" }
 no-forward-ref = "implemented"
 no-implicit-take-until-destroyed = { status = "planned", issue = "#328" }
-no-input-prefix = { status = "planned", issue = "#328" }
 no-input-rename = "implemented"
 no-inputs-metadata-property = "implemented"
 no-lifecycle-call = "implemented"
@@ -29,7 +26,6 @@ no-outputs-metadata-property = "implemented"
 no-pipe-impure = "implemented"
 no-queries-metadata-property = "implemented"
 no-uncalled-signals = { status = "planned", issue = "#328" }
-pipe-prefix = { status = "planned", issue = "#328" }
 prefer-host-metadata-property = "implemented"
 prefer-inject = "implemented"
 prefer-on-push-component-change-detection = "implemented"
@@ -37,7 +33,7 @@ prefer-output-emitter-ref = "implemented"
 prefer-output-readonly = "implemented"
 prefer-service-decorator = { status = "planned", issue = "#328" }
 prefer-signal-model = { status = "planned", issue = "#328" }
-prefer-signals = { status = "planned", issue = "#328" }
+prefer-signals = "implemented"
 prefer-standalone = "implemented"
 reactive-context-must-read-signal = { status = "planned", issue = "#328" }
 relative-url-prefix = "implemented"

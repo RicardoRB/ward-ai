@@ -1,0 +1,366 @@
+# Rules over component, test and framework shapes of TypeScript and JavaScript (catalog rows of #1088).
+
+[[rules]]
+id = "ward:typescript/no-misplaced-assertion"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElement"]
+parent = ["sourceElements"]
+parent-path = "sourceElements>program"
+shape = [
+  "(sourceElement (statement (expressionStatement (expressionSequence (singleExpression (singleExpression (| (singleExpression #expect (arguments ..)) (singleExpression (singleExpression #expect (arguments ..)) '.' #not|resolves|rejects)) '.' _) (arguments ..))) ..)))",
+  "(sourceElement (statement (expressionStatement (expressionSequence (singleExpression (singleExpression (singleExpression (singleExpression #expect (arguments ..)) '.' #to|be|have|not) '.' _) (arguments ..))) ..)))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(?:vitest|@jest\\/globals|chai|bun:test|@playwright\\/test)[\"']$/)))"]
+message = "this assertion runs outside of a test, so a failure surfaces when the file loads; move it into a test callback"
+'''
+
+[[rules]]
+id = "ward:javascript/no-misplaced-assertion"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElement"]
+parent = ["sourceElements"]
+parent-path = "sourceElements>program"
+shape = [
+  "(sourceElement (statement (expressionStatement (expressionSequence (singleExpression (singleExpression (| (singleExpression #expect (arguments ..)) (singleExpression (singleExpression #expect (arguments ..)) '.' #not|resolves|rejects)) '.' _) (arguments ..))) ..)))",
+  "(sourceElement (statement (expressionStatement (expressionSequence (singleExpression (singleExpression (singleExpression (singleExpression #expect (arguments ..)) '.' #to|be|have|not) '.' _) (arguments ..))) ..)))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(?:vitest|@jest\\/globals|chai|bun:test|@playwright\\/test)[\"']$/)))"]
+message = "this assertion runs outside of a test, so a failure surfaces when the file loads; move it into a test callback"
+'''
+
+[[rules]]
+id = "ward:typescript/no-react-object-type-as-default-prop"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+ancestor-kinds = ["functionDeclaration", "variableDeclaration"]
+shape = [
+  "(propertyAssignment propertyName '=' (singleExpression (| arrayLiteral objectLiteral)))",
+]
+ancestor-shape = ["(functionDeclaration 'function' Identifier/^[A-Z]/ ..)", "(variableDeclaration Identifier/^[A-Z]/ '=' ..)"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(?:react|preact)(?:\\/.*)?.$/)))"]
+message = "an array or object written as a default prop is a new value on every render, so memoised children rerender; hoist it to a constant"
+'''
+
+[[rules]]
+id = "ward:javascript/no-react-object-type-as-default-prop"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+ancestor-kinds = ["functionDeclaration", "variableDeclaration"]
+shape = [
+  "(propertyAssignment (singleExpression _ '=' (singleExpression (| arrayLiteral objectLiteral))))",
+]
+ancestor-shape = ["(functionDeclaration 'function' Identifier/^[A-Z]/ ..)", "(variableDeclaration Identifier/^[A-Z]/ '=' ..)"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(?:react|preact)(?:\\/.*)?.$/)))"]
+message = "an array or object written as a default prop is a new value on every render, so memoised children rerender; hoist it to a constant"
+'''
+
+[[rules]]
+id = "ward:typescript/no-nested-component-definitions"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration", "variableDeclaration"]
+ancestor-kinds = ["functionDeclaration", "variableDeclaration"]
+shape = [
+  "(& (functionDeclaration 'function' Identifier/^[A-Z]/ ..) (^ (| jsxElement jsxSelfClosingElement)))",
+  "(& (variableDeclaration Identifier/^[A-Z]/ '=' (singleExpression anonymousFunction)) (^ (| jsxElement jsxSelfClosingElement)))",
+]
+ancestor-shape = ["(& (functionDeclaration 'function' Identifier/^[A-Z]/ ..) (^ (| jsxElement jsxSelfClosingElement)))", "(& (variableDeclaration Identifier/^[A-Z]/ '=' (singleExpression anonymousFunction)) (^ (| jsxElement jsxSelfClosingElement)))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(?:react|preact)(?:\\/.*)?.$/)))"]
+message = "a component defined inside another component is a new type on every render, so its state is lost; define it at module level"
+'''
+
+[[rules]]
+id = "ward:javascript/no-nested-component-definitions"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration", "variableDeclaration"]
+ancestor-kinds = ["functionDeclaration", "variableDeclaration"]
+shape = [
+  "(& (functionDeclaration 'function' Identifier/^[A-Z]/ ..) (^ (| jsxElement jsxSelfClosingElement)))",
+  "(& (variableDeclaration Identifier/^[A-Z]/ '=' (singleExpression anonymousFunction)) (^ (| jsxElement jsxSelfClosingElement)))",
+]
+ancestor-shape = ["(& (functionDeclaration 'function' Identifier/^[A-Z]/ ..) (^ (| jsxElement jsxSelfClosingElement)))", "(& (variableDeclaration Identifier/^[A-Z]/ '=' (singleExpression anonymousFunction)) (^ (| jsxElement jsxSelfClosingElement)))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(?:react|preact)(?:\\/.*)?.$/)))"]
+message = "a component defined inside another component is a new type on every render, so its state is lost; define it at module level"
+'''
+
+[[rules]]
+id = "ward:typescript/use-google-font-preconnect"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxSelfClosingElement", "jsxOpeningElement"]
+shape = [
+  "(& jsxSelfClosingElement (^ (jsxElementName #link)) (^ (jsxAttribute #href '=' (jsxAttributeValue JsxStringLiteral/^[\"']https:\\/\\/fonts\\.gstatic\\.com/))))",
+  "(& jsxOpeningElement (^ (jsxElementName #link)) (^ (jsxAttribute #href '=' (jsxAttributeValue JsxStringLiteral/^[\"']https:\\/\\/fonts\\.gstatic\\.com/))))",
+]
+not-shape = [
+  "(^ (jsxAttribute #rel '=' (jsxAttributeValue JsxStringLiteral/^[\"']preconnect[\"']$/)))",
+]
+message = "a link to Google font files needs rel=preconnect so the connection opens early"
+'''
+
+[[rules]]
+id = "ward:javascript/use-google-font-preconnect"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxSelfClosingElement", "jsxOpeningElement"]
+shape = [
+  "(& jsxSelfClosingElement (^ (jsxElementName #link)) (^ (jsxAttribute #href '=' (jsxAttributeValue JsxStringLiteral/^[\"']https:\\/\\/fonts\\.gstatic\\.com/))))",
+  "(& jsxOpeningElement (^ (jsxElementName #link)) (^ (jsxAttribute #href '=' (jsxAttributeValue JsxStringLiteral/^[\"']https:\\/\\/fonts\\.gstatic\\.com/))))",
+]
+not-shape = [
+  "(^ (jsxAttribute #rel '=' (jsxAttributeValue JsxStringLiteral/^[\"']preconnect[\"']$/)))",
+]
+message = "a link to Google font files needs rel=preconnect so the connection opens early"
+'''
+
+[[rules]]
+id = "ward:typescript/no-before-interactive-script-outside-document"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxSelfClosingElement", "jsxOpeningElement"]
+shape = [
+  "(& jsxSelfClosingElement (^ (jsxElementName #Script)) (^ (jsxAttribute #strategy '=' (jsxAttributeValue JsxStringLiteral/^[\"']beforeInteractive[\"']$/))))",
+  "(& jsxOpeningElement (^ (jsxElementName #Script)) (^ (jsxAttribute #strategy '=' (jsxAttributeValue JsxStringLiteral/^[\"']beforeInteractive[\"']$/))))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.next\\/script.$/)))", "(^ (importFrom 'from' StringLiteral/^.next\\/document.$/))"]
+message = "a script with the beforeInteractive strategy is only loaded from the custom document file; move it there or pick another strategy"
+'''
+
+[[rules]]
+id = "ward:javascript/no-before-interactive-script-outside-document"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxSelfClosingElement", "jsxOpeningElement"]
+shape = [
+  "(& jsxSelfClosingElement (^ (jsxElementName #Script)) (^ (jsxAttribute #strategy '=' (jsxAttributeValue JsxStringLiteral/^[\"']beforeInteractive[\"']$/))))",
+  "(& jsxOpeningElement (^ (jsxElementName #Script)) (^ (jsxAttribute #strategy '=' (jsxAttributeValue JsxStringLiteral/^[\"']beforeInteractive[\"']$/))))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.next\\/script.$/)))", "(^ (importFrom 'from' StringLiteral/^.next\\/document.$/))"]
+message = "a script with the beforeInteractive strategy is only loaded from the custom document file; move it there or pick another strategy"
+'''
+
+[[rules]]
+id = "ward:typescript/no-head-import-in-document"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importStatement"]
+shape = [
+  "(importStatement .. (^ (importFrom 'from' StringLiteral/^[\"']next\\/head[\"']$/)) ..)",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.next\\/document.$/)))"]
+message = "the custom document file imports Head from next/document; next/head does not work there"
+'''
+
+[[rules]]
+id = "ward:javascript/no-head-import-in-document"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importStatement"]
+shape = [
+  "(importStatement .. (^ (importFrom 'from' StringLiteral/^[\"']next\\/head[\"']$/)) ..)",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.next\\/document.$/)))"]
+message = "the custom document file imports Head from next/document; next/head does not work there"
+'''
+
+[[rules]]
+id = "ward:typescript/no-component-hook-factories"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration", "variableDeclaration"]
+ancestor-kinds = ["functionDeclaration"]
+shape = [
+  "(& (functionDeclaration 'function' Identifier/^[A-Z]/ ..) (^ (| jsxElement jsxSelfClosingElement)))",
+  "(functionDeclaration 'function' Identifier/^use[A-Z]/ ..)",
+  "(& (variableDeclaration Identifier/^[A-Z]/ '=' (singleExpression anonymousFunction)) (^ (| jsxElement jsxSelfClosingElement)))",
+  "(variableDeclaration Identifier/^use[A-Z]/ '=' (singleExpression anonymousFunction))",
+]
+ancestor-shape = ["(functionDeclaration 'function' Identifier/^(?!use[A-Z])[a-z]/ ..)"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(?:react|preact)(?:\\/.*)?.$/)))"]
+message = "a component or hook is created inside an ordinary function, so it is a new type on every call; define it at module level"
+'''
+
+[[rules]]
+id = "ward:javascript/no-component-hook-factories"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration", "variableDeclaration"]
+ancestor-kinds = ["functionDeclaration"]
+shape = [
+  "(& (functionDeclaration 'function' Identifier/^[A-Z]/ ..) (^ (| jsxElement jsxSelfClosingElement)))",
+  "(functionDeclaration 'function' Identifier/^use[A-Z]/ ..)",
+  "(& (variableDeclaration Identifier/^[A-Z]/ '=' (singleExpression anonymousFunction)) (^ (| jsxElement jsxSelfClosingElement)))",
+  "(variableDeclaration Identifier/^use[A-Z]/ '=' (singleExpression anonymousFunction))",
+]
+ancestor-shape = ["(functionDeclaration 'function' Identifier/^(?!use[A-Z])[a-z]/ ..)"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.(?:react|preact)(?:\\/.*)?.$/)))"]
+message = "a component or hook is created inside an ordinary function, so it is a new type on every call; define it at module level"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-signals"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = [
+  "(decorator '@' (decoratorCallExpression (decoratorMemberExpression #Input|Output|ViewChild|ViewChildren|ContentChild|ContentChildren) ..))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "use the signal function input(), output(), viewChild(), viewChildren(), contentChild() or contentChildren() instead of this decorator"
+'''
+
+[[rules]]
+id = "ward:typescript/no-vue-reserved-props"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment", "singleExpression"]
+shape = [
+  "(propertyAssignment #props ':' (singleExpression (arrayLiteral '[' (elementList .. (arrayElement StringLiteral/^[\"'](?:key|ref|ref_for|ref_key|is)[\"']$/) ..) ']')))",
+  "(propertyAssignment #props ':' (singleExpression (objectLiteral '{' .. (propertyAssignment #key|ref|ref_for|ref_key|is ':' _) .. '}')))",
+  "(singleExpression #defineProps (arguments '(' (argumentList (argument (singleExpression (arrayLiteral '[' (elementList .. (arrayElement StringLiteral/^[\"'](?:key|ref|ref_for|ref_key|is)[\"']$/) ..) ']')))) ')'))",
+  "(singleExpression #defineProps (arguments '(' (argumentList (argument (singleExpression (objectLiteral '{' .. (propertyAssignment #key|ref|ref_for|ref_key|is ':' _) .. '}')))) ')'))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))"]
+message = "Vue reserves this name for its own use, so the prop is never passed to the component; rename the prop"
+'''
+
+[[rules]]
+id = "ward:javascript/no-vue-reserved-props"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment", "singleExpression"]
+shape = [
+  "(propertyAssignment #props ':' (singleExpression (arrayLiteral '[' (elementList .. (arrayElement StringLiteral/^[\"'](?:key|ref|ref_for|ref_key|is)[\"']$/) ..) ']')))",
+  "(propertyAssignment #props ':' (singleExpression (objectLiteral '{' .. (propertyAssignment #key|ref|ref_for|ref_key|is ':' _) .. '}')))",
+  "(singleExpression #defineProps (arguments '(' (argument (singleExpression (arrayLiteral '[' (elementList .. (arrayElement StringLiteral/^[\"'](?:key|ref|ref_for|ref_key|is)[\"']$/) ..) ']'))) ')'))",
+  "(singleExpression #defineProps (arguments '(' (argument (singleExpression (objectLiteral '{' .. (propertyAssignment #key|ref|ref_for|ref_key|is ':' _) .. '}'))) ')'))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))"]
+message = "Vue reserves this name for its own use, so the prop is never passed to the component; rename the prop"
+'''
+
+[[rules]]
+id = "ward:typescript/no-extraneous-class"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = [
+  "(classDeclaration 'class' .. (classHeritage) (classTail '{' '}'))",
+  "(classDeclaration 'class' .. (classHeritage) (classTail '{' (classElement ..) .. '}'))",
+]
+not-shape = [
+  "(classDeclaration .. (classTail '{' (^ (& classElement (! (^ 'static')))) .. '}'))",
+]
+message = "this class is empty or holds only static members, so it works as a namespace; use module-level functions and constants"
+'''
+
+[[rules]]
+id = "ward:javascript/no-extraneous-class"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = [
+  "(classDeclaration 'class' .. (classTail '{' '}'))",
+]
+message = "this class is empty or holds only static members, so it works as a namespace; use module-level functions and constants"
+'''

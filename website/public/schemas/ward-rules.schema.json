@@ -30854,6 +30854,25 @@
         }
       }
     },
+    "ward:javascript/cleartext-url": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/command-injection": {
       "type": "object",
       "additionalProperties": false,
@@ -31056,6 +31075,25 @@
       }
     },
     "ward:javascript/cookie-missing-secure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/csrf-protection-disabled": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -31507,6 +31545,44 @@
       }
     },
     "ward:javascript/guard-for-in": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/hard-coded-credential": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/hard-coded-password": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -32991,6 +33067,25 @@
         }
       }
     },
+    "ward:javascript/no-before-interactive-script-outside-document": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/no-bitwise": {
       "type": "object",
       "additionalProperties": false,
@@ -33191,6 +33286,25 @@
       }
     },
     "ward:javascript/no-compare-neg-zero": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/no-component-hook-factories": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -34362,6 +34476,25 @@
         }
       }
     },
+    "ward:javascript/no-head-import-in-document": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/no-header-scope": {
       "type": "object",
       "additionalProperties": false,
@@ -34891,6 +35024,25 @@
         }
       }
     },
+    "ward:javascript/no-misplaced-assertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/no-misplaced-list-elements": {
       "type": "object",
       "additionalProperties": false,
@@ -35025,6 +35177,25 @@
       }
     },
     "ward:javascript/no-negation-in-equality-check": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/no-nested-component-definitions": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -35804,6 +35975,25 @@
       }
     },
     "ward:javascript/no-react-native-raw-text": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/no-react-object-type-as-default-prop": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -37472,6 +37662,25 @@
         }
       }
     },
+    "ward:javascript/no-vue-reserved-props": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/no-with": {
       "type": "object",
       "additionalProperties": false,
@@ -38478,6 +38687,25 @@
         }
       }
     },
+    "ward:javascript/sql-string-formatting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/static-iv": {
       "type": "object",
       "additionalProperties": false,
@@ -38666,6 +38894,25 @@
       }
     },
     "ward:javascript/type-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/unauthenticated-cbc": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -39288,6 +39535,25 @@
       }
     },
     "ward:javascript/use-google-font-display": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/use-google-font-preconnect": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -40432,6 +40698,25 @@
       }
     },
     "ward:javascript/weak-key-size": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/weak-password-hash": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -87035,6 +87320,25 @@
         }
       }
     },
+    "ward:typescript/cleartext-url": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/command-injection": {
       "type": "object",
       "additionalProperties": false,
@@ -87446,6 +87750,25 @@
       }
     },
     "ward:typescript/cookie-missing-secure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/csrf-protection-disabled": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -87973,6 +88296,44 @@
       }
     },
     "ward:typescript/guard-for-in": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/hard-coded-credential": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/hard-coded-password": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -89647,6 +90008,25 @@
         }
       }
     },
+    "ward:typescript/no-before-interactive-script-outside-document": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-bitwise": {
       "type": "object",
       "additionalProperties": false,
@@ -89847,6 +90227,25 @@
       }
     },
     "ward:typescript/no-compare-neg-zero": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-component-hook-factories": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -91394,6 +91793,25 @@
         }
       }
     },
+    "ward:typescript/no-head-import-in-document": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-header-scope": {
       "type": "object",
       "additionalProperties": false,
@@ -92062,6 +92480,25 @@
         }
       }
     },
+    "ward:typescript/no-misplaced-assertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-misplaced-list-elements": {
       "type": "object",
       "additionalProperties": false,
@@ -92287,6 +92724,25 @@
       }
     },
     "ward:typescript/no-negation-in-equality-check": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-nested-component-definitions": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -93218,6 +93674,25 @@
       }
     },
     "ward:typescript/no-react-native-raw-text": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-react-object-type-as-default-prop": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -95218,6 +95693,25 @@
         }
       }
     },
+    "ward:typescript/no-vue-reserved-props": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-with": {
       "type": "object",
       "additionalProperties": false,
@@ -96112,6 +96606,25 @@
         }
       }
     },
+    "ward:typescript/prefer-signals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/prefer-spread": {
       "type": "object",
       "additionalProperties": false,
@@ -96689,6 +97202,25 @@
         }
       }
     },
+    "ward:typescript/sql-string-formatting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/static-iv": {
       "type": "object",
       "additionalProperties": false,
@@ -96905,6 +97437,25 @@
       }
     },
     "ward:typescript/type-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/unauthenticated-cbc": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -97603,6 +98154,25 @@
       }
     },
     "ward:typescript/use-google-font-display": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/use-google-font-preconnect": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -98842,6 +99412,25 @@
       }
     },
     "ward:typescript/weak-key-size": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/weak-password-hash": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -100591,6 +101180,7 @@
               "javascript.catch-parameter-name",
               "javascript.class-methods-use-this",
               "javascript.cleartext-transport",
+              "javascript.cleartext-url",
               "javascript.command-injection",
               "javascript.complexity",
               "javascript.consistent-return",
@@ -100602,6 +101192,7 @@
               "javascript.cookie-missing-http-only",
               "javascript.cookie-missing-same-site",
               "javascript.cookie-missing-secure",
+              "javascript.csrf-protection-disabled",
               "javascript.default-param-last",
               "javascript.dom-xss",
               "javascript.dot-notation",
@@ -100624,6 +101215,8 @@
               "javascript.google-non-constant-field-name",
               "javascript.grouped-accessor-pairs",
               "javascript.guard-for-in",
+              "javascript.hard-coded-credential",
+              "javascript.hard-coded-password",
               "javascript.hard-coded-secret",
               "javascript.header-injection",
               "javascript.hex-literal-case",
@@ -100696,6 +101289,7 @@
               "javascript.no-await-in-loop",
               "javascript.no-barrel-file",
               "javascript.no-base-to-string",
+              "javascript.no-before-interactive-script-outside-document",
               "javascript.no-bitwise",
               "javascript.no-blank-target",
               "javascript.no-bun-modules",
@@ -100707,6 +101301,7 @@
               "javascript.no-comment-text",
               "javascript.no-common-js",
               "javascript.no-compare-neg-zero",
+              "javascript.no-component-hook-factories",
               "javascript.no-conditional-expect",
               "javascript.no-confusing-labels",
               "javascript.no-console",
@@ -100767,6 +101362,7 @@
               "javascript.no-global-is-finite",
               "javascript.no-global-is-nan",
               "javascript.no-head-element",
+              "javascript.no-head-import-in-document",
               "javascript.no-header-scope",
               "javascript.no-identical-test-title",
               "javascript.no-img-element",
@@ -100793,6 +101389,7 @@
               "javascript.no-lonely-if",
               "javascript.no-loss-of-precision",
               "javascript.no-misleading-character-class",
+              "javascript.no-misplaced-assertion",
               "javascript.no-misplaced-list-elements",
               "javascript.no-misrefactored-shorthand-assign",
               "javascript.no-multi-assign",
@@ -100801,6 +101398,7 @@
               "javascript.no-namespace-import",
               "javascript.no-negated-condition",
               "javascript.no-negation-in-equality-check",
+              "javascript.no-nested-component-definitions",
               "javascript.no-nested-promises",
               "javascript.no-nested-ternary",
               "javascript.no-new",
@@ -100842,6 +101440,7 @@
               "javascript.no-react-native-deep-imports",
               "javascript.no-react-native-literal-colors",
               "javascript.no-react-native-raw-text",
+              "javascript.no-react-object-type-as-default-prop",
               "javascript.no-react-prop-assignments",
               "javascript.no-react-specific-props",
               "javascript.no-react-string-refs",
@@ -100926,6 +101525,7 @@
               "javascript.no-vue-deprecated-scoped-slots",
               "javascript.no-vue-import-compiler-macros",
               "javascript.no-vue-options-api",
+              "javascript.no-vue-reserved-props",
               "javascript.no-with",
               "javascript.no-xor-as-exponentiation",
               "javascript.non-empty-atclause-description",
@@ -100975,6 +101575,7 @@
               "javascript.simplify-boolean-return",
               "javascript.single-line-javadoc",
               "javascript.sql-injection",
+              "javascript.sql-string-formatting",
               "javascript.static-iv",
               "javascript.static-variable-name",
               "javascript.strict",
@@ -100985,6 +101586,7 @@
               "javascript.tls-verification-disabled",
               "javascript.todo-comment",
               "javascript.type-name",
+              "javascript.unauthenticated-cbc",
               "javascript.unfinished-aead",
               "javascript.unnecessary-null-check-with-instance-of",
               "javascript.unnecessary-parentheses",
@@ -101017,6 +101619,7 @@
               "javascript.use-fragment-syntax",
               "javascript.use-global-this",
               "javascript.use-google-font-display",
+              "javascript.use-google-font-preconnect",
               "javascript.use-heading-content",
               "javascript.use-hook-at-top-level",
               "javascript.use-html-lang",
@@ -101077,6 +101680,7 @@
               "javascript.weak-gcm-tag-length",
               "javascript.weak-hash",
               "javascript.weak-key-size",
+              "javascript.weak-password-hash",
               "javascript.weak-tls-protocol",
               "javascript.wildcard-post-message",
               "javascript.xml-external-entities",
@@ -103441,6 +104045,7 @@
               "typescript.class-methods-use-this",
               "typescript.class-type-parameter-name",
               "typescript.cleartext-transport",
+              "typescript.cleartext-url",
               "typescript.command-injection",
               "typescript.complexity",
               "typescript.component-class-suffix",
@@ -103463,6 +104068,7 @@
               "typescript.cookie-missing-http-only",
               "typescript.cookie-missing-same-site",
               "typescript.cookie-missing-secure",
+              "typescript.csrf-protection-disabled",
               "typescript.default-param-last",
               "typescript.directive-class-suffix",
               "typescript.dom-xss",
@@ -103489,6 +104095,8 @@
               "typescript.google-non-constant-field-name",
               "typescript.grouped-accessor-pairs",
               "typescript.guard-for-in",
+              "typescript.hard-coded-credential",
+              "typescript.hard-coded-password",
               "typescript.hard-coded-secret",
               "typescript.header-injection",
               "typescript.hex-literal-case",
@@ -103571,6 +104179,7 @@
               "typescript.no-banned-types",
               "typescript.no-barrel-file",
               "typescript.no-base-to-string",
+              "typescript.no-before-interactive-script-outside-document",
               "typescript.no-bitwise",
               "typescript.no-blank-target",
               "typescript.no-bun-modules",
@@ -103582,6 +104191,7 @@
               "typescript.no-comment-text",
               "typescript.no-common-js",
               "typescript.no-compare-neg-zero",
+              "typescript.no-component-hook-factories",
               "typescript.no-conditional-expect",
               "typescript.no-confusing-labels",
               "typescript.no-confusing-non-null-assertion",
@@ -103661,6 +104271,7 @@
               "typescript.no-global-is-finite",
               "typescript.no-global-is-nan",
               "typescript.no-head-element",
+              "typescript.no-head-import-in-document",
               "typescript.no-header-scope",
               "typescript.no-identical-test-title",
               "typescript.no-img-element",
@@ -103694,6 +104305,7 @@
               "typescript.no-loss-of-precision",
               "typescript.no-misleading-character-class",
               "typescript.no-misleading-instantiator",
+              "typescript.no-misplaced-assertion",
               "typescript.no-misplaced-list-elements",
               "typescript.no-misrefactored-shorthand-assign",
               "typescript.no-misused-new",
@@ -103706,6 +104318,7 @@
               "typescript.no-namespace-import",
               "typescript.no-negated-condition",
               "typescript.no-negation-in-equality-check",
+              "typescript.no-nested-component-definitions",
               "typescript.no-nested-promises",
               "typescript.no-nested-ternary",
               "typescript.no-new",
@@ -103755,6 +104368,7 @@
               "typescript.no-react-native-deep-imports",
               "typescript.no-react-native-literal-colors",
               "typescript.no-react-native-raw-text",
+              "typescript.no-react-object-type-as-default-prop",
               "typescript.no-react-prop-assignments",
               "typescript.no-react-specific-props",
               "typescript.no-react-string-refs",
@@ -103856,6 +104470,7 @@
               "typescript.no-vue-deprecated-scoped-slots",
               "typescript.no-vue-import-compiler-macros",
               "typescript.no-vue-options-api",
+              "typescript.no-vue-reserved-props",
               "typescript.no-with",
               "typescript.no-wrapper-object-types",
               "typescript.no-xor-as-exponentiation",
@@ -103900,6 +104515,7 @@
               "typescript.prefer-regex-literals",
               "typescript.prefer-regexp-exec",
               "typescript.prefer-rest-params",
+              "typescript.prefer-signals",
               "typescript.prefer-spread",
               "typescript.prefer-standalone",
               "typescript.prefer-template",
@@ -103926,6 +104542,7 @@
               "typescript.simplify-boolean-return",
               "typescript.single-line-javadoc",
               "typescript.sql-injection",
+              "typescript.sql-string-formatting",
               "typescript.static-iv",
               "typescript.static-variable-name",
               "typescript.strict",
@@ -103937,6 +104554,7 @@
               "typescript.todo-comment",
               "typescript.triple-slash-reference",
               "typescript.type-name",
+              "typescript.unauthenticated-cbc",
               "typescript.unbound-method",
               "typescript.unfinished-aead",
               "typescript.unnecessary-null-check-with-instance-of",
@@ -103973,6 +104591,7 @@
               "typescript.use-fragment-syntax",
               "typescript.use-global-this",
               "typescript.use-google-font-display",
+              "typescript.use-google-font-preconnect",
               "typescript.use-heading-content",
               "typescript.use-hook-at-top-level",
               "typescript.use-html-lang",
@@ -104038,6 +104657,7 @@
               "typescript.weak-gcm-tag-length",
               "typescript.weak-hash",
               "typescript.weak-key-size",
+              "typescript.weak-password-hash",
               "typescript.weak-tls-protocol",
               "typescript.wildcard-post-message",
               "typescript.xml-external-entities",
@@ -105613,6 +106233,7 @@
               "javascript.catch-parameter-name",
               "javascript.class-methods-use-this",
               "javascript.cleartext-transport",
+              "javascript.cleartext-url",
               "javascript.command-injection",
               "javascript.complexity",
               "javascript.consistent-return",
@@ -105624,6 +106245,7 @@
               "javascript.cookie-missing-http-only",
               "javascript.cookie-missing-same-site",
               "javascript.cookie-missing-secure",
+              "javascript.csrf-protection-disabled",
               "javascript.default-param-last",
               "javascript.dom-xss",
               "javascript.dot-notation",
@@ -105646,6 +106268,8 @@
               "javascript.google-non-constant-field-name",
               "javascript.grouped-accessor-pairs",
               "javascript.guard-for-in",
+              "javascript.hard-coded-credential",
+              "javascript.hard-coded-password",
               "javascript.hard-coded-secret",
               "javascript.header-injection",
               "javascript.hex-literal-case",
@@ -105718,6 +106342,7 @@
               "javascript.no-await-in-loop",
               "javascript.no-barrel-file",
               "javascript.no-base-to-string",
+              "javascript.no-before-interactive-script-outside-document",
               "javascript.no-bitwise",
               "javascript.no-blank-target",
               "javascript.no-bun-modules",
@@ -105729,6 +106354,7 @@
               "javascript.no-comment-text",
               "javascript.no-common-js",
               "javascript.no-compare-neg-zero",
+              "javascript.no-component-hook-factories",
               "javascript.no-conditional-expect",
               "javascript.no-confusing-labels",
               "javascript.no-console",
@@ -105789,6 +106415,7 @@
               "javascript.no-global-is-finite",
               "javascript.no-global-is-nan",
               "javascript.no-head-element",
+              "javascript.no-head-import-in-document",
               "javascript.no-header-scope",
               "javascript.no-identical-test-title",
               "javascript.no-img-element",
@@ -105815,6 +106442,7 @@
               "javascript.no-lonely-if",
               "javascript.no-loss-of-precision",
               "javascript.no-misleading-character-class",
+              "javascript.no-misplaced-assertion",
               "javascript.no-misplaced-list-elements",
               "javascript.no-misrefactored-shorthand-assign",
               "javascript.no-multi-assign",
@@ -105823,6 +106451,7 @@
               "javascript.no-namespace-import",
               "javascript.no-negated-condition",
               "javascript.no-negation-in-equality-check",
+              "javascript.no-nested-component-definitions",
               "javascript.no-nested-promises",
               "javascript.no-nested-ternary",
               "javascript.no-new",
@@ -105864,6 +106493,7 @@
               "javascript.no-react-native-deep-imports",
               "javascript.no-react-native-literal-colors",
               "javascript.no-react-native-raw-text",
+              "javascript.no-react-object-type-as-default-prop",
               "javascript.no-react-prop-assignments",
               "javascript.no-react-specific-props",
               "javascript.no-react-string-refs",
@@ -105948,6 +106578,7 @@
               "javascript.no-vue-deprecated-scoped-slots",
               "javascript.no-vue-import-compiler-macros",
               "javascript.no-vue-options-api",
+              "javascript.no-vue-reserved-props",
               "javascript.no-with",
               "javascript.no-xor-as-exponentiation",
               "javascript.non-empty-atclause-description",
@@ -105997,6 +106628,7 @@
               "javascript.simplify-boolean-return",
               "javascript.single-line-javadoc",
               "javascript.sql-injection",
+              "javascript.sql-string-formatting",
               "javascript.static-iv",
               "javascript.static-variable-name",
               "javascript.strict",
@@ -106007,6 +106639,7 @@
               "javascript.tls-verification-disabled",
               "javascript.todo-comment",
               "javascript.type-name",
+              "javascript.unauthenticated-cbc",
               "javascript.unfinished-aead",
               "javascript.unnecessary-null-check-with-instance-of",
               "javascript.unnecessary-parentheses",
@@ -106039,6 +106672,7 @@
               "javascript.use-fragment-syntax",
               "javascript.use-global-this",
               "javascript.use-google-font-display",
+              "javascript.use-google-font-preconnect",
               "javascript.use-heading-content",
               "javascript.use-hook-at-top-level",
               "javascript.use-html-lang",
@@ -106099,6 +106733,7 @@
               "javascript.weak-gcm-tag-length",
               "javascript.weak-hash",
               "javascript.weak-key-size",
+              "javascript.weak-password-hash",
               "javascript.weak-tls-protocol",
               "javascript.wildcard-post-message",
               "javascript.xml-external-entities",
@@ -108463,6 +109098,7 @@
               "typescript.class-methods-use-this",
               "typescript.class-type-parameter-name",
               "typescript.cleartext-transport",
+              "typescript.cleartext-url",
               "typescript.command-injection",
               "typescript.complexity",
               "typescript.component-class-suffix",
@@ -108485,6 +109121,7 @@
               "typescript.cookie-missing-http-only",
               "typescript.cookie-missing-same-site",
               "typescript.cookie-missing-secure",
+              "typescript.csrf-protection-disabled",
               "typescript.default-param-last",
               "typescript.directive-class-suffix",
               "typescript.dom-xss",
@@ -108511,6 +109148,8 @@
               "typescript.google-non-constant-field-name",
               "typescript.grouped-accessor-pairs",
               "typescript.guard-for-in",
+              "typescript.hard-coded-credential",
+              "typescript.hard-coded-password",
               "typescript.hard-coded-secret",
               "typescript.header-injection",
               "typescript.hex-literal-case",
@@ -108593,6 +109232,7 @@
               "typescript.no-banned-types",
               "typescript.no-barrel-file",
               "typescript.no-base-to-string",
+              "typescript.no-before-interactive-script-outside-document",
               "typescript.no-bitwise",
               "typescript.no-blank-target",
               "typescript.no-bun-modules",
@@ -108604,6 +109244,7 @@
               "typescript.no-comment-text",
               "typescript.no-common-js",
               "typescript.no-compare-neg-zero",
+              "typescript.no-component-hook-factories",
               "typescript.no-conditional-expect",
               "typescript.no-confusing-labels",
               "typescript.no-confusing-non-null-assertion",
@@ -108683,6 +109324,7 @@
               "typescript.no-global-is-finite",
               "typescript.no-global-is-nan",
               "typescript.no-head-element",
+              "typescript.no-head-import-in-document",
               "typescript.no-header-scope",
               "typescript.no-identical-test-title",
               "typescript.no-img-element",
@@ -108716,6 +109358,7 @@
               "typescript.no-loss-of-precision",
               "typescript.no-misleading-character-class",
               "typescript.no-misleading-instantiator",
+              "typescript.no-misplaced-assertion",
               "typescript.no-misplaced-list-elements",
               "typescript.no-misrefactored-shorthand-assign",
               "typescript.no-misused-new",
@@ -108728,6 +109371,7 @@
               "typescript.no-namespace-import",
               "typescript.no-negated-condition",
               "typescript.no-negation-in-equality-check",
+              "typescript.no-nested-component-definitions",
               "typescript.no-nested-promises",
               "typescript.no-nested-ternary",
               "typescript.no-new",
@@ -108777,6 +109421,7 @@
               "typescript.no-react-native-deep-imports",
               "typescript.no-react-native-literal-colors",
               "typescript.no-react-native-raw-text",
+              "typescript.no-react-object-type-as-default-prop",
               "typescript.no-react-prop-assignments",
               "typescript.no-react-specific-props",
               "typescript.no-react-string-refs",
@@ -108878,6 +109523,7 @@
               "typescript.no-vue-deprecated-scoped-slots",
               "typescript.no-vue-import-compiler-macros",
               "typescript.no-vue-options-api",
+              "typescript.no-vue-reserved-props",
               "typescript.no-with",
               "typescript.no-wrapper-object-types",
               "typescript.no-xor-as-exponentiation",
@@ -108922,6 +109568,7 @@
               "typescript.prefer-regex-literals",
               "typescript.prefer-regexp-exec",
               "typescript.prefer-rest-params",
+              "typescript.prefer-signals",
               "typescript.prefer-spread",
               "typescript.prefer-standalone",
               "typescript.prefer-template",
@@ -108948,6 +109595,7 @@
               "typescript.simplify-boolean-return",
               "typescript.single-line-javadoc",
               "typescript.sql-injection",
+              "typescript.sql-string-formatting",
               "typescript.static-iv",
               "typescript.static-variable-name",
               "typescript.strict",
@@ -108959,6 +109607,7 @@
               "typescript.todo-comment",
               "typescript.triple-slash-reference",
               "typescript.type-name",
+              "typescript.unauthenticated-cbc",
               "typescript.unbound-method",
               "typescript.unfinished-aead",
               "typescript.unnecessary-null-check-with-instance-of",
@@ -108995,6 +109644,7 @@
               "typescript.use-fragment-syntax",
               "typescript.use-global-this",
               "typescript.use-google-font-display",
+              "typescript.use-google-font-preconnect",
               "typescript.use-heading-content",
               "typescript.use-hook-at-top-level",
               "typescript.use-html-lang",
@@ -109060,6 +109710,7 @@
               "typescript.weak-gcm-tag-length",
               "typescript.weak-hash",
               "typescript.weak-key-size",
+              "typescript.weak-password-hash",
               "typescript.weak-tls-protocol",
               "typescript.wildcard-post-message",
               "typescript.xml-external-entities",
@@ -113782,6 +114433,9 @@
             "cleartext-transport": {
               "$ref": "#/$defs/ward:javascript~1cleartext-transport"
             },
+            "cleartext-url": {
+              "$ref": "#/$defs/ward:javascript~1cleartext-url"
+            },
             "command-injection": {
               "$ref": "#/$defs/ward:javascript~1command-injection"
             },
@@ -113814,6 +114468,9 @@
             },
             "cookie-missing-secure": {
               "$ref": "#/$defs/ward:javascript~1cookie-missing-secure"
+            },
+            "csrf-protection-disabled": {
+              "$ref": "#/$defs/ward:javascript~1csrf-protection-disabled"
             },
             "default-param-last": {
               "$ref": "#/$defs/ward:javascript~1default-param-last"
@@ -113880,6 +114537,12 @@
             },
             "guard-for-in": {
               "$ref": "#/$defs/ward:javascript~1guard-for-in"
+            },
+            "hard-coded-credential": {
+              "$ref": "#/$defs/ward:javascript~1hard-coded-credential"
+            },
+            "hard-coded-password": {
+              "$ref": "#/$defs/ward:javascript~1hard-coded-password"
             },
             "hard-coded-secret": {
               "$ref": "#/$defs/ward:javascript~1hard-coded-secret"
@@ -114097,6 +114760,9 @@
             "no-base-to-string": {
               "$ref": "#/$defs/ward:javascript~1no-base-to-string"
             },
+            "no-before-interactive-script-outside-document": {
+              "$ref": "#/$defs/ward:javascript~1no-before-interactive-script-outside-document"
+            },
             "no-bitwise": {
               "$ref": "#/$defs/ward:javascript~1no-bitwise"
             },
@@ -114129,6 +114795,9 @@
             },
             "no-compare-neg-zero": {
               "$ref": "#/$defs/ward:javascript~1no-compare-neg-zero"
+            },
+            "no-component-hook-factories": {
+              "$ref": "#/$defs/ward:javascript~1no-component-hook-factories"
             },
             "no-conditional-expect": {
               "$ref": "#/$defs/ward:javascript~1no-conditional-expect"
@@ -114310,6 +114979,9 @@
             "no-head-element": {
               "$ref": "#/$defs/ward:javascript~1no-head-element"
             },
+            "no-head-import-in-document": {
+              "$ref": "#/$defs/ward:javascript~1no-head-import-in-document"
+            },
             "no-header-scope": {
               "$ref": "#/$defs/ward:javascript~1no-header-scope"
             },
@@ -114388,6 +115060,9 @@
             "no-misleading-character-class": {
               "$ref": "#/$defs/ward:javascript~1no-misleading-character-class"
             },
+            "no-misplaced-assertion": {
+              "$ref": "#/$defs/ward:javascript~1no-misplaced-assertion"
+            },
             "no-misplaced-list-elements": {
               "$ref": "#/$defs/ward:javascript~1no-misplaced-list-elements"
             },
@@ -114411,6 +115086,9 @@
             },
             "no-negation-in-equality-check": {
               "$ref": "#/$defs/ward:javascript~1no-negation-in-equality-check"
+            },
+            "no-nested-component-definitions": {
+              "$ref": "#/$defs/ward:javascript~1no-nested-component-definitions"
             },
             "no-nested-promises": {
               "$ref": "#/$defs/ward:javascript~1no-nested-promises"
@@ -114534,6 +115212,9 @@
             },
             "no-react-native-raw-text": {
               "$ref": "#/$defs/ward:javascript~1no-react-native-raw-text"
+            },
+            "no-react-object-type-as-default-prop": {
+              "$ref": "#/$defs/ward:javascript~1no-react-object-type-as-default-prop"
             },
             "no-react-prop-assignments": {
               "$ref": "#/$defs/ward:javascript~1no-react-prop-assignments"
@@ -114787,6 +115468,9 @@
             "no-vue-options-api": {
               "$ref": "#/$defs/ward:javascript~1no-vue-options-api"
             },
+            "no-vue-reserved-props": {
+              "$ref": "#/$defs/ward:javascript~1no-vue-reserved-props"
+            },
             "no-with": {
               "$ref": "#/$defs/ward:javascript~1no-with"
             },
@@ -114934,6 +115618,9 @@
             "sql-injection": {
               "$ref": "#/$defs/ward:javascript~1sql-injection"
             },
+            "sql-string-formatting": {
+              "$ref": "#/$defs/ward:javascript~1sql-string-formatting"
+            },
             "static-iv": {
               "$ref": "#/$defs/ward:javascript~1static-iv"
             },
@@ -114963,6 +115650,9 @@
             },
             "type-name": {
               "$ref": "#/$defs/ward:javascript~1type-name"
+            },
+            "unauthenticated-cbc": {
+              "$ref": "#/$defs/ward:javascript~1unauthenticated-cbc"
             },
             "unfinished-aead": {
               "$ref": "#/$defs/ward:javascript~1unfinished-aead"
@@ -115059,6 +115749,9 @@
             },
             "use-google-font-display": {
               "$ref": "#/$defs/ward:javascript~1use-google-font-display"
+            },
+            "use-google-font-preconnect": {
+              "$ref": "#/$defs/ward:javascript~1use-google-font-preconnect"
             },
             "use-heading-content": {
               "$ref": "#/$defs/ward:javascript~1use-heading-content"
@@ -115239,6 +115932,9 @@
             },
             "weak-key-size": {
               "$ref": "#/$defs/ward:javascript~1weak-key-size"
+            },
+            "weak-password-hash": {
+              "$ref": "#/$defs/ward:javascript~1weak-password-hash"
             },
             "weak-tls-protocol": {
               "$ref": "#/$defs/ward:javascript~1weak-tls-protocol"
@@ -122374,6 +123070,9 @@
             "cleartext-transport": {
               "$ref": "#/$defs/ward:typescript~1cleartext-transport"
             },
+            "cleartext-url": {
+              "$ref": "#/$defs/ward:typescript~1cleartext-url"
+            },
             "command-injection": {
               "$ref": "#/$defs/ward:typescript~1command-injection"
             },
@@ -122439,6 +123138,9 @@
             },
             "cookie-missing-secure": {
               "$ref": "#/$defs/ward:typescript~1cookie-missing-secure"
+            },
+            "csrf-protection-disabled": {
+              "$ref": "#/$defs/ward:typescript~1csrf-protection-disabled"
             },
             "default-param-last": {
               "$ref": "#/$defs/ward:typescript~1default-param-last"
@@ -122517,6 +123219,12 @@
             },
             "guard-for-in": {
               "$ref": "#/$defs/ward:typescript~1guard-for-in"
+            },
+            "hard-coded-credential": {
+              "$ref": "#/$defs/ward:typescript~1hard-coded-credential"
+            },
+            "hard-coded-password": {
+              "$ref": "#/$defs/ward:typescript~1hard-coded-password"
             },
             "hard-coded-secret": {
               "$ref": "#/$defs/ward:typescript~1hard-coded-secret"
@@ -122764,6 +123472,9 @@
             "no-base-to-string": {
               "$ref": "#/$defs/ward:typescript~1no-base-to-string"
             },
+            "no-before-interactive-script-outside-document": {
+              "$ref": "#/$defs/ward:typescript~1no-before-interactive-script-outside-document"
+            },
             "no-bitwise": {
               "$ref": "#/$defs/ward:typescript~1no-bitwise"
             },
@@ -122796,6 +123507,9 @@
             },
             "no-compare-neg-zero": {
               "$ref": "#/$defs/ward:typescript~1no-compare-neg-zero"
+            },
+            "no-component-hook-factories": {
+              "$ref": "#/$defs/ward:typescript~1no-component-hook-factories"
             },
             "no-conditional-expect": {
               "$ref": "#/$defs/ward:typescript~1no-conditional-expect"
@@ -123034,6 +123748,9 @@
             "no-head-element": {
               "$ref": "#/$defs/ward:typescript~1no-head-element"
             },
+            "no-head-import-in-document": {
+              "$ref": "#/$defs/ward:typescript~1no-head-import-in-document"
+            },
             "no-header-scope": {
               "$ref": "#/$defs/ward:typescript~1no-header-scope"
             },
@@ -123133,6 +123850,9 @@
             "no-misleading-instantiator": {
               "$ref": "#/$defs/ward:typescript~1no-misleading-instantiator"
             },
+            "no-misplaced-assertion": {
+              "$ref": "#/$defs/ward:typescript~1no-misplaced-assertion"
+            },
             "no-misplaced-list-elements": {
               "$ref": "#/$defs/ward:typescript~1no-misplaced-list-elements"
             },
@@ -123168,6 +123888,9 @@
             },
             "no-negation-in-equality-check": {
               "$ref": "#/$defs/ward:typescript~1no-negation-in-equality-check"
+            },
+            "no-nested-component-definitions": {
+              "$ref": "#/$defs/ward:typescript~1no-nested-component-definitions"
             },
             "no-nested-promises": {
               "$ref": "#/$defs/ward:typescript~1no-nested-promises"
@@ -123315,6 +124038,9 @@
             },
             "no-react-native-raw-text": {
               "$ref": "#/$defs/ward:typescript~1no-react-native-raw-text"
+            },
+            "no-react-object-type-as-default-prop": {
+              "$ref": "#/$defs/ward:typescript~1no-react-object-type-as-default-prop"
             },
             "no-react-prop-assignments": {
               "$ref": "#/$defs/ward:typescript~1no-react-prop-assignments"
@@ -123619,6 +124345,9 @@
             "no-vue-options-api": {
               "$ref": "#/$defs/ward:typescript~1no-vue-options-api"
             },
+            "no-vue-reserved-props": {
+              "$ref": "#/$defs/ward:typescript~1no-vue-reserved-props"
+            },
             "no-with": {
               "$ref": "#/$defs/ward:typescript~1no-with"
             },
@@ -123751,6 +124480,9 @@
             "prefer-rest-params": {
               "$ref": "#/$defs/ward:typescript~1prefer-rest-params"
             },
+            "prefer-signals": {
+              "$ref": "#/$defs/ward:typescript~1prefer-signals"
+            },
             "prefer-spread": {
               "$ref": "#/$defs/ward:typescript~1prefer-spread"
             },
@@ -123829,6 +124561,9 @@
             "sql-injection": {
               "$ref": "#/$defs/ward:typescript~1sql-injection"
             },
+            "sql-string-formatting": {
+              "$ref": "#/$defs/ward:typescript~1sql-string-formatting"
+            },
             "static-iv": {
               "$ref": "#/$defs/ward:typescript~1static-iv"
             },
@@ -123861,6 +124596,9 @@
             },
             "type-name": {
               "$ref": "#/$defs/ward:typescript~1type-name"
+            },
+            "unauthenticated-cbc": {
+              "$ref": "#/$defs/ward:typescript~1unauthenticated-cbc"
             },
             "unbound-method": {
               "$ref": "#/$defs/ward:typescript~1unbound-method"
@@ -123969,6 +124707,9 @@
             },
             "use-google-font-display": {
               "$ref": "#/$defs/ward:typescript~1use-google-font-display"
+            },
+            "use-google-font-preconnect": {
+              "$ref": "#/$defs/ward:typescript~1use-google-font-preconnect"
             },
             "use-heading-content": {
               "$ref": "#/$defs/ward:typescript~1use-heading-content"
@@ -124164,6 +124905,9 @@
             },
             "weak-key-size": {
               "$ref": "#/$defs/ward:typescript~1weak-key-size"
+            },
+            "weak-password-hash": {
+              "$ref": "#/$defs/ward:typescript~1weak-password-hash"
             },
             "weak-tls-protocol": {
               "$ref": "#/$defs/ward:typescript~1weak-tls-protocol"

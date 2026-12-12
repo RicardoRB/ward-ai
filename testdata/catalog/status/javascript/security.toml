@@ -8,14 +8,14 @@ cdk-unencrypted-storage = { status = "planned", issue = "#1088" }
 cdk-wildcard-iam-policy = { status = "planned", issue = "#1088" }
 certificate-revocation-check-disabled = "not-applicable"
 cleartext-transport = "implemented"
-cleartext-url = { status = "planned", issue = "#1088" }
+cleartext-url = "implemented"
 code-injection = "not-applicable"
 constant-gcm-nonce = "implemented"
 cookie-broad-scope = "implemented"
 cookie-missing-http-only = "implemented"
 cookie-missing-same-site = "implemented"
 cookie-missing-secure = "implemented"
-csrf-protection-disabled = { status = "planned", issue = "#1088" }
+csrf-protection-disabled = "implemented"
 debuggable-application = "not-applicable"
 django-insecure-settings = "not-applicable"
 dom-xss = "implemented"
@@ -27,8 +27,8 @@ exported-receiver = "not-applicable"
 exported-service = "not-applicable"
 expression-injection = { status = "planned", issue = "#1088" }
 flask-insecure-config = "not-applicable"
-hard-coded-credential = { status = "planned", issue = "#1088" }
-hard-coded-password = { status = "planned", issue = "#1088" }
+hard-coded-credential = "implemented"
+hard-coded-password = "implemented"
 hard-coded-secret = "implemented"
 hard-coded-security-protocol = "not-applicable"
 hard-coded-ssl-protocols = "not-applicable"
@@ -55,14 +55,14 @@ server-side-request-forgery = "implemented"
 session-attribute-injection = { status = "planned", issue = "#1088" }
 shell-option = "implemented"
 sql-built-from-parameter = { status = "planned", issue = "#1088" }
-sql-string-formatting = { status = "planned", issue = "#1088" }
+sql-string-formatting = "implemented"
 static-iv = "implemented"
 template-autoescape-disabled = "implemented"
 template-injection = "implemented"
 tls-verification-disabled = "implemented"
 token-validation-disabled = "not-applicable"
 trust-all-certificates = "not-applicable"
-unauthenticated-cbc = { status = "planned", issue = "#1088" }
+unauthenticated-cbc = "implemented"
 unfinished-aead = "implemented"
 unsafe-deserialization-settings = "not-applicable"
 unsafe-framework-trust = "implemented"
@@ -77,7 +77,7 @@ weak-cipher = "implemented"
 weak-gcm-tag-length = "implemented"
 weak-hash = "implemented"
 weak-key-size = "implemented"
-weak-password-hash = { status = "planned", issue = "#1088" }
+weak-password-hash = "implemented"
 weak-random = "not-applicable"
 weak-tls-protocol = "implemented"
 wildcard-post-message = "implemented"
