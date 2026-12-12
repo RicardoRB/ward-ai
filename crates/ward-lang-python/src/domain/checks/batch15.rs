@@ -41,7 +41,7 @@ fn flatten<'t>(node: &'t SyntaxNode, out: &mut Vec<&'t SyntaxNode>) {
 }
 
 /// The statements directly in `block`, each peeled to its own node (`return_stmt`, `if_stmt`, ...).
-fn body(block: &SyntaxNode) -> Vec<&SyntaxNode> {
+pub(super) fn body(block: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut out = Vec::new();
     for child in block.children.iter().filter(|c| matches!(c.kind.as_str(), "stmt" | "simple_stmts")) {
         flatten(child, &mut out);
