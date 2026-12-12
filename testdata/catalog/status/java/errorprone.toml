@@ -32,14 +32,14 @@ async-callable-returns-null = "implemented"
 async-function-returns-null = "implemented"
 attempted-negative-zero = "implemented"
 auto-factory-at-inject = "implemented"
-auto-value-boxed-values = { status = "planned", issue = "#319" }
+auto-value-boxed-values = "implemented"
 auto-value-builder-defaults-in-constructor = "implemented"
 auto-value-constructor-order-checker = "implemented"
-auto-value-final-methods = { status = "planned", issue = "#319" }
-auto-value-immutable-fields = { status = "planned", issue = "#319" }
-auto-value-subclass-leaked = { status = "planned", issue = "#319" }
-avoid-common-type-names = { status = "planned", issue = "#319" }
-avoid-object-arrays = { status = "planned", issue = "#319" }
+auto-value-final-methods = "implemented"
+auto-value-immutable-fields = "implemented"
+auto-value-subclass-leaked = "implemented"
+avoid-common-type-names = "implemented"
+avoid-object-arrays = "implemented"
 avoid-value-setter = { status = "planned", issue = "#319" }
 bad-annotation-implementation = "implemented"
 bad-comparable = { status = "planned", issue = "#319" }
@@ -150,7 +150,7 @@ erroneous-bitwise-expression = { status = "planned", issue = "#319" }
 erroneous-thread-pool-constructor-checker = { status = "planned", issue = "#319" }
 escaped-entity = "implemented"
 expected-exception-checker = "implemented"
-expensive-lenient-format-string = { status = "planned", issue = "#319" }
+expensive-lenient-format-string = "implemented"
 explicit-array-for-varargs = { status = "planned", issue = "#319" }
 exposed-private-type = { status = "planned", issue = "#319" }
 extending-j-unit-assert = "implemented"
@@ -180,7 +180,7 @@ for-override = "implemented"
 format-string = "implemented"
 format-string-annotation = "implemented"
 format-string-should-use-placeholders = { status = "planned", issue = "#319" }
-fragment-injection = { status = "planned", issue = "#319" }
+fragment-injection = "implemented"
 fragment-not-instantiable = { status = "planned", issue = "#319" }
 from-temporal-accessor = "implemented"
 functional-interface-clash = { status = "planned", issue = "#319" }
@@ -196,7 +196,7 @@ guarded-by = "implemented"
 guice-assisted-inject-scoping = "implemented"
 guice-assisted-parameters = "implemented"
 guice-inject-on-final-field = "implemented"
-guice-nested-combine = { status = "planned", issue = "#319" }
+guice-nested-combine = "implemented"
 hard-coded-sd-card-path = "implemented"
 hash-code-in-objects-hash = "implemented"
 hashtable-contains = "implemented"
@@ -292,7 +292,7 @@ javax-inject-on-abstract-method = "implemented"
 javax-inject-on-final-field = "implemented"
 jdk-obsolete = "implemented"
 joda-constructors = { status = "planned", issue = "#319" }
-joda-date-time-constants = { status = "planned", issue = "#319" }
+joda-date-time-constants = "implemented"
 joda-duration-with-millis = "implemented"
 joda-instant-with-millis = "implemented"
 joda-new-period = { status = "planned", issue = "#319" }
@@ -342,7 +342,7 @@ mixed-descriptors = "implemented"
 mixed-mutability-return-type = { status = "planned", issue = "#319" }
 mock-illegal-throws = { status = "planned", issue = "#319" }
 mock-not-used-in-production = { status = "planned", issue = "#319" }
-mockito-do-setup = { status = "planned", issue = "#319" }
+mockito-do-setup = "implemented"
 mockito-usage = "implemented"
 modify-collection-in-enhanced-for-loop = "implemented"
 modify-source-collection-in-stream = { status = "planned", issue = "#319" }
@@ -459,7 +459,7 @@ return-from-void = "implemented"
 return-missing-nullable = "implemented"
 return-value-ignored = "implemented"
 returns-null-collection = "implemented"
-robolectric-shadow-directly-on = { status = "planned", issue = "#319" }
+robolectric-shadow-directly-on = "implemented"
 rx-return-value-ignored = { status = "planned", issue = "#319" }
 same-name-but-different = { status = "planned", issue = "#319" }
 scanner-use-delimiter = "implemented"

@@ -4972,6 +4972,25 @@
         }
       }
     },
+    "ward:java/auto-value-boxed-values": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/auto-value-builder-defaults-in-constructor": {
       "type": "object",
       "additionalProperties": false,
@@ -4992,6 +5011,63 @@
       }
     },
     "ward:java/auto-value-constructor-order-checker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/auto-value-final-methods": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/auto-value-immutable-fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/auto-value-subclass-leaked": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -5087,6 +5163,25 @@
       }
     },
     "ward:java/avoid-calling-finalize": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/avoid-common-type-names": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -5414,6 +5509,25 @@
       }
     },
     "ward:java/avoid-no-argument-super-constructor-call": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/avoid-object-arrays": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -11502,6 +11616,25 @@
         }
       }
     },
+    "ward:java/expensive-lenient-format-string": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/explicit-initialization": {
       "type": "object",
       "additionalProperties": false,
@@ -12511,6 +12644,25 @@
         }
       }
     },
+    "ward:java/fragment-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/from-temporal-accessor": {
       "type": "object",
       "additionalProperties": false,
@@ -12881,6 +13033,25 @@
       }
     },
     "ward:java/guice-inject-on-final-field": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/guice-nested-combine": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -16635,6 +16806,25 @@
         }
       }
     },
+    "ward:java/joda-date-time-constants": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/joda-duration-with-millis": {
       "type": "object",
       "additionalProperties": false,
@@ -18480,6 +18670,25 @@
       }
     },
     "ward:java/ml-sync-on-updated-field": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/mockito-do-setup": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -23935,6 +24144,25 @@
             "alone",
             "same"
           ]
+        }
+      }
+    },
+    "ward:java/robolectric-shadow-directly-on": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -109149,13 +109377,18 @@
               "java.atclause-order",
               "java.attempted-negative-zero",
               "java.auto-factory-at-inject",
+              "java.auto-value-boxed-values",
               "java.auto-value-builder-defaults-in-constructor",
               "java.auto-value-constructor-order-checker",
+              "java.auto-value-final-methods",
+              "java.auto-value-immutable-fields",
+              "java.auto-value-subclass-leaked",
               "java.avoid-accessibility-alteration",
               "java.avoid-array-loops",
               "java.avoid-branching-statement-as-last-in-loop",
               "java.avoid-calendar-date-creation",
               "java.avoid-calling-finalize",
+              "java.avoid-common-type-names",
               "java.avoid-decimal-literals-in-big-decimal-constructor",
               "java.avoid-deeply-nested-if-stmts",
               "java.avoid-dollar-signs",
@@ -109172,6 +109405,7 @@
               "java.avoid-multiple-unary-operators",
               "java.avoid-nested-blocks",
               "java.avoid-no-argument-super-constructor-call",
+              "java.avoid-object-arrays",
               "java.avoid-print-stack-trace",
               "java.avoid-reassigning-catch-variables",
               "java.avoid-reassigning-loop-variables",
@@ -109481,6 +109715,7 @@
               "java.executable-statement-count",
               "java.exhaustive-switch-has-default",
               "java.expected-exception-checker",
+              "java.expensive-lenient-format-string",
               "java.explicit-initialization",
               "java.expression-injection",
               "java.expression-over-block-lambda",
@@ -109533,6 +109768,7 @@
               "java.for-override",
               "java.format-string",
               "java.format-string-annotation",
+              "java.fragment-injection",
               "java.from-temporal-accessor",
               "java.fs-bad-date-format-flag-combo",
               "java.functional-interface-method-changed",
@@ -109553,6 +109789,7 @@
               "java.guice-assisted-inject-scoping",
               "java.guice-assisted-parameters",
               "java.guice-inject-on-final-field",
+              "java.guice-nested-combine",
               "java.hard-coded-crypto-key",
               "java.hard-coded-password",
               "java.hard-coded-sd-card-path",
@@ -109740,6 +109977,7 @@
               "java.jlm-jsr166-utilconcurrent-monitorenter",
               "java.jml-jsr166-calling-wait-rather-than-await",
               "java.jndi-injection",
+              "java.joda-date-time-constants",
               "java.joda-duration-with-millis",
               "java.joda-instant-with-millis",
               "java.joda-plus-minus-long",
@@ -109832,6 +110070,7 @@
               "java.mixed-descriptors",
               "java.ml-sync-on-field-to-guard-changing-that-field",
               "java.ml-sync-on-updated-field",
+              "java.mockito-do-setup",
               "java.mockito-usage",
               "java.modified-control-variable",
               "java.modifier-order",
@@ -110111,6 +110350,7 @@
               "java.returns-null-collection",
               "java.ri-redundant-interfaces",
               "java.right-curly",
+              "java.robolectric-shadow-directly-on",
               "java.rp-c-repeated-conditional-test",
               "java.rr-not-checked",
               "java.rs-readobject-sync",
@@ -114683,13 +114923,18 @@
               "java.atclause-order",
               "java.attempted-negative-zero",
               "java.auto-factory-at-inject",
+              "java.auto-value-boxed-values",
               "java.auto-value-builder-defaults-in-constructor",
               "java.auto-value-constructor-order-checker",
+              "java.auto-value-final-methods",
+              "java.auto-value-immutable-fields",
+              "java.auto-value-subclass-leaked",
               "java.avoid-accessibility-alteration",
               "java.avoid-array-loops",
               "java.avoid-branching-statement-as-last-in-loop",
               "java.avoid-calendar-date-creation",
               "java.avoid-calling-finalize",
+              "java.avoid-common-type-names",
               "java.avoid-decimal-literals-in-big-decimal-constructor",
               "java.avoid-deeply-nested-if-stmts",
               "java.avoid-dollar-signs",
@@ -114706,6 +114951,7 @@
               "java.avoid-multiple-unary-operators",
               "java.avoid-nested-blocks",
               "java.avoid-no-argument-super-constructor-call",
+              "java.avoid-object-arrays",
               "java.avoid-print-stack-trace",
               "java.avoid-reassigning-catch-variables",
               "java.avoid-reassigning-loop-variables",
@@ -115015,6 +115261,7 @@
               "java.executable-statement-count",
               "java.exhaustive-switch-has-default",
               "java.expected-exception-checker",
+              "java.expensive-lenient-format-string",
               "java.explicit-initialization",
               "java.expression-injection",
               "java.expression-over-block-lambda",
@@ -115067,6 +115314,7 @@
               "java.for-override",
               "java.format-string",
               "java.format-string-annotation",
+              "java.fragment-injection",
               "java.from-temporal-accessor",
               "java.fs-bad-date-format-flag-combo",
               "java.functional-interface-method-changed",
@@ -115087,6 +115335,7 @@
               "java.guice-assisted-inject-scoping",
               "java.guice-assisted-parameters",
               "java.guice-inject-on-final-field",
+              "java.guice-nested-combine",
               "java.hard-coded-crypto-key",
               "java.hard-coded-password",
               "java.hard-coded-sd-card-path",
@@ -115274,6 +115523,7 @@
               "java.jlm-jsr166-utilconcurrent-monitorenter",
               "java.jml-jsr166-calling-wait-rather-than-await",
               "java.jndi-injection",
+              "java.joda-date-time-constants",
               "java.joda-duration-with-millis",
               "java.joda-instant-with-millis",
               "java.joda-plus-minus-long",
@@ -115366,6 +115616,7 @@
               "java.mixed-descriptors",
               "java.ml-sync-on-field-to-guard-changing-that-field",
               "java.ml-sync-on-updated-field",
+              "java.mockito-do-setup",
               "java.mockito-usage",
               "java.modified-control-variable",
               "java.modifier-order",
@@ -115645,6 +115896,7 @@
               "java.returns-null-collection",
               "java.ri-redundant-interfaces",
               "java.right-curly",
+              "java.robolectric-shadow-directly-on",
               "java.rp-c-repeated-conditional-test",
               "java.rr-not-checked",
               "java.rs-readobject-sync",
@@ -120724,11 +120976,23 @@
             "auto-factory-at-inject": {
               "$ref": "#/$defs/ward:java~1auto-factory-at-inject"
             },
+            "auto-value-boxed-values": {
+              "$ref": "#/$defs/ward:java~1auto-value-boxed-values"
+            },
             "auto-value-builder-defaults-in-constructor": {
               "$ref": "#/$defs/ward:java~1auto-value-builder-defaults-in-constructor"
             },
             "auto-value-constructor-order-checker": {
               "$ref": "#/$defs/ward:java~1auto-value-constructor-order-checker"
+            },
+            "auto-value-final-methods": {
+              "$ref": "#/$defs/ward:java~1auto-value-final-methods"
+            },
+            "auto-value-immutable-fields": {
+              "$ref": "#/$defs/ward:java~1auto-value-immutable-fields"
+            },
+            "auto-value-subclass-leaked": {
+              "$ref": "#/$defs/ward:java~1auto-value-subclass-leaked"
             },
             "avoid-accessibility-alteration": {
               "$ref": "#/$defs/ward:java~1avoid-accessibility-alteration"
@@ -120744,6 +121008,9 @@
             },
             "avoid-calling-finalize": {
               "$ref": "#/$defs/ward:java~1avoid-calling-finalize"
+            },
+            "avoid-common-type-names": {
+              "$ref": "#/$defs/ward:java~1avoid-common-type-names"
             },
             "avoid-decimal-literals-in-big-decimal-constructor": {
               "$ref": "#/$defs/ward:java~1avoid-decimal-literals-in-big-decimal-constructor"
@@ -120792,6 +121059,9 @@
             },
             "avoid-no-argument-super-constructor-call": {
               "$ref": "#/$defs/ward:java~1avoid-no-argument-super-constructor-call"
+            },
+            "avoid-object-arrays": {
+              "$ref": "#/$defs/ward:java~1avoid-object-arrays"
             },
             "avoid-print-stack-trace": {
               "$ref": "#/$defs/ward:java~1avoid-print-stack-trace"
@@ -121720,6 +121990,9 @@
             "expected-exception-checker": {
               "$ref": "#/$defs/ward:java~1expected-exception-checker"
             },
+            "expensive-lenient-format-string": {
+              "$ref": "#/$defs/ward:java~1expensive-lenient-format-string"
+            },
             "explicit-initialization": {
               "$ref": "#/$defs/ward:java~1explicit-initialization"
             },
@@ -121876,6 +122149,9 @@
             "format-string-annotation": {
               "$ref": "#/$defs/ward:java~1format-string-annotation"
             },
+            "fragment-injection": {
+              "$ref": "#/$defs/ward:java~1fragment-injection"
+            },
             "from-temporal-accessor": {
               "$ref": "#/$defs/ward:java~1from-temporal-accessor"
             },
@@ -121935,6 +122211,9 @@
             },
             "guice-inject-on-final-field": {
               "$ref": "#/$defs/ward:java~1guice-inject-on-final-field"
+            },
+            "guice-nested-combine": {
+              "$ref": "#/$defs/ward:java~1guice-nested-combine"
             },
             "hard-coded-crypto-key": {
               "$ref": "#/$defs/ward:java~1hard-coded-crypto-key"
@@ -122497,6 +122776,9 @@
             "jndi-injection": {
               "$ref": "#/$defs/ward:java~1jndi-injection"
             },
+            "joda-date-time-constants": {
+              "$ref": "#/$defs/ward:java~1joda-date-time-constants"
+            },
             "joda-duration-with-millis": {
               "$ref": "#/$defs/ward:java~1joda-duration-with-millis"
             },
@@ -122772,6 +123054,9 @@
             },
             "ml-sync-on-updated-field": {
               "$ref": "#/$defs/ward:java~1ml-sync-on-updated-field"
+            },
+            "mockito-do-setup": {
+              "$ref": "#/$defs/ward:java~1mockito-do-setup"
             },
             "mockito-usage": {
               "$ref": "#/$defs/ward:java~1mockito-usage"
@@ -123609,6 +123894,9 @@
             },
             "right-curly": {
               "$ref": "#/$defs/ward:java~1right-curly"
+            },
+            "robolectric-shadow-directly-on": {
+              "$ref": "#/$defs/ward:java~1robolectric-shadow-directly-on"
             },
             "rp-c-repeated-conditional-test": {
               "$ref": "#/$defs/ward:java~1rp-c-repeated-conditional-test"
