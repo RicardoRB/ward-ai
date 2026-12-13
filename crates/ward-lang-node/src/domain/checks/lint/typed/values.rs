@@ -342,7 +342,7 @@ impl UnboundMethodCheck {
             if let [object, access, ..] = node.children.as_slice()
                 && (is_token(Some(access), ".") || is_token(Some(access), "?."))
             {
-                uses.insert(object.span);
+                Self::bind_through_wrappers(object, &mut uses);
             }
         }
         uses

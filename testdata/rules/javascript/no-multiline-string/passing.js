@@ -6,3 +6,11 @@ second`;
 // const e = `first
 // second`;
 const f = "`first second`";
+expect(result.error).toMatchInlineSnapshot(`
+  [Error: first
+  second]
+`);
+expect(() => run()).toThrowErrorMatchingInlineSnapshot(`
+  [Error: first
+  second]
+`);

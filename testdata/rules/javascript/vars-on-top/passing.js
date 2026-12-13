@@ -10,3 +10,9 @@ function g() {
 // run(); var d = 1;
 const quoted1032 = "run(); var d = 1;";
 const templated1032 = `run(); var d = 1;`; // ward #1032
+function lead() {
+  const first = 1;
+  let next = 2;
+  var tail = first + next;
+  return tail;
+}

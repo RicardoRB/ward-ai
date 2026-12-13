@@ -35,7 +35,25 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 204] = [
+const OPT_IN_ONLY: [&str; 221] = [
+    // rules of the TypeScript and JavaScript corpora (#1218) that report code the language requires or that no syntax can tell: a method that is installed or called on an object, a loop whose passes depend on each other, an own key named __proto__, the type of a function given by its context, a test whose assertion is a type, a dependency or file that a tool, a bundler or a computed name reaches
+    "ward:javascript/knip-dev-dependencies",
+    "ward:typescript/knip-dev-dependencies",
+    "ward:javascript/knip-files",
+    "ward:javascript/knip-dependencies",
+    "ward:javascript/no-underscore-dangle",
+    "ward:javascript/no-invalid-this",
+    "ward:javascript/prefer-regex-literals",
+    "ward:javascript/use-expect",
+    "ward:typescript/func-name-matching",
+    "ward:typescript/knip-enum-members",
+    "ward:typescript/no-await-in-loop",
+    "ward:typescript/no-extend-native",
+    "ward:typescript/no-proto",
+    "ward:typescript/no-template-curly-in-string",
+    "ward:typescript/parameter-count",
+    "ward:typescript/use-expect",
+    "ward:typescript/use-unique-element-ids",
     // a null return after a call that always throws is reported, which the rule cannot see
     "ward:java/return-missing-nullable",
     // pedantic, nursery and restriction rules of batch 20 that report idiomatic code or decide from names in one file

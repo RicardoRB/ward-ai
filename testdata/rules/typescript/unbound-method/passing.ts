@@ -38,3 +38,4 @@ host.reset?.();
 const kept = counter.reset.bind(counter);
 expect(counter.reset).toBe(1);
 counter.reset = kept;
+const tagged = (counter.reset as { tag?: unknown }).tag !== undefined;

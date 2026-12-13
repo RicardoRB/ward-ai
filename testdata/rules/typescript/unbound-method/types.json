@@ -298,5 +298,35 @@
       "name": "{ label: string; reset(): void; }",
       "primitive": false
     }
+  },
+  "41:17-41:23": {
+    "members": {
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Shape"
+          },
+          "name": "reset",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ label: string; reset(): void; }",
+      "primitive": false
+    }
   }
 }

@@ -18,3 +18,14 @@ export function greet(name: string, loud: boolean): string {
 
 // @param last before @param first, written in a comment
 export const text = '@param last the family name @param first the given name';
+
+/**
+ * Starts a server.
+ * @param {object} [options]
+ * @param {boolean} [options.quiet=false] whether to stay quiet
+ * @param {string} [options.label] the label
+ * @param {number} port the port
+ */
+export function start(options, port) {
+  return [options, port];
+}

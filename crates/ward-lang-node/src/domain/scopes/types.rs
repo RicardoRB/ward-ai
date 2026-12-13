@@ -195,14 +195,21 @@ impl Walk {
         }
     }
 
+    /// The check, the `extends` clause and the true branch see the names `infer` declares; the false
+    /// branch, after the `:` of the condition, is outside them.
     fn conditional(&mut self, node: &SyntaxNode) {
         let outer = self.conditional_scope;
         self.conditional_scope = Some(self.builder.open(ScopeKind::Function, node.span));
-        for child in &node.children {
+        let colon = node.children.iter().position(|child| child.kind == "':'");
+        let (inside, otherwise) = node.children.split_at(colon.map_or(node.children.len(), |at| at + 1));
+        for child in inside {
             self.types(child);
         }
         self.conditional_scope = outer;
         self.builder.close();
+        for child in otherwise {
+            self.types(child);
+        }
     }
 
     fn mapped(&mut self, node: &SyntaxNode) {

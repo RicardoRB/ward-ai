@@ -104,12 +104,8 @@ ward:typescript/capitalized-comments | zod/packages/zod/src/v4/core/memoizer.ts:
 ward:typescript/capitalized-comments | zod/packages/zod/src/v4/core/schemas.ts:390 | tp | the comment starts with a lower-case word in a library source, which the rule asks to capitalize
 ward:typescript/capitalized-comments | zod/packages/zod/src/v4/core/to-json-schema.ts:596 | tp | the comment starts with a lower-case word in a library source, which the rule asks to capitalize
 ward:typescript/capitalized-comments | zod/packages/zod/src/v4/mini/tests/string.test.ts:285 | tp | the comment starts with a lower-case word in a test file, which the rule asks to capitalize
-ward:typescript/class-methods-use-this | hono/adapters/aws-lambda/src/handler.ts:295 | tp | getHeaderValue in a library source has a body that never reads this or super and is not an override or protocol hook, so it could be static or a plain function
-ward:typescript/class-methods-use-this | hono/src/client/client.test.ts:24 | fp | toJSON is the hook JSON.stringify calls on the instance, so it cannot be static or moved out of the class
-ward:typescript/class-methods-use-this | hono/src/jsx/dom/intrinsic-element/components.test.tsx:13 | fp | fetch overrides the jsdom ResourceLoader method in a subclass, so it must stay an instance method even though it ignores this
 ward:typescript/class-methods-use-this | hono/src/router/trie-router/node.ts:62 | tp | #pushHandlerSets in a library source has a body that never reads this or super and is not an override or protocol hook, so it could be static or a plain function
 ward:typescript/class-methods-use-this | hono/src/utils/stream.ts:65 | tp | sleep in a library source has a body that never reads this or super and is not an override or protocol hook, so it could be static or a plain function
-ward:typescript/class-methods-use-this | hono/src/utils/types.test.ts:325 | fp | toJSON in a type-test fixture class; JSON.stringify and JSONParsed both need it as an instance method, so the suggested static form is impossible
 ward:typescript/class-methods-use-this | zod/packages/zod/src/v3/tests/Mocker.ts:12 | tp | string in a test file has a body that never reads this or super and is not an override or protocol hook, so it could be static or a plain function
 ward:typescript/class-methods-use-this | zod/packages/zod/src/v3/tests/Mocker.ts:15 | tp | number in a test file has a body that never reads this or super and is not an override or protocol hook, so it could be static or a plain function
 ward:typescript/class-methods-use-this | zod/packages/zod/src/v3/tests/Mocker.ts:18 | tp | bigint in a test file has a body that never reads this or super and is not an override or protocol hook, so it could be static or a plain function
@@ -118,10 +114,6 @@ ward:typescript/class-methods-use-this | zod/packages/zod/src/v3/tests/Mocker.ts
 ward:typescript/class-methods-use-this | zod/packages/zod/src/v3/tests/Mocker.ts:27 | tp | symbol in a test file has a body that never reads this or super and is not an override or protocol hook, so it could be static or a plain function
 ward:typescript/class-methods-use-this | zod/packages/zod/src/v3/tests/Mocker.ts:30 | tp | null in a test file has a body that never reads this or super and is not an override or protocol hook, so it could be static or a plain function
 ward:typescript/class-methods-use-this | zod/packages/zod/src/v3/tests/Mocker.ts:33 | tp | undefined in a test file has a body that never reads this or super and is not an override or protocol hook, so it could be static or a plain function
-ward:typescript/class-methods-use-this | zod/packages/zod/src/v3/types.ts:172 | tp | _getType in a library source has a body that never reads this or super and is not an override or protocol hook, so it could be static or a plain function
-ward:typescript/class-methods-use-this | zod/packages/zod/src/v4/classic/tests/instance-footprint.test.ts:213 | fp | parse overrides the ZodSymbol prototype method in a test subclass; the test checks the override, so static is impossible
-ward:typescript/class-methods-use-this | zod/packages/zod/src/v4/classic/tests/instance-footprint.test.ts:216 | fp | optional overrides the ZodSymbol prototype member in the test subclass, which is the point of the test; it cannot be static
-ward:typescript/class-methods-use-this | zod/packages/zod/src/v4/classic/tests/instance-footprint.test.ts:229 | fp | parse overrides the ZodNumber prototype method in a test subclass to check inheritance; it must be an instance method
 ward:typescript/complexity | hono/src/router/linear-router/router.ts:41 | tp | cyclomatic complexity 50 for one function in a library source, past the limit of 20
 ward:typescript/complexity | hono/src/utils/cookie.ts:184 | tp | cyclomatic complexity 26 for one function in a library source, past the limit of 20
 ward:typescript/complexity | hono/src/utils/ipaddr.ts:158 | tp | cyclomatic complexity 36 for one function in a library source, past the limit of 20
@@ -288,16 +280,7 @@ ward:typescript/dot-notation | hono/src/utils/cookie.test.ts:276 | tp | bracket 
 ward:typescript/dot-notation | hono/src/utils/cookie.test.ts:299 | tp | bracket access with the identifier-like key 'a' on a record type; the tsconfig has no noPropertyAccessFromIndexSignature, so dot access compiles (test file)
 ward:typescript/dot-notation | hono/src/utils/cookie.test.ts:40 | tp | bracket access with the identifier-like key 'yummy_cookie' on a record type; the tsconfig has no noPropertyAccessFromIndexSignature, so dot access compiles (test file)
 ward:typescript/dot-notation | hono/src/utils/cookie.test.ts:69 | tp | bracket access with the identifier-like key 'last_cookie' on a record type; the tsconfig has no noPropertyAccessFromIndexSignature, so dot access compiles (test file)
-ward:typescript/empty-block | hono/benchmarks/http-server/benchmark.ts:99 | tp | the block holds no statement, only a comment; the rule's own violating fixture counts a comment-only block, so the claim holds
-ward:typescript/empty-block | hono/src/helper/streaming/stream.ts:30 | tp | the block holds no statement, only a comment; the rule's own violating fixture counts a comment-only block, so the claim holds
-ward:typescript/empty-block | hono/src/jsx/base.ts:359 | tp | the block holds no statement, only a comment; the rule's own violating fixture counts a comment-only block, so the claim holds
-ward:typescript/empty-block | hono/src/jsx/streaming.test.tsx:1153 | tp | the block holds no statement, only a comment; the rule's own violating fixture counts a comment-only block, so the claim holds
-ward:typescript/empty-block | hono/src/jsx/streaming.test.tsx:51 | tp | the block holds no statement, only a comment; the rule's own violating fixture counts a comment-only block, so the claim holds
-ward:typescript/empty-block | hono/src/middleware/cache/index.ts:86 | tp | the block holds no statement, only a comment; the rule's own violating fixture counts a comment-only block, so the claim holds
 ward:typescript/empty-block | zod/packages/zod/src/v3/types.ts:2527 | tp | block has no statement and no comment
-ward:typescript/empty-block | zod/packages/zod/src/v4/core/json-schema-processors.ts:318 | tp | the block holds no statement, only a comment; the rule's own violating fixture counts a comment-only block, so the claim holds
-ward:typescript/empty-block | zod/packages/zod/src/v4/core/to-json-schema.ts:695 | tp | the block holds no statement, only a comment; the rule's own violating fixture counts a comment-only block, so the claim holds
-ward:typescript/empty-block | zod/packages/zod/src/v4/core/to-json-schema.ts:697 | tp | the block holds no statement, only a comment; the rule's own violating fixture counts a comment-only block, so the claim holds
 ward:typescript/empty-block | zod/packages/zod/src/v4/core/to-json-schema.ts:728 | tp | block has no statement and no comment
 ward:typescript/empty-catch-block | hono/adapters/ant/src/serve-static.ts:23 | tp | empty catch swallows the error with no comment inside (library source)
 ward:typescript/empty-catch-block | hono/adapters/bun/src/serve-static.ts:22 | tp | empty catch swallows the error with no comment inside (library source)
@@ -420,9 +403,6 @@ ward:typescript/file-length | zod/packages/zod/src/v4/classic/tests/recursive-ty
 ward:typescript/file-length | zod/packages/zod/src/v4/classic/tests/string.test.ts:1 | tp | string.test.ts is a test file of 1440 lines, over the 300-line limit; the rule applies to tests too
 ward:typescript/file-length | zod/packages/zod/src/v4/classic/tests/validate.test.ts:1 | tp | validate.test.ts is a test file of 645 lines, over the 300-line limit; the rule applies to tests too
 ward:typescript/file-length | zod/scripts/triage-signal.ts:10 | tp | triage-signal.ts is a script/benchmark file of 700 lines, over the 300-line limit; the rule applies to tests too
-ward:typescript/func-name-matching | zod/packages/zod/src/v4/classic/schemas.ts:297 | fp | the underscore name `_parse` is passed as the stack-trace callee inside the body, and naming it `parse` would shadow the `parse` namespace import the body calls (`parse.parse`), so the rename the rule wants breaks the code
-ward:typescript/func-name-matching | zod/packages/zod/src/v4/classic/schemas.ts:322 | fp | the underscore name `_encode` is passed as the stack-trace callee inside the body, and naming it `encode` would shadow the `parse` namespace import the body calls (`parse.encode`), so the rename the rule wants breaks the code
-ward:typescript/func-name-matching | zod/packages/zod/src/v4/classic/schemas.ts:325 | fp | the underscore name `_decode` is passed as the stack-trace callee inside the body, and naming it `decode` would shadow the `parse` namespace import the body calls (`parse.decode`), so the rename the rule wants breaks the code
 ward:typescript/func-names | hono/src/context.test.ts:17 | tp | anonymous function expression passed or returned inline; naming it would be possible and the rule asks for it
 ward:typescript/func-names | hono/src/jsx/dom/index.test.tsx:558 | tp | anonymous function expression that reads `this`, so it cannot be an arrow, but it can still carry a name for stack traces
 ward:typescript/func-names | zod/packages/zod/src/v3/benchmarks/index.ts:56 | tp | anonymous function expression passed or returned inline; naming it would be possible and the rule asks for it
@@ -606,9 +586,6 @@ ward:typescript/init-declarations | hono/src/utils/jwt/jwt.test.ts:508 | tp | `l
 ward:typescript/init-declarations | hono/src/utils/jwt/jwt.test.ts:709 | tp | `let authorized` is declared without a value and assigned later; the rule asks for an initial value
 ward:typescript/init-declarations | zod/packages/zod/src/v3/tests/nullable.test.ts:7 | tp | `let expected` is declared without a value and assigned later; the rule asks for an initial value
 ward:typescript/init-declarations | zod/packages/zod/src/v4/classic/from-json-schema.ts:501 | tp | `let zodSchema` is declared without a value and assigned later; the rule asks for an initial value
-ward:typescript/interface-type-parameter-name | hono/src/helper/websocket/index.ts:34 | tp | type parameter `_WSEvents` is used in the interface and its underscore only dodges the `WSEvents` type name, so a PascalCase name without underscore is possible
-ward:typescript/interface-type-parameter-name | zod/packages/zod/src/v4/core/api.ts:1260 | fp | `_Disc` is an unused type parameter kept only for source compatibility; zod's tsconfig sets noUnusedParameters, so dropping the underscore would make TypeScript reject the unused parameter
-ward:typescript/interface-type-parameter-name | zod/packages/zod/src/v4/core/api.ts:1264 | fp | `_Disc` is an unused type parameter kept only for source compatibility; zod's tsconfig sets noUnusedParameters, so dropping the underscore would make TypeScript reject the unused parameter
 ward:typescript/invalid-javadoc-position | hono/src/client/client.test.ts:1800 | tp | `/** */` comment sits before a call expression or inside a body, not before a declaration, so no doc tool attaches it
 ward:typescript/invalid-javadoc-position | hono/src/jsx/context-isolation.test.ts:8 | tp | `/** */` comment sits before a call expression or inside a body, not before a declaration, so no doc tool attaches it
 ward:typescript/invalid-javadoc-position | hono/src/types.test.ts:1318 | tp | `/** */` comment sits before a call expression or inside a body, not before a declaration, so no doc tool attaches it
@@ -740,30 +717,12 @@ ward:typescript/knip-cycles | zod/packages/zod/src/v4/core/core.ts:4 | tp | the 
 ward:typescript/knip-cycles | zod/packages/zod/src/v4/core/util.ts:2 | tp | the import closes a real cycle: the imported module imports this file back, directly or through other files, as a value import
 ward:typescript/knip-dependencies | hono/benchmarks/jsx/package.json:21 | tp | hono dependency is never imported; the benchmark imports the repository source by relative path
 ward:typescript/knip-dependencies | zod/packages/docs/package.json:29 | tp | shiki is never imported or referenced anywhere in the docs package
-ward:typescript/knip-dev-dependencies | zod/package.json:21 | fp | the binary is started as `attw` through `nub exec` by packages/resolution/attw.test.ts, so the package is used though no file imports it
-ward:typescript/knip-dev-dependencies | zod/package.json:33 | tp | globby is not imported or run anywhere in the project.
-ward:typescript/knip-dev-dependencies | zod/package.json:39 | fp | prettier is run by the lint-staged config in the same package.json (`prettier --ignore-unknown --write` for markdown), so it is used as a binary
-ward:typescript/knip-dev-dependencies | zod/package.json:41 | tp | rolldown appears nowhere except its declaration; the bundling scripts use rollup and esbuild.
-ward:typescript/knip-dev-dependencies | zod/package.json:44 | tp | supershy appears only in package.json
-ward:typescript/knip-dev-dependencies | zod/package.json:46 | tp | ts-morph is only mentioned in a commented-out import in a v3 test, so nothing uses it.
-ward:typescript/knip-dev-dependencies | zod/package.json:47 | tp | tsdown appears only in package.json
-ward:typescript/knip-dev-dependencies | zod/package.json:48 | tp | tslib appears only in package.json and no config enables importHelpers
-ward:typescript/knip-dev-dependencies | zod/package.json:50 | tp | vite is never imported or referenced by the vitest configs or scripts; it only arrives as a vitest dependency.
-ward:typescript/knip-dev-dependencies | zod/packages/treeshake/package.json:14 | tp | terser plugin import is commented out in the rollup config
-ward:typescript/knip-dev-dependencies | zod/packages/treeshake/package.json:23 | tp | the zod4 alias is not imported anywhere in the treeshake package
-ward:typescript/knip-dev-dependencies | zod/packages/tsc/package.json:10 | tp | Nothing in the tsc perf package scripts or sources invokes the analyze-trace tool.
 ward:typescript/knip-duplicates | hono/src/jsx/dom/index.ts:117 | tp | the same binding is exported under two names in one export list (a compatibility alias); the claim holds although the alias is deliberate API
 ward:typescript/knip-duplicates | hono/src/jsx/dom/index.ts:121 | tp | the same binding is exported under two names in one export list (a compatibility alias); the claim holds although the alias is deliberate API
 ward:typescript/knip-duplicates | hono/src/jsx/index.ts:41 | tp | the same binding is exported under two names in one export list (a compatibility alias); the claim holds although the alias is deliberate API
 ward:typescript/knip-duplicates | hono/src/jsx/index.ts:43 | tp | the same binding is exported under two names in one export list (a compatibility alias); the claim holds although the alias is deliberate API
 ward:typescript/knip-duplicates | zod/packages/zod/src/v3/types.ts:4952 | tp | the same binding is exported under two names in one export list (a compatibility alias); the claim holds although the alias is deliberate API
 ward:typescript/knip-duplicates | zod/packages/zod/src/v3/types.ts:5130 | tp | the same binding is exported under two names in one export list (a compatibility alias); the claim holds although the alias is deliberate API
-ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:118 | fp | `Encrypt` completes the WebCrypto key-usage list in an enum that hono's package exports map (`./utils/*`) publishes as `hono/utils/jwt/types`, so the member is public API, not dead code
-ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:119 | fp | `Decrypt` completes the WebCrypto key-usage list in an enum that hono's package exports map (`./utils/*`) publishes as `hono/utils/jwt/types`, so the member is public API, not dead code
-ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:122 | fp | `DeriveKey` completes the WebCrypto key-usage list in an enum that hono's package exports map (`./utils/*`) publishes as `hono/utils/jwt/types`, so the member is public API, not dead code
-ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:123 | fp | `DeriveBits` completes the WebCrypto key-usage list in an enum that hono's package exports map (`./utils/*`) publishes as `hono/utils/jwt/types`, so the member is public API, not dead code
-ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:124 | fp | `WrapKey` completes the WebCrypto key-usage list in an enum that hono's package exports map (`./utils/*`) publishes as `hono/utils/jwt/types`, so the member is public API, not dead code
-ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:125 | fp | `UnwrapKey` completes the WebCrypto key-usage list in an enum that hono's package exports map (`./utils/*`) publishes as `hono/utils/jwt/types`, so the member is public API, not dead code
 ward:typescript/knip-unlisted | zod/.configs/rollup.config.js:1 | tp | the config file at the repo root imports a rollup plugin that only packages/treeshake declares, so it is unlisted for the manifest that owns this file
 ward:typescript/knip-unlisted | zod/.configs/rollup.config.js:2 | tp | the config file at the repo root imports a rollup plugin that only packages/treeshake declares, so it is unlisted for the manifest that owns this file
 ward:typescript/knip-unlisted | zod/.configs/rollup.config.js:3 | tp | the config file at the repo root imports a rollup plugin that only packages/treeshake declares, so it is unlisted for the manifest that owns this file
@@ -788,9 +747,6 @@ ward:typescript/lambda-body-length | zod/packages/zod/src/v4/classic/tests/funct
 ward:typescript/lambda-body-length | zod/packages/zod/src/v4/classic/tests/string.test.ts:722 | tp | arrow function body of 14 lines, over the limit of 10; test callbacks are not exempt
 ward:typescript/lambda-body-length | zod/packages/zod/src/v4/locales/el.ts:5 | tp | arrow function body of 114 lines, over the limit of 10
 ward:typescript/lambda-body-length | zod/scripts/compile-fuzz.ts:376 | tp | arrow function body of 27 lines, over the limit of 10
-ward:typescript/left-curly | zod/packages/bench/validate-vs-safeparse.ts:276 | fp | a bare block statement whose `{` sits on its own line; there is no preceding construct to attach the brace to, so there is nothing for left-curly to move
-ward:typescript/left-curly | zod/packages/zod/src/v4/core/tests/compile-generative.test.ts:413 | fp | a bare block statement whose `{` sits on its own line; there is no preceding construct to attach the brace to, so there is nothing for left-curly to move
-ward:typescript/left-curly | zod/scripts/compile-fuzz.ts:315 | fp | a bare block statement whose `{` sits on its own line; there is no preceding construct to attach the brace to, so there is nothing for left-curly to move
 ward:typescript/line-length | zod/packages/bench/instanceof.ts:28 | tp | arrow-function line plus its trailing timing comment is 102 characters; the rule has no exemption for comments or bench files
 ward:typescript/line-length | zod/packages/bench/validate-vs-safeparse.ts:4 | tp | prose header comment of 114 characters at the top of a bench script; long comment lines count
 ward:typescript/line-length | zod/packages/zod/src/v3/tests/object.test.ts:167 | tp | test line chaining object().catchall().parse() is 111 characters
@@ -1152,26 +1108,6 @@ ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/
 ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/core/tests/locales/tg.test.ts:67 | tp | locale test array ends with a trailing comma (confirmed on the syntax tree)
 ward:typescript/no-async-promise-executor | hono/src/helper/ssg/ssg.ts:224 | tp | Promise executor is async; a throw before the first await would not reject the promise, and the eslint-disable comment shows it is known
 ward:typescript/no-async-promise-executor | hono/src/helper/ssg/ssg.ts:254 | tp | Promise executor is async, same shape with an eslint-disable comment above it
-ward:typescript/no-await-in-loop | hono/adapters/aws-lambda/test/index.test.ts:926 | fp | stream.writeln then stream.sleep in a for loop is ordered, timed output to one stream; collecting promises would defeat it
-ward:typescript/no-await-in-loop | hono/adapters/aws-lambda/test/index.test.ts:939 | fp | SSE write then sleep in a while loop; ordered, timed emission, not independent calls
-ward:typescript/no-await-in-loop | hono/benchmarks/fetch/bench.mts:86 | tp | warm-up awaits each independent bench case one at a time; the calls do not depend on each other
-ward:typescript/no-await-in-loop | hono/src/helper/ssg/plugins.test.tsx:152 | tp | toSSG in a loop over independent status codes in a test; awaiting together is possible
-ward:typescript/no-await-in-loop | hono/src/helper/ssg/plugins.test.tsx:70 | tp | toSSG in a loop over independent cases in a test; awaiting together is possible
-ward:typescript/no-await-in-loop | hono/src/helper/streaming/stream.test.ts:15 | fp | sleep between ordered stream writes is the point of the loop; cannot be collected
-ward:typescript/no-await-in-loop | hono/src/helper/streaming/stream.test.ts:35 | fp | ordered stream write in a timed loop; cannot be collected
-ward:typescript/no-await-in-loop | hono/src/helper/streaming/text.test.ts:15 | fp | sleep between ordered stream writes in a text stream test; cannot be collected
-ward:typescript/no-await-in-loop | hono/src/jsx/index.test.tsx:1263 | tp | template.toString awaited per child in a test loop; the iterations are independent
-ward:typescript/no-await-in-loop | hono/src/jsx/jsx-runtime.test.tsx:184 | tp | jsxAttr awaited per attribute value in a test loop; independent calls
-ward:typescript/no-await-in-loop | hono/src/jsx/signal/index.test.tsx:32 | fp | polling loop waits a tick then runs gc and re-checks the WeakRef; each pass depends on the previous one
-ward:typescript/no-await-in-loop | hono/src/middleware/basic-auth/index.ts:134 | fp | await next() is followed by return in the same block, so the loop never runs a second iteration; nothing is awaited one after another
-ward:typescript/no-await-in-loop | hono/src/middleware/body-limit/index.ts:86 | fp | reader.read() loop; each read depends on the stream state left by the previous one
-ward:typescript/no-await-in-loop | hono/src/middleware/compress/index.test.ts:72 | fp | 10000 ordered writes to one stream; the writes must stay in sequence
-ward:typescript/no-await-in-loop | hono/src/middleware/cors/index.test.ts:418 | tp | app.request awaited per allowMethods variant in a test; independent requests
-ward:typescript/no-await-in-loop | hono/src/middleware/jsx-renderer/index.test.tsx:336 | fp | reader.read() loop over a response body; each read depends on the previous one
-ward:typescript/no-await-in-loop | zod/packages/zod/src/v3/helpers/parseUtil.ts:118 | tp | awaits each pair's key and value in turn; pairs are independent, so they could be awaited together
-ward:typescript/no-await-in-loop | zod/packages/zod/src/v4/classic/tests/object.test.ts:740 | tp | safeParseAsync awaited for each schema in a test loop; independent calls
-ward:typescript/no-await-in-loop | zod/scripts/check-lockstep.ts:62 | fp | 30 second delay between retries is the purpose of the loop; the next check depends on the wait
-ward:typescript/no-await-in-loop | zod/scripts/triage-signal.ts:317 | fp | each graphql page needs the cursor from the previous page; cannot be collected
 ward:typescript/no-banned-types | hono/src/compose.test.ts:574 | tp | the cast annotates the then property as Function just to test it is present; the bare Function type accepts any callable, so a call signature states more.
 ward:typescript/no-banned-types | hono/src/compose.ts:19 | tp | the compose parameter types its middleware tuples with the bare Function type; the bare Function type accepts any callable, so a call signature states more.
 ward:typescript/no-banned-types | hono/src/context.ts:119 | tp | the conditional tests ContextRenderer against Function to pick the renderer type; the bare Function type accepts any callable, so a call signature states more.
@@ -1621,8 +1557,6 @@ ward:typescript/no-exported-imports | zod/packages/zod/src/v4/mini/index.ts:1 | 
 ward:typescript/no-exports-in-test | hono/src/router/common.case.test.ts:16 | tp | the router test helper runTest is exported from a test file so other tests can import it
 ward:typescript/no-exports-in-test | zod/packages/zod/src/v4/classic/tests/fix-json-issue.test.ts:12 | tp | Container is exported from a test file; the biome-ignore comment shows it is deliberate but the rule's claim still holds
 ward:typescript/no-exports-in-test | zod/packages/zod/src/v4/classic/tests/recursive-types.test.ts:605 | tp | RecursiveA type is exported from a test file; a deliberate export for a TS error case, but still an export from a test file
-ward:typescript/no-extend-native | hono/src/jsx/dom/index.test.tsx:2047 | tp | the test replaces Array.prototype.findIndex with a counting wrapper, overwriting a native prototype method
-ward:typescript/no-extend-native | hono/src/jsx/dom/index.test.tsx:2092 | fp | this assignment only restores the saved original findIndex in a finally block, it does not extend or change the native prototype
 ward:typescript/no-floating-promises | hono/benchmarks/http-server/benchmark.ts:326 | tp | main() is an async function called at top level without await or catch
 ward:typescript/no-floating-promises | hono/perf-measures/bundle-check/scripts/check-bundle-size.ts:52 | tp | main() is an async function called at top level without await or catch; only an inner try/catch around part of the work
 ward:typescript/no-floating-promises | hono/perf-measures/type-check/scripts/process-results.ts:51 | tp | main() is an async function called at top level without await or catch
@@ -1699,7 +1633,6 @@ ward:typescript/no-identical-test-title | zod/packages/zod/src/v4/classic/tests/
 ward:typescript/no-identical-test-title | zod/packages/zod/src/v4/mini/tests/index.test.ts:1 | tp | location: reported on the import line, but two top-level tests share the title 'z.transform' (lines 623 and 915)
 ward:typescript/no-identical-test-title | zod/packages/zod/src/v4/mini/tests/prototypes.test.ts:1 | tp | location: reported on the import line, but two top-level tests share the title 'prototype extension' (lines 11 and 32)
 ward:typescript/no-img-element | zod/packages/docs/components/bronze.tsx:50 | tp | plain img for a sponsor logo in a Next.js docs app that already uses next/image elsewhere
-ward:typescript/no-img-element | zod/packages/docs/components/featured.tsx:24 | fp | the img is the required fallback inside a picture element with a dark-mode source, which next/image cannot replace
 ward:typescript/no-img-element | zod/packages/docs/components/gold.tsx:33 | tp | plain img for a sponsor logo (light theme) in a Next.js docs app that uses next/image elsewhere
 ward:typescript/no-img-element | zod/packages/docs/components/gold.tsx:38 | tp | plain img for a sponsor logo (dark theme) in a Next.js docs app that uses next/image elsewhere
 ward:typescript/no-img-element | zod/packages/docs/components/platinum.tsx:29 | tp | plain img for a sponsor logo (dark theme) in a Next.js docs app that uses next/image elsewhere
@@ -1862,24 +1795,6 @@ ward:typescript/no-multi-assign | hono/src/router/reg-exp-router/node.ts:144 | t
 ward:typescript/no-multi-assign | hono/src/router/reg-exp-router/router.ts:99 | tp | this.#handlers = this.#tries = undefined chains two assignments
 ward:typescript/no-multiline-string | hono/src/jsx/components.ts:144 | tp | the HTML and script template literal spans many lines
 ward:typescript/no-multiline-string | zod/packages/docs/app/blog/rss.xml/route.ts:19 | tp | the RSS item template literal spans several lines
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/apply.test.ts:14 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/default.test.ts:306 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/enum.test.ts:65 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/error-utils.test.ts:186 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/file.test.ts:64 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/preprocess.test.ts:62 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:1901 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:2432 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:263 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:3042 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:4003 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:418 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:749 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/transform.test.ts:240 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/transform.test.ts:337 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/tuple.test.ts:96 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/validations.test.ts:50 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
-ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/validations.test.ts:90 | fp | the multiline template is the argument of toMatchInlineSnapshot, whose form vitest writes and expects, so it cannot be joined into single-line strings
 ward:typescript/no-namespace | zod/packages/zod/src/v3/helpers/enumUtil.ts:1 | tp | enumUtil is a TypeScript namespace, which the rule bans in favor of modules
 ward:typescript/no-namespace | zod/packages/zod/src/v3/helpers/errorUtil.ts:1 | tp | errorUtil is a TypeScript namespace holding values and types
 ward:typescript/no-namespace | zod/packages/zod/src/v3/helpers/partialUtil.ts:12 | tp | partialUtil is a TypeScript namespace holding types
@@ -2097,14 +2012,6 @@ ward:typescript/no-promise-executor-return | hono/src/jsx/index.test.tsx:1639 | 
 ward:typescript/no-promise-executor-return | hono/src/middleware/cors/index.test.ts:75 | tp | executor arrow returns the resolve(...) call value
 ward:typescript/no-promise-executor-return | hono/src/middleware/timing/index.test.ts:33 | tp | executor arrow returns the setTimeout timer id
 ward:typescript/no-promise-executor-return | zod/packages/zod/src/v4/classic/tests/codec.test.ts:543 | tp | executor arrow returns setTimeout's timer id
-ward:typescript/no-proto | zod/packages/zod/src/v3/ZodError.ts:209 | tp | sets the prototype through __proto__ in a legacy fallback; Object.setPrototypeOf is the right replacement
-ward:typescript/no-proto | zod/packages/zod/src/v3/types.ts:3252 | fp | deletes an own data key named "__proto__" from a merged plain object (guarded by hasOwnProperty); no prototype access, getPrototypeOf cannot replace it
-ward:typescript/no-proto | zod/packages/zod/src/v4/classic/tests/from-json-schema.test.ts:1309 | fp | test reads meta.__proto__ right after asserting it is an own data key; the rule's getPrototypeOf advice would read the wrong thing
-ward:typescript/no-proto | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:4113 | fp | test reads a JSON-parsed own property named __proto__; it is data, not the prototype accessor
-ward:typescript/no-proto | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:4131 | fp | test reads the $defs entry keyed "__proto__" as an own property, not prototype access
-ward:typescript/no-proto | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:4150 | fp | test reads an own data property "__proto__" it just asserted with hasOwnProperty; not the prototype accessor
-ward:typescript/no-proto | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:4151 | fp | test reads a JSON-parsed own property named __proto__, data not prototype access
-ward:typescript/no-proto | zod/packages/zod/src/v4/core/schemas.ts:2873 | fp | deletes an own data key named "__proto__" from a merged plain object (guarded by hasOwnProperty); no prototype access
 ward:typescript/no-re-export-all | hono/adapters/netlify/src/index.ts:6 | tp | export * from './mod.ts' wildcard re-export
 ward:typescript/no-re-export-all | zod/packages/zod/src/index.ts:2 | tp | export * wildcard re-export of the classic module
 ward:typescript/no-re-export-all | zod/packages/zod/src/v3/external.ts:2 | tp | export * wildcard re-export
@@ -2150,13 +2057,10 @@ ward:typescript/no-shadow | hono/src/middleware/serve-static/index.test.ts:450 |
 ward:typescript/no-shadow | hono/src/middleware/timing/index.test.ts:346 | tp | const app inside the it() hides the const app of the enclosing describe
 ward:typescript/no-shadow | hono/src/utils/html.ts:181 | tp | callback parameter str hides the str parameter of the enclosing function
 ward:typescript/no-shadow | zod/packages/docs/app/blog/[slug]/page.tsx:77 | tp | inline component parameter props hides the props parameter of the Page function that encloses the JSX
-ward:typescript/no-shadow | zod/packages/zod/src/v3/types.ts:3555 | fp | a static method's type parameter Value cannot see the class's own Value type parameter (statics have no access to class generics), so nothing is hidden
-ward:typescript/no-shadow | zod/packages/zod/src/v4/classic/deep-partial.ts:18 | fp | this `infer Options` sits in the false branch of the previous conditional; an infer binding only scopes over its own true branch, so no earlier Options is visible
 ward:typescript/no-shadow | zod/packages/zod/src/v4/classic/schemas.ts:1893 | tp | the method type parameter Rest redeclares the interface's own Rest type parameter inside the interface body
 ward:typescript/no-shadow | zod/packages/zod/src/v4/classic/schemas.ts:212 | tp | the method parameter check hides the module-level function check declared further down the same file
 ward:typescript/no-shadow | zod/packages/zod/src/v4/classic/tests/error-utils.test.ts:782 | tp | const schema in the test hides the module-level const schema declared earlier in the file
 ward:typescript/no-shadow | zod/packages/zod/src/v4/core/checks.ts:1039 | tp | then-callback parameter result hides the const result of the enclosing function
-ward:typescript/no-shadow | zod/packages/zod/src/v4/mini/deep-partial.ts:40 | fp | this `infer Inner` is in the false branch of the previous conditional, so the earlier infer Inner is out of scope; no shadowing
 ward:typescript/no-shouty-constants | hono/src/helper/accepts/accepts.test.ts:333 | tp | const COMPRESS_DATA = 'COMPRESS_DATA', name repeats its string value
 ward:typescript/no-skipped-tests | hono/adapters/cloudflare-workers/src/serve-static.test.ts:83 | tp | it.skip disables the test (reason is in a comment, but the test is still skipped)
 ward:typescript/no-skipped-tests | hono/src/utils/crypto.test.ts:24 | tp | it.skip disables the md5 test
@@ -2214,8 +2118,6 @@ ward:typescript/no-tailwind-raw-colors | zod/packages/docs/components/platinum.t
 ward:typescript/no-tailwind-raw-colors | zod/packages/docs/components/silver.tsx:83 | tp | border-gray-200 / bg-white palette colors in a class list
 ward:typescript/no-tailwind-raw-colors | zod/packages/docs/components/silver.tsx:88 | tp | border-gray-200 / dark:border-gray-700 palette colors
 ward:typescript/no-tailwind-raw-colors | zod/packages/docs/components/silver.tsx:96 | tp | text-gray-500 and hover:text-gray-700 palette colors
-ward:typescript/no-template-curly-in-string | hono/src/helper/css/common.case.test.tsx:298 | fp | the ${className} in a test title is documentation text for the CSS syntax, deliberately kept literal inside backticks; nobody wants it interpolated
-ward:typescript/no-template-curly-in-string | hono/src/utils/accept.test.ts:252 | fp | 'application/json${process.env}' is a hostile-header test input that must stay a literal string, not a template
 ward:typescript/no-ternary | hono/src/jsx/base.ts:211 | tp | ternary inside a template literal
 ward:typescript/no-ternary | hono/src/jsx/dom/index.ts:70 | tp | ternary choosing children
 ward:typescript/no-ternary | hono/src/jsx/dom/server.ts:30 | tp | ternary choosing promise or string
@@ -2241,7 +2143,6 @@ ward:typescript/no-then-property | zod/packages/zod/src/v3/tests/promise.test.ts
 ward:typescript/no-then-property | zod/packages/zod/src/v4/classic/tests/promise.test.ts:42 | tp | object literal with a then function property passed to a promise schema in a test
 ward:typescript/no-this-alias | zod/packages/zod/src/v3/types.ts:3869 | tp | const me = this alias used by an inner function expression
 ward:typescript/no-this-alias | zod/packages/zod/src/v3/types.ts:3888 | tp | const me = this alias used by an inner function expression
-ward:typescript/no-this-outside-of-class | zod/packages/zod/src/v4/core/schemas.ts:4942 | fp | `this` is inside an async function expression, which has its own this; the rule must not treat it as outside a function
 ward:typescript/no-throw-literal | hono/src/hono.test.ts:1433 | tp | throws a string literal
 ward:typescript/no-throw-literal | hono/src/hono.test.ts:1470 | tp | throws null
 ward:typescript/no-throw-literal | hono/src/hono.test.ts:1554 | tp | throws a string literal
@@ -2708,26 +2609,6 @@ ward:typescript/parameter-assignment | hono/src/utils/html.ts:159 | tp | the par
 ward:typescript/parameter-assignment | hono/src/utils/jwt/jws.ts:93 | tp | the parameter binding is reassigned in the function body
 ward:typescript/parameter-assignment | hono/src/utils/url.ts:175 | tp | the parameter binding is reassigned in the function body
 ward:typescript/parameter-assignment | hono/src/utils/url.ts:26 | tp | the parameter binding is reassigned in the function body
-ward:typescript/parameter-count | hono/src/jsx/intrinsic-element/components.ts:96 | tp | helper takes 4 parameters, over the limit of 3, and is the module's own design
-ward:typescript/parameter-count | hono/src/middleware/timing/timing.ts:152 | fp | implements the overloaded SetMetric interface, whose longest overload has 5 parameters, so the arrow must accept all of them
-ward:typescript/parameter-count | hono/src/utils/cookie.ts:281 | tp | function takes 4 or more parameters, over the limit of 3, signature chosen by the project itself
-ward:typescript/parameter-count | hono/src/utils/cookie.ts:61 | tp | function takes 4 or more parameters, over the limit of 3, signature chosen by the project itself
-ward:typescript/parameter-count | zod/packages/docs/content/api.test.ts:201 | tp | function takes 4 or more parameters, over the limit of 3, signature chosen by the project itself
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/api.ts:1270 | tp | function takes 4 or more parameters, over the limit of 3, signature chosen by the project itself
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/api.ts:1855 | tp | function takes 4 or more parameters, over the limit of 3, signature chosen by the project itself
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/compile.ts:1633 | tp | function takes 4 or more parameters, over the limit of 3, signature chosen by the project itself
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/compile.ts:1932 | tp | function takes 4 or more parameters, over the limit of 3, signature chosen by the project itself
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:274 | fp | the arrow implements the shared Processor<T> type, whose (schema, ctx, json, params) shape every processor must accept
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:278 | fp | the arrow implements the shared Processor<T> type, whose (schema, ctx, json, params) shape every processor must accept
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:294 | fp | the arrow implements the shared Processor<T> type, whose (schema, ctx, json, params) shape every processor must accept
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:366 | fp | the arrow implements the shared Processor<T> type, whose (schema, ctx, json, params) shape every processor must accept
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:496 | fp | the arrow implements the shared Processor<T> type, whose (schema, ctx, json, params) shape every processor must accept
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:731 | fp | the arrow implements the shared Processor<T> type, whose (schema, ctx, json, params) shape every processor must accept
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:769 | fp | the arrow implements the shared Processor<T> type, whose (schema, ctx, json, params) shape every processor must accept
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/json-schema-processors.ts:811 | fp | the arrow implements the shared Processor<T> type, whose (schema, ctx, json, params) shape every processor must accept
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/schemas.ts:2002 | tp | function takes more than 3 parameters, signature chosen by the project itself
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/schemas.ts:4345 | tp | function takes more than 3 parameters, signature chosen by the project itself
-ward:typescript/parameter-count | zod/packages/zod/src/v4/core/to-json-schema.ts:195 | tp | function takes more than 3 parameters, signature chosen by the project itself
 ward:typescript/parameter-name | hono/src/jsx/dom/components.test.tsx:14 | tp | parameter holds a component and is capitalised, against the lowerCamel pattern
 ward:typescript/parameter-name | hono/src/jsx/dom/components.test.tsx:15 | tp | parameter holds a component and is capitalised, against the lowerCamel pattern
 ward:typescript/parameter-name | zod/packages/zod/src/v4/core/api.ts:1291 | tp | parameter Class is capitalised, against the lowerCamel pattern
@@ -2959,7 +2840,6 @@ ward:typescript/regexp-singleline | zod/packages/treeshake/example-mini.ts:4 | t
 ward:typescript/regexp-singleline | zod/packages/treeshake/example.ts:2 | tp | whitespace-only line in a plain source file
 ward:typescript/regexp-singleline | zod/packages/treeshake/example.ts:4 | tp | trailing space at the end of a line comment
 ward:typescript/regexp-singleline | zod/packages/zod/src/v4/classic/tests/continuability.test.ts:5 | tp | trailing space after /** in a block comment, still trailing whitespace on the line
-ward:typescript/regexp-singleline | zod/scripts/write-stub-package-jsons.ts:6 | fp | the trailing space is inside a template literal (the content of the stub package.json string), which the rule is meant to skip
 ward:typescript/require-array-sort-compare | hono/src/helper/handler/index.test.ts:22 | tp | sort() with no comparator on Object.keys
 ward:typescript/require-array-sort-compare | hono/src/jsx/base.ts:490 | tp | sort() with no comparator on Object.keys(a)
 ward:typescript/require-array-sort-compare | hono/src/jsx/base.ts:491 | tp | sort() with no comparator on Object.keys(b)
@@ -3098,7 +2978,6 @@ ward:typescript/sort-keys | zod/packages/zod/src/v4/locales/ne.ts:44 | tp | cidr
 ward:typescript/sort-keys | zod/packages/zod/src/v4/locales/sv.ts:60 | tp | number then array, out of order
 ward:typescript/sort-vars | hono/src/hono.test.ts:585 | tp | declarators one, two, three are not in alphabetical order
 ward:typescript/sort-vars | hono/src/router/linear-router/router.ts:104 | tp | j, pos, len not sorted; len and pos do not depend on each other so it could be reordered
-ward:typescript/sort-vars | hono/src/router/linear-router/router.ts:25 | fp | len = paths.length reads the earlier declarator paths, so sorting len before paths would read it before it is set; the reported reorder is not possible in place
 ward:typescript/sort-vars | hono/src/router/linear-router/router.ts:70 | tp | j, pos, len not sorted; no initializer depends on a later one
 ward:typescript/summary-javadoc | hono/src/helper/handler/define-handler.ts:116 | tp | one-line doc without a closing period
 ward:typescript/summary-javadoc | hono/src/helper/handler/define-handler.ts:94 | tp | one-line doc without a closing period
@@ -3190,7 +3069,6 @@ ward:typescript/unbound-method | zod/packages/zod/src/v3/types.ts:2614 | tp | a 
 ward:typescript/unbound-method | zod/packages/zod/src/v3/types.ts:2680 | tp | a prototype method of the class is read without a call into a field alias; the rule reports exactly this reference (calls through the instance keep this, but the field can be detached like the method)
 ward:typescript/unbound-method | zod/packages/zod/src/v3/types.ts:321 | tp | a prototype method of the class is read without a call into a field alias; the rule reports exactly this reference (calls through the instance keep this, but the field can be detached like the method)
 ward:typescript/unbound-method | zod/packages/zod/src/v3/types.ts:3942 | tp | a prototype method of the class is read without a call into a field alias; the rule reports exactly this reference (calls through the instance keep this, but the field can be detached like the method)
-ward:typescript/unbound-method | zod/packages/zod/src/v4/core/tests/compile-off-by-default.test.ts:20 | fp | run is only used as the object of a property read (.__originalRun) inside a cast; the function is never extracted or called, so no this is lost
 ward:typescript/unbound-method | zod/packages/zod/src/v4/core/tests/compile.test.ts:1198 | tp | the run method is read into a local variable without a call, the shape the rule names; the value is later only compared by identity
 ward:typescript/unified-signatures | hono/src/request.ts:186 | tp | header(name: RequestHeader) and header(name: string) have the same return type and differ only in the parameter type, so one signature covers both
 ward:typescript/unified-signatures | zod/packages/zod/src/v3/types.ts:404 | tp | the two superRefine overloads return the same type and differ only in the callback (void vs Promise<void>), which one union callback type could state
@@ -3358,26 +3236,6 @@ ward:typescript/use-error-message | zod/packages/zod/src/v4/classic/tests/error.
 ward:typescript/use-error-message | zod/packages/zod/src/v4/core/tests/locales/en.test.ts:15 | tp | new Error() without message is only a sample value for parsedType in a test (not thrown), but the rule reports every message-less construction
 ward:typescript/use-error-message | zod/packages/zod/src/v4/core/tests/locales/tk.test.ts:16 | tp | new Error() without message is only a sample value for parsedType in a test (not thrown), but the rule reports every message-less construction
 ward:typescript/use-error-message | zod/packages/zod/src/v4/core/tests/locales/tr.test.ts:16 | tp | new Error() without message is only a sample value for parsedType in a test (not thrown), but the rule reports every message-less construction
-ward:typescript/use-expect | hono/src/client/client.test.ts:2257 | fp | type-level test whose assertion is Expect<Equal<Expected, Actual>> checked by tsc, not a missing assertion
-ward:typescript/use-expect | hono/src/client/client.test.ts:656 | fp | type-level test whose assertion is Expect<Equal<Expected, Actual>> checked by tsc, not a missing assertion
-ward:typescript/use-expect | hono/src/types.test.ts:155 | fp | type-level test whose assertion is Expect<Equal<Expected, Actual>> checked by tsc, not a missing assertion
-ward:typescript/use-expect | hono/src/types.test.ts:2557 | fp | type-level test whose assertions are @ts-expect-error comments enforced by tsc, not a missing assertion
-ward:typescript/use-expect | hono/src/types.test.ts:3952 | fp | type-level test whose assertion is Expect<Equal<Expected, Actual>> checked by tsc, not a missing assertion
-ward:typescript/use-expect | hono/src/types.test.ts:454 | fp | type-level test whose assertion is Expect<Equal<Expected, Actual>> checked by tsc, not a missing assertion
-ward:typescript/use-expect | hono/src/types.test.ts:719 | fp | type-level test whose assertion is Expect<Equal<Expected, Actual>> checked by tsc, not a missing assertion
-ward:typescript/use-expect | hono/src/types.test.ts:728 | fp | type-level test whose assertion is Expect<Equal<Expected, Actual>> checked by tsc, not a missing assertion
-ward:typescript/use-expect | hono/src/types.test.ts:873 | fp | type-level test whose assertion is Expect<Equal<Expected, Actual>> checked by tsc, not a missing assertion
-ward:typescript/use-expect | zod/packages/zod/src/v3/tests/all-errors.test.ts:40 | fp | type-level test whose assertion is util.assertEqual<...>(true), enforced by the type checker
-ward:typescript/use-expect | zod/packages/zod/src/v3/tests/enum.test.ts:14 | fp | type-level test whose assertion is util.assertEqual<...>(true), enforced by the type checker
-ward:typescript/use-expect | zod/packages/zod/src/v3/tests/literal.test.ts:13 | tp | the only check is that .parse does not throw; no expect states a result
-ward:typescript/use-expect | zod/packages/zod/src/v3/tests/primitive.test.ts:342 | tp | the only check is that .parse does not throw; no expect states a result
-ward:typescript/use-expect | zod/packages/zod/src/v3/tests/tuple.test.ts:12 | fp | type-level test whose assertion is util.assertEqual<...>(true), enforced by the type checker
-ward:typescript/use-expect | zod/packages/zod/src/v4/classic/tests/assignability.test.ts:388 | tp | the body only declares a generic function; nothing is asserted at run time or by an explicit type assertion
-ward:typescript/use-expect | zod/packages/zod/src/v4/classic/tests/object.test.ts:40 | tp | the test only calls Test.parse on valid input and asserts nothing about the result
-ward:typescript/use-expect | zod/packages/zod/src/v4/core/tests/compile-differential.test.ts:211 | fp | the differential helper called here runs expect on the compiled and plain schema results; the assertion is inside the helper
-ward:typescript/use-expect | zod/packages/zod/src/v4/core/tests/compile-differential.test.ts:240 | fp | the differential helper called here runs expect on the compiled and plain schema results; the assertion is inside the helper
-ward:typescript/use-expect | zod/packages/zod/src/v4/core/tests/compile-differential.test.ts:383 | fp | the differential helper called here runs expect on the compiled and plain schema results; the assertion is inside the helper
-ward:typescript/use-expect | zod/packages/zod/src/v4/mini/tests/standard-schema.test.ts:9 | fp | the test body consists of @ts-expect-error lines enforced by tsc, which are its assertions
 ward:typescript/use-explicit-length-check | hono/src/jsx/dom/render.ts:570 | tp | if (useEffectCbs.length) uses an array length as the condition (an array, so a comparison with 0 is possible)
 ward:typescript/use-explicit-length-check | zod/packages/bench/compile-matrix.ts:299 | tp | if (speedups.length) uses an array length as the condition in a bench script (an array, so a comparison with 0 is possible)
 ward:typescript/use-explicit-length-check | zod/packages/bench/moltar-libs.ts:335 | tp | !group.length used as a condition with continue in a bench script (an array, so a comparison with 0 is possible)
@@ -3652,7 +3510,6 @@ ward:typescript/use-top-level-regex | zod/packages/zod/src/v4/locales/nn.ts:69 |
 ward:typescript/use-top-level-regex | zod/packages/zod/src/v4/mini/tests/checks.test.ts:84 | tp | regex literal inside a test body
 ward:typescript/use-top-level-regex | zod/packages/zod/src/v4/mini/tests/string.test.ts:140 | tp | regex literal inside a test body
 ward:typescript/use-top-level-regex | zod/scripts/triage-signal.ts:379 | tp | split regex literal inside a function body, hoistable
-ward:typescript/use-unique-element-ids | zod/packages/docs/app/layout.tsx:30 | fp | fumadocs Banner id is a dismissal storage key, and the root layout renders exactly once, so no duplicate element id arises
 ward:typescript/use-unknown-in-catch-callback-variable | hono/src/helper/ssg/ssg.ts:419 | tp | .catch((e) => e) on a real promise leaves e implicitly any
 ward:typescript/use-unknown-in-catch-callback-variable | hono/src/jsx/components.ts:114 | tp | location: flagged at chain start; the .catch((e) => renderFallback(e)) on the next lines has an untyped reason
 ward:typescript/use-unknown-in-catch-callback-variable | hono/src/jsx/components.ts:160 | tp | .catch((e) => (error = e)) on Promise.all leaves e untyped
@@ -3720,3 +3577,24 @@ ward:typescript/weak-hash | hono/src/middleware/etag/digest.test.ts:17 | tp | cr
 ward:typescript/weak-hash | hono/src/utils/buffer.test.ts:58 | tp | createHash('md5') written in a test of a known collision; the rule reports the written algorithm
 ward:typescript/yoda | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:856 | tp | literal 5 on the left of the > comparison with bag.minimum
 ward:typescript/no-unsafe-argument | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:773 | tp | forward is declared any and isRecursiveSchema expects a $ZodType parameter
+ward:typescript/no-multiline-string | hono/src/helper/css/index.test.tsx:650 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | hono/src/jsx/components.test.tsx:426 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | hono/src/jsx/components.test.tsx:485 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | hono/src/jsx/streaming.test.tsx:533 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | hono/src/jsx/streaming.test.tsx:741 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | hono/src/jsx/streaming.test.tsx:824 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | hono/src/middleware/pretty-json/index.test.ts:30 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | zod/packages/bench/compile-base64-inline-vs-hoist.ts:29 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | zod/packages/docs/components/inkeep-bubble.tsx:34 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | zod/packages/docs/loaders/get-llm-text.ts:40 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | zod/packages/treeshake/default-locale.test.ts:77 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | zod/packages/tsc/bench/string.ts:13 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | zod/packages/zod/src/v4/classic/tests/record.test.ts:406 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | zod/packages/zod/src/v4/core/schemas.ts:2329 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | zod/scripts/triage-signal.ts:226 | tp | a template literal that spans several lines
+ward:typescript/no-shadow | hono/src/client/client.test.ts:202 | tp | the inner name hides a name of an enclosing scope
+ward:typescript/no-shadow | hono/src/compose.test.ts:105 | tp | the inner name hides a name of an enclosing scope
+ward:typescript/no-shadow | hono/src/middleware/compress/index.test.ts:461 | tp | the inner name hides a name of an enclosing scope
+ward:typescript/no-multiline-string | hono/src/jsx/components.test.tsx:375 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | hono/src/jsx/components.ts:233 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | zod/packages/docs/loaders/stars.ts:54 | tp | a template literal that spans several lines

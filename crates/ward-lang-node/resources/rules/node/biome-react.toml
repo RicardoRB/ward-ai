@@ -119,8 +119,8 @@ shape = [
   "#img",
 ]
 parent = ["jsxOpeningElement", "jsxSelfClosingElement"]
-every-ancestor-kinds = ["singleExpression"]
-every-ancestor-not-shape = ["(singleExpression 'new' #ImageResponse ..)"]
+every-ancestor-kinds = ["singleExpression", "jsxElement"]
+every-ancestor-not-shape = ["(singleExpression 'new' #ImageResponse ..)", "(jsxElement (jsxOpeningElement _ #picture ..) ..)"]
 message = "use the image component of the framework instead of the img element"
 '''
 

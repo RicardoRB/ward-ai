@@ -1,10 +1,11 @@
 //! The scoped checks of unused imports and of names that hide a name of an outer scope.
 
-use super::support::{ViewedCheck, fill, nodes_of, sort_by_start};
+use super::hidden_field::is_static;
+use super::support::{ViewedCheck, fill, holds_offset, nodes_of, sort_by_start};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::scope::{
-    Binding, BindingFlag, BindingKind, ReferenceAccess, ScopeKind, UnitScopes,
+    Binding, BindingFlag, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes,
 };
 use ward_analysis_engine::domain::check::ScopeView;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -102,10 +103,31 @@ fn hides(outer: &Binding, inner: &Binding) -> bool {
             || outer.declaration.start_offset() < inner.declaration.start_offset())
 }
 
-fn hidden_by(scopes: &UnitScopes, scope_id: usize, inner: &Binding) -> bool {
+/// The innermost class element that holds `offset`.
+fn element_at(node: &SyntaxNode, offset: usize) -> Option<&SyntaxNode> {
+    if !holds_offset(&node.span, offset) {
+        return None;
+    }
+    node.children
+        .iter()
+        .find_map(|child| element_at(child, offset))
+        .or_else(|| (node.kind == "classElement").then_some(node))
+}
+
+/// Whether the outer binding is a type parameter of a class that the inner binding, declared in a
+/// static member, cannot see: a static member has no access to the type parameters of its class.
+fn out_of_static_reach(root: &SyntaxNode, scope: &Scope, outer: &Binding, inner: &Binding) -> bool {
+    scope.kind == ScopeKind::Class
+        && outer.has(BindingFlag::TypeOnly)
+        && element_at(root, inner.declaration.start_offset()).is_some_and(is_static)
+}
+
+fn hidden_by(root: &SyntaxNode, scopes: &UnitScopes, scope_id: usize, inner: &Binding) -> bool {
     let mut current = scopes.scopes().get(scope_id).and_then(|scope| scopes.parent(scope));
     while let Some(scope) = current {
-        if scope.kind != ScopeKind::Builtin && scope.bindings.iter().any(|outer| hides(outer, inner)) {
+        if scope.kind != ScopeKind::Builtin
+            && scope.bindings.iter().any(|outer| hides(outer, inner) && !out_of_static_reach(root, scope, outer, inner))
+        {
             return true;
         }
         current = scopes.parent(scope);
@@ -114,14 +136,14 @@ fn hidden_by(scopes: &UnitScopes, scope_id: usize, inner: &Binding) -> bool {
 }
 
 impl ViewedCheck for ShadowCheck {
-    fn scoped(&self, _root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
+    fn scoped(&self, root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
         let scopes = view.scopes();
         let mut found: Vec<RuleMatch> = scopes
             .scopes()
             .iter()
             .filter(|scope| !matches!(scope.kind, ScopeKind::Builtin | ScopeKind::Module))
             .flat_map(|scope| scope.bindings.iter().map(move |binding| (scope.id, binding)))
-            .filter(|(id, binding)| hidden_by(scopes, *id, binding))
+            .filter(|(id, binding)| hidden_by(root, scopes, *id, binding))
             .map(|(_, binding)| RuleMatch::at(binding.declaration, fill(&self.message, &binding.name)))
             .collect();
         sort_by_start(&mut found);

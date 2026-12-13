@@ -34,3 +34,13 @@ class Pool {
     return new Pool();
   }
 }
+class Box {
+  toJSON() {
+    return { box: true };
+  }
+}
+const Sub = class extends Base {
+  parse() {
+    return 'PARSE';
+  }
+};

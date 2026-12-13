@@ -55,8 +55,8 @@ body = '''
 check = "node-sibling-sequence"
 kinds = ["sourceElements", "statementList"]
 first = [
-  "(& sourceElement (! (sourceElement (statement (variableStatement (varModifier 'var') ..)))) (! (sourceElement (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..)))) (! (sourceElement (statement (importStatement ..)))))",
-  "(& (! sourceElement) statement (! (statement (variableStatement (varModifier 'var') ..))) (! (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..))) (! (statement (importStatement ..))))",
+  "(& sourceElement (! (sourceElement (statement (variableStatement ..)))) (! (sourceElement (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..)))) (! (sourceElement (statement (importStatement ..)))))",
+  "(& (! sourceElement) statement (! (statement (variableStatement ..))) (! (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..))) (! (statement (importStatement ..))))",
 ]
 then = [
   "(sourceElement (statement (variableStatement (varModifier 'var') ..)))",
@@ -76,8 +76,8 @@ body = '''
 check = "node-sibling-sequence"
 kinds = ["sourceElements", "statementList"]
 first = [
-  "(& sourceElement (! (sourceElement (statement (variableStatement (variableDeclarationList (varModifier 'var') ..) ..)))) (! (sourceElement (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..)))) (! (sourceElement (statement (importStatement ..)))))",
-  "(& (! sourceElement) statement (! (statement (variableStatement (variableDeclarationList (varModifier 'var') ..) ..))) (! (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..))) (! (statement (importStatement ..))))",
+  "(& sourceElement (! (sourceElement (statement (variableStatement ..)))) (! (sourceElement (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..)))) (! (sourceElement (statement (importStatement ..)))))",
+  "(& (! sourceElement) statement (! (statement (variableStatement ..))) (! (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..))) (! (statement (importStatement ..))))",
 ]
 then = [
   "(sourceElement (statement (variableStatement (variableDeclarationList (varModifier 'var') ..) ..)))",

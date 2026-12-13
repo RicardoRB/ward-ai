@@ -45,7 +45,7 @@ impl UnusedDependencyCheck {
     ) -> Vec<ProjectMatch> {
         let mut tokens: BTreeSet<&str> = scripts(&owner.manifest)
             .iter()
-            .flat_map(|script| script.split_whitespace())
+            .flat_map(|script| script.split(is_script_separator).filter(|word| !word.is_empty()))
             .collect();
         tokens.extend(command_words);
         owner
@@ -102,6 +102,12 @@ fn used_by(
     let peers = peers_of(&used, installed);
     used.extend(peers);
     used
+}
+
+/// The characters that end a word of a script: a space, a quote, `=` of `--reporter=pkg`, and the
+/// shell operators, so a command inside a quoted argument or a value after `=` is a word of its own.
+fn is_script_separator(c: char) -> bool {
+    c.is_whitespace() || matches!(c, '"' | '\'' | '\\' | '`' | '=' | ';' | '&' | '|' | '(' | ')' | ',')
 }
 
 fn is_used(name: &str, used: &BTreeSet<String>, scripts: &BTreeSet<&str>) -> bool {
