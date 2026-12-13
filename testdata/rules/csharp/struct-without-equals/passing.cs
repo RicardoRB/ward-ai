@@ -23,3 +23,8 @@ public class NotAStruct
     // public struct Point { }
     private string text = "public struct Point { }";
 }
+
+[ValueObject<int>]
+public readonly partial struct OrderId
+{
+}
