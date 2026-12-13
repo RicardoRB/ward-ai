@@ -13,7 +13,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
-pattern = '^(?!\s*//).*\bURL\(string:\s*"http://(?!localhost|127\.0\.0\.1|\[::1\])'
+pattern = '^(?!\s*//).*\bURL\(string:\s*"http://(?!(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0|10\.0\.2\.2|[^/:"]*\.(?:test|invalid|localhost|example)|(?:[^/:"]*\.)?example\.(?:com|org|net))(?:[:/"]))'
 message = "the URL is plain http, so the traffic can be read and changed on the network; use https"
 '''
 

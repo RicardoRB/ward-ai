@@ -12,3 +12,8 @@ struct Box {
 }
 
 let note = "/// not a comment"
+func outer() {
+    /// documents the nested function
+    func inner() {}
+    inner()
+}

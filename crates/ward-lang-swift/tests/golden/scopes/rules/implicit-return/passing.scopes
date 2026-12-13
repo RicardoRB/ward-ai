@@ -6,6 +6,8 @@ module
   function e @7:6
   class Box @10:7
   class Shape @53:10
+  class Failable @57:8
+  class Initializers @60:8
   lambda @1:20 open
   lambda @2:20 open
   lambda @3:20
@@ -54,6 +56,13 @@ module
       block @48:32
         constant result @49:9
   class @53:1 open
+  class @57:1
+    function @58:5
+      parameter string @58:11
+      block @58:27
+  class @60:1
+    function @61:5
+      block @61:12
 references
   1:5 a write -> module constant a @1:5
   1:9 values read -> unresolved

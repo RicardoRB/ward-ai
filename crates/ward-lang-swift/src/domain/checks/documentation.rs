@@ -100,7 +100,12 @@ fn missing_tags(signature: &SyntaxNode, comment: &str) -> Vec<String> {
         .map(|name| format!("- Parameter {name}:"))
         .collect();
     for (kind, tag) in [("function_result", "Returns"), ("throws_clause", "Throws")] {
-        if !visits(signature, &|k| k == kind).is_empty() && !has_tag(comment, tag) {
+        // A `throws` inside a parameter or the result type belongs to a function type, not to the function.
+        let own = visits(signature, &|k| k == kind)
+            .iter()
+            .any(|visit| !visit.ancestors.iter().any(|a| matches!(a.kind.as_str(), "parameter" | "function_type" | "function_result")));
+        let rethrows = kind == "throws_clause" && signature.children.iter().any(|child| child.kind == "'rethrows'");
+        if (own || rethrows) && !has_tag(comment, tag) {
             missing.push(format!("- {tag}:"));
         }
     }

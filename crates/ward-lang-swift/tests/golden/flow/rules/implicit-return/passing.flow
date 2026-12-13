@@ -40,3 +40,12 @@ graph Box#init(0)
 B0 [declaration@45, return_statement@46] -> B1
   w:value
 B1 [exit]
+== Failable#init(1)
+graph Failable#init(1)
+B0 [return_statement@58] -> B1
+  p:string
+B1 [exit]
+== Initializers#init(0)
+graph Initializers#init(0)
+B0 [return_statement@62] -> B1
+B1 [exit]

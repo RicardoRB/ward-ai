@@ -156,10 +156,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["class_declaration"]
 shape = [
-  "(& (class_declaration .. (type_inheritance_clause ':' (^ #XCTestCase)) ..) (^ (function_name #setUp)) (! (^ (function_name #tearDown))))",
-  "(& (class_declaration .. (type_inheritance_clause ':' (^ #XCTestCase)) ..) (^ (function_name #tearDown)) (! (^ (function_name #setUp))))",
-  "(& (class_declaration .. (type_inheritance_clause ':' (^ #XCTestCase)) ..) (^ (function_name #setUpWithError)) (! (^ (function_name #tearDownWithError))))",
-  "(& (class_declaration .. (type_inheritance_clause ':' (^ #XCTestCase)) ..) (^ (function_name #tearDownWithError)) (! (^ (function_name #setUpWithError))))",
+  "(& (class_declaration .. (type_inheritance_clause ':' (^ #XCTestCase)) ..) (^ (function_name #setUp)) (! (^ (function_name #tearDown))) (! (^ (function_name #tearDownWithError))))",
+  "(& (class_declaration .. (type_inheritance_clause ':' (^ #XCTestCase)) ..) (^ (function_name #tearDown)) (! (^ (function_name #setUp))) (! (^ (function_name #setUpWithError))))",
+  "(& (class_declaration .. (type_inheritance_clause ':' (^ #XCTestCase)) ..) (^ (function_name #setUpWithError)) (! (^ (function_name #tearDownWithError))) (! (^ (function_name #tearDown))))",
+  "(& (class_declaration .. (type_inheritance_clause ':' (^ #XCTestCase)) ..) (^ (function_name #tearDownWithError)) (! (^ (function_name #setUpWithError))) (! (^ (function_name #setUp))))",
 ]
 message = "the test case overrides only one of setUp and tearDown; override both or neither"
 '''
@@ -170,7 +170,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "correctness"
-presets = ["strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]

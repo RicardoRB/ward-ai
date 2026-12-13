@@ -1,0 +1,8 @@
+== isEmpty(1)
+graph isEmpty(1)
+B0 [condition@6] -> B4:true B3:false
+  p:value r:value
+B1 [exit]
+B2 [return_statement@7] -> B1
+B3 [empty] -> B2
+B4 [return_statement@6] -> B1

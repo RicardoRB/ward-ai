@@ -98,7 +98,7 @@ fn collect_names(node: &SyntaxNode, names: &mut Vec<String>) {
                 names.extend(child(part, "declaration").and_then(|d| d.children.first()).filter(|d| NAMED.contains(&d.kind.as_str())).and_then(declared_name));
                 collect_names(part, names);
             }
-            "statements" | "statements_impl" | "conditional_compilation_block" | "if_directive_clause" | "elseif_directive_clauses" | "elseif_directive_clause" | "else_directive_clause" => collect_names(part, names),
+            "statements" | "statements_impl" | "compiler_control_statement" | "conditional_compilation_block" | "if_directive_clause" | "elseif_directive_clauses" | "elseif_directive_clause" | "else_directive_clause" => collect_names(part, names),
             _ => {}
         }
     }

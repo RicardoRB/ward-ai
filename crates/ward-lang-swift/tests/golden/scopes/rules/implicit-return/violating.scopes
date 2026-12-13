@@ -26,13 +26,8 @@ module
     block @21:9
     block @25:21
     function @28:3
-      block @28:10
-    function @31:3
-      parameter flag @31:9
-      block @31:21
-    function @34:3
-      parameter index @34:13
-      block @34:32
+      parameter index @28:13
+      block @28:32
 references
   1:5 a write -> module constant a @1:5
   1:9 values read -> unresolved
@@ -44,4 +39,4 @@ references
   7:9 values read -> unresolved
   7:29 $0 read -> unresolved open
   8:5 d write -> module constant d @8:5
-  35:12 index read -> function parameter index @34:13
+  29:12 index read -> function parameter index @28:13

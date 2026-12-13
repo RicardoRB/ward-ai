@@ -21,3 +21,9 @@ B0 [expression@19] -> B1
   p:rawValue p:label r:rawValue
   s:call init@this(1)
 B1 [exit]
+== Encoder#make(1)
+graph Encoder#make(1)
+B0 [expression@32] -> B1
+  p:encoder r:encoder
+  s:call Encoder(encoder:)(1)
+B1 [exit]

@@ -11,3 +11,8 @@ func add(a: Int, b: Int) -> Int { a + b }
 ///   - value: The value to convert
 /// - Returns: The converted value.
 func convert(value: Double, clamped: Bool) -> Double { value }
+
+/// Runs the closure.
+///
+/// - Parameter closure: The closure to run.
+func around(_ closure: () throws -> Void) rethrows { try closure() }

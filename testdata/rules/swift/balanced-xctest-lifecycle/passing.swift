@@ -14,3 +14,8 @@ final class Helper {
 }
 // override func setUp() {}
 let text = "override func setUp() {}"
+final class ThirdTests: XCTestCase {
+    override func setUp() {}
+    override func setUpWithError() throws {}
+    override func tearDown() {}
+}

@@ -78,21 +78,36 @@ impl RuleCheck for HiddenField {
         Vec::new()
     }
 
-    fn matches_viewed(&self, _root: &SyntaxNode, unit: &SourceUnit, views: &UnitViews) -> Vec<RuleMatch> {
+    fn matches_viewed(&self, root: &SyntaxNode, unit: &SourceUnit, views: &UnitViews) -> Vec<RuleMatch> {
         let Some(view) = &views.scopes else {
             return Vec::new();
         };
         let scopes = view.scopes();
+        let statics = static_members(root);
         let mut found: Vec<RuleMatch> = scopes
             .scopes()
             .iter()
             .filter(|scope| matches!(scope.kind, ScopeKind::Function | ScopeKind::Block))
             .flat_map(|scope| scope.bindings.iter().filter(move |binding| hides(binding, scope, scopes, unit)))
+            .filter(|binding| !statics.iter().any(|(start, end)| (*start..*end).contains(&binding.declaration.start_offset())))
             .map(|binding| RuleMatch::at(binding.declaration, self.message.replace("{value}", &binding.name)))
             .collect();
         found.sort_by_key(|found| found.span.map(|span| span.start_offset()));
         found
     }
+}
+
+/// The offsets of the `static` and `class` members: no instance property is in scope there, so
+/// nothing a local or parameter of theirs is named like is hidden.
+fn static_members(root: &SyntaxNode) -> Vec<(usize, usize)> {
+    [("function_declaration", "function_head"), ("variable_declaration", "variable_declaration_head")]
+        .into_iter()
+        .flat_map(|(kind, head)| descendants(root, kind).into_iter().map(move |node| (node, head)))
+        .filter(|(node, head)| {
+            node.children.iter().find(|child| child.kind == *head).is_some_and(|head| has_token(head, "static") || has_token(head, "class"))
+        })
+        .map(|(node, _)| (node.span.start_offset(), node.span.end_offset()))
+        .collect()
 }
 
 fn hides(binding: &Binding, scope: &Scope, scopes: &UnitScopes, unit: &SourceUnit) -> bool {

@@ -9,6 +9,8 @@ module
   constant onHTTPResponse @10:5
   constant retryableHTTPMethods @11:5
   class JSONEncoding @12:8
+  constant ASCIIEncoding @13:5
+  constant testASCIIEncodingValue @14:5
   function @2:1
     parameter bounds @2:15
     parameter task @2:35
@@ -29,3 +31,5 @@ references
   9:5 userURLString write -> module constant userURLString @9:5
   10:5 onHTTPResponse write -> module constant onHTTPResponse @10:5
   11:5 retryableHTTPMethods write -> module constant retryableHTTPMethods @11:5
+  13:5 ASCIIEncoding write -> module constant ASCIIEncoding @13:5
+  14:5 testASCIIEncodingValue write -> module constant testASCIIEncodingValue @14:5
