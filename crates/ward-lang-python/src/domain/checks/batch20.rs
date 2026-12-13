@@ -84,6 +84,8 @@ fn counters_of_loop(before: &[&SyntaxNode], looped: &SyntaxNode) -> Vec<Hit> {
         .filter_map(|step| Some((step, incremented(step)?)))
         .filter(|(_, name)| text(target) != *name && before.iter().any(|s| starts_at_number(s, name)))
         .filter(|(_, name)| written.iter().filter(|w| w.children.first().is_some_and(|t| text(t) == *name)).count() == 1)
+        // A counter nothing in the loop reads is a tally for after the loop; no index replaces it.
+        .filter(|(_, name)| leaves(looped).iter().filter(|leaf| text(leaf) == *name).count() > 1)
         .map(|(step, _)| Hit::at(step.span))
         .collect()
 }

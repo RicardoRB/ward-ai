@@ -14,3 +14,8 @@ def open_later(thing):
 
 # urllib.request.urlopen(address)
 TEXT = "urllib.request.urlopen(address)"
+
+
+def probe(port):
+    with urlopen(f"http://127.0.0.1:{port}/health") as response:
+        return response.status

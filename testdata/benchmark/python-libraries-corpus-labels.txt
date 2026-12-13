@@ -2057,7 +2057,6 @@ ward:python/use-implicit-booleaness-not-comparison-to-zero | httpx/tests/test_ma
 ward:python/use-implicit-booleaness-not-comparison-to-zero | httpx/tests/test_main.py:90 | tp | an integer is compared to zero where its truth value says the same
 ward:python/used-dummy-variable | flask/src/flask/app.py:1077 | tp | a name with a leading underscore is read after it is assigned
 ward:python/used-dummy-variable | flask/src/flask/app.py:1124 | tp | a name with a leading underscore is read after it is assigned
-ward:python/used-dummy-variable | flask/src/flask/testing.py:104 | tp | a name with a leading underscore is read after it is assigned
 ward:python/write-whole-file | httpx/tests/test_multipart.py:210 | tp | the with block only writes once, where write_bytes does it
 ward:python/yield-in-context-manager-in-async-generator | httpx/httpx/_models.py:1000 | tp | the async generator yields inside a with block, so the manager stays open across the yield
 ward:python/yield-in-context-manager-in-async-generator | httpx/httpx/_models.py:1003 | tp | the async generator yields inside a with block, so the manager stays open across the yield
