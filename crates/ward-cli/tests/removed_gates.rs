@@ -222,6 +222,10 @@ fn production_code_names_detekt_and_ktlint_only_in_comments_and_kotlin_rule_comm
         if path == "crates/ward-cli/src/infrastructure/analysis/rule_reference.rs" {
             return line.starts_with("(\"detekt\", ") || line.starts_with("(\"ktlint\", ");
         }
+        // The Kotlin comment checks recognise a project's own `ktlint-disable` / `ktlint-enable` directive comments; no gate.
+        if path == "crates/ward-lang-jvm/src/domain/checks/kotlin/linter/comments.rs" && (line.contains("\"/* ktlint-\"") || line.contains("\"ktlint-disable\"")) {
+            return true;
+        }
         if path.ends_with(".rs") { ["//", "/*", "*"].iter().any(|start| line.starts_with(start)) } else { line.starts_with('#') && path.contains("/rules/kotlin/") }
     };
     assert_eq!(violations(&production_files(), &names_kotlin_tool, &allowed), Vec::<String>::new(), "production lines that name detekt or ktlint");
