@@ -73,6 +73,8 @@ pub struct ModuleFacts {
     pub kinds: Vec<(String, String)>,
     /// The names that top-level declarations bind, in source order.
     pub declared: Vec<Symbol>,
+    /// The exported names assigned as `exports.name` or `module.exports.name`.
+    pub common_js: Vec<String>,
 }
 
 impl ModuleFacts {
@@ -285,6 +287,7 @@ impl ModuleScan<'_> {
             && self.tokens.kind(i + 2) == IDENTIFIER
         {
             self.export(self.tokens.text(i + 2), self.tokens.span(i + 2));
+            self.facts.common_js.push(self.tokens.text(i + 2).to_owned());
         }
     }
 }

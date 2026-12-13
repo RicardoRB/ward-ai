@@ -76,6 +76,7 @@ presets = ["strict"]
 body = '''
 check = "node-framework-forbidden-node"
 framework = "next"
+skip-root-layout = true
 kinds = ["jsxElementName"]
 shape = [
   "#head",
@@ -94,6 +95,7 @@ presets = ["strict"]
 body = '''
 check = "node-framework-forbidden-node"
 framework = "next"
+skip-root-layout = true
 kinds = ["jsxElementName"]
 shape = [
   "#head",

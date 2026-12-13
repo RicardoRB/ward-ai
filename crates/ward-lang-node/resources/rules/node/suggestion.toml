@@ -1910,6 +1910,8 @@ not-previous-shape = [
 ]
 next-of = "unionOrIntersectionOrPrimaryType"
 not-next-token = ["&"]
+# the body of an interface declared inside a module or namespace block can merge with the interface of another file
+not-parent-path = "interfaceDeclaration>statement>statementList>namespaceDeclaration"
 message = "the empty object type {} accepts any non-nullish value; use a specific type"
 '''
 

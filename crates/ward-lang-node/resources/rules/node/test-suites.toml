@@ -452,11 +452,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-every-ancestor-kinds = ["classTail", "functionDeclaration", "propertyAssignment"]
+every-ancestor-kinds = ["classTail", "functionDeclaration", "propertyAssignment", "anonymousFunction"]
 every-ancestor-not-shape = [
   "(classTail ..)",
   "(functionDeclaration ..)",
   "(propertyAssignment ..)",
+  "(anonymousFunction 'function' ..)",
 ]
 shape = [
   "(singleExpression 'this')",
@@ -474,11 +475,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-every-ancestor-kinds = ["classTail", "functionDeclaration", "propertyAssignment"]
+every-ancestor-kinds = ["classTail", "functionDeclaration", "propertyAssignment", "anonymousFunction"]
 every-ancestor-not-shape = [
   "(classTail ..)",
   "(functionDeclaration ..)",
   "(propertyAssignment ..)",
+  "(anonymousFunction 'function' ..)",
 ]
 shape = [
   "(singleExpression 'this')",

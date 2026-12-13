@@ -21,3 +21,9 @@ export function safe(): void {
 // }
 // else
 export const text = '}\nelse {';
+
+export interface Box {
+  value(): number;
+
+  catch(handler: () => void): Box;
+}

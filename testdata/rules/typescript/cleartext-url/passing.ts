@@ -10,3 +10,8 @@ export const settings = {
 // baseUrl: 'http://api.payments.example.org/v1',
 const quoted1032 = "baseUrl: 'http://api.payments.example.org/v1',";
 const templated1032 = `baseUrl: 'http://api.payments.example.org/v1',`; // ward #1032
+
+export const reserved = {
+  url: 'http://example.com/?page=1',
+  endpoint: 'http://www.example.org/a',
+};

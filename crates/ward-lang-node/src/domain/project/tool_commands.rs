@@ -78,6 +78,29 @@ pub fn sources(commands: &[Command], paths: &BTreeSet<String>) -> BTreeSet<Strin
         .collect()
 }
 
+/// The source files of each folder that a `mocha` command names: the runner loads the files
+/// directly in the folder, and every file below it when the command says `--recursive`.
+///
+/// shortcut: only mocha, and no glob in the folder argument; upgrade with the other runners' rules.
+#[must_use]
+pub fn test_folders(commands: &[Command], paths: &BTreeSet<String>) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    for command in commands.iter().filter(|command| command.tokens.iter().any(|token| token == "mocha")) {
+        let recursive = command.tokens.iter().any(|token| token == "--recursive");
+        for folder in command.tokens.iter().filter(|token| !token.starts_with('-')).map(|token| resolve_from(&command.directory, clean(token))) {
+            let prefix = format!("{folder}/");
+            found.extend(
+                paths
+                    .iter()
+                    .filter(|path| path.strip_prefix(&prefix).is_some_and(|rest| recursive || !rest.contains('/')))
+                    .filter(|path| is_source_file(path))
+                    .cloned(),
+            );
+        }
+    }
+    found
+}
+
 /// The source files that the command lines in the fenced code blocks of each `README.md` name,
 /// resolved from the README's folder: a documented run command starts that file by hand.
 #[must_use]
@@ -267,6 +290,16 @@ mod tests {
         assert_eq!(clean("'src/a.ts'"), "src/a.ts");
         assert_eq!(clean("--config=\"tools/b.mjs\""), "tools/b.mjs");
         assert_eq!(clean("-c=x.js"), "-c=x.js");
+    }
+
+    #[test]
+    fn a_mocha_command_loads_the_files_of_its_folders() {
+        let paths: BTreeSet<String> = ["test/a.js", "test/sub/b.js", "other/c.js"].into_iter().map(str::to_owned).collect();
+        let flat = vec![command("", "mocha --reporter spec test/")];
+        assert_eq!(test_folders(&flat, &paths), ["test/a.js".to_owned()].into_iter().collect());
+        let deep = vec![command("", "mocha --recursive test")];
+        assert_eq!(test_folders(&deep, &paths).len(), 2);
+        assert!(test_folders(&[command("", "node test/")], &paths).is_empty());
     }
 
     #[test]
