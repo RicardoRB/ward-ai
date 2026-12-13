@@ -11,3 +11,7 @@ def plain():
 
 # request.addfinalizer(close)
 _quoted = 'request.addfinalizer(close)'
+
+
+def test_close(request):
+    request.addfinalizer(close)

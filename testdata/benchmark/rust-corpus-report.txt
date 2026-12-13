@@ -12,7 +12,7 @@ fd | files 25 | not analysed 0
 zoxide | files 25 | not analysed 0
 rules 267 | not run (need type facts) 0 | findings 4402
 ward:rust/absurd-extreme-comparisons | findings 0
-ward:rust/allow-attributes | findings 176
+ward:rust/allow-attributes | findings 174
 ward:rust/allow-attributes-without-reason | findings 213
 ward:rust/almost-complete-range | findings 0
 ward:rust/almost-swapped | findings 0
@@ -136,7 +136,7 @@ ward:rust/explicit-write | findings 0
 ward:rust/expression-injection | findings 0
 ward:rust/extend-with-drain | findings 0
 ward:rust/extra-unused-lifetimes | findings 0
-ward:rust/extra-unused-type-parameters | findings 1
+ward:rust/extra-unused-type-parameters | findings 0
 ward:rust/field-reassign-with-default | findings 0
 ward:rust/filetype-is-file | findings 1
 ward:rust/filter-map-bool-then | findings 1
@@ -229,7 +229,6 @@ ward:rust/let-underscore-lock | findings 0
 ward:rust/let-unit-value | findings 0
 ward:rust/let-with-type-underscore | findings 0
 ward:rust/lines-filter-map-ok | findings 0
-ward:rust/linkedlist | findings 7
 ward:rust/macro-metavars-in-unsafe | findings 3
 ward:rust/macro-use-extern-crate | findings 1
 ward:rust/macro-use-imports | findings 0
@@ -280,7 +279,7 @@ ward:rust/manual-pop-if | findings 0
 ward:rust/manual-range-contains | findings 0
 ward:rust/manual-range-patterns | findings 0
 ward:rust/manual-rem-euclid | findings 0
-ward:rust/manual-repeat-n | findings 2
+ward:rust/manual-repeat-n | findings 0
 ward:rust/manual-retain | findings 0
 ward:rust/manual-rotate | findings 0
 ward:rust/manual-saturating-arithmetic | findings 0
@@ -518,7 +517,7 @@ ward:rust/string-from-utf8-as-bytes | findings 0
 ward:rust/string-lit-as-bytes | findings 9
 ward:rust/string-lit-chars-any | findings 0
 ward:rust/strlen-on-c-strings | findings 0
-ward:rust/struct-excessive-bools | findings 19
+ward:rust/struct-excessive-bools | findings 17
 ward:rust/suspicious-arithmetic-impl | findings 0
 ward:rust/suspicious-assignment-formatting | findings 0
 ward:rust/suspicious-command-arg-space | findings 0

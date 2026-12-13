@@ -131,7 +131,7 @@ shape = [
   "(atom_expr STRING (trailer '.' #join) (trailer '(' (arglist (| (atom '[' (testlist_comp _ ',' _ ..) ']') (atom '(' (testlist_comp _ ',' _ ..) ')'))) ')'))",
 ]
 not-shape = [
-  "(^ (| (comp_for ..) (star_expr ..)))",
+  "(^ (| (comp_for ..) (star_expr ..) (test _ 'if' _ 'else' _)))",
   "(atom_expr STRING/^[rR]?[bB]/ ..)",
 ]
 message = "the separator joins a list that is written out in the call; an f-string states the same text directly"

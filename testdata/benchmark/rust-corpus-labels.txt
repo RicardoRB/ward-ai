@@ -8,6 +8,7 @@
 # except a finding of low confidence, which is counted apart.
 ward:rust/allow-attributes | ripgrep/crates/ignore/src/dir.rs:37 | tp | outer allow(dead_code) on a pub(crate) struct; expect would flag it once the struct is used
 ward:rust/allow-attributes | tokio/tokio-stream/src/stream_ext/collect.rs:361 | tp | outer allow(missing_debug_implementations) on a marker struct; expect(...) is possible
+ward:rust/allow-attributes | tokio/tokio-stream/tests/async_send_sync.rs:5 | tp | allow(dead_code) on a type alias in a test file; expect(dead_code) works the same
 ward:rust/allow-attributes | tokio/tokio-stream/tests/async_send_sync.rs:12 | tp | allow(dead_code) on a helper fn in a test file; expect(dead_code) works the same
 ward:rust/allow-attributes | tokio/tokio/src/fs/file.rs:524 | tp | allow(clippy::result_large_err) on a method; the lint fires there so expect would hold and report staleness
 ward:rust/allow-attributes | tokio/tokio/src/io/async_fd.rs:687 | tp | allow(needless_lifetimes) kept for rustdoc readability; the lint fires, so expect is valid
@@ -26,7 +27,6 @@ ward:rust/allow-attributes | tokio/tokio/src/util/blocking_check.rs:5 | tp | all
 ward:rust/allow-attributes | tokio/tokio/tests/async_send_sync.rs:65 | tp | allow(unused) on a helper trait in a test; expect(unused) is possible
 ward:rust/allow-attributes | tokio/tokio/tests/macros_join.rs:217 | tp | allow(clippy::unit_cmp) on a test fn that compares unit values on purpose; the lint fires so expect holds
 ward:rust/allow-attributes | tokio/tokio/tests/macros_rename_test.rs:3 | tp | allow(unused_imports) on a rename trick import; the lint fires so expect holds
-ward:rust/allow-attributes | tokio/tokio/tests/process_raw_handle.rs:45 | fp | the attribute lists unknown_lints together with a lint that older toolchains lack; expect would itself fail on those toolchains
 ward:rust/allow-attributes | tokio/tokio/tests/sync_oneshot.rs:20 | tp | allow(unused) on a helper trait in a test; expect is possible
 ward:rust/allow-attributes | tokio/tokio/tests/uds_socket.rs:34 | tp | allow(unreachable_code) on a trailing expression after a diverging block; the lint fires so expect holds
 ward:rust/allow-attributes-without-reason | ripgrep/crates/ignore/src/dir.rs:37 | tp | allow(dead_code) with no reason on a pub(crate) struct
@@ -122,7 +122,6 @@ ward:rust/expect-used | tokio/tokio/src/sync/broadcast.rs:965 | tp | expect on c
 ward:rust/expect-used | tokio/tokio/src/time/interval.rs:121 | tp | expect on the optional location under cfg tracing; panics if absent
 ward:rust/expect-used | tokio/tokio/src/time/sleep.rs:255 | tp | expect on the optional location under cfg tracing; panics if absent
 ward:rust/explicit-outlives-requirements | ripgrep/crates/searcher/src/searcher/core.rs:21 | fp | M is stored by value in a field, so M: 's is not inferred from any field and the explicit bound is required
-ward:rust/extra-unused-type-parameters | tokio/tokio/tests/io_async_read.rs:16 | fp | the T of _assert::<T>() is the point of the object-safety check; callers pass it with a turbofish, removing it breaks the assertion
 ward:rust/get-first | ripgrep/crates/globset/src/glob.rs:357 | tp | tokens.get(0)? on a Vec of tokens can be first()
 ward:rust/get-first | ripgrep/crates/globset/src/glob.rs:467 | tp | tokens.get(0)? on a Vec of tokens can be first()
 ward:rust/get-first | ripgrep/crates/globset/src/glob.rs:514 | tp | tokens.get(0)? on a Vec of tokens can be first()
@@ -248,13 +247,6 @@ ward:rust/let-and-return | ripgrep/crates/regex/src/config.rs:171 | tp | locatio
 ward:rust/let-and-return | ripgrep/crates/searcher/src/searcher/core.rs:198 | tp | location: block ends with `let consumed = max(..); consumed`
 ward:rust/let-and-return | tokio/tokio/src/util/idle_notified_set.rs:241 | tp | location: closure ends with `let ptr: *mut T = ptr.cast(); ptr`, a let bound only to be returned (flagged line is the first of the two lets)
 ward:rust/let-and-return | tokio/tokio/tests/tcp_into_std.rs:24 | tp | `let stream: TcpStream = connect(..).await.unwrap(); stream` returned right after
-ward:rust/linkedlist | tokio/tokio-stream/src/stream_ext/collect.rs:159 | fp | trait impl `FromStream for LinkedList` exists to let users collect into std's LinkedList; naming the type is the whole point, no Vec swap is possible
-ward:rust/linkedlist | tokio/tokio-stream/src/stream_ext/collect.rs:161 | fp | sealed-trait impl for LinkedList that implements the collect-into-LinkedList feature; type must be named
-ward:rust/linkedlist | tokio/tokio-stream/src/stream_ext/collect.rs:162 | fp | associated type of the LinkedList FromStream impl, required by the trait
-ward:rust/linkedlist | tokio/tokio-stream/src/stream_ext/collect.rs:164 | fp | return type in the LinkedList FromStream impl, fixed by the trait signature
-ward:rust/linkedlist | tokio/tokio-stream/src/stream_ext/collect.rs:168 | fp | parameter type in the LinkedList FromStream impl, fixed by the trait signature
-ward:rust/linkedlist | tokio/tokio-stream/src/stream_ext/collect.rs:173 | fp | signature of the LinkedList FromStream impl, fixed by the trait
-ward:rust/linkedlist | tokio/tokio-stream/tests/stream_collect.rs:91 | fp | test of collecting a stream into a LinkedList, which exercises the very impl above; swapping the type would remove the test
 ward:rust/macro-use-extern-crate | tokio/examples/tinyhttp.rs:19 | tp | `#[macro_use] extern crate serde_derive;` imports macros through macro_use
 ward:rust/manual-let-else | ripgrep/crates/core/main.rs:184 | tp | match on build_from_result binding the value or `return WalkState::Continue`, plain let-else shape
 ward:rust/manual-let-else | ripgrep/crates/core/main.rs:301 | tp | match binds haystack or returns WalkState::Continue, let-else shape
@@ -276,8 +268,6 @@ ward:rust/manual-let-else | tokio/tokio/src/runtime/task/state.rs:521 | tp | `So
 ward:rust/manual-let-else | tokio/tokio/src/runtime/task/state.rs:542 | tp | `Some(next) => next, None => return Err(curr)` is let-else
 ward:rust/manual-let-else | tokio/tokio/src/sync/mpsc/block.rs:381 | tp | None arm returns new_block, let-else fits
 ward:rust/manual-let-else | tokio/tokio/src/sync/mpsc/list.rs:384 | tp | `Some(next_block) => next_block, None => return false` is let-else
-ward:rust/manual-repeat-n | tokio/benches/copy.rs:183 | fp | `repeat` here is tokio::io::repeat (AsyncRead) and `take` is AsyncReadExt::take, not Iterator::take, so repeat_n does not apply
-ward:rust/manual-repeat-n | tokio/benches/copy.rs:199 | fp | same tokio::io::repeat(..).take(..) reader, not an iterator
 ward:rust/manual-slice-fill | tokio/tokio-util/tests/io_reader_stream.rs:26 | tp | the loop assigns 0 to every element of an `&mut [u8]` slice, which `.fill(0)` does
 ward:rust/manual-string-new | ripgrep/crates/core/flags/complete/fish.rs:19 | tp | `"".to_string()` where String::new() is meant
 ward:rust/manual-string-new | ripgrep/crates/core/flags/complete/fish.rs:62 | tp | `"".to_string()` where String::new() is meant
@@ -1220,7 +1210,6 @@ ward:rust/single-char-pattern | ripgrep/crates/core/flags/doc/man.rs:56 | tp | r
 ward:rust/single-char-pattern | ripgrep/crates/core/flags/doc/man.rs:74 | tp | replace("-", ..) with a one-char string; a char pattern works
 ward:rust/single-char-pattern | ripgrep/crates/ignore/src/gitignore.rs:693 | tp | replace("~", &home) on a &str with a one-char string; a char pattern works
 ward:rust/single-char-pattern | ripgrep/crates/ignore/src/walk.rs:2148 | tp | replace("\\", "/") on a &str with a one-char string; a char pattern works
-ward:rust/struct-excessive-bools | fd/src/cli.rs:46 | fp | fd's clap derive Opts: each command-line flag is a bool field that derive(Parser) needs, so replacing them with an enum or bit set is not possible for a CLI flag struct (23 bool fields)
 ward:rust/struct-excessive-bools | fd/src/config.rs:17 | tp | plain Config struct with 15 bool fields
 ward:rust/struct-excessive-bools | fd/src/filetypes.rs:10 | tp | FileTypes holds 9 independent bool fields (files, directories, symlinks, ...)
 ward:rust/struct-excessive-bools | ripgrep/crates/core/flags/hiargs.rs:37 | tp | HiArgs struct with 33 bool fields
@@ -1238,7 +1227,6 @@ ward:rust/struct-excessive-bools | tokio/tokio/src/net/windows/named_pipe.rs:174
 ward:rust/struct-excessive-bools | tokio/tokio/src/runtime/builder.rs:57 | tp | runtime Builder with 9 bool fields
 ward:rust/struct-excessive-bools | tokio/tokio/src/runtime/driver.rs:38 | tp | driver Cfg with 4 bool fields
 ward:rust/struct-excessive-bools | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:116 | tp | worker Core with 5 bool fields
-ward:rust/struct-excessive-bools | zoxide/src/cmd/cmd.rs:175 | fp | zoxide Query is a clap derive(Parser) struct whose 4 bool fields are independent command-line flags that the derive needs, so an enum or bit set cannot replace them
 ward:rust/suspicious-open-options | fd/tests/tests.rs:725 | tp | OpenOptions with create(true).write(true) and no truncate or append says nothing about an existing file; the test creates a hidden-attribute file, but the call has the flagged shape
 ward:rust/too-long-first-doc-paragraph | ripgrep/crates/core/flags/lowargs.rs:447 | tp | first doc paragraph is 206 chars and a second paragraph follows, so the summary line is not short (limit 200)
 ward:rust/too-long-first-doc-paragraph | ripgrep/crates/globset/src/glob.rs:805 | tp | first doc paragraph of a struct field is about 320 chars with more following, so the summary line is not short (limit 200)

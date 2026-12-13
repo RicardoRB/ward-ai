@@ -300,7 +300,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (expression (| #repeat (pathInExpression .. '::' #repeat)) '(' _ ')') '.' #take '(' _ ')')",
+  "(expression (expression (| #repeat (pathInExpression (pathExprSegment #std|core|iter) .. '::' #repeat)) '(' _ ')') '.' #take '(' _ ')')",
+]
+# another crate has its own repeat, such as the reader of tokio::io::repeat
+not-root-shape = [
+  "(! (| (^ (& (useTree (simplePath #std|core ..) ..) (^ #repeat))) (^ (expression (expression (pathInExpression (pathExprSegment #std|core|iter) .. '::' #repeat) '(' _ ')') '.' #take ..))))",
 ]
 message = "repeat followed by take(n) is repeat_n"
 '''

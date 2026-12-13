@@ -209,7 +209,8 @@ fn is_migration(module: &[Binding]) -> bool {
 /// A module variable that is assigned one literal and is not named like a constant.
 pub fn module_constant_name(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
     let scopes = view.scopes();
-    if unit.path().ends_with(".conf.py") {
+    // the settings of a Sphinx configuration have lowercase names that Sphinx fixes
+    if unit.path().ends_with(".conf.py") || unit.path().rsplit('/').next() == Some("conf.py") {
         return Vec::new();
     }
     let migration = is_migration(&scopes.module().bindings);

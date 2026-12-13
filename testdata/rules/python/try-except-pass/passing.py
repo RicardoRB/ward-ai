@@ -14,3 +14,10 @@ def run(task, log):
         log("failed")
     # try: task() except: pass
     _text = "try: task() except: pass"
+
+
+def prepare():
+    try:
+        raise Exception("dummy")
+    except Exception:
+        pass

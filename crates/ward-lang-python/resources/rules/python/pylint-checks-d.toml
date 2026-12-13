@@ -7,7 +7,7 @@ language = "python"
 capability = "SYNTAX"
 severity = "error"
 category = "style"
-presets = ["strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["while_stmt"]
@@ -42,7 +42,7 @@ check = "forbidden-node"
 kinds = ["funcdef"]
 inside = ["classdef"]
 shape = [
-  "(funcdef 'def' NAME/^__(?!(?:abs|add|aenter|aexit|aiter|and|anext|await|bool|buffer|bytes|call|ceil|class_getitem|complex|contains|copy|deepcopy|del|delattr|delete|delitem|dir|divmod|enter|eq|exit|float|floor|floordiv|format|fspath|ge|get|getattr|getattribute|getitem|getnewargs|getnewargs_ex|getstate|gt|hash|iadd|iand|ifloordiv|ilshift|imatmul|imod|imul|index|init|init_subclass|instancecheck|int|invert|ior|ipow|irshift|isub|iter|itruediv|ixor|le|len|length_hint|lshift|lt|matmul|missing|mod|mul|ne|neg|new|next|or|pos|pow|post_init|prepare|radd|rand|rdivmod|release_buffer|replace|repr|reversed|rfloordiv|rlshift|rmatmul|rmod|rmul|ror|round|rpow|rrshift|rshift|rsub|rtruediv|rxor|set|set_name|setattr|setitem|setstate|sizeof|str|sub|subclasscheck|subclasshook|truediv|trunc|xor|reduce|reduce_ex)__$)\\w+?__$/ ..)",
+  "(funcdef 'def' NAME/^__(?!(?:abs|add|aenter|aexit|aiter|and|anext|await|bool|buffer|bytes|call|ceil|class_getitem|complex|contains|copy|deepcopy|del|delattr|delete|delitem|dir|divmod|enter|eq|exit|float|floor|floordiv|format|fspath|ge|get|getattr|getattribute|getitem|getnewargs|getnewargs_ex|getstate|gt|hash|html|iadd|iand|ifloordiv|ilshift|imatmul|imod|imul|index|init|init_subclass|instancecheck|int|invert|ior|ipow|irshift|isub|iter|itruediv|ixor|le|len|length_hint|lshift|lt|matmul|missing|mod|mul|ne|neg|new|next|or|pos|pow|post_init|prepare|radd|rand|rdivmod|release_buffer|replace|repr|reversed|rfloordiv|rlshift|rmatmul|rmod|rmul|ror|round|rpow|rrshift|rshift|rsub|rtruediv|rxor|set|set_name|setattr|setitem|setstate|sizeof|str|sub|subclasscheck|subclasshook|truediv|trunc|xor|reduce|reduce_ex)__$)\\w+?__$/ ..)",
 ]
 message = "{value} is not a known special method name"
 '''

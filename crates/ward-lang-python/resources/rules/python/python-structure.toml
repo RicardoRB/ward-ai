@@ -133,7 +133,7 @@ language = "python"
 capability = "SYNTAX"
 severity = "error"
 category = "performance"
-presets = ["strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["try_stmt"]
@@ -219,7 +219,7 @@ language = "python"
 capability = "SYNTAX"
 severity = "error"
 category = "style"
-presets = ["strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["NUMBER"]
@@ -370,6 +370,10 @@ kinds = ["try_stmt"]
 shape = [
   "(try_stmt .. 'except' ':' (| (block NEWLINE INDENT (simple_stmts 'pass'|'...' NEWLINE) DEDENT) (block (simple_stmts 'pass'|'...' NEWLINE))) ..)",
   "(try_stmt .. (except_clause 'except' #Exception|BaseException) ':' (| (block NEWLINE INDENT (simple_stmts 'pass'|'...' NEWLINE) DEDENT) (block (simple_stmts 'pass'|'...' NEWLINE))) ..)",
+]
+# a try body that only raises sets up the exception on purpose, and hides nothing
+not-shape = [
+  "(try_stmt 'try' ':' (| (block NEWLINE INDENT (simple_stmts (raise_stmt ..) NEWLINE) DEDENT) (block (simple_stmts (raise_stmt ..) NEWLINE))) ..)",
 ]
 message = "the bare or Exception handler hides every error without doing anything; catch a narrower exception and handle it"
 '''

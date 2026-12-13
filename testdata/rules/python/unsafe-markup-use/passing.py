@@ -10,3 +10,12 @@ def render():
 
 # Markup(user)
 TEXT = "Markup(user)"
+
+
+def fixed_text():
+    text = "<p>fixed</p>"
+
+    def inner():
+        return Markup(text)
+
+    return inner

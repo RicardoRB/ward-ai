@@ -540,15 +540,8 @@ ward:python/file-length | tests/test_views.py:4 | tp | test file has 552 lines, 
 ward:python/file-length | tests/users/test_auth.py:4 | tp | test file has 837 lines, over the 500 limit
 ward:python/file-length | tests/users/test_challenges.py:3 | tp | test file has 1023 lines, over the 500 limit
 ward:python/file-length | tests/utils/test_email.py:1 | tp | test file has 659 lines, over the 500 limit
-ward:python/first-word-uncapitalized | import.py:1 | tp | the first word of the docstring starts in lower case
-ward:python/first-word-uncapitalized | migrations/versions/a03403986a32_add_theme_code_injections_to_configs.py:1 | tp | the first word of the docstring starts in lower case
-ward:python/first-word-uncapitalized | migrations/versions/a49ad66aa0f1_add_title_to_hint.py:1 | tp | the first word of the docstring starts in lower case
-ward:python/first-word-uncapitalized | tests/utils/test_uploaders.py:139 | tp | the first word of the docstring starts in lower case
-ward:python/first-word-uncapitalized | tests/utils/test_uploaders.py:214 | tp | the first word of the docstring starts in lower case
 ward:python/flask-debug-true | serve.py:43 | tp | the development entry point runs the app with debug on
 ward:python/flask-debug-true | wsgi.py:14 | tp | the development entry point runs the app with debug on
-ward:python/float-equality-comparison | tests/utils/test_email.py:113 | tp | a float value is compared with == in an assert; the number is passed through unchanged here, but the comparison is exact
-ward:python/float-equality-comparison | tests/utils/test_email.py:154 | tp | a float value is compared with == in an assert; the number is passed through unchanged here, but the comparison is exact
 ward:python/for-loop-set-mutations | CTFd/utils/security/sanitize.py:80 | tp | the loop adds each item to a set one at a time; update would do
 ward:python/format-literals | CTFd/models/__init__.py:107 | tp | explicit {0} index in a format string that can be {}
 ward:python/format-literals | CTFd/models/__init__.py:390 | tp | explicit {0} and {1} indices in order, could be {}
@@ -1638,7 +1631,6 @@ ward:python/printf-string-formatting | CTFd/plugins/__init__.py:216 | tp | perce
 ward:python/printf-string-formatting | CTFd/utils/decorators/__init__.py:177 | tp | percent-format with limit and interval tuple in the rate limit message
 ward:python/printf-string-formatting | CTFd/utils/exports/freeze.py:12 | tp | percent-format of the caught error in an OperationalError message
 ward:python/printf-string-formatting | CTFd/utils/humanize/numbers.py:6 | tp | percent-format building the ordinal suffix string
-ward:python/private-member-access | CTFd/plugins/__init__.py:178 | tp | the code reaches a private member of another object
 ward:python/pytest-assert-in-except | tests/challenges/test_standard_dynamic.py:618 | tp | assert inside except handler after a try that may not raise
 ward:python/pytest-assert-in-except | tests/challenges/test_standard_dynamic.py:619 | tp | second assert inside the except handler
 ward:python/pytest-assert-in-except | tests/challenges/test_standard_dynamic.py:640 | tp | assert inside except handler after a try that may not raise
@@ -1952,27 +1944,18 @@ ward:python/too-many-try-statements | tests/test_views.py:291 | tp | try holds m
 ward:python/too-many-try-statements | tests/test_views.py:366 | tp | try holds makedirs plus a with block and more test statements
 ward:python/too-many-try-statements | tests/utils/test_uploaders.py:121 | tp | try holds path building, uploader creation and assertions
 ward:python/too-many-try-statements | tests/utils/test_uploaders.py:186 | tp | try holds uploader creation, path building and assertions
-ward:python/trailing-comment | CTFd/__init__.py:173 | tp | a comment after code on the same line
-ward:python/trailing-comment | CTFd/__init__.py:232 | tp | a comment after code on the same line
-ward:python/trailing-comment | CTFd/admin/__init__.py:1 | tp | a comment after code on the same line
-ward:python/trailing-comment | CTFd/admin/__init__.py:21 | tp | a comment after code on the same line
-ward:python/trailing-comment | CTFd/admin/__init__.py:22 | tp | a comment after code on the same line
-ward:python/trailing-comment | CTFd/api/v1/statistics/__init__.py:13 | tp | noqa comment trails an import (rule counts any trailing comment)
 ward:python/trailing-comment | CTFd/auth.py:410 | tp | comment trails the closing paren of the if condition
 ward:python/trailing-comment | CTFd/config.py:92 | tp | comment trails the optionxform assignment
-ward:python/trailing-comment | CTFd/forms/__init__.py:27 | tp | noqa and isort comment trails an import
 ward:python/trailing-comment | CTFd/plugins/challenges/__init__.py:302 | tp | comment trails the name class attribute
 ward:python/trailing-comment | CTFd/plugins/dynamic_challenges/__init__.py:74 | tp | comment trails the opening of the scripts dict
 ward:python/trailing-comment | CTFd/utils/decorators/__init__.py:75 | tp | comment trails the closing paren of the multi-line condition
 ward:python/trailing-comment | CTFd/utils/validators/__init__.py:44 | tp | a comment follows code on the same line
 ward:python/trailing-comment | migrations/1_2_0_upgrade_2_0_0.py:129 | tp | comment trails the closing paren of the pop call
-ward:python/trailing-comment | migrations/versions/6012fe8de495_add_connection_info_column_to_challenges.py:8 | tp | noqa comment trails the alembic import
 ward:python/trailing-comment | tests/api/v1/test_challenges.py:52 | tp | date note trails the closing paren of set_config
 ward:python/trailing-comment | tests/api/v1/test_challenges.py:623 | tp | date note trails the closing paren of set_config
 ward:python/trailing-comment | tests/api/v1/test_scoreboard.py:174 | tp | comment trails the for statement header
 ward:python/trailing-comment | tests/api/v1/user/test_challenges.py:26 | tp | date note trails the closing paren of set_config
 ward:python/trailing-comment | tests/api/v1/user/test_challenges.py:43 | tp | date note trails the closing paren of set_config
-ward:python/trailing-comment | tests/cache/test_challenges.py:63 | tp | noqa comment trails an import opening line
 ward:python/trailing-comment | tests/helpers.py:183 | tp | comment trails the client.get setup call
 ward:python/trailing-comment | tests/test_config.py:241 | tp | comment trails a status assertion
 ward:python/trailing-comment | tests/test_config.py:387 | tp | comment trails a status assertion
@@ -1987,27 +1970,6 @@ ward:python/true-false-comparison | tests/teams/test_auth.py:244 | tp | assert c
 ward:python/true-false-comparison | tests/test_themes.py:204 | tp | assert compares THEME_FALLBACK config to False with ==
 ward:python/true-false-comparison | tests/test_themes.py:219 | tp | assert compares THEME_FALLBACK config to True with ==
 ward:python/true-false-comparison | tests/utils/__init__.py:20 | tp | assert compares get_config setup to True with ==
-ward:python/try-except-continue | CTFd/api/v1/challenges.py:241 | tp | the handler only continues the loop
-ward:python/try-except-continue | CTFd/utils/exports/__init__.py:311 | tp | the handler only continues the loop
-ward:python/try-except-in-loop | CTFd/api/v1/challenges.py:239 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/api/v1/files.py:127 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/plugins/challenges/__init__.py:143 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/plugins/challenges/logic.py:11 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/plugins/challenges/logic.py:116 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/plugins/challenges/logic.py:86 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/plugins/dynamic_challenges/__init__.py:134 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/utils/csv/__init__.py:506 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/utils/csv/__init__.py:549 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/utils/exports/__init__.py:308 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/utils/exports/__init__.py:328 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/utils/exports/__init__.py:373 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/utils/exports/__init__.py:383 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/utils/exports/serializers.py:50 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | CTFd/utils/exports/serializers.py:68 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | ping.py:26 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | populate.py:263 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | populate.py:466 | tp | the try statement sits inside a loop body
-ward:python/try-except-in-loop | tests/utils/test_validators.py:223 | tp | the try statement sits inside a loop body
 ward:python/try-except-pass | populate.py:263 | tp | the handler catches an exception and does nothing
 ward:python/try-except-pass | populate.py:466 | tp | the handler catches an exception and does nothing
 ward:python/type-comparison | CTFd/utils/exports/__init__.py:330 | tp | type of column compared with == to sqltypes.DateTime instead of isinstance
@@ -2131,11 +2093,6 @@ ward:python/unspecified-encoding | tests/api/test_tokens.py:102 | tp | open of a
 ward:python/unspecified-encoding | tests/api/v1/test_files.py:114 | tp | open in text append mode without encoding
 ward:python/unspecified-encoding | tests/test_themes.py:251 | tp | open in text write mode without encoding
 ward:python/unspecified-encoding | tests/utils/test_uploaders.py:97 | tp | open of a text file for reading without encoding
-ward:python/unused-argument | CTFd/plugins/__init__.py:25 | tp | the parameter is not read in the function
-ward:python/unused-argument | CTFd/plugins/challenges/logic.py:7 | tp | the parameter is not read in the function
-ward:python/unused-argument | CTFd/utils/uploads/__init__.py:16 | tp | the parameter is not read in the function
-ward:python/unused-argument | migrations/env.py:68 | tp | the parameter is not read in the function
-ward:python/unused-argument | tests/test_plugin_utils.py:238 | tp | the parameter is not read in the function
 ward:python/unused-attribute | CTFd/constants/languages.py:71 | tp | select_list is set on the class and nothing in the project reads it
 ward:python/unused-class | CTFd/forms/challenges.py:24 | tp | no file names the class, in Python or in a template
 ward:python/unused-class | CTFd/forms/pages.py:42 | tp | no file names the class, in Python or in a template
@@ -2143,21 +2100,6 @@ ward:python/unused-function | CTFd/plugins/migrations.py:16 | tp | no file of th
 ward:python/unused-function | CTFd/utils/decorators/modes.py:19 | tp | the decorator factory is never applied
 ward:python/unused-function | CTFd/utils/security/passwords.py:13 | tp | no file calls the function
 ward:python/unused-function | tests/helpers.py:330 | tp | no test calls the helper
-ward:python/unused-import | CTFd/__init__.py:233 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/__init__.py:234 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/__init__.py:237 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/__init__.py:239 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/admin/__init__.py:22 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/admin/__init__.py:23 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/admin/__init__.py:25 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/admin/__init__.py:26 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/admin/__init__.py:27 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/admin/__init__.py:28 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/api/v1/statistics/__init__.py:10 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/api/v1/statistics/__init__.py:11 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/api/v1/statistics/__init__.py:13 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/api/v1/statistics/__init__.py:8 | tp | the imported name is not used in the file
-ward:python/unused-import | CTFd/api/v1/statistics/__init__.py:9 | tp | the imported name is not used in the file
 ward:python/unused-import | CTFd/constants/config.py:10 | tp | the imported name is not used in the file
 ward:python/unused-import | CTFd/constants/config.py:11 | tp | the imported name is not used in the file
 ward:python/unused-import | CTFd/constants/config.py:8 | tp | the imported name is not used in the file
@@ -2239,47 +2181,10 @@ ward:python/utf8-encoding-declaration | tests/users/test_fields.py:2 | tp | the 
 ward:python/utf8-encoding-declaration | tests/users/test_hints.py:2 | tp | the coding comment names utf-8, the default
 ward:python/utf8-encoding-declaration | tests/users/test_settings.py:2 | tp | the coding comment names utf-8, the default
 ward:python/utf8-encoding-declaration | tests/utils/test_encoding.py:1 | tp | the coding comment names utf-8, the default
-ward:python/variable-declaration-usage-distance | CTFd/admin/__init__.py:141 | tp | the variable is first read more than the allowed statements after it is set
-ward:python/variable-declaration-usage-distance | CTFd/admin/__init__.py:222 | tp | the variable is first read more than the allowed statements after it is set
-ward:python/variable-declaration-usage-distance | CTFd/admin/__init__.py:223 | tp | the variable is first read more than the allowed statements after it is set
-ward:python/variable-declaration-usage-distance | CTFd/admin/__init__.py:224 | tp | the variable is first read more than the allowed statements after it is set
-ward:python/variable-declaration-usage-distance | CTFd/admin/challenges.py:40 | tp | the variable is first read more than the allowed statements after it is set
-ward:python/variable-declaration-usage-distance | CTFd/admin/challenges.py:44 | tp | solves is first used in the final render_template after flags, try and template statements
-ward:python/variable-declaration-usage-distance | CTFd/admin/teams.py:54 | tp | member_ids is first used in the addrs query after seven other statements
-ward:python/variable-declaration-usage-distance | CTFd/api/v1/statistics/challenges.py:44 | tp | chals is first used in the for loop at line 81 after several queries
-ward:python/variable-declaration-usage-distance | CTFd/auth.py:274 | tp | valid_email is first checked at line 333 after many statements
-ward:python/variable-declaration-usage-distance | CTFd/teams.py:340 | tp | infos is first used when appended to after user, team and score statements
-ward:python/variable-declaration-usage-distance | CTFd/teams.py:379 | tp | errors is first used in the if errors check after team, solves, awards, place and score
-ward:python/variable-declaration-usage-distance | CTFd/teams.py:60 | tp | infos is first used much later in the GET branch of invite
-ward:python/variable-declaration-usage-distance | CTFd/utils/config/pages.py:13 | tp | ctf_description is only used in the safe_format call after the start, end and freeze blocks
-ward:python/variable-declaration-usage-distance | CTFd/utils/csv/__init__.py:486 | tp | flags is first read at the if flags check after many other pops and a commit
-ward:python/variable-declaration-usage-distance | CTFd/utils/csv/__init__.py:487 | tp | tags is first read much later at the if tags block
-ward:python/variable-declaration-usage-distance | CTFd/utils/exports/__init__.py:213 | tp | postgres is first read forty-seven lines and many statements after it is set
-ward:python/variable-declaration-usage-distance | CTFd/utils/social/__init__.py:83 | tp | challenge_value is first used in the safe_html_format call after many statements
-ward:python/variable-declaration-usage-distance | CTFd/views.py:85 | tp | account_visibility is only used in set_config far below after other settings
-ward:python/variable-declaration-usage-distance | tests/admin/test_challenges.py:44 | tp | client is first used by client.get after chal, flag, chal_id and an assert
-ward:python/variable-declaration-usage-distance | tests/api/v1/challenges/requirements/test_requirements.py:153 | tp | chal_id is first used inside the with block after three more locals and register_user
-ward:python/variable-declaration-usage-distance | tests/api/v1/test_challenges.py:210 | tp | chal_id is first read nine lines and six statements after it is set
-ward:python/variable-declaration-usage-distance | tests/challenges/test_challenge_logic.py:172 | tp | team_id is first used in assertions at line 212
-ward:python/variable-declaration-usage-distance | tests/users/test_challenges.py:359 | tp | client is first used in the attempt loop after chal setup and commit
-ward:python/variable-declaration-usage-distance | tests/users/test_scoreboard.py:204 | tp | client2 is first used much later after chal setup and user1 steps
 ward:python/verbose-raise | CTFd/constants/assets.py:34 | tp | raise e of the caught FileNotFoundError, a bare raise would keep it as is
 ward:python/verbose-raise | tests/api/test_tokens.py:39 | tp | raise e of the caught exception in a generic except clause
 ward:python/verbose-raise | tests/api/test_tokens.py:47 | tp | raise e of the caught exception in a generic except clause
 ward:python/verbose-raise | tests/test_themes.py:29 | tp | raise e of the caught exception in a generic except clause
-ward:python/while-used | CTFd/__init__.py:199 | tp | a while loop
-ward:python/while-used | CTFd/utils/events/__init__.py:109 | tp | a while loop
-ward:python/while-used | CTFd/utils/events/__init__.py:60 | tp | a while loop
-ward:python/while-used | CTFd/utils/events/__init__.py:84 | tp | a while loop
-ward:python/while-used | CTFd/utils/events/__init__.py:88 | tp | a while loop
-ward:python/while-used | CTFd/utils/security/auth.py:75 | tp | loop regenerating a token until unused
-ward:python/while-used | CTFd/utils/sessions/__init__.py:56 | tp | loop regenerating sid until unused
-ward:python/while-used | CTFd/utils/uploads/__init__.py:78 | tp | chunked read loop using a walrus condition
-ward:python/while-used | ping.py:25 | tp | wait-for-database retry loop as while True
-ward:python/while-used | populate.py:234 | tp | while count < TEAM_AMOUNT generation loop
-ward:python/while-used | populate.py:243 | tp | loop picking an unused oauth id
-ward:python/while-used | populate.py:259 | tp | while count < USER_AMOUNT generation loop
-ward:python/while-used | populate.py:270 | tp | loop picking an unused oauth id
 ward:python/write-whole-file | tests/test_themes.py:251 | tp | the with block only writes one value to the file
 ward:python/write-whole-file | tests/test_views.py:196 | tp | the with block only writes one value to the file
 ward:python/write-whole-file | tests/test_views.py:293 | tp | the with block only writes one value to the file
@@ -2295,7 +2200,11 @@ ward:python/wrong-import-order | export.py:6 | tp | an import of an earlier grou
 ward:python/wrong-import-order | export.py:7 | tp | an import of an earlier group follows a later one
 ward:python/wrong-import-order | import.py:7 | tp | stdlib sys imported after first-party CTFd imports
 ward:python/wrong-import-order | populate.py:26 | tp | third-party faker import comes after first-party CTFd imports
-ward:python/zip-without-explicit-strict | CTFd/forms/setup.py:79 | tp | zip without strict=
-ward:python/zip-without-explicit-strict | CTFd/plugins/flags/__init__.py:40 | tp | zip without strict=
-ward:python/zip-without-explicit-strict | CTFd/plugins/flags/__init__.py:43 | tp | zip without strict=
-ward:python/zip-without-explicit-strict | CTFd/utils/csv/__init__.py:28 | tp | zip without strict=
+ward:python/trailing-comment | tests/api/v1/test_challenges.py:526 | tp | plain explanatory comment after code; it can sit on its own line
+ward:python/trailing-comment | tests/api/v1/user/test_challenges.py:249 | tp | plain explanatory comment after code; it can sit on its own line
+ward:python/trailing-comment | tests/challenges/test_standard_dynamic.py:517 | tp | plain explanatory comment after code; it can sit on its own line
+ward:python/trailing-comment | tests/users/test_auth.py:144 | tp | plain explanatory comment after code; it can sit on its own line
+ward:python/unused-import | CTFd/constants/config.py:12 | tp | name re-exported for compatibility with a noqa F401, never read in the file; an explicit alias or __all__ states that
+ward:python/unused-import | CTFd/constants/config.py:7 | tp | name re-exported for compatibility with a noqa F401, never read in the file; an explicit alias or __all__ states that
+ward:python/unused-import | CTFd/constants/config.py:9 | tp | name re-exported for compatibility with a noqa F401, never read in the file; an explicit alias or __all__ states that
+ward:python/unused-import | CTFd/utils/security/signing.py:8 | tp | name re-exported for compatibility with a noqa F401, never read in the file; an explicit alias or __all__ states that

@@ -9,3 +9,7 @@ def f():
     return 1
 tag = f"item #{x}"
 raw = rb"a # b"
+y = compute()  # type: ignore[attr-defined]
+z = load()  # noqa: F401
+if TYPE_CHECKING:  # pragma: no cover
+    pass

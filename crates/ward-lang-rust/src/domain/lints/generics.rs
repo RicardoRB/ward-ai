@@ -80,10 +80,12 @@ pub(super) fn single_use_lifetimes(root: &SyntaxNode) -> Vec<Found> {
 
 /// The type parameters of free and inherent functions whose name nothing else in the function spells.
 /// A parameter with a bound is left alone: `fn is_send<T: Send>() {}` exists to check the bound at the call.
+/// A function named with a leading `_` is left alone too: `fn _assert<T>() {}` is a type check done by the turbofish at the call.
 pub(super) fn unused_type_parameters(root: &SyntaxNode) -> Vec<Found> {
     owned(root, &["function_"])
         .into_iter()
         .filter(|(_, in_trait)| !in_trait)
+        .filter(|(function, _)| child(function, "identifier").is_none_or(|ident| !name(ident).starts_with('_')))
         .flat_map(|(function, _)| {
             parameters(function, "typeParam")
                 .into_iter()

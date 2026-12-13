@@ -257,9 +257,20 @@ fn trailing_items(root: &SyntaxNode, source: &str) -> Vec<Item> {
     line_items(&originals)
         .into_iter()
         .zip(&blanked)
-        .filter(|(_, line)| after_code(line))
-        .map(|(item, _)| item)
+        .zip(&originals)
+        .filter(|((_, line), original)| after_code(line) && !tool_directive(line, original))
+        .map(|((item, _), _)| item)
         .collect()
+}
+
+/// Comments that name a tool, such as `# type: ignore` or `# noqa`: they must stay on the line they apply to.
+const DIRECTIVES: [&str; 12] =
+    ["type:", "noqa", "pragma:", "fmt:", "pylint:", "ruff:", "mypy:", "pyright:", "isort:", "nosec", "flake8:", "yapf:"];
+
+fn tool_directive(blanked: &[char], original: &str) -> bool {
+    let Some(at) = blanked.iter().position(|c| *c == '#') else { return false };
+    let comment: String = original.chars().skip(at + 1).collect();
+    DIRECTIVES.iter().any(|directive| comment.trim_start().starts_with(directive))
 }
 
 fn blank_strings(node: &SyntaxNode, lines: &mut Vec<Vec<char>>) {

@@ -248,8 +248,15 @@ severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "call-to"
-callees = ["print"]
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #print (trailer '(' ..) ..)",
+]
+# print(file=...) writes to a stream the caller chose
+not-shape = [
+  "(^ (argument #file '=' _))",
+]
 message = "print() call; use logging or a return value"
 '''
 

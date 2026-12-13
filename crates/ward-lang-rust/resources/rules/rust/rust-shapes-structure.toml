@@ -48,6 +48,11 @@ kinds = ["structFields"]
 shape = [
   "(structFields .. (structField .. ':' (typePathSegment #bool)) .. (structField .. ':' (typePathSegment #bool)) .. (structField .. ':' (typePathSegment #bool)) .. (structField .. ':' (typePathSegment #bool)) ..)",
 ]
+# the flags of a clap command line are bool fields that the derive reads
+ancestor-kinds = ["item"]
+not-ancestor-shape = [
+  "(item .. (outerAttribute '#' '[' (attr #derive (^ #Parser|Args)) ']') ..)",
+]
 message = "the struct holds four or more bool fields, which are really a state; use an enum or a bit set"
 '''
 

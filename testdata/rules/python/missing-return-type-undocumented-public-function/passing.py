@@ -21,3 +21,8 @@ class Shape:
 
 note = "def compute(value): ..."
 # def compute(value): ...
+
+
+def outer() -> None:
+    def check(value):
+        return value

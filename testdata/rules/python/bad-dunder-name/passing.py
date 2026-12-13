@@ -6,3 +6,8 @@ class Money:
         return "Money"
 # def __money__(self):
 _quoted = 'def __money__(self):'
+
+
+class Page:
+    def __html__(self):
+        return ""

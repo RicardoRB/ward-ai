@@ -13,6 +13,10 @@ kinds = ["outerAttribute"]
 shape = [
   "(outerAttribute '#' '[' (attr #allow _) ']')",
 ]
+# allow(unknown_lints, ..) names a lint that older toolchains lack, and expect would fail there
+not-shape = [
+  "(^ #unknown_lints)",
+]
 message = "use expect instead of allow, so that a stale attribute is reported"
 '''
 
