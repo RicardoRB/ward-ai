@@ -187,7 +187,7 @@ fn lints_of(attribute: &str) -> BTreeSet<String> {
 mod tests {
     use super::{Declared, RustSuppression, lints_of, test_only_all};
     use ward_analysis_api::domain::ir::{
-        AnalysisFinding, AnalysisLanguage, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
+        AnalysisFinding, AnalysisLanguage, AnalysisSeverity, FindingDetail, SourceUnit, Span,
     };
     use ward_analysis_api::domain::port::{FindingSuppression, SuppressionDeclared};
 

@@ -21,3 +21,23 @@ impl Make for Builder {
     self
   }
 }
+
+#[must_use = "apply the options to use them"]
+pub struct Options {
+  size: u32,
+}
+impl Options {
+  pub fn set_size(mut self, size: u32) -> Self {
+    self.size = size;
+    self
+  }
+}
+
+pub struct Inner {
+  size: u32,
+}
+impl Inner {
+  pub(crate) fn grown(&self) -> Self {
+    Inner { size: self.size + 1 }
+  }
+}
