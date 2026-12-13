@@ -48,7 +48,6 @@ ward:javascript/capitalized-comments | fastify/test/plugin.2.test.js:149 | tp | 
 ward:javascript/capitalized-comments | fastify/test/router-compile.test.js:62 | tp | // comment starts lower-case 'in v5'
 ward:javascript/class-methods-use-this | fastify/lib/content-type.js:180 | tp | getter returns constant string 'ContentType', never reads this
 ward:javascript/class-methods-use-this | fastify/lib/log-controller.js:164 | tp | serviceUnavailable only logs through its arguments, never touches this
-ward:javascript/cleartext-transport | fastify/test/internals/initial-config.test.js:330 | fp | the URL is built from localhostForURL, a loopback host in a local test request, so a cleartext URL to loopback is exempt
 ward:javascript/complexity | express/lib/response.js:126 | tp | res.send has high cyclomatic complexity (many branches on body type)
 ward:javascript/complexity | fastify/fastify.js:601 | tp | addHook has many branches over hook name, complexity above 20
 ward:javascript/complexity | fastify/fastify.js:891 | tp | processOptions validates many options with many ifs
@@ -477,8 +476,6 @@ ward:javascript/local-final-variable-name | fastify/test/schema-special-usage.te
 ward:javascript/local-final-variable-name | fastify/test/schema-special-usage.test.js:494 | tp | local const in PascalCase holding a schema builder result, not an anonymous function
 ward:javascript/local-variable-name | fastify/lib/four-oh-four.js:70 | tp | local const _404Context has a digit right after the underscore, so it is neither lowerCamelCase nor UPPER_SNAKE_CASE
 ward:javascript/local-variable-name | fastify/lib/request.js:106 | tp | local const _Request is underscore plus PascalCase, which the rule's patterns do not accept
-ward:javascript/log-forging | fastify/lib/reply.js:162 | fp | the logged value is the request url and method inside an error object given to the structured logger; an HTTP url cannot hold raw CR or LF and the JSON logger escapes strings, so no log line can be forged
-ward:javascript/log-forging | fastify/lib/reply.js:593 | fp | the url comes from the raw HTTP request line, which cannot hold raw line breaks, and goes to the JSON logger that escapes control characters, so no forged entry is possible
 ward:javascript/logical-assignment-operators | express/examples/mvc/index.js:28 | tp | sess.messages = sess.messages || [] can be sess.messages ||= []
 ward:javascript/logical-assignment-operators | express/examples/route-map/index.js:15 | tp | route = route || "" can be route ||= ""
 ward:javascript/logical-assignment-operators | express/examples/view-constructor/github-view.js:25 | tp | options = options || {} can be options ||= {}
@@ -1832,14 +1829,8 @@ ward:javascript/xss | express/test/app.use.js:453 | tp | request-derived value s
 ward:javascript/xss | express/test/app.use.js:485 | tp | request-derived value sent unescaped in the response body: res.send('saw ' + req.method + ' ' + req.url + ' through ' + req.origi
 ward:javascript/xss | express/test/app.use.js:510 | tp | request-derived value sent unescaped in the response body: res.send('saw ' + req.method + ' ' + req.url + ' through ' + req.origi
 ward:javascript/xss | express/test/app.use.js:534 | tp | request-derived value sent unescaped in the response body: res.send('saw ' + req.method + ' ' + req.url + ' through ' + req.origi
-ward:javascript/xss | express/test/express.json.js:730 | fp | the x-error-property header only picks which err property to print, its text is never echoed; the body is err data (express/test/express.json.js)
-ward:javascript/xss | express/test/express.raw.js:499 | fp | the x-error-property header only picks which err property to print, its text is never echoed; the body is err data (express/test/express.raw.js)
-ward:javascript/xss | express/test/express.text.js:556 | fp | the x-error-property header only picks which err property to print, its text is never echoed; the body is err data (express/test/express.text.js)
-ward:javascript/xss | express/test/express.urlencoded.js:812 | fp | the x-error-property header only picks which err property to print, its text is never echoed; the body is err data (express/test/express.urlencoded.js)
 ward:javascript/xss | express/test/req.path.js:12 | tp | request-derived value sent unescaped in the response body: res.end(req.path);
 ward:javascript/xss | express/test/res.location.js:134 | tp | request-derived value sent unescaped in the response body: res.status(400).end('Bad host: ' + host + ' !== ' + domain);
-ward:javascript/xss | fastify/test/custom-parser.0.test.js:434 | fp | response type is set to text/plain before send, so the body is not interpreted as HTML and the XSS claim fails
-ward:javascript/xss | fastify/test/custom-parser.0.test.js:460 | fp | response type is set to text/plain before send, so the body is not interpreted as HTML and the XSS claim fails
 ward:javascript/yoda | express/lib/request.js:475 | tp | literal on the left of the comparison: if ('GET' !== method && 'HEAD' !== method && 'QUERY' !== method) retur
 ward:javascript/yoda | express/lib/request.js:478 | tp | literal on the left of the comparison: if ((status >= 200 && status < 300) || 304 === status) {
 ward:javascript/yoda | express/lib/response.js:199 | tp | literal on the left of the comparison: if (204 === this.statusCode || 304 === this.statusCode) {

@@ -69,3 +69,34 @@ export function structuredObject(req, res) {
 export function structuredArray(req, res) {
   res.send([req.query.first, req.query.second]);
 }
+
+// A response typed text/plain is not run as markup, with or without nosniff.
+export function plainOnly(req, res) {
+  res.setHeader('Content-Type', 'text/plain');
+  res.send(req.query.name);
+}
+export function helperWithoutNosniff(req, res) {
+  setTextType(res);
+  res.send(req.query.name);
+}
+function setTextType(res) {
+  res.setHeader('Content-Type', 'text/plain');
+}
+
+// A request value that only picks which property of the error is printed is not part of the markup.
+export function printedProperty(req, res, err) {
+  res.send(String(req.headers['x-error-property'] ? err[req.headers['x-error-property']] : err.message));
+}
+
+// A response typed text/plain is not run as markup.
+export function typedPlain(fastify) {
+  fastify.post('/', (req, res) => {
+    res.type('text/plain').send(req.body);
+  });
+}
+
+export function typedPlainFirst(req, res) {
+  res.type('text/plain');
+  res.send(req.query.name);
+}
+

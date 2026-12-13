@@ -46,6 +46,14 @@ fn pattern(text: &str) -> JavaRegex {
     JavaRegex::new(text).expect("a safe-value pattern")
 }
 
+/// `name = 'host'` (`group 2` is set only for a loopback or reserved host).
+static DECLARED_HOST: LazyLock<JavaRegex> = LazyLock::new(|| {
+    pattern("([A-Za-z_$][\\w$]*)(?::[^=]+)?=(?:['\"`]((?:localhost|127\\.0\\.0\\.1|\\[?::1\\]?|example\\.(?:com|org|net)|[\\w.-]+\\.test))['\"`])?.*")
+});
+/// `[a,b]=await helper.getLoopbackHost()`.
+static LOOPBACK_HELPER: LazyLock<JavaRegex> = LazyLock::new(|| {
+    pattern("\\[([A-Za-z_$][\\w$]*(?:,[A-Za-z_$][\\w$]*)*)\\]=(?:await)?(?:[\\w$]+\\.)*get(?:Loopback|Localhost)\\w*\\([^()]*\\)")
+});
 static IDENTIFIER: LazyLock<JavaRegex> = LazyLock::new(|| pattern("[A-Za-z_$][\\w$]*"));
 static ADDRESS_CALL: LazyLock<JavaRegex> = LazyLock::new(|| pattern(".*\\.address\\(\\)"));
 /// A call that starts a server of this machine for the code to talk to: `x.address()` of a Node
@@ -106,9 +114,12 @@ impl<'g> NodeSafeValues<'g> {
         self.safe(value, &mut HashSet::new(), 0)
     }
 
-    /// Whether `url` is a template whose host is made only of safe values.
-    pub(crate) fn is_local_url(&self, url: &SyntaxNode) -> bool {
-        UrlHosts::default().host_is_local(url, &|value| self.is_safe(value))
+    /// Whether `url` is a template whose host is made only of safe values, or of a name in
+    /// `loopbacks`.
+    pub(crate) fn is_local_url(&self, url: &SyntaxNode, loopbacks: &HashSet<String>) -> bool {
+        UrlHosts::default().host_is_local(url, &|value| {
+            loopbacks.contains(&text(value)) || self.is_safe(value)
+        })
     }
 
     fn safe(&self, node: &SyntaxNode, visiting: &mut Visiting, depth: usize) -> bool {
@@ -217,6 +228,49 @@ impl<'g> NodeSafeValues<'g> {
         };
         IDENTIFIER.is_whole_match(&source)
             && self.flow.all_assigned(value, visiting, depth, &test, false)
+    }
+}
+
+/// The names the file declares once, as a string of a loopback or reserved host, so that a URL
+/// built from one of them stays on this machine or reaches no real host.
+// shortcut: a later assignment to the name is not seen, upgrade when a rule needs it.
+pub(crate) fn loopback_names(root: &SyntaxNode) -> HashSet<String> {
+    let mut found = Vec::new();
+    declarations_of(root, &mut found);
+    let mut counts = std::collections::HashMap::new();
+    for (name, _) in &found {
+        *counts.entry(name.clone()).or_insert(0usize) += 1;
+    }
+    let mut names: HashSet<String> = found
+        .into_iter()
+        .filter(|(name, loopback)| *loopback && counts[name] == 1)
+        .map(|(name, _)| name)
+        .collect();
+    loopback_destructured(root, &mut names);
+    names
+}
+
+/// The names that `[a, b] = await helper.getLoopbackHost()` assigns: a helper that is named for
+/// the loopback host gives one.
+fn loopback_destructured(node: &SyntaxNode, names: &mut HashSet<String>) {
+    if node.kind == SINGLE
+        && let Some(found) = LOOPBACK_HELPER.whole_captures(&text(node))
+    {
+        names.extend(found.text(1).split(',').map(str::to_owned));
+    }
+    for child in &node.children {
+        loopback_destructured(child, names);
+    }
+}
+
+fn declarations_of(node: &SyntaxNode, found: &mut Vec<(String, bool)>) {
+    if node.kind == "variableDeclaration"
+        && let Some(declared) = DECLARED_HOST.whole_captures(&text(node))
+    {
+        found.push((declared.text(1).to_owned(), !declared.text(2).is_empty()));
+    }
+    for child in &node.children {
+        declarations_of(child, found);
     }
 }
 

@@ -71,7 +71,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/node/sources.toml", "taint/node/xss.toml"]
+specs = ["taint/node/sources.toml", "taint/node/ward-markup-injection.toml"]
 message = "untrusted data from {source} reaches the HTML sink {sink}"
 '''
 
@@ -86,7 +86,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/node/sources.toml", "taint/node/xss.toml"]
+specs = ["taint/node/sources.toml", "taint/node/ward-markup-injection.toml"]
 message = "untrusted data from {source} reaches the HTML sink {sink}"
 '''
 

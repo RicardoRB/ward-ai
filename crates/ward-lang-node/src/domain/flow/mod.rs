@@ -29,4 +29,4 @@ mod value_flow;
 mod values;
 
 pub use control_flow::NodeControlFlow;
-pub(crate) use values::{NodeSafeValues, SafeMode, sink_value};
+pub(crate) use values::{NodeSafeValues, SafeMode, loopback_names, sink_value};

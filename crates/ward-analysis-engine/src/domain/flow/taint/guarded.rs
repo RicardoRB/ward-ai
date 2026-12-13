@@ -55,6 +55,9 @@ impl<'a> GuardedArgument<'a> {
         if entry.safe_when_rooted() && has_root_option(block, sink) {
             return Self { block, span, clean: vec![span] };
         }
+        if entry.safe_in_plain_response() && typed_plain(graph, block, sink) {
+            return Self { block, span, clean: vec![span] };
+        }
         if entry.safe_in_text_response() && typed_text(graph, block, sink) {
             return Self { block, span, clean: vec![span] };
         }
@@ -206,6 +209,27 @@ fn has_root_option(block: &BasicBlock, sink: &FlowSite) -> bool {
         .sites
         .iter()
         .any(|site| site.kind == FlowSiteKind::Literal && site.name == ROOTED && sink.arguments.contains(&site.span))
+}
+
+/// A response typed text/plain before the sink, with no other type set on it in the function. The
+/// type may be set in the chain that holds the sink: `res.type('text/plain').send(value)`.
+fn typed_plain(graph: &ControlFlowGraph, block: &BasicBlock, sink: &FlowSite) -> bool {
+    let typed = |site: &FlowSite| {
+        site.kind == FlowSiteKind::ContentType
+            && (site.qualifier == sink.qualifier
+                || sink.qualifier.starts_with(&format!("{}.", site.qualifier)) && contains(sink.span, site.span))
+    };
+    let sites = || graph.blocks().iter().flat_map(|other| other.sites.iter()).filter(|site| typed(site));
+    let before = graph.blocks().iter().any(|other| {
+        other.sites.iter().filter(|site| typed(site) && site.name == PLAIN).any(|site| {
+            if other.id == block.id {
+                site.span.start_offset() < sink.span.start_offset() || site.span != sink.span && contains(sink.span, site.span)
+            } else {
+                passes(graph, other.id, block.id)
+            }
+        })
+    });
+    before && !sites().any(|site| site.name == OTHER || site.name == JSON)
 }
 
 fn typed_text(graph: &ControlFlowGraph, block: &BasicBlock, sink: &FlowSite) -> bool {

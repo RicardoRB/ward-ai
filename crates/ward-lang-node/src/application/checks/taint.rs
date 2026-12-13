@@ -24,7 +24,8 @@ fn bundled(path: &str) -> Option<String> {
         "taint/node/ward-template-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-template-injection.toml")),
         "taint/node/ward-untrusted-deserialization.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-untrusted-deserialization.toml")),
         "taint/node/ward-untrusted-redirect.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-untrusted-redirect.toml")),
-        "taint/node/xss.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/xss.toml")),
+        "taint/node/ward-markup-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-markup-injection.toml")),
+        "taint/node/ward-log-sources.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-log-sources.toml")),
         _ => return None,
     };
     Some(text.to_owned())

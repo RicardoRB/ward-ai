@@ -17,6 +17,7 @@ use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
 
 const TEST: &str = "<test>";
+const KEY: &str = "<key>";
 /// The name of the site of an argument that is an object or array literal, which no markup is.
 const STRUCTURED: &str = "<structured>";
 /// The name of the site of an argument that is an object literal with a `root` option.
@@ -178,16 +179,14 @@ impl<'a> SiteWalk<'a> {
         }
     }
 
-    /// The key of `a[key]`, when `a` is not a parameter.
+    /// The key of `a[key]`: a `<test>` when `a` is not a parameter, else a `<key>`, which only
+    /// the rules that read a key as a position drop (a parameter may hold values of the caller).
     fn index(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> Option<FlowSite> {
-        if inner.len() != 4
-            || text(inner[1]) != "["
-            || text(inner[3]) != "]"
-            || self.types.is_parameter(&text(inner[0]))
-        {
+        if inner.len() != 4 || text(inner[1]) != "[" || text(inner[3]) != "]" {
             return None;
         }
-        Some(key_test(inner[2].span, node.span))
+        let name = if self.types.is_parameter(&text(inner[0])) { KEY } else { TEST };
+        Some(plain_site(FlowSiteKind::Call, name, "", vec![inner[2].span], node.span))
     }
 
     fn write_of(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> Option<FlowSite> {
