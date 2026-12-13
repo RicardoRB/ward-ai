@@ -9,3 +9,14 @@ fun f(a: Int, b: Int, pair: Pair<Int, Int>): Int {
     val text = "val d = (a + b)"
     return (a + b) * q + r + s + c
 }
+
+fun joined(data: LongArray, pos: Int): Long {
+    val v = (
+        data[pos] and 0xffL shl 8
+            or (data[pos + 1] and 0xffL)
+        )
+    return (
+        v and 0xffL shl 8
+            or (v and 0xffL)
+        )
+}

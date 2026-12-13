@@ -1,5 +1,5 @@
 //! The checks of how statements and declarations sit on lines and in blocks.
-use super::super::support::{children_of, first_name, statements, text_of};
+use super::super::support::{children_of, descendants, first_name, statements, text_of};
 use super::{visits_of, with_value};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, visits};
@@ -110,6 +110,11 @@ fn variable_of(statement: &SyntaxNode) -> Option<&SyntaxNode> {
         .flat_map(|declaration| children_of(declaration, PROPERTY))
         .next()?;
     if !property.children.iter().any(|c| text_of(c) == "var") {
+        return None;
+    }
+    // A call in the initializer may read from a stream or change state, so the order of the
+    // declarations is part of what the code does and the variable cannot move.
+    if descendants(property).iter().any(|node| node.kind == "callSuffix") {
         return None;
     }
     children_of(property, "variableDeclaration")

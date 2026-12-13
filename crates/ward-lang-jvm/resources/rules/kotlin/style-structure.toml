@@ -33,7 +33,7 @@ language = "kotlin"
 capability = "SYNTAX"
 severity = "warning"
 category = "complexity"
-presets = ["strict"]
+presets = []
 options.max = { type = "integer", min = 0 }
 body = '''
 check = "kotlin-method-overloading"

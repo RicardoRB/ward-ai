@@ -28,3 +28,10 @@ fun value(): Int = 1
 
 // Adds two numbers without a full stop
 val text = "/** Adds two numbers without a full stop */"
+
+fun dump() {
+    /**
+     * 5:VARINT 42
+     */
+    val bytes = byteArrayOf(0x28, 0x2a)
+}

@@ -18,3 +18,13 @@ class B : Runnable {
 
 // fun foo_bar() {}
 val text = "fun foo_bar() {}"
+
+external interface Stats {
+    fun isFIFO(): Boolean
+}
+
+actual fun readFIFO(): Boolean = true
+
+internal external open class Dirent {
+    open fun isFIFO(): Boolean
+}

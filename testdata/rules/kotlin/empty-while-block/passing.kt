@@ -11,3 +11,8 @@ fun commentedWhile(flag: Boolean) {
         // nothing yet
     }
 }
+
+fun drain(source: Source, buffer: Buffer) {
+    while (source.read(buffer, 8192L) != -1L) {
+    }
+}

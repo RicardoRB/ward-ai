@@ -25,3 +25,10 @@ fun f(a: Boolean) {
     // else {
     val text = "}\nelse {"
 }
+
+fun g(a: Boolean, lexer: Lexer): Int =
+    if (a) lexer.require(a) { "message" }
+    else lexer.require(!a) { "other" }
+
+fun h(a: Boolean) = if (a) println(1)
+else println(2)

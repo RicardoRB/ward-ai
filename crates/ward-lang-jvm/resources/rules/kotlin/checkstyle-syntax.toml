@@ -212,7 +212,7 @@ kinds = ["propertyDeclaration"]
 modifiers = ["const"]
 name = "simpleIdentifier"
 skip = ["modifierList", "annotation", "type", "expression"]
-pattern = '[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*'
+pattern = '[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*|serialVersionUID'
 message = "constant name '{value}' does not match the name pattern of this rule"
 '''
 
@@ -244,6 +244,7 @@ body = '''
 check = "identifier-pattern"
 kinds = ["classDeclaration"]
 modifiers = ["abstract"]
+not-modifiers = ["actual"]
 name = "simpleIdentifier"
 skip = ["modifierList", "annotation", "typeParameters"]
 pattern = 'Abstract.+'

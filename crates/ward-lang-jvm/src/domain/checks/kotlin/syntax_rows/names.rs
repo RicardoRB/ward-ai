@@ -91,8 +91,8 @@ pub fn abbreviation_as_word_in_name(root: &SyntaxNode, options: &Options) -> Vec
     };
     visits(root, &declared)
         .into_iter()
+        .filter(|visit| !has_modifier(visit.node, "override") && !super::super::declarations::names::has_fixed_name(visit.node, &visit.ancestors))
         .map(|visit| visit.node)
-        .filter(|node| !has_modifier(node, "override"))
         .filter_map(declared_name)
         .filter(|name| too_long_abbreviation(&text(name), options.max))
         .map(|name| RuleMatch::at(name.span, options.say(&text(name))))

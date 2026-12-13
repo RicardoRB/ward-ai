@@ -76,6 +76,9 @@ kinds = ["simpleUserType"]
 shape = [
   "(simpleUserType #Void)",
 ]
+# `Void::class` names the class, as when it is told apart from Unit; it is no type of a declaration.
+ancestor-kinds = ["callableReference"]
+not-ancestor-shape = ["(callableReference (userType (simpleUserType #Void)) '::' 'class' ..)"]
 message = "'Void' should be replaced with 'Unit'"
 '''
 
@@ -235,6 +238,7 @@ shape = [
 ]
 not-shape = [
   "(classDeclaration .. (classBody .. (^ 'abstract') ..))",
+  "(classDeclaration (modifierList .. (^ LabelReference/^@Serializable/) ..) ..)",
 ]
 message = "abstract class has no abstract member and can be a concrete class or an interface"
 '''

@@ -43,12 +43,30 @@ pub fn left_curly(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<R
 fn continuations(root: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut found = Vec::new();
     for visit in visits_of(root, "ifExpression") {
-        found.extend(visit.node.children.iter().filter(|c| text_of(c) == "else"));
+        let children = &visit.node.children;
+        found.extend(children.iter().enumerate().filter(|(at, c)| text_of(c) == "else" && ends_in_block(&children[..*at])).map(|(_, c)| c));
     }
     for visit in visits(root, &|k| CONTINUATIONS.contains(&k)) {
         found.push(visit.node);
     }
     found
+}
+
+/// Whether the part of an `if` before its `else` is a braced block: only then does a closing brace
+/// before the `else` belong to the `if`, and not to a lambda of a brace-less branch.
+fn ends_in_block(before_else: &[SyntaxNode]) -> bool {
+    let mut current = match before_else.iter().rev().find(|c| c.kind == "controlStructureBody") {
+        Some(body) => body,
+        None => return false,
+    };
+    while current.kind != "block" {
+        let mut significant = current.children.iter().filter(|c| !is_comment(c) && c.kind != "NL");
+        match (significant.next(), significant.next()) {
+            (Some(only), None) => current = only,
+            _ => return false,
+        }
+    }
+    true
 }
 
 /// Each `else`, `catch` or `finally` that starts a line after the closing brace of the part before

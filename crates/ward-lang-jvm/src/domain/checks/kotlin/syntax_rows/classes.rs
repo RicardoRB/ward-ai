@@ -53,6 +53,8 @@ pub fn complex_interface(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch>
     visits(root, &|kind| kind == "classDeclaration")
         .into_iter()
         .filter(|visit| has_token(visit.node, "interface"))
+        // The members of an `actual` or `external` interface are fixed by its `expect` or the host.
+        .filter(|visit| !has_modifier(visit.node, "actual") && !has_modifier(visit.node, "external"))
         .filter_map(|visit| {
             let count = child(visit.node, "classBody").map_or(0, |body| {
                 members(body).iter().filter(|m| matches!(m.kind.as_str(), "functionDeclaration" | "propertyDeclaration")).count()
@@ -75,7 +77,8 @@ pub fn method_overloading(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch
     scopes.extend(visits(root, &|kind| kind == "classBody").into_iter().map(|v| members(v.node)));
     for scope in scopes {
         let mut seen: BTreeMap<String, usize> = BTreeMap::new();
-        for function in scope.into_iter().filter(|m| m.kind == "functionDeclaration") {
+        // An override keeps the name its supertype fixes, so it is no choice of this class.
+        for function in scope.into_iter().filter(|m| m.kind == "functionDeclaration" && !has_modifier(m, "override")) {
             let name = function_name(function);
             let count = seen.entry(name.clone()).or_insert(0);
             *count += 1;
@@ -111,7 +114,17 @@ fn holds_properties(class: &SyntaxNode) -> bool {
 }
 
 fn only_properties(class: &SyntaxNode) -> bool {
-    child(class, "classBody").is_none_or(|body| members(body).iter().all(|m| m.kind == "propertyDeclaration"))
+    child(class, "classBody").is_none_or(|body| members(body).iter().all(|m| m.kind == "propertyDeclaration" && is_plain_property(m)))
+}
+
+/// A `val` with a value of its own: no `var`, `lateinit`, delegate or accessor, which `equals` and
+/// `copy` of a data class would leave out of what the object is.
+fn is_plain_property(property: &SyntaxNode) -> bool {
+    has_token(property, "val")
+        && !has_token(property, "by")
+        && !has_modifier(property, "lateinit")
+        && child(property, "getter").is_none()
+        && child(property, "setter").is_none()
 }
 
 /// Whether a framework may rely on the class through an annotation, as an entity or a serializable.

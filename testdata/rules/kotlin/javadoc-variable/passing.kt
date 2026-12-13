@@ -15,3 +15,8 @@ class Holder {
 /** The text. */
 val text = "val limit = 1"
 // val limit = 1
+
+/** An expect mirror. */
+class Mirror {
+    actual val size: Int = 0
+}

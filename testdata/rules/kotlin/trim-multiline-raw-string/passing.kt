@@ -14,3 +14,9 @@ val d = "first\nsecond"
 //     text
 // """
 val text = "x\ny"
+val f = (
+    """
+        |first
+        |second
+    """
+).trimMargin()

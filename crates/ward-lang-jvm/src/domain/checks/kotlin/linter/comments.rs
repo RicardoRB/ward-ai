@@ -25,7 +25,7 @@ impl RuleCheck for ConsecutiveCommentsCheck {
         let mut previous: Option<&SyntaxNode> = None;
         let mut newlines = 0;
         for token in tokens(root) {
-            if is_comment(token) {
+            if is_comment(token) && !is_directive(text_of(token)) {
                 if previous.is_some_and(|before| disallowed(before, token, newlines)) {
                     found.push(RuleMatch::at(token.span, self.message.clone()));
                 }
@@ -42,6 +42,9 @@ impl RuleCheck for ConsecutiveCommentsCheck {
 }
 
 fn disallowed(previous: &SyntaxNode, current: &SyntaxNode, newlines: usize) -> bool {
+    if newlines >= BLANK_LINE_NEWLINES {
+        return false;
+    }
     let before = comment_type(previous);
     let after = comment_type(current);
     if before == "kdoc" || before == "block" && after == "block" {
@@ -167,11 +170,23 @@ impl RuleCheck for SingleLineBlockCommentCheck {
 }
 
 fn single_line_block(token: &SyntaxNode) -> bool {
-    is_comment(token) && is_block(token) && !text_of(token).contains('\n')
+    is_comment(token) && is_block(token) && !text_of(token).contains('\n') && !is_range_directive(token)
+}
+
+/// `/* ktlint-disable */` and `/* ktlint-enable */` open and close a range of lines; the
+/// end-of-line form covers one line only.
+fn is_range_directive(token: &SyntaxNode) -> bool {
+    let body = text_of(token).trim_start_matches("/*").trim_start();
+    body.starts_with("ktlint-disable") || body.starts_with("ktlint-enable")
 }
 
 fn ends_line(tokens: &[&SyntaxNode], index: usize) -> bool {
     tokens
         .get(index + 1)
         .is_none_or(|next| next.kind == NEWLINE || next.kind == "EOF")
+}
+
+/// A ktlint directive such as `// ktlint-disable filename` or `/* ktlint-enable x */`.
+fn is_directive(text: &str) -> bool {
+    text.starts_with("/* ktlint-") || text.starts_with("// ktlint-")
 }

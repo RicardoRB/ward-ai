@@ -19,3 +19,11 @@ class Impl : Reader() {
 
 val note = "text with if (a) { } and 0xab and Suppress"
 // a comment with if (a) { } and 0xab
+
+external interface Stats {
+    fun isHTTPSSocket(): Boolean
+}
+
+internal external open class Dirent {
+    open fun isFIFO(): Boolean
+}

@@ -16,3 +16,14 @@ class Second {
 
 val text = "fun format() {}"
 // fun format() {}
+
+class Logger : Api {
+    override fun log(a: Int) {}
+    override fun log(a: String) {}
+    override fun log(a: Long) {}
+    override fun log(a: Short) {}
+    override fun log(a: Byte) {}
+    override fun log(a: Char) {}
+    override fun log(a: Float) {}
+    override fun log(a: Double) {}
+}

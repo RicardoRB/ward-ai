@@ -19,3 +19,8 @@ abstract class Empty {
     fun hello() = "hello"
 }
 """
+
+@Serializable
+abstract class Node {
+    val id: Int = 0
+}

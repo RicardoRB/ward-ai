@@ -9,6 +9,9 @@ use ward_analysis_api::domain::scope::{
 const SIGNATURE_MODIFIERS: [&str; 7] = [
     "override", "open", "abstract", "operator", "actual", "expect", "external",
 ];
+/// The annotations of a function whose parameter list a framework reads: a Moshi adapter method
+/// takes a parameter to say which type it handles, whether or not its body uses it.
+const CONTRACT_ANNOTATIONS: [&str; 2] = ["ToJson", "FromJson"];
 /// The parameter names detekt allows to stay unused.
 const ALLOWED_NAMES: [&str; 3] = ["ignored", "expected", "_"];
 
@@ -47,6 +50,7 @@ fn signature(scope: &Scope, source: &Source) -> bool {
     SIGNATURE_MODIFIERS
         .iter()
         .any(|word| has_word(&modifiers, word))
+        || CONTRACT_ANNOTATIONS.iter().any(|name| modifiers.contains(&format!("@{name}")))
 }
 
 /// A function of an interface, or any other without a body, cannot use its parameters.

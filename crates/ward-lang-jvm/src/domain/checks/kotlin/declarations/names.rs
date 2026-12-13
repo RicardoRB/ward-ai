@@ -51,6 +51,18 @@ pub(crate) fn is_override(declaration: &SyntaxNode) -> bool {
         .any(|c| text(c).contains("override"))
 }
 
+/// Whether another declaration fixes the name of `declaration`: it carries `actual` (the name of
+/// its `expect`) or `external` (the name of the host API), or it is a member of an external type.
+pub(crate) fn has_fixed_name(declaration: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+    let external_or_actual = |node: &SyntaxNode| {
+        node.children
+            .iter()
+            .filter(|c| c.kind == MODIFIERS || c.kind == "functionModifierList")
+            .any(|list| spaced_text(list).split_whitespace().any(|word| word == "actual" || word == "external"))
+    };
+    external_or_actual(declaration) || ancestors.iter().any(|ancestor| external_or_actual(ancestor))
+}
+
 /// Checks the name of each function against a pattern, as detekt's `FunctionNaming` does. A
 /// factory function, named after the type it returns or builds, is allowed as the Kotlin
 /// conventions say, and so is an `override`, whose name the supertype fixes.
@@ -72,6 +84,7 @@ impl RuleCheck for KotlinFunctionNameCheck {
             let text = text(name);
             if !self.pattern.is_whole_match(&text)
                 && !is_override(visit.node)
+                && !has_fixed_name(visit.node, &visit.ancestors)
                 && !is_factory(visit.node, &text)
             {
                 found.push(RuleMatch::at(name.span, fill(&self.message, &text, "")));
@@ -298,7 +311,7 @@ impl KotlinPropertyNameCheck {
         let words = words_of(visit.node, |kind| kind == MODIFIERS);
         let has = |word: &str| words.iter().any(|w| w == word);
         let name = first_descendant(visit.node, SIMPLE, skip)?;
-        if has("const") || has("override") {
+        if has("const") || has("override") || has("actual") || has("external") {
             return None;
         }
         let text = text(name);

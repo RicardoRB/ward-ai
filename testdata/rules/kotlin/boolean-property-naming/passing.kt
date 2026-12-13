@@ -13,3 +13,7 @@ fun f() {
 }
 // val enabled: Boolean = true
 val text = "val enabled: Boolean = true"
+
+actual class RealSource : Source {
+    actual var closed: Boolean = false
+}

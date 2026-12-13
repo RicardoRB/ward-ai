@@ -27,3 +27,8 @@ class Base : Parent() {
 private class Hidden {
   val inside: Int = 0
 }
+
+/** Mirrors an expect. */
+class Mirror {
+  actual val size: Int = 0
+}

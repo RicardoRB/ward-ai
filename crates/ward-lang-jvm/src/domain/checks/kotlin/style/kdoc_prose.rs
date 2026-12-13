@@ -1,8 +1,9 @@
 //! The KDoc checks that read the prose of a comment: the end of its first sentence and the
 //! properties its text names between square brackets.
-use super::super::support::{KotlinDocs, first_name, has_no_modifier, text_of};
+use super::super::support::{KotlinDocs, first_name, has_no_modifier, is_kdoc, text_of};
 use super::{visits_of, with_value};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_engine::domain::check::{COMMENT_KIND, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// The lines of a KDoc comment without the delimiters and the leading asterisks.
@@ -36,12 +37,14 @@ fn ends_a_sentence(paragraph: &str) -> bool {
 }
 
 /// Each KDoc comment whose first sentence never ends in a full stop, question mark or exclamation
-/// mark.
+/// mark. A `/** */` inside a function body documents nothing (it may hold a data dump), so it is
+/// left to the `kdoc` rule.
 #[must_use]
 pub fn kdoc_end_of_sentence(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
-    KotlinDocs::new(root)
-        .kdocs()
+    visits(root, &|kind| kind == COMMENT_KIND)
         .into_iter()
+        .filter(|visit| is_kdoc(visit.node) && visit.ancestors.iter().all(|a| a.kind != "functionBody"))
+        .map(|visit| visit.node)
         .filter(|kdoc| {
             let paragraph = first_paragraph(&body_lines(kdoc));
             !paragraph.is_empty() && !ends_a_sentence(&paragraph)

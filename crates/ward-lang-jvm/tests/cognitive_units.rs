@@ -17,6 +17,7 @@ fn scores(body: &str, max: usize) -> Vec<String> {
             kinds: set(&["'if'", "'for'", "'while'", "'do'", "'catch'", "'?'"]),
             requires_sibling: BTreeMap::from([("'?'".to_owned(), "':'".to_owned())]),
             cancelled_by: BTreeMap::from([("'while'".to_owned(), "'do'".to_owned())]),
+            except_first_child: BTreeMap::new(),
         },
         flat: set(&["'&&'", "'||'"]),
         chaining: set(&["'else'"]),

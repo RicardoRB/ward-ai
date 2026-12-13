@@ -103,9 +103,11 @@ fn descendant_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
             kinds: body.strings("counted")?,
             requires_sibling: body.string_map("requires-sibling")?,
             cancelled_by: body.string_map("cancelled-by")?,
+            except_first_child: body.string_map("except-first-child")?,
         },
         base: body.integer_or("base", 0)?,
         max: body.integer("max")?,
+        exempt_modifiers: body.optional_strings("exempt-modifiers")?,
         message: body.required("message")?,
     };
     Ok(BuiltCheck::Unit(Box::new(check)))

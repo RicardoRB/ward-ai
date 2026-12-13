@@ -119,17 +119,22 @@ language = "kotlin"
 capability = "SYNTAX"
 severity = "error"
 category = "correctness"
-presets = ["standard", "strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["propertyDeclaration"]
 not-inside = ["functionBody", "block", "functionLiteral"]
+ancestor-kinds = ["classDeclaration"]
+not-ancestor-shape = [
+  "(classDeclaration (modifierList .. (| 'private' 'protected' 'internal') ..) ..)",
+]
 shape = [
   "(propertyDeclaration .. 'val' (variableDeclaration _ ':' (| #MutableList|MutableMap|MutableSet|ArrayList|HashMap|HashSet|LinkedHashMap|LinkedHashSet (simpleUserType #MutableList|MutableMap|MutableSet|ArrayList|HashMap|HashSet|LinkedHashMap|LinkedHashSet ..))) ..)",
   "(propertyDeclaration .. 'val' _ '=' (postfixUnaryExpression #mutableListOf|mutableMapOf|mutableSetOf|arrayListOf|hashMapOf|hashSetOf|linkedMapOf|linkedSetOf ..) ..)",
 ]
 not-shape = [
   "(propertyDeclaration (| 'private' 'protected' 'internal' (modifierList .. (| 'private' 'protected' 'internal') ..)) ..)",
+  "(propertyDeclaration (modifierList .. 'override' ..) ..)",
 ]
 message = "public val exposes a mutable collection; expose a read-only type instead"
 '''
