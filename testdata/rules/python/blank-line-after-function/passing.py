@@ -20,3 +20,12 @@ TEXT = '''def run():
     """Run it."""
 
     return 1'''
+
+
+def long_doc():
+    """
+    Summary.
+
+    More text.
+    """
+    return 1
