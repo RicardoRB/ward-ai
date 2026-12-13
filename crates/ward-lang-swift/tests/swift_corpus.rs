@@ -28,6 +28,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::format::{FormatOptions, FormatResult, SourceFormatter};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_engine::domain::check::is_generated_source;
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::CheckRegistry;
 use ward_analysis_engine::domain::format::FormatSafety;
@@ -76,10 +77,11 @@ fn sources(base: &Path) -> Vec<SourceUnit> {
             files.sort();
             files
                 .into_iter()
-                .map(|file| {
+                .filter_map(|file| {
                     let relative = file.strip_prefix(&root).expect("below root").to_string_lossy().replace('\\', "/");
                     let text = fs::read_to_string(&file).expect("utf-8 source");
-                    SourceUnit::new(format!("{name}/{relative}"), AnalysisLanguage::Swift, text).expect("unit")
+                    let path = format!("{name}/{relative}");
+                    (!is_generated_source(&path, &text)).then(|| SourceUnit::new(path, AnalysisLanguage::Swift, text).expect("unit"))
                 })
                 .collect::<Vec<_>>()
         })

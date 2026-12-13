@@ -52,7 +52,7 @@ pub use scoped::{
     UnusedBindings,
 };
 pub use shape::Shape;
-pub use sources::{Sources, has_generated_header};
+pub use sources::{Sources, has_generated_header, is_generated_source};
 pub use taint::TaintCheck;
 pub use text_match::{Target, TextMatchCheck, TextRule};
 pub use unreferenced_name::UnreferencedNameCheck;

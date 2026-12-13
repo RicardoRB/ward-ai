@@ -15,6 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
+use ward_analysis_engine::domain::check::is_generated_source;
 use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport, FileSummarizer};
 use ward_analysis_engine::application::rule::CheckRegistry;
 use ward_analysis_engine::domain::rule::RulePreset;
@@ -49,10 +50,11 @@ fn units(root: &Path) -> Vec<SourceUnit> {
             let mut files = Vec::new();
             sources(&base, &mut files);
             files.sort();
-            files.into_iter().map(move |file| {
+            files.into_iter().filter_map(move |file| {
                 let relative = file.strip_prefix(&base).expect("below the corpus").to_string_lossy().replace('\\', "/");
                 let text = fs::read_to_string(&file).expect("utf-8 source");
-                SourceUnit::new(format!("{name}/{relative}"), AnalysisLanguage::Rust, text).expect("a unit")
+                let path = format!("{name}/{relative}");
+                (!is_generated_source(&path, &text)).then(|| SourceUnit::new(path, AnalysisLanguage::Rust, text).expect("a unit"))
             })
         })
         .collect()

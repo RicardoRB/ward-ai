@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_engine::domain::check::is_generated_source;
 use ward_analysis_engine::domain::rule::{OptionValue, RuleDefinition, apply_options};
 use ward_cli::application::analysis::{DependencyAdapters, TypeFactsAdapters};
 use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, NodeTypeFactsAdapters, bundled_toolkit};
@@ -68,6 +69,9 @@ fn units(root: &Path) -> Vec<SourceUnit> {
                 || folders[..folders.len() - 1].iter().any(|folder| SKIPPED_FOLDERS.contains(folder));
             let language = language(&name).filter(|_| !skipped)?;
             let text = fs::read_to_string(path).ok()?;
+            if is_generated_source(&relative, &text) {
+                return None;
+            }
             SourceUnit::new(&relative, language, &text).ok()
         })
         .collect()

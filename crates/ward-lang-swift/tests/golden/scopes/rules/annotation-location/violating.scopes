@@ -1,8 +1,14 @@
 module
   function fetch @1:28
   function tap @2:22
+  function relay @3:27
+  function run @4:19
   function @1:1
     block @1:36
   function @2:1
     block @2:28
+  function @3:1
+    block @3:35
+  function @4:1
+    block @4:25
 references

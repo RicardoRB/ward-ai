@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_engine::domain::check::is_generated_source;
 use ward_analysis_engine::application::rule::CheckRegistry;
 use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
 use ward_lang_python::application::checks::python_providers;
@@ -41,11 +42,11 @@ fn sources(root: &Path, prefix: &str) -> Vec<SourceUnit> {
     files.sort();
     files
         .iter()
-        .map(|file| {
+        .filter_map(|file| {
             let name = file.strip_prefix(root).expect("below root");
             let text = fs::read_to_string(file).expect("utf-8 source");
             let path = format!("{prefix}{}", name.to_string_lossy().replace('\\', "/"));
-            SourceUnit::new(&path, AnalysisLanguage::Python, &text).expect("unit")
+            (!is_generated_source(&path, &text)).then(|| SourceUnit::new(&path, AnalysisLanguage::Python, &text).expect("unit"))
         })
         .collect()
 }
