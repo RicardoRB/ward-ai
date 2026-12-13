@@ -20,3 +20,9 @@ def cached():
     if _cache is None:
         _cache = build()
     return _cache
+
+
+def build(endpoint, *, _external=None, _scheme: str | None = None):
+    if _external is None:
+        _external = _scheme is not None
+    return endpoint, _external
