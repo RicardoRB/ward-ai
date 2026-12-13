@@ -120,6 +120,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["block"]
+without-child = ["comment"]
 parent-shape = [
   "(statement ..)",
   "(tryStatement ..)",
@@ -141,6 +142,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["block"]
+without-child = ["comment"]
 parent-shape = [
   "(statement ..)",
   "(tryStatement ..)",

@@ -51,12 +51,25 @@ pub fn left_curly(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
         .into_iter()
         .filter(|visit| visit.parent().is_some_and(|parent| BLOCK_OWNERS.contains(&parent.kind.as_str())))
         .filter(|visit| !is_type_literal_in_a_type(visit))
+        .filter(|visit| !is_standalone_block(visit))
         .filter(|visit| {
             let position = index[&visit.node.span.start_offset()];
             position > 0 && tokens[position - 1].span.end_line() < visit.node.span.start_line()
         })
         .map(|visit| visit.node.span)
         .collect()
+}
+
+/// A block that is a statement of its own: no owner token comes before its brace, so the brace
+/// has nothing to hang on.
+fn is_standalone_block(visit: &Visit<'_>) -> bool {
+    if visit.parent().is_none_or(|parent| parent.kind != "block") {
+        return false;
+    }
+    let mut owners = visit.ancestors.iter().rev().skip(1);
+    let first = owners.next().map(|node| node.kind.as_str());
+    let holder = if first == Some("statement") { owners.next().map(|node| node.kind.as_str()) } else { first };
+    matches!(holder, Some("sourceElement"))
 }
 
 /// Each `else`, `catch` and `finally` that starts a line after the closing brace it follows; a

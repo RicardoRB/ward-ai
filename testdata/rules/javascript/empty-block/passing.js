@@ -11,3 +11,14 @@ const g = () => {};
 class C {
   m() {}
 }
+if (c) {
+  // nothing to do
+}
+if (d) {
+  /* intentionally empty */
+}
+switch (e) {
+  default: {
+    // fall through to the caller
+  }
+}

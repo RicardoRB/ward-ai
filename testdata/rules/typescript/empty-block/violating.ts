@@ -7,6 +7,3 @@ try {
 } finally {
 }
 {}
-if (c) {
-  // nothing to do
-}
