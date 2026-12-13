@@ -121,6 +121,7 @@ not-root-shape = [
 ]
 not-descendant-shape = [
   "(singleExpression #expect|assert|expectTypeOf|assertType)",
+  "(singleExpression (identifier Identifier/^(expect|assert)[A-Z]/))",
 ]
 message = "the test calls no expect or assert, so it passes whatever the code does; add an assertion"
 '''
@@ -144,6 +145,7 @@ not-root-shape = [
 ]
 not-descendant-shape = [
   "(singleExpression #expect|assert|expectTypeOf|assertType)",
+  "(singleExpression (identifier Identifier/^(expect|assert)[A-Z]/))",
 ]
 message = "the test calls no expect or assert, so it passes whatever the code does; add an assertion"
 '''
@@ -161,6 +163,13 @@ kinds = ["singleExpression"]
 ancestor-kinds = ["functionDeclaration", "anonymousFunction", "propertyAssignment", "classTail"]
 ancestor-shape = [
   "(functionDeclaration 'function' Identifier/^[a-z_$]/ ..)",
+]
+# a named function expression is a value that its holder calls as a method
+every-ancestor-kinds = ["anonymousFunction"]
+every-ancestor-not-shape = ["(anonymousFunction (functionDeclaration ..) ..)"]
+# a function that declares the type of its `this` parameter says what the caller binds
+not-ancestor-shape = [
+  "(functionDeclaration .. (callSignature .. (parameterList .. (parameter (requiredParameter (identifierOrPattern (identifierName (reservedWord (keyword 'this')))) ..) ..) ..) ..) ..)",
 ]
 shape = [
   "(singleExpression 'this')",
@@ -182,6 +191,9 @@ ancestor-kinds = ["functionDeclaration", "anonymousFunction", "propertyAssignmen
 ancestor-shape = [
   "(functionDeclaration 'function' Identifier/^[a-z_$]/ ..)",
 ]
+# a named function expression is a value that its holder calls as a method
+every-ancestor-kinds = ["anonymousFunction"]
+every-ancestor-not-shape = ["(anonymousFunction (functionDeclaration ..) ..)"]
 shape = [
   "(singleExpression 'this')",
 ]

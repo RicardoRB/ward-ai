@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
-use ward_analysis_engine::domain::check::{leaves, visits};
+use ward_analysis_engine::domain::check::{Visit, leaves, visits};
 
 /// The nodes whose `{` opens a block of statements, a class body or a list of members.
 const BLOCK_OWNERS: [&str; 16] = [
@@ -35,6 +35,13 @@ fn index_of(tokens: &[&SyntaxNode]) -> BTreeMap<usize, usize> {
         .collect()
 }
 
+/// Whether the brace opens an object type that is no interface body, such as a type argument or a
+/// member type: it is a type, not a block.
+fn is_type_literal_in_a_type(visit: &Visit<'_>) -> bool {
+    visit.parent().is_some_and(|parent| parent.kind == "objectType")
+        && visit.ancestors.iter().rev().nth(1).is_none_or(|owner| owner.kind != "interfaceDeclaration")
+}
+
 /// Each opening brace of a block that stands on a line after the token before it.
 #[must_use]
 pub fn left_curly(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
@@ -43,6 +50,7 @@ pub fn left_curly(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
     visits(root, &|kind| kind == "'{'")
         .into_iter()
         .filter(|visit| visit.parent().is_some_and(|parent| BLOCK_OWNERS.contains(&parent.kind.as_str())))
+        .filter(|visit| !is_type_literal_in_a_type(visit))
         .filter(|visit| {
             let position = index[&visit.node.span.start_offset()];
             position > 0 && tokens[position - 1].span.end_line() < visit.node.span.start_line()
@@ -51,13 +59,20 @@ pub fn left_curly(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
         .collect()
 }
 
-/// Each `else`, `catch` and `finally` that starts a line after the closing brace it follows.
+/// Each `else`, `catch` and `finally` that starts a line after the closing brace it follows; a
+/// method named `catch` is none of them.
 #[must_use]
 pub fn right_curly(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
     let tokens = leaves(root);
+    let names: Vec<usize> = visits(root, &|kind| kind == "'catch'")
+        .into_iter()
+        .filter(|visit| visit.parent().is_some_and(|parent| parent.kind != "catchProduction"))
+        .map(|visit| visit.node.span.start_offset())
+        .collect();
     tokens
         .windows(2)
         .filter(|pair| matches!(pair[1].kind.as_str(), "'else'" | "'catch'" | "'finally'"))
+        .filter(|pair| !names.contains(&pair[1].span.start_offset()))
         .filter(|pair| pair[0].kind == "'}'" && pair[0].span.end_line() < pair[1].span.start_line())
         .map(|pair| pair[1].span)
         .collect()

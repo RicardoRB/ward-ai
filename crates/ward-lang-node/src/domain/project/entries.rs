@@ -36,6 +36,7 @@ pub fn entry_paths(files: &ProjectFiles, paths: &BTreeSet<String>) -> BTreeSet<S
     seeds.extend(tool_commands::documented(files));
     commands.extend(tool_commands::shell_commands(&seeds, files));
     entries.extend(tool_commands::sources(&commands, paths));
+    entries.extend(tool_commands::test_folders(&commands, paths));
     entries.extend(tool_commands::documented_sources(files, paths));
     entries.extend(tool_commands::compiled_sources(&commands, files, paths));
     entries.extend(tool_commands::open_inputs(&commands, paths));

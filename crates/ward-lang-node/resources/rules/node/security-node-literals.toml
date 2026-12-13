@@ -148,7 +148,7 @@ check = "forbidden-node"
 sources = "main"
 kinds = ["propertyAssignment"]
 shape = [
-  "(propertyAssignment #url|baseUrl|baseURL|baseurl|endpoint|apiUrl|apiURL|redirectUri|redirectURI|callbackUrl|callbackURL|webhookUrl|serverUrl ':' StringLiteral/^[\"'](?:http|ws):\\/\\/(?!(?:[^\\/@\"']*@)?(?:localhost|127\\.0\\.0\\.1|\\[::1\\]|0\\.0\\.0\\.0|[^\\/\"':]*\\.(?:local|localhost|test|internal|example))(?:[:\\/\"']))[^\"'\\s]+[\"']$/)",
+  "(propertyAssignment #url|baseUrl|baseURL|baseurl|endpoint|apiUrl|apiURL|redirectUri|redirectURI|callbackUrl|callbackURL|webhookUrl|serverUrl ':' StringLiteral/^[\"'](?:http|ws):\\/\\/(?!(?:[^\\/@\"']*@)?(?:localhost|127\\.0\\.0\\.1|\\[::1\\]|0\\.0\\.0\\.0|[^\\/\"':]*\\.(?:local|localhost|test|internal|example)|(?:www\\.)?example\\.(?:com|org|net))(?:[:\\/\"']))[^\"'\\s]+[\"']$/)",
 ]
 message = "this address uses http or ws, which send data in clear text; use https or wss"
 '''
@@ -165,7 +165,7 @@ check = "forbidden-node"
 sources = "main"
 kinds = ["propertyAssignment"]
 shape = [
-  "(propertyAssignment #url|baseUrl|baseURL|baseurl|endpoint|apiUrl|apiURL|redirectUri|redirectURI|callbackUrl|callbackURL|webhookUrl|serverUrl ':' StringLiteral/^[\"'](?:http|ws):\\/\\/(?!(?:[^\\/@\"']*@)?(?:localhost|127\\.0\\.0\\.1|\\[::1\\]|0\\.0\\.0\\.0|[^\\/\"':]*\\.(?:local|localhost|test|internal|example))(?:[:\\/\"']))[^\"'\\s]+[\"']$/)",
+  "(propertyAssignment #url|baseUrl|baseURL|baseurl|endpoint|apiUrl|apiURL|redirectUri|redirectURI|callbackUrl|callbackURL|webhookUrl|serverUrl ':' StringLiteral/^[\"'](?:http|ws):\\/\\/(?!(?:[^\\/@\"']*@)?(?:localhost|127\\.0\\.0\\.1|\\[::1\\]|0\\.0\\.0\\.0|[^\\/\"':]*\\.(?:local|localhost|test|internal|example)|(?:www\\.)?example\\.(?:com|org|net))(?:[:\\/\"']))[^\"'\\s]+[\"']$/)",
 ]
 message = "this address uses http or ws, which send data in clear text; use https or wss"
 '''

@@ -857,7 +857,7 @@ fn a_java_classpath_jar_lets_a_type_rule_see_the_types_of_its_classes() {
         eprintln!("SKIPPED: no javac and jar in JAVA_HOME or on the PATH");
         return;
     };
-    assert_eq!(ignored_size_reports(&without), (false, true), "without the jar the type of Names is unknown, so the rule reports low");
+    assert_eq!(ignored_size_reports(&without), (false, false), "without the jar the type of Names is unknown, so the rule reports nothing");
     assert_eq!(ignored_size_reports(&with), (true, false), "with the jar Names is a List, so the ignored size() is reported");
 }
 

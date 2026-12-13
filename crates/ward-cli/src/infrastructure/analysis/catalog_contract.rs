@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 202] = [
+const OPT_IN_ONLY: [&str; 204] = [
     // a null return after a call that always throws is reported, which the rule cannot see
     "ward:java/return-missing-nullable",
     // pedantic, nursery and restriction rules of batch 20 that report idiomatic code or decide from names in one file
@@ -293,6 +293,9 @@ const OPT_IN_ONLY: [&str; 202] = [
     "ward:csharp/out-of-range-guard-throw-helper",
     "ward:csharp/redundant-lambda",
     "ward:csharp/string-format-without-provider",
+    // the corpus labels a false positive for each: a name the type checker does not know is a runtime global, and a file or binary is reached through a document or a process call the import graph does not read
+    "ward:typescript/no-undef",
+    "ward:typescript/knip-files",
 ];
 
 const SECURITY_PAGE: &str = "security";

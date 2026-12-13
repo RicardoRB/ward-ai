@@ -46,6 +46,10 @@ pub fn join(directory: &str, relative: &str) -> Option<String> {
 /// compiles from, after the exact file has been tried.
 #[must_use]
 pub fn file(files: &BTreeSet<String>, base: &str) -> Option<String> {
+    if base.is_empty() {
+        // the project root: its index file has no folder in front of it
+        return EXTENSIONS.iter().map(|extension| format!("index{extension}")).find(|candidate| files.contains(candidate));
+    }
     if files.contains(base) {
         return Some(base.to_owned());
     }
@@ -67,4 +71,17 @@ fn substituted(files: &BTreeSet<String>, base: &str) -> Option<String> {
         .filter_map(|(from, to)| base.strip_suffix(from).map(|stem| (stem, *to)))
         .flat_map(|(stem, to)| to.iter().map(move |ext| format!("{stem}{ext}")))
         .find(|candidate| files.contains(candidate))
+}
+
+#[cfg(test)]
+mod root_tests {
+    use super::file;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn the_project_root_names_its_index_file() {
+        let files: BTreeSet<String> = ["index.js", "lib/a.js"].into_iter().map(str::to_owned).collect();
+        assert_eq!(file(&files, ""), Some("index.js".to_owned()));
+        assert_eq!(file(&BTreeSet::new(), ""), None);
+    }
 }

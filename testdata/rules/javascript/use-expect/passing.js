@@ -1,3 +1,4 @@
+import { it } from 'vitest';
 it("asserts", () => {
   expect(go()).toBe(undefined);
 });
@@ -10,3 +11,6 @@ describe("suite", () => {
 });
 // it("x", () => { go(); }) in a comment
 const text = 'it("x", () => { go(); })';
+it("asserts through a helper", () => {
+  expectMatch(go());
+});
