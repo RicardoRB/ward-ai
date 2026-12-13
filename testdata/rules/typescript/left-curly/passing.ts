@@ -31,3 +31,17 @@ export type Wrapped = Pair<
     in: { id: number };
   }
 >;
+
+export function scoped(items) {
+  const total = items.length;
+  {
+    const inner = total + 1;
+    run(inner);
+  }
+  return total;
+}
+
+{
+  const top = 1;
+  run(top);
+}

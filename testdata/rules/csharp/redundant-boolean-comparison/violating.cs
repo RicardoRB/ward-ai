@@ -7,3 +7,15 @@ public class Check
         return flag == false;
     }
 }
+public class Other
+{
+    public bool Run(Holder holder)
+    {
+        return holder.Flag == true;
+    }
+}
+
+public class Holder
+{
+    public bool Flag { get; set; }
+}

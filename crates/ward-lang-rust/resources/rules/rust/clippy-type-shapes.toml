@@ -52,6 +52,11 @@ shape = [
 not-root-shape = [
   "(! (| (^ (& (useTree (simplePath #std|alloc ..) ..) (^ #LinkedList))) (^ (typePath (typePathSegment #std|alloc) '::' (typePathSegment #collections) '::' (typePathSegment #LinkedList ..)))))",
 ]
+# a trait implemented for the list gives the author no choice of collection
+ancestor-kinds = ["traitImpl"]
+not-ancestor-shape = [
+  "(traitImpl 'impl' .. 'for' (^ (typePath .. (typePathSegment #LinkedList ..))) ..)",
+]
 message = "a linked list is slower than a Vec or a VecDeque for nearly every use; pick one of those"
 '''
 

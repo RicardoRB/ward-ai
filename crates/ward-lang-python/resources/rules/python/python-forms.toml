@@ -93,6 +93,11 @@ shape = [
   "(atom_expr #typing (trailer '.' #Union) (trailer '[' ..))",
 ]
 certainty = "low"
+# A quoted forward reference cannot join an alias with `|` at run time.
+not-shape = [
+  "(atom_expr #Union (trailer '[' (subscriptlist .. STRING ..) ']'))",
+  "(atom_expr #typing (trailer '.' #Union) (trailer '[' (subscriptlist .. STRING ..) ']'))",
+]
 not-root-shape = [
   "(! (^ (| (import_name 'import' (^ #typing)) (import_from 'from' (| #typing (dotted_name #typing '.' ..)) 'import' ..))))",
 ]

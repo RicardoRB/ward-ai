@@ -458,6 +458,7 @@ every-ancestor-not-shape = [
   "(functionDeclaration ..)",
   "(propertyAssignment ..)",
   "(anonymousFunction 'function' ..)",
+  "(anonymousFunction 'async' 'function' ..)",
 ]
 shape = [
   "(singleExpression 'this')",
@@ -481,6 +482,7 @@ every-ancestor-not-shape = [
   "(functionDeclaration ..)",
   "(propertyAssignment ..)",
   "(anonymousFunction 'function' ..)",
+  "(anonymousFunction 'async' 'function' ..)",
 ]
 shape = [
   "(singleExpression 'this')",

@@ -1,6 +1,6 @@
 //! Unused parameters, unused private typing names, reassigned parameters, repeated string literals,
 //! unannotated dataclass fields, async functions that never await and other checks of one definition.
-use super::bodies::{child, own, own_scope};
+use super::bodies::{child, own, own_scope, parameter_names};
 use super::class_index::bases_of;
 use super::docstring::{docstring, docstrings};
 use super::helpers::{bare_name, binding_targets, decorator_names, of_kinds, unwrap_any};
@@ -453,8 +453,10 @@ fn used_dummy_variable(root: &SyntaxNode) -> Vec<Hit> {
         }
         let mut reported = BTreeSet::new();
         // A name declared `global` or `nonlocal` is a variable of the module or of the outer function, not a local dummy.
-        let outside: BTreeSet<String> =
+        let mut outside: BTreeSet<String> =
             own_scope(visit.node, &["global_stmt", "nonlocal_stmt"]).into_iter().flat_map(|declaration| leaves(declaration).into_iter().map(text)).collect();
+        // A parameter named with an underscore is part of the signature, so it cannot be renamed as a local dummy.
+        outside.extend(parameter_names(visit.node));
         for statement in own_scope(visit.node, &["expr_stmt"]) {
             for target in assigned_targets(statement) {
                 let Some(name) = bare_name(target) else { continue };

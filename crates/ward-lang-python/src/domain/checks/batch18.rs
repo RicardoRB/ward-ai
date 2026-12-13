@@ -598,7 +598,10 @@ pub fn import_private_name(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .into_iter()
         .filter(|visit| {
             let relative = visit.node.kind == "import_from" && leaves(visit.node).get(1).is_some_and(|t| text(t).starts_with('.'));
-            !relative && imported_words(visit.node).iter().any(|word| is_private(word))
+            // `_typeshed` is the stub-only module that typeshed documents for typing-only imports.
+            let words = imported_words(visit.node);
+            let typeshed = words.first().is_some_and(|word| word == "_typeshed");
+            !relative && !typeshed && words.iter().any(|word| is_private(word))
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()
@@ -738,7 +741,9 @@ pub fn pytest_useless_yield_fixture(root: &SyntaxNode, _unit: &SourceUnit) -> Ve
             let [only] = yields.as_slice() else { return None };
             let block = function.children.iter().find(|c| c.kind == "block")?;
             let last = *statements(block).last()?;
-            within_span(last.span, only.span).then(|| Hit::at(only.span))
+            // A yield nested in `with`, `try` or a loop has its teardown there, and `yield from` runs the teardown of the generator it delegates to.
+            let bare = last.span.start_offset() == only.span.start_offset() && !leaves(only).get(1).is_some_and(|word| text(word) == "from");
+            (bare && within_span(last.span, only.span)).then(|| Hit::at(only.span))
         })
         .collect()
 }
