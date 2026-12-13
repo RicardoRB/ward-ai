@@ -1,6 +1,11 @@
 package fixture.model
 
+import java.net.Socket
 import java.util.Date
+
+typealias StringBuilder = java.lang.StringBuilder
+
+fun open(socket: Socket): fixture.model.Socket = fixture.model.Socket()
 
 class Event(
     val at: Date,
