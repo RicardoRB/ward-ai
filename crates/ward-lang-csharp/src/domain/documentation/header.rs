@@ -42,11 +42,13 @@ fn comment_body(comment: &SyntaxNode) -> String {
     }
 }
 
-/// The header of a file: the comments from the first line that touch each other.
+/// The header of a file: the first comments of the file, before any code, that touch each other.
+/// A directive line such as `#region License` may come before them; the lexer blanks it, so the
+/// block may start below line 1.
 fn read_header(root: &SyntaxNode) -> Option<Header<'_>> {
     let mut comments = Vec::new();
     leading_comments(root, &mut comments);
-    let first = *comments.first().filter(|first| first.span.start_line() == 1 && is_header_comment(first))?;
+    let first = *comments.first().filter(|first| is_header_comment(first))?;
     let mut block = vec![first];
     for comment in &comments[1..] {
         let last = block[block.len() - 1];

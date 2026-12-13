@@ -193,6 +193,7 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
+certainty = "low"
 kinds = ["namespace_declaration"]
 message = "use a file-scoped namespace"
 '''

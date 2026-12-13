@@ -11,6 +11,7 @@ public class Samples
 
     public string BaseUrl = "https://api.shop-example.test/v1";
     public string Loopback = "http://127.0.0.1:8080/";
+    public string Emulator = "http://10.0.2.2:11632/";
 
     // client.GetStringAsync("http://api.shop-example.test/v1");
     public string Remark => "see http://docs.shop-example.test/ for http usage";

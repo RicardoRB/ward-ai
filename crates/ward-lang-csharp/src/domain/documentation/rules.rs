@@ -357,7 +357,31 @@ pub(super) fn repeated_partial_summaries<'a>(decls: &'a [Decl<'a>]) -> Vec<&'a D
     repeated
 }
 
-/// The `///` lines of the documentation block with nothing on them.
+/// Whether a line opens (`true`), closes (`false`) or leaves alone (`None`) a verbatim section
+/// that starts with `open` and ends with `close`: what follows the last `open` decides.
+fn verbatim_after(line: &str, open: &str, close: &str) -> Option<bool> {
+    match line.rfind(open) {
+        Some(at) => Some(!line[at..].contains(close)),
+        None => line.contains(close).then_some(false),
+    }
+}
+
+/// The `///` lines of the documentation block with nothing on them. A line inside a `<code>`
+/// element or a CDATA section is part of the sample, not of the text.
 pub(super) fn blank_documentation_lines<'a>(decl: &Decl<'a>) -> Vec<&'a SyntaxNode> {
-    decl.docs.iter().copied().filter(|comment| text(comment).strip_prefix("///").is_some_and(|rest| rest.trim().is_empty())).collect()
+    let (mut in_code, mut in_cdata) = (false, false);
+    let mut found = Vec::new();
+    for comment in decl.docs.iter().copied() {
+        let body = text(comment);
+        let Some(rest) = body.strip_prefix("///") else { continue };
+        if rest.trim().is_empty() {
+            if !in_code && !in_cdata {
+                found.push(comment);
+            }
+            continue;
+        }
+        in_code = verbatim_after(rest, "<code", "</code>").unwrap_or(in_code);
+        in_cdata = verbatim_after(rest, "<![CDATA[", "]]>").unwrap_or(in_cdata);
+    }
+    found
 }

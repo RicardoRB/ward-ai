@@ -61,6 +61,7 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
+certainty = "low"
 kinds = ["primary_expression"]
 shape = [
   "(primary_expression (primary_expression (primary_expression #Encoding '.' #UTF8) '.' #GetBytes) '(' (argument_list (argument String_Literal)) ')')",
