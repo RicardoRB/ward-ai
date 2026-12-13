@@ -432,6 +432,7 @@ shape = [
 not-parent-shape = [
   "(expression _ '(' ..)",
 ]
+certainty = "low"
 message = "a binding that starts with an underscore is read; the underscore says it is unused, so drop it from the name"
 '''
 

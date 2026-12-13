@@ -34,3 +34,14 @@ fn show() -> &'static str {
     // fn new() -> Config
     "fn new() -> Config"
 }
+
+struct Shared {
+    size: usize,
+}
+
+impl Shared {
+    fn new() -> &'static Shared {
+        static ONLY: Shared = Shared { size: 1 };
+        &ONLY
+    }
+}

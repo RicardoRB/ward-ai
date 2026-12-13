@@ -9,3 +9,8 @@ fn effects(a: i32) -> i32 {
     let _ = (sum, pair, text);
     build() + a
 }
+
+async fn pause() {
+    sleep(ms(10)).await;
+    yield_now().await;
+}

@@ -29,9 +29,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["statements"]
 shape = [
-  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) '=' (expression (pathInExpression #Vec '::' #new) '(' ')') ';') (^ (expression _ '.' #read|read_exact|read_to_end '(' (callParams (expression '&' 'mut' $v)) ')')) ..)",
-  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) '=' (expression (pathInExpression #Vec '::' #with_capacity) '(' (callParams ..) ')') ';') (^ (expression _ '.' #read|read_exact|read_to_end '(' (callParams (expression '&' 'mut' $v)) ')')) ..)",
-  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) '=' (expression (macroInvocation (simplePath (simplePathSegment #vec)) '!' (delimTokenTree '[' ']'))) ';') (^ (expression _ '.' #read|read_exact|read_to_end '(' (callParams (expression '&' 'mut' $v)) ')')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) '=' (expression (pathInExpression #Vec '::' #new) '(' ')') ';') (^ (expression _ '.' #read|read_exact '(' (callParams (expression '&' 'mut' $v)) ')')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) '=' (expression (pathInExpression #Vec '::' #with_capacity) '(' (callParams ..) ')') ';') (^ (expression _ '.' #read|read_exact '(' (callParams (expression '&' 'mut' $v)) ')')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $v@chain) '=' (expression (macroInvocation (simplePath (simplePathSegment #vec)) '!' (delimTokenTree '[' ']'))) ';') (^ (expression _ '.' #read|read_exact '(' (callParams (expression '&' 'mut' $v)) ')')) ..)",
 ]
 certainty = "low"
 message = "the vector is empty, so the read fills no bytes; give it a length first, for instance with vec![0; n] or resize"
@@ -84,6 +84,11 @@ kinds = ["statements"]
 shape = [
   "(statements .. (letStatement 'let' (identifierPattern 'mut' $x@chain) ..) (expressionWithBlock (ifExpression 'if' _ (blockExpression '{' (statements (expressionStatement (expression $x '=' _) ';')) '}'))) ..)",
   "(statements .. (letStatement 'let' (identifierPattern 'mut' $x@chain) ..) (expressionWithBlock (ifExpression 'if' _ (blockExpression '{' (statements (expressionStatement (expression $x '=' _) ';')) '}') 'else' (blockExpression '{' (statements (expressionStatement (expression $x '=' _) ';')) '}'))) ..)",
+]
+not-shape = [
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $x@chain) ..) (expressionWithBlock (ifExpression 'if' (^ $x) ..)) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $x@chain) ..) (expressionWithBlock (ifExpression 'if' _ (blockExpression '{' (statements (expressionStatement (expression $x '=' (^ $x)) ';')) '}') ..)) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $x@chain) ..) (expressionWithBlock (ifExpression 'if' _ (blockExpression '{' (statements (expressionStatement (expression $x '=' (expression (macroInvocation #format '!' ..))) ';')) '}') ..)) ..)",
 ]
 message = "the variable is declared and then set by a plain if; bind it to the if expression instead"
 '''

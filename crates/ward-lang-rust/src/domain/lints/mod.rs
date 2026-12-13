@@ -277,6 +277,11 @@ pub fn new_ret_no_self(message: String) -> Box<dyn RuleCheck> {
     boxed(message, derives::new_ret_no_self)
 }
 
+/// A public method that returns a changed `Self` and is not marked `must_use`.
+pub fn return_self_not_must_use(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, derives::return_self_not_must_use)
+}
+
 /// A doc comment whose long first paragraph is followed by more paragraphs.
 pub fn too_long_first_doc_paragraph(message: String) -> Box<dyn RuleCheck> {
     boxed(message, doc_sections::too_long_first_doc_paragraph)

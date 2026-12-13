@@ -64,6 +64,8 @@ pub struct Position {
     pub next_of: String,
     /// The spellings of the first token that the sibling after the `next_of` node must not start with.
     pub not_next_tokens: BTreeSet<String>,
+    /// Shapes of which the sibling after the `next_of` node must have none (`not-next-shape`).
+    pub not_next_shapes: Vec<Shape>,
     /// The kinds of the ancestors that `every_ancestor_text` reads.
     pub every_ancestor_kinds: BTreeSet<String>,
     /// A pattern that the text of every ancestor of those kinds must match.
@@ -542,9 +544,15 @@ impl Position {
         }
         let siblings = &chain[at - 1].children;
         let own = siblings.iter().position(|s| std::ptr::eq(s, chain[at]));
-        own.and_then(|n| siblings.get(n + 1))
-            .and_then(first_leaf)
+        let next = own.and_then(|n| siblings.get(n + 1));
+        next.and_then(first_leaf)
             .is_none_or(|first| !self.not_next_tokens.contains(leaf_text(first)))
+            && next.is_none_or(|after| {
+                !self
+                    .not_next_shapes
+                    .iter()
+                    .any(|shape| shape.matches_through_wrappers(after))
+            })
     }
 }
 

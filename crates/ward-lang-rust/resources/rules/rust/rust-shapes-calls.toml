@@ -433,10 +433,9 @@ category = "complexity"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["macroInvocationSemi", "macroInvocation"]
+kinds = ["expression"]
 shape = [
-  "(macroInvocationSemi #write|writeln '!' '(' (expression (pathInExpression .. #stdout|stderr) '(' ')') ',' ..)",
-  "(macroInvocation #write|writeln '!' (delimTokenTree '(' (expression (pathInExpression .. #stdout|stderr) '(' ')') ',' ..))",
+  "(expression (expression (macroInvocation #write|writeln '!' (delimTokenTree '(' (expression (pathInExpression .. #stdout|stderr) '(' ')') ',' ..))) '.' #unwrap|expect '(' ..)",
 ]
 certainty = "low"
 message = "the macro writes to standard output or error through an explicit handle; use print, println, eprint or eprintln"

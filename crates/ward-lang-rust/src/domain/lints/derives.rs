@@ -1,7 +1,7 @@
 //! Trait derives and trait impls of one type that stand in one scope: a derive that a hand-written impl of a related
 //! trait contradicts, and the inherent constructors that a missing `Default` impl leaves bare.
 use super::Found;
-use crate::domain::trees::{child, children, find, text};
+use crate::domain::trees::{child, children, find, leaves, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// What one scope says about its types.
@@ -12,6 +12,8 @@ struct Facts<'a> {
     traits: Vec<TraitImpl<'a>>,
     /// The inherent `impl` blocks of a type without generic parameters.
     inherent: Vec<(String, &'a SyntaxNode)>,
+    /// Every item of the scope.
+    items: Vec<&'a SyntaxNode>,
 }
 
 struct TraitImpl<'a> {
@@ -33,6 +35,13 @@ impl Facts<'_> {
 
     fn has(&self, on: &str, name: &str) -> bool {
         self.derives(on, name) || self.implements(on, name)
+    }
+
+    /// Whether the scope defines `on` with a `#[must_use]` attribute.
+    fn must_use_type(&self, on: &str) -> bool {
+        self.types
+            .iter()
+            .any(|(t, _, item)| t == on && children(item, "outerAttribute").any(|a| text(a).starts_with("#[must_use")))
     }
 
     fn defines(&self, on: &str) -> bool {
@@ -123,6 +132,34 @@ pub(super) fn new_without_default(root: &SyntaxNode) -> Vec<Found> {
     })
 }
 
+/// A public method that takes `self` and returns `Self` without `#[must_use]`, on a type that is not `#[must_use]` itself.
+pub(super) fn return_self_not_must_use(root: &SyntaxNode) -> Vec<Found> {
+    run(root, |facts| {
+        let mut found = Vec::new();
+        for item in facts.items.iter().copied() {
+            let Some(block) = child(item, "visItem").and_then(|v| child(v, "implementation")).and_then(|i| child(i, "inherentImpl")) else { continue };
+            let on = child(block, "type_").map(|t| last_segment(&text(t))).unwrap_or_default();
+            if facts.must_use_type(&on) {
+                continue;
+            }
+            found.extend(children(block, "associatedItem").filter(|m| is_unmarked_self_builder(m)).map(|m| Found::sure(m.span)));
+        }
+        found
+    })
+}
+
+fn is_unmarked_self_builder(member: &SyntaxNode) -> bool {
+    let marked = children(member, "outerAttribute").any(|a| text(a).starts_with("#[must_use"));
+    let returns_self = |f: &SyntaxNode| {
+        child(f, "functionReturnType").is_some_and(|r| text(r).trim_start_matches("->") == "Self")
+    };
+    !marked
+        && is_public(member)
+        && function(member).is_some_and(|f| {
+            child(f, "functionParameters").is_some_and(|p| child(p, "selfParam").is_some()) && returns_self(f)
+        })
+}
+
 pub(super) fn self_named_constructors(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
         let mut found = Vec::new();
@@ -153,8 +190,9 @@ fn is_new_of_other_type(member: &SyntaxNode, on: &str) -> bool {
     function(member).is_some_and(|f| {
         let named = child(f, "identifier").is_some_and(|i| text(i) == "new");
         let no_receiver = child(f, "functionParameters").is_none_or(|p| child(p, "selfParam").is_none());
-        let returned = child(f, "functionReturnType").map(text).unwrap_or_default();
-        let mentions = returned.split(|c: char| !c.is_alphanumeric() && c != '_').any(|w| w == "Self" || w == on);
+        let mut tokens = Vec::new();
+        child(f, "functionReturnType").into_iter().for_each(|r| leaves(r, &mut tokens));
+        let mentions = tokens.iter().any(|t| text(t) == "Self" || text(t) == on);
         named && no_receiver && !mentions
     })
 }
@@ -183,8 +221,9 @@ fn visit(node: &SyntaxNode, scan: Scan, found: &mut Vec<Found>) {
 }
 
 fn facts(scope: &SyntaxNode) -> Facts<'_> {
-    let mut facts = Facts { types: Vec::new(), traits: Vec::new(), inherent: Vec::new() };
+    let mut facts = Facts { types: Vec::new(), traits: Vec::new(), inherent: Vec::new(), items: Vec::new() };
     for item in children(scope, "item") {
+        facts.items.push(item);
         let Some(visible) = child(item, "visItem") else { continue };
         if let Some(defined) = defined_type(visible) {
             facts.types.push((defined, derived(item), item));

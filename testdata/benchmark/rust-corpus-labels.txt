@@ -804,3 +804,638 @@ ward:rust/unreadable-literal | zoxide/src/db/mod.rs:373 | tp | integer 946684800
 ward:rust/unreadable-literal | zoxide/src/db/mod.rs:398 | tp | integer 946684800 has nine ungrouped digits
 ward:rust/unreadable-literal | zoxide/src/db/mod.rs:419 | tp | integer 946684800 has nine ungrouped digits
 ward:rust/wildcard-imports | fd/src/regex_helper.rs:60 | tp | glob import of the module regex_syntax::hir inside the function
+ward:rust/as-ptr-cast-mut | tokio/tokio/src/signal/reusable_box.rs:90 | fp | NonNull::as_ptr already returns a mutable pointer, not the pointer of a shared borrow
+ward:rust/as-ptr-cast-mut | tokio/tokio/tests/io_async_fd.rs:905 | tp | as_ptr of a shared slice cast to a mutable void pointer
+ward:rust/as-ptr-cast-mut | tokio/tokio/tests/io_poll_aio.rs:294 | tp | as_ptr of a shared constant buffer cast to a mutable pointer
+ward:rust/as-ptr-cast-mut | tokio/tokio/tests/io_poll_aio.rs:315 | tp | as_ptr of a shared constant buffer cast to a mutable pointer
+ward:rust/assertions-on-constants | ripgrep/crates/ignore/tests/gitignore_matched_path_or_any_parents_tests.rs:21 | tp | assert!(false) in a test, which panic! states directly
+ward:rust/assertions-on-result-states | fd/src/filter/size.rs:248 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio-util/tests/codecs.rs:327 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio-util/tests/codecs.rs:364 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio-util/tests/codecs.rs:88 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio-util/tests/framed_write.rs:158 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio-util/tests/framed_write.rs:95 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio-util/tests/task_join_queue.rs:57 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio-util/tests/time_delay_queue.rs:886 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio/src/sync/tests/atomic_waker.rs:108 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio/tests/io_lines.rs:108 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio/tests/rt_basic.rs:383 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio/tests/sync_mpsc.rs:1351 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio/tests/sync_mpsc.rs:1395 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio/tests/sync_mpsc.rs:1412 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio/tests/sync_mpsc.rs:1600 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio/tests/sync_once_cell.rs:253 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio/tests/sync_once_cell.rs:43 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio/tests/sync_semaphore.rs:190 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio/tests/sync_semaphore.rs:416 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assertions-on-result-states | tokio/tokio/tests/sync_set_once.rs:49 | tp | assert! on is_ok or is_err of a Result, hiding the value that unwrap or unwrap_err would show
+ward:rust/assign-op-pattern | ripgrep/crates/globset/src/fnv.rs:26 | tp | self.0 = self.0 ^ x on a u64 is ^=
+ward:rust/assign-op-pattern | tokio/tokio/src/io/async_fd.rs:1098 | fp | Ready implements Sub but not SubAssign, so -= does not compile
+ward:rust/assign-op-pattern | tokio/tokio/src/io/async_fd.rs:1326 | fp | Ready implements Sub but not SubAssign, so -= does not compile
+ward:rust/assigning-clones | ripgrep/crates/ignore/src/walk.rs:1155 | fp | Ignore derives Clone, so clone_from is the default and reuses nothing
+ward:rust/assigning-clones | ripgrep/crates/searcher/src/searcher/mod.rs:799 | fp | BinaryDetection derives Clone, so clone_from is the default and reuses nothing
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:1431 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:1451 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:2330 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:2394 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:2646 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:3428 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4200 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4374 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4484 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:4578 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:5006 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:5059 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:5127 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:6567 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:6625 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:6851 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:6857 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:7285 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | ripgrep/crates/core/flags/defs.rs:7401 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/bool-assert-comparison | tokio/tokio/src/sync/tests/loom_watch.rs:58 | tp | assert_eq! compares a bool value with a true or false literal
+ward:rust/borrow-as-ptr | tokio/tokio/src/net/unix/ucred.rs:131 | tp | a reference is created and cast to a raw pointer; &raw const or &raw mut avoids the reference
+ward:rust/borrow-as-ptr | tokio/tokio/src/net/unix/ucred.rs:177 | tp | a reference is created and cast to a raw pointer; &raw const or &raw mut avoids the reference
+ward:rust/borrow-as-ptr | tokio/tokio/tests/io_async_fd.rs:848 | tp | a reference is created and cast to a raw pointer; &raw const or &raw mut avoids the reference
+ward:rust/borrow-as-ptr | tokio/tokio/tests/io_async_fd.rs:879 | tp | a reference is created and cast to a raw pointer; &raw const or &raw mut avoids the reference
+ward:rust/borrow-as-ptr | tokio/tokio/tests/io_async_fd.rs:910 | tp | a reference is created and cast to a raw pointer; &raw const or &raw mut avoids the reference
+ward:rust/borrow-as-ptr | tokio/tokio/tests/io_buf_reader.rs:379 | tp | a reference is created and cast to a raw pointer; &raw const or &raw mut avoids the reference
+ward:rust/borrow-as-ptr | tokio/tokio/tests/sync_rwlock.rs:315 | tp | a reference is created and cast to a raw pointer; &raw const or &raw mut avoids the reference
+ward:rust/borrow-as-ptr | tokio/tokio/tests/sync_rwlock.rs:343 | tp | a reference is created and cast to a raw pointer; &raw const or &raw mut avoids the reference
+ward:rust/byte-char-slices | ripgrep/crates/matcher/src/lib.rs:253 | tp | slice of byte character literals that a byte string literal writes shorter
+ward:rust/byte-char-slices | ripgrep/crates/regex/src/non_matching.rs:142 | tp | slice of byte character literals that a byte string literal writes shorter
+ward:rust/byte-char-slices | ripgrep/crates/regex/src/non_matching.rs:152 | tp | slice of byte character literals that a byte string literal writes shorter
+ward:rust/byte-char-slices | ripgrep/crates/regex/src/non_matching.rs:153 | tp | slice of byte character literals that a byte string literal writes shorter
+ward:rust/byte-char-slices | ripgrep/crates/regex/src/non_matching.rs:154 | tp | slice of byte character literals that a byte string literal writes shorter
+ward:rust/byte-char-slices | ripgrep/crates/regex/src/non_matching.rs:155 | tp | slice of byte character literals that a byte string literal writes shorter
+ward:rust/byte-char-slices | ripgrep/crates/regex/src/non_matching.rs:156 | tp | slice of byte character literals that a byte string literal writes shorter
+ward:rust/byte-char-slices | ripgrep/crates/regex/src/non_matching.rs:157 | tp | slice of byte character literals that a byte string literal writes shorter
+ward:rust/cognitive-complexity | fd/src/filetypes.rs:50 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | fd/src/walk.rs:196 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | fd/src/walk.rs:441 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | ripgrep/crates/core/flags/hiargs.rs:113 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | ripgrep/crates/core/flags/parse.rs:221 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | ripgrep/crates/ignore/src/dir.rs:548 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | ripgrep/crates/ignore/src/walk.rs:1136 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | ripgrep/crates/ignore/src/walk.rs:1703 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | ripgrep/crates/printer/src/hyperlink/mod.rs:102 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | ripgrep/crates/printer/src/standard.rs:1115 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | ripgrep/crates/searcher/src/searcher/core.rs:330 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | ripgrep/crates/searcher/src/searcher/core.rs:385 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | ripgrep/crates/searcher/src/searcher/glue.rs:166 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | tokio/examples/named-pipe-ready.rs:4 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | tokio/tokio-stream/src/stream_map.rs:597 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | tokio/tokio/src/sync/batch_semaphore.rs:432 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | tokio/tokio/src/sync/broadcast.rs:1256 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | tokio/tokio/src/sync/notify.rs:1105 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | tokio/tokio/tests/net_named_pipe.rs:148 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/cognitive-complexity | tokio/tokio/tests/tcp_stream.rs:45 | tp | the function scores over the limit of 25 with its nested branches and loops
+ward:rust/comparison-chain | ripgrep/crates/regex/src/literal.rs:606 | tp | if a < b ... else if b < a compares the same pair twice; a match on cmp states it once
+ward:rust/comparison-chain | ripgrep/crates/regex/src/literal.rs:615 | tp | if a < b ... else if b < a compares the same pair twice; a match on cmp states it once
+ward:rust/crate-in-macro-def | ripgrep/crates/core/messages.rs:70 | tp | exported macro_rules names crate:: instead of $crate::
+ward:rust/crate-in-macro-def | ripgrep/crates/core/messages.rs:81 | tp | exported macro_rules names crate:: instead of $crate::
+ward:rust/crate-in-macro-def | ripgrep/crates/core/messages.rs:91 | tp | exported macro_rules names crate:: instead of $crate::
+ward:rust/crate-in-macro-def | ripgrep/tests/macros.rs:1 | tp | exported macro_rules names crate:: instead of $crate::
+ward:rust/doc-lazy-continuation | ripgrep/crates/ignore/src/types.rs:440 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/ignore/src/types.rs:441 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/ignore/src/walk.rs:466 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/ignore/src/walk.rs:469 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/ignore/src/walk.rs:470 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/ignore/src/walk.rs:471 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/ignore/src/walk.rs:472 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/ignore/src/walk.rs:474 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/ignore/src/walk.rs:475 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/ignore/src/walk.rs:477 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/ignore/src/walk.rs:478 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/ignore/src/walk.rs:485 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/printer/src/json.rs:588 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/printer/src/json.rs:594 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/printer/src/standard.rs:635 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/printer/src/standard.rs:637 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | ripgrep/crates/printer/src/summary.rs:480 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | tokio/tokio-util/src/codec/framed.rs:26 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | tokio/tokio-util/src/codec/framed_read.rs:24 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-lazy-continuation | tokio/tokio-util/src/codec/framed_read.rs:25 | tp | list item text continues on a doc line that is not indented to the item
+ward:rust/doc-overindented-list-items | ripgrep/crates/ignore/src/types.rs:436 | tp | continuation line of a list item indented further than the item text
+ward:rust/doc-overindented-list-items | ripgrep/crates/ignore/src/types.rs:438 | tp | continuation line of a list item indented further than the item text
+ward:rust/doc-overindented-list-items | ripgrep/crates/ignore/src/types.rs:439 | tp | continuation line of a list item indented further than the item text
+ward:rust/doc-overindented-list-items | tokio/tokio/src/io/bsd/poll_aio.rs:178 | tp | continuation line of a list item indented further than the item text
+ward:rust/doc-overindented-list-items | tokio/tokio/src/io/bsd/poll_aio.rs:179 | tp | continuation line of a list item indented further than the item text
+ward:rust/doc-overindented-list-items | tokio/tokio/src/io/bsd/poll_aio.rs:182 | tp | continuation line of a list item indented further than the item text
+ward:rust/double-ended-iterator-last | ripgrep/crates/printer/src/json.rs:945 | tp | last on a double-ended iterator walks it all; next_back starts from the end
+ward:rust/duration-suboptimal-units | fd/src/filter/time.rs:109 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | fd/src/filter/time.rs:149 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | fd/src/filter/time.rs:177 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | ripgrep/tests/misc.rs:1160 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/src/runtime/tests/loom_blocking.rs:143 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/src/runtime/tests/loom_blocking.rs:184 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/rt_unstable_metrics.rs:366 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/sync_mutex.rs:106 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/sync_mutex_owned.rs:72 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/task_hooks.rs:171 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/task_local_set.rs:499 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/task_local_set.rs:525 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/time_alt.rs:188 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/time_alt.rs:203 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/time_alt.rs:244 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/time_alt.rs:259 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/time_interval.rs:356 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/time_sleep.rs:262 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/time_sleep.rs:434 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/duration-suboptimal-units | tokio/tokio/tests/time_sleep.rs:442 | tp | whole number of minutes, hours or seconds written in a smaller unit
+ward:rust/empty-line-after-doc-comments | ripgrep/crates/printer/src/json.rs:484 | tp | blank line between the doc comment and the item it documents
+ward:rust/empty-line-after-doc-comments | tokio/tokio-stream/src/stream_map.rs:202 | tp | blank line between the doc comment and the item it documents
+ward:rust/explicit-deref-methods | tokio/tokio/src/loom/std/atomic_u16.rs:45 | tp | deref or deref_mut called by name where * or auto-deref says the same
+ward:rust/explicit-deref-methods | tokio/tokio/src/loom/std/atomic_u32.rs:45 | tp | deref or deref_mut called by name where * or auto-deref says the same
+ward:rust/explicit-deref-methods | tokio/tokio/src/loom/std/parking_lot.rs:123 | tp | deref or deref_mut called by name where * or auto-deref says the same
+ward:rust/explicit-deref-methods | tokio/tokio/src/loom/std/parking_lot.rs:130 | tp | deref or deref_mut called by name where * or auto-deref says the same
+ward:rust/explicit-deref-methods | tokio/tokio/src/loom/std/parking_lot.rs:136 | tp | deref or deref_mut called by name where * or auto-deref says the same
+ward:rust/explicit-deref-methods | tokio/tokio/src/loom/std/parking_lot.rs:84 | tp | deref or deref_mut called by name where * or auto-deref says the same
+ward:rust/explicit-deref-methods | tokio/tokio/src/loom/std/parking_lot.rs:90 | tp | deref or deref_mut called by name where * or auto-deref says the same
+ward:rust/explicit-deref-methods | tokio/tokio/src/sync/watch.rs:1491 | tp | deref or deref_mut called by name where * or auto-deref says the same
+ward:rust/explicit-into-iter-loop | ripgrep/crates/globset/src/lib.rs:1087 | tp | for loop over x.into_iter() of a value that is already IntoIterator
+ward:rust/explicit-into-iter-loop | ripgrep/crates/ignore/src/walk.rs:585 | tp | for loop over x.into_iter() of a value that is already IntoIterator
+ward:rust/explicit-into-iter-loop | tokio/tokio/src/sync/tests/loom_semaphore_batch.rs:191 | tp | for loop over x.into_iter() of a value that is already IntoIterator
+ward:rust/explicit-into-iter-loop | tokio/tokio/tests/task_join_set.rs:236 | tp | for loop over x.into_iter() of a value that is already IntoIterator
+ward:rust/explicit-iter-loop | fd/src/exec/command.rs:46 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/defs.rs:7658 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/defs.rs:7749 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/defs.rs:7765 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/doc/help.rs:39 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/hiargs.rs:1222 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | ripgrep/crates/core/flags/parse.rs:428 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | ripgrep/crates/globset/src/glob.rs:377 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | ripgrep/crates/globset/src/lib.rs:1008 | fp | PatternSet has iter() but no IntoIterator for a reference, so the loop cannot name the collection
+ward:rust/explicit-iter-loop | ripgrep/crates/ignore/src/default_types.rs:371 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | ripgrep/crates/printer/src/hyperlink/mod.rs:659 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | ripgrep/crates/regex/src/config.rs:172 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | ripgrep/crates/regex/src/literal.rs:341 | fp | ClassUnicode has iter() but no IntoIterator for a reference
+ward:rust/explicit-iter-loop | ripgrep/crates/regex/src/literal.rs:367 | fp | ClassBytes has iter() but no IntoIterator for a reference
+ward:rust/explicit-iter-loop | ripgrep/crates/regex/src/non_matching.rs:44 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | tokio/tokio-util/tests/mpsc.rs:40 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | tokio/tokio/src/runtime/io/driver.rs:212 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | tokio/tokio/src/runtime/metrics/histogram.rs:498 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | tokio/tokio/src/runtime/metrics/histogram.rs:572 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/explicit-iter-loop | tokio/tokio/src/util/linked_list.rs:518 | tp | for loop over x.iter() where a reference to the collection iterates the same
+ward:rust/filetype-is-file | ripgrep/crates/grep/examples/simplegrep.rs:55 | tp | negated is_file also holds for symlinks and directories, so the loop skip is wider than a file test
+ward:rust/filter-map-bool-then | tokio/tokio-stream/tests/stream_accessors.rs:73 | tp | filter_map closure builds an Option from a condition with then_some, which filter then map states directly
+ward:rust/if-same-then-else | ripgrep/crates/ignore/src/pathutil.rs:120 | tp | chained else-if branches repeat the same return None
+ward:rust/if-same-then-else | ripgrep/crates/ignore/src/pathutil.rs:122 | tp | chained else-if branches repeat the same return None
+ward:rust/if-same-then-else | ripgrep/crates/ignore/src/pathutil.rs:124 | tp | chained else-if branches repeat the same return None
+ward:rust/insecure-random | zoxide/src/util.rs:208 | fp | the random value only builds a temporary file name that create_new then claims, so it is not a secret
+ward:rust/io-other-error | ripgrep/crates/cli/src/decompress.rs:487 | tp | io::Error::new with ErrorKind::Other, which io::Error::other states directly
+ward:rust/io-other-error | ripgrep/crates/cli/src/decompress.rs:60 | tp | io::Error::new with ErrorKind::Other, which io::Error::other states directly
+ward:rust/io-other-error | ripgrep/crates/cli/src/decompress.rs:66 | tp | io::Error::new with ErrorKind::Other, which io::Error::other states directly
+ward:rust/io-other-error | ripgrep/crates/cli/src/hostname.rs:52 | tp | io::Error::new with ErrorKind::Other, which io::Error::other states directly
+ward:rust/io-other-error | ripgrep/crates/cli/src/hostname.rs:70 | tp | io::Error::new with ErrorKind::Other, which io::Error::other states directly
+ward:rust/io-other-error | ripgrep/crates/cli/src/human.rs:67 | tp | io::Error::new with ErrorKind::Other, which io::Error::other states directly
+ward:rust/io-other-error | ripgrep/crates/cli/src/pattern.rs:108 | tp | io::Error::new with ErrorKind::Other, which io::Error::other states directly
+ward:rust/io-other-error | ripgrep/crates/cli/src/pattern.rs:41 | tp | io::Error::new with ErrorKind::Other, which io::Error::other states directly
+ward:rust/io-other-error | ripgrep/crates/cli/src/process.rs:76 | tp | io::Error::new with ErrorKind::Other, which io::Error::other states directly
+ward:rust/io-other-error | ripgrep/crates/searcher/src/line_buffer.rs:39 | tp | io::Error::new with ErrorKind::Other, which io::Error::other states directly
+ward:rust/io-other-error | ripgrep/crates/searcher/src/sink.rs:44 | tp | io::Error::new with ErrorKind::Other, which io::Error::other states directly
+ward:rust/ip-constant | tokio/tokio-util/src/udp/frame.rs:188 | tp | address built with new from the numbers of a named constant such as LOCALHOST or UNSPECIFIED
+ward:rust/ip-constant | tokio/tokio/tests/net_lookup_host.rs:45 | tp | address built with new from the numbers of a named constant such as LOCALHOST or UNSPECIFIED
+ward:rust/ip-constant | tokio/tokio/tests/net_lookup_host.rs:47 | tp | address built with new from the numbers of a named constant such as LOCALHOST or UNSPECIFIED
+ward:rust/iter-kv-map | ripgrep/crates/core/flags/hiargs.rs:814 | fp | the receiver is a vector of pairs or the keys, values method itself, not a map that has keys, values or into_values
+ward:rust/iter-kv-map | tokio/tokio-stream/src/stream_map.rs:311 | fp | the receiver is a vector of pairs or the keys, values method itself, not a map that has keys, values or into_values
+ward:rust/iter-kv-map | tokio/tokio-stream/src/stream_map.rs:334 | fp | the receiver is a vector of pairs or the keys, values method itself, not a map that has keys, values or into_values
+ward:rust/iter-kv-map | tokio/tokio-stream/src/stream_map.rs:357 | fp | the receiver is a vector of pairs or the keys, values method itself, not a map that has keys, values or into_values
+ward:rust/iter-kv-map | tokio/tokio-stream/tests/stream_stream_map.rs:467 | fp | the receiver is a vector of pairs or the keys, values method itself, not a map that has keys, values or into_values
+ward:rust/iter-kv-map | tokio/tokio-stream/tests/stream_stream_map.rs:477 | fp | the receiver is a vector of pairs or the keys, values method itself, not a map that has keys, values or into_values
+ward:rust/iter-kv-map | tokio/tokio-stream/tests/stream_stream_map.rs:487 | fp | the receiver is a vector of pairs or the keys, values method itself, not a map that has keys, values or into_values
+ward:rust/iter-kv-map | tokio/tokio-stream/tests/stream_stream_map.rs:602 | fp | the receiver is a vector of pairs or the keys, values method itself, not a map that has keys, values or into_values
+ward:rust/iter-kv-map | tokio/tokio-stream/tests/stream_stream_map.rs:612 | fp | the receiver is a vector of pairs or the keys, values method itself, not a map that has keys, values or into_values
+ward:rust/iter-kv-map | tokio/tokio-stream/tests/stream_stream_map.rs:622 | fp | the receiver is a vector of pairs or the keys, values method itself, not a map that has keys, values or into_values
+ward:rust/iter-on-single-items | tokio/tests-build/tests/pass/impl_trait.rs:10 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:404 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:405 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:420 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:421 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:436 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:437 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:458 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:539 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:540 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:555 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:556 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:571 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:572 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:593 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio/src/net/addr.rs:57 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio/src/net/addr.rs:97 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/iter-on-single-items | tokio/tokio/src/runtime/scheduler/multi_thread/worker/taskdump.rs:69 | tp | one-item array or Some turned into an iterator, where std::iter::once states it
+ward:rust/macro-metavars-in-unsafe | tokio/tokio-util/src/either.rs:73 | fp | the metavariable is an ident or a field name, which cannot carry caller code into the unsafe block
+ward:rust/macro-metavars-in-unsafe | tokio/tokio/src/macros/addr_of.rs:18 | fp | the metavariable is an ident or a field name, which cannot carry caller code into the unsafe block
+ward:rust/macro-metavars-in-unsafe | tokio/tokio/src/macros/pin.rs:126 | fp | the metavariable is an ident or a field name, which cannot carry caller code into the unsafe block
+ward:rust/manual-assert | fd/tests/testenv/mod.rs:243 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | fd/tests/testenv/mod.rs:289 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | fd/tests/testenv/mod.rs:298 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | fd/tests/testenv/mod.rs:306 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | fd/tests/testenv/mod.rs:350 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | fd/tests/tests.rs:3066 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | ripgrep/crates/ignore/src/dir.rs:205 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | ripgrep/crates/searcher/src/testutil.rs:255 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | ripgrep/tests/util.rs:343 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | tokio/tokio-stream/tests/stream_fused.rs:15 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | tokio/tokio-stream/tests/watch.rs:19 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | tokio/tokio/src/runtime/metrics/histogram/h2_histogram.rs:223 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | tokio/tokio/src/runtime/tests/task_combinations.rs:261 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | tokio/tokio/src/runtime/tests/task_combinations.rs:286 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | tokio/tokio/src/runtime/tests/task_combinations.rs:311 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | tokio/tokio/tests/io_async_fd.rs:108 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | tokio/tokio/tests/io_async_fd.rs:882 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | tokio/tokio/tests/io_async_fd.rs:919 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | tokio/tokio/tests/rt_threaded.rs:434 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert | tokio/tokio/tests/sync_mpsc.rs:1777 | tp | an if whose body only panics, which assert! with the negated condition states
+ward:rust/manual-assert-eq | ripgrep/crates/globset/src/glob.rs:907 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | ripgrep/crates/searcher/src/testutil.rs:160 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio-test/src/stream_mock.rs:162 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio-util/src/time/wheel/level.rs:137 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio-util/src/time/wheel/level.rs:149 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/src/net/unix/ucred.rs:328 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/src/runtime/time/wheel/level.rs:149 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/src/runtime/time_alt/wheel/level.rs:152 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/src/sync/mpsc/block.rs:130 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/src/sync/tests/loom_mpsc.rs:203 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/src/sync/tests/loom_set_once.rs:51 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/tests/fs_link.rs:71 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/tests/io_buf_writer.rs:421 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/tests/io_buf_writer.rs:438 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/tests/io_buf_writer.rs:442 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/tests/io_buf_writer.rs:443 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/tests/sync_once_cell.rs:55 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/tests/sync_once_cell.rs:69 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/tests/sync_once_cell.rs:80 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-assert-eq | tokio/tokio/tests/sync_once_cell.rs:83 | tp | assert! of an == or != comparison, which assert_eq or assert_ne prints both sides for
+ward:rust/manual-bit-width | tokio/tokio/src/runtime/scheduler/multi_thread/queue.rs:589 | tp | size_of of an unsigned integer alias times eight, which BITS states
+ward:rust/manual-bit-width | tokio/tokio/src/runtime/scheduler/multi_thread/queue.rs:596 | tp | size_of of an unsigned integer alias times eight, which BITS states
+ward:rust/manual-bit-width | tokio/tokio/src/runtime/task/core.rs:592 | fp | the eight counts words of a cache line against size_of a pointer, and a pointer type has no BITS
+ward:rust/manual-ilog2 | tokio/tokio/src/runtime/metrics/histogram/h2_histogram.rs:290 | tp | 63 minus leading_zeros of a u64, which ilog2 computes
+ward:rust/manual-inspect | tokio/tokio-stream/src/stream_ext/take.rs:71 | tp | map closure runs statements on a borrowed value and returns it unchanged, which inspect states
+ward:rust/manual-instant-elapsed | tokio/tokio-util/tests/time_delay_queue.rs:128 | tp | now minus an earlier Instant, which elapsed measures
+ward:rust/manual-instant-elapsed | tokio/tokio-util/tests/time_delay_queue.rs:215 | fp | now minus a Duration built by ms, which is an earlier instant and not an elapsed measurement
+ward:rust/manual-instant-elapsed | tokio/tokio/tests/test_clock.rs:24 | tp | now minus an earlier Instant, which elapsed measures
+ward:rust/manual-instant-elapsed | tokio/tokio/tests/test_clock.rs:35 | tp | now minus an earlier Instant, which elapsed measures
+ward:rust/manual-instant-elapsed | tokio/tokio/tests/test_clock.rs:36 | tp | now minus an earlier Instant, which elapsed measures
+ward:rust/manual-instant-elapsed | tokio/tokio/tests/time_timeout.rs:33 | fp | now minus a Duration built by ms, which is an earlier instant and not an elapsed measurement
+ward:rust/manual-is-multiple-of | tokio/tokio-stream/tests/stream_fuse.rs:20 | fp | val is an i32, and is_multiple_of exists only on unsigned integers
+ward:rust/manual-is-multiple-of | tokio/tokio-stream/tests/stream_timeout.rs:10 | fp | idx is an i32, and is_multiple_of exists only on unsigned integers
+ward:rust/manual-is-multiple-of | tokio/tokio-util/tests/task_join_map.rs:220 | fp | the loop variable defaults to i32, and is_multiple_of exists only on unsigned integers
+ward:rust/manual-is-multiple-of | tokio/tokio-util/tests/task_join_map.rs:258 | fp | key is a reference to an i32 key, and is_multiple_of exists only on unsigned integers
+ward:rust/manual-is-multiple-of | tokio/tokio-util/tests/task_join_queue.rs:166 | fp | the loop variable defaults to i32, and is_multiple_of exists only on unsigned integers
+ward:rust/manual-is-multiple-of | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:336 | tp | remainder of an unsigned counter compared with zero, which is_multiple_of states
+ward:rust/manual-is-multiple-of | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:1092 | tp | remainder of an unsigned counter compared with zero, which is_multiple_of states
+ward:rust/manual-is-multiple-of | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:811 | tp | remainder of an unsigned counter compared with zero, which is_multiple_of states
+ward:rust/manual-is-multiple-of | tokio/tokio/src/runtime/tests/queue.rs:262 | tp | remainder of an unsigned counter compared with zero, which is_multiple_of states
+ward:rust/manual-is-multiple-of | tokio/tokio/src/task/local.rs:784 | tp | remainder of an unsigned counter compared with zero, which is_multiple_of states
+ward:rust/manual-is-multiple-of | tokio/tokio/tests/task_join_set.rs:187 | fp | the loop variable defaults to i32, and is_multiple_of exists only on unsigned integers
+ward:rust/manual-is-multiple-of | tokio/tokio/tests/time_interval.rs:413 | tp | remainder of an unsigned counter compared with zero, which is_multiple_of states
+ward:rust/manual-strip | ripgrep/crates/ignore/src/gitignore.rs:486 | tp | starts_with followed by slicing off the prefix by index, which strip_prefix returns
+ward:rust/manual-strip | ripgrep/crates/ignore/src/gitignore.rs:490 | tp | starts_with followed by slicing off the prefix by index, which strip_prefix returns
+ward:rust/map-or-identity | ripgrep/crates/ignore/src/dir.rs:1108 | tp | map_or with an identity closure, which unwrap_or states
+ward:rust/map-unwrap-or | fd/src/dir_entry.rs:153 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | fd/src/filesystem.rs:112 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | fd/src/fmt/input.rs:23 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | fd/src/regex_helper.rs:52 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | fd/src/regex_helper.rs:8 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/core/flags/lowargs.rs:454 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/globset/src/glob.rs:919 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/globset/src/glob.rs:935 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/ignore/src/pathutil.rs:105 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/ignore/src/pathutil.rs:129 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/ignore/src/pathutil.rs:41 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/ignore/src/pathutil.rs:53 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/ignore/src/walk.rs:1704 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/ignore/src/walk.rs:230 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/ignore/src/walk.rs:632 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/ignore/src/walk.rs:653 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/printer/src/hyperlink/mod.rs:544 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/printer/src/hyperlink/mod.rs:547 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | ripgrep/crates/searcher/src/searcher/mod.rs:963 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/map-unwrap-or | tokio/tokio/tests/rt_emscripten_jspi.rs:47 | tp | map followed by unwrap_or or unwrap_or_else on an Option or Result, which map_or states in one call
+ward:rust/match-ref-pats | ripgrep/crates/printer/src/jsont.rs:250 | tp | every arm matches through & on the scrutinee, which default binding modes make unnecessary
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/lib.rs:179 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/lib.rs:180 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/lib.rs:181 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/lib.rs:220 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/lib.rs:221 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/lib.rs:244 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/regex/src/ast.rs:62 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/regex/src/ban.rs:38 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio-util/tests/length_delimited.rs:922 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio/src/fs/file.rs:1229 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio/src/fs/file.rs:788 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio/src/runtime/blocking/pool.rs:384 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio/src/runtime/driver/op.rs:124 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio/src/runtime/park.rs:185 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio/src/runtime/park.rs:260 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio/src/runtime/scheduler/multi_thread/park.rs:209 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio/src/runtime/scheduler/multi_thread/park.rs:270 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio/src/runtime/scheduler/multi_thread/park.rs:285 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio/src/sync/broadcast.rs:1623 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio/tests/task_local_set.rs:486 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | fd/src/walk.rs:380 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/cli/src/decompress.rs:395 | fp | the bound values have a different type in each arm, so the patterns cannot join with |
+ward:rust/match-same-arms | ripgrep/crates/cli/src/wtr.rs:96 | fp | the bound values have a different type in each arm, so the patterns cannot join with |
+ward:rust/match-same-arms | ripgrep/crates/globset/src/lib.rs:688 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/globset/src/lib.rs:689 | fp | the bound values have a different type in each arm, so the patterns cannot join with |
+ward:rust/match-same-arms | ripgrep/crates/globset/src/lib.rs:700 | fp | the bound values have a different type in each arm, so the patterns cannot join with |
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/lib.rs:164 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/lib.rs:165 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/lib.rs:216 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/lib.rs:466 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/types.rs:219 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/walk.rs:142 | fp | the bound values have a different type in each arm, so the patterns cannot join with |
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/walk.rs:195 | fp | the bound values have a different type in each arm, so the patterns cannot join with |
+ward:rust/match-same-arms | ripgrep/crates/regex/src/ast.rs:76 | fp | the bound values have a different type in each arm, so the patterns cannot join with |
+ward:rust/match-same-arms | ripgrep/crates/regex/src/ban.rs:46 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio-macros/src/select.rs:63 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio-macros/src/select.rs:67 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio/src/sync/mpsc/error.rs:43 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | tokio/tokio/tests/uds_datagram.rs:328 | tp | the arm repeats the body of an earlier arm and the patterns can join with |
+ward:rust/match-same-arms | zoxide/src/cmd/mod.rs:24 | fp | the bound values have a different type in each arm, so the patterns cannot join with |
+ward:rust/needless-raw-string-hashes | ripgrep/crates/core/flags/defs.rs:2920 | tp | raw string with hashes that holds no double quote
+ward:rust/needless-raw-string-hashes | ripgrep/crates/core/flags/defs.rs:5294 | tp | raw string with hashes that holds no double quote
+ward:rust/needless-raw-string-hashes | ripgrep/crates/core/flags/defs.rs:5995 | tp | raw string with hashes that holds no double quote
+ward:rust/needless-raw-string-hashes | ripgrep/tests/regression.rs:1713 | tp | raw string with hashes that holds no double quote
+ward:rust/needless-raw-string-hashes | tokio/tokio/tests/sync_mutex.rs:179 | tp | raw string with hashes that holds no double quote
+ward:rust/new-without-default | ripgrep/crates/globset/src/lib.rs:574 | tp | public new without arguments and no Default impl for the type
+ward:rust/new-without-default | ripgrep/crates/ignore/src/types.rs:316 | tp | public new without arguments and no Default impl for the type
+ward:rust/new-without-default | ripgrep/crates/matcher/src/lib.rs:472 | tp | public new without arguments and no Default impl for the type
+ward:rust/new-without-default | ripgrep/crates/pcre2/src/matcher.rs:22 | tp | public new without arguments and no Default impl for the type
+ward:rust/new-without-default | ripgrep/crates/printer/src/json.rs:60 | tp | public new without arguments and no Default impl for the type
+ward:rust/new-without-default | ripgrep/crates/printer/src/path.rs:39 | tp | public new without arguments and no Default impl for the type
+ward:rust/new-without-default | ripgrep/crates/printer/src/standard.rs:105 | tp | public new without arguments and no Default impl for the type
+ward:rust/new-without-default | ripgrep/crates/printer/src/summary.rs:153 | tp | public new without arguments and no Default impl for the type
+ward:rust/new-without-default | ripgrep/crates/searcher/src/searcher/mod.rs:632 | tp | public new without arguments and no Default impl for the type
+ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/process/windows.rs:70 | tp | unsafe impl Send for a type that holds a raw pointer or other field that is not Send
+ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/runtime/task/core.rs:200 | tp | unsafe impl Send for a type that holds a raw pointer or other field that is not Send
+ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/signal/reusable_box.rs:132 | tp | unsafe impl Send for a type that holds a raw pointer or other field that is not Send
+ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/sync/mutex.rs:263 | tp | unsafe impl Send for a type that holds a raw pointer or other field that is not Send
+ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/sync/mutex.rs:271 | tp | unsafe impl Send for a type that holds a raw pointer or other field that is not Send
+ward:rust/non-send-fields-in-send-ty | tokio/tokio/src/util/linked_list.rs:34 | tp | unsafe impl Send for a type that holds a raw pointer or other field that is not Send
+ward:rust/nonnull-unchecked-on-box-ptr | tokio/tokio/src/sync/mpsc/block.rs:360 | tp | new_unchecked on Box::into_raw, which is never null
+ward:rust/op-ref | ripgrep/crates/ignore/src/pathutil.rs:126 | tp | both operands of == are borrowed only to be compared
+ward:rust/option-as-ref-cloned | fd/src/filter/time.rs:25 | tp | as_ref then cloned on an Option, which clone states
+ward:rust/range-plus-one | tokio/tokio-util/tests/io_simplex.rs:222 | tp | exclusive range ending at n + 1 that an inclusive range states directly
+ward:rust/range-plus-one | tokio/tokio-util/tests/io_simplex.rs:239 | tp | exclusive range ending at n + 1 that an inclusive range states directly
+ward:rust/range-plus-one | tokio/tokio-util/tests/io_simplex.rs:259 | tp | exclusive range ending at n + 1 that an inclusive range states directly
+ward:rust/range-plus-one | tokio/tokio/src/sync/tests/loom_notify.rs:196 | tp | exclusive range ending at n + 1 that an inclusive range states directly
+ward:rust/range-plus-one | tokio/tokio/src/sync/tests/loom_notify.rs:232 | tp | exclusive range ending at n + 1 that an inclusive range states directly
+ward:rust/range-plus-one | tokio/tokio/src/sync/tests/loom_notify.rs:297 | tp | exclusive range ending at n + 1 that an inclusive range states directly
+ward:rust/range-plus-one | tokio/tokio/tests/rt_threaded.rs:683 | tp | exclusive range ending at n + 1 that an inclusive range states directly
+ward:rust/redundant-allocation | tokio/tokio/src/sync/tests/loom_broadcast.rs:53 | tp | Arc around a reference is a second pointer for no gain
+ward:rust/redundant-as-str | tokio/examples/tinyhttp.rs:115 | fp | the receiver is a header name type, which has its own as_str, not a String
+ward:rust/redundant-guards | ripgrep/crates/core/flags/parse.rs:233 | tp | the guard only compares the bound value with a literal that the pattern can hold
+ward:rust/redundant-guards | ripgrep/crates/core/flags/parse.rs:239 | tp | the guard only compares the bound value with a literal that the pattern can hold
+ward:rust/redundant-guards | ripgrep/crates/core/flags/parse.rs:246 | tp | the guard only compares the bound value with a literal that the pattern can hold
+ward:rust/redundant-guards | ripgrep/crates/core/flags/parse.rs:252 | tp | the guard only compares the bound value with a literal that the pattern can hold
+ward:rust/ref-option | ripgrep/crates/ignore/src/walk.rs:1989 | tp | a reference to an Option that Option<&T> would replace
+ward:rust/replace-box | ripgrep/crates/regex/src/strip.rs:101 | un | the new box is built from the value moved out of the old one, so reuse by assignment is arguable
+ward:rust/replace-box | ripgrep/crates/regex/src/strip.rs:97 | un | the new box is built from the value moved out of the old one, so reuse by assignment is arguable
+ward:rust/return-and-then | tokio/tokio-util/src/time/wheel/mod.rs:143 | tp | the function ends with and_then on an Option that the question mark operator reads better
+ward:rust/return-self-not-must-use | ripgrep/crates/ignore/src/lib.rs:482 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | tokio/tokio-test/src/stream_mock.rs:65 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | tokio/tokio-test/src/stream_mock.rs:79 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | tokio/tokio/src/runtime/metrics/histogram/h2_histogram.rs:175 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | tokio/tokio/src/runtime/metrics/histogram/h2_histogram.rs:200 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | tokio/tokio/src/runtime/metrics/histogram/h2_histogram.rs:211 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | tokio/tokio/src/runtime/metrics/histogram/h2_histogram.rs:222 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | tokio/tokio/src/sync/broadcast.rs:1424 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | tokio/tokio/src/task/builder.rs:74 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | zoxide/src/db/dir.rs:47 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | zoxide/src/db/dir.rs:52 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | zoxide/src/db/stream.rs:146 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | zoxide/src/db/stream.rs:155 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | zoxide/src/db/stream.rs:160 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/return-self-not-must-use | zoxide/src/db/stream.rs:165 | tp | public method that returns a changed Self and carries no must_use on it or its type
+ward:rust/set-contains-or-insert | ripgrep/crates/core/flags/hiargs.rs:1020 | tp | contains followed by insert on the same set, where insert reports whether the item was new
+ward:rust/should-implement-trait | tokio/tokio/src/io/interest.rs:166 | tp | public method with the name and signature of a standard operator trait
+ward:rust/single-char-pattern | ripgrep/crates/core/flags/complete/fish.rs:23 | tp | one-character string passed to a str method that accepts a char
+ward:rust/single-char-pattern | ripgrep/crates/core/flags/complete/powershell.rs:46 | tp | one-character string passed to a str method that accepts a char
+ward:rust/single-char-pattern | ripgrep/crates/core/flags/doc/help.rs:202 | tp | one-character string passed to a str method that accepts a char
+ward:rust/single-char-pattern | ripgrep/crates/core/flags/doc/help.rs:222 | tp | one-character string passed to a str method that accepts a char
+ward:rust/single-char-pattern | ripgrep/crates/core/flags/doc/man.rs:56 | tp | one-character string passed to a str method that accepts a char
+ward:rust/single-char-pattern | ripgrep/crates/core/flags/doc/man.rs:74 | tp | one-character string passed to a str method that accepts a char
+ward:rust/single-char-pattern | ripgrep/crates/ignore/src/gitignore.rs:693 | tp | one-character string passed to a str method that accepts a char
+ward:rust/single-char-pattern | ripgrep/crates/ignore/src/walk.rs:2148 | tp | one-character string passed to a str method that accepts a char
+ward:rust/struct-excessive-bools | fd/src/cli.rs:46 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | fd/src/config.rs:17 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | fd/src/filetypes.rs:10 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | ripgrep/crates/core/flags/hiargs.rs:37 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | ripgrep/crates/core/flags/lowargs.rs:35 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | ripgrep/crates/globset/src/glob.rs:222 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | ripgrep/crates/ignore/src/dir.rs:708 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | ripgrep/crates/ignore/src/dir.rs:74 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | ripgrep/crates/pcre2/src/matcher.rs:13 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | ripgrep/crates/printer/src/standard.rs:37 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | ripgrep/crates/regex/src/config.rs:26 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | ripgrep/crates/searcher/src/searcher/mod.rs:153 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | ripgrep/crates/searcher/src/testutil.rs:205 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | tokio/tokio/src/fs/open_options/uring_open_options.rs:10 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | tokio/tokio/src/net/windows/named_pipe.rs:1742 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | tokio/tokio/src/runtime/builder.rs:57 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | tokio/tokio/src/runtime/driver.rs:38 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:116 | tp | struct with more than three bool fields
+ward:rust/struct-excessive-bools | zoxide/src/cmd/cmd.rs:175 | tp | struct with more than three bool fields
+ward:rust/suspicious-open-options | fd/tests/tests.rs:725 | tp | create without truncate or append says nothing about an existing file
+ward:rust/too-long-first-doc-paragraph | ripgrep/crates/core/flags/lowargs.rs:447 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | ripgrep/crates/globset/src/glob.rs:805 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | ripgrep/crates/ignore/src/default_types.rs:1 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | ripgrep/crates/matcher/src/lib.rs:808 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | ripgrep/crates/searcher/src/line_buffer.rs:243 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | ripgrep/crates/searcher/src/line_buffer.rs:389 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio-macros/src/lib.rs:318 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio/src/fs/open_options.rs:723 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio/src/io/async_fd.rs:1234 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio/src/io/poll_evented.rs:93 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio/src/net/windows/named_pipe.rs:1994 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio/src/net/windows/named_pipe.rs:2175 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio/src/process/mod.rs:1179 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio/src/process/mod.rs:264 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio/src/runtime/blocking/schedule.rs:6 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio/src/runtime/builder.rs:809 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio/src/runtime/config.rs:35 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio/src/util/idle_notified_set.rs:25 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio/src/util/linked_list.rs:340 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/too-long-first-doc-paragraph | tokio/tokio/tests/rt_unstable_eager_driver_handoff.rs:43 | tp | the first doc paragraph runs long and more paragraphs follow it
+ward:rust/trivially-copy-pass-by-ref | ripgrep/crates/matcher/src/interpolate.rs:138 | tp | a reference to a u8 is taken where the value is as cheap
+ward:rust/type-repetition-in-bounds | tokio/tokio-util/src/task/join_map.rs:265 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio-util/src/task/join_map.rs:285 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio-util/src/task/join_map.rs:314 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio-util/src/task/join_map.rs:365 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio-util/src/task/join_map.rs:385 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio-util/src/task/spawn_pinned.rs:126 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio-util/src/task/spawn_pinned.rs:182 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio-util/src/task/spawn_pinned.rs:216 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio-util/src/task/task_tracker.rs:453 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:143 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:162 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:187 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:207 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:255 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:723 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:743 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:766 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:786 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:812 | tp | the where clause bounds the same type in two separate items
+ward:rust/type-repetition-in-bounds | tokio/tokio/src/task/join_set.rs:830 | tp | the where clause bounds the same type in two separate items
+ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:288 | un | the Box holds a large core struct that is moved on purpose, and the size is not known to Ward
+ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:382 | un | the Box holds a large core struct that is moved on purpose, and the size is not known to Ward
+ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:408 | un | the Box holds a large core struct that is moved on purpose, and the size is not known to Ward
+ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:446 | un | the Box holds a large core struct that is moved on purpose, and the size is not known to Ward
+ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:467 | un | the Box holds a large core struct that is moved on purpose, and the size is not known to Ward
+ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:810 | un | the Box holds a large core struct that is moved on purpose, and the size is not known to Ward
+ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:840 | un | the Box holds a large core struct that is moved on purpose, and the size is not known to Ward
+ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:870 | un | the Box holds a large core struct that is moved on purpose, and the size is not known to Ward
+ward:rust/unnecessary-box-returns | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:874 | un | the Box holds a large core struct that is moved on purpose, and the size is not known to Ward
+ward:rust/unnecessary-filter-map | tokio/tokio-stream/tests/stream_fused.rs:93 | tp | the closure always returns Some, so map does the same
+ward:rust/unnecessary-get-then-check | tokio/tokio-util/src/util/memchr.rs:45 | fp | the receiver is a slice, whose get with a range has no contains form
+ward:rust/unnecessary-get-then-check | tokio/tokio/src/util/memchr.rs:45 | fp | the receiver is a slice, whose get with a range has no contains form
+ward:rust/unnecessary-map-or | ripgrep/crates/core/haystack.rs:158 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/ignore/src/dir.rs:1062 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/ignore/src/walk.rs:1518 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/ignore/src/walk.rs:1821 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/ignore/src/walk.rs:2082 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/matcher/src/interpolate.rs:122 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/matcher/src/interpolate.rs:31 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/matcher/src/lib.rs:264 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/printer/src/standard.rs:1563 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/regex/src/literal.rs:383 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/regex/src/literal.rs:390 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/regex/src/literal.rs:399 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/regex/src/literal.rs:419 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/regex/src/literal.rs:427 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/crates/searcher/src/searcher/core.rs:711 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | ripgrep/tests/util.rs:509 | tp | map_or with a boolean default that is_some_and or is_none_or states directly
+ward:rust/unnecessary-map-or | tokio/tokio/src/task/local.rs:1269 | fp | is_none_or needs a newer compiler than the minimum version this crate supports
+ward:rust/unnecessary-safety-comment | tokio/tokio/src/task/local.rs:1035 | tp | a safety comment above a statement that calls only safe functions
+ward:rust/unnecessary-semicolon | ripgrep/crates/core/flags/hiargs.rs:422 | fp | the arms return a value, so the semicolon turns the match into a statement
+ward:rust/unnecessary-semicolon | ripgrep/crates/core/flags/hiargs.rs:468 | fp | the arms return a value, so the semicolon turns the match into a statement
+ward:rust/unnecessary-semicolon | ripgrep/crates/core/flags/hiargs.rs:474 | fp | the arms return a value, so the semicolon turns the match into a statement
+ward:rust/unnecessary-semicolon | tokio/tests-integration/tests/process_stdio.rs:51 | tp | the match or if has no value, so the semicolon after it does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio-stream/src/stream_ext/timeout_repeating.rs:37 | tp | the match or if has no value, so the semicolon after it does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio-util/src/task/join_map.rs:402 | tp | the match or if has no value, so the semicolon after it does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio-util/tests/task_join_map.rs:22 | fp | the arms return a value, so the semicolon turns the match into a statement
+ward:rust/unnecessary-semicolon | tokio/tokio-util/tests/task_join_map.rs:46 | fp | the arms return a value, so the semicolon turns the match into a statement
+ward:rust/unnecessary-semicolon | tokio/tokio/src/future/maybe_done.rs:48 | tp | the match or if has no value, so the semicolon after it does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/src/process/unix/pidfd_reaper.rs:106 | tp | the match or if has no value, so the semicolon after it does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/src/runtime/io/driver/uring.rs:338 | tp | the match or if has no value, so the semicolon after it does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/src/sync/batch_semaphore.rs:420 | tp | the match or if has no value, so the semicolon after it does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/src/sync/watch.rs:1199 | tp | the match or if has no value, so the semicolon after it does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/tests/fs_remove_dir_all.rs:33 | tp | the match or if has no value, so the semicolon after it does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/tests/fs_remove_dir_all.rs:39 | tp | the match or if has no value, so the semicolon after it does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/tests/fs_remove_file.rs:32 | tp | the match or if has no value, so the semicolon after it does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/tests/sync_mpsc.rs:837 | tp | the match or if has no value, so the semicolon after it does nothing
+ward:rust/unnecessary-semicolon | tokio/tokio/tests/task_join_set.rs:29 | fp | the arms return a value, so the semicolon turns the match into a statement
+ward:rust/unnecessary-semicolon | tokio/tokio/tests/task_join_set.rs:54 | fp | the arms return a value, so the semicolon turns the match into a statement
+ward:rust/unnecessary-semicolon | tokio/tokio/tests/task_trace_self.rs:195 | tp | the match or if has no value, so the semicolon after it does nothing
+ward:rust/unused-async | tokio/benches/time_timeout.rs:10 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/examples/chat.rs:145 | tp | the method never awaits, so a plain function would do
+ward:rust/unused-async | tokio/examples/tinyhttp.rs:62 | tp | the function never awaits, so a plain function would do
+ward:rust/unused-async | tokio/tests-integration/tests/macros_pin.rs:3 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/tokio-test/tests/block_on.rs:11 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/tokio/tests/macros_pin.rs:10 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/tokio/tests/macros_pin.rs:9 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/tokio/tests/macros_select.rs:508 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/tokio/tests/macros_select.rs:512 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/tokio/tests/macros_select.rs:513 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/tokio/tests/rt_threaded.rs:167 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/tokio/tests/rt_unstable_metrics.rs:305 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/tokio/tests/sync_mpsc.rs:654 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/tokio/tests/sync_mpsc.rs:801 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/tokio/tests/sync_once_cell.rs:101 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/tokio/tests/sync_once_cell.rs:105 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-async | tokio/tokio/tests/sync_once_cell.rs:92 | fp | the function is async on purpose, as a test entry point or a helper that yields a future
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1145 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1149 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1211 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1256 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1267 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1276 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1281 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1310 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1338 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1340 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1397 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1409 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1423 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1726 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/standard.rs:1730 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/summary.rs:568 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/summary.rs:570 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/summary.rs:619 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/summary.rs:760 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-io-amount | ripgrep/crates/printer/src/summary.rs:771 | fp | write here is the printer's own method that returns io::Result<()>, not the Write method with a count
+ward:rust/unused-peekable | ripgrep/crates/globset/src/glob.rs:580 | fp | the peekable iterator is stored in a field that other methods peek at
+ward:rust/unused-self | ripgrep/crates/printer/src/hyperlink/mod.rs:679 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio-util/src/codec/length_delimited.rs:560 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/io/async_fd.rs:1111 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/io/async_fd.rs:1339 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/macros/join.rs:280 | fp | stub that must keep the signature of the real method it stands in for
+ward:rust/unused-self | tokio/tokio/src/runtime/blocking/sharded.rs:96 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/runtime/context/blocking.rs:76 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/runtime/io/registration_set.rs:47 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/runtime/io/registration_set.rs:56 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/runtime/io/registration_set.rs:82 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/runtime/metrics/mock.rs:14 | fp | stub that must keep the signature of the real method it stands in for
+ward:rust/unused-self | tokio/tokio/src/runtime/metrics/schedule_latency_mock.rs:15 | fp | stub that must keep the signature of the real method it stands in for
+ward:rust/unused-self | tokio/tokio/src/runtime/scheduler/inject/shared.rs:42 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/runtime/scheduler/multi_thread/idle.rs:152 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/runtime/scheduler/multi_thread/mod.rs:88 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/runtime/scheduler/multi_thread/queue.rs:121 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/runtime/scheduler/multi_thread/worker/taskdump_mock.rs:4 | fp | stub that must keep the signature of the real method it stands in for
+ward:rust/unused-self | tokio/tokio/src/runtime/time/mod.rs:345 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/runtime/time/source.rs:32 | tp | the method never reads self
+ward:rust/unused-self | tokio/tokio/src/task/builder.rs:74 | tp | the method never reads self
+ward:rust/used-underscore-binding | tokio/tokio-util/src/task/join_map.rs:410 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio-util/src/task/join_map.rs:414 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio-util/src/task/join_map.rs:426 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio/src/runtime/handle.rs:369 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio/src/runtime/local_runtime/runtime.rs:255 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio/src/runtime/runtime.rs:372 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:389 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:690 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:783 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio/src/runtime/task/mod.rs:458 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio/src/runtime/task/raw.rs:227 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio/src/sync/batch_semaphore.rs:367 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio/src/sync/batch_semaphore.rs:543 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio/src/util/idle_notified_set.rs:187 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio/src/util/ptr_expose.rs:66 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-binding | tokio/tokio/tests/task_hooks.rs:61 | fp | the underscore is deliberate: the binding is read only in code that a cfg or a debug-only macro removes in other builds
+ward:rust/used-underscore-items | ripgrep/crates/cli/src/hostname.rs:41 | fp | the constant comes from an external crate and cannot be renamed
+ward:rust/used-underscore-items | tokio/tokio/tests/net_named_pipe.rs:332 | tp | local function named with a leading underscore and then called
+ward:rust/used-underscore-items | tokio/tokio/tests/net_named_pipe.rs:333 | tp | local function named with a leading underscore and then called
+ward:rust/useless-let-if-seq | fd/src/walk.rs:443 | tp | the variable is declared and then set by a plain if that does not read it
+ward:rust/useless-let-if-seq | fd/src/walk.rs:564 | tp | the variable is declared and then set by a plain if that does not read it
+ward:rust/useless-let-if-seq | tokio/tokio/src/runtime/tests/task_combinations.rs:70 | tp | the variable is declared and then set by a plain if that does not read it
+ward:rust/while-immutable-condition | tokio/tokio/tests/macros_select.rs:171 | fp | the flag is set inside a select macro body that the loop contains
+ward:rust/wrong-self-convention | ripgrep/crates/regex/src/ast.rs:107 | tp | a from_ method that takes self
+ward:rust/wrong-self-convention | ripgrep/crates/regex/src/ast.rs:134 | tp | a from_ method that takes self
+ward:rust/wrong-self-convention | ripgrep/crates/regex/src/ast.rs:56 | tp | a from_ method that takes self
+ward:rust/wrong-self-convention | ripgrep/crates/regex/src/ast.rs:92 | tp | a from_ method that takes self
+ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:234 | tp | as_ takes self by value, where the convention is a borrow
+ward:rust/wrong-self-convention | tokio/tokio/src/sync/oneshot.rs:1590 | tp | as_ takes self by value, where the convention is a borrow
+ward:rust/wrong-self-convention | fd/src/exit_codes.rs:26 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/io/interest.rs:103 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/io/interest.rs:125 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/io/interest.rs:130 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/io/interest.rs:149 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/io/interest.rs:206 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/io/interest.rs:86 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:111 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:127 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:143 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:158 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:173 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/io/ready.rs:190 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/runtime/context/runtime.rs:97 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/runtime/task/state.rs:590 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/runtime/task/state.rs:599 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/runtime/task/state.rs:603 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/sync/oneshot.rs:1565 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/sync/oneshot.rs:1586 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/wrong-self-convention | tokio/tokio/src/sync/watch.rs:478 | fp | the type is Copy, so taking self by value is the accepted form
+ward:rust/zombie-processes | tokio/tokio/tests/process_issue_2174.rs:22 | fp | the child is killed with an awaited kill, which also waits for it

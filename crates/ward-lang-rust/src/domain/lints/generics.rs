@@ -1,6 +1,6 @@
 //! Generic parameters and function parameters that the item never uses again, or uses once.
 use super::Found;
-use crate::domain::trees::{child, children, count_tokens, is_token, leaf, name, text};
+use crate::domain::trees::{child, children, count_tokens, is_token, leaf, leaves, name, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const LIFETIME: &str = "LIFETIME_OR_LABEL";
@@ -145,8 +145,16 @@ fn needless_lifetime(function: &SyntaxNode) -> Option<Found> {
         && named(inputs, 1)
         && named(output, 1)
         && count_tokens(inputs, "'&'", "&") == 1
+        && only_lifetime_of(inputs)
         && on_reference(inputs, &spelled);
     elidable.then(|| Found::sure(only.span))
+}
+
+/// Whether the inputs spell one lifetime and nothing else that elides one, such as `'_`: a second input lifetime stops the elision.
+fn only_lifetime_of(inputs: &SyntaxNode) -> bool {
+    let mut tokens = Vec::new();
+    leaves(inputs, &mut tokens);
+    tokens.iter().filter(|t| t.kind == LIFETIME || text(t).starts_with("'_")).count() == 1
 }
 
 /// Whether `lifetime` is written on a reference of `node`, as in `&'a str`, not inside a path such as `Parser<'a>`.

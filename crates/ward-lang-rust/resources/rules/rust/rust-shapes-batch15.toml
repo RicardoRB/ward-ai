@@ -318,7 +318,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["comment"]
 shape = [
-  "comment/^\\/\\/[\\/!][ \\t]*(?:[-*+]|[0-9]+[.)]|>)[ \\t]+\\[[^\\]]+\\]:[ \\t]*[^ \\t]/",
+  "comment/^\\/\\/[\\/!][ \\t]*(?:[-*+]|[0-9]+[.)]|>)[ \\t]+\\[[^\\]]+\\]:[ \\t]*[^ \\t]+[ \\t]*(?:[\"'(].*)?$/",
 ]
 certainty = "low"
 message = "a link reference definition at the start of a list item or a quote is read as text, not as a definition; move it out to its own line"

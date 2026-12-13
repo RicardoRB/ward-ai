@@ -515,6 +515,7 @@ kinds = ["expression"]
 shape = [
   "(expression (expression (pathInExpression .. #Instant '::' #now) '(' ')') '-' _)",
 ]
+certainty = "low"
 message = "subtracting an instant from now measures the time since it; call elapsed on the earlier instant"
 '''
 
@@ -770,6 +771,8 @@ shape = [
 ]
 not-shape = [
   "(ifExpression 'if' _ (blockExpression '{' '}') 'else' ..)",
+  "(ifExpression 'if' (expression 'let' ..) ..)",
+  "(ifExpression 'if' _ _ 'else' (ifExpression 'if' (expression 'let' ..) ..))",
 ]
 message = "two branches of the if are the same; merge their conditions or remove the repeated branch"
 '''

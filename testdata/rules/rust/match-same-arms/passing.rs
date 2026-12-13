@@ -19,3 +19,14 @@ fn weight(color: Color, flag: bool) -> u32 {
     // Color::Red => 1, Color::Blue => 1
     first + second + text.len() as u32
 }
+
+fn built(kind: u8) -> u8 {
+    match kind {
+        0 => 1,
+        #[cfg(unix)]
+        1 => 1,
+        #[cfg(windows)]
+        2 => 1,
+        _ => 2,
+    }
+}

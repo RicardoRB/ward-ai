@@ -70,6 +70,7 @@ impl CheckProvider for RustCheckProvider {
             ("rust-match-same-arms".to_owned(), message_only(lints::match_same_arms)),
             ("rust-min-max".to_owned(), message_only(lints::min_max)),
             ("rust-new-ret-no-self".to_owned(), message_only(lints::new_ret_no_self)),
+            ("rust-return-self-not-must-use".to_owned(), message_only(lints::return_self_not_must_use)),
             ("rust-too-long-first-doc-paragraph".to_owned(), message_only(lints::too_long_first_doc_paragraph)),
             ("rust-doc-paragraphs-missing-punctuation".to_owned(), message_only(lints::doc_paragraphs_missing_punctuation)),
             ("rust-many-single-char-names".to_owned(), message_only(lints::many_single_char_names)),

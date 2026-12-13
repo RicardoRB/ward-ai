@@ -110,6 +110,9 @@ shape = [
 ]
 next-of = "item"
 not-next-token = ["<EOF>"]
+not-next-shape = [
+  "(item .. (outerAttribute '#' '[' (attr #cfg (attrInput (^ #test))) ']') ..)",
+]
 message = "an item follows the test module; keep the test module last in the file so tools and readers find it"
 '''
 
