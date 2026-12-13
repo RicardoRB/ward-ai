@@ -1,4 +1,5 @@
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import org.junit.Test;
@@ -30,6 +31,18 @@ public class ParserTest {
     } catch (IllegalArgumentException e) {
       log(e);
     }
+  }
+
+  @Test
+  public void flagsTheThrow() {
+    boolean threw = false;
+    try {
+      parse("");
+    } catch (IllegalArgumentException e) {
+      threw = true;
+      assertEquals("empty", e.getMessage());
+    }
+    assertTrue(threw);
   }
 
   void log(Exception e) {}

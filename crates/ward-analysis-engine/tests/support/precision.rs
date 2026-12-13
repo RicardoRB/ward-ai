@@ -37,7 +37,17 @@ fn rank(rule: &str, place: &str) -> u64 {
 /// The places of `rule` to label: all when the rule is a security rule or has at most `SAMPLE`
 /// findings, else `SAMPLE` of them by seeded rank, not by path order and not by input order.
 pub fn sample(rule: &RuleDefinition, places: &BTreeSet<String>) -> BTreeSet<String> {
-    if rule.category() == SECURITY || places.len() <= SAMPLE {
+    if rule.category() == SECURITY {
+        return places.clone();
+    }
+    ranked_sample(rule, places)
+}
+
+/// The places of a rule to label among its low-confidence findings: at most `SAMPLE` of them, security
+/// rules included, because a guess made where a type is unknown can sit at every call of a project and
+/// carries no precision to measure.
+fn ranked_sample(rule: &RuleDefinition, places: &BTreeSet<String>) -> BTreeSet<String> {
+    if places.len() <= SAMPLE {
         return places.clone();
     }
     let mut ranked: Vec<(u64, &String)> = places.iter().map(|place| (rank(rule.id(), place), place)).collect();
@@ -152,10 +162,10 @@ pub fn label_problems(
         labels.keys().filter(|place| !found.contains(*place)).map(|place| format!("label without a finding: {place:?}")).collect();
     for rule in rules {
         let (high, guessed) = split(rule.id(), found, low);
-        for group in [&high, &guessed] {
+        for (group, sampled) in [(&high, sample as fn(&RuleDefinition, &BTreeSet<String>) -> BTreeSet<String>), (&guessed, ranked_sample)] {
             let eligible: BTreeSet<String> = group.iter().filter(|place| needs_label(place)).map(|place| place.1.clone()).collect();
             problems.extend(
-                sample(rule, &eligible)
+                sampled(rule, &eligible)
                     .into_iter()
                     .filter(|place| !labels.contains_key(&(rule.id().to_owned(), place.clone())))
                     .map(|place| format!("{} | {place} | ? | ", rule.id())),

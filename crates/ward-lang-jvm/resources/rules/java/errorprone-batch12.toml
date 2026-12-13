@@ -123,6 +123,7 @@ shape = [
 not-shape = [
   "(^ (methodCall IDENTIFIER/(?i)fail/ (arguments ..)))",
   "(^ (statement 'throw' ..))",
+  "(^ (expression IDENTIFIER '=' BOOL_LITERAL/^true$/))",
   "(^ (finallyBlock ..))",
   "(^ (statement 'for' ..))",
   "(^ (statement 'while' ..))",

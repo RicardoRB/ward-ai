@@ -1,7 +1,7 @@
 //! The finders that read the imports of a file: their order, and types written in full that an
 //! import or the package already brings in by name.
-use super::{Options, child, has_token};
-use ward_analysis_api::domain::ir::SyntaxNode;
+use super::{Options, child, declared, has_token};
+use ward_analysis_api::domain::ir::{Certainty, SyntaxNode};
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -80,11 +80,13 @@ fn package(root: &SyntaxNode) -> String {
 }
 
 /// A type written with its package, where the file imports it by that name, or its package is
-/// the file's own or one every file sees.
+/// the file's own or one every file sees. The simple name must be free: a file that declares a type
+/// or alias of that name, or imports another type by it, needs the package to say which one it means.
 #[must_use]
 pub fn unnecessary_fully_qualified_type(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     let own = package(root);
     let known: Vec<String> = imports(root).into_iter().filter(|i| !i.alias).map(|i| i.name).collect();
+    let local = declared(root, &["classDeclaration", "objectDeclaration", "typeAlias"]);
     visits(root, &|kind| kind == "userType")
         .into_iter()
         .filter_map(|visit| {
@@ -92,7 +94,12 @@ pub fn unnecessary_fully_qualified_type(root: &SyntaxNode, options: &Options) ->
             let in_scope = qualifier == own
                 || DEFAULT_PACKAGES.contains(&qualifier.as_str())
                 || known.contains(&format!("{qualifier}.{class}"));
-            in_scope.then(|| RuleMatch::at(visit.node.span, options.say(&format!("{qualifier}.{class}"))))
+            let taken = local.contains(&class)
+                || known.iter().any(|name| name.rsplit('.').next() == Some(class.as_str()) && *name != format!("{qualifier}.{class}"));
+            // A class of the same package, which a rule that reads one file cannot see, may stand for a
+            // `java.lang` name (as the multiplatform mirrors of the JDK exceptions do), so that finding is low.
+            let certainty = if qualifier == "java.lang" && own != qualifier { Certainty::Low } else { Certainty::High };
+            (in_scope && !taken).then(|| RuleMatch::at(visit.node.span, options.say(&format!("{qualifier}.{class}"))).with_certainty(certainty))
         })
         .collect()
 }
