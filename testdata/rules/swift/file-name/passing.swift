@@ -1,4 +1,8 @@
+#if os(macOS)
 struct Panel {}
+#else
+struct Other {}
+#endif
 
 extension Panel {}
 

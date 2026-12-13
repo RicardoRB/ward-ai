@@ -528,11 +528,51 @@ impl Lexer<'_> {
             .filter_map(|open| {
                 let hashes = open.len() - 3;
                 let close = format!("\"\"\"{}", "#".repeat(hashes));
-                self.find(i + open.len(), &close, false)
+                self.multiline_end(i + open.len(), &close, hashes)
                     .map(|end| end + close.len() - i)
             })
             .max()
             .unwrap_or(0)
+    }
+
+    /// The index of the closing delimiter of a multiline string, skipping its interpolations (which
+    /// may hold strings of their own).
+    fn multiline_end(&self, from: usize, close: &str, hashes: usize) -> Option<usize> {
+        let interpolation = format!("\\{}(", "#".repeat(hashes));
+        let mut j = from;
+        while j < self.chars.len() {
+            if self.starts(j, close) {
+                return Some(j);
+            }
+            if self.starts(j, &interpolation) {
+                j = self.interpolation_end(j + interpolation.chars().count())?;
+            } else {
+                j += 1;
+            }
+        }
+        None
+    }
+
+    /// The index after the `)` that closes an interpolation whose `(` ends just before `from`.
+    fn interpolation_end(&self, from: usize) -> Option<usize> {
+        let (mut j, mut depth) = (from, 1_usize);
+        while j < self.chars.len() {
+            let nested = self.multiline_string(j).max(self.static_string(j));
+            if nested > 0 {
+                j += nested;
+                continue;
+            }
+            match self.chars[j] {
+                '(' => depth += 1,
+                ')' => depth -= 1,
+                _ => {}
+            }
+            j += 1;
+            if depth == 0 {
+                return Some(j);
+            }
+        }
+        None
     }
 
     /// The index of the first `close` at or after `from`; a line break stops the search when
@@ -552,7 +592,7 @@ impl Lexer<'_> {
     }
 
     fn static_string(&self, i: usize) -> usize {
-        for (open, close) in [("#\"", "\"#"), ("##\"", "\"##")] {
+        for (open, close) in [("#\"", "\"#"), ("##\"", "\"##"), ("#/", "/#")] {
             if self.starts(i, open)
                 && let Some(end) = self.find(i + open.len(), close, true)
             {

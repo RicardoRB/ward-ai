@@ -63,6 +63,10 @@ shape = [
   "(if_statement 'if' condition_list (code_block '{' (return_statement 'return' 'true') '}') (else_clause 'else' (code_block '{' (return_statement 'return' 'false') '}')))",
   "(if_statement 'if' condition_list (code_block '{' (return_statement 'return' 'false') '}') (else_clause 'else' (code_block '{' (return_statement 'return' 'true') '}')))",
 ]
+# a pattern or an optional binding is no boolean expression to return
+not-shape = [
+  "(if_statement 'if' (condition_list (^ (| (case_condition ..) (optional_binding_condition ..)))) ..)",
+]
 message = "return the condition itself instead of returning true or false from an if"
 '''
 

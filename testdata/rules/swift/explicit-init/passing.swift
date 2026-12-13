@@ -11,3 +11,8 @@ class Child: Base {
 }
 
 let converted = [1, 2].map(String.init)
+
+func build(_ type: Decodable.Type, node: Node, decoder: Decoder) throws {
+    _ = try type.init(from: decoder)
+    _ = try node.element.init(from: decoder)
+}

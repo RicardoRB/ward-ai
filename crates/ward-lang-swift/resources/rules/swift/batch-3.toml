@@ -29,9 +29,10 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["postfix_expression"]
+kinds = ["postfix_expression", "optional_pattern"]
 shape = [
   "(postfix_expression (postfix_expression (primary_expression implicit_member_expression)) (postfix_operator (operator_ (operator_head '?'))))",
+  "(optional_pattern (enum_case_pattern ..) '?')",
 ]
 inside = ["case_label"]
 message = "match the enum case of an optional without the question mark"
