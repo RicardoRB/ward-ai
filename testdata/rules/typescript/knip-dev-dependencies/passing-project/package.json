@@ -2,7 +2,8 @@
   "name": "app",
   "scripts": {
     "test": "vitest run",
-    "lint": "runner --fix"
+    "lint": "runner --fix",
+    "bench": "runner -r 2 \"serve-it -c 1\" --reporter=@acme/line-reporter"
   },
   "devDependencies": {
     "@acme/postcss-plugin": "^1.0.0",
@@ -12,6 +13,8 @@
     "dependency-cruiser": "^16.0.0",
     "runtime-kit": "^1.0.0",
     "typescript": "^5.0.0",
-    "vitest": "^3.0.0"
+    "vitest": "^3.0.0",
+    "serve-it": "^1.0.0",
+    "@acme/line-reporter": "^1.0.0"
   }
 }

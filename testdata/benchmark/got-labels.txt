@@ -3,7 +3,6 @@
 # Label of the sampled findings of the got run, decided by reading the code at the line.
 # from the code, or it is true by the letter of the rule and of no consequence in a test.
 # tp: the line is a real instance of what the rule names. fp: it is not. un: it cannot be decided
-ward:javascript/class-methods-use-this | documentation/examples/uppercase-headers.js:46 | tp | transformHeader in class TransformHeadersAgent only uses its header argument, never this
 ward:javascript/hard-coded-secret | documentation/examples/advanced-creation.js:139 | tp | a string literal is the value of a secret option, in an example
 ward:javascript/id-length | documentation/examples/uppercase-headers.js:77 | tp | the for-loop counter is the one-character identifier i
 ward:javascript/import-order | documentation/examples/advanced-creation.js:2 | tp | the import stands out of the order the rule asks for
@@ -85,7 +84,6 @@ ward:javascript/sort-keys | documentation/examples/gh-got.js:35 | tp | the key s
 ward:javascript/sort-keys | documentation/examples/pagination.js:27 | tp | the key stands before a key that sorts earlier in the same object
 ward:javascript/sort-keys | documentation/examples/pagination.js:42 | tp | the key stands before a key that sorts earlier in the same object
 ward:javascript/sort-keys | documentation/examples/pagination.js:44 | tp | the key stands before a key that sorts earlier in the same object
-ward:javascript/sort-keys | documentation/examples/pagination.js:8 | tp | the key stands before a key that sorts earlier in the same object
 ward:typescript/abbreviation-as-word-in-name | source/core/errors.ts:164 | tp | the name holds a run of capital letters longer than the allowed abbreviation length
 ward:typescript/avoid-nested-blocks | test/cache.ts:607 | tp | a block nested in another block
 ward:typescript/avoid-nested-blocks | test/cache.ts:619 | tp | a block nested in another block
@@ -195,12 +193,6 @@ ward:typescript/declaration-order | source/core/utils/http2-client.ts:595 | tp |
 ward:typescript/declaration-order | source/core/utils/http2-client.ts:596 | tp | the member stands out of the order of fields, constructors and methods
 ward:typescript/declaration-order | source/core/utils/http2-client.ts:597 | tp | the member stands out of the order of fields, constructors and methods
 ward:typescript/declaration-order | source/core/utils/http2-client.ts:600 | tp | the member stands out of the order of fields, constructors and methods
-ward:typescript/empty-block | source/core/index.ts:2806 | tp | the if branch holds only a comment about a hook and no statement
-ward:typescript/empty-block | source/core/index.ts:2826 | tp | the else-if branch holds only a comment about the Cookie header and no statement
-ward:typescript/empty-block | test/https.ts:744 | tp | the else branch holds only a comment about the first response and no statement
-ward:typescript/empty-block | test/pagination-options.ts:470 | tp | the for-await body holds only a comment, the loop just drains the iterator
-ward:typescript/empty-block | test/pagination.ts:451 | tp | the else branch holds only a comment about a request without a length
-ward:typescript/empty-block | test/redirects.ts:331 | tp | the else branch holds only a comment about the first response and no statement
 ward:typescript/empty-catch-block | source/core/index.ts:1748 | tp | the catch block is empty
 ward:typescript/empty-catch-block | source/core/index.ts:1753 | tp | the catch block is empty
 ward:typescript/empty-catch-block | source/core/index.ts:1873 | tp | the catch block is empty
@@ -596,22 +588,6 @@ ward:typescript/lambda-body-length | test/timeout.ts:2910 | tp | the callback bo
 ward:typescript/lambda-body-length | test/timeout.ts:580 | tp | the callback body is longer than the limit
 ward:typescript/lambda-body-length | test/timings.ts:133 | tp | the callback body is longer than the limit
 ward:typescript/lambda-body-length | test/unix-socket.ts:219 | tp | the callback body is longer than the limit
-ward:typescript/left-curly | test/cache.ts:607 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/cache.ts:619 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/cache.ts:634 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/cache.ts:646 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/error.ts:357 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/error.ts:362 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/error.ts:367 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/error.ts:520 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/error.ts:529 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/error.ts:542 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/error.ts:556 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/http.ts:186 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/http.ts:198 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/http.ts:209 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/https.ts:831 | un | a standalone block or type literal brace: its owner shares no line with it
-ward:typescript/left-curly | test/stream.ts:900 | un | a standalone block or type literal brace: its owner shares no line with it
 ward:typescript/line-length | benchmark/index.ts:1 | tp | the line is longer than the limit of the rule
 ward:typescript/line-length | benchmark/index.ts:20 | tp | the line is longer than the limit of the rule
 ward:typescript/line-length | source/as-promise/index.ts:100 | tp | the line is longer than the limit of the rule
@@ -1471,7 +1447,6 @@ ward:typescript/sort-keys | test/cache.ts:350 | tp | the key stands before a key
 ward:typescript/sort-keys | test/dns-cache-integration.ts:70 | tp | the key stands before a key that sorts earlier in the same object
 ward:typescript/sort-keys | test/headers.ts:709 | tp | the key stands before a key that sorts earlier in the same object
 ward:typescript/sort-keys | test/hooks.ts:1725 | tp | the key stands before a key that sorts earlier in the same object
-ward:typescript/sort-keys | test/hooks.ts:4767 | tp | the key stands before a key that sorts earlier in the same object
 ward:typescript/sort-keys | test/hooks.ts:5079 | tp | the key stands before a key that sorts earlier in the same object
 ward:typescript/sort-keys | test/hooks.ts:5178 | tp | the key stands before a key that sorts earlier in the same object
 ward:typescript/sort-keys | test/https.ts:5431 | tp | the key stands before a key that sorts earlier in the same object
@@ -1924,3 +1899,4 @@ ward:typescript/xss | test/stream.ts:64 | un | a test server writes JSON built f
 ward:typescript/xss | test/unix-socket.ts:273 | un | a test server writes JSON built from request data without a content type; a browser could sniff it as HTML, but no browser reads a got test server
 ward:typescript/no-unsafe-argument | test/early-307-redirects.ts:556 | tp | chunk, encoding and callback are declared any and passed straight to the typed write function
 ward:typescript/no-unsafe-argument | test/normalize-arguments.ts:934 | tp | an object literal cast to any is handed to the Options constructor, whose parameter is a typed options object
+ward:typescript/sort-keys | test/abort.ts:688 | tp | the key code comes after name in the object literal, so the keys are not in alphabetical order

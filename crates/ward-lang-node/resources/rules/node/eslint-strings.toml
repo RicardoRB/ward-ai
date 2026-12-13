@@ -154,7 +154,7 @@ language = "JAVASCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
 category = "style"
-presets = ["standard", "strict"]
+presets = ["strict"]
 options.mode = { type = "enum", values = ["never", "global", "function", "safe"], parameter = "mode" }
 body = '''
 check = "node-strict-directive"

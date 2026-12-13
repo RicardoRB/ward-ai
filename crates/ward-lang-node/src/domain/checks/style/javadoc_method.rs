@@ -233,13 +233,17 @@ impl JavadocParamOrderCheck {
     }
 }
 
+/// The documented parameters in tag order; the dotted tags of a property (`@param opts.x`) repeat
+/// the name of their parameter and count once.
 fn documented_in_order(comment: &str, names: &[String]) -> Vec<String> {
-    PARAM
+    let mut written: Vec<String> = PARAM
         .captures_all(comment)
         .iter()
         .map(|found| found.text(1).to_owned())
         .filter(|name| names.contains(name))
-        .collect()
+        .collect();
+    written.dedup();
+    written
 }
 
 impl RuleCheck for JavadocParamOrderCheck {

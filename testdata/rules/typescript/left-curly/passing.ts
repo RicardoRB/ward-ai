@@ -45,3 +45,12 @@ export function scoped(items) {
   const top = 1;
   run(top);
 }
+
+export function scoped(): number {
+  let total = 0;
+  {
+    const inner = 1;
+    total += inner;
+  }
+  return total;
+}

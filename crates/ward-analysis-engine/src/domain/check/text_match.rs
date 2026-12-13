@@ -94,7 +94,8 @@ impl TextMatchCheck {
         }
     }
 
-    /// The lines that are not inside a node of the `skip_inside` kinds.
+    /// The lines that are not inside a node of the `skip_inside` kinds: the lines the node opens and
+    /// continues on, not the one it closes on.
     fn outside_nodes(&self, items: Vec<Item>, root: &SyntaxNode) -> Vec<Item> {
         if self.rule.skip_inside.is_empty() {
             return items;
@@ -107,7 +108,8 @@ impl TextMatchCheck {
             .into_iter()
             .filter(|item| {
                 let line = item.span.start_line();
-                !inner.iter().any(|&(first, last)| first < line && line < last)
+                // the line that opens a multi-line node ends inside it, the line that closes it does not
+                !inner.iter().any(|&(first, last)| first <= line && line < last)
             })
             .collect()
     }

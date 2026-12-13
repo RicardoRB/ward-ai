@@ -1,3 +1,3 @@
 export const ok = 1; 
-export const text = `start 
-inner`;
+export const text = `start
+inner`; 

@@ -1,47 +1,47 @@
 # HTML sinks: markup written to a response or the document, and code that evaluates a string.
-# A response sink also exempts its value when the response is typed text/plain and carries nosniff.
+# A response sink also exempts its value when the response is typed text/plain.
 
 [[sinks]]
 kind = "call"
 name = "send"
 qualifier = "res"
 arguments = [0]
-except-calls = ["<text-response>", "<structured-body>"]
+except-calls = ["<text-response>", "<plain-response>", "<structured-body>"]
 
 [[sinks]]
 kind = "call"
 name = "send"
 qualifier = "response"
 arguments = [0]
-except-calls = ["<text-response>", "<structured-body>"]
+except-calls = ["<text-response>", "<plain-response>", "<structured-body>"]
 
 [[sinks]]
 kind = "call"
 name = "write"
 qualifier = "res"
 arguments = [0]
-except-calls = ["JSON.stringify", "<text-response>"]
+except-calls = ["JSON.stringify", "<text-response>", "<plain-response>"]
 
 [[sinks]]
 kind = "call"
 name = "write"
 qualifier = "response"
 arguments = [0]
-except-calls = ["JSON.stringify", "<text-response>"]
+except-calls = ["JSON.stringify", "<text-response>", "<plain-response>"]
 
 [[sinks]]
 kind = "call"
 name = "end"
 qualifier = "res"
 arguments = [0]
-except-calls = ["JSON.stringify", "<text-response>"]
+except-calls = ["JSON.stringify", "<text-response>", "<plain-response>"]
 
 [[sinks]]
 kind = "call"
 name = "end"
 qualifier = "response"
 arguments = [0]
-except-calls = ["JSON.stringify", "<text-response>"]
+except-calls = ["JSON.stringify", "<text-response>", "<plain-response>"]
 
 [[sinks]]
 kind = "call"
@@ -83,6 +83,13 @@ arguments = [0]
 kind = "member-write"
 name = "outerHTML"
 arguments = [0]
+
+# The key of a lookup in a parameter only picks which part of the value is read, so a request value
+# used as one adds no markup (the part read is followed).
+
+[[sanitizers]]
+kind = "call"
+name = "<key>"
 
 # Encoders that make a string safe to put in markup.
 [[sanitizers]]

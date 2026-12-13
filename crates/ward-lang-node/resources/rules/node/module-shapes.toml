@@ -45,6 +45,10 @@ kinds = ["literal"]
 shape = [
   "(literal (templateStringLiteral .. (templateStringAtom TemplateStringAtom/\\n/) ..))",
 ]
+every-ancestor-kinds = ["singleExpression"]
+every-ancestor-not-shape = [
+  "(singleExpression (singleExpression _ '.' #toMatchInlineSnapshot|toThrowErrorMatchingInlineSnapshot) (arguments ..))",
+]
 message = "a template literal that spans several lines builds a multiline string; join single-line strings or keep the text in a file"
 '''
 
@@ -60,6 +64,10 @@ check = "forbidden-node"
 kinds = ["literal"]
 shape = [
   "(literal (templateStringLiteral .. (templateStringAtom TemplateStringAtom/\\n/) ..))",
+]
+every-ancestor-kinds = ["singleExpression"]
+every-ancestor-not-shape = [
+  "(singleExpression (singleExpression _ '.' #toMatchInlineSnapshot|toThrowErrorMatchingInlineSnapshot) (arguments ..))",
 ]
 message = "a template literal that spans several lines builds a multiline string; join single-line strings or keep the text in a file"
 '''

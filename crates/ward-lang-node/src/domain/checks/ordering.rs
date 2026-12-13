@@ -305,29 +305,49 @@ fn out_of_order_keys(literal: &SyntaxNode) -> Vec<Span> {
     found
 }
 
+const PATTERN_PARENTS: [&str; 3] = ["variableDeclaration", "assignable", "bindingPattern"];
+
+/// Whether the visit is a destructuring pattern, or inside one: a literal the grammar puts where
+/// a declaration or an assignment names its targets, whose key order carries no meaning.
+fn in_pattern(visit: &Visit<'_>) -> bool {
+    let chain = visit.chain();
+    chain.windows(2).any(|pair| {
+        matches!(pair[1].kind.as_str(), "objectLiteral" | "arrayLiteral") && PATTERN_PARENTS.contains(&pair[0].kind.as_str())
+    })
+}
+
 /// A property of an object literal whose key sorts before the key of the property above it.
 #[must_use]
 pub fn sort_keys(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
     visits(root, &|kind| kind == "objectLiteral")
         .into_iter()
+        .filter(|visit| !in_pattern(visit))
         .flat_map(|visit| out_of_order_keys(visit.node))
         .collect()
 }
 
-/// The first declarator of a `var`, `let` or `const` list whose name sorts before the one above it.
+/// Whether `declarator` reads one of `earlier` in its initializer, which fixes its place in the list.
+fn reads_earlier(declarator: &SyntaxNode, earlier: &[(String, &SyntaxNode)]) -> bool {
+    leaves(declarator).into_iter().skip(1).any(|leaf| earlier.iter().any(|(name, _)| *name == text(leaf)))
+}
+
+/// The first declarator of a `var`, `let` or `const` list whose name sorts before the one above it,
+/// unless its initializer reads an earlier declarator of the list.
 #[must_use]
 pub fn sort_vars(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
     visits(root, &|kind| matches!(kind, "variableDeclarationList" | "forVariableDeclarationList"))
         .into_iter()
         .filter_map(|visit| {
-            let named: Vec<(String, Span)> = visit
+            let named: Vec<(String, &SyntaxNode)> = visit
                 .node
                 .children
                 .iter()
                 .filter(|part| part.kind == "variableDeclaration")
-                .filter_map(|part| Some((declared_name(part)?, part.span)))
+                .filter_map(|part| Some((declared_name(part)?, part)))
                 .collect();
-            named.windows(2).find(|pair| pair[1].0 < pair[0].0).map(|pair| pair[1].1)
+            (1..named.len())
+                .find(|&at| named[at].0 < named[at - 1].0 && !reads_earlier(named[at].1, &named[..at]))
+                .map(|at| named[at].1.span)
         })
         .collect()
 }

@@ -32,3 +32,17 @@ type Maker = (size: number) => Shape;
 // const limit = 20; inside a comment is not a declaration
 const text = 'const limit = 20;';
 export { text, type Maker };
+
+class Holder<Value> {
+  static create<Value>(item: Value): Value {
+    return item;
+  }
+  read(): Value | undefined {
+    return undefined;
+  }
+}
+type Inner<T> = T extends Box<infer Item>
+  ? Item[]
+  : T extends List<infer Item>
+    ? Item
+    : never;

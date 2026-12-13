@@ -69,7 +69,7 @@ fn is_standalone_block(visit: &Visit<'_>) -> bool {
     let mut owners = visit.ancestors.iter().rev().skip(1);
     let first = owners.next().map(|node| node.kind.as_str());
     let holder = if first == Some("statement") { owners.next().map(|node| node.kind.as_str()) } else { first };
-    matches!(holder, Some("sourceElement"))
+    matches!(holder, Some("sourceElement" | "statementList"))
 }
 
 /// Each `else`, `catch` and `finally` that starts a line after the closing brace it follows; a

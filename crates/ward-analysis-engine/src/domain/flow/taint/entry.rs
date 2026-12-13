@@ -11,6 +11,7 @@ const EXACT: &str = "=";
 /// The except-call marker of a sink that is safe in a text response.
 const TEXT_RESPONSE: &str = "<text-response>";
 const STRUCTURED_BODY: &str = "<structured-body>";
+const PLAIN_RESPONSE: &str = "<plain-response>";
 const ROOTED_PATH: &str = "<rooted-path>";
 const FIXED_PATH: &str = "<fixed-path>";
 
@@ -70,6 +71,11 @@ impl TaintEntry {
     /// Whether a text response makes the sink safe.
     pub(super) fn safe_in_text_response(&self) -> bool {
         self.except_calls.iter().any(|call| call == TEXT_RESPONSE)
+    }
+
+    /// Whether a response typed text/plain makes the sink safe, with no `nosniff` header needed.
+    pub(super) fn safe_in_plain_response(&self) -> bool {
+        self.except_calls.iter().any(|call| call == PLAIN_RESPONSE)
     }
 
     /// Whether an object or array literal makes the sink safe: the response serialises it as JSON.

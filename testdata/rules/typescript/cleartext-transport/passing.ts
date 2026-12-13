@@ -30,3 +30,9 @@ export async function ownWorker(start: any) {
   const worker = await unstable_dev("./entry.ts", { local: true });
   return new WebSocket(`ws://${worker.address}:${worker.port}/ws`);
 }
+
+const loopback = '127.0.0.1';
+
+export function viaVariable() {
+  return fetch(`http://${loopback}:3000/health`);
+}

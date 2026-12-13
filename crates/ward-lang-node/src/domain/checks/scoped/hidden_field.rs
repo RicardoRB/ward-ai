@@ -83,7 +83,7 @@ fn property_parameters(constructor: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 /// Whether the element is declared `static`: a modifier before the name says so.
-fn is_static(element: &SyntaxNode) -> bool {
+pub(super) fn is_static(element: &SyntaxNode) -> bool {
     leaf_texts(element)
         .iter()
         .take_while(|word| {

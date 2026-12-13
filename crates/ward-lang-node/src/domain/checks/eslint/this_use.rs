@@ -52,7 +52,8 @@ impl ClassMethodsUseThisCheck {
         let base = child_of(inner, "propertyMemberBase");
         let is_static = base.is_some_and(|base| has_child(base, "'static'"))
             || element.children.iter().any(|child| child.kind == "'static'" || (child.kind == "identifier" && leaf_text(child) == "static"));
-        let constructor = child_of(inner, "classElementName").is_some_and(|name| leaf_text(name) == "constructor");
+        // `toJSON` is the hook `JSON.stringify` calls on the instance, so it must stay an instance method.
+        let constructor = child_of(inner, "classElementName").or_else(|| child_of(inner, "propertyName")).is_some_and(|name| matches!(leaf_text(name).as_str(), "constructor" | "toJSON"));
         if is_static || constructor || base.is_some_and(|base| has_child(base, "overrideModifier")) {
             return None;
         }
@@ -79,8 +80,12 @@ impl ClassMethodsUseThisCheck {
     }
 }
 
+/// A class declaration, or a class in an expression, which the tree gives as the `class` keyword
+/// and its parts directly under the expression.
 fn is_class(node: &SyntaxNode) -> bool {
-    node.kind == "classDeclaration" || node.kind == "classExpression"
+    node.kind == "classDeclaration"
+        || node.kind == "classExpression"
+        || node.children.first().is_some_and(|first| first.kind == "'class'")
 }
 
 /// Whether the class names a base class or an implemented type before its elements.
@@ -88,6 +93,7 @@ fn has_heritage(class: &SyntaxNode) -> bool {
     fn names_type(node: &SyntaxNode) -> bool {
         node.kind == "classExtendsClause"
             || node.kind == "implementsClause"
+            || node.kind == "'extends'"
             || (node.kind != "classElement" && node.children.iter().any(names_type))
     }
     class.children.iter().any(names_type)

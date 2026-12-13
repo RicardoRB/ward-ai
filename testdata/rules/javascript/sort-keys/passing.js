@@ -14,3 +14,8 @@ const computed = { b: 1, [key]: 2, c: 3 };
 const single = { only: 1 };
 // const commented = { b: 1, a: 2 };
 const text = "{ b: 1, a: 2 }";
+const { server, listen } = createServer({}, handler);
+const { b: first, a: second } = pair;
+function pick({ z, y }) {
+  return [z, y];
+}

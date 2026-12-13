@@ -35,3 +35,19 @@ class Plain implements Named {
     return 'plain';
   }
 }
+let Loader: typeof Base;
+Loader = class Loader extends Base {
+  fetch(url: string) {
+    return url;
+  }
+};
+const Sub = class extends (Base as any) {
+  parse() {
+    return 'PARSE';
+  }
+} as any;
+class Box {
+  toJSON() {
+    return { box: true };
+  }
+}
