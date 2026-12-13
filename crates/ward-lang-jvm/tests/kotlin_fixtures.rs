@@ -64,6 +64,6 @@ fn every_kotlin_rule_with_a_types_json_matches_its_fixtures_from_native_facts() 
 const SOURCE_DECIDED: [&str; 0] = [];
 
 #[test]
-fn a_kotlin_types_rule_reports_only_low_findings_when_the_type_is_unknown() {
+fn a_kotlin_types_rule_reports_nothing_but_listed_low_findings_when_the_type_is_unknown() {
     fixtures::run_unknown_type(&kotlin(), &SOURCE_DECIDED);
 }

@@ -1,7 +1,8 @@
-//! A rule whose decision depends on a type reports `low` findings, never `high` ones and never
-//! silence, when the engine has no type fact (#1030). Every Java rule with capability `Types`
-//! runs its first violating fixture with no type facts and must report exactly the positions of
-//! `expected-unknown-type.txt` in its fixture folder (`line:column:low`). The rules of `SYNTACTIC`
+//! A rule whose decision depends on a type reports nothing for a type it cannot resolve (#1030;
+//! owner decision 2026-12-11: partial type facts stay silent) and never a `high` finding. Every
+//! Java rule with capability `Types` runs its first violating fixture with no type facts and must
+//! report exactly the positions of `expected-unknown-type.txt` in its fixture folder
+//! (`line:column:low`, the deliberate low guesses of the rule itself), or nothing when it has none. The rules of `SYNTACTIC`
 //! decide on what the source says, so their findings stay `high` and they have no such file.
 //! `WARD_UNKNOWN_TYPE_WRITE=1` writes the files from what the rules report now.
 use std::fs;
@@ -173,7 +174,7 @@ fn reported(engine: &(RuleEngine, Vec<FrontendSupport>), rule: &RuleDefinition, 
 }
 
 #[test]
-fn a_java_types_rule_reports_only_low_findings_when_the_type_is_unknown() {
+fn a_java_types_rule_reports_nothing_but_listed_low_findings_when_the_type_is_unknown() {
     let rules: Vec<RuleDefinition> = JVM_RULE_FILES
         .iter()
         .filter(|(name, _)| !name.starts_with("rules/modifiers/"))
@@ -187,11 +188,14 @@ fn a_java_types_rule_reports_only_low_findings_when_the_type_is_unknown() {
         let directory = repository().join("testdata/rules").join(rule.id().strip_prefix("ward:").expect("ward id"));
         let file = directory.join("expected-unknown-type.txt");
         let found = reported(&engine, rule, &directory);
-        if write && !found.is_empty() && found.iter().all(|line| line.ends_with(":low")) {
+        if write && found.is_empty() {
+            let _ = fs::remove_file(&file);
+        } else if write && found.iter().all(|line| line.ends_with(":low")) {
             fs::write(&file, found.join("\n") + "\n").expect("write the expectation");
         }
         match fs::read_to_string(&file) {
-            Err(_) => failures.push(format!("{}: no expected-unknown-type.txt (it reports {found:?})", rule.id())),
+            Err(_) if found.is_empty() => {}
+            Err(_) => failures.push(format!("{}: reports {found:?} with no input type and no expected-unknown-type.txt", rule.id())),
             Ok(text) => {
                 let expected: Vec<String> = text.lines().filter(|line| !line.trim().is_empty()).map(str::to_owned).collect();
                 if expected.is_empty() || expected.iter().any(|line| !line.ends_with(":low")) {

@@ -373,7 +373,7 @@ fn unknown_type_case(engine: &Engine, directory: &Path) -> (PathBuf, String) {
 
 /// Every `Types` rule of `language` that is not in `source_decided` runs its unknown-type case with no
 /// type fact and must report exactly the `line:column:low` lines of `expected-unknown-type.txt`
-/// (#1030). `WARD_UNKNOWN_TYPE_WRITE=1` writes the files from what the rules report now.
+/// (#1030; no file means nothing: a type it cannot resolve gives no finding). `WARD_UNKNOWN_TYPE_WRITE=1` writes the files from what the rules report now.
 pub fn run_unknown_type(language: &Language, source_decided: &[&str]) {
     let registry = CheckRegistry::new((language.providers)()).expect("registry");
     let engine = engine(language, registry);
@@ -401,11 +401,14 @@ pub fn run_unknown_type(language: &Language, source_decided: &[&str]) {
         found.sort();
         found.dedup();
         let expectation = directory.join("expected-unknown-type.txt");
-        if write && !found.is_empty() && found.iter().all(|line| line.ends_with(":low")) {
+        if write && found.is_empty() {
+            let _ = fs::remove_file(&expectation);
+        } else if write && found.iter().all(|line| line.ends_with(":low")) {
             fs::write(&expectation, found.join("\n") + "\n").expect("write the expectation");
         }
         match fs::read_to_string(&expectation) {
-            Err(_) => failures.push(format!("{}: no expected-unknown-type.txt (it reports {found:?})", rule.id())),
+            Err(_) if found.is_empty() => {}
+            Err(_) => failures.push(format!("{}: reports {found:?} with no input type and no expected-unknown-type.txt", rule.id())),
             Ok(text) => {
                 let wanted: Vec<String> = text.lines().filter(|line| !line.trim().is_empty()).map(str::to_owned).collect();
                 if wanted.is_empty() || wanted.iter().any(|line| !line.ends_with(":low")) {

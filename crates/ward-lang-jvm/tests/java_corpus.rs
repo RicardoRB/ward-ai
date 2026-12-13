@@ -135,8 +135,10 @@ fn collect(dir: &Path, files: &mut Vec<PathBuf>) {
 
 /// The sources of every corpus, each named `<corpus>/<path in the archive>`.
 fn sources(base: &Path) -> Vec<SourceUnit> {
+    let only_project = std::env::var("WARD_CORPUS_PROJECT").ok();
     CORPORA
         .iter()
+        .filter(|(name, _)| only_project.as_deref().is_none_or(|wanted| wanted == *name))
         .flat_map(|(name, folder)| {
             let root = base.join(folder);
             let mut files = Vec::new();
@@ -182,8 +184,8 @@ fn the_corpora_give_the_committed_report() {
     let rules = only(rules);
     let units = sources(&repository().join("target/corpus/out/java"));
     let (runner, frontends) = engine();
-    // Without facts a rule that reads types would report every place it asked about as `low`
-    // (#1030), which says nothing about the rule. Its row is `not run`, as the header says.
+    // Without facts a rule that reads types reports nothing, which says nothing about the rule.
+    // Its row is `not run`, as the header says.
     let has_facts = frontends.iter().all(|support| support.type_facts().is_some());
     let typed: BTreeSet<String> = rules.iter().filter(|rule| !has_facts && rule.capability() == RuleCapability::Types).map(|rule| rule.id().to_owned()).collect();
     let runnable: Vec<RuleDefinition> = rules.iter().filter(|rule| !typed.contains(rule.id())).cloned().collect();
@@ -193,6 +195,20 @@ fn the_corpora_give_the_committed_report() {
     let errors: BTreeSet<String> =
         result.execution_errors().iter().filter_map(|e| Some(format!("{} | {}", e.rule_id.as_ref()?, e.reason))).collect();
     errors.iter().for_each(|error| eprintln!("  rule error: {error}"));
+    if std::env::var_os("WARD_CORPUS_PROJECT").is_some() {
+        // One project: the findings per rule and certainty, no comparison with the report.
+        let mut counts: BTreeMap<(String, String), usize> = BTreeMap::new();
+        for f in result.findings().iter().chain(&project) {
+            *counts.entry((f.rule_id().to_owned(), f.certainty().key().to_owned())).or_default() += 1;
+        }
+        let total = counts.values().sum::<usize>();
+        let low: usize = counts.iter().filter(|((_, certainty), _)| certainty == "low").map(|(_, n)| n).sum();
+        eprintln!("PROJECT findings {total} | low {low} | rules with a finding {}", counts.keys().map(|k| &k.0).collect::<BTreeSet<_>>().len());
+        let mut top: Vec<_> = counts.iter().collect();
+        top.sort_by_key(|(_, n)| std::cmp::Reverse(**n));
+        top.iter().take(8).for_each(|((rule, certainty), n)| eprintln!("PROJECT {n} {rule} {certainty}"));
+        return;
+    }
     if std::env::var_os("WARD_CORPUS_RULE").is_some() {
         for f in result.findings().iter().chain(&project) {
             eprintln!("FINDING {} | {}:{}:{} | {}", f.rule_id(), f.file().unwrap_or_default(), f.line().unwrap_or(0), f.column().unwrap_or(0), f.message());

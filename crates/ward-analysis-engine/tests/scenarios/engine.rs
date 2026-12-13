@@ -554,13 +554,13 @@ fn type_reading_run(facts: Option<&str>) -> Vec<(Certainty, usize, usize)> {
 }
 
 #[test]
-fn a_types_rule_on_a_frontend_with_no_type_facts_runs_and_reports_low() {
-    assert_eq!(type_reading_run(None), [(Certainty::Low, 1, 1)]);
+fn a_types_rule_on_a_frontend_with_no_type_facts_runs_and_stays_silent() {
+    assert!(type_reading_run(None).is_empty());
 }
 
 #[test]
-fn a_types_rule_with_an_empty_fact_set_reports_low() {
-    assert_eq!(type_reading_run(Some("{}")), [(Certainty::Low, 1, 1)]);
+fn a_types_rule_with_an_empty_fact_set_stays_silent() {
+    assert!(type_reading_run(Some("{}")).is_empty());
 }
 
 #[test]
