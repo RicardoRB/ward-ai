@@ -12,3 +12,9 @@ pub fn endless() -> impl Iterator<Item = u32> {
 pub fn described() -> &'static str {
   "repeat(' ').take(n)"
 }
+
+use tokio::io::repeat;
+
+pub fn reader(n: u64) {
+  let _ = repeat(0).take(n);
+}

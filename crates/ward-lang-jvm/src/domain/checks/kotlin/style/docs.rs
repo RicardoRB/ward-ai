@@ -156,7 +156,7 @@ fn undocumented(root: &SyntaxNode, unit: &SourceUnit, message: &str, kind: &str)
         .filter(|visit| {
             is_public_member(visit)
                 // a test or benchmark is named for what it checks
-                && has_no_modifier(visit.node, &["@Test", "@Benchmark"])
+                &&has_no_modifier(visit.node, &["@Test", "@Benchmark"])
                 && docs.documenting(visit.node).is_none()
         })
         .map(|visit| RuleMatch::at(visit.node.span, message))

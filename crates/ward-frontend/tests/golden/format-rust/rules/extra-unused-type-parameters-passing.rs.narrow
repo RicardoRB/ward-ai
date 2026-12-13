@@ -25,3 +25,5 @@ pub const TEXT: &str = "fn make<T>() {}";
 pub fn is_send<T: Send>() {}
 
 pub fn is_shared<T: Send + Sync + 'static>() {}
+
+fn _assert<T>() {}
