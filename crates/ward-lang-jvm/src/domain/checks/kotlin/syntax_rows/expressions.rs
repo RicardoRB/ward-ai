@@ -88,7 +88,8 @@ fn sole_inner_if(outer: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 /// A comparison with `true` or `false`, a `&&` or `||` with one, or a negated one. Comparing a
-/// nullable `Boolean` with `true` is not redundant, so that case is reported with low certainty.
+/// `Boolean?` that a `?.` step gives is not redundant and is left alone; any other comparison is
+/// reported with low certainty.
 #[must_use]
 pub fn simplify_boolean_expression(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     let wanted = |kind: &str| {
@@ -107,12 +108,19 @@ fn is_boolean(node: &SyntaxNode) -> bool {
     node.kind == "literalConstant" && matches!(text(node).as_str(), "true" | "false")
 }
 
+/// A chain with a `?.` step: its value is a nullable `Boolean`, so comparing it with a literal is
+/// what turns `null` into a `Boolean`.
+fn is_safe_call(node: &SyntaxNode) -> bool {
+    node.children.iter().any(|c| c.kind == "postfixUnaryOperation" && text(c).starts_with("?."))
+}
+
 fn redundancy(node: &SyntaxNode) -> Option<Certainty> {
     let literal = node.children.iter().map(operand).any(is_boolean);
     match node.kind.as_str() {
         "equalityComparison" => {
             let operator = child(node, "equalityOperation").map(text)?;
-            (literal && matches!(operator.as_str(), "==" | "!=")).then_some(Certainty::Low)
+            let nullable = node.children.iter().map(operand).any(is_safe_call);
+            (literal && !nullable && matches!(operator.as_str(), "==" | "!=")).then_some(Certainty::Low)
         }
         "prefixUnaryExpression" => {
             let negated = child(node, "prefixUnaryOperation").is_some_and(|op| text(op) == "!");

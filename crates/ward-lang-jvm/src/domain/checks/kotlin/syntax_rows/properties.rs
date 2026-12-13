@@ -138,6 +138,33 @@ fn collect_members(body: &SyntaxNode, names: &mut BTreeSet<String>) {
     }
 }
 
+/// Whether the class states the `inner` keyword; the text of an annotation on it does not count.
+fn is_inner(class: &SyntaxNode) -> bool {
+    child(class, "modifierList").is_some_and(|list| has_keyword(list, "inner"))
+}
+
+fn has_keyword(node: &SyntaxNode, word: &str) -> bool {
+    match node.kind.as_str() {
+        "annotation" => false,
+        _ if node.children.is_empty() => leaf_text(node) == word,
+        _ => node.children.iter().any(|c| has_keyword(c, word)),
+    }
+}
+
+/// Whether a supertype of `class` is an `inner` class of the same `outer`: a class that extends it
+/// needs the outer instance to build its supertype, so it cannot lose the keyword.
+fn extends_inner_sibling(class: &SyntaxNode, outer: &SyntaxNode) -> bool {
+    let Some(supers) = child(class, "delegationSpecifiers") else { return false };
+    let inner_siblings: BTreeSet<String> = child(outer, "classBody")
+        .map(members)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|m| m.kind == "classDeclaration" && is_inner(m))
+        .filter_map(|m| child(m, "simpleIdentifier").map(text))
+        .collect();
+    leaves(supers).into_iter().any(|leaf| leaf.kind == "Identifier" && inner_siblings.contains(leaf_text(leaf)))
+}
+
 /// An `inner` class that never reads anything of its outer class. It is certain when the outer
 /// class has no supertype that could give the inner class a member to read; a class of a hierarchy
 /// is reported low.
@@ -145,9 +172,12 @@ fn collect_members(body: &SyntaxNode, names: &mut BTreeSet<String>) {
 pub fn unnecessary_inner_class(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     visits(root, &|kind| kind == "classDeclaration")
         .into_iter()
-        .filter(|visit| has_modifier(visit.node, "inner"))
+        .filter(|visit| is_inner(visit.node))
         .filter_map(|visit| {
             let outer = visit.ancestors.iter().rev().find(|a| a.kind == "classDeclaration")?;
+            if extends_inner_sibling(visit.node, outer) {
+                return None;
+            }
             let own = child(visit.node, "simpleIdentifier").map(text).unwrap_or_default();
             let reaches = outer_names(outer);
             let outer_name = child(outer, "simpleIdentifier").map(text).unwrap_or_default();

@@ -542,6 +542,11 @@ shape = [
   "(operator_expression _ '=='|'!=' 'true'|'false')",
   "(operator_expression 'true'|'false' '=='|'!=' _)",
 ]
+# A null-conditional operand is a bool?, and the comparison turns null into a bool.
+not-shape = [
+  "(operator_expression (primary_expression .. '?' ..) '=='|'!=' 'true'|'false')",
+  "(operator_expression 'true'|'false' '=='|'!=' (primary_expression .. '?' ..))",
+]
 message = "the comparison with a boolean literal is redundant; use the value itself or its negation"
 '''
 
