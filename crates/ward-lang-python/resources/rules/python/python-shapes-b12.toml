@@ -14,9 +14,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
 shape = [
-  "(atom_expr #urlopen (trailer '(' (arglist (! STRING/^[rRuU]?[\"']https?:/) ..) ')'))",
-  "(atom_expr #request (trailer '.' #urlopen) (trailer '(' (arglist (! STRING/^[rRuU]?[\"']https?:/) ..) ')'))",
-  "(atom_expr #urllib (trailer '.' #request) (trailer '.' #urlopen) (trailer '(' (arglist (! STRING/^[rRuU]?[\"']https?:/) ..) ')'))",
+  "(atom_expr #urlopen (trailer '(' (arglist (! STRING/^[rRuUfF]{0,2}[\"']https?:/) ..) ')'))",
+  "(atom_expr #request (trailer '.' #urlopen) (trailer '(' (arglist (! STRING/^[rRuUfF]{0,2}[\"']https?:/) ..) ')'))",
+  "(atom_expr #urllib (trailer '.' #request) (trailer '.' #urlopen) (trailer '(' (arglist (! STRING/^[rRuUfF]{0,2}[\"']https?:/) ..) ')'))",
 ]
 not-root-shape = [
   "(! (^ (| (import_name 'import' (^ #urllib)) (import_from 'from' (^ #urllib) 'import' ..))))",
