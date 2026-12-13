@@ -740,7 +740,7 @@ ward:typescript/knip-cycles | zod/packages/zod/src/v4/core/core.ts:4 | tp | the 
 ward:typescript/knip-cycles | zod/packages/zod/src/v4/core/util.ts:2 | tp | the import is part of a cycle of the project import graph
 ward:typescript/knip-dependencies | hono/benchmarks/jsx/package.json:21 | tp | hono dependency is never imported; the benchmark imports the repository source by relative path
 ward:typescript/knip-dependencies | zod/packages/docs/package.json:29 | tp | shiki is never imported or referenced anywhere in the docs package
-ward:typescript/knip-dev-dependencies | zod/package.json:21 | tp | no file of the package imports it; a test starts the binary by name, which the rule definition (the import graph) does not read
+ward:typescript/knip-dev-dependencies | zod/package.json:21 | fp | the binary is started through exec by a test of another package, so the package is used though no file imports it
 ward:typescript/knip-dev-dependencies | zod/package.json:33 | tp | globby is not imported or run anywhere in the project.
 ward:typescript/knip-dev-dependencies | zod/package.json:39 | tp | prettier is only mentioned in comments, never imported or run
 ward:typescript/knip-dev-dependencies | zod/package.json:41 | tp | rolldown appears nowhere except its declaration; the bundling scripts use rollup and esbuild.
@@ -764,26 +764,6 @@ ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:122 | tp | Deriv
 ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:123 | tp | DeriveBits member of the internal key-usage enum is never read
 ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:124 | tp | WrapKey member of the internal key-usage enum is never read
 ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:125 | tp | UnwrapKey member of the internal key-usage enum is never read
-ward:typescript/knip-files | hono/benchmarks/jsx-dom/benchmark.ts:1 | tp | a script that no import, script or config entry of the project names
-ward:typescript/knip-files | hono/benchmarks/utils/src/get-path.ts:1 | tp | no entry point, script or config imports the file; only a document or a person runs it by path, which the rule definition does not read
-ward:typescript/knip-files | hono/benchmarks/utils/src/loop.js:1 | tp | A loose mitata micro-benchmark that no script, import or doc references.
-ward:typescript/knip-files | zod/packages/bench/memory/breakdown.ts:1 | tp | a script that no import, script or config entry of the project names
-ward:typescript/knip-files | zod/packages/bench/memory/calibrate.ts:1 | tp | A standalone memory script that no script, import or doc references.
-ward:typescript/knip-files | zod/packages/bench/memory/compiled-slope.ts:1 | tp | A standalone memory script that no script, import or doc references.
-ward:typescript/knip-files | zod/packages/bench/memory/dict-mode.ts:1 | tp | no entry point, script or config imports the file; only a document or a person runs it by path, which the rule definition does not read
-ward:typescript/knip-files | zod/packages/bench/memory/indent-leak.ts:1 | tp | A standalone experiment script that nothing runs or imports.
-ward:typescript/knip-files | zod/packages/bench/memory/leaks.ts:1 | tp | a script that no import, script or config entry of the project names
-ward:typescript/knip-files | zod/packages/bench/memory/own-props.ts:1 | tp | A standalone memory script that no script, import or doc references.
-ward:typescript/knip-files | zod/packages/bench/memory/prop-arrays.ts:1 | tp | Nothing imports or runs it; it only imports another orphaned helper.
-ward:typescript/knip-files | zod/packages/bench/memory/prop-slack.ts:1 | tp | no entry point, script or config imports the file; only a document or a person runs it by path, which the rule definition does not read
-ward:typescript/knip-files | zod/packages/bench/memory/realworld.ts:1 | tp | no entry point, script or config imports the file; only a document or a person runs it by path, which the rule definition does not read
-ward:typescript/knip-files | zod/packages/bench/memory/retainers.ts:1 | tp | Only imported by another unreferenced script (prop-arrays), so no entry reaches it.
-ward:typescript/knip-files | zod/packages/bench/memory/snapshot.ts:1 | tp | Only imported by breakdown.ts, which is itself unreferenced by any script or doc.
-ward:typescript/knip-files | zod/packages/bench/memory/survey.ts:1 | tp | A standalone memory script that no script, import or doc references.
-ward:typescript/knip-files | zod/packages/bench/memory/throughput.ts:1 | tp | A standalone script that nothing runs or imports.
-ward:typescript/knip-files | zod/packages/tsc/extend.ts:1 | tp | Entirely commented out and not referenced by any script.
-ward:typescript/knip-files | zod/packages/zod/src/v3/tests/language-server.source.ts:1 | tp | Its only importer is a commented-out line in the test, so the file is dead.
-ward:typescript/knip-files | zod/packages/zod/src/v4/core/zsf.ts:1 | tp | nothing in the project mentions or imports this file, it is not in the package exports and has no runtime or test user
 ward:typescript/knip-unlisted | zod/.configs/rollup.config.js:1 | tp | The commonjs rollup plugin is declared only in packages/treeshake, not in the root manifest that owns and runs this config.
 ward:typescript/knip-unlisted | zod/.configs/rollup.config.js:2 | tp | The node-resolve rollup plugin is declared only in packages/treeshake, not in the root manifest.
 ward:typescript/knip-unlisted | zod/.configs/rollup.config.js:3 | tp | The typescript rollup plugin is declared only in packages/treeshake, not in the root manifest.
@@ -2289,12 +2269,6 @@ ward:typescript/no-throw-literal | hono/src/hono.test.ts:1433 | tp | throws a st
 ward:typescript/no-throw-literal | hono/src/hono.test.ts:1470 | tp | throws null
 ward:typescript/no-throw-literal | hono/src/hono.test.ts:1554 | tp | throws a string literal
 ward:typescript/no-unassigned-vars | zod/packages/zod/src/v3/tests/enum.test.ts:78 | tp | let declared with definite assignment and never assigned
-ward:typescript/no-undef | hono/adapters/aws-lambda/src/handler.ts:150 | tp | awslambda is a global not declared in the file (suppressed with ts-expect-error)
-ward:typescript/no-undef | hono/adapters/aws-lambda/src/handler.ts:182 | tp | awslambda is a global not declared in the file
-ward:typescript/no-undef | hono/adapters/cloudflare-workers/src/websocket.ts:17 | tp | the project config of this folder declares no runtime that provides the global, so the name is undefined for its types
-ward:typescript/no-undef | hono/src/helper/adapter/index.ts:41 | tp | the project config of this folder declares no runtime that provides the global, so the name is undefined for its types
-ward:typescript/no-undef | hono/src/helper/streaming/utils.ts:3 | tp | the project config of this folder declares no runtime that provides the global, so the name is undefined for its types
-ward:typescript/no-undef | zod/packages/docs/components/heading.tsx:12 | un | a type read through the React namespace global; whether it resolves depends on the type packages the project loads
 ward:typescript/no-undef-init | hono/adapters/bun/src/websocket.test.ts:135 | tp | let initialised to undefined explicitly
 ward:typescript/no-undef-init | hono/src/jsx/base.ts:76 | tp | let variable explicitly initialized to undefined
 ward:typescript/no-undef-init | hono/src/jsx/dom/client.ts:27 | tp | let initialised to undefined explicitly
