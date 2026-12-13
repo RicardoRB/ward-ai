@@ -310,6 +310,8 @@ ward:swift/force-unwrapping | alamofire/Tests/ParameterEncoderTests.swift:177 | 
 ward:swift/force-unwrapping | alamofire/Tests/ParameterEncodingTests.swift:75 | tp | a force unwrap with !
 ward:swift/force-unwrapping | alamofire/Tests/ResponseSerializationTests.swift:1410 | tp | a force unwrap with !
 ward:swift/force-unwrapping | alamofire/Tests/TLSEvaluationTests.swift:41 | tp | a force unwrap with !
+ward:swift/force-unwrapping | nuke/Sources/NukeUI/ImageLoader+Previews.swift:217 | tp | a force unwrap with !
+ward:swift/force-unwrapping | nuke/Sources/NukeUI/ImageLoader+Previews.swift:238 | tp | a force unwrap with !
 ward:swift/force-unwrapping | sample-food-truck/App/City/CityView.swift:111 | tp | a force unwrap with !
 ward:swift/force-unwrapping | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:182 | tp | a force unwrap with !
 ward:swift/force-unwrapping | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:203 | tp | a force unwrap with !
@@ -598,6 +600,7 @@ ward:swift/multiline-call-arguments | alamofire/Tests/CombineTests.swift:244 | t
 ward:swift/multiline-call-arguments | alamofire/Tests/CombineTests.swift:764 | tp | the arguments of a call that spans lines share lines unevenly
 ward:swift/multiline-call-arguments | alamofire/Tests/RequestTests.swift:1322 | tp | the arguments of a call that spans lines share lines unevenly
 ward:swift/multiline-call-arguments | alamofire/Tests/TestHelpers.swift:474 | tp | the arguments of a call that spans lines share lines unevenly
+ward:swift/multiline-call-arguments | nuke/Sources/NukeUI/ImageLoader+Previews.swift:71 | tp | the arguments of a call that spans lines share lines unevenly
 ward:swift/multiline-call-arguments | sample-food-truck/App/Orders/OrderDetailView.swift:103 | tp | the arguments of a call that spans lines share lines unevenly
 ward:swift/multiline-call-arguments | sample-food-truck/App/Orders/OrderDetailView.swift:133 | tp | the arguments of a call that spans lines share lines unevenly
 ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/City/CityWeatherCard.swift:1 | tp | a block comment has lines that do not start with an asterisk
