@@ -8,3 +8,9 @@ fn report(out: &mut dyn Write) {
   // write!(io::stdout(), "done")
   let _ = text;
 }
+
+fn propagate() -> std::io::Result<()> {
+  writeln!(std::io::stdout(), "{}", "kept")?;
+  _ = writeln!(std::io::stderr(), "dropped");
+  Ok(())
+}

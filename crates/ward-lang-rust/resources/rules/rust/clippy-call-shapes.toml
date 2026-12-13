@@ -33,8 +33,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
 shape = [
-  "(macroInvocationSemi #assert|debug_assert '!' '(' 'true'|'false' (| ')' ',') ..)",
-  "(macroInvocation #assert|debug_assert '!' (delimTokenTree '(' 'true'|'false' (| ')' ',') ..))",
+  "(macroInvocationSemi #assert '!' '(' 'true'|'false' (| ')' ',') ..)",
+  "(macroInvocation #assert '!' (delimTokenTree '(' 'true'|'false' (| ')' ',') ..))",
+  "(macroInvocationSemi #debug_assert '!' '(' 'true' (| ')' ',') ..)",
+  "(macroInvocation #debug_assert '!' (delimTokenTree '(' 'true' (| ')' ',') ..))",
 ]
 message = "the assertion tests a constant, so it always passes or always fails; remove it or write panic"
 '''

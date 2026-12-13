@@ -345,10 +345,11 @@ not-shape = [
   "(^ 'await')",
   "(^ #join|try_join|select|select_biased)",
 ]
-every-ancestor-kinds = ["traitImpl", "trait_"]
+every-ancestor-kinds = ["traitImpl", "trait_", "item"]
 every-ancestor-not-shape = [
   "(traitImpl ..)",
   "(trait_ ..)",
+  "(item .. (outerAttribute '#' '[' (attr (simplePath .. '::' ..) ..) ']') ..)",
 ]
 certainty = "low"
 message = "the async function never awaits, so it only wraps its result in a future; make it a plain function"

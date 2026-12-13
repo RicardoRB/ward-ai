@@ -49,7 +49,15 @@ fn scan(arms: &[Arm], found: &mut Vec<Found>) {
 }
 
 fn same(earlier: &Arm, arm: &Arm) -> bool {
-    !earlier.guarded && !arm.guarded && earlier.pattern != "_" && arm.pattern != "_" && earlier.body == arm.body
+    // An arm under an attribute such as `#[cfg(..)]` exists only in some builds, so it cannot join another arm.
+    let attributed = |a: &Arm| a.pattern.starts_with('#');
+    !earlier.guarded
+        && !arm.guarded
+        && !attributed(earlier)
+        && !attributed(arm)
+        && earlier.pattern != "_"
+        && arm.pattern != "_"
+        && earlier.body == arm.body
 }
 
 /// Whether the pattern may bind a name, which could have another type in each arm.

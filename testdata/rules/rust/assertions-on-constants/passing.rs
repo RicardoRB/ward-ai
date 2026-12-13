@@ -8,3 +8,10 @@ fn text() -> &'static str {
     "assert!(true)"
 }
 // assert!(true)
+
+fn unreachable_state(state: u8) {
+    match state {
+        0 => {}
+        n => debug_assert!(false, "inconsistent state: {n}"),
+    }
+}

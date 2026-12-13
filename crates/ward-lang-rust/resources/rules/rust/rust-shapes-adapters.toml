@@ -48,6 +48,9 @@ kinds = ["expression"]
 shape = [
   "(expression _ '.' #map|map_err '(' (callParams (expression (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' (expression (blockExpression '{' (statements (+ (statement ..)) (expression $x)) '}'))))) ')')",
 ]
+not-shape = [
+  "(expression _ '.' #map|map_err '(' (callParams (expression (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' (expression (blockExpression '{' (statements .. (letStatement 'let' (identifierPattern $x) ..) .. (expression $x)) '}'))))) ')')",
+]
 not-descendant-shape = [
   "'mut'",
 ]
@@ -344,17 +347,6 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["associatedItem"]
-shape = [
-  "(associatedItem .. (function_ .. (functionParameters (selfParam ..) ..) ')' (functionReturnType '->' (type_ 'Self')) ..))",
-]
-ancestor-kinds = ["inherentImpl"]
-ancestor-shape = [
-  "(inherentImpl ..)",
-]
-not-shape = [
-  "(associatedItem .. (outerAttribute '#' '[' (attr #must_use) ']') ..)",
-]
+check = "rust-return-self-not-must-use"
 message = "the method returns a changed copy of its type, and ignoring the result loses the change; mark it must_use"
 '''

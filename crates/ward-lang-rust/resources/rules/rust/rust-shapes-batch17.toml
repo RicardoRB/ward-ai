@@ -253,8 +253,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["statements"]
 shape = [
-  "(statements .. (letStatement 'let' (identifierPattern 'mut' $i@chain) '=' (expression (literalExpression INTEGER_LITERAL/^0(?:_?[iu](?:8|16|32|64|128|size))?$/)) ';') (iteratorLoopExpression 'for' _ 'in' _ (blockExpression '{' (statements .. (expressionStatement (expression $i (compoundAssignOperator '+=') (expression (literalExpression INTEGER_LITERAL/^1(?:_?[iu](?:8|16|32|64|128|size))?$/))) ';')) '}')) ..)",
-  "(statements .. (letStatement 'let' (identifierPattern 'mut' $i@chain) ':' _ '=' (expression (literalExpression INTEGER_LITERAL/^0(?:_?[iu](?:8|16|32|64|128|size))?$/)) ';') (iteratorLoopExpression 'for' _ 'in' _ (blockExpression '{' (statements .. (expressionStatement (expression $i (compoundAssignOperator '+=') (expression (literalExpression INTEGER_LITERAL/^1(?:_?[iu](?:8|16|32|64|128|size))?$/))) ';')) '}')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $i@chain) '=' (expression (literalExpression INTEGER_LITERAL/^0(?:_?[iu](?:8|16|32|64|128|size))?$/)) ';') (iteratorLoopExpression 'for' _ 'in' _ (blockExpression '{' (statements .. (expressionStatement (expression $i (compoundAssignOperator '+=') (expression (literalExpression INTEGER_LITERAL/^1(?:_?[iu](?:8|16|32|64|128|size))?$/))) ';')) '}')))",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $i@chain) ':' _ '=' (expression (literalExpression INTEGER_LITERAL/^0(?:_?[iu](?:8|16|32|64|128|size))?$/)) ';') (iteratorLoopExpression 'for' _ 'in' _ (blockExpression '{' (statements .. (expressionStatement (expression $i (compoundAssignOperator '+=') (expression (literalExpression INTEGER_LITERAL/^1(?:_?[iu](?:8|16|32|64|128|size))?$/))) ';')) '}')))",
 ]
 message = "the counter is started before the loop and raised by one at its end; call enumerate on the iterator"
 '''
@@ -270,8 +270,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["macroInvocationSemi", "macroInvocation"]
 shape = [
-  "(macroInvocationSemi #debug_assert|debug_assert_eq|debug_assert_ne '!' '(' .. (^ (expression _ '.' #push|push_str|pop|insert|remove|clear|drain|truncate|retain|swap_remove|extend|append|next|next_back|resize|dedup|reverse|fill ..)) ..)",
-  "(macroInvocation #debug_assert|debug_assert_eq|debug_assert_ne '!' (delimTokenTree '(' .. (^ (expression _ '.' #push|push_str|pop|insert|remove|clear|drain|truncate|retain|swap_remove|extend|append|next|next_back|resize|dedup|reverse|fill ..)) ..))",
+  "(macroInvocationSemi #debug_assert|debug_assert_eq|debug_assert_ne '!' '(' .. (^ (expression _ '.' #push|push_str|pop|insert|remove|clear|drain|truncate|retain|swap_remove|extend|append|next|next_back|resize|dedup|reverse|fill '(' ..)) ..)",
+  "(macroInvocation #debug_assert|debug_assert_eq|debug_assert_ne '!' (delimTokenTree '(' .. (^ (expression _ '.' #push|push_str|pop|insert|remove|clear|drain|truncate|retain|swap_remove|extend|append|next|next_back|resize|dedup|reverse|fill '(' ..)) ..))",
   "(macroInvocationSemi #debug_assert|debug_assert_eq|debug_assert_ne '!' '(' .. (^ (expression '&' 'mut' _)) ..)",
   "(macroInvocation #debug_assert|debug_assert_eq|debug_assert_ne '!' (delimTokenTree '(' .. (^ (expression '&' 'mut' _)) ..))",
 ]
@@ -300,6 +300,9 @@ shape = [
   "(expressionStatement (& (expression '[' (arrayElements ..) ']') (^ (expression _ '(' ..))) ';')",
   "(expressionStatement (expression '!'|'-' (expression _ '(' ..)) ';')",
   "(expressionStatement (expression (expression _ '(' ..) '.' _) ';')",
+]
+not-shape = [
+  "(expressionStatement (expression _ '.' 'await') ';')",
 ]
 certainty = "low"
 message = "the statement only combines values and drops the result, so only the calls inside it have an effect; run the calls on their own"

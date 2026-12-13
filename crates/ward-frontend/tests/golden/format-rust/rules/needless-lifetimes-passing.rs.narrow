@@ -22,3 +22,11 @@ pub fn text<'a>(_unused: &'a str) -> &'static str {
   "fn f<'a>(x: &'a str) -> &'a str"
 }
 // fn f<'a>(x: &'a str) -> &'a str
+
+struct Holder<'a> {
+  text: &'a str,
+}
+
+fn text_of<'p>(holder: &'p Holder<'_>) -> &'p str {
+  holder.text
+}

@@ -3,7 +3,8 @@
 //! segment, with `_` for `-`) on the item that carries it, or on the whole module or file for an
 //! inner attribute. Test code (`#[cfg(test)]` items, also as a term of `cfg(all(..))`, `#[test]`
 //! functions, `tests.rs` files and files under a `tests` directory) is exempt from the rules that
-//! panic, print, index, glob-import, forget values or use unsafe code on purpose there, and from the command and path injection
+//! panic, print, index, glob-import, forget values or use unsafe code on purpose there, from the safety documentation and the `Default` of a `pub`
+//! item that no crate can use, and from the command and path injection
 //! rules: a test runs the programs and reads the files that it names itself.
 use super::test_modules;
 use super::trees::{child, name, text};
@@ -29,8 +30,10 @@ const TESTS_FILE: &str = "tests.rs";
 const PROGRAM_EXEMPT: [&str; 1] = ["print_stdout"];
 const PROGRAM_DIRECTORIES: [&str; 2] = ["examples", "bin"];
 const PROGRAM_FILES: [&str; 2] = ["build.rs", "main.rs"];
-const TEST_EXEMPT: [&str; 12] = [
+const TEST_EXEMPT: [&str; 14] = [
     "unsafe_code",
+    "missing_safety_doc",
+    "new_without_default",
     "mem_forget",
     "unwrap_used",
     "expect_used",
@@ -182,11 +185,11 @@ fn lints_of(attribute: &str) -> BTreeSet<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{RustSuppression, lints_of, test_only_all};
+    use super::{Declared, RustSuppression, lints_of, test_only_all};
     use ward_analysis_api::domain::ir::{
-        AnalysisFinding, AnalysisLanguage, AnalysisSeverity, FindingDetail, SourceUnit,
+        AnalysisFinding, AnalysisLanguage, AnalysisSeverity, FindingDetail, SourceUnit, Span,
     };
-    use ward_analysis_api::domain::port::FindingSuppression;
+    use ward_analysis_api::domain::port::{FindingSuppression, SuppressionDeclared};
 
     fn finding(rule: &str, file: &str) -> AnalysisFinding {
         let detail = FindingDetail {
@@ -205,6 +208,17 @@ mod tests {
         assert!(hides(&finding("ward:rust/unwrap-used", "src/testutil.rs")));
         assert!(!hides(&finding("ward:rust/unwrap-used", "src/real.rs")));
         assert!(!hides(&finding("ward:rust/too-many-lines", "src/testutil.rs")));
+    }
+
+    #[test]
+    fn a_pub_unsafe_function_of_a_test_file_needs_no_safety_section() {
+        let span = Span::new(1, 1, 1, 2, 0, 1).expect("span");
+        let test_file = Declared { regions: vec![], test_file: true, program_file: false };
+        let library = Declared { regions: vec![], test_file: false, program_file: false };
+        assert!(test_file.hides("ward:rust/missing-safety-doc", &span));
+        assert!(!library.hides("ward:rust/missing-safety-doc", &span));
+        assert!(test_file.hides("ward:rust/new-without-default", &span));
+        assert!(!library.hides("ward:rust/new-without-default", &span));
     }
 
     #[test]

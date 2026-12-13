@@ -9,3 +9,8 @@ pub fn read() {
   // /// - [guide]: https://example.invalid/guide
   let _ = text;
 }
+
+/// Cancellation safety:
+/// * [`first`]: this method is cancel safe, so dropping the future loses nothing.
+/// * [`second`]: the message is lost when another branch completes first.
+pub fn cancel() {}

@@ -35,3 +35,13 @@ fn text() -> &'static str {
   // pub fn next(&mut self) -> Option<u32>
   "pub fn next(&mut self) -> Option<u32>"
 }
+
+pub struct Shared {
+  value: std::sync::RwLock<u32>,
+}
+
+impl Shared {
+  pub fn borrow(&self) -> std::sync::RwLockReadGuard<'_, u32> {
+    self.value.read().unwrap()
+  }
+}

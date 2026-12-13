@@ -20,3 +20,9 @@ mod tests {
         let _ = note;
     }
 }
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    #[test]
+    fn works_on_windows() {}
+}
