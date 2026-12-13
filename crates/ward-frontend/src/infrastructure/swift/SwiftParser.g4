@@ -499,6 +499,7 @@ declaration
     | struct_declaration
     | class_declaration
     | macro_declaration
+    | freestanding_macro_declaration
     | protocol_declaration
     | initializer_declaration
     | deinitializer_declaration
@@ -818,6 +819,12 @@ struct_member
 // Swift writes the `where` clause after the expansion: `macro M<R>(for: R.Type) = #externalMacro(...) where R: P`
 macro_declaration
     : attributes? access_level_modifier? contextual_macro declaration_identifier generic_parameter_clause? function_signature? generic_where_clause? ('=' expression generic_where_clause?)?
+    ;
+
+// `@available(iOS 17, *) #Preview("Name") { ... }`: an expansion with attributes or a modifier is a declaration;
+// without them it is an expression statement.
+freestanding_macro_declaration
+    : (attributes access_level_modifier? | access_level_modifier) '#' declaration_identifier generic_argument_clause? function_call_argument_clause? trailing_closure?
     ;
 
 contextual_macro
