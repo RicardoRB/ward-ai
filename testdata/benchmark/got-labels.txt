@@ -6,8 +6,21 @@
 ward:javascript/class-methods-use-this | documentation/examples/uppercase-headers.js:46 | tp | transformHeader in class TransformHeadersAgent only uses its header argument, never this
 ward:javascript/hard-coded-secret | documentation/examples/advanced-creation.js:139 | tp | a string literal is the value of a secret option, in an example
 ward:javascript/id-length | documentation/examples/uppercase-headers.js:77 | tp | the for-loop counter is the one-character identifier i
-ward:javascript/id-length | documentation/examples/uppercase-headers.js:78 | tp | the loop counter i is read again as a one-character index into rawHeaders
+ward:javascript/import-order | documentation/examples/advanced-creation.js:2 | tp | the import stands out of the order the rule asks for
+ward:javascript/import-order | documentation/examples/advanced-creation.js:3 | tp | the import stands out of the order the rule asks for
+ward:javascript/import-order | documentation/examples/gh-got.js:2 | tp | the import stands out of the order the rule asks for
+ward:javascript/import-order | documentation/examples/h2c.js:2 | tp | the import stands out of the order the rule asks for
+ward:javascript/import-order | documentation/examples/pagination.js:2 | tp | the import stands out of the order the rule asks for
+ward:javascript/import-order | documentation/examples/uppercase-headers.js:2 | tp | the import stands out of the order the rule asks for
 ward:javascript/init-declarations | documentation/examples/advanced-creation.js:52 | tp | let controller is declared with no initial value and assigned later
+ward:javascript/lambda-body-length | documentation/examples/advanced-creation.js:48 | tp | the callback body is longer than the limit
+ward:javascript/lambda-body-length | documentation/examples/advanced-creation.js:64 | tp | the callback body is longer than the limit
+ward:javascript/lambda-body-length | documentation/examples/advanced-creation.js:78 | tp | the callback body is longer than the limit
+ward:javascript/lambda-body-length | documentation/examples/gh-got.js:36 | tp | the callback body is longer than the limit
+ward:javascript/lambda-body-length | documentation/examples/gh-got.js:49 | tp | the callback body is longer than the limit
+ward:javascript/lambda-body-length | documentation/examples/h2c.js:20 | tp | the callback body is longer than the limit
+ward:javascript/lambda-body-length | documentation/examples/h2c.js:5 | tp | the callback body is longer than the limit
+ward:javascript/lambda-body-length | documentation/examples/uppercase-headers.js:57 | tp | the callback body is longer than the limit
 ward:javascript/line-length | documentation/examples/advanced-creation.js:10 | tp | the line is longer than the limit of the rule
 ward:javascript/line-length | documentation/examples/advanced-creation.js:108 | tp | the line is longer than the limit of the rule
 ward:javascript/line-length | documentation/examples/advanced-creation.js:155 | tp | the line is longer than the limit of the rule
@@ -15,6 +28,13 @@ ward:javascript/magic-number | documentation/examples/gh-got.js:12 | tp | a numb
 ward:javascript/magic-number | documentation/examples/pagination.js:4 | tp | a number other than 0 or 1 is written in an expression, with no named constant
 ward:javascript/max-classes-per-file | documentation/examples/uppercase-headers.js:1 | tp | the file declares two classes, WrappedAgent and TransformHeadersAgent, limit is one
 ward:javascript/multiline-comment-leading-asterisk-presence | documentation/examples/advanced-creation.js:7 | tp | the lines of the block comment have no leading asterisk
+ward:javascript/no-array-trailing-comma | documentation/examples/advanced-creation.js:111 | tp | the array literal ends with a trailing comma
+ward:javascript/no-array-trailing-comma | documentation/examples/advanced-creation.js:22 | tp | the array literal ends with a trailing comma
+ward:javascript/no-array-trailing-comma | documentation/examples/advanced-creation.js:33 | tp | the array literal ends with a trailing comma
+ward:javascript/no-array-trailing-comma | documentation/examples/advanced-creation.js:47 | tp | the array literal ends with a trailing comma
+ward:javascript/no-array-trailing-comma | documentation/examples/gh-got.js:26 | tp | the array literal ends with a trailing comma
+ward:javascript/no-array-trailing-comma | documentation/examples/gh-got.js:35 | tp | the array literal ends with a trailing comma
+ward:javascript/no-array-trailing-comma | documentation/examples/h2c.js:34 | tp | the array literal ends with a trailing comma
 ward:javascript/no-console | documentation/examples/advanced-creation.js:143 | tp | console.log(headers) prints the result in an example script
 ward:javascript/no-console | documentation/examples/advanced-creation.js:163 | tp | console.log(error.message) in a catch of the example script
 ward:javascript/no-console | documentation/examples/advanced-creation.js:24 | tp | console.log inside a got handler prints the method and url
@@ -27,6 +47,7 @@ ward:javascript/no-continue | documentation/examples/h2c.js:23 | tp | continue s
 ward:javascript/no-default-export | documentation/examples/gh-got.js:78 | tp | the module has a default export
 ward:javascript/no-delete | documentation/examples/gh-got.js:30 | tp | the delete operator removes a property
 ward:javascript/no-delete | documentation/examples/h2c.js:12 | tp | the delete operator removes a property
+ward:javascript/no-excessive-cognitive-complexity | documentation/examples/advanced-creation.js:48 | tp | the function has a cognitive complexity above the limit
 ward:javascript/no-for-in | documentation/examples/h2c.js:21 | tp | a for-in loop
 ward:javascript/no-nodejs-modules | documentation/examples/advanced-creation.js:1 | tp | imports the Node built-in node:process (package is Node-only, but the import is literally a built-in)
 ward:javascript/no-nodejs-modules | documentation/examples/advanced-creation.js:2 | tp | imports the Node built-in node:crypto
@@ -38,20 +59,83 @@ ward:javascript/no-process-env | documentation/examples/gh-got.js:23 | tp | proc
 ward:javascript/no-undefined | documentation/examples/advanced-creation.js:99 | tp | the user-agent header value is the bare identifier undefined
 ward:javascript/no-use-before-define | documentation/examples/uppercase-headers.js:58 | tp | the name is used in a function that is written above the declaration of the name
 ward:javascript/no-use-before-define | documentation/examples/uppercase-headers.js:70 | tp | the name is used in a function that is written above the declaration of the name
+ward:javascript/one-var | documentation/examples/advanced-creation.js:109 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/advanced-creation.js:136 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/advanced-creation.js:31 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/advanced-creation.js:46 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/advanced-creation.js:53 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/advanced-creation.js:97 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/gh-got.js:15 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/gh-got.js:9 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/h2c.js:20 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/h2c.js:32 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/h2c.js:42 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/h2c.js:48 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/pagination.js:16 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/pagination.js:37 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/pagination.js:6 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/runkit-example.js:5 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/uppercase-headers.js:55 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/uppercase-headers.js:57 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/uppercase-headers.js:73 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/one-var | documentation/examples/uppercase-headers.js:75 | tp | declarations the rule wants merged or split in the scope
+ward:javascript/sort-keys | documentation/examples/gh-got.js:17 | tp | the key stands before a key that sorts earlier in the same object
+ward:javascript/sort-keys | documentation/examples/gh-got.js:22 | tp | the key stands before a key that sorts earlier in the same object
+ward:javascript/sort-keys | documentation/examples/gh-got.js:35 | tp | the key stands before a key that sorts earlier in the same object
+ward:javascript/sort-keys | documentation/examples/pagination.js:27 | tp | the key stands before a key that sorts earlier in the same object
+ward:javascript/sort-keys | documentation/examples/pagination.js:42 | tp | the key stands before a key that sorts earlier in the same object
+ward:javascript/sort-keys | documentation/examples/pagination.js:44 | tp | the key stands before a key that sorts earlier in the same object
+ward:javascript/sort-keys | documentation/examples/pagination.js:8 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/abbreviation-as-word-in-name | source/core/errors.ts:164 | tp | the name holds a run of capital letters longer than the allowed abbreviation length
+ward:typescript/avoid-nested-blocks | test/cache.ts:607 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/cache.ts:619 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/cache.ts:634 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/cache.ts:646 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/error.ts:357 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/error.ts:362 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/error.ts:367 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/error.ts:520 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/error.ts:529 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/error.ts:542 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/error.ts:556 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/http.ts:186 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/http.ts:198 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/http.ts:209 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/https.ts:831 | tp | a block nested in another block
+ward:typescript/avoid-nested-blocks | test/stream.ts:900 | tp | a block nested in another block
+ward:typescript/boolean-expression-complexity | source/core/index.ts:1177 | tp | the boolean expression joins more operands than the limit allows
+ward:typescript/boolean-expression-complexity | source/core/index.ts:1554 | tp | the boolean expression joins more operands than the limit allows
+ward:typescript/boolean-expression-complexity | source/core/index.ts:1579 | tp | the boolean expression joins more operands than the limit allows
+ward:typescript/boolean-expression-complexity | source/core/index.ts:1698 | tp | the boolean expression joins more operands than the limit allows
+ward:typescript/boolean-expression-complexity | source/core/index.ts:932 | tp | the boolean expression joins more operands than the limit allows
+ward:typescript/boolean-expression-complexity | source/core/options.ts:1051 | tp | the boolean expression joins more operands than the limit allows
+ward:typescript/boolean-expression-complexity | source/core/options.ts:1659 | tp | the boolean expression joins more operands than the limit allows
+ward:typescript/boolean-expression-complexity | source/core/options.ts:2818 | tp | the boolean expression joins more operands than the limit allows
+ward:typescript/boolean-expression-complexity | source/core/options.ts:2889 | tp | the boolean expression joins more operands than the limit allows
+ward:typescript/boolean-expression-complexity | source/core/utils/http2-client.ts:1588 | tp | the boolean expression joins more operands than the limit allows
+ward:typescript/boolean-expression-complexity | source/core/utils/http2-client.ts:613 | tp | the boolean expression joins more operands than the limit allows
+ward:typescript/capitalized-comments | benchmark/index.ts:199 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | benchmark/index.ts:56 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | source/as-promise/index.ts:304 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | source/core/errors.ts:64 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | source/core/index.ts:1141 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | source/core/index.ts:1249 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | source/core/index.ts:2976 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/arguments.ts:543 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/cache.ts:434 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/create.ts:336 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/dns-cache.ts:1925 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/hooks.ts:5400 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/https.ts:650 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/normalize-arguments.ts:1041 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/retry.ts:2877 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/retry.ts:2903 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/stream.ts:1975 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/stream.ts:2003 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/timeout.ts:1300 | tp | the comment text starts with a lower-case letter
+ward:typescript/capitalized-comments | test/timeout.ts:727 | tp | the comment text starts with a lower-case letter
 ward:typescript/class-literal-property-style | source/core/utils/http2-client.ts:693 | tp | getter protocol returns only the literal 'https:' and could be a readonly field
-ward:typescript/class-methods-use-this | source/core/index.ts:2126 | tp | _stripCrossOriginState only touches its options and urlToClear parameters, no this
-ward:typescript/class-methods-use-this | source/core/index.ts:2138 | tp | _stripUnchangedCrossOriginState works only on its parameters and state argument, no this
-ward:typescript/class-methods-use-this | source/core/index.ts:2182 | tp | _assertMethodCanHaveBody uses only options and changedState, never this
-ward:typescript/class-methods-use-this | source/core/index.ts:2307 | tp | _prepareCache body has no this, only the cache parameter and module-level store (the word appears just in a message and a comment)
-ward:typescript/class-methods-use-this | source/core/index.ts:2447 | tp | _createCacheableRequest uses only url and options parameters; the only this is not read in the method
 ward:typescript/class-methods-use-this | source/core/options.ts:3815 | tp | private #resolveFallbackRequestResult just awaits its argument and checks undefined, no this
-ward:typescript/class-methods-use-this | source/core/utils/dns-cache.ts:607 | tp | private #expiresFor reads only the entries parameter, no this
-ward:typescript/class-methods-use-this | source/core/utils/dns-cache.ts:621 | tp | private #filterEntries works from its entries and options parameters, no this
-ward:typescript/class-methods-use-this | source/core/utils/http2-client.ts:1222 | tp | getter isGotHttp2Request returns a constant true without this
-ward:typescript/class-methods-use-this | source/core/utils/http2-client.ts:1448 | tp | setNoDelay is an empty no-op stub with no this (kept for the socket interface)
-ward:typescript/class-methods-use-this | source/core/utils/http2-client.ts:1450 | tp | setSocketKeepAlive is an empty no-op stub with no this (kept for the socket interface)
-ward:typescript/class-methods-use-this | source/core/utils/http2-client.ts:693 | tp | getter protocol returns a constant string without this
-ward:typescript/class-methods-use-this | source/core/utils/http2-client.ts:746 | tp | normalizeOptions in Http2Agent uses only its origin and options parameters
 ward:typescript/cleartext-transport | test/abort.ts:494 | un | a plain HTTP URL of a host that the test never reaches or that does not exist
 ward:typescript/cleartext-transport | test/abort.ts:516 | un | a plain HTTP URL of a host that the test never reaches or that does not exist
 ward:typescript/cleartext-transport | test/abort.ts:629 | un | a plain HTTP URL of a host that the test never reaches or that does not exist
@@ -91,6 +175,26 @@ ward:typescript/consistent-type-definitions | source/types.ts:15 | tp | Instance
 ward:typescript/consistent-type-definitions | test/abort.ts:27 | tp | LimitProgressRequest is a local object type alias (self-referential, but still an object type)
 ward:typescript/consistent-type-definitions | test/pagination.ts:594 | tp | local type Page is an object type alias
 ward:typescript/consistent-type-definitions | test/pagination.ts:640 | tp | local type Page is an object type alias
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:1201 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:1204 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:1205 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:1206 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:1207 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:1209 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:1211 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:1212 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:1215 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:1216 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:1219 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:1220 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:587 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:589 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:591 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:593 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:595 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:596 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:597 | tp | the member stands out of the order of fields, constructors and methods
+ward:typescript/declaration-order | source/core/utils/http2-client.ts:600 | tp | the member stands out of the order of fields, constructors and methods
 ward:typescript/empty-block | source/core/index.ts:2806 | tp | the if branch holds only a comment about a hook and no statement
 ward:typescript/empty-block | source/core/index.ts:2826 | tp | the else-if branch holds only a comment about the Cookie header and no statement
 ward:typescript/empty-block | test/https.ts:744 | tp | the else branch holds only a comment about the first response and no statement
@@ -163,6 +267,11 @@ ward:typescript/explicit-member-accessibility | source/core/utils/http2-client.t
 ward:typescript/explicit-member-accessibility | source/core/utils/http2-client.ts:674 | tp | readonly sessions field in Http2Agent has no accessibility keyword
 ward:typescript/explicit-member-accessibility | source/core/utils/http2-client.ts:679 | tp | sessionCount field in Http2Agent has no accessibility keyword
 ward:typescript/explicit-member-accessibility | source/core/utils/weakable-map.ts:13 | tp | method get in the WeakableMap class has no accessibility keyword
+ward:typescript/explicit-module-boundary-types | source/core/parse-link-header.ts:40 | tp | an exported function with a parameter or return type left implicit
+ward:typescript/explicit-module-boundary-types | test/helpers/error-matching.ts:13 | tp | an exported function with a parameter or return type left implicit
+ward:typescript/explicit-module-boundary-types | test/helpers/invalid-url.ts:3 | tp | an exported function with a parameter or return type left implicit
+ward:typescript/explicit-module-boundary-types | test/helpers/server-tools.ts:27 | tp | an exported function with a parameter or return type left implicit
+ward:typescript/explicit-module-boundary-types | test/helpers/server-tools.ts:60 | tp | an exported function with a parameter or return type left implicit
 ward:typescript/file-length | source/as-promise/index.ts:1 | tp | the file is longer than the limit of the rule
 ward:typescript/file-length | source/core/index.ts:1 | tp | the file is longer than the limit of the rule
 ward:typescript/file-length | source/core/options.ts:1 | tp | the file is longer than the limit of the rule
@@ -227,6 +336,46 @@ ward:typescript/function-length | test/stream.ts:421 | tp | the nested withServe
 ward:typescript/function-length | test/timeout.ts:2064 | tp | the beforeRedirect hook timeout test callback is about 86 lines
 ward:typescript/function-length | test/timeout.ts:2205 | tp | the beforeRequest setup timeout test callback is about 85 lines
 ward:typescript/function-length | test/timeout.ts:804 | tp | the http2 socket timeout test callback is about 61 lines
+ward:typescript/google-method-name | source/core/index.ts:1035 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:1043 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:1063 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:1088 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:1760 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:1769 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:1859 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:1880 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:1908 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:2103 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:2138 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:2170 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:2174 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:2307 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:2447 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:2507 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:2922 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:531 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/index.ts:891 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-method-name | source/core/utils/http2-client.ts:1254 | tp | the method name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:352 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:353 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:354 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:355 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:358 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:359 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:362 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:363 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:364 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:365 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:366 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:367 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:370 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:371 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:373 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:375 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:376 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:377 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:378 | tp | the field name is not lowerCamelCase in the Google style
+ward:typescript/google-non-constant-field-name | source/core/index.ts:380 | tp | the field name is not lowerCamelCase in the Google style
 ward:typescript/header-injection | test/headers.ts:760 | un | a test server copies a request header into a response header
 ward:typescript/hidden-field | source/core/errors.ts:154 | tp | the constructor parameter has the name of a field the class declares
 ward:typescript/hidden-field | source/core/errors.ts:170 | tp | the constructor parameter has the name of a field the class declares
@@ -253,23 +402,43 @@ ward:typescript/hidden-field | source/core/utils/http2-client.ts:775 | tp | loop
 ward:typescript/id-length | source/create.ts:381 | tp | generic type parameters T and R are one-character identifiers (conventional, but literally under two characters)
 ward:typescript/id-length | source/types.ts:179 | tp | call signature declares the one-letter type parameter T
 ward:typescript/id-length | test/abort.ts:629 | tp | local const named p holds the request promise
+ward:typescript/id-length | test/abort.ts:707 | tp | the identifier is shorter than the minimum length
 ward:typescript/id-length | test/create.ts:102 | tp | locals named x and y are one-character names
+ward:typescript/id-length | test/create.ts:569 | tp | the identifier is shorter than the minimum length
+ward:typescript/id-length | test/diagnostics-channel.ts:540 | tp | the identifier is shorter than the minimum length
 ward:typescript/id-length | test/diagnostics-channel.ts:725 | tp | the test callback parameter is the single-letter t
-ward:typescript/id-length | test/https.ts:428 | tp | async t => callback parameter is one character
-ward:typescript/id-length | test/https.ts:4717 | tp | the test callback parameter t is one character
-ward:typescript/id-length | test/https.ts:5289 | tp | t.after is called on the one-letter test context parameter t
-ward:typescript/id-length | test/https.ts:5342 | tp | the test callback parameter t is one character
-ward:typescript/id-length | test/https.ts:5353 | tp | t.after uses the single-letter context name t
-ward:typescript/id-length | test/https.ts:5507 | tp | the test callback parameter t is one character
+ward:typescript/id-length | test/dns-cache-integration.ts:236 | tp | the identifier is shorter than the minimum length
+ward:typescript/id-length | test/helpers/with-server.ts:19 | tp | the identifier is shorter than the minimum length
 ward:typescript/id-length | test/no-body-status-codes.ts:106 | tp | the (t, server, got) callback has the one-letter parameter t
-ward:typescript/id-length | test/redirects.ts:1429 | tp | t is passed to withServer, the one-letter test context parameter
-ward:typescript/id-length | test/redirects.ts:2611 | tp | t is passed along to withServer, a one-character identifier
-ward:typescript/id-length | test/redirects.ts:2650 | tp | t is passed along to withServer, a one-character identifier
+ward:typescript/id-length | test/normalize-arguments.ts:1247 | tp | the identifier is shorter than the minimum length
+ward:typescript/id-length | test/normalize-arguments.ts:1305 | tp | the identifier is shorter than the minimum length
+ward:typescript/id-length | test/progress.ts:409 | tp | the identifier is shorter than the minimum length
+ward:typescript/id-length | test/redirects.ts:1988 | tp | the identifier is shorter than the minimum length
+ward:typescript/id-length | test/redirects.ts:2610 | tp | the identifier is shorter than the minimum length
 ward:typescript/id-length | test/redirects.ts:3554 | tp | t is passed along to withServer, a one-character identifier
 ward:typescript/id-length | test/redirects.ts:3776 | tp | t is passed along to withServer, a one-character identifier
-ward:typescript/id-length | test/stream.ts:1786 | tp | t.after on the single-letter test context parameter
-ward:typescript/id-length | test/timed-out.ts:34 | tp | the arrow function takes the one-letter parameter t
-ward:typescript/id-length | test/unix-socket.ts:92 | tp | t.after on the one-character test context identifier
+ward:typescript/id-length | test/stream.ts:1511 | tp | the identifier is shorter than the minimum length
+ward:typescript/id-length | test/unix-socket.ts:393 | tp | the identifier is shorter than the minimum length
+ward:typescript/import-order | benchmark/index.ts:12 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | source/core/diagnostics-channel.ts:4 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | source/core/index.ts:28 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | source/core/options.ts:28 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | source/core/response.ts:2 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | source/create.ts:2 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/abort.ts:24 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/cookies.ts:3 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/dns-cache-integration.ts:4 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/hooks.ts:7 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/https.ts:2 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/pagination-options.ts:2 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/post.ts:8 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/promise.ts:14 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/promise.ts:5 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/redirects.ts:11 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/redirects.ts:9 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/retry.ts:18 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/timer-utils.ts:2 | tp | the import stands out of the order the rule asks for
+ward:typescript/import-order | test/timer-utils.ts:4 | tp | the import stands out of the order the rule asks for
 ward:typescript/init-declarations | source/as-promise/index.ts:59 | tp | let globalRequest is declared with a type but no initial value
 ward:typescript/init-declarations | source/core/index.ts:2664 | tp | let request is declared with only a type annotation and assigned later
 ward:typescript/init-declarations | source/core/index.ts:572 | tp | let backoff: number is declared without a value before the try block
@@ -290,12 +459,14 @@ ward:typescript/init-declarations | test/promise.ts:893 | tp | let receivedValue
 ward:typescript/init-declarations | test/retry.ts:1291 | tp | let writeStream is declared uninitialized inside the promise executor
 ward:typescript/init-declarations | test/retry.ts:720 | tp | let lastTried413TimestampAccess has a type and no value
 ward:typescript/init-declarations | test/timeout.ts:1065 | tp | let alpnProtocol is declared with no initializer
+ward:typescript/inner-assignment | source/core/utils/http2-client.ts:550 | tp | an assignment inside a larger expression
+ward:typescript/inner-assignment | test/retry.ts:3173 | tp | an assignment inside a larger expression
+ward:typescript/inner-assignment | test/retry.ts:3198 | tp | an assignment inside a larger expression
 ward:typescript/invalid-javadoc-position | source/core/index.ts:101 | un | the documentation comment is inside a type alias, before one function type of a union; no declaration follows it, though editors show it as the documentation of that member
 ward:typescript/invalid-javadoc-position | source/core/index.ts:116 | un | the documentation comment is inside a type alias, before one function type of a union; no declaration follows it, though editors show it as the documentation of that member
 ward:typescript/invalid-javadoc-position | source/core/index.ts:123 | un | the documentation comment is inside a type alias, before one function type of a union; no declaration follows it, though editors show it as the documentation of that member
 ward:typescript/invalid-javadoc-position | source/core/index.ts:128 | tp | doc comment sits between operands of an intersection type, before an & member, not before a declaration
 ward:typescript/invalid-javadoc-position | source/core/index.ts:158 | tp | doc comment placed in the middle of the & chain of function types, followed by & and no declaration
-ward:typescript/invalid-javadoc-position | test/helpers/test.ts:1 | tp | file-header doc comment is followed by an import statement, not a declaration
 ward:typescript/javadoc-leading-asterisk-align | source/as-promise/types.ts:12 | un | the comment has no leading asterisks at all, so the alignment of its closing line follows a convention this code does not use
 ward:typescript/javadoc-leading-asterisk-align | source/as-promise/types.ts:35 | un | the comment has no leading asterisks at all, so the alignment of its closing line follows a convention this code does not use
 ward:typescript/javadoc-leading-asterisk-align | source/as-promise/types.ts:43 | un | the comment has no leading asterisks at all, so the alignment of its closing line follows a convention this code does not use
@@ -355,6 +526,92 @@ ward:typescript/javadoc-missing-leading-asterisk | source/types.ts:63 | tp | mut
 ward:typescript/javadoc-missing-leading-asterisk | test/helpers/error-matching.ts:3 | tp | errorMatching doc paragraphs have no asterisks
 ward:typescript/javadoc-missing-leading-asterisk | test/helpers/test.ts:153 | tp | hook registration doc lines have no asterisks
 ward:typescript/javadoc-missing-leading-asterisk | test/https.ts:83 | tp | h2c server doc line is plain text inside /** */ with no asterisk
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:168 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:170 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:171 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:174 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:181 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:185 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:261 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:319 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:412 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:442 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:446 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:447 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:449 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:451 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:452 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:460 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:467 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:511 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:512 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-tag-continuation-indentation | source/core/options.ts:514 | tp | the continuation line of the doc comment is not indented as the rule requires
+ward:typescript/javadoc-type | source/core/errors.ts:164 | tp | the type has no doc comment where the rule asks for one
+ward:typescript/javadoc-type | source/core/errors.ts:49 | tp | the type has no doc comment where the rule asks for one
+ward:typescript/javadoc-type | source/core/options.ts:109 | tp | the type has no doc comment where the rule asks for one
+ward:typescript/javadoc-type | source/core/options.ts:806 | tp | the type has no doc comment where the rule asks for one
+ward:typescript/javadoc-type | source/core/standard-schema.ts:47 | tp | the type has no doc comment where the rule asks for one
+ward:typescript/javadoc-type | source/types.ts:236 | tp | the type has no doc comment where the rule asks for one
+ward:typescript/javadoc-type | source/types.ts:329 | tp | the type has no doc comment where the rule asks for one
+ward:typescript/javadoc-type | test/helpers/test.ts:26 | tp | the type has no doc comment where the rule asks for one
+ward:typescript/javadoc-type | test/helpers/test.ts:36 | tp | the type has no doc comment where the rule asks for one
+ward:typescript/javadoc-type | test/helpers/test.ts:44 | tp | the type has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/errors.ts:151 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/errors.ts:167 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/errors.ts:182 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/errors.ts:209 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/errors.ts:227 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/errors.ts:292 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/errors.ts:51 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/errors.ts:54 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/errors.ts:56 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/errors.ts:57 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/errors.ts:69 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/response.ts:173 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/timed-out.ts:37 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/timed-out.ts:38 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/utils/http2-client.ts:672 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/utils/http2-client.ts:674 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/utils/http2-client.ts:676 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/utils/http2-client.ts:677 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/utils/http2-client.ts:679 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/javadoc-variable | source/core/utils/http2-client.ts:680 | tp | the field has no doc comment where the rule asks for one
+ward:typescript/lambda-body-length | test/abort.ts:409 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/abort.ts:842 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/cookies.ts:134 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/error.ts:1045 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/hooks.ts:4951 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/https.ts:2219 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/https.ts:338 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/https.ts:4675 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/https.ts:4825 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/pagination.ts:1958 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/pagination.ts:88 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/promise.ts:909 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/redirects.ts:1005 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/retry.ts:1233 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/stream.ts:1415 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/stream.ts:532 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/timeout.ts:2910 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/timeout.ts:580 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/timings.ts:133 | tp | the callback body is longer than the limit
+ward:typescript/lambda-body-length | test/unix-socket.ts:219 | tp | the callback body is longer than the limit
+ward:typescript/left-curly | test/cache.ts:607 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/cache.ts:619 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/cache.ts:634 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/cache.ts:646 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/error.ts:357 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/error.ts:362 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/error.ts:367 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/error.ts:520 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/error.ts:529 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/error.ts:542 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/error.ts:556 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/http.ts:186 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/http.ts:198 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/http.ts:209 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/https.ts:831 | un | a standalone block or type literal brace: its owner shares no line with it
+ward:typescript/left-curly | test/stream.ts:900 | un | a standalone block or type literal brace: its owner shares no line with it
 ward:typescript/line-length | benchmark/index.ts:1 | tp | the line is longer than the limit of the rule
 ward:typescript/line-length | benchmark/index.ts:20 | tp | the line is longer than the limit of the rule
 ward:typescript/line-length | source/as-promise/index.ts:100 | tp | the line is longer than the limit of the rule
@@ -378,35 +635,47 @@ ward:typescript/line-length | test/redirects.ts:4113 | tp | test declaration lin
 ward:typescript/line-length | test/redirects.ts:4214 | tp | RFC comment line is 125 characters
 ward:typescript/line-length | test/redirects.ts:4648 | tp | followRedirect test declaration is 130 characters
 ward:typescript/line-length | test/response-parse.ts:78 | tp | template-literal test title line is 136 characters
-ward:typescript/local-variable-name | test/error.ts:504 | tp | the local name starts with an upper-case letter
-ward:typescript/local-variable-name | test/http.ts:27 | tp | the local name starts with an upper-case letter
+ward:typescript/local-final-variable-name | source/core/index.ts:2877 | tp | a local constant named in upper case or PascalCase
+ward:typescript/local-final-variable-name | test/error.ts:504 | tp | a local constant named in upper case or PascalCase
+ward:typescript/local-final-variable-name | test/helpers/test.ts:120 | tp | a local constant named in upper case or PascalCase
+ward:typescript/local-final-variable-name | test/pagination-options.ts:470 | tp | a local constant named in upper case or PascalCase
+ward:typescript/local-final-variable-name | test/retry.ts:1008 | tp | a local constant named in upper case or PascalCase
+ward:typescript/local-final-variable-name | test/retry.ts:1059 | tp | a local constant named in upper case or PascalCase
+ward:typescript/local-final-variable-name | test/retry.ts:1117 | tp | a local constant named in upper case or PascalCase
+ward:typescript/local-final-variable-name | test/retry.ts:1183 | tp | a local constant named in upper case or PascalCase
+ward:typescript/local-final-variable-name | test/retry.ts:1237 | tp | a local constant named in upper case or PascalCase
+ward:typescript/local-final-variable-name | test/retry.ts:1293 | tp | a local constant named in upper case or PascalCase
+ward:typescript/local-final-variable-name | test/retry.ts:1354 | tp | a local constant named in upper case or PascalCase
+ward:typescript/local-final-variable-name | test/retry.ts:1410 | tp | a local constant named in upper case or PascalCase
+ward:typescript/local-final-variable-name | test/retry.ts:1466 | tp | a local constant named in upper case or PascalCase
+ward:typescript/local-final-variable-name | test/retry.ts:1523 | tp | a local constant named in upper case or PascalCase
 ward:typescript/magic-number | benchmark/server.ts:10 | tp | a number other than 0 or 1 is written in an expression, with no named constant
 ward:typescript/magic-number | source/as-promise/index.ts:104 | tp | a number other than 0 or 1 is written in an expression, with no named constant
 ward:typescript/magic-number | source/core/calculate-retry-delay.ts:34 | tp | a number other than 0 or 1 is written in an expression, with no named constant
+ward:typescript/magic-number | source/core/index.ts:1180 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | source/core/options.ts:1384 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | source/core/options.ts:1386 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | source/core/utils/dns-cache.ts:201 | tp | a numeric literal with no named constant
 ward:typescript/magic-number | source/core/utils/dns-cache.ts:239 | tp | the default value 3600 for fallbackDuration is a bare number in a parameter default
-ward:typescript/magic-number | test/arguments.ts:1030 | tp | the byte array literal [1, 2, 3] holds bare numbers 2 and 3
-ward:typescript/magic-number | test/early-307-redirects.ts:409 | tp | the literal 307 status code is passed straight to writeHead
-ward:typescript/magic-number | test/http.ts:467 | tp | 404 is compared inline in strictEqual
-ward:typescript/magic-number | test/https.ts:3273 | tp | the literal 4 (IP family) is passed to createLookup
-ward:typescript/magic-number | test/https.ts:4332 | tp | the literal 60 is the timer delay of a setTimeout
-ward:typescript/magic-number | test/pagination.ts:2842 | tp | the literal 3 is passed to attachHandler as a page count
-ward:typescript/magic-number | test/pagination.ts:580 | tp | the expected array [1, 2, 3] has bare numbers
-ward:typescript/magic-number | test/promise.ts:469 | tp | the literal 302 is compared with statusCode
-ward:typescript/magic-number | test/redirects.ts:1282 | tp | the literal 307 status code is passed to writeHead
-ward:typescript/magic-number | test/redirects.ts:2325 | tp | the literal 307 status code is passed to writeHead
-ward:typescript/magic-number | test/redirects.ts:3200 | tp | the literal 302 status code is passed to writeHead
-ward:typescript/magic-number | test/redirects.ts:4146 | tp | the literal 307 status code is passed to writeHead
-ward:typescript/magic-number | test/redirects.ts:4918 | tp | the literal 302 status code is passed to writeHead
-ward:typescript/magic-number | test/request-timeout.ts:251 | tp | the literal 302 status code is passed to writeHead
-ward:typescript/magic-number | test/request-timeout.ts:333 | tp | the literal 302 status code is passed to writeHead
-ward:typescript/magic-number | test/retry.ts:3306 | tp | the literal 3 is the expected request event count
-ward:typescript/magic-number | test/stream.ts:1934 | tp | the literal 50 is a delay in milliseconds
+ward:typescript/magic-number | test/abort.ts:58 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | test/dns-cache-integration.ts:214 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | test/http.ts:472 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | test/https.ts:128 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | test/https.ts:652 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | test/https.ts:79 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | test/normalize-arguments.ts:943 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | test/progress.ts:553 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | test/redirects.ts:48 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | test/redirects.ts:62 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | test/retry.ts:2029 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | test/retry.ts:636 | tp | a numeric literal with no named constant
+ward:typescript/magic-number | test/stream.ts:1842 | tp | a numeric literal with no named constant
 ward:typescript/magic-number | test/stream.ts:81 | tp | the literal 5000 is a timeout in milliseconds
-ward:typescript/magic-number | test/timeout.ts:2746 | tp | the literal 2000 is the clock.tick argument
 ward:typescript/max-classes-per-file | source/core/errors.ts:1 | tp | the file declares ten classes (RequestError and its nine subclasses), far over one
 ward:typescript/max-classes-per-file | source/core/utils/http2-client.ts:2 | tp | the file declares three classes (Http2IncomingMessage, Http2Agent, Http2ClientRequest)
 ward:typescript/max-classes-per-file | test/error.ts:1 | tp | the file declares three classes in test bodies (CustomObject, SocksProxyAgent, SocksClientError)
 ward:typescript/max-classes-per-file | test/hooks.ts:1 | tp | the file declares several classes (MyAgent, CustomError, MyCustomError, FirstError, SecondError)
+ward:typescript/method-count | source/core/options.ts:1663 | tp | the class has more methods than the limit
 ward:typescript/method-signature-style | source/core/index.ts:2242 | tp | the inline type literal declares destroy(): void as a method signature
 ward:typescript/method-signature-style | source/core/index.ts:365 | tp | the type literal declares a computed [Symbol.dispose](): void method signature
 ward:typescript/method-signature-style | source/core/utils/dns-cache.ts:29 | tp | resolve4 is declared as a method signature in the Resolver type
@@ -420,6 +689,26 @@ ward:typescript/method-signature-style | source/types.ts:312 | tp | the generic 
 ward:typescript/method-signature-style | test/https.ts:1375 | tp | the cast type literal declares flushHeaders(): Promise<void> as a method signature
 ward:typescript/missing-frame-protection | test/helpers/create-http-test-server.ts:1 | un | an HTTP server of a test helper sets no frame header; no browser loads its pages
 ward:typescript/missing-frame-protection | test/helpers/create-https-test-server.ts:1 | un | an express app of a test helper that sets no frame header; no browser loads its pages, as for the HTTP twin
+ward:typescript/missing-javadoc-method | source/as-promise/index.ts:58 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/diagnostics-channel.ts:105 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/diagnostics-channel.ts:115 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/diagnostics-channel.ts:119 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/diagnostics-channel.ts:123 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/diagnostics-channel.ts:127 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/diagnostics-channel.ts:131 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/diagnostics-channel.ts:135 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/options.ts:1101 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/options.ts:964 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/parse-link-header.ts:40 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/utils/decompress-response.ts:7 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/utils/http2-client.ts:697 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/utils/http2-client.ts:706 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/utils/http2-client.ts:753 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/utils/is-non-replayable-body.ts:5 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/utils/proxy-events.ts:3 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | source/core/utils/strip-url-auth.ts:4 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | test/helpers/invalid-url.ts:3 | tp | the exported function has no doc comment
+ward:typescript/missing-javadoc-method | test/helpers/slow-data-stream.ts:5 | tp | the exported function has no doc comment
 ward:typescript/missing-javadoc-type | source/as-promise/types.ts:56 | tp | the exported type has line comments but no documentation comment
 ward:typescript/missing-javadoc-type | source/core/diagnostics-channel.ts:16 | tp | the exported type has no documentation comment
 ward:typescript/missing-javadoc-type | source/core/index.ts:100 | un | the documentation comments are inside the alias, before the members of the union, and none stands before the alias itself
@@ -451,6 +740,39 @@ ward:typescript/multiline-comment-leading-asterisk-presence | source/core/utils/
 ward:typescript/multiline-comment-leading-asterisk-presence | test/early-307-redirects.ts:102 | tp | a multi-line block comment with unstarred text lines
 ward:typescript/multiline-comment-leading-asterisk-presence | test/early-307-redirects.ts:29 | tp | a multi-line block comment with unstarred text lines
 ward:typescript/multiline-comment-leading-asterisk-presence | test/https.ts:362 | tp | a multi-line block comment whose text lines have no leading asterisk
+ward:typescript/multiple-string-literals | test/dns-cache.ts:1073 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/error.ts:166 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/helpers/create-http-test-server.ts:25 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/hooks.ts:1085 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/hooks.ts:3271 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/hooks.ts:644 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/https.ts:1401 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/https.ts:856 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/https.ts:906 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/normalize-arguments.ts:682 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/pagination-options.ts:69 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/pagination.ts:160 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/pagination.ts:280 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/post.ts:440 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/progress.ts:148 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/redirects.ts:4322 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/redirects.ts:643 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/response-parse.ts:35 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/retry.ts:144 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/multiple-string-literals | test/retry.ts:2465 | tp | the same string literal appears more often than the limit in the file
+ward:typescript/n-path-complexity | source/core/index.ts:1088 | tp | the function has more acyclic execution paths than the limit
+ward:typescript/n-path-complexity | source/core/index.ts:1155 | tp | the function has more acyclic execution paths than the limit
+ward:typescript/n-path-complexity | source/core/index.ts:2548 | tp | the function has more acyclic execution paths than the limit
+ward:typescript/n-path-complexity | source/core/index.ts:550 | tp | the function has more acyclic execution paths than the limit
+ward:typescript/n-path-complexity | source/core/options.ts:1526 | tp | the function has more acyclic execution paths than the limit
+ward:typescript/n-path-complexity | source/core/options.ts:1974 | tp | the function has more acyclic execution paths than the limit
+ward:typescript/n-path-complexity | source/core/options.ts:2162 | tp | the function has more acyclic execution paths than the limit
+ward:typescript/n-path-complexity | source/core/options.ts:2342 | tp | the function has more acyclic execution paths than the limit
+ward:typescript/n-path-complexity | source/core/options.ts:2905 | tp | the function has more acyclic execution paths than the limit
+ward:typescript/n-path-complexity | source/core/utils/dns-cache.ts:354 | tp | the function has more acyclic execution paths than the limit
+ward:typescript/n-path-complexity | source/core/utils/http2-client.ts:1152 | tp | the function has more acyclic execution paths than the limit
+ward:typescript/n-path-complexity | source/core/utils/http2-client.ts:173 | tp | the function has more acyclic execution paths than the limit
+ward:typescript/n-path-complexity | source/create.ts:210 | tp | the function has more acyclic execution paths than the limit
 ward:typescript/nested-for-depth | source/core/index.ts:282 | tp | a for-of over split tokens sits inside two for-of loops (headers, connection values)
 ward:typescript/nested-if-depth | source/core/index.ts:1107 | tp | the if on the FormData check is inside if (isBody), which is inside if (isForm || isJSON || isBody)
 ward:typescript/nested-if-depth | source/core/index.ts:1113 | tp | if (noContentType) sits in the else-if branch of a chain that is itself inside the outer body-type if
@@ -483,6 +805,26 @@ ward:typescript/nesting-depth | source/core/index.ts:702 | tp | the nodeStream c
 ward:typescript/nesting-depth | source/core/index.ts:775 | tp | the decodedChunk check is five deep (if, while, if, try, if) in _read
 ward:typescript/nesting-depth | source/create.ts:190 | tp | the handler check is five deep (for, else, if, for, if) in got.extend
 ward:typescript/new-cap | test/cache.ts:666 | tp | new is applied to the lowercase identifier cacheConstructor
+ward:typescript/no-array-trailing-comma | test/arguments.ts:119 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/cache.ts:865 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/cache.ts:938 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/create.ts:534 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/dns-cache.ts:193 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/dns-cache.ts:538 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/helpers/with-server.ts:46 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/hooks.ts:102 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/hooks.ts:1260 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/hooks.ts:1292 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/hooks.ts:2432 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/hooks.ts:2609 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/hooks.ts:296 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/hooks.ts:3288 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/normalize-arguments.ts:962 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/parse-link-header.ts:346 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/redirects.ts:869 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/retry-attempt-count.ts:359 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/retry.ts:2558 | tp | the array literal ends with a trailing comma
+ward:typescript/no-array-trailing-comma | test/retry.ts:3204 | tp | the array literal ends with a trailing comma
 ward:typescript/no-await-in-loop | benchmark/index.ts:90 | tp | await run() inside a for loop over operations
 ward:typescript/no-await-in-loop | source/as-promise/index.ts:139 | tp | await of trackStateMutations inside the for-of over afterResponse hooks
 ward:typescript/no-await-in-loop | source/core/index.ts:1489 | tp | await of each beforeRedirect hook in a for-of loop
@@ -503,6 +845,16 @@ ward:typescript/no-await-in-loop | test/promise.ts:929 | tp | await got(...).jso
 ward:typescript/no-await-in-loop | test/response-parse.ts:1144 | tp | await request inside the for-of loop over cookie jars in the test body
 ward:typescript/no-await-in-loop | test/response-parse.ts:661 | tp | await promise.json() inside a for-of loop over values
 ward:typescript/no-await-in-loop | test/response-parse.ts:663 | tp | await promise.text() inside a for-of loop over values
+ward:typescript/no-barrel-file | source/core/index.ts:178 | tp | the file only re-exports other modules
+ward:typescript/no-barrel-file | source/index.ts:15 | tp | the file only re-exports other modules
+ward:typescript/no-barrel-file | source/index.ts:16 | tp | the file only re-exports other modules
+ward:typescript/no-barrel-file | source/index.ts:17 | tp | the file only re-exports other modules
+ward:typescript/no-barrel-file | source/index.ts:19 | tp | the file only re-exports other modules
+ward:typescript/no-barrel-file | source/index.ts:20 | tp | the file only re-exports other modules
+ward:typescript/no-barrel-file | source/index.ts:22 | tp | the file only re-exports other modules
+ward:typescript/no-barrel-file | source/index.ts:25 | tp | the file only re-exports other modules
+ward:typescript/no-barrel-file | source/index.ts:29 | tp | the file only re-exports other modules
+ward:typescript/no-barrel-file | source/index.ts:30 | tp | the file only re-exports other modules
 ward:typescript/no-bitwise | source/core/utils/dns-cache.ts:102 | tp | hasFlag uses the bitwise AND operator on the flag value
 ward:typescript/no-bitwise | test/https.ts:113 | tp | readUInt32BE(5) is masked with the bitwise AND operator
 ward:typescript/no-bitwise | test/https.ts:116 | tp | flags & http2FlagAck uses the bitwise AND operator
@@ -596,6 +948,31 @@ ward:typescript/no-empty-function | test/timeout.ts:752 | tp | the stream error 
 ward:typescript/no-empty-function | test/timer-utils.ts:334 | tp | the error listener is an arrow function with an empty body
 ward:typescript/no-empty-function | test/timings.ts:401 | tp | the route handler is an arrow function with an empty body
 ward:typescript/no-empty-function | test/types/extend.ts:155 | tp | the lookup constant is an arrow function with an empty body
+ward:typescript/no-evolving-types | source/core/index.ts:575 | tp | a let declared with no type or value, so its type evolves with each assignment
+ward:typescript/no-evolving-types | source/core/index.ts:763 | tp | a let declared with no type or value, so its type evolves with each assignment
+ward:typescript/no-evolving-types | source/core/options.ts:2365 | tp | a let declared with no type or value, so its type evolves with each assignment
+ward:typescript/no-evolving-types | source/core/options.ts:3510 | tp | a let declared with no type or value, so its type evolves with each assignment
+ward:typescript/no-evolving-types | test/cache.ts:657 | tp | a let declared with no type or value, so its type evolves with each assignment
+ward:typescript/no-excessive-cognitive-complexity | source/as-promise/index.ts:58 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/as-promise/index.ts:97 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/index.ts:1088 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/index.ts:1155 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/index.ts:1933 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/index.ts:2017 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/index.ts:2307 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/index.ts:2448 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/index.ts:265 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/index.ts:2922 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/index.ts:531 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/index.ts:550 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/index.ts:752 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/options.ts:1526 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/options.ts:2905 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/options.ts:3503 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/timed-out.ts:55 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/utils/http2-client.ts:1484 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/core/utils/http2-client.ts:905 | tp | the function has a cognitive complexity above the limit
+ward:typescript/no-excessive-cognitive-complexity | source/create.ts:210 | tp | the function has a cognitive complexity above the limit
 ward:typescript/no-explicit-any | source/as-promise/index.ts:277 | tp | the type any is written
 ward:typescript/no-explicit-any | source/core/calculate-retry-delay.ts:3 | tp | the type any is written
 ward:typescript/no-explicit-any | source/core/index.ts:1908 | tp | the type any is written
@@ -639,6 +1016,7 @@ ward:typescript/no-implicit-any-let | source/core/index.ts:763 | tp | a let decl
 ward:typescript/no-implicit-any-let | source/core/options.ts:2365 | tp | a let declaration has neither a type nor a value
 ward:typescript/no-implicit-any-let | source/core/options.ts:3510 | tp | let agent has no annotation or initializer and is assigned in branches
 ward:typescript/no-implicit-any-let | test/cache.ts:657 | tp | let cacheConstructor has no annotation or initializer
+ward:typescript/no-implicit-globals | source/core/utils/is-unix-socket-url.ts:1 | tp | a top-level declaration of a script that becomes a global
 ward:typescript/no-import-type-side-effects | source/as-promise/index.ts:30 | tp | import with only an inline type specifier RequestPromise, should be import type
 ward:typescript/no-import-type-side-effects | source/as-promise/types.ts:1 | tp | only specifier RequestEvents is inline type, import stays as side-effect import
 ward:typescript/no-import-type-side-effects | source/types.ts:5 | tp | both specifiers are inline type so whole import should be import type
@@ -653,6 +1031,9 @@ ward:typescript/no-misused-promises | test/types/exports.ts:7 | fp | expectTypeO
 ward:typescript/no-misused-promises | test/types/headers.ts:10 | fp | expectTypeOf type assertion call, no promise involved
 ward:typescript/no-misused-promises | test/types/headers.ts:6 | fp | expectTypeOf type assertion call, no promise involved
 ward:typescript/no-misused-promises | test/types/headers.ts:9 | fp | expectTypeOf type assertion call, no promise involved
+ward:typescript/no-multiline-string | test/helpers/create-https-test-server.ts:32 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | test/helpers/create-https-test-server.ts:45 | tp | a template literal that spans several lines
+ward:typescript/no-multiline-string | test/parse-link-header.ts:59 | tp | a template literal that spans several lines
 ward:typescript/no-namespace-import | test/cookies.ts:4 | tp | a namespace import
 ward:typescript/no-namespace-import | test/https.ts:18 | tp | a namespace import
 ward:typescript/no-namespace-import | test/stream.ts:26 | tp | a namespace import
@@ -739,6 +1120,26 @@ ward:typescript/no-re-export-all | source/index.ts:20 | tp | export * from error
 ward:typescript/no-re-export-all | source/index.ts:22 | tp | export * from diagnostics-channel.js
 ward:typescript/no-redundant-type-constituents | test/helpers/test.ts:157 | tp | unknown in a union absorbs the other member
 ward:typescript/no-script-url | test/redirects.ts:5141 | tp | a string literal is a javascript: URL; the test passes it as a redirect target that must be refused
+ward:typescript/no-shadow | test/arguments.ts:1007 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/cache.ts:1191 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/cache.ts:1489 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/cache.ts:293 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/cache.ts:47 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/dns-cache-integration.ts:184 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/error.ts:158 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/hooks.ts:459 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/https.ts:708 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/pagination-options.ts:284 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/pagination.ts:290 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/post.ts:492 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/post.ts:587 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/post.ts:757 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/redirects.ts:2238 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/redirects.ts:2946 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/redirects.ts:4789 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/redirects.ts:963 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/retry.ts:2647 | tp | the declaration hides a name of an enclosing scope
+ward:typescript/no-shadow | test/timeout.ts:1303 | tp | the declaration hides a name of an enclosing scope
 ward:typescript/no-skipped-tests | test/cache.ts:595 | tp | the test is skipped
 ward:typescript/no-skipped-tests | test/cache.ts:626 | tp | the test is skipped
 ward:typescript/no-skipped-tests | test/stream.ts:941 | tp | the test is skipped
@@ -766,7 +1167,6 @@ ward:typescript/no-ternary | test/timings.ts:184 | tp | ternary in return
 ward:typescript/no-throw-literal | test/arguments.ts:1429 | tp | a string is thrown
 ward:typescript/no-throw-literal | test/arguments.ts:1486 | tp | a string is thrown
 ward:typescript/no-throw-literal | test/response-parse.ts:785 | tp | a string is thrown
-ward:typescript/no-undef-init | test/agent.ts:214 | tp | a constant is initialised with undefined
 ward:typescript/no-undefined | source/core/index.ts:1398 | tp | undefined passed as first constructor argument
 ward:typescript/no-undefined | source/core/index.ts:2858 | tp | comparison against undefined
 ward:typescript/no-undefined | source/core/options.ts:1429 | tp | property initialised to undefined
@@ -787,12 +1187,12 @@ ward:typescript/no-undefined | test/response-parse.ts:792 | tp | undefined eleme
 ward:typescript/no-undefined | test/stream.ts:469 | tp | comparison argument undefined in strictEqual
 ward:typescript/no-undefined | test/timings.ts:87 | tp | comparison argument undefined in strictEqual
 ward:typescript/no-undefined | test/unix-socket.ts:334 | tp | comparison argument undefined in strictEqual
-ward:typescript/no-underscore-dangle | source/as-promise/index.ts:278 | tp | the argument name function_ ends in an underscore, which the rule forbids even when it only dodges a keyword
 ward:typescript/no-underscore-dangle | source/core/index.ts:1322 | tp | this._requestTimeout is a dangling-underscore member access
 ward:typescript/no-underscore-dangle | source/core/index.ts:1347 | tp | the call reads a member named with a leading underscore through this, which the default options flag
 ward:typescript/no-underscore-dangle | source/core/index.ts:1492 | tp | the condition reads this._stopReading, a leading-underscore member behind this
 ward:typescript/no-underscore-dangle | source/core/index.ts:1584 | tp | the call goes through this._beforeError, a leading-underscore method behind this
 ward:typescript/no-underscore-dangle | source/core/index.ts:1736 | tp | the assignment writes this._downloadedSize, a leading-underscore member behind this
+ward:typescript/no-underscore-dangle | source/core/index.ts:2103 | tp | the identifier starts or ends with an underscore
 ward:typescript/no-underscore-dangle | source/core/index.ts:2118 | tp | the call goes through this._emitUploadComplete, a leading-underscore method behind this
 ward:typescript/no-underscore-dangle | source/core/index.ts:2208 | tp | the call goes through this._destroyBody, a leading-underscore method behind this
 ward:typescript/no-underscore-dangle | source/core/index.ts:2851 | tp | the assignment writes this._requestOptions, a leading-underscore member behind this
@@ -845,11 +1245,11 @@ ward:typescript/no-unsafe-call | test/dns-cache.ts:839 | tp | callback parameter
 ward:typescript/no-unsafe-call | test/dns-cache.ts:843 | tp | callback parameter is annotated any and is invoked
 ward:typescript/no-unsafe-call | test/dns-cache.ts:922 | tp | callback parameter is annotated any and is invoked inside an async IIFE
 ward:typescript/no-unsafe-call | test/dns-cache.ts:926 | tp | callback parameter is annotated any and is invoked inside an async IIFE
-ward:typescript/no-unsafe-call | test/early-307-redirects.ts:551 | tp | originalCallback is copied from the any-typed callback and then called
 ward:typescript/no-unsafe-call | test/https.ts:2110 | tp | callback parameter is annotated any and is invoked
 ward:typescript/no-unsafe-call | test/https.ts:3253 | tp | callback parameter is annotated any and is invoked
 ward:typescript/no-unsafe-call | test/https.ts:3257 | tp | callback parameter is annotated any and is invoked
 ward:typescript/no-unsafe-call | test/https.ts:3471 | tp | callback parameter is annotated any and is invoked
+ward:typescript/no-unsafe-call | test/https.ts:3475 | un | the callee has an unknown type, so the call cannot be judged
 ward:typescript/no-unsafe-call | test/types/exports.ts:6 | fp | expectTypeOf comes from the typed expect-type package; any only arises because the corpus has no node_modules
 ward:typescript/no-unsafe-call | test/types/exports.ts:7 | fp | expectTypeOf comes from the typed expect-type package; any only arises because the corpus has no node_modules
 ward:typescript/no-unsafe-call | test/types/headers.ts:10 | fp | expectTypeOf comes from the typed expect-type package; any only arises because the corpus has no node_modules
@@ -948,11 +1348,51 @@ ward:typescript/no-void | test/types/events.ts:21 | tp | void operator applied t
 ward:typescript/no-void | test/unix-socket.ts:111 | tp | void operator applied to the server.on registration call
 ward:typescript/object-shorthand | test/https.ts:4026 | tp | property clientKey is written as clientKey: clientKey in an object literal
 ward:typescript/object-shorthand | test/https.ts:4080 | tp | property clientKey is written as clientKey: clientKey in an object literal
+ward:typescript/one-var | source/core/index.ts:1472 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | source/core/response.ts:16 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | source/core/utils/http2-client.ts:290 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/cache.ts:109 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/create.ts:409 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/error.ts:1036 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/error.ts:684 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/error.ts:918 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/hooks.ts:2904 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/hooks.ts:2957 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/http.ts:266 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/https.ts:1924 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/https.ts:2414 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/https.ts:3239 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/pagination.ts:2686 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/promise.ts:939 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/redirects.ts:1678 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/retry.ts:326 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/types/extend.ts:242 | tp | declarations the rule wants merged or split in the scope
+ward:typescript/one-var | test/unix-socket.ts:369 | tp | declarations the rule wants merged or split in the scope
 ward:typescript/only-throw-error | test/arguments.ts:1429 | tp | throws a string literal instead of an Error
 ward:typescript/only-throw-error | test/arguments.ts:1486 | tp | throws a string literal instead of an Error
 ward:typescript/only-throw-error | test/arguments.ts:1502 | tp | throws a plain object literal variable instead of an Error
 ward:typescript/only-throw-error | test/error.ts:887 | tp | throws a plain object literal variable with a code field, not an Error
 ward:typescript/only-throw-error | test/response-parse.ts:785 | tp | throws a string literal instead of an Error
+ward:typescript/parameter-assignment | source/as-promise/index.ts:139 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | source/core/index.ts:1213 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | source/core/index.ts:2931 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | source/core/index.ts:2949 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | source/core/options.ts:1106 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | source/core/options.ts:1755 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | source/core/options.ts:1982 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | source/core/options.ts:1994 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | source/core/utils/decompress-response.ts:29 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | source/core/utils/dns-cache.ts:633 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | source/core/utils/dns-cache.ts:640 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | source/core/utils/http2-client.ts:1705 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | test/dns-cache-integration.ts:15 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | test/early-307-redirects.ts:114 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | test/early-307-redirects.ts:115 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | test/early-307-redirects.ts:544 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | test/early-307-redirects.ts:549 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | test/early-307-redirects.ts:88 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | test/early-307-redirects.ts:89 | tp | the parameter is assigned in the body of the function
+ward:typescript/parameter-assignment | test/timeout.ts:627 | tp | the parameter is assigned in the body of the function
 ward:typescript/parameter-count | source/core/index.ts:2973 | tp | the function has more parameters than the limit of the rule
 ward:typescript/parameter-count | source/core/response.ts:186 | tp | the function has more parameters than the limit of the rule
 ward:typescript/parameter-count | source/core/utils/dns-cache.ts:521 | tp | the function has more parameters than the limit of the rule
@@ -1002,6 +1442,7 @@ ward:typescript/prefer-template | test/pagination.ts:2694 | tp | evilServer.url 
 ward:typescript/prefer-template | test/pagination.ts:808 | tp | url + '/items' concatenation in paginate.all
 ward:typescript/prefer-template | test/pagination.ts:936 | tp | url + '/items' concatenation in paginate.all
 ward:typescript/prefer-template | test/pagination.ts:986 | tp | evilServer.url + '/items' concatenation inside new URL(...)
+ward:typescript/require-array-sort-compare | test/parse-link-header.ts:400 | tp | sort of an array with no compare function
 ward:typescript/require-await | source/as-promise/index.ts:139 | tp | the async callback returns a call without await
 ward:typescript/require-await | source/core/index.ts:1088 | tp | the async method has no await
 ward:typescript/require-await | source/core/index.ts:1908 | tp | the async function has no await; it returns a promise it builds itself
@@ -1025,6 +1466,46 @@ ward:typescript/require-await | test/timings.ts:178 | tp | async resolve4 stub h
 ward:typescript/require-await | test/timings.ts:182 | tp | async resolve6 stub has no await
 ward:typescript/require-await | test/timings.ts:316 | tp | async arrow returns new Promise without await
 ward:typescript/require-await | test/timings.ts:332 | tp | async request stub returns new Promise without await
+ward:typescript/return-count | source/core/errors.ts:13 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/index.ts:1958 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/index.ts:2021 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/index.ts:2508 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/index.ts:2549 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/index.ts:489 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/options.ts:3721 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/options.ts:977 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/response.ts:187 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/utils/dns-cache.ts:155 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/utils/dns-cache.ts:167 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/utils/dns-cache.ts:179 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/utils/get-body-size.ts:6 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/utils/http2-client.ts:1703 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/utils/http2-client.ts:174 | tp | the function has more return statements than the limit
+ward:typescript/return-count | source/core/utils/http2-client.ts:608 | tp | the function has more return statements than the limit
+ward:typescript/return-count | test/early-307-redirects.ts:113 | tp | the function has more return statements than the limit
+ward:typescript/return-count | test/headers.ts:245 | tp | the function has more return statements than the limit
+ward:typescript/return-count | test/redirects.ts:1546 | tp | the function has more return statements than the limit
+ward:typescript/return-count | test/redirects.ts:1681 | tp | the function has more return statements than the limit
+ward:typescript/sort-keys | source/core/options.ts:3839 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | source/core/response.ts:149 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/agent.ts:47 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/cache.ts:350 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/dns-cache-integration.ts:70 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/headers.ts:709 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/hooks.ts:1725 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/hooks.ts:4767 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/hooks.ts:5079 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/hooks.ts:5178 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/https.ts:5431 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/normalize-arguments.ts:753 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/pagination.ts:1205 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/pagination.ts:1846 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/pagination.ts:2019 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/pagination.ts:3466 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/redirects.ts:4843 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/retry.ts:2351 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/retry.ts:791 | tp | the key stands before a key that sorts earlier in the same object
+ward:typescript/sort-keys | test/stream.ts:1665 | tp | the key stands before a key that sorts earlier in the same object
 ward:typescript/tls-verification-disabled | benchmark/index.ts:25 | tp | certificate verification is turned off, for a test server with a self-signed certificate
 ward:typescript/tls-verification-disabled | benchmark/index.ts:36 | tp | certificate verification is turned off, for a test server with a self-signed certificate
 ward:typescript/tls-verification-disabled | benchmark/index.ts:47 | tp | certificate verification is turned off in the options of another HTTP library, for a benchmark against a local server
@@ -1190,6 +1671,26 @@ ward:typescript/todo-comment | source/core/index.ts:2408 | tp | a TODO comment
 ward:typescript/todo-comment | source/core/index.ts:2469 | tp | a TODO comment
 ward:typescript/todo-comment | source/core/response.ts:198 | tp | a TODO comment
 ward:typescript/todo-comment | test/helpers/with-server.ts:132 | tp | line comment starts with "TODO:" as the rule names
+ward:typescript/trailing-comment | source/core/index.ts:2281 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/cache.ts:551 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/cache.ts:622 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/cache.ts:996 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/cache.ts:997 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/helpers/create-https-test-server.ts:84 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/hooks.ts:1818 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/hooks.ts:1857 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/hooks.ts:1905 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/hooks.ts:498 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/https.ts:3926 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/progress.ts:211 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/progress.ts:331 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/progress.ts:413 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/retry.ts:1651 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/retry.ts:1715 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/retry.ts:1779 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/stream.ts:1234 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/stream.ts:399 | tp | a comment follows code on the same line
+ward:typescript/trailing-comment | test/stream.ts:44 | tp | a comment follows code on the same line
 ward:typescript/use-consistent-array-type | source/core/index.ts:363 | tp | field typed Array<() => void> instead of T[] form
 ward:typescript/use-consistent-array-type | source/types.ts:332 | tp | infer Rest extends Array<...> uses generic Array form
 ward:typescript/use-consistent-array-type | test/arguments.ts:1537 | tp | cast to Array<[string, Record<...>]> generic form
@@ -1210,6 +1711,26 @@ ward:typescript/use-consistent-array-type | test/retry.ts:2958 | tp | const type
 ward:typescript/use-consistent-array-type | test/stream.ts:1843 | tp | cast to Array<[string, number]>
 ward:typescript/use-consistent-array-type | test/timed-out.ts:17 | tp | const typed Array<Error | undefined>
 ward:typescript/use-consistent-array-type | test/types/extend.ts:253 | tp | const typed Array<{responseType: 'buffer'}>
+ward:typescript/use-exports-last | source/core/diagnostics-channel.ts:46 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/diagnostics-channel.ts:59 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/errors.ts:12 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/index.ts:100 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/options.ts:1089 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/options.ts:1185 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/options.ts:1213 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/options.ts:153 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/options.ts:3833 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/options.ts:670 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/options.ts:673 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/options.ts:791 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/options.ts:964 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/options.ts:992 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/core/timed-out.ts:53 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/types.ts:142 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/types.ts:149 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/types.ts:236 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | source/types.ts:48 | tp | an export stands before a non-export declaration
+ward:typescript/use-exports-last | test/helpers/create-http-test-server.ts:6 | tp | an export stands before a non-export declaration
 ward:typescript/use-number-namespace | source/core/index.ts:601 | tp | bare Infinity used as fallback value
 ward:typescript/use-number-namespace | source/core/options.ts:1402 | tp | bare Infinity as backoffLimit default
 ward:typescript/use-number-namespace | source/core/options.ts:1474 | tp | bare Infinity as countLimit default
@@ -1230,6 +1751,9 @@ ward:typescript/use-number-namespace | test/timeout.ts:3211 | tp | connect: Infi
 ward:typescript/use-number-namespace | test/timeout.ts:3212 | tp | send: Infinity bare global
 ward:typescript/use-number-namespace | test/timeout.ts:3213 | tp | socket: Infinity bare global
 ward:typescript/use-number-namespace | test/timeout.ts:3231 | tp | read: Infinity bare global
+ward:typescript/use-simplified-logic-expression | source/core/index.ts:1283 | tp | a logic expression that a simpler form states
+ward:typescript/use-simplified-logic-expression | source/core/index.ts:223 | tp | a logic expression that a simpler form states
+ward:typescript/use-simplified-logic-expression | source/core/index.ts:319 | tp | a logic expression that a simpler form states
 ward:typescript/use-top-level-regex | source/core/index.ts:578 | tp | regex literal inside method body, built on each call
 ward:typescript/use-top-level-regex | source/core/options.ts:1010 | tp | regex literal inside arrow function body
 ward:typescript/use-top-level-regex | source/core/options.ts:3547 | tp | regex literal with named groups inside method body
@@ -1254,6 +1778,26 @@ ward:typescript/variable-declaration-usage-distance | source/core/index.ts:2664 
 ward:typescript/variable-declaration-usage-distance | source/core/index.ts:2697 | tp | flag declared at 2697, first assigned about 95 lines later after many statements
 ward:typescript/variable-declaration-usage-distance | source/core/utils/http2-client.ts:950 | tp | settled first used in rejectSessionSetup, after about six intervening statements
 ward:typescript/variable-declaration-usage-distance | source/core/utils/http2-client.ts:951 | tp | sessionSetupTimeout first used in clearSessionSetup, after four intervening statements
+ward:typescript/visibility-modifier | source/core/errors.ts:180 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/errors.ts:181 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/errors.ts:209 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/errors.ts:211 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/errors.ts:225 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/errors.ts:255 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/errors.ts:52 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/index.ts:344 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/index.ts:347 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/timed-out.ts:38 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/utils/dns-cache.ts:218 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:1204 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:1210 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:571 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:590 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:595 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:600 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:672 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:675 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:677 | tp | the member has no explicit visibility modifier
 ward:typescript/weak-key-size | test/create.ts:254 | tp | an RSA key of 512 bits is generated, for a test
 ward:typescript/weak-key-size | test/create.ts:255 | tp | an RSA key of 512 bits is generated, for a test
 ward:typescript/xss | test/arguments.ts:1095 | un | a test server writes a request header or the request URL to the response; no browser renders it
