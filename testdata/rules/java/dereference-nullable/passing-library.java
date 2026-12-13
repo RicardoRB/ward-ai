@@ -74,6 +74,12 @@ class Library {
     return m.group(1).length() + m.group(2).length();
   }
 
+  // A test assertion, or a validator that throws, leaves the value non-null for the rest of the method.
+  String assertedCause(Exception e) {
+    assertNotNull(e.getCause());
+    return e.getCause().getMessage();
+  }
+
   interface Registry {
     String get(String key);
   }

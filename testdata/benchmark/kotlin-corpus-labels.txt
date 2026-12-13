@@ -2199,3 +2199,487 @@ ward:kotlin/redundant-modifier | ktor-samples/httpbin/src/main/kotlin/io/ktor/sa
 ward:kotlin/redundant-modifier | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/DigestAuth.kt:255 | tp | the first class of the file states no visibility, so the file is not written for explicit API mode
 ward:kotlin/suspend-fun-swallowed-cancellation | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/Responses.kt:186 | fp | the runCatching block only parses a header value and calls no suspending function
 ward:kotlin/redundant-modifier | kotlinx-serialization/integration-test/src/commonMain/kotlin/sample/Data.kt:77 | tp | the file declares classes with no visibility, so it is not written for explicit API mode
+ward:kotlin/also-could-be-apply | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/moshi/MoshiBaseline.kt:65 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/CollectionSerializers.kt:206 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/CollectionSerializers.kt:233 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/CollectionSerializers.kt:236 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/CollectionSerializers.kt:256 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/CollectionSerializers.kt:277 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/CollectionSerializers.kt:299 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/CollectionSerializers.kt:322 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | kotlinx-serialization/integration-test/src/commonTest/kotlin/sample/MultiFileHierarchyTest.kt:91 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/DualKotlinTest.kt:312 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/DualKotlinTest.kt:313 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/DualKotlinTest.kt:317 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/DualKotlinTest.kt:319 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/DualKotlinTest.kt:322 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | okio/okio/src/nonWasmTest/kotlin/okio/FakeFileSystemTest.kt:30 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | okio/okio/src/nonWasmTest/kotlin/okio/FakeFileSystemTest.kt:38 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/also-could-be-apply | okio/okio/src/nonWasmTest/kotlin/okio/UseTest.kt:9 | tp | the lambda of also only calls members of it, so apply would call them on this
+ward:kotlin/annotation-location | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/DefaultPolymorphicSerializerTest.kt:39 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/inline/InlineClassesCompleteTest.kt:17 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/inline/InlineClassesCompleteTest.kt:20 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/inline/InlineClassesCompleteTest.kt:23 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/inline/InlineClassesCompleteTest.kt:26 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/inline/InlineClassesCompleteTest.kt:29 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | kotlinx-serialization/guide/example/example-formats-08.kt:20 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | kotlinx-serialization/guide/example/example-formats-08.kt:24 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | moshi/kotlin/tests/codegen-only/src/test/kotlin/com/squareup/moshi/kotlin/codegen/GeneratedAdaptersTest.kt:140 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | moshi/kotlin/tests/codegen-only/src/test/kotlin/com/squareup/moshi/kotlin/codegen/GeneratedAdaptersTest.kt:548 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | moshi/kotlin/tests/codegen-only/src/test/kotlin/com/squareup/moshi/kotlin/codegen/GeneratedAdaptersTest.kt:586 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | moshi/kotlin/tests/codegen-only/src/test/kotlin/com/squareup/moshi/kotlin/codegen/GeneratedAdaptersTest.kt:938 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | moshi/kotlin/tests/codegen-only/src/test/kotlin/com/squareup/moshi/kotlin/codegen/GeneratedAdaptersTest.kt:953 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/DualKotlinTest.kt:145 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/DualKotlinTest.kt:737 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:280 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | moshi/moshi-kotlin-codegen/src/test/java/com/squareup/moshi/kotlin/codegen/apt/JsonClassCodegenProcessorTest.kt:42 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | moshi/moshi-kotlin-codegen/src/test/java/com/squareup/moshi/kotlin/codegen/ksp/JsonClassSymbolProcessorTest.kt:37 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | okio/okio/src/jvmTest/kotlin/okio/NioTest.kt:33 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/annotation-location | okio/okio/src/jvmTest/kotlin/okio/TimeoutTest.kt:26 | tp | the annotation shares its line with the declaration it annotates
+ward:kotlin/cascading-call-wrapping | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/SealedSerializer.kt:140 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/MetaSerializableTest.kt:52 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/SerialDescriptorAnnotationsTest.kt:72 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/internal/Platform.kt:75 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/JsonPathTest.kt:180 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/PolymorphicOnClassesTest.kt:125 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | kotlinx-serialization/formats/json-tests/jvmTest/src/kotlinx/serialization/json/SpecConformanceTest.kt:82 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/schema/ProtoBufSchemaGenerator.kt:152 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/schema/ProtoBufSchemaGenerator.kt:279 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | kotlinx-serialization/formats/protobuf/jsMain/src/kotlinx/serialization/protobuf/internal/Bytes.kt:14 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | kotlinx-serialization/formats/protobuf/jvmTest/src/kotlinx/serialization/protobuf/schema/GenerationTest.kt:232 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | kotlinx-serialization/formats/protobuf/nativeMain/src/kotlinx/serialization/protobuf/internal/Bytes.kt:14 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | kotlinx-serialization/guide/example/example-json-19.kt:16 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | ktor-samples/di-kodein-advanced/src/main/kotlin/io/ktor/samples/kodein/KodeinAdvancedApplication.kt:170 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | ktor-samples/kweet/src/main/kotlin/io/ktor/samples/kweet/dao/DAOFacadeDatabase.kt:147 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | okio/okio/src/jvmTest/kotlin/okio/JvmSystemFileSystemTest.kt:73 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | okio/okio/src/jvmTest/kotlin/okio/JvmTesting.kt:37 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | okio/okio/src/nativeTest/kotlin/okio/InflaterTest.kt:129 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | okio/okio/src/nativeTest/kotlin/okio/InflaterTest.kt:204 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/cascading-call-wrapping | okio/okio/src/nativeTest/kotlin/okio/InflaterTest.kt:63 | tp | a call of the chain follows another on the same line after an earlier call was wrapped
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/internal/SequentialDecodingTest.kt:19 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/formats/cbor/commonMain/src/kotlinx/serialization/cbor/Cbor.kt:23 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborDecoderTest.kt:15 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborWriterTest.kt:11 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/SerializersLookupTest.kt:20 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/GenericCustomSerializerTest.kt:120 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/PolymorphismTest.kt:15 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/SealedClassesSerializationTest.kt:16 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/inline/InlineClassesCompleteTest.kt:60 | un | a count over the whole class, not recounted by hand
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/inline/InlineClassesTest.kt:92 | un | a count over the whole class, not recounted by hand
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/polymorphic/JsonPropertyPolymorphicTest.kt:12 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/internal/ProtobufDecoding.kt:19 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/internal/ProtobufEncoding.kt:16 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/formats/protobuf/commonTest/src/kotlinx/serialization/protobuf/CustomSerializersProtobufTest.kt:11 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/integration-test/src/commonTest/kotlin/sample/JsonTest.kt:17 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | kotlinx-serialization/integration-test/src/commonTest/kotlin/sample/MultiFileHierarchyTest.kt:15 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-data-abstraction-coupling | okio/okio/src/mingwX64Main/kotlin/okio/WindowsFileHandle.kt:40 | un | a count over the whole class, not recounted by hand
+ward:kotlin/class-fan-out-complexity | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/internal/SequentialDecodingTest.kt:19 | un | a count over the whole class, not recounted by hand
+ward:kotlin/class-fan-out-complexity | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborDecoderTest.kt:15 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-fan-out-complexity | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/SerializersLookupTest.kt:20 | un | a count over the whole class, not recounted by hand
+ward:kotlin/class-fan-out-complexity | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/inline/InlineClassesTest.kt:92 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-fan-out-complexity | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/internal/ProtobufDecoding.kt:19 | un | a count over the whole class, not recounted by hand
+ward:kotlin/class-fan-out-complexity | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/internal/ProtobufEncoding.kt:16 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-fan-out-complexity | kotlinx-serialization/integration-test/src/commonTest/kotlin/sample/JsonTest.kt:17 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/class-fan-out-complexity | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/api/AdapterGenerator.kt:55 | un | a count over the whole class, not recounted by hand
+ward:kotlin/class-fan-out-complexity | okio/okio/src/jvmMain/kotlin/okio/Buffer.kt:79 | un | a count over the whole class, not recounted by hand
+ward:kotlin/class-ordering | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/PrimitiveValuesBenchmark.kt:49 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/encoding/Decoding.kt:477 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/PrimitiveArraysSerializers.kt:266 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/PrimitiveArraysSerializers.kt:372 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | kotlinx-serialization/formats/cbor/commonMain/src/kotlinx/serialization/cbor/Cbor.kt:86 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | kotlinx-serialization/formats/cbor/commonMain/src/kotlinx/serialization/cbor/internal/Encoder.kt:41 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | kotlinx-serialization/formats/hocon/src/main/kotlin/kotlinx/serialization/hocon/Hocon.kt:312 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/internal/Streams.kt:215 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/schema/ProtoBufSchemaGenerator.kt:436 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | kotlinx-serialization/formats/protobuf/jvmTest/src/kotlinx/serialization/protobuf/RandomTests.kt:191 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | ktor-samples/mongodb/src/test/kotlin/com/example/ApplicationTest.kt:46 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | moshi/kotlin/tests/codegen-only/src/test/kotlin/com/squareup/moshi/kotlin/codegen/GeneratedAdaptersTest.kt:674 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/api/AdapterGenerator.kt:302 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/ksp/JsonClassSymbolProcessorProvider.kt:60 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/ksp/JsonClassSymbolProcessorProvider.kt:67 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | okio/okio-nodefilesystem/src/commonMain/kotlin/okio/FsJs.kt:155 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | okio/okio-nodefilesystem/src/commonMain/kotlin/okio/FsJs.kt:169 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | okio/okio-nodefilesystem/src/commonMain/kotlin/okio/FsJs.kt:178 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | okio/okio/src/commonTest/kotlin/okio/ByteStringTest.kt:229 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/class-ordering | okio/okio/src/nonJvmMain/kotlin/okio/HashingSource.kt:63 | tp | the member is declared before one that the ordering puts first
+ward:kotlin/complex-interface | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/descriptors/SerialDescriptor.kt:145 | un | a count over the members of the interface, not recounted by hand
+ward:kotlin/complex-interface | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/encoding/Decoding.kt:115 | un | a count over the members of the interface, not recounted by hand
+ward:kotlin/complex-interface | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/encoding/Decoding.kt:296 | un | a count over the members of the interface, not recounted by hand
+ward:kotlin/complex-interface | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/encoding/Encoding.kt:111 | un | a count over the members of the interface, not recounted by hand
+ward:kotlin/complex-interface | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/encoding/Encoding.kt:324 | un | a count over the members of the interface, not recounted by hand
+ward:kotlin/complex-interface | ktor-samples/kweet/src/main/kotlin/io/ktor/samples/kweet/dao/DAOFacadeDatabase.kt:17 | un | a count over the members of the interface, not recounted by hand
+ward:kotlin/complex-interface | okio/okio-nodefilesystem/src/commonMain/kotlin/okio/FsJs.kt:130 | un | a count over the members of the interface, not recounted by hand
+ward:kotlin/complex-interface | okio/okio/src/commonMain/kotlin/okio/BufferedSink.kt:22 | un | a count over the members of the interface, not recounted by hand
+ward:kotlin/complex-interface | okio/okio/src/commonMain/kotlin/okio/BufferedSource.kt:23 | un | a count over the members of the interface, not recounted by hand
+ward:kotlin/complex-interface | okio/okio/src/jvmMain/kotlin/okio/BufferedSink.kt:23 | un | a count over the members of the interface, not recounted by hand
+ward:kotlin/complex-interface | okio/okio/src/jvmMain/kotlin/okio/BufferedSource.kt:23 | un | a count over the members of the interface, not recounted by hand
+ward:kotlin/complex-interface | okio/okio/src/nonJvmMain/kotlin/okio/BufferedSink.kt:18 | un | a count over the members of the interface, not recounted by hand
+ward:kotlin/complex-interface | okio/okio/src/nonJvmMain/kotlin/okio/BufferedSource.kt:18 | un | a count over the members of the interface, not recounted by hand
+ward:kotlin/custom-import-order | kotlinx-serialization/formats/json-io/commonMain/src/kotlinx/serialization/json/io/IoStreams.kt:14 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/JsonTestBase.kt:17 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | kotlinx-serialization/formats/json-tests/jvmTest/src/kotlinx/serialization/JvmMissingFieldsExceptionTest.kt:4 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | kotlinx-serialization/guide/example/example-formats-18.kt:8 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | kotlinx-serialization/guide/example/example-json-17.kt:9 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | kotlinx-serialization/guide/example/example-json-27.kt:7 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | kotlinx-serialization/guide/example/example-serializer-15.kt:7 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | kotlinx-serialization/guide/example/example-serializer-16.kt:10 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | kotlinx-serialization/guide/example/example-serializer-23.kt:6 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | kotlinx-serialization/guide/test/JsonTest.kt:5 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | kotlinx-serialization/guide/test/SerializersTest.kt:5 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | ktor-samples/location-header/src/main/kotlin/io/ktor/samples/location/LocationHeaderApplication.kt:4 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | ktor-samples/mongodb/src/test/kotlin/com/example/ApplicationTest.kt:8 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | ktor-samples/sse/src/main/kotlin/io/ktor/samples/sse/SseApplication.kt:5 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | okio/okio-testing-support/src/commonMain/kotlin/okio/TestingCommon.kt:21 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | okio/okio/src/commonMain/kotlin/okio/internal/FileSystem.kt:21 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | okio/okio/src/jvmMain/kotlin/okio/AsyncTimeout.kt:24 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | okio/okio/src/jvmTest/kotlin/okio/ByteStringKotlinTest.kt:22 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | spring-petclinic-kotlin/src/main/kotlin/org/springframework/samples/petclinic/vet/Specialty.kt:19 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/custom-import-order | spring-petclinic-kotlin/src/main/kotlin/org/springframework/samples/petclinic/vet/Vet.kt:19 | tp | the import sorts before the one above it in the order of the Kotlin style guide
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/modules/SerializersModule.kt:85 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/internal/Caching.kt:171 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborArrayTest.kt:89 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborLabelTest.kt:52 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborParserTest.kt:484 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElement.kt:188 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElement.kt:288 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/lexer/BufferedJsonLexer.kt:13 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/formats/json/jsMain/src/kotlinx/serialization/json/internal/DynamicDecoders.kt:15 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/formats/protobuf/commonTest/src/kotlinx/serialization/protobuf/ProtobufOneOfTest.kt:132 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/formats/protobuf/commonTest/src/kotlinx/serialization/protobuf/ProtobufOneOfTest.kt:512 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/formats/protobuf/commonTest/src/kotlinx/serialization/protobuf/ProtobufOneOfTest.kt:657 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/formats/protobuf/commonTest/src/kotlinx/serialization/protobuf/ProtobufOneOfTest.kt:662 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/formats/protobuf/commonTest/src/kotlinx/serialization/protobuf/ProtobufOneOfTest.kt:688 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | kotlinx-serialization/formats/protobuf/commonTest/src/kotlinx/serialization/protobuf/ProtobufOneOfTest.kt:95 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | okio/okio-testing-support/src/wasmWasiMain/kotlin/okio/internal/preview1/Preview1Clock.kt:8 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | okio/okio-wasifilesystem/src/wasmWasiMain/kotlin/okio/internal/preview1/Preview1.kt:166 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | okio/okio-wasifilesystem/src/wasmWasiMain/kotlin/okio/internal/preview1/Preview1.kt:217 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | spring-petclinic-kotlin/src/main/kotlin/org/springframework/samples/petclinic/owner/OwnerRepository.kt:23 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/end-of-sentence-format | spring-petclinic-kotlin/src/test/kotlin/org/springframework/samples/petclinic/owner/VisitControllerTest.kt:17 | tp | the first sentence of the KDoc comment has no closing full stop
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/ArgsTest.kt:25 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/AuthTest.kt:195 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/CookiesTest.kt:127 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/CookiesTest.kt:142 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/CookiesTest.kt:74 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/DynamicDataTest.kt:367 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/DynamicDataTest.kt:439 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/DynamicDataTest.kt:474 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/DynamicDataTest.kt:503 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/ImageTest.kt:178 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/OriginTest.kt:24 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/RedirectsTest.kt:34 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/RedirectsTest.kt:72 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/RedirectsTest.kt:98 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/RequestInspectionTest.kt:26 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/RequestedURLTest.kt:25 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/ResponseFormatTest.kt:33 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/UnsafeMethodsBodyTest.kt:265 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/UnsafeMethodsBodyTest.kt:400 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/explicit-collection-element-access-method | ktor-samples/youkube/src/test/kotlin/YoukubeApplicationTest.kt:58 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/expression-over-block-lambda | okio/okio/src/zlibMain/kotlin/okio/ZipFileSystem.kt:54 | tp | the lambda holds only a labelled return of its value
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/TestUtilities.kt:19 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/ClassWithMultipleMasksTest.kt:67 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/JsonEnumsCaseInsensitiveTest.kt:102 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/inline/InlineMapQuotedTest.kt:52 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/JsonElementDecodingTest.kt:118 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/JsonTreeTest.kt:121 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/test/ExceptionsTesting.kt:142 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/Composers.kt:48 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/Composers.kt:52 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/Composers.kt:56 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/Composers.kt:60 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/Composers.kt:88 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/Composers.kt:89 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/forbidden-method-call | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/Composers.kt:98 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/forbidden-method-call | kotlinx-serialization/guide/example/example-builtin-05.kt:15 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/guide/example/example-classes-10.kt:25 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/guide/example/example-formats-03.kt:26 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/guide/example/example-formats-07.kt:23 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/guide/example/example-formats-17.kt:97 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/guide/example/example-json-08.kt:16 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/guide/example/example-json-11.kt:16 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/guide/example/example-json-12.kt:20 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/guide/example/example-json-28.kt:21 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/guide/example/example-poly-08.kt:18 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/guide/example/example-poly-12.kt:30 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/guide/example/example-serializer-07.kt:29 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | kotlinx-serialization/guide/example/example-serializer-08.kt:28 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | okio/samples/src/jvmMain/kotlin/okio/samples/GoldenValue.kt:30 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | okio/samples/src/jvmMain/kotlin/okio/samples/Hashing.kt:54 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | okio/samples/src/jvmMain/kotlin/okio/samples/Hashing.kt:65 | tp | the call of print or println writes to the standard output
+ward:kotlin/forbidden-method-call | okio/samples/src/jvmMain/kotlin/okio/samples/SocksProxyServer.kt:150 | tp | the call of print or println writes to the standard output
+ward:kotlin/illegal-block-tag | ktor-samples/openapi/src/main/kotlin/Routing.kt:31 | tp | the block tag is not a KDoc tag
+ward:kotlin/illegal-block-tag | ktor-samples/openapi/src/main/kotlin/Routing.kt:51 | tp | the block tag is not a KDoc tag
+ward:kotlin/illegal-block-tag | ktor-samples/openapi/src/main/kotlin/Routing.kt:52 | tp | the block tag is not a KDoc tag
+ward:kotlin/illegal-block-tag | ktor-samples/openapi/src/main/kotlin/Routing.kt:53 | tp | the block tag is not a KDoc tag
+ward:kotlin/illegal-block-tag | ktor-samples/openapi/src/main/kotlin/Routing.kt:54 | tp | the block tag is not a KDoc tag
+ward:kotlin/illegal-block-tag | ktor-samples/openapi/src/main/kotlin/Routing.kt:66 | tp | the block tag is not a KDoc tag
+ward:kotlin/illegal-block-tag | ktor-samples/openapi/src/main/kotlin/Routing.kt:75 | tp | the block tag is not a KDoc tag
+ward:kotlin/illegal-block-tag | ktor-samples/openapi/src/main/kotlin/Routing.kt:84 | tp | the block tag is not a KDoc tag
+ward:kotlin/illegal-block-tag | ktor-samples/openapi/src/main/kotlin/Routing.kt:85 | tp | the block tag is not a KDoc tag
+ward:kotlin/illegal-block-tag | ktor-samples/openapi/src/main/kotlin/Routing.kt:86 | tp | the block tag is not a KDoc tag
+ward:kotlin/illegal-block-tag | ktor-samples/openapi/src/main/kotlin/Routing.kt:87 | tp | the block tag is not a KDoc tag
+ward:kotlin/inappropriate-javadoc-block-tags-on-field | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElement.kt:251 | tp | a block tag that belongs to a function stands in the comment of a property
+ward:kotlin/inappropriate-javadoc-block-tags-on-field | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElement.kt:258 | tp | a block tag that belongs to a function stands in the comment of a property
+ward:kotlin/inappropriate-javadoc-block-tags-on-field | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElement.kt:265 | tp | a block tag that belongs to a function stands in the comment of a property
+ward:kotlin/inappropriate-javadoc-block-tags-on-field | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElement.kt:272 | tp | a block tag that belongs to a function stands in the comment of a property
+ward:kotlin/inappropriate-javadoc-block-tags-on-field | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElement.kt:279 | tp | a block tag that belongs to a function stands in the comment of a property
+ward:kotlin/inappropriate-javadoc-block-tags-on-field | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElement.kt:300 | tp | a block tag that belongs to a function stands in the comment of a property
+ward:kotlin/inappropriate-javadoc-block-tags-on-field | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElement.kt:312 | tp | a block tag that belongs to a function stands in the comment of a property
+ward:kotlin/inappropriate-javadoc-block-tags-on-field | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElement.kt:323 | tp | a block tag that belongs to a function stands in the comment of a property
+ward:kotlin/inappropriate-javadoc-block-tags-on-field | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElement.kt:334 | tp | a block tag that belongs to a function stands in the comment of a property
+ward:kotlin/inappropriate-javadoc-block-tags-on-field | okio/okio/src/commonMain/kotlin/okio/Base64.kt:24 | tp | a block tag that belongs to a function stands in the comment of a property
+ward:kotlin/inappropriate-javadoc-block-tags-on-field | spring-petclinic-kotlin/src/test/kotlin/org/springframework/samples/petclinic/owner/PetControllerTest.kt:23 | tp | a block tag that belongs to a function stands in the comment of a property
+ward:kotlin/javadoc-end-comment-delimiter | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonConfiguration.kt:52 | tp | the comment ends with two asterisks
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/SerialFormat.kt:101 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/SerialFormat.kt:110 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/SerialFormat.kt:135 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/SerialFormat.kt:147 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/SerialFormat.kt:161 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/SerialFormat.kt:173 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/SerialFormat.kt:183 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/SerialFormat.kt:93 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/Serializers.kt:51 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/descriptors/SerialDescriptor.kt:398 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/SerializersJvm.kt:34 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/formats/json-io/commonMain/src/kotlinx/serialization/json/io/IoStreams.kt:40 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/formats/json-io/commonMain/src/kotlinx/serialization/json/io/IoStreams.kt:94 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/formats/json-okio/commonMain/src/kotlinx/serialization/json/okio/OkioStreams.kt:20 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/formats/json-okio/commonMain/src/kotlinx/serialization/json/okio/OkioStreams.kt:56 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/formats/json-okio/commonMain/src/kotlinx/serialization/json/okio/OkioStreams.kt:94 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/Json.kt:144 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/Json.kt:167 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/formats/json/jvmMain/src/kotlinx/serialization/json/JvmStreams.kt:121 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-throws-order | kotlinx-serialization/formats/json/jvmMain/src/kotlinx/serialization/json/JvmStreams.kt:75 | tp | the thrown types are not listed in alphabetical order
+ward:kotlin/javadoc-type | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/ContextualSerializer.kt:13 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/KSerializer.kt:126 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/KSerializer.kt:78 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/PolymorphicSerializer.kt:14 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/CollectionSerializers.kt:136 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/NullableSerializer.kt:11 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/ObjectSerializer.kt:11 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/Platform.common.kt:163 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/Platform.common.kt:180 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/PluginHelperInterfaces.kt:14 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/modules/PolymorphicModuleBuilder.kt:12 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/internal/Caching.kt:133 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/internal/Caching.kt:163 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/internal/Caching.kt:61 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/internal/Caching.kt:99 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/formats/hocon/src/main/kotlin/kotlinx/serialization/hocon/Hocon.kt:45 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/SchemaCache.kt:40 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | ktor-samples/graalvm/src/main/kotlin/io/ktorgraal/Application.kt:14 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | moshi/moshi-kotlin/src/main/java/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapter.kt:53 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-type | okio/okio/src/commonMain/kotlin/okio/TypedOptions.kt:20 | tp | the @param tags of the class comment do not match its type parameters
+ward:kotlin/javadoc-variable | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/ImplicitNullsBenchmark.kt:68 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/JacksonComparisonBenchmark.kt:28 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | kotlinx-serialization/formats/cbor/commonMain/src/kotlinx/serialization/cbor/internal/Decoder.kt:18 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/PropertyInitializerTest.kt:74 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | kotlinx-serialization/formats/json-tests/jvmTest/src/kotlinx/serialization/BigDecimalTest.kt:149 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | kotlinx-serialization/formats/protobuf/jvmTest/src/kotlinx/serialization/protobuf/PolymorphicWithJvmClassTest.kt:24 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | ktor-samples/chat/src/frontendMain/kotlin/main.kt:69 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | ktor-samples/client-mpp/shared/src/commonMain/kotlin/io/ktor/samples/mpp/client/Api.kt:17 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | ktor-samples/fullstack-mpp/src/frontendMain/kotlin/FrontendCode.kt:11 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | ktor-samples/mvc-web/src/main/kotlin/com/example/controller/WishController.kt:10 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | okio/build-support/src/main/kotlin/jvm.kt:17 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | okio/build-support/src/main/kotlin/platforms.kt:72 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | okio/okio/src/commonMain/kotlin/okio/PeekSource.kt:33 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | okio/okio/src/commonMain/kotlin/okio/internal/Path.kt:35 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha256.kt:27 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha256.kt:31 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | okio/okio/src/jvmMain/kotlin/okio/HashingSource.kt:44 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | okio/okio/src/nativeTest/kotlin/okio/DeflaterSinkTest.kt:86 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | okio/okio/src/nonJvmMain/kotlin/okio/HashingSource.kt:63 | tp | the property has no KDoc comment
+ward:kotlin/javadoc-variable | okio/samples/src/jvmMain/kotlin/okio/samples/SocksProxyServer.kt:41 | tp | the property has no KDoc comment
+ward:kotlin/k-doc-references-non-public-property | okio/okio/src/jvmMain/kotlin/okio/Throttler.kt:24 | tp | the class comment links a private property
+ward:kotlin/line-ending | ktor-samples/di-kodein-advanced/src/test/kotlin/io/ktor/samples/kodein/KodeinAdvancedApplicationTest.kt:1 | tp | the file uses carriage return and line feed endings
+ward:kotlin/method-overloading | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/Serializers.kt:324 | tp | the function name is overloaded more often than the limit
+ward:kotlin/method-overloading | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/builtins/BuiltinSerializers.kt:153 | tp | the function name is overloaded more often than the limit
+ward:kotlin/method-overloading | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElement.kt:101 | tp | the function name is overloaded more often than the limit
+ward:kotlin/method-overloading | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/Composers.kt:39 | tp | the function name is overloaded more often than the limit
+ward:kotlin/method-overloading | ktor-samples/structured-logging/src/main/kotlin/io/ktor/samples/structuredlogging/StructuredLogging.kt:102 | tp | the function name is overloaded more often than the limit
+ward:kotlin/method-overloading | ktor-samples/structured-logging/src/main/kotlin/io/ktor/samples/structuredlogging/StructuredLogging.kt:128 | tp | the function name is overloaded more often than the limit
+ward:kotlin/method-overloading | ktor-samples/structured-logging/src/main/kotlin/io/ktor/samples/structuredlogging/StructuredLogging.kt:152 | tp | the function name is overloaded more often than the limit
+ward:kotlin/method-overloading | ktor-samples/structured-logging/src/main/kotlin/io/ktor/samples/structuredlogging/StructuredLogging.kt:168 | tp | the function name is overloaded more often than the limit
+ward:kotlin/method-overloading | ktor-samples/structured-logging/src/main/kotlin/io/ktor/samples/structuredlogging/StructuredLogging.kt:77 | tp | the function name is overloaded more often than the limit
+ward:kotlin/method-overloading | okio/okio/src/jvmMain/kotlin/okio/Buffer.kt:534 | tp | the function name is overloaded more often than the limit
+ward:kotlin/method-overloading | okio/okio/src/jvmMain/kotlin/okio/RealBufferedSink.kt:94 | tp | the function name is overloaded more often than the limit
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/TwitterFeedStreamBenchmark.kt:95 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/internal/SequentialDecodingTest.kt:34 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/internal/SequentialDecodingTest.kt:58 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/internal/SequentialDecodingTest.kt:82 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborParserTest.kt:226 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/formats/cbor/jvmTest/src/kotlinx/serialization/cbor/RandomTests.kt:169 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/formats/cbor/jvmTest/src/kotlinx/serialization/cbor/RandomTests.kt:207 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/JsonParserFailureModesTest.kt:114 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/JsonParserFailureModesTest.kt:56 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/LenientTest.kt:69 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/formats/json-tests/jvmTest/src/kotlinx/serialization/json/JsonChunkedBase64DecoderTest.kt:46 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/formats/json/jsMain/src/kotlinx/serialization/json/internal/DynamicDecoders.kt:130 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/formats/protobuf/commonTest/src/kotlinx/serialization/protobuf/ProtobufOneOfTest.kt:643 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/formats/protobuf/commonTest/src/kotlinx/serialization/protobuf/schema/SchemaValidationsTest.kt:169 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/formats/protobuf/jvmTest/src/kotlinx/serialization/protobuf/schema/GenerationTest.kt:209 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | kotlinx-serialization/guide/example/example-formats-03.kt:7 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | ktor-samples/kweet/src/main/kotlin/io/ktor/samples/kweet/Login.kt:22 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | ktor-samples/youkube/src/main/kotlin/io/ktor/samples/youkube/Videos.kt:68 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/ksp/JsonClassSymbolProcessorProvider.kt:68 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiline-lambda-it-parameter | okio/okio-fakefilesystem/src/commonMain/kotlin/okio/fakefilesystem/FakeFileSystem.kt:490 | tp | the lambda spans several lines and uses the implicit it
+ward:kotlin/multiple-string-literals | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/SerializersLookupTest.kt:94 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | kotlinx-serialization/formats/json-tests/jsTest/src/kotlinx/serialization/json/DynamicPolymorphismTest.kt:144 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | kotlinx-serialization/formats/json-tests/jvmTest/src/kotlinx/serialization/SerializationCasesTest.kt:36 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | kotlinx-serialization/formats/protobuf/jvmTest/src/kotlinx/serialization/protobuf/ProtoBufNullTest.kt:92 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/Auth.kt:32 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/MethodsTest.kt:16 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/RedirectsTest.kt:36 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/UnsafeMethodsBodyTest.kt:35 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:971 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | okio/okio-assetfilesystem/src/androidTest/kotlin/okio/assetfilesystem/AssetFileSystemTest.kt:51 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | okio/okio-assetfilesystem/src/androidTest/kotlin/okio/assetfilesystem/AssetFileSystemTest.kt:66 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | okio/okio/src/commonTest/kotlin/okio/ByteStringTest.kt:299 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | okio/okio/src/commonTest/kotlin/okio/CommonBufferTest.kt:421 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | okio/okio/src/commonTest/kotlin/okio/PathTest.kt:760 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | okio/okio/src/jvmMain/kotlin/okio/internal/ResourceFileSystem.kt:102 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | okio/okio/src/jvmTest/kotlin/okio/PipeTest.kt:101 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | okio/okio/src/jvmTest/kotlin/okio/internal/PriorityQueueTest.kt:33 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | okio/okio/src/jvmTest/kotlin/okio/internal/ResourceFileSystemTest.kt:375 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | okio/okio/src/nonWasmTest/kotlin/okio/FakeFileSystemTest.kt:201 | tp | the same string literal is written more than once in the file
+ward:kotlin/multiple-string-literals | spring-petclinic-kotlin/src/test/kotlin/org/springframework/samples/petclinic/owner/PetControllerTest.kt:73 | tp | the same string literal is written more than once in the file
+ward:kotlin/n-path-complexity | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborArrayTest.kt:138 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/SampleClasses.kt:28 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/PrimitiveArraySerializersTest.kt:25 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | kotlinx-serialization/formats/json-tests/jvmTest/src/kotlinx/serialization/features/InternalInheritanceTest.kt:38 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/lexer/AbstractJsonLexer.kt:586 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | kotlinx-serialization/formats/json/jvmMain/src/kotlinx/serialization/json/internal/CharsetReader.kt:54 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/Responses.kt:268 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/api/AdapterGenerator.kt:319 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/apt/metadata.kt:116 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | moshi/moshi-kotlin/src/main/java/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapter.kt:190 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | moshi/moshi-kotlin/src/main/java/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapter.kt:64 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | okio/okio/src/commonMain/kotlin/okio/Options.kt:109 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:1416 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:144 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:1552 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:650 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:866 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | okio/okio/src/commonMain/kotlin/okio/internal/Path.kt:304 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | okio/okio/src/jvmMain/kotlin/okio/RealBufferedSource.kt:153 | un | a count over the whole method, not recounted by hand
+ward:kotlin/n-path-complexity | okio/okio/src/zlibMain/kotlin/okio/GzipSource.kt:94 | un | a count over the whole method, not recounted by hand
+ward:kotlin/named-arguments | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/cbor/CborBaseLine.kt:43 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/internal/SequentialDecodingTest.kt:119 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/internal/SequentialDecodingTest.kt:145 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/internal/SequentialDecodingTest.kt:153 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/internal/SequentialDecodingTest.kt:47 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | kotlinx-serialization/formats/cbor/commonMain/src/kotlinx/serialization/cbor/internal/Decoder.kt:140 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborDefiniteLengthTest.kt:14 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborDefiniteLengthTest.kt:46 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | kotlinx-serialization/formats/json-io/commonMain/src/kotlinx/serialization/json/io/IoStreams.kt:102 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/KeepGeneratedSerializerTest.kt:54 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/builtins/KeyValueSerializersTest.kt:119 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/GenericCustomSerializerTest.kt:45 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/inline/InlineClassesCompleteTest.kt:63 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/JsonTransformingSerializerTest.kt:177 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/JsonIterator.kt:59 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/JsonStreams.kt:86 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/StreamingJsonEncoder.kt:170 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/TreeJsonEncoder.kt:226 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/internal/ProtobufDecoding.kt:180 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/internal/ProtobufEncoding.kt:56 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/schema/ProtoBufSchemaGenerator.kt:319 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/schema/ProtoBufSchemaGenerator.kt:576 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | kotlinx-serialization/formats/protobuf/commonTest/src/kotlinx/serialization/protobuf/PackedArraySerializerTest.kt:197 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | kotlinx-serialization/guide/test/JsonTest.kt:166 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/DynamicDataTest.kt:216 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | ktor-samples/kweet/src/main/kotlin/io/ktor/samples/kweet/Register.kt:87 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | ktor-samples/structured-logging/src/main/kotlin/io/ktor/samples/structuredlogging/StructuredLogging.kt:145 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | okio/okio-fakefilesystem/src/commonMain/kotlin/okio/fakefilesystem/FakeFileSystem.kt:608 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | okio/okio-testing-support/src/commonMain/kotlin/okio/AbstractFileSystemTest.kt:1817 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | okio/okio/src/appleMain/kotlin/okio/SegmentedByteString.kt:62 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | okio/okio/src/commonMain/kotlin/okio/Segment.kt:86 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | okio/okio/src/commonTest/kotlin/okio/ByteStringMoreTests.kt:25 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:1255 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:1257 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha512.kt:182 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceTest.kt:186 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceTest.kt:697 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | okio/okio/src/nativeMain/kotlin/okio/SizetVariant.kt:39 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/named-arguments | okio/okio/src/nonJvmMain/kotlin/okio/Buffer.kt:235 | tp | the call passes several arguments without naming them
+ward:kotlin/named-arguments | okio/okio/src/nonJvmMain/kotlin/okio/RealBufferedSource.kt:105 | tp | the call passes several arguments without naming them
+ward:kotlin/replace-safe-call-chain-with-run | kotlinx-serialization/formats/protobuf/jvmTest/src/kotlinx/serialization/protobuf/conformance/Proto3MessageTest.kt:60 | tp | the chain makes several safe calls on one receiver
+ward:kotlin/replace-safe-call-chain-with-run | ktor-samples/opentelemetry/server/src/main/kotlin/opentelemetry/ktor/example/plugins/opentelemetry/setupServerTelemetry.kt:31 | tp | the chain makes several safe calls on one receiver
+ward:kotlin/replace-safe-call-chain-with-run | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/ksp/TargetTypes.kt:213 | tp | the chain makes several safe calls on one receiver
+ward:kotlin/replace-safe-call-chain-with-run | okio/okio/src/jvmTest/kotlin/okio/internal/ResourceFileSystemTest.kt:521 | tp | the chain makes several safe calls on one receiver
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/InstantSerializationTest.kt:43 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/LexerModesTest.kt:15 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/serializers/JsonObjectSerializerTest.kt:102 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/serializers/JsonObjectSerializerTest.kt:67 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/serializers/JsonObjectSerializerTest.kt:86 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/serializers/JsonObjectSerializerTest.kt:87 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/serializers/JsonObjectSerializerTest.kt:91 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/guide/test/BasicSerializationTest.kt:19 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/guide/test/BasicSerializationTest.kt:40 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/guide/test/BasicSerializationTest.kt:98 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/guide/test/JsonTest.kt:103 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/guide/test/JsonTest.kt:131 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/guide/test/JsonTest.kt:180 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/guide/test/JsonTest.kt:210 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/guide/test/JsonTest.kt:60 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/guide/test/PolymorphismTest.kt:92 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/guide/test/SerializersTest.kt:116 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | kotlinx-serialization/guide/test/SerializersTest.kt:130 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | okio/okio/src/commonTest/kotlin/okio/PathTest.kt:482 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/string-should-be-raw-string | okio/okio/src/nonWasmTest/kotlin/okio/FakeFileSystemTest.kt:296 | tp | the string escapes three or more quotes or backslashes
+ward:kotlin/unnecessary-fully-qualified-type | kotlinx-serialization/core/nativeMain/src/kotlinx/serialization/internal/Platform.kt:39 | tp | the type is written with a package that is already in scope
+ward:kotlin/unnecessary-fully-qualified-type | kotlinx-serialization/formats/json/jvmMain/src/kotlinx/serialization/json/internal/ArrayPools.kt:57 | tp | the type is written with a package that is already in scope
+ward:kotlin/unnecessary-fully-qualified-type | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/ksp/AppliedType.kt:27 | un | the finding is low: the package may declare a class of the same name, which one file does not show
+ward:kotlin/unnecessary-fully-qualified-type | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceTest.kt:1182 | un | the finding is low: the package may declare a class of the same name, which one file does not show
+ward:kotlin/unnecessary-inner-class | kotlinx-serialization/formats/hocon/src/main/kotlin/kotlinx/serialization/hocon/Hocon.kt:213 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/unnecessary-inner-class | kotlinx-serialization/formats/hocon/src/main/kotlin/kotlinx/serialization/hocon/Hocon.kt:234 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/unnecessary-inner-class | kotlinx-serialization/formats/hocon/src/main/kotlin/kotlinx/serialization/hocon/Hocon.kt:265 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/unnecessary-inner-class | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/polymorphic/JsonClassDiscriminatorModeBaseTest.kt:27 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/unnecessary-inner-class | kotlinx-serialization/formats/properties/commonMain/src/kotlinx/serialization/properties/Properties.kt:145 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/unnecessary-inner-class | kotlinx-serialization/formats/properties/commonMain/src/kotlinx/serialization/properties/Properties.kt:152 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/unnecessary-inner-class | kotlinx-serialization/formats/properties/commonMain/src/kotlinx/serialization/properties/Properties.kt:82 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/unnecessary-inner-class | kotlinx-serialization/formats/properties/commonMain/src/kotlinx/serialization/properties/Properties.kt:86 | un | the finding is low: it rests on a name or a type the run cannot resolve, so it was not decided
+ward:kotlin/unnecessary-inner-class | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:618 | un | whether the inner class reads its outer instance was not checked by hand
+ward:kotlin/unused-private-field | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/Tuples.kt:15 | tp | the private property is never read in its file
+ward:kotlin/unused-private-field | kotlinx-serialization/guide/example/example-serializer-24.kt:19 | tp | the private property is never read in its file
+ward:kotlin/unused-private-field | okio/okio/src/zlibMain/kotlin/okio/ZipFileSystem.kt:33 | tp | the private property is never read in its file
+ward:kotlin/use-data-class | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/UseSerializerOverheadBenchmark.kt:30 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/internal/Caching.kt:169 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | kotlinx-serialization/formats/json-tests/jvmTest/src/kotlinx/serialization/features/SerializerByTypeTest.kt:254 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | kotlinx-serialization/formats/json/jsMain/src/kotlinx/serialization/json/internal/DynamicEncoders.kt:70 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | kotlinx-serialization/guide/example/example-basic-01.kt:7 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | kotlinx-serialization/guide/example/example-serializer-23.kt:10 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | kotlinx-serialization/guide/example/example-serializer-24.kt:10 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | moshi/kotlin/tests/codegen-only/src/test/kotlin/com/squareup/moshi/kotlin/codegen/GeneratedAdaptersTest.kt:950 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/DualKotlinTest.kt:656 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/DualKotlinTest.kt:713 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:135 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:196 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:210 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:263 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:314 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:54 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:709 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:779 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | okio/okio/src/commonTest/kotlin/okio/BufferedSourceFactory.kt:126 | tp | the class only holds the properties of its constructor
+ward:kotlin/use-data-class | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceTest.kt:148 | tp | the class only holds the properties of its constructor
+ward:kotlin/variable-min-length | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/UseSerializerOverheadBenchmark.kt:40 | tp | the name has a single character
+ward:kotlin/variable-min-length | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/Platform.common.kt:22 | tp | the name has a single character
+ward:kotlin/variable-min-length | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/JsonCoerceInputValuesTest.kt:156 | tp | the name has a single character
+ward:kotlin/variable-min-length | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/JsonCoerceInputValuesTest.kt:165 | tp | the name has a single character
+ward:kotlin/variable-min-length | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/lexer/StringJsonLexer.kt:77 | tp | the name has a single character
+ward:kotlin/variable-min-length | kotlinx-serialization/integration-test/src/commonTest/kotlin/sample/MultiFileHierarchyTest.kt:61 | tp | the name has a single character
+ward:kotlin/variable-min-length | moshi/kotlin/tests/codegen-only/src/test/kotlin/com/squareup/moshi/kotlin/codegen/GeneratedAdaptersTest.kt:384 | tp | the name has a single character
+ward:kotlin/variable-min-length | moshi/kotlin/tests/codegen-only/src/test/kotlin/com/squareup/moshi/kotlin/codegen/GeneratedAdaptersTest.kt:643 | tp | the name has a single character
+ward:kotlin/variable-min-length | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:248 | tp | the name has a single character
+ward:kotlin/variable-min-length | okio/okio-assetfilesystem/src/androidTest/kotlin/okio/assetfilesystem/AssetFileSystemTest.kt:284 | tp | the name has a single character
+ward:kotlin/variable-min-length | okio/okio-assetfilesystem/src/androidTest/kotlin/okio/assetfilesystem/AssetFileSystemTest.kt:298 | tp | the name has a single character
+ward:kotlin/variable-min-length | okio/okio/src/commonMain/kotlin/okio/internal/ByteString.kt:104 | tp | the name has a single character
+ward:kotlin/variable-min-length | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha256.kt:113 | tp | the name has a single character
+ward:kotlin/variable-min-length | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha256.kt:176 | tp | the name has a single character
+ward:kotlin/variable-min-length | okio/okio/src/jvmMain/kotlin/okio/AsyncTimeout.kt:218 | tp | the name has a single character
+ward:kotlin/variable-min-length | okio/okio/src/jvmMain/kotlin/okio/CipherSource.kt:98 | tp | the name has a single character
+ward:kotlin/variable-min-length | okio/okio/src/jvmTest/kotlin/okio/AsyncTimeoutTest.kt:41 | tp | the name has a single character
+ward:kotlin/variable-min-length | okio/okio/src/jvmTest/kotlin/okio/TestUtil.kt:267 | tp | the name has a single character
+ward:kotlin/variable-min-length | okio/okio/src/jvmTest/kotlin/okio/Utf8Test.kt:284 | tp | the name has a single character
+ward:kotlin/variable-min-length | okio/samples/src/jvmMain/kotlin/okio/samples/TeeSink.kt:73 | tp | the name has a single character

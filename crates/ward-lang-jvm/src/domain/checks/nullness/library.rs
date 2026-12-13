@@ -2,7 +2,7 @@
 //! A call is matched by the simple name of its receiver's declared type, the method name and the
 //! argument count, so only a receiver that this file declares or names (such as `System`) is
 //! known; any other receiver is left alone.
-use super::flow::{Call, call};
+use super::flow::{CHECKS, Call, call};
 use super::model::{Method, Type};
 use super::regex_group;
 use super::syntax::{self, first, scan};
@@ -169,7 +169,7 @@ fn asks(other: &Call<'_>, found: &Call<'_>, written: &str) -> bool {
         && other.args.first().zip(found.args.first()).is_some_and(|(a, b)| text(a) == text(b))
         && other.args.get(1).is_some_and(|value| !text(value).contains("null"))
         && ["computeIfAbsent", "put"].contains(&other.name.as_str());
-    let checks = ["requireNonNull", "nonNull", "isNull"].contains(&other.name.as_str())
+    let checks = CHECKS.contains(&other.name.as_str())
         && other.args.first().is_some_and(|arg| text(arg) == written);
     membership || stored || checks
 }

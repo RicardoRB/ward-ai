@@ -166,8 +166,20 @@ fn guards_throw(guard: Option<&SyntaxNode>) -> bool {
         .is_some_and(|then| all_descendants(then).into_iter().any(|n| n.kind == "'throw'"))
 }
 
+/// Whether the body assigns `name` before the offset: a comparison after that reads the new value.
+fn assigned_before(body: &SyntaxNode, name: &str, offset: usize) -> bool {
+    all_descendants(body).into_iter().any(|n| {
+        n.kind == "expression"
+            && n.children.len() == 3
+            && n.children[1].kind == "'='"
+            && text(&n.children[0]) == name
+            && n.span.start_offset() < offset
+    })
+}
+
 /// A reference parameter with no nullness annotation that the body compares with `null`, in a file
-/// that marks nullness elsewhere. A comparison that only guards a `throw` is a precondition.
+/// that marks nullness elsewhere. A comparison that only guards a `throw` is a precondition, and one
+/// after the body assigned the parameter reads the new value, not the argument.
 pub fn parameter_missing_nullable() -> FindBoxed {
     Box::new(|root, _| {
         members(root, &["methodDeclaration", "constructorDeclaration"])
@@ -176,7 +188,9 @@ pub fn parameter_missing_nullable() -> FindBoxed {
                 parameters(m.node).into_iter().filter_map(move |parameter| {
                     let id = kid(parameter, "variableDeclaratorId").map(text)?;
                     let primitive = PRIMITIVES.contains(&type_of_parameter(parameter).as_str());
-                    let handled = null_comparisons(m.node, &id).into_iter().any(|(_, guard)| !guards_throw(guard));
+                    let handled = null_comparisons(m.node, &id)
+                        .into_iter()
+                        .any(|(compared, guard)| !guards_throw(guard) && !assigned_before(m.node, &id, compared.span.start_offset()));
                     (!primitive && named(parameter, &NULLNESS).is_empty() && handled).then(|| Hit::at(parameter.span))
                 })
             })
