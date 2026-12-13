@@ -21,3 +21,9 @@ export async function load(file: string, options: CopyOptions): Promise<string> 
   const data = await readFile(resolved, 'utf8');
   return options ? note + data : data;
 }
+import type * as errors from "../core/errors.js";
+import type { StandardSchemaV1 } from "./standard-schema.js";
+const handler: () => errors.$ZodErrorMap = () => 1;
+export function fail(error: StandardSchemaV1.FailureResult): string {
+  return String(error);
+}

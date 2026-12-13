@@ -6,3 +6,12 @@ type Hint = 'a' | 'b' | (string & {});
 type Present<T> = T & {};
 type Both<T> = T & {} & string;
 type Lead<T> = {} & T;
+declare module "./other" {
+  interface Registry extends Base {}
+}
+declare global {
+  interface Window extends Extra {}
+}
+declare namespace Ambient {
+  interface Merged extends Base {}
+}

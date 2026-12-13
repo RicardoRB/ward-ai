@@ -51,7 +51,7 @@ fn copy_string<'t>(text: &'t str, out: &mut String) -> &'t str {
 fn without_trailing_commas(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for (at, current) in text.char_indices() {
-        let closes = text[at + 1..]
+        let closes = text[at + current.len_utf8()..]
             .trim_start()
             .starts_with(['}', ']']);
         if current != ',' || !closes {
@@ -63,10 +63,15 @@ fn without_trailing_commas(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::without_comments;
+    use super::{without_comments, without_trailing_commas};
 
     #[test]
     fn a_string_keeps_comment_marks() {
         assert_eq!(without_comments("{\"a\": \"//x\\\"/*\"} // c"), "{\"a\": \"//x\\\"/*\"} ");
+    }
+
+    #[test]
+    fn a_multibyte_character_before_a_comma_does_not_split_the_text() {
+        assert_eq!(without_trailing_commas("{\"a\": \"ä\",\n}"), "{\"a\": \"ä\"\n}");
     }
 }

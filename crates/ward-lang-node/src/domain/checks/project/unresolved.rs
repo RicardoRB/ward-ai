@@ -51,13 +51,14 @@ impl ProjectCheck for UnresolvedImportCheck {
     ) -> Vec<ProjectMatch> {
         let mut known: BTreeSet<String> = trees.keys().cloned().collect();
         known.extend(files.existing_paths().into_iter().map(str::to_owned));
-        let resolver = ModuleResolver::of_project(known, files);
+        let resolver = ModuleResolver::of_project(known.clone(), files);
         let mut found = Vec::new();
         for (path, tree) in trees {
             for module in scan(tree).specifiers {
                 if is_checked(&resolver, path, &module.specifier)
                     && resolver.resolve(path, &module.specifier).is_none()
                     && !in_placeholder_folder(files, path, &module.specifier)
+                    && !names_a_package_folder(&known, path, &module.specifier)
                 {
                     found.push(reported(
                         path,
@@ -88,6 +89,14 @@ fn in_placeholder_folder(files: &ProjectFiles, from: &str, specifier: &str) -> b
             let folder = parent(&folder);
             files.contains(&if folder.is_empty() { (*name).to_owned() } else { format!("{folder}/{name}") })
         })
+}
+
+/// Whether the specifier names a folder that holds a `package.json`: Node loads the `main` file of
+/// the manifest, which the project files do not say.
+fn names_a_package_folder(known: &BTreeSet<String>, from: &str, specifier: &str) -> bool {
+    let folder = resolve_from(parent(from), specifier);
+    let folder = folder.trim_end_matches('/');
+    known.contains(&if folder.is_empty() { "package.json".to_owned() } else { format!("{folder}/package.json") })
 }
 
 fn is_unknown(segment: &str) -> bool {

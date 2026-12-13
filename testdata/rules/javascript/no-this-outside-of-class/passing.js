@@ -17,3 +17,7 @@ const o = {
 };
 // this.commented = 1;
 const text = "this.quoted = 1";
+
+spy(function (key) {
+  return base.call(this, key);
+});

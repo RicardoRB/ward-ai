@@ -20,6 +20,7 @@ use ward_analysis_engine::domain::check::ProjectCheck;
 const MESSAGE: &str = "message";
 const SECTION: &str = "section";
 const FRAMEWORK: &str = "framework";
+const SKIP_ROOT_LAYOUT: &str = "skip-root-layout";
 
 /// A factory of a project check built from its message alone.
 fn from_message<C: ProjectCheck + 'static>(
@@ -40,10 +41,12 @@ fn framework_forbidden_node() -> CheckFactory {
         let framework = rest
             .take_string(FRAMEWORK)
             .ok_or_else(|| BodyError::Invalid(format!("{FRAMEWORK} is required")))?;
+        let skip_root_layout = rest.take_flag(SKIP_ROOT_LAYOUT);
         let inner = forbidden_node(&rest, table.clone())?;
         Ok(BuiltCheck::Project(Box::new(FrameworkNodeCheck::new(
             framework,
             Box::new(inner),
+            skip_root_layout,
         ))))
     })
 }

@@ -22,3 +22,9 @@ Box.prototype.shrink = function () {
 };
 // function plain() { return this.value; } in a comment
 const text = "function plain() { return this.value; }";
+
+export const holder2 = {
+  parse: function _parse(data) {
+    return call(this, data);
+  },
+};

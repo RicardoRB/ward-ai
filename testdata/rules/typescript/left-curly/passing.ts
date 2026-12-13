@@ -23,3 +23,11 @@ export const options =
 
 // {
 export const text = '\n{';
+
+export type Pair<A, B> = [A, B];
+export type Wrapped = Pair<
+  string,
+  {
+    in: { id: number };
+  }
+>;

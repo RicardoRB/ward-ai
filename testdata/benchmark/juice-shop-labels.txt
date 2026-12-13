@@ -31,6 +31,11 @@ ward:typescript/sql-injection | data/static/codefixes/unionSqlInjectionChallenge
 ward:typescript/sql-injection | data/static/codefixes/unionSqlInjectionChallenge_3.ts:10 | tp | a wrong fix option: limiting the search by startsWith still lets a prefixed payload reach the query, as the challenge's own explanation says
 ward:typescript/sql-injection | routes/login.ts:34 | tp | req.body.email is concatenated into the SQL text of models.sequelize.query
 ward:typescript/sql-injection | routes/search.ts:23 | tp | req.query.q is interpolated into the SQL text of models.sequelize.query
+ward:typescript/sql-string-formatting | data/static/codefixes/dbSchemaChallenge_3.ts:11 | tp | a query built by joining a value into the text
+ward:typescript/sql-string-formatting | data/static/codefixes/unionSqlInjectionChallenge_1.ts:6 | tp | a query built by joining a value into the text
+ward:typescript/sql-string-formatting | data/static/codefixes/unionSqlInjectionChallenge_3.ts:10 | tp | a query built by joining a value into the text
+ward:typescript/sql-string-formatting | routes/login.ts:34 | tp | a query built by joining a value into the text
+ward:typescript/sql-string-formatting | routes/search.ts:23 | tp | a query built by joining a value into the text
 ward:typescript/template-injection | routes/userProfile.ts:90 | tp | pug.compile of a template that holds the user name
 ward:typescript/unsafe-framework-trust | data/static/codefixes/localXssChallenge_1.ts:6 | tp | snippet of the vulnerable variant shown by the coding challenges
 ward:typescript/unsafe-framework-trust | data/static/codefixes/localXssChallenge_3.ts:6 | tp | snippet of the vulnerable variant shown by the coding challenges
