@@ -84,3 +84,8 @@ export class Holder2<const Parts extends readonly unknown[]> {
 export function pair<in out A, const B extends A>(left: A, right: B): [A, B] {
   return [left, right];
 }
+
+// @ts-expect-error the runtime adds this global
+const pair = new WebSocketPair();
+export type Child = React.ReactElement;
+export { pair };

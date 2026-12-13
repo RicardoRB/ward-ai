@@ -105,6 +105,7 @@ PropertyKey
 ProxyConstructor
 ProxyHandler
 RangeErrorConstructor
+React
 Readonly
 ReadonlyArray
 ReadonlyMap

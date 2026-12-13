@@ -131,17 +131,19 @@ impl RuleCheck for UndefinedNameCheck {
     fn matches_viewed(
         &self,
         _root: &SyntaxNode,
-        _unit: &SourceUnit,
+        unit: &SourceUnit,
         views: &UnitViews,
     ) -> Vec<RuleMatch> {
         let Some(view) = &views.scopes else {
             return Vec::new();
         };
         let scopes = view.scopes_in(&self.environments);
+        let lines: Vec<&str> = unit.text().lines().collect();
         scopes
             .unresolved()
             .into_iter()
             .filter(|reference| !scopes.is_open(reference))
+            .filter(|reference| !is_untyped_by_the_compiler(&lines, reference.span.start_line()))
             .map(|reference| {
                 RuleMatch::at(
                     reference.span,
@@ -150,6 +152,15 @@ impl RuleCheck for UndefinedNameCheck {
             })
             .collect()
     }
+}
+
+/// Whether the line before `line` (1-based) is a `@ts-ignore` or `@ts-expect-error` comment: the
+/// project itself says the type checker does not know the name, so the name is no typo.
+fn is_untyped_by_the_compiler(lines: &[&str], line: usize) -> bool {
+    line.checked_sub(2).and_then(|index| lines.get(index)).is_some_and(|text| {
+        let text = text.trim_start();
+        text.starts_with("//") && (text.contains("@ts-ignore") || text.contains("@ts-expect-error"))
+    })
 }
 
 /// Reports each local variable that nothing reads.

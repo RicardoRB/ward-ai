@@ -12,3 +12,6 @@ declare module "./other" {
 declare global {
   interface Window extends Extra {}
 }
+declare namespace Ambient {
+  interface Merged extends Base {}
+}
