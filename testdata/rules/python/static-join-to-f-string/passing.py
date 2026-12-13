@@ -9,3 +9,7 @@ def label(first, last, parts):
     note = '"-".join([first, last])'
     # "-".join([first, last])
     return a, b, c, d, e, f, g, note
+
+
+def pair(first, second):
+    return b":".join((first, second)), rb"-".join([first, second])

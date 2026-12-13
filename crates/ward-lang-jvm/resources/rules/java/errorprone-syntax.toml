@@ -122,6 +122,7 @@ shape = [
 ]
 not-shape = [
   "(expression (^ (methodCall #reverse|insert|delete|deleteCharAt|replace|setLength|setCharAt|appendCodePoint|ensureCapacity|trimToSize|substring|subSequence|indexOf|lastIndexOf (arguments ..))) '.' _)",
+  "(^ (arguments '(' (^ (expression 'new' (creator (createdName #StringBuilder|StringBuffer) ..))) ..))",
 ]
 message = "a StringBuilder is created, appended to and turned into a String in one expression; join the parts with + instead"
 '''

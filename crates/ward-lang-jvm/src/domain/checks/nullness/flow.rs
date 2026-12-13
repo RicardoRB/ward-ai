@@ -6,7 +6,8 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
-const CHECKS: [&str; 3] = ["requireNonNull", "nonNull", "isNull"];
+/// Calls that test their first argument for null, or throw when it is null.
+pub(super) const CHECKS: [&str; 6] = ["requireNonNull", "nonNull", "isNull", "notNull", "assertNotNull", "checkNotNull"];
 const EMPTINESS: [&str; 14] = [
     "CollectionUtils.isEmpty",
     "CollectionUtils.isNotEmpty",
