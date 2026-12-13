@@ -188,7 +188,7 @@ ward:kotlin/multiple-string-literals | findings 396 | labelled 20 | tp 20 | fp 0
 ward:kotlin/multiple-variable-declarations | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/mutable-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/n-path-complexity | findings 20 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/named-arguments | findings 695 | labelled 20 | tp 18 | fp 2 | un 0 | precision 90 % | low 458 | low labelled 20 | low tp 10 | fp 10 | un 0 | precision 50 %
+ward:kotlin/named-arguments | findings 695 | labelled 20 | tp 19 | fp 1 | un 0 | precision 95 % | low 458 | low labelled 20 | low tp 10 | fp 10 | un 0 | precision 50 %
 ward:kotlin/need-braces | findings 1048 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/nested-classes-visibility | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/nested-for-depth | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
