@@ -1,8 +1,14 @@
 module
   constant even @1:5
   constant odd @2:5
+  constant evens @3:5
+  lambda @3:27
+    parameter value @3:29
 references
   1:5 even write -> module constant even @1:5
   1:12 count read -> unresolved
   2:5 odd write -> module constant odd @2:5
   2:11 count read -> unresolved
+  3:5 evens write -> module constant evens @3:5
+  3:13 values read -> unresolved
+  4:5 value read -> lambda parameter value @3:29

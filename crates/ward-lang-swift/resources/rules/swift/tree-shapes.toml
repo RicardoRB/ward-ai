@@ -48,6 +48,9 @@ shape = [
 not-shape = [
   "(postfix_expression 'self'|'super' '.' 'init')",
   "(postfix_expression (postfix_expression 'self'|'super' '.' 'init') function_call_argument_clause)",
+  # a metatype held in a variable or a property can only be called through .init
+  "(postfix_expression (postfix_expression (| 'type' (primary_expression (declaration_identifier Identifier/^[a-z]/))) '.' 'init') function_call_argument_clause)",
+  "(postfix_expression (postfix_expression (postfix_expression (postfix_expression ..) '.' (declaration_identifier Identifier/^[a-z]/)) '.' 'init') function_call_argument_clause)",
 ]
 message = "call the initializer without an explicit .init"
 '''

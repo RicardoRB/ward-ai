@@ -115,8 +115,11 @@ fn only_reads(
         "(?<![\\w.])\\Q{collection}\\E(\\[\\Q{index}\\E\\]|\\.get\\(\\Q{index}\\E\\)){ASSIGNED}"
     ))
     .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
-    let allowed = reads.captures_all(&text(body)).len();
-    allowed > 0 && allowed == named && (array || iterable(body, collection, types))
+    let written = text(body);
+    let allowed = reads.captures_all(&written).len();
+    // An array element at another index, such as a compaction `a[n++] = a[i]`, is not a read of the element.
+    let other_index = array && written.matches(&format!("{collection}[")).count() != allowed;
+    allowed > 0 && allowed == named && !other_index && (array || iterable(body, collection, types))
 }
 
 fn iterable(body: &SyntaxNode, collection: &str, types: Option<&UnitTypeFacts>) -> bool {

@@ -17,6 +17,18 @@ final class Names {
     return name;
   }
 
+  String reassigned(String name) {
+    name = normalize(name);
+    if (name == null) {
+      return "none";
+    }
+    return name;
+  }
+
+  String normalize(String name) {
+    return name;
+  }
+
   boolean positive(int value) {
     return value != 0;
   }

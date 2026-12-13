@@ -253,10 +253,12 @@ pub fn manual_dict_comprehension(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<H
             let target = unwrap_any(&l.statement.children[0]);
             let [receiver, index] = target.children.as_slice() else { return false };
             let keyed = leaves(index).into_iter().any(|leaf| leaf.kind == "NAME" && l.names.contains(&text(leaf)));
+            // A loop over the dictionary it writes updates it in place; a comprehension would build another one.
+            let walked = |name: &String| leaves(&l.node.children[3]).first().is_some_and(|leaf| text(leaf) == *name);
             target.kind == "atom_expr"
                 && index.kind == "trailer"
                 && is_token(&index.children[0], "[")
-                && bare_name(receiver).is_some_and(|name| !l.names.contains(&name))
+                && bare_name(receiver).is_some_and(|name| !l.names.contains(&name) && !walked(&name))
                 && keyed
         })
         .map(|l| Hit::at(l.node.span))

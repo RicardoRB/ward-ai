@@ -186,12 +186,8 @@ fn the_corpora_give_the_committed_report() {
     }
     let (found, low) = found_places(result.findings().iter().chain(&project));
     if std::env::var_os("WARD_CORPUS_DUMP").is_some() {
-        let lines: Vec<String> = result
-            .findings()
-            .iter()
-            .chain(&project)
-            .map(|f| format!("{} | {}:{} | {}", f.rule_id(), f.file().unwrap_or_default(), f.line().unwrap_or(0), f.message()))
-            .collect();
+        // The places of the run, for the one who labels them: `rule | file:line | low or high`.
+        let lines: Vec<String> = found.iter().map(|place| format!("{} | {} | {}", place.0, place.1, if low.contains(place) { "low" } else { "high" })).collect();
         fs::write(repository().join("target/kotlin-corpus-findings.txt"), lines.join("\n") + "\n").expect("write the findings");
     }
     let failed: BTreeSet<String> = result

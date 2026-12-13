@@ -23,6 +23,10 @@ class Joiner {
         return new StringBuilder(name).toString();
     }
 
+    String wrappedInAnotherBuilder(String text) {
+        return new java.util.StringJoiner(",").add(new StringBuilder(text)).toString();
+    }
+
     String text() {
         // new StringBuilder().append("a").toString()
         return "new StringBuilder().append(\"a\").toString()";

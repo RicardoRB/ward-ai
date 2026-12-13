@@ -52,7 +52,7 @@ pub(super) fn space(src: &Source, pair: (Option<&Tk>, &Tk, &Tk), between: &str) 
 fn closing(src: &Source, (before, previous, token): (Option<&Tk>, &Tk, &Tk), between: &str) -> Option<Spacing> {
     let text = token.text.as_str();
     if (between.is_empty() && tokens::is_glued_operator(previous, text))
-        || tokens::ends_range(before, previous)
+        || (tokens::ends_range(before, previous) && text != ".")
         || matches!(text, ")" | "]" | "," | ";")
         || matches!(previous.text.as_str(), "(" | "[")
         || tokens::is_prefix(src, before, previous)
@@ -68,8 +68,11 @@ fn closing(src: &Source, (before, previous, token): (Option<&Tk>, &Tk, &Tk), bet
 fn access(src: &Source, previous: &Tk, token: &Tk, between: &str, operand_end: bool) -> Option<Spacing> {
     let prev = previous.text.as_str();
     let text = token.text.as_str();
+    if text == "." && prev == "\\" {
+        return Some(Spacing::None);
+    }
     if text == "." {
-        return Some(if !between.is_empty() && tokens::starts_dot_operator(src, token) {
+        return Some(if !between.is_empty() && (tokens::starts_dot_operator(src, token) || tokens::starts_range_before_member(src, token)) {
             Spacing::Space
         } else if prev == "}" {
             Spacing::Keep
@@ -99,7 +102,7 @@ fn opening(previous: &Tk, token: &Tk) -> Option<Spacing> {
     let prev = previous.text.as_str();
     let spaced = prev == ","
         || prev == ":"
-        || POSTFIX.contains(&prev)
+        || (POSTFIX.contains(&prev) && token.text != ":")
         || (KEYWORDS.contains(&prev) && token.text != ":")
         || token.text == "{";
     spaced.then_some(Spacing::Space)

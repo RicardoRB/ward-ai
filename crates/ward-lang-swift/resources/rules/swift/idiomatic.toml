@@ -248,9 +248,9 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["expression"]
+kinds = ["binary_expressions"]
 shape = [
-  "(^ (binary_expressions .. (binary_expression '%' Identifier|Decimal_literal) (binary_expression (| (operator_ '=' '=') (operator_ '!' '=')) Decimal_literal/^0$/) ..))",
+  "(binary_expressions .. (binary_expression '%' Identifier|Decimal_literal) (binary_expression (| (operator_ '=' '=') (operator_ '!' '=')) Decimal_literal/^0$/) ..)",
 ]
 message = "use isMultiple(of:) instead of the remainder operator"
 '''
@@ -444,6 +444,7 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
+certainty = "low"
 kinds = ["binary_expression"]
 shape = [
   "(binary_expression (operator_ '?' '?') 'nil')",
@@ -573,7 +574,7 @@ category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
-target = "lines"
+target = "code"
 pattern = ';\s*$'
 message = "line should not end with a semicolon"
 '''

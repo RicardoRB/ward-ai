@@ -113,7 +113,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
 shape = [
-  "(atom_expr #Literal (trailer '[' (subscriptlist .. $a .. $a ..) ']'))",
+  "(atom_expr #Literal (trailer '[' (subscriptlist .. $a:STRING .. $a:STRING ..) ']'))",
+  "(atom_expr #Literal (trailer '[' (subscriptlist .. $a:NUMBER .. $a:NUMBER ..) ']'))",
 ]
 not-root-shape = [
   "(! (^ (| (import_name 'import' (^ #typing|typing_extensions)) (import_from 'from' (| #typing|typing_extensions (dotted_name #typing|typing_extensions '.' ..)) 'import' ..))))",

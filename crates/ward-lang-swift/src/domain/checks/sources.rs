@@ -94,8 +94,11 @@ fn declared_names(root: &SyntaxNode) -> Vec<String> {
 fn collect_names(node: &SyntaxNode, names: &mut Vec<String>) {
     for part in &node.children {
         match part.kind.as_str() {
-            "statement" => names.extend(child(part, "declaration").and_then(|d| d.children.first()).filter(|d| NAMED.contains(&d.kind.as_str())).and_then(declared_name)),
-            "statements" | "statements_impl" => collect_names(part, names),
+            "statement" => {
+                names.extend(child(part, "declaration").and_then(|d| d.children.first()).filter(|d| NAMED.contains(&d.kind.as_str())).and_then(declared_name));
+                collect_names(part, names);
+            }
+            "statements" | "statements_impl" | "conditional_compilation_block" | "if_directive_clause" | "elseif_directive_clauses" | "elseif_directive_clause" | "else_directive_clause" => collect_names(part, names),
             _ => {}
         }
     }

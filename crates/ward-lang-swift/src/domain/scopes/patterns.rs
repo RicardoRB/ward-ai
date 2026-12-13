@@ -74,8 +74,9 @@ impl Walk {
     }
 
     pub(super) fn for_in(&mut self, node: &SyntaxNode) {
-        self.open(ScopeKind::Block, node);
+        // The sequence is read where the loop is, so `for item in item` reads the outer `item`.
         node.children.iter().filter(|c| c.kind == "expression").for_each(|c| self.visit(c));
+        self.open(ScopeKind::Block, node);
         let outer = std::mem::replace(&mut self.declaring, BindingKind::Variable);
         if let Some(pattern) = child(node, PATTERN) {
             self.pattern(pattern, true, true);

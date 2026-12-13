@@ -10,3 +10,12 @@ func run(_ mode: Mode?) {
         break
     }
 }
+
+func read(_ result: Result<Int, Failure>?) {
+    switch result {
+    case .success(let number)?:
+        print(number)
+    default:
+        break
+    }
+}

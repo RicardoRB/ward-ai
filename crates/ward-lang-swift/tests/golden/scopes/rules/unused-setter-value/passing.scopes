@@ -2,6 +2,7 @@ module
   variable aValue @1:5
   variable bValue @9:5
   variable cached @17:5
+  class Removed @22:8
   block @2:9
   function @5:5
     parameter newValue @5:5
@@ -15,6 +16,12 @@ module
     parameter v @19:9
     block @19:12
   lambda @21:11 open
+  class @22:1
+    variable gone @24:9
+    block @25:13
+    function @26:9
+      parameter newValue @26:9
+      block @26:13
 references
   3:16 Persister read -> unresolved
   6:9 Persister read -> unresolved
@@ -25,3 +32,5 @@ references
   19:14 _ write -> unresolved
   19:18 v read -> function parameter v @19:9
   21:1 cache read -> unresolved
+  25:15 fatalError read -> unresolved
+  26:15 fatalError read -> unresolved

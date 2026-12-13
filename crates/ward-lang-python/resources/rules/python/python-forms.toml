@@ -115,7 +115,7 @@ shape = [
 ]
 certainty = "low"
 not-root-shape = [
-  "(! (^ (| (import_name 'import' (^ #typing)) (import_from 'from' (| #typing (dotted_name #typing '.' ..)) 'import' ..))))",
+  "(| (! (^ (| (import_name 'import' (^ #typing)) (import_from 'from' (| #typing (dotted_name #typing '.' ..)) 'import' ..)))) (^ (import_from 'from' #collections 'import' (| (import_as_names .. #Counter|OrderedDict|ChainMap ..) #Counter|OrderedDict|ChainMap))))",
 ]
 message = "the typing alias can be replaced by the builtin or collections class, which Python 3.9 and later can subscript"
 '''

@@ -4,3 +4,6 @@ for key, value in pairs:
 for key in keys:
     if key:
         mapping[key] = 1
+headers = {}
+for key, value in spec.headers.items():
+    headers[key] = value
