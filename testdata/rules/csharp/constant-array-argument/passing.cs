@@ -19,3 +19,13 @@ public class Joiner
     // Show(new int[] { 1, 2 });
     private string text = "Show(new int[] { 1, 2 });";
 }
+
+public class Initializers
+{
+    public void Run()
+    {
+        Take(new List<int> { 1 });
+        Take(new JArray { "2", "2" });
+        Take(new Stack<string>(new List<string> { "Four", "Five" }));
+    }
+}

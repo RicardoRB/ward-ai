@@ -12,11 +12,13 @@ category = "performance"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
+certainty = "low"
 kinds = ["array_creation_expression"]
 shape = [
   "(array_creation_expression 'new' .. '[' (expression_list Integer_Literal/^0$/) ']')",
-  "(array_creation_expression 'new' .. (array_initializer '{' '}'))",
+  "(array_creation_expression 'new' (type_ .. rank_specifier) (array_initializer '{' '}'))",
 ]
+not-inside = ["attribute"]
 message = "a zero-length array allocation creates a new object each time; use Array.Empty<T>()"
 '''
 
@@ -151,7 +153,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["argument"]
 shape = [
-  "(argument (array_creation_expression 'new' .. (array_initializer '{' (variable_initializer_list (variable_initializer Integer_Literal|Real_Literal|String_Literal|Character_Literal|'true'|'false') (| ',' (variable_initializer Integer_Literal|Real_Literal|String_Literal|Character_Literal|'true'|'false'))*) '}')))",
+  "(argument (array_creation_expression 'new' .. (| rank_specifier (type_ .. rank_specifier)) (array_initializer '{' (variable_initializer_list (variable_initializer Integer_Literal|Real_Literal|String_Literal|Character_Literal|'true'|'false') (| ',' (variable_initializer Integer_Literal|Real_Literal|String_Literal|Character_Literal|'true'|'false'))*) '}')))",
 ]
 message = "the array of constants is allocated on every call; store it in a static readonly field"
 '''
@@ -375,6 +377,7 @@ category = "style"
 presets = []
 body = '''
 check = "forbidden-node"
+certainty = "low"
 kinds = ["if_statement"]
 shape = [
   "(if_statement 'if' '(' (boolean_expression (operator_expression $x '==' 'null')) ')' (embedded_statement (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #ArgumentNullException) '(' (argument_list (argument (primary_expression 'nameof' '(' (argument_list $x) ')'))) ')')) ';')))",
@@ -731,6 +734,7 @@ category = "style"
 presets = []
 body = '''
 check = "forbidden-node"
+certainty = "low"
 kinds = ["if_statement"]
 shape = [
   "(if_statement 'if' '(' (boolean_expression (| (operator_expression $x '<' Integer_Literal/^0$/) (operator_expression $x '<=' Integer_Literal/^0$/) (operator_expression $x '==' Integer_Literal/^0$/))) ')' (embedded_statement (expression_statement (operator_expression 'throw' (object_creation_expression 'new' (type_ #ArgumentOutOfRangeException) '(' (argument_list (argument (primary_expression 'nameof' '(' (argument_list $x) ')')) ..) ')')) ';')))",
@@ -1291,7 +1295,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["operator_expression"]
 shape = [
-  "(operator_expression (primary_expression (primary_expression (| 'string' #String) '.' #Compare) '(' (argument_list (argument _) ',' (argument _) ..) ')') '=='|'!=' Integer_Literal/^0$/)",
+  "(operator_expression (primary_expression (primary_expression (| 'string' #String) '.' #Compare) '(' (argument_list (argument _) ',' (argument _)) ')') '=='|'!=' Integer_Literal/^0$/)",
+  "(operator_expression (primary_expression (primary_expression (| 'string' #String) '.' #Compare) '(' (argument_list (argument _) ',' (argument _) ',' (argument _)) ')') '=='|'!=' Integer_Literal/^0$/)",
 ]
 message = "string.Compare compared with zero only tests equality; call string.Equals, which says so and skips the ordering work"
 '''

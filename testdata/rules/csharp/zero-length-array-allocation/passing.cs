@@ -12,4 +12,12 @@ public class Buffers
 
     // new byte[0]
     public string Text() => "new byte[0]";
+
+    public object Settings() => Create(new JsonSerializerSettings { });
+
+    [Names(new string[] { })]
+    public void Marked() { }
+
+    [Names(new byte[0])]
+    public void Sized() { }
 }
