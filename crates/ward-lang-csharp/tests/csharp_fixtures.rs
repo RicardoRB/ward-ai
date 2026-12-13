@@ -15,7 +15,7 @@ use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
     parse_modifier_table,
 };
-use ward_analysis_engine::domain::check::ModifierTable;
+use ward_analysis_engine::domain::check::{ModifierTable, is_generated_source};
 use ward_analysis_engine::domain::rule::{OptionValue, RuleDefinition, apply_options};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_lang_csharp::application::checks::csharp_providers;
@@ -206,10 +206,10 @@ fn corpus_units(corpus: &str, root: &Path) -> Vec<SourceUnit> {
     files.sort();
     files
         .iter()
-        .map(|file| {
+        .filter_map(|file| {
             let name = format!("{corpus}/{}", file.strip_prefix(root).expect("below root").to_string_lossy().replace('\\', "/"));
             let text = fs::read_to_string(file).expect("utf-8 source");
-            SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit")
+            (!is_generated_source(&name, &text)).then(|| SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit"))
         })
         .collect()
 }

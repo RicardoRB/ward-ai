@@ -29,7 +29,7 @@ use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
     parse_modifier_table,
 };
-use ward_analysis_engine::domain::check::ModifierTable;
+use ward_analysis_engine::domain::check::{ModifierTable, is_generated_source};
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RulePreset};
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
@@ -146,10 +146,11 @@ fn sources(base: &Path) -> Vec<SourceUnit> {
             files.sort();
             files
                 .into_iter()
-                .map(|file| {
+                .filter_map(|file| {
                     let relative = file.strip_prefix(&root).expect("below root").to_string_lossy().replace('\\', "/");
                     let text = fs::read_to_string(&file).expect("utf-8 source");
-                    SourceUnit::new(format!("{name}/{relative}"), AnalysisLanguage::Java, text).expect("unit")
+                    let path = format!("{name}/{relative}");
+                    (!is_generated_source(&path, &text)).then(|| SourceUnit::new(path, AnalysisLanguage::Java, text).expect("unit"))
                 })
                 .collect::<Vec<_>>()
         })

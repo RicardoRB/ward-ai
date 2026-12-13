@@ -23,6 +23,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
+use ward_analysis_engine::domain::check::is_generated_source;
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition, RulePreset, is_wanted};
 use ward_cli::application::analysis::{DependencyAdapters, TypeFactsAdapters};
 use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, NodeTypeFactsAdapters, bundled_toolkit};
@@ -100,6 +101,9 @@ fn units(root: &Path, wanted: AnalysisLanguage) -> Vec<SourceUnit> {
                 || folders[..folders.len() - 1].iter().any(|folder| SKIPPED_FOLDERS.contains(folder));
             let language = language(&name).filter(|found| !skipped && *found == wanted)?;
             let text = fs::read_to_string(path).ok()?;
+            if is_generated_source(&relative, &text) {
+                return None;
+            }
             SourceUnit::new(&relative, language, &text).ok()
         })
         .collect()
