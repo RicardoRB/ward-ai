@@ -4,8 +4,8 @@ use super::facts::{CallTarget, ConstantValue, SpanFacts, TypeMembers};
 use super::nullness::{Nullness, nullness_of};
 use super::refs::{TypeRef, TypeShape};
 use crate::domain::ir::Span;
-use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, Mutex};
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 static UNKNOWN: SpanFacts = SpanFacts {
     ty: None,
@@ -24,7 +24,6 @@ static UNKNOWN: SpanFacts = SpanFacts {
 #[derive(Debug, Clone, Default)]
 pub struct UnitTypeFacts {
     facts: Arc<BTreeMap<String, SpanFacts>>,
-    unknown: Option<Arc<Mutex<BTreeSet<Span>>>>,
 }
 
 impl PartialEq for UnitTypeFacts {
@@ -37,41 +36,13 @@ impl UnitTypeFacts {
     /// Facts by key.
     #[must_use]
     pub fn new(facts: BTreeMap<String, SpanFacts>) -> Self {
-        Self { facts: Arc::new(facts), unknown: None }
+        Self { facts: Arc::new(facts) }
     }
 
     /// Whether no span has any fact: the resolver gave nothing, or the language has none.
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.facts.is_empty()
-    }
-
-    /// The same facts with a record of the spans a check asks about and finds unknown (#1030).
-    #[must_use]
-    pub fn recording(&self) -> Self {
-        Self { facts: Arc::clone(&self.facts), unknown: Some(Arc::default()) }
-    }
-
-    /// The spans asked about while recording whose fact was unknown, in source order.
-    #[must_use]
-    pub fn unknown_spans(&self) -> Vec<Span> {
-        self.unknown.as_ref().map_or_else(Vec::new, |seen| {
-            seen.lock().map_or_else(|poisoned| poisoned.into_inner().iter().copied().collect(), |set| set.iter().copied().collect())
-        })
-    }
-
-    fn miss(&self, span: &Span) {
-        if let Some(seen) = &self.unknown {
-            let mut set = seen.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            set.insert(*span);
-        }
-    }
-
-    fn known<'a, T>(&self, span: &Span, fact: Option<&'a T>) -> Option<&'a T> {
-        if fact.is_none() {
-            self.miss(span);
-        }
-        fact
     }
 
     /// The key of a whole span.
@@ -106,35 +77,29 @@ impl UnitTypeFacts {
             return found;
         }
         key.len = start;
-        self.facts.get(key.text()).unwrap_or_else(|| {
-            self.miss(span);
-            &UNKNOWN
-        })
+        self.facts.get(key.text()).unwrap_or(&UNKNOWN)
     }
 
     fn at_owned(&self, span: &Span) -> &SpanFacts {
-        self.facts.get(&Self::key(span)).or_else(|| self.facts.get(&Self::start_key(span))).unwrap_or_else(|| {
-            self.miss(span);
-            &UNKNOWN
-        })
+        self.facts.get(&Self::key(span)).or_else(|| self.facts.get(&Self::start_key(span))).unwrap_or(&UNKNOWN)
     }
 
     /// The type of the expression at `span`.
     #[must_use]
     pub fn type_of(&self, span: &Span) -> Option<&TypeRef> {
-        self.known(span, self.at(span).ty.as_ref())
+        self.at(span).ty.as_ref()
     }
 
     /// The shape of the type at `span`.
     #[must_use]
     pub fn shape_of(&self, span: &Span) -> Option<&TypeShape> {
-        self.known(span, self.at(span).shape.as_ref())
+        self.at(span).shape.as_ref()
     }
 
     /// The target of the call at `span`.
     #[must_use]
     pub fn call_target(&self, span: &Span) -> Option<&CallTarget> {
-        self.known(span, self.at(span).call.as_ref())
+        self.at(span).call.as_ref()
     }
 
     /// The nullness of the declaration at `span`.
@@ -147,13 +112,13 @@ impl UnitTypeFacts {
     /// The members of the type at `span`.
     #[must_use]
     pub fn members_of(&self, span: &Span) -> Option<&TypeMembers> {
-        self.known(span, self.at(span).members.as_deref())
+        self.at(span).members.as_deref()
     }
 
     /// The constant value at `span`.
     #[must_use]
     pub fn constant(&self, span: &Span) -> Option<&ConstantValue> {
-        self.known(span, self.at(span).constant.as_ref())
+        self.at(span).constant.as_ref()
     }
 }
 
@@ -181,20 +146,6 @@ impl std::fmt::Write for StackKey {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_recording_handle_keeps_the_spans_asked_about_and_unknown() {
-        let text = "int a = b + c;";
-        let known = Span::from_byte_range(text, 8..9).expect("span");
-        let unknown = Span::from_byte_range(text, 12..13).expect("span");
-        let fact = SpanFacts { ty: TypeRef::of("int").ok(), ..SpanFacts::default() };
-        let facts = UnitTypeFacts::new(BTreeMap::from([(UnitTypeFacts::start_key(&known), fact)]));
-        let recording = facts.recording();
-        assert!(recording.type_of(&known).is_some() && recording.type_of(&unknown).is_none());
-        assert_eq!(recording.unknown_spans(), [unknown]);
-        assert!(facts.type_of(&unknown).is_none() && facts.unknown_spans().is_empty());
-        assert!(!facts.is_empty() && UnitTypeFacts::default().is_empty());
-    }
 
     #[test]
     fn a_span_finds_its_exact_facts_before_the_facts_of_its_start() {

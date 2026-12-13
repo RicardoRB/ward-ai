@@ -318,12 +318,12 @@ fn every_swift_rule_reads_a_very_long_string_literal() {
     assert!(result.findings().iter().all(|f| f.rule_id() != "syntax"));
 }
 
-/// A `TYPES` rule reports only `low` findings, never `high` ones and never silence, when it has no
-/// type fact (#1030): it runs its first violating fixture that reports, with no facts, and must
-/// report exactly the `line:column:low` lines of `expected-unknown-type.txt`.
+/// A `TYPES` rule reports no `high` finding and no finding for a type it cannot resolve, when it has no
+/// type fact (#1030, owner decision 2026-12-11: partial type facts stay silent): it runs its first violating fixture that reports, with no facts, and must
+/// report exactly the `line:column:low` lines of `expected-unknown-type.txt` (a rule that reports nothing has no file).
 /// `WARD_UNKNOWN_TYPE_WRITE=1` writes the files from what the rules report now.
 #[test]
-fn a_swift_types_rule_reports_only_low_findings_when_the_type_is_unknown() {
+fn a_swift_types_rule_reports_nothing_but_listed_low_findings_when_the_type_is_unknown() {
     let engine = engine(CheckRegistry::new(swift_providers()).expect("registry"));
     let write = std::env::var("WARD_UNKNOWN_TYPE_WRITE").is_ok_and(|value| value == "1");
     let mut failures = Vec::new();
@@ -356,11 +356,14 @@ fn a_swift_types_rule_reports_only_low_findings_when_the_type_is_unknown() {
         found.sort();
         found.dedup();
         let expectation = directory.join("expected-unknown-type.txt");
-        if write && !found.is_empty() && found.iter().all(|line| line.ends_with(":low")) {
+        if write && found.is_empty() {
+            let _ = fs::remove_file(&expectation);
+        } else if write && found.iter().all(|line| line.ends_with(":low")) {
             fs::write(&expectation, found.join("\n") + "\n").expect("write the expectation");
         }
         match fs::read_to_string(&expectation) {
-            Err(_) => failures.push(format!("{}: no expected-unknown-type.txt (it reports {found:?})", rule.id())),
+            Err(_) if found.is_empty() => {}
+            Err(_) => failures.push(format!("{}: reports {found:?} with no input type and no expected-unknown-type.txt", rule.id())),
             Ok(text) => {
                 let wanted: Vec<String> = text.lines().filter(|line| !line.trim().is_empty()).map(str::to_owned).collect();
                 if wanted.is_empty() || wanted.iter().any(|line| !line.ends_with(":low")) {

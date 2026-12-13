@@ -30,7 +30,7 @@ pub(super) fn prepare_all(
 }
 
 fn provides(support: Option<&FrontendSupport>, capability: RuleCapability) -> bool {
-    // A rule that reads types runs without them: it reports `low` where a fact is unknown (#1030).
+    // A rule that reads types runs without them: it reports nothing where a fact is unknown.
     support.is_some_and(|support| capability == RuleCapability::Types || support.provides(capability))
 }
 

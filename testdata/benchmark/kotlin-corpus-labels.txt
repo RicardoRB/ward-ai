@@ -56,26 +56,6 @@ ward:kotlin/atclause-order | kotlinx-serialization/formats/json/commonMain/src/k
 ward:kotlin/atclause-order | kotlinx-serialization/formats/protobuf/jvmTest/src/kotlinx/serialization/protobuf/conformance/Proto3OneofTest.kt:50 | tp | the block tag sits out of the order of the configured tag list
 ward:kotlin/atclause-order | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/BasicAuth.kt:30 | tp | the block tag sits out of the order of the configured tag list
 ward:kotlin/atclause-order | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/DigestAuth.kt:191 | tp | the block tag sits out of the order of the configured tag list
-ward:kotlin/avoid-referential-equality | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/CollectionDescriptors.kt:38 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/CollectionDescriptors.kt:87 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/SampleClasses.kt:99 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/inline/UnsignedIntegersTest.kt:33 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/SpecialFloatingPointValuesTest.kt:17 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | kotlinx-serialization/formats/json/jsMain/src/kotlinx/serialization/json/internal/DynamicDecoders.kt:110 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | kotlinx-serialization/formats/json/jsMain/src/kotlinx/serialization/json/internal/DynamicDecoders.kt:298 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | kotlinx-serialization/integration-test/src/commonTest/kotlin/sample/MultiFileHierarchyModuleB.kt:14 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | moshi/moshi-kotlin/src/main/java/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapter.kt:101 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | moshi/moshi-kotlin/src/main/java/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapter.kt:80 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | okio/okio/src/commonMain/kotlin/okio/PeekSource.kt:45 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | okio/okio/src/commonMain/kotlin/okio/Segment.kt:93 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:1205 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:1462 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | okio/okio/src/jvmMain/kotlin/okio/AsyncTimeout.kt:413 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | okio/okio/src/jvmMain/kotlin/okio/Timeout.kt:288 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceTest.kt:1051 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceTest.kt:919 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceTest.kt:959 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
-ward:kotlin/avoid-referential-equality | okio/okio/src/nonJvmMain/kotlin/okio/Buffer.kt:297 | fp | the operands are not Strings (object identity, a sentinel or an enum), which this rule is not about
 ward:kotlin/avoid-star-import | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/JacksonComparisonBenchmark.kt:3 | tp | a star import
 ward:kotlin/avoid-star-import | kotlinx-serialization/buildSrc/src/main/kotlin/Java9Modularity.kt:7 | tp | a star import
 ward:kotlin/avoid-star-import | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/SerializersLookupNamedCompanionTest.kt:12 | tp | a star import
@@ -531,26 +511,6 @@ ward:kotlin/google-non-constant-field-name | okio/okio/src/commonTest/kotlin/oki
 ward:kotlin/google-non-constant-field-name | okio/okio/src/hashFunctions/kotlin/okio/internal/Md5.kt:107 | tp | the property name does not match the field name pattern (one-letter, capitalised or snake case)
 ward:kotlin/google-non-constant-field-name | okio/okio/src/hashFunctions/kotlin/okio/internal/Md5.kt:125 | tp | the property name does not match the field name pattern (one-letter, capitalised or snake case)
 ward:kotlin/google-non-constant-field-name | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha256.kt:109 | tp | the property name does not match the field name pattern (one-letter, capitalised or snake case)
-ward:kotlin/has-platform-type | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/CoerceInputValuesBenchmark.kt:53 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/TwitterBenchmark.kt:50 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/TwitterFeedCommentsBenchmark.kt:63 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/protobuf/ProtoHuge.kt:184 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/polymorphic/JsonPolymorphicClassDescriptorTest.kt:19 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/serializers/JsonNativePrimitivesTest.kt:24 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | kotlinx-serialization/formats/json-tests/jsTest/src/kotlinx/serialization/json/JsonNamingStrategyDynamicTest.kt:31 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/Composers.kt:33 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | ktor-samples/kweet/src/main/kotlin/io/ktor/samples/kweet/dao/Kweets.kt:15 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | ktor-samples/mongodb/src/main/kotlin/com/example/entities/ErrorResponse.kt:9 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | okio/okio/src/jvmMain/kotlin/okio/-DeprecatedOkio.kt:86 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | okio/okio/src/jvmMain/kotlin/okio/-DeprecatedUtf8.kt:39 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | okio/okio/src/jvmMain/kotlin/okio/ByteString.kt:184 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | okio/okio/src/jvmMain/kotlin/okio/ByteString.kt:74 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | okio/okio/src/jvmMain/kotlin/okio/FileSystem.kt:129 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | okio/okio/src/jvmMain/kotlin/okio/HashingSource.kt:145 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | okio/okio/src/jvmMain/kotlin/okio/internal/ResourceFileSystem.kt:205 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | okio/okio/src/jvmTest/kotlin/okio/TimeoutTest.kt:112 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | okio/okio/src/jvmTest/kotlin/okio/TimeoutTest.kt:27 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
-ward:kotlin/has-platform-type | spring-petclinic-kotlin/src/main/kotlin/org/springframework/samples/petclinic/vet/Vet.kt:49 | fp | the declaration is built from Kotlin code or a constructor call, so its type is not a platform type
 ward:kotlin/hex-literal-case | kotlinx-serialization/formats/cbor/commonMain/src/kotlinx/serialization/cbor/internal/Encoding.kt:24 | tp | a hexadecimal literal with lower-case digits
 ward:kotlin/hex-literal-case | kotlinx-serialization/formats/json/jvmMain/src/kotlinx/serialization/json/internal/JvmJsonStreams.kt:177 | tp | a hexadecimal literal with lower-case digits
 ward:kotlin/hex-literal-case | kotlinx-serialization/formats/json/jvmMain/src/kotlinx/serialization/json/internal/JvmJsonStreams.kt:178 | tp | a hexadecimal literal with lower-case digits
@@ -591,26 +551,6 @@ ward:kotlin/hidden-field | okio/okio/src/jvmMain/kotlin/okio/Throttler.kt:61 | t
 ward:kotlin/hidden-field | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceTest.kt:444 | tp | a local or parameter has the name of a property of the enclosing class
 ward:kotlin/hidden-field | okio/okio/src/jvmTest/kotlin/okio/ThrottlerTest.kt:100 | tp | a local or parameter has the name of a property of the enclosing class
 ward:kotlin/hidden-field | okio/okio/src/jvmTest/kotlin/okio/internal/ResourceFileSystemTest.kt:319 | tp | a local or parameter has the name of a property of the enclosing class
-ward:kotlin/ignored-return-value | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/SerializersModuleTest.kt:119 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/modules/SerialNameCollisionTest.kt:61 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/Json.kt:710 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/TreeJsonEncoder.kt:263 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | kotlinx-serialization/formats/protobuf/commonTest/src/kotlinx/serialization/PolymorphismTestData.kt:27 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | kotlinx-serialization/rules/rules-integration-tests/src/shared/kotlinx/serialization/r8/Model.kt:13 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/Dynamic.kt:57 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/Redirects.kt:119 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/ImageTest.kt:95 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:193 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | okio/okio-testing-support/src/commonMain/kotlin/okio/AbstractFileSystemTest.kt:1937 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | okio/okio-wasifilesystem/src/wasmWasiTest/kotlin/okio/WasiTest.kt:139 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:1248 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | okio/okio/src/commonTest/kotlin/okio/BufferCommonTest.kt:66 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | okio/okio/src/commonTest/kotlin/okio/ByteStringTest.kt:255 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | okio/okio/src/commonTest/kotlin/okio/ByteStringTest.kt:541 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | okio/okio/src/commonTest/kotlin/okio/MockSink.kt:60 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | okio/okio/src/jvmTest/kotlin/okio/BufferTest.kt:445 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceTest.kt:399 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
-ward:kotlin/ignored-return-value | okio/okio/src/jvmTest/kotlin/okio/PipeTest.kt:123 | fp | the call returns Unit or is a DSL, assertion or logging call whose result is not meant to be used
 ward:kotlin/illegal-catch | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/Serializers.kt:277 | tp | catches a generic exception type such as Exception, Throwable or RuntimeException
 ward:kotlin/illegal-catch | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/test/CompilerVersions.kt:55 | tp | catches a generic exception type such as Exception, Throwable or RuntimeException
 ward:kotlin/illegal-catch | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/internal/Caching.kt:23 | tp | catches a generic exception type such as Exception, Throwable or RuntimeException
@@ -630,26 +570,6 @@ ward:kotlin/illegal-catch | okio/okio/src/jvmMain/kotlin/okio/CipherSink.kt:119 
 ward:kotlin/illegal-catch | okio/okio/src/jvmMain/kotlin/okio/DeflaterSink.kt:79 | tp | catches a generic exception type such as Exception, Throwable or RuntimeException
 ward:kotlin/illegal-catch | okio/okio/src/nativeMain/kotlin/okio/DeflaterSink.kt:87 | tp | catches a generic exception type such as Exception, Throwable or RuntimeException
 ward:kotlin/illegal-catch | okio/okio/src/zlibMain/kotlin/okio/GzipSink.kt:99 | tp | catches a generic exception type such as Exception, Throwable or RuntimeException
-ward:kotlin/implicit-default-locale | kotlinx-serialization/formats/cbor/commonMain/src/kotlinx/serialization/cbor/internal/Encoding.kt:22 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborNumberEncodingTest.kt:42 | un | a multi-line assertion call whose arguments were not read
-ward:kotlin/implicit-default-locale | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/inline/UnsignedIntegersTest.kt:34 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/polymorphic/JsonMapPolymorphismTest.kt:58 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/test/ContextualTest.kt:43 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | kotlinx-serialization/formats/json-tests/jsTest/src/kotlinx/serialization/json/DynamicPolymorphismTest.kt:162 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElementSerializers.kt:235 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/internal/ProtobufDecoding.kt:541 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/internal/ProtobufTaggedEncoder.kt:97 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/internal/Streams.kt:105 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/Dynamic.kt:241 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | moshi/kotlin/tests/codegen-only/src/test/kotlin/com/squareup/moshi/kotlin/codegen/ComplexGenericsInheritanceTest.kt:92 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/DualKotlinTest.kt:502 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/apt/metadata.kt:389 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | okio/okio-testing-support/src/commonMain/kotlin/okio/TestingCommon.kt:53 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | okio/okio/src/commonMain/kotlin/okio/internal/ByteString.kt:103 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | okio/okio/src/commonTest/kotlin/okio/PathTest.kt:437 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | okio/okio/src/commonTest/kotlin/okio/PathTest.kt:693 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | okio/okio/src/jvmMain/kotlin/okio/internal/ResourceFileSystem.kt:121 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
-ward:kotlin/implicit-default-locale | okio/okio/src/zlibMain/kotlin/okio/GzipSink.kt:110 | fp | the line has no locale-dependent call such as format, lowercase or uppercase
 ward:kotlin/inject-dispatcher | kotlinx-serialization/formats/json-tests/jvmTest/src/kotlinx/serialization/features/JsonLazySequenceTest.kt:36 | tp | a dispatcher such as Dispatchers.IO written into the code
 ward:kotlin/inject-dispatcher | kotlinx-serialization/formats/json-tests/jvmTest/src/kotlinx/serialization/json/JsonConcurrentStressTest.kt:49 | tp | a dispatcher such as Dispatchers.IO written into the code
 ward:kotlin/inject-dispatcher | kotlinx-serialization/formats/json-tests/jvmTest/src/kotlinx/serialization/json/JsonConcurrentStressTest.kt:70 | tp | a dispatcher such as Dispatchers.IO written into the code
@@ -954,26 +874,6 @@ ward:kotlin/mandatory-braces-loops | kotlinx-serialization/formats/protobuf/jvmT
 ward:kotlin/mandatory-braces-loops | kotlinx-serialization/formats/protobuf/jvmTest/src/kotlinx/serialization/protobuf/ProtobufTopLevelPrimitivesCompatibilityTest.kt:62 | tp | a loop body without braces
 ward:kotlin/mandatory-braces-loops | kotlinx-serialization/integration-test/src/commonTest/kotlin/sample/BasicTypesSerializationTest.kt:230 | tp | a loop body without braces
 ward:kotlin/mandatory-braces-loops | ktor-samples/chat/src/backendTest/kotlin/ChatApplicationTest.kt:91 | tp | a loop body without braces
-ward:kotlin/map-get-with-not-null-assertion-operator | kotlinx-serialization/formats/cbor/commonMain/src/kotlinx/serialization/cbor/Cbor.kt:149 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | kotlinx-serialization/formats/cbor/commonMain/src/kotlinx/serialization/cbor/internal/Decoder.kt:28 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | kotlinx-serialization/formats/cbor/commonMain/src/kotlinx/serialization/cbor/internal/Decoder.kt:69 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborIsoTest.kt:43 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/ClassWithMultipleMasksTest.kt:57 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/MetaSerializableJsonTest.kt:54 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | kotlinx-serialization/formats/json-tests/jvmTest/src/kotlinx/serialization/features/SerializerByTypeTest.kt:35 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/lexer/StringJsonLexer.kt:26 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | kotlinx-serialization/formats/json/jsMain/src/kotlinx/serialization/json/internal/DynamicDecoders.kt:333 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | kotlinx-serialization/formats/json/jvmMain/src/kotlinx/serialization/json/internal/JvmJsonStreams.kt:146 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/internal/ProtobufTaggedEncoder.kt:169 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | ktor-samples/httpbin/src/test/kotlin/io/ktor/samples/httpbin/AuthTest.kt:35 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/api/AdapterGenerator.kt:531 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | okio/okio/src/commonMain/kotlin/okio/internal/RealBufferedSource.kt:190 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | okio/okio/src/commonTest/kotlin/okio/PathTest.kt:60 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha256.kt:59 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | okio/okio/src/jvmMain/kotlin/okio/JvmFileHandle.kt:29 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | okio/okio/src/jvmTest/kotlin/okio/ConstantTimeEqualsTimingTest.kt:47 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | okio/okio/src/jvmTest/kotlin/okio/PipeKotlinTest.kt:734 | fp | the line has no map lookup followed by !!
-ward:kotlin/map-get-with-not-null-assertion-operator | okio/okio/src/nativeTest/kotlin/okio/InflaterSourceTest.kt:88 | fp | the line has no map lookup followed by !!
 ward:kotlin/matching-declaration-name | kotlinx-serialization/core/jvmTest/src/kotlinx/serialization/test/TypeToken.kt:13 | tp | the file name does not match its single top-level declaration
 ward:kotlin/matching-declaration-name | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/ObjectSerialization.kt:13 | tp | the file name does not match its single top-level declaration
 ward:kotlin/matching-declaration-name | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/test/CurrentPlatform.common.kt:7 | tp | the file name does not match its single top-level declaration
@@ -1410,26 +1310,6 @@ ward:kotlin/redundant-import | kotlinx-serialization/core/jvmTest/src/kotlinx/se
 ward:kotlin/redundant-import | kotlinx-serialization/core/nativeTest/src/kotlinx/serialization/test/CurrentPlatform.kt:7 | tp | an import of a name from the own package or written twice
 ward:kotlin/redundant-import | kotlinx-serialization/formats/protobuf/commonTest/src/kotlinx/serialization/protobuf/ProtobufMissingFieldsTest.kt:10 | tp | an import of a name from the own package or written twice
 ward:kotlin/redundant-import | ktor-samples/version-diff/src/main/kotlin/Utils.kt:3 | tp | an import of a name from the own package or written twice
-ward:kotlin/redundant-suspend-modifier | kotlinx-serialization/formats/cbor/jvmTest/src/kotlinx/serialization/cbor/CborStacktraceRecoveryTest.kt:33 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/JsonTreeReader.kt:25 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/chat/src/backendMain/kotlin/ChatServer.kt:80 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/client-tools/src/ToolsApp.kt:36 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/filelisting/src/main/kotlin/io/ktor/samples/filelisting/FileListingApplication.kt:222 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/filelisting/src/main/kotlin/io/ktor/samples/filelisting/FileListingApplication.kt:48 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/DigestAuth.kt:261 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/kweet/src/main/kotlin/io/ktor/samples/kweet/KweetApplication.kt:184 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/mvc-web/src/main/kotlin/com/example/controller/WishController.kt:15 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/mvc-web/src/main/kotlin/com/example/controller/WishController.kt:17 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/mvc-web/src/main/kotlin/com/example/model/DatabaseSingleton.kt:19 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/postgres/src/main/kotlin/com/example/service/ArticleService.kt:28 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/postgres/src/main/kotlin/com/example/service/ArticleService.kt:58 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/postgres/src/main/kotlin/com/example/service/ArticleService.kt:67 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/sse/src/main/kotlin/io/ktor/samples/sse/SseApplication.kt:41 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/version-diff/src/main/kotlin/Utils.kt:20 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/version-diff/src/main/kotlin/Utils.kt:23 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/youkube/src/main/kotlin/io/ktor/samples/youkube/Page.kt:25 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | ktor-samples/youkube/src/main/kotlin/io/ktor/samples/youkube/Upload.kt:112 | fp | the body calls a suspending function
-ward:kotlin/redundant-suspend-modifier | okio/okio/src/commonMain/kotlin/okio/internal/FileSystem.kt:116 | fp | the body calls a suspending function
 ward:kotlin/regexp-singleline | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/Json.kt:670 | tp | the line ends with white space
 ward:kotlin/regexp-singleline | kotlinx-serialization/guide/example/example-builtin-05.kt:9 | tp | the line ends with white space
 ward:kotlin/regexp-singleline | kotlinx-serialization/guide/example/example-builtin-07.kt:13 | tp | the line ends with white space
@@ -1732,26 +1612,6 @@ ward:kotlin/unnecessary-braces-around-trailing-lambda | kotlinx-serialization/fo
 ward:kotlin/unnecessary-braces-around-trailing-lambda | kotlinx-serialization/formats/json/jsMain/src/kotlinx/serialization/json/internal/DynamicDecoders.kt:239 | tp | the last lambda argument can move out of the parentheses
 ward:kotlin/unnecessary-braces-around-trailing-lambda | kotlinx-serialization/formats/json/jsMain/src/kotlinx/serialization/json/internal/DynamicDecoders.kt:242 | tp | the last lambda argument can move out of the parentheses
 ward:kotlin/unnecessary-braces-around-trailing-lambda | ktor-samples/chat/src/frontendMain/kotlin/main.kt:22 | tp | the last lambda argument can move out of the parentheses
-ward:kotlin/unnecessary-not-null-operator | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/descriptors/SerialKinds.kt:55 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/test/TestingFramework.kt:99 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | kotlinx-serialization/formats/protobuf/commonTest/src/kotlinx/serialization/protobuf/TestFunctions.kt:107 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/ksp/JsonClassSymbolProcessorProvider.kt:55 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio-testing-support/src/commonMain/kotlin/okio/AbstractFileSystemTest.kt:2516 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:115 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:1470 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:214 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:375 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:816 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/commonMain/kotlin/okio/internal/Path.kt:325 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/commonTest/kotlin/okio/PathTest.kt:496 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/jvmMain/kotlin/okio/Buffer.kt:607 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/jvmMain/kotlin/okio/Buffer.kt:610 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/jvmMain/kotlin/okio/CipherSink.kt:46 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/jvmTest/kotlin/okio/BufferCursorTest.kt:60 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/jvmTest/kotlin/okio/ZipBuilder.kt:84 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/nonJvmMain/kotlin/okio/HashingSink.kt:35 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | okio/okio/src/nonWasmTest/kotlin/okio/ForwardingFileSystemTest.kt:111 | fp | the value is nullable here, so the operator is needed
-ward:kotlin/unnecessary-not-null-operator | spring-petclinic-kotlin/src/main/kotlin/org/springframework/samples/petclinic/owner/PetController.kt:67 | fp | the value is nullable here, so the operator is needed
 ward:kotlin/unnecessary-parentheses | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/SerializersJvm.kt:110 | tp | parentheses that change nothing
 ward:kotlin/unnecessary-parentheses | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/SerializersJvm.kt:111 | tp | parentheses that change nothing
 ward:kotlin/unnecessary-parentheses | kotlinx-serialization/formats/cbor/commonTest/src/kotlinx/serialization/cbor/CborTaggedTest.kt:664 | tp | parentheses that change nothing
@@ -1774,46 +1634,6 @@ ward:kotlin/unnecessary-parentheses | okio/okio/src/zlibTest/kotlin/okio/interna
 ward:kotlin/unnecessary-parentheses | okio/okio/src/zlibTest/kotlin/okio/internal/DatePartsToEpochMillisTest.kt:187 | tp | parentheses that change nothing
 ward:kotlin/unnecessary-parentheses-before-trailing-lambda | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/JsonCoerceInputValuesTest.kt:138 | tp | empty parentheses before a trailing lambda
 ward:kotlin/unnecessary-parentheses-before-trailing-lambda | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/JsonCoerceInputValuesTest.kt:139 | tp | empty parentheses before a trailing lambda
-ward:kotlin/unnecessary-safe-call | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/Serializers.kt:282 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/test/CompilerVersions.kt:44 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/builtins/KeyValueSerializersTest.kt:102 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/json/serializers/JsonTreeTest.kt:51 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/Polymorphic.kt:86 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/StreamingJsonDecoder.kt:250 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/TreeJsonDecoder.kt:259 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/schema/ProtoBufSchemaGenerator.kt:109 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | kotlinx-serialization/integration-test/src/commonTest/kotlin/sample/JsonTest.kt:135 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | ktor-samples/client-mpp/jsApp/src/jsMain/kotlin/JsMain.kt:8 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/Auth.kt:21 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/ksp/TargetTypes.kt:246 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | okio/okio-fakefilesystem/src/commonMain/kotlin/okio/fakefilesystem/FakeFileSystem.kt:626 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | okio/okio-fakefilesystem/src/commonMain/kotlin/okio/fakefilesystem/FileMetadataCommon.kt:44 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | okio/okio/src/jsMain/kotlin/okio/JsPlatform.kt:31 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | okio/okio/src/jvmTest/kotlin/okio/SocketTest.kt:205 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | okio/okio/src/jvmTest/kotlin/okio/internal/PriorityQueueTest.kt:243 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | okio/okio/src/nonWasmTest/kotlin/okio/FakeFileSystemTest.kt:231 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | okio/okio/src/nonWasmTest/kotlin/okio/FakeFileSystemTest.kt:253 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unnecessary-safe-call | spring-petclinic-kotlin/src/test/kotlin/org/springframework/samples/petclinic/owner/OwnerRepositoryTest.kt:47 | fp | the receiver is nullable here, so the safe call is needed
-ward:kotlin/unsafe-call-on-nullable-type | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/test/ExceptionsTesting.kt:36 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/ksp/KspUtil.kt:75 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/commonMain/kotlin/okio/FileHandle.kt:373 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:115 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:125 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:1422 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:1423 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:1437 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:1470 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:339 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:662 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:816 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/commonTest/kotlin/okio/UnsafeCursorTest.kt:31 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/jvmMain/kotlin/okio/AsyncTimeout.kt:139 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/jvmMain/kotlin/okio/Buffer.kt:607 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/jvmMain/kotlin/okio/Buffer.kt:610 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/jvmTest/kotlin/okio/SegmentSharingTest.kt:90 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/nonWasmTest/kotlin/okio/ForwardingFileSystemTest.kt:111 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | okio/okio/src/zlibTest/kotlin/okio/ZipFileSystemGoTest.kt:43 | tp | a double-bang on a nullable value
-ward:kotlin/unsafe-call-on-nullable-type | spring-petclinic-kotlin/src/test/kotlin/org/springframework/samples/petclinic/vet/VetTest.kt:23 | tp | a double-bang on a nullable value
 ward:kotlin/unused-parameter | moshi/kotlin/tests/codegen-only/src/test/kotlin/com/squareup/moshi/kotlin/codegen/GeneratedAdaptersTest.kt:1113 | tp | a parameter the body never reads
 ward:kotlin/use-check-or-error | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/NothingSerialDescriptor.kt:32 | tp | a throw of IllegalStateException that error() or check() can express
 ward:kotlin/use-check-or-error | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/Primitives.kt:40 | tp | a throw of IllegalStateException that error() or check() can express
@@ -1979,26 +1799,6 @@ ward:kotlin/unnecessary-abstract-class | kotlinx-serialization/formats/protobuf/
 ward:kotlin/unnecessary-abstract-class | kotlinx-serialization/integration-test/src/commonMain/kotlin/sample/MultiFileHierarchyModuleA.kt:25 | tp | an abstract class with no abstract member
 ward:kotlin/unnecessary-abstract-class | moshi/kotlin/tests/extra-moshi-test-module/src/main/kotlin/com/squareup/moshi/kotlin/codegen/test/extra/AbstractClassInModuleA.kt:20 | tp | an abstract class with no abstract member
 ward:kotlin/unnecessary-inheritance | moshi/kotlin/tests/codegen-only/src/test/kotlin/com/squareup/moshi/kotlin/codegen/MoshiKspTest.kt:47 | tp | an explicit superclass Any
-ward:kotlin/unreachable-catch-block | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/internal/Platform.kt:133 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | kotlinx-serialization/formats/hocon/src/main/kotlin/kotlinx/serialization/hocon/serializers/ConfigMemorySizeSerializer.kt:67 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/JsonElement.kt:355 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | kotlinx-serialization/formats/json/commonMain/src/kotlinx/serialization/json/internal/StreamingJsonDecoder.kt:391 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | moshi/kotlin/tests/src/test/kotlin/com/squareup/moshi/kotlin/reflect/KotlinJsonAdapterTest.kt:626 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio-nodefilesystem/src/commonMain/kotlin/okio/NodeJsFileSystem.kt:100 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio-testing-support/src/commonMain/kotlin/okio/AbstractFileSystemTest.kt:2279 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio-wasifilesystem/src/wasmWasiMain/kotlin/okio/WasiFileSystem.kt:227 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio/src/commonMain/kotlin/okio/Okio.kt:69 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio/src/commonMain/kotlin/okio/internal/RealBufferedSource.kt:151 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio/src/jsMain/kotlin/okio/JsPlatform.kt:37 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio/src/jvmMain/kotlin/okio/AsyncTimeout.kt:247 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio/src/jvmMain/kotlin/okio/CipherSink.kt:102 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio/src/jvmMain/kotlin/okio/NioFileSystemWrappingFileSystem.kt:150 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio/src/jvmMain/kotlin/okio/NioSystemFileSystem.kt:47 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio/src/jvmMain/kotlin/okio/Throttler.kt:160 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio/src/jvmMain/kotlin/okio/internal/-JavaIo.kt:40 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio/src/jvmTest/kotlin/okio/BufferCursorTest.kt:260 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceJavaTest.kt:122 | fp | no earlier catch of a supertype, so the block can run
-ward:kotlin/unreachable-catch-block | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceTest.kt:1182 | fp | no earlier catch of a supertype, so the block can run
 ward:kotlin/unused-imports | kotlinx-serialization/buildSrc/src/main/kotlin/cacheRedirector.kt:8 | tp | an import the file does not use
 ward:kotlin/unused-imports | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/Primitives.kt:15 | tp | an import the file does not use
 ward:kotlin/unused-imports | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/CustomPropertyAccessorsTest.kt:14 | tp | an import the file does not use
@@ -2048,26 +1848,6 @@ ward:kotlin/var-could-be-val | okio/okio-nodefilesystem/src/commonMain/kotlin/ok
 ward:kotlin/var-could-be-val | okio/okio/src/jvmMain/kotlin/okio/internal/DefaultSocket.kt:39 | tp | a var that is assigned once
 ward:kotlin/var-could-be-val | okio/okio/src/zlibTest/kotlin/okio/ZipFileSystemTest.kt:37 | tp | a var that is assigned once
 ward:kotlin/variable-declaration-usage-distance | kotlinx-serialization/formats/json-okio/commonMain/src/kotlinx/serialization/json/okio/internal/OkioJsonStreams.kt:60 | tp | the variable is declared far from its first use
-ward:kotlin/unsafe-cast | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/encoding/AbstractDecoder.kt:33 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/NullableSerializer.kt:36 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/core/commonTest/src/kotlinx/serialization/PolymorphismTestData.kt:23 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/SerializersJvm.kt:140 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/core/jvmMain/src/kotlinx/serialization/SerializersJvm.kt:187 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/core/nativeMain/src/kotlinx/serialization/internal/Platform.kt:70 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/formats/hocon/src/main/kotlin/kotlinx/serialization/hocon/HoconEncoders.kt:52 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/formats/hocon/src/main/kotlin/kotlinx/serialization/hocon/HoconEncoders.kt:53 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/PolymorphismTestData.kt:24 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/BinaryPayloadExampleTest.kt:56 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/formats/json-tests/commonTest/src/kotlinx/serialization/features/JsonCommentsTest.kt:96 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/formats/json/jsMain/src/kotlinx/serialization/json/internal/DynamicDecoders.kt:290 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/formats/properties/commonMain/src/kotlinx/serialization/properties/Properties.kt:60 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/formats/protobuf/commonMain/src/kotlinx/serialization/protobuf/ProtoUnknownFieldHolder.kt:54 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | kotlinx-serialization/guide/example/example-json-17.kt:41 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/ksp/shadedUtil.kt:138 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | okio/okio/src/appleTest/kotlin/okio/AppleByteStringTest.kt:38 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceJavaTest.kt:118 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceJavaTest.kt:162 | fp | a downcast from a supertype; the cast can succeed
-ward:kotlin/unsafe-cast | okio/okio/src/jvmTest/kotlin/okio/NioTest.kt:72 | fp | a downcast from a supertype; the cast can succeed
 ward:kotlin/cognitive-complexity | okio/okio/src/jvmTest/kotlin/okio/ZipBuilder.kt:55 | un | the count is a few points over the limit and was not recomputed by hand
 ward:kotlin/complex-condition | okio/okio/src/commonMain/kotlin/okio/Base64.kt:72 | tp | a condition that joins many comparisons with && and ||
 ward:kotlin/complex-condition | okio/okio/src/commonMain/kotlin/okio/internal/Path.kt:359 | tp | a condition that joins many comparisons with && and ||
