@@ -12,7 +12,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
-pattern = '^\s*(@\w+\([^)]*\)\s+\S|@\w+\s+@)'
+pattern = '^\s*(?:@\w+\((?:[^()]|\([^()]*\))*\)\s+(?:@\w+(?:\((?:[^()]|\([^()]*\))*\))?\s+)*(?:(?:public|open|internal|private|fileprivate|package|final|static|override|nonisolated|mutating|convenience|required|indirect)\s+)*(?:func|init|class|struct|enum|protocol|actor|extension|subscript)\b|@\w+\s+@\w+(?:\((?:[^()]|\([^()]*\))*\))?\s+(?:@\w+(?:\((?:[^()]|\([^()]*\))*\))?\s+)*(?:(?:public|open|internal|private|fileprivate|package|final|static|override|nonisolated|mutating|convenience|required|indirect)\s+)*(?:func|init|class|struct|enum|protocol|actor|extension|subscript)\b)'
 message = "annotation with arguments, or several annotations, shares a line with the declaration"
 '''
 
