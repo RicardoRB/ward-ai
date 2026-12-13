@@ -2744,7 +2744,6 @@ ward:swift/type-name | swift-argument-parser/Tests/ArgumentParserEndToEndTests/D
 ward:swift/type-name | swift-argument-parser/Tests/ArgumentParserEndToEndTests/DefaultsEndToEndTests.swift:793 | tp | the line has the shape the rule names: type name '{value}' does not match the name pattern of this rule
 ward:swift/type-name | swift-argument-parser/Tests/ArgumentParserEndToEndTests/DefaultsEndToEndTests.swift:798 | tp | the line has the shape the rule names: type name '{value}' does not match the name pattern of this rule
 ward:swift/type-name | swift-argument-parser/Tests/ArgumentParserEndToEndTests/DefaultsEndToEndTests.swift:914 | tp | the line has the shape the rule names: type name '{value}' does not match the name pattern of this rule
-ward:swift/typesafe-array-init | nuke/Tests/NukeTests/ImageEncodingTests.swift:161 | tp | the line has the shape the rule names: use Array(sequence) instead of sequence.map { $0 }
 ward:swift/unavailable-function | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentDecoder.swift:153 | tp | the line has the shape the rule names: an unimplemented function should be marked unavailable
 ward:swift/unavailable-function | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentDecoder.swift:159 | tp | the line has the shape the rule names: an unimplemented function should be marked unavailable
 ward:swift/unavailable-function | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentDecoder.swift:164 | tp | the line has the shape the rule names: an unimplemented function should be marked unavailable
