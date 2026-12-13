@@ -1,9 +1,9 @@
 //! Checks over the scopes of a unit: unused imports and annotations, star imports, exports and
 //! names that hide an outer one.
-use super::helpers::of_kinds;
+use super::helpers::{decorator_names, of_kinds};
 use super::support::Hit;
 use std::collections::{BTreeSet, HashSet};
-use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
     Binding, BindingFlag, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes,
 };
@@ -156,16 +156,70 @@ pub fn unused_local_variable(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
     by_start(found)
 }
 
+type Extent = (usize, usize);
+
+fn extent_of(node: &SyntaxNode) -> Extent {
+    let words = leaves(node);
+    words.first().zip(words.last()).map_or((0, 0), |(head, tail)| (head.span.start_offset(), tail.span.end_offset()))
+}
+
+fn holds(extents: &[Extent], span: &Span) -> bool {
+    extents.iter().any(|(from, to)| *from <= span.start_offset() && span.end_offset() <= *to)
+}
+
+/// The blocks of `if TYPE_CHECKING:`, whose imports only a quoted annotation can read.
+fn type_checking_blocks(root: &SyntaxNode) -> Vec<Extent> {
+    of_kinds(root, &["if_stmt"])
+        .into_iter()
+        .filter(|visit| {
+            let condition = text(&visit.node.children[1]);
+            let condition = condition.trim();
+            condition == "TYPE_CHECKING" || condition.ends_with(".TYPE_CHECKING")
+        })
+        .filter_map(|visit| visit.node.children.iter().find(|c| c.kind == "block").map(extent_of))
+        .collect()
+}
+
+/// The bodies of a `try` that an `except ImportError` answers: the import there is the check
+/// that a package is installed, not a use of it.
+fn import_probes(root: &SyntaxNode) -> Vec<Extent> {
+    of_kinds(root, &["try_stmt"])
+        .into_iter()
+        .filter(|visit| {
+            visit.node.children.iter().any(|c| {
+                c.kind == "except_clause" && ["ImportError", "ModuleNotFoundError"].iter().any(|name| text(c).contains(name))
+            })
+        })
+        .filter_map(|visit| visit.node.children.iter().find(|c| c.kind == "block").map(extent_of))
+        .collect()
+}
+
+/// A package `__init__.py` gathers the names of its modules, and a `wsgi.py` or `asgi.py` hands its
+/// `app` to the server; neither is read inside the file.
+fn read_outside(unit: &SourceUnit, name: &str) -> bool {
+    match unit.path().rsplit('/').next() {
+        Some("__init__.py") => true,
+        Some("wsgi.py" | "asgi.py") => matches!(name, "app" | "application"),
+        _ => false,
+    }
+}
+
 /// Python imports whose bound name the file never uses. A `noqa` for F401 is a project suppression
 /// the gate lists and `honor-suppressions` turns off, not a part of this rule.
-pub fn unused_import_binding(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
+pub fn unused_import_binding(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
     let scopes = no_builtins(view);
     let kept = reexported(root);
+    let (probes, checking) = (import_probes(root), type_checking_blocks(root));
+    let mut quoted = HashSet::new();
+    words_in_strings(root, &mut quoted);
     let mut found = Vec::new();
     for scope in scopes.scopes() {
         for binding in &scope.bindings {
             let unused = binding.kind == BindingKind::Import
                 && !is_future(binding)
+                && !read_outside(unit, &binding.name)
+                && !holds(&probes, &binding.declaration)
+                && !(holds(&checking, &binding.declaration) && quoted.contains(&binding.name))
                 && !kept.contains(&binding.name)
                 && only_reads(&scopes, binding)
                 && !alternative_in_use(root, &scopes, scope, binding);
@@ -291,14 +345,29 @@ fn hides(binding: &Binding, outer: &HashSet<&str>) -> bool {
         && !binding.has(BindingFlag::Nonlocal)
 }
 
+/// The functions of the module that a decorator makes a pytest fixture: a test names the fixture it
+/// asks for by a parameter of the same name, so that parameter is no accident.
+fn fixture_names(root: &SyntaxNode) -> HashSet<String> {
+    of_kinds(root, &["decorated"])
+        .into_iter()
+        .filter(|visit| decorator_names(visit.node).iter().any(|name| name.rsplit('.').next() == Some("fixture")))
+        .filter_map(|visit| {
+            let function = visit.node.children.iter().find(|child| child.kind == "funcdef")?;
+            function.children.iter().find(|c| c.kind == "name" || c.kind == "NAME").map(text)
+        })
+        .collect()
+}
+
 /// A local name of a function that hides a module-level name.
-pub fn redefined_outer_name(_root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
+pub fn redefined_outer_name(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
     let scopes = view.scopes();
+    let fixtures = fixture_names(root);
     let outer: HashSet<&str> = scopes
         .module()
         .bindings
         .iter()
         .map(|binding| binding.name.as_str())
+        .filter(|name| !fixtures.contains(*name))
         .collect();
     let found = scopes
         .scopes()

@@ -13,3 +13,4 @@ def label(first, last, parts):
 
 def pair(first, second):
     return b":".join((first, second)), rb"-".join([first, second])
+    h = "".join([f"{first}", f"/{last}" if last else ""])

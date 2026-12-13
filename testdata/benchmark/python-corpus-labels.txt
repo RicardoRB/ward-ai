@@ -683,20 +683,6 @@ ward:python/printf-string-formatting | hc/front/views.py:516 | tp | percent-form
 ward:python/printf-string-formatting | hc/integrations/webhook/views.py:36 | tp | percent-format of a key value pair tuple in flatten
 ward:python/printf-string-formatting | hc/lib/curl.py:152 | tp | percent-format of the auth tuple into user:password
 ward:python/printf-string-formatting | hc/lib/s3.py:105 | tp | percent-format building the object key from code and n
-ward:python/private-member-access | hc/api/management/commands/submitchallenge.py:32 | tp | a command calls an underscore method of another class
-ward:python/private-member-access | hc/api/views.py:400 | tp | reads the underscore-named _state attribute of a model instance from outside the class
-ward:python/private-member-access | hc/integrations/email/views.py:19 | tp | reads the underscore-named _state attribute of a model instance from outside the class
-ward:python/private-member-access | hc/integrations/gotify/views.py:17 | tp | reads the underscore-named _state attribute of a model instance from outside the class
-ward:python/private-member-access | hc/integrations/group/views.py:16 | tp | reads the underscore-named _state attribute of a model instance from outside the class
-ward:python/private-member-access | hc/integrations/ntfy/views.py:16 | tp | reads channel._state, an underscore member of another object (Django idiom)
-ward:python/private-member-access | hc/integrations/shell/views.py:19 | tp | reads channel._state, an underscore member of another object (Django idiom)
-ward:python/private-member-access | hc/integrations/signal/views.py:24 | tp | reads channel._state, an underscore member of another object (Django idiom)
-ward:python/private-member-access | hc/integrations/signal/views.py:84 | tp | calls the private classmethod Signal._read_replies from outside the class
-ward:python/private-member-access | hc/integrations/sms/views.py:19 | tp | reads channel._state, an underscore member of another object (Django idiom)
-ward:python/private-member-access | hc/integrations/webhook/views.py:19 | tp | reads channel._state, an underscore member of another object (Django idiom)
-ward:python/private-member-access | hc/integrations/whatsapp/views.py:18 | tp | reads channel._state, an underscore member of another object (Django idiom)
-ward:python/private-member-access | hc/lib/tests/test_statsd.py:16 | tp | test inspects the private _addr attribute of the stats client
-ward:python/private-member-access | hc/lib/tests/test_statsd.py:23 | tp | test inspects the private _addr attribute of the stats client
 ward:python/pytest-assert-always-false | hc/accounts/models.py:256 | tp | assert 0 with message is an assert of a false literal in the unreachable else branch
 ward:python/pytest-composite-assertion | hc/integrations/whatsapp/transport.py:75 | tp | assert joins two settings with and in one statement
 ward:python/pytest-unittest-assertion | hc/accounts/tests/test_signup.py:113 | tp | self.assertEqual in a TestCase subclass
@@ -891,37 +877,14 @@ ward:python/trailing-comment | hc/api/tests/test_tokenbucket.py:60 | tp | thresh
 ward:python/trailing-comment | hc/front/tests/test_badges.py:90 | tp | encoding note trails assertContains call
 ward:python/trailing-comment | hc/front/views.py:554 | tp | comment trails url += statement
 ward:python/trailing-comment | hc/front/views.py:673 | tp | comment trails url += statement
-ward:python/trailing-comment | hc/integrations/apprise/apps.py:26 | tp | noqa pragma trails the import (the rule counts any trailing comment)
 ward:python/trailing-comment | hc/integrations/signal/transport.py:138 | tp | comment trails socket shutdown call
 ward:python/trailing-comment | hc/lib/curl.py:142 | tp | comment trails setopt FOLLOWLOCATION call
-ward:python/trailing-comment | hc/lib/statsd.py:8 | tp | type-ignore pragma trails class line (rule counts any trailing comment)
-ward:python/try-except-continue | hc/api/management/commands/pruneobjects.py:28 | tp | the except clause only continues the loop, which drops the error silently
 ward:python/ungrouped-imports | hc/api/management/commands/smtpd.py:8 | tp | two imports of one package are separated by imports of others
 ward:python/ungrouped-imports | hc/api/views.py:8 | tp | two imports of one package are separated by imports of others
 ward:python/ungrouped-imports | hc/integrations/email/transport.py:5 | tp | two imports of one package are separated by imports of others
 ward:python/unnecessary-paren-on-raise-exception | hc/api/transports.py:74 | tp | raise NotImplementedError with empty parentheses
 ward:python/unspecified-encoding | hc/front/management/commands/pygmentize.py:18 | tp | a text file is opened without an encoding
 ward:python/unspecified-encoding | hc/front/management/commands/pygmentize.py:24 | tp | a text file is opened without an encoding
-ward:python/unused-argument | hc/accounts/migrations/0018_auto_20190112_1426.py:11 | tp | schema_editor is never used in the function, though the parameter can be renamed with an underscore
-ward:python/unused-argument | hc/accounts/migrations/0020_auto_20190112_1950.py:11 | tp | schema_editor is never used in the function, though the parameter can be renamed with an underscore
-ward:python/unused-argument | hc/accounts/migrations/0036_fill_profile_reports.py:11 | tp | schema_editor is never used in the function, though the parameter can be renamed with an underscore
-ward:python/unused-argument | hc/accounts/migrations/0041_fill_role.py:11 | tp | schema_editor is never used in the function, though the parameter can be renamed with an underscore
-ward:python/unused-argument | hc/accounts/migrations/0049_convert_email_lowercase.py:13 | tp | schema_editor is never used in the function, though the parameter can be renamed with an underscore
-ward:python/unused-argument | hc/api/migrations/0048_auto_20190102_0737.py:11 | tp | schema_editor never used in the migration function
-ward:python/unused-argument | hc/api/migrations/0055_auto_20190112_1427.py:11 | tp | schema_editor never used in the migration function
-ward:python/unused-argument | hc/api/migrations/0067_last_error_values.py:11 | tp | schema_editor never used in the migration function
-ward:python/unused-argument | hc/api/migrations/0078_sms_values.py:12 | tp | schema_editor never used in the migration function
-ward:python/unused-argument | hc/api/migrations/0080_fill_slug.py:12 | tp | schema_editor never used in the migration function
-ward:python/unused-argument | hc/api/migrations/0082_fill_last_notify.py:11 | tp | schema_editor never used in the migration function
-ward:python/unused-argument | hc/api/migrations/0104_fill_notification_code.py:12 | tp | schema_editor never used in the migration function
-ward:python/unused-argument | hc/api/migrations/0106_fix_tz_kiev_kyiv.py:11 | tp | schema_editor never used in the migration function
-ward:python/unused-argument | hc/api/migrations/0110_delete_hipchat_pagerteam_zendesk.py:11 | tp | schema_editor never used in the migration function
-ward:python/unused-argument | hc/api/migrations/0117_fill_badge_key.py:10 | tp | schema_editor never used in the migration function
-ward:python/unused-argument | hc/api/migrations/0120_fix_ping_kind.py:9 | tp | schema_editor never used in the migration function
-ward:python/unused-argument | hc/api/migrations/0121_fix_legacy_timezones_ii.py:13 | tp | schema_editor never used in the migration function
-ward:python/unused-argument | hc/api/views.py:873 | tp | health view ignores its request argument
-ward:python/unused-argument | hc/front/context_processors.py:7 | tp | branding processor ignores request (required by Django signature)
-ward:python/unused-argument | hc/payments/context_processors.py:7 | tp | payments processor ignores request (required by Django signature)
 ward:python/unused-class | hc/api/transports.py:125 | tp | the class is spelled nowhere else in the project
 ward:python/unused-import | hc/api/tests/test_smtpd.py:3 | tp | the name is not read in the module
 ward:python/unused-import | hc/integrations/shell/transport.py:10 | tp | the name is not read in the module
@@ -933,8 +896,6 @@ ward:python/unused-loop-control-variable | hc/api/management/commands/sendreport
 ward:python/unused-loop-control-variable | hc/lib/date.py:110 | tp | the body repeats without reading the loop variable
 ward:python/unused-loop-control-variable | hc/lib/date.py:128 | tp | the body repeats without reading the loop variable
 ward:python/unused-loop-control-variable | hc/lib/date.py:141 | tp | the body repeats without reading the loop variable
-ward:python/unused-method | hc/accounts/models.py:391 | tp | no file of the project calls the method
-ward:python/unused-method | hc/accounts/models.py:528 | tp | no file of the project calls the method
 ward:python/use-implicit-booleaness-not-comparison | hc/api/views.py:333 | tp | a string is compared with the empty string
 ward:python/use-implicit-booleaness-not-comparison | hc/front/forms.py:43 | tp | string part compared with != empty string, could be a truthiness test
 ward:python/use-implicit-booleaness-not-comparison | hc/integrations/github/forms.py:15 | tp | stripped label compared with != empty string, could be truthiness test
@@ -947,46 +908,7 @@ ward:python/use-maxsplit-arg | hc/api/views.py:199 | tp | only the first part of
 ward:python/use-maxsplit-arg | hc/api/views.py:206 | tp | takes first element of remote_addr.split(":") without maxsplit
 ward:python/use-maxsplit-arg | hc/api/views.py:884 | tp | takes first element of To header split on at-sign without maxsplit
 ward:python/use-maxsplit-arg | hc/front/views.py:494 | tp | takes first line of content via split newline index 0 without maxsplit
-ward:python/variable-declaration-usage-distance | hc/api/tests/test_check_model.py:320 | tp | dec unpacked here is first used about nine statements later, after jan assertions
-ward:python/variable-declaration-usage-distance | hc/api/tests/test_ping_by_slug.py:87 | tp | channel created here is only used in the final assertion after several statements
-ward:python/variable-declaration-usage-distance | hc/api/views.py:208 | tp | scheme is first read thirty lines and several statements after it is set
-ward:python/variable-declaration-usage-distance | hc/api/views.py:821 | tp | notification fetched in try is first used at the error assignment far below
-ward:python/variable-declaration-usage-distance | hc/api/views.py:887 | tp | unsigned is first read at the n. prefix check after the whole parse loop
-ward:python/variable-declaration-usage-distance | hc/front/tests/test_add_check.py:29 | tp | r is first read thirteen lines and eleven statements after it is set
-ward:python/variable-declaration-usage-distance | hc/front/tests/test_add_check.py:64 | tp | response r is only used in assertRedirects after five other statements
-ward:python/variable-declaration-usage-distance | hc/front/tests/test_transfer.py:81 | tp | alices_mail is only used in the final assertion several statements later
-ward:python/variable-declaration-usage-distance | hc/front/tests/test_update_channel.py:48 | tp | url is first used by the post call after channel setup and payload statements
-ward:python/variable-declaration-usage-distance | hc/front/views.py:244 | tp | num_down from the unpack is first read about fifty lines further down
-ward:python/variable-declaration-usage-distance | hc/front/views.py:697 | tp | schedule is first used inside the try after tz, ctx, an if and now_local
-ward:python/variable-declaration-usage-distance | hc/integrations/email/transport.py:47 | tp | headers dict is first used in emails.alert at the end of notify
-ward:python/variable-declaration-usage-distance | hc/integrations/github/views.py:96 | tp | project is first used in the except redirect after several statements
-ward:python/variable-declaration-usage-distance | hc/integrations/rocketchat/transport.py:20 | tp | url is first used in the ping_url f-string after many field additions
-ward:python/variable-declaration-usage-distance | hc/integrations/signal/tests/test_notify.py:153 | tp | socketobj is first used after save, flip setup and notify statements
-ward:python/variable-declaration-usage-distance | hc/integrations/signal/tests/test_notify.py:286 | tp | socketobj is first used after building other check and notify call
-ward:python/variable-declaration-usage-distance | hc/integrations/slack/transport.py:43 | tp | result dict is only returned at the end after many field additions
-ward:python/variable-declaration-usage-distance | hc/integrations/whatsapp/transport.py:74 | tp | url is only used in the final post call after auth, sid and data statements
-ward:python/variable-declaration-usage-distance | hc/lib/date.py:68 | tp | secs from the unpacking is first used in the last return, far below
-ward:python/variable-declaration-usage-distance | hc/lib/emails.py:46 | tp | body is first used when building Message after header and bounce handling
 ward:python/weak-password-hash | hc/settings.py:457 | tp | the MD5 password hasher is selected, here only for the test run for speed
-ward:python/while-used | hc/accounts/management/commands/createsuperuser.py:63 | tp | a while loop
-ward:python/while-used | hc/accounts/management/commands/createsuperuser.py:71 | tp | a while loop
-ward:python/while-used | hc/accounts/models.py:382 | tp | a while loop
-ward:python/while-used | hc/accounts/models.py:555 | tp | a while loop
-ward:python/while-used | hc/accounts/models.py:581 | tp | a while loop
-ward:python/while-used | hc/api/management/commands/sendalerts.py:201 | tp | main service loop uses while not shutdown
-ward:python/while-used | hc/api/management/commands/sendalerts.py:203 | tp | drain loop with while on handle_going_down
-ward:python/while-used | hc/api/management/commands/sendalerts.py:207 | tp | drain loop with while on process_one_flip
-ward:python/while-used | hc/api/management/commands/sendreports.py:110 | tp | main service loop uses while not shutdown
-ward:python/while-used | hc/api/management/commands/sendreports.py:118 | tp | while loop draining monthly reports
-ward:python/while-used | hc/api/management/commands/sendreports.py:122 | tp | while loop draining nags
-ward:python/while-used | hc/api/transports.py:180 | tp | retry loop written as while True
-ward:python/while-used | hc/integrations/signal/transport.py:141 | tp | socket read loop as while True
-ward:python/while-used | hc/integrations/signal/transport.py:177 | tp | retry loop written as while True
-ward:python/while-used | hc/lib/s3.py:107 | tp | retry loop written as while True
-ward:python/zip-without-explicit-strict | hc/api/admin.py:106 | tp | zip is called without strict
-ward:python/zip-without-explicit-strict | hc/api/admin.py:120 | tp | zip is called without strict
-ward:python/zip-without-explicit-strict | hc/front/templatetags/asciitable.py:36 | tp | zip is called without strict
-ward:python/zip-without-explicit-strict | hc/integrations/prometheus/views.py:109 | tp | zip is called without strict
 ward:python/blank-line-after-function | hc/accounts/models.py:311 | tp | a blank line follows the end of the docstring
 ward:python/blank-line-after-function | hc/accounts/models.py:366 | tp | a blank line follows the end of the docstring
 ward:python/blank-line-after-function | hc/accounts/models.py:407 | tp | a blank line follows the end of the docstring
@@ -1317,18 +1239,6 @@ ward:python/try-consider-else | hc/api/views.py:172 | tp | the return at the end
 ward:python/try-consider-else | hc/integrations/webhook/forms.py:12 | tp | the return at the end of the try body could stand in an else clause
 ward:python/try-consider-else | hc/lib/emails.py:24 | tp | the return at the end of the try body could stand in an else clause
 ward:python/try-consider-else | hc/lib/webauthn.py:63 | tp | the return at the end of the try body could stand in an else clause
-ward:python/try-except-in-loop | hc/api/management/commands/pruneobjects.py:26 | tp | the try statement with an except clause is inside the loop body
-ward:python/try-except-in-loop | hc/api/management/commands/prunepingsslow.py:30 | tp | the try statement with an except clause is inside the loop body
-ward:python/try-except-in-loop | hc/api/management/commands/submitchallenge.py:33 | tp | the try statement with an except clause is inside the loop body
-ward:python/try-except-in-loop | hc/api/migrations/0067_last_error_values.py:16 | tp | the try statement with an except clause is inside the loop body
-ward:python/try-except-in-loop | hc/api/migrations/0082_fill_last_notify.py:15 | tp | the try statement with an except clause is inside the loop body
-ward:python/try-except-in-loop | hc/api/transports.py:181 | tp | the try statement with an except clause is inside the loop body
-ward:python/try-except-in-loop | hc/front/views.py:1227 | tp | the try statement with an except clause is inside the loop body
-ward:python/try-except-in-loop | hc/integrations/signal/transport.py:178 | tp | the try statement with an except clause is inside the loop body
-ward:python/try-except-in-loop | hc/integrations/signal/transport.py:79 | tp | the try statement with an except clause is inside the loop body
-ward:python/try-except-in-loop | hc/integrations/signal/views.py:85 | tp | the try statement with an except clause is inside the loop body
-ward:python/try-except-in-loop | hc/lib/emails.py:24 | tp | the try statement with an except clause is inside the loop body
-ward:python/try-except-in-loop | hc/lib/s3.py:108 | tp | the try statement with an except clause is inside the loop body
 ward:python/typing-only-standard-library-import | hc/accounts/admin.py:4 | tp | every imported name is read only in annotations, and the module postpones their evaluation
 ward:python/typing-only-standard-library-import | hc/api/management/commands/sendalerts.py:6 | tp | every imported name is read only in annotations, and the module postpones their evaluation
 ward:python/typing-only-standard-library-import | hc/api/management/commands/sendreports.py:6 | tp | every imported name is read only in annotations, and the module postpones their evaluation
@@ -1387,7 +1297,6 @@ ward:python/unnecessary-assign | hc/accounts/admin.py:324 | tp | the name is ass
 ward:python/unnecessary-assign | hc/api/admin.py:233 | tp | the name is assigned and returned on the next line
 ward:python/unnecessary-assign | hc/api/admin.py:53 | tp | the name is assigned and returned on the next line
 ward:python/unnecessary-assign | hc/api/views.py:645 | tp | the name is assigned and returned on the next line
-ward:python/unused-import | hc/integrations/apprise/apps.py:26 | tp | the name is imported and never read; the noqa comment marks an availability probe, which a project listing needs
 ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/accounts/admin.py:282 | tp | a number is compared with zero where its truth value would do
 ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/accounts/admin.py:29 | tp | a number is compared with zero where its truth value would do
 ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/accounts/admin.py:36 | tp | a number is compared with zero where its truth value would do
@@ -1410,3 +1319,5 @@ ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/lib/date.py:30 |
 ward:python/use-implicit-booleaness-not-comparison-to-zero | hc/accounts/models.py:388 | un | weekday() returns the day number, and zero names Monday, so the comparison reads as a value, not as emptiness
 ward:python/verbose-log-message | hc/lib/s3.py:95 | tp | the message repeats the exception type that the logged traceback already shows
 ward:python/write-whole-file | hc/front/management/commands/pygmentize.py:24 | tp | the file is opened only to write one string with write()
+ward:python/trailing-comment | hc/front/tests/test_update_timeout.py:123 | tp | plain explanatory comment after code; it can sit on its own line
+ward:python/trailing-comment | hc/integrations/prometheus/views.py:58 | tp | plain explanatory comment after code; it can sit on its own line

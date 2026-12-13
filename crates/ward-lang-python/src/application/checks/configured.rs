@@ -183,7 +183,8 @@ fn handler_body_factory() -> CheckFactory {
             body.boolean_or("sole", false)?,
             body.boolean_or("unless-later", false)?,
             body.required("message")?,
-        );
+        )
+        .broad(body.boolean_or("broad", false)?);
         Ok(BuiltCheck::Unit(Box::new(check)))
     })
 }

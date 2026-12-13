@@ -146,6 +146,10 @@ fn empty_string_assignment(statement: &SyntaxNode) -> Option<String> {
 }
 
 fn concatenation(statement: &SyntaxNode, result: &str) -> Option<Hit> {
+    // str.join cannot consume an async iterator
+    if text(statement).trim_start().starts_with("async") {
+        return None;
+    }
     let lp = first_of_kind(statement, "for_stmt")?;
     let target = text(lp.children.get(1)?);
     let body = lp.children.iter().find(|c| c.kind == "block")?;

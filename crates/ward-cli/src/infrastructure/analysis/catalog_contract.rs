@@ -35,9 +35,25 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 204] = [
+const OPT_IN_ONLY: [&str; 218] = [
     // a null return after a call that always throws is reported, which the rule cannot see
     "ward:java/return-missing-nullable",
+    // #1218: libraries report these where the shape is fixed by an interface, a protocol or a project convention, below the minimum of their preset
+    "ward:python/variable-declaration-usage-distance",
+    "ward:python/first-word-uncapitalized",
+    "ward:python/while-used",
+    "ward:python/type-check-without-type-error",
+    "ward:python/misplaced-bare-raise",
+    "ward:python/private-member-access",
+    "ward:python/zip-without-explicit-strict",
+    "ward:python/unused-async",
+    "ward:python/math-constant",
+    "ward:python/try-except-in-loop",
+    "ward:python/unused-method",
+    "ward:python/float-equality-comparison",
+    "ward:python/unused-argument",
+    // #1218: a test of a trait impl for the list names the type the rule asks to avoid
+    "ward:rust/linkedlist",
     // pedantic, nursery and restriction rules of batch 20 that report idiomatic code or decide from names in one file
     "ward:rust/inherent-to-string-shadow-display",
     "ward:rust/into-iter-without-iter",

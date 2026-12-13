@@ -6,3 +6,10 @@ for w in words:
 num = 0
 for w in words:
     num += 1
+
+
+async def gather(stream):
+    text = ""
+    async for chunk in stream:
+        text += chunk
+    return text

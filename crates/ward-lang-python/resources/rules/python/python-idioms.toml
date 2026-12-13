@@ -475,7 +475,7 @@ language = "python"
 capability = "SYNTAX"
 severity = "error"
 category = "correctness"
-presets = ["strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
@@ -694,6 +694,11 @@ shape = [
 ]
 scope-shape = [
   "(^ (parameters .. (^ #request) ..))",
+]
+# a test body is no fixture, so a yield cannot replace its callback
+ancestor-kinds = ["funcdef"]
+not-ancestor-shape = [
+  "(funcdef 'def' NAME/^test/ ..)",
 ]
 message = "a finalizer callback registered with request.addfinalizer is clearer as a yield fixture"
 '''

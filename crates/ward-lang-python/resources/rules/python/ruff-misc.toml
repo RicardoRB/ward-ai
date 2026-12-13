@@ -386,6 +386,11 @@ shape = [
 not-parent-shape = [
   "(decorated (| (decorator '@' #classmethod|staticmethod NEWLINE) (decorators .. (decorator '@' #classmethod|staticmethod NEWLINE) ..)) ..)",
 ]
+# a function nested in another function is local, not public
+ancestor-kinds = ["funcdef"]
+not-ancestor-shape = [
+  "(funcdef ..)",
+]
 message = "the public function has no return annotation"
 '''
 

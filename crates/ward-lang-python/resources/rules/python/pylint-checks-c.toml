@@ -163,6 +163,11 @@ every-ancestor-kinds = ["classdef"]
 every-ancestor-shape = [
   "(classdef 'class' $c ..)",
 ]
+# in a function nested in a method, zero-argument super() would see the inner function's first parameter
+ancestor-kinds = ["classdef"]
+not-ancestor-shape = [
+  "(classdef .. (^ (funcdef .. (^ (funcdef .. (^ (atom_expr #super ..)))))))",
+]
 message = "super() takes no arguments on Python 3"
 '''
 
@@ -546,7 +551,7 @@ language = "python"
 capability = "SYNTAX"
 severity = "error"
 category = "style"
-presets = ["standard", "strict"]
+presets = []
 body = '''
 check = "unused-name"
 problem = "unused-argument"

@@ -35,12 +35,18 @@ body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
 shape = [
+  "(atom_expr #Markup (trailer '(' (arglist $t:NAME) ')'))",
   "(atom_expr #Markup (trailer '(' (arglist (! STRING) ..) ')'))",
   "(atom_expr #markupsafe (trailer '.' #Markup) (trailer '(' (arglist (! STRING) ..) ')'))",
   "(atom_expr #flask (trailer '.' #Markup) (trailer '(' (arglist (! STRING) ..) ')'))",
 ]
 not-root-shape = [
   "(! (^ (| (import_name 'import' (^ #markupsafe|flask|jinja2)) (import_from 'from' (^ #markupsafe|flask|jinja2) 'import' ..))))",
+]
+# a name that the enclosing function binds to a string literal holds no untrusted data
+every-ancestor-kinds = ["funcdef"]
+every-ancestor-not-shape = [
+  "(funcdef .. (^ (expr_stmt $t '=' STRING)) ..)",
 ]
 message = "Markup marks a value that is not a literal as safe, so it is not escaped; build the markup with format_html or escape the parts"
 '''
