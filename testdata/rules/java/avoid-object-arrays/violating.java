@@ -6,3 +6,10 @@ class T {
     void save(User[] users) {
     }
 }
+
+class Annotated {
+    @Deprecated
+    User[] old() {
+        return null;
+    }
+}

@@ -55,3 +55,58 @@ final class StringUtils {
     return value != null && !value.isBlank();
   }
 }
+
+@NullMarked
+class CallGuarded {
+  @Nullable String find() {
+    return null;
+  }
+
+  int early() {
+    if (find() == null) {
+      return 0;
+    }
+    return find().length();
+  }
+
+  int inside() {
+    if (find() != null) {
+      return find().length();
+    }
+    return 0;
+  }
+}
+
+@NullMarked
+class Sized {
+  @Nullable String first() {
+    return null;
+  }
+
+  int size() {
+    return 0;
+  }
+
+  int guardedBySize() {
+    if (size() > 0) {
+      return first().length();
+    }
+    return 0;
+  }
+}
+
+@NullMarked
+class Linked {
+  private @Nullable Linked next;
+
+  @Nullable Linked next() {
+    return (Linked) next;
+  }
+
+  int depth() {
+    if (next == null) {
+      return 0;
+    }
+    return next().depth() + 1;
+  }
+}

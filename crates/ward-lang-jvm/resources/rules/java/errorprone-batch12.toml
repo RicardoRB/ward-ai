@@ -128,6 +128,7 @@ not-shape = [
   "(^ (statement 'for' ..))",
   "(^ (statement 'while' ..))",
   "(^ (statement 'do' ..))",
+  "(statement 'try' (block '{' .. (_ (^ (methodCall IDENTIFIER/^assert/ (arguments ..)))) '}') ..)",
 ]
 message = "this test catches an exception without failing when none is thrown, so it passes when the call does not throw; call fail() at the end of the try block"
 '''

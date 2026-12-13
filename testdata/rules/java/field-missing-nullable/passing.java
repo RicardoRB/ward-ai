@@ -6,6 +6,8 @@ final class Session {
   private @Nullable String token = null;
   private String user = "guest";
   private int count = 0;
+  private byte @Nullable [] buffer = null;
+  private @Nullable String @Nullable [] parts = null;
 
   void reset() {
     String user = null;

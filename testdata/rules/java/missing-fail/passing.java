@@ -45,6 +45,16 @@ public class ParserTest {
     assertTrue(threw);
   }
 
+  @Test
+  public void assertsWhenNothingIsThrown() {
+    try {
+      parse("");
+      assertEquals(1, 2);
+    } catch (IllegalArgumentException e) {
+      assertEquals("empty", e.getMessage());
+    }
+  }
+
   void log(Exception e) {}
 
   void parse(String text) {}

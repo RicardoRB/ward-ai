@@ -35,7 +35,9 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 203] = [
+const OPT_IN_ONLY: [&str; 204] = [
+    // a null return after a call that always throws is reported, which the rule cannot see
+    "ward:java/return-missing-nullable",
     // pedantic, nursery and restriction rules of batch 20 that report idiomatic code or decide from names in one file
     "ward:rust/inherent-to-string-shadow-display",
     "ward:rust/into-iter-without-iter",

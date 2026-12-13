@@ -166,15 +166,21 @@ fn guards_throw(guard: Option<&SyntaxNode>) -> bool {
         .is_some_and(|then| all_descendants(then).into_iter().any(|n| n.kind == "'throw'"))
 }
 
-/// Whether the body assigns `name` before the offset: a comparison after that reads the new value.
+/// Whether the comparison at `offset` can read a value the body assigned to `name`: the assignment
+/// comes before it, or both sit in one loop, where a later pass reads what an earlier one assigned.
 fn assigned_before(body: &SyntaxNode, name: &str, offset: usize) -> bool {
-    all_descendants(body).into_iter().any(|n| {
-        n.kind == "expression"
-            && n.children.len() == 3
-            && n.children[1].kind == "'='"
-            && text(&n.children[0]) == name
-            && n.span.start_offset() < offset
-    })
+    let assigns: Vec<usize> = all_descendants(body)
+        .into_iter()
+        .filter(|n| n.kind == "expression" && n.children.len() == 3 && n.children[1].kind == "'='" && text(&n.children[0]) == name)
+        .map(|n| n.span.start_offset())
+        .collect();
+    let spans = |n: &SyntaxNode| (n.span.start_offset(), n.span.end_offset());
+    let in_loop = |n: &&SyntaxNode| {
+        let (start, end) = spans(n);
+        let looped = n.kind == "statement" && n.children.first().is_some_and(|c| matches!(c.kind.as_str(), "'for'" | "'while'" | "'do'"));
+        looped && (start..end).contains(&offset) && assigns.iter().any(|a| (start..end).contains(a))
+    };
+    assigns.iter().any(|a| *a < offset) || all_descendants(body).iter().any(in_loop)
 }
 
 /// A reference parameter with no nullness annotation that the body compares with `null`, in a file
@@ -208,6 +214,12 @@ fn nulled_names(class: &SyntaxNode) -> Vec<String> {
         .collect()
 }
 
+/// Whether the declared type carries a type-use nullness annotation, as in `byte @Nullable []`.
+fn annotated_type(declaration: &SyntaxNode) -> bool {
+    kid(declaration, "typeType")
+        .is_some_and(|ty| all_descendants(ty).into_iter().any(|n| n.kind == "annotation" && NULLNESS.contains(&simple_name(n).as_str())))
+}
+
 /// A reference field with no nullness annotation that is set to `null`, by its initializer or by
 /// an assignment in the type, in a file that marks nullness elsewhere.
 pub fn field_missing_nullable() -> FindBoxed {
@@ -224,7 +236,7 @@ pub fn field_missing_nullable() -> FindBoxed {
                     let id = kid(d, "variableDeclaratorId").map(text).unwrap_or_default();
                     d.children.last().is_some_and(|init| init.kind == "variableInitializer" && is_null(init)) || nulled.contains(&id)
                 });
-                if !primitive && set_null && named(member.holder, &NULLNESS).is_empty() {
+                if !primitive && set_null && named(member.holder, &NULLNESS).is_empty() && !annotated_type(member.node) {
                     hits.push(Hit::at(member.node.span));
                 }
             }

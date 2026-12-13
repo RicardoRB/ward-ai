@@ -4,7 +4,7 @@
 //! `Pattern.compile`, either inline or in a field, and the matcher is a local of the method.
 use super::flow::Call;
 use super::model::{Method, Type};
-use super::syntax::scan;
+use super::syntax::{expressions, operator, scan};
 use ward_analysis_engine::domain::check::{text, visits};
 
 /// Whether `found` is `m.group(x)` on a local matcher of a constant pattern whose group `x` is
@@ -42,7 +42,10 @@ fn pattern_of(matcher: &str, ty: &Type<'_>, method: &Method<'_>) -> Option<Strin
                 .any(|visit| text(visit.node) == matcher)
         })?;
     let written = text(declaration);
-    let (_, init) = written.split_once('=')?;
+    let init = match written.split_once('=') {
+        Some((_, init)) => init.to_owned(),
+        None => assigned(matcher, method)?,
+    };
     let (source, _) = init.trim().split_once(".matcher(")?;
     let source = source.trim();
     if let Some(inline) = source.strip_prefix("Pattern.compile(") {
@@ -52,6 +55,15 @@ fn pattern_of(matcher: &str, ty: &Type<'_>, method: &Method<'_>) -> Option<Strin
     let field_text = text(field.node);
     let (_, init) = field_text.split_once('=')?;
     compiled(init.trim().strip_prefix("Pattern.compile(")?)
+}
+
+/// The value the one assignment `matcher = value` of the method gives a matcher declared without one.
+fn assigned(matcher: &str, method: &Method<'_>) -> Option<String> {
+    let mut values = expressions(method.body)
+        .into_iter()
+        .filter(|expression| operator(expression) == "=" && text(&expression.children[0]) == matcher);
+    let value = values.next()?;
+    values.next().is_none().then(|| text(&value.children[2]))
 }
 
 /// The literal that starts `rest` when it is the first argument of the call.

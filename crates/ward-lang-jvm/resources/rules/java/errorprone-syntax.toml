@@ -118,8 +118,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (& (^ (expression 'new' (creator (createdName #StringBuilder|StringBuffer) ..))) (^ (methodCall #append (arguments ..)))) '.' (methodCall #toString (arguments '(' ')')))",
+  "(expression (& (^ (expression 'new' (creator (createdName #StringBuilder|StringBuffer) ..))) (^ (methodCall #append (arguments ..))) (^ (expressionList (! (| STRING_LITERAL DECIMAL_LITERAL CHAR_LITERAL))))) '.' (methodCall #toString (arguments '(' ')')))",
 ]
+# a chain of literals only builds a new String object, which `+` of constants would fold into the pooled one
 not-shape = [
   "(expression (^ (methodCall #reverse|insert|delete|deleteCharAt|replace|setLength|setCharAt|appendCodePoint|ensureCapacity|trimToSize|substring|subSequence|indexOf|lastIndexOf (arguments ..))) '.' _)",
   "(^ (arguments '(' (^ (expression 'new' (creator (createdName #StringBuilder|StringBuffer) ..))) ..))",

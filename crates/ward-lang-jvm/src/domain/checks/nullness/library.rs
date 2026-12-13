@@ -110,9 +110,22 @@ pub(super) fn nullable(expression: &SyntaxNode, ty: &Type<'_>, method: &Method<'
     receiver_type(&found.receiver, ty, method)
         .is_some_and(|receiver| {
             returns_null(&receiver, &found)
+                && !named_class_package(&found)
                 && !checked(&found, method)
                 && !regex_group::required(&found, ty, method)
         })
+}
+
+/// `Name.class.getPackage()` on a class literal of a named class: only array, primitive and `void`
+/// classes have no package (and since Java 9 the unnamed package is a `Package` too).
+fn named_class_package(found: &Call<'_>) -> bool {
+    let Some(name) = found.receiver.strip_suffix(".class") else {
+        return false;
+    };
+    found.name == "getPackage"
+        && !name.contains('[')
+        && name != "void"
+        && !super::calls::PRIMITIVES.contains(&name)
 }
 
 fn returns_null(receiver: &str, call: &Call<'_>) -> bool {
@@ -171,7 +184,10 @@ fn asks(other: &Call<'_>, found: &Call<'_>, written: &str) -> bool {
         && ["computeIfAbsent", "put"].contains(&other.name.as_str());
     let checks = CHECKS.contains(&other.name.as_str())
         && other.args.first().is_some_and(|arg| text(arg) == written);
-    membership || stored || checks
+    // `assertInstanceOf(type, value)` fails for a null value.
+    let instance = other.name == "assertInstanceOf"
+        && other.args.get(1).is_some_and(|arg| text(arg) == written);
+    membership || stored || checks || instance
 }
 
 /// The simple name, without type arguments, of the declared type of `name`: a local, a parameter,

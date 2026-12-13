@@ -80,6 +80,27 @@ class Library {
     return e.getCause().getMessage();
   }
 
+  // The matcher is declared apart and assigned once; group 1 is the outer group and always takes part.
+  int assignedMatcher(String arg) {
+    Matcher first, second;
+    if ((first = STEP.matcher(arg)).matches()) {
+      return first.group(1).length();
+    }
+    return 0;
+  }
+
+  String assertedType(Exception e) {
+    assertInstanceOf(IllegalStateException.class, e.getCause());
+    return e.getCause().getMessage();
+  }
+
+  private static final Pattern STEP = Pattern.compile("((a)?(b)?)n(c)?");
+
+  // A class literal of a named class has a package.
+  String packageOfLiteral() {
+    return Library.class.getPackage().getName();
+  }
+
   interface Registry {
     String get(String key);
   }

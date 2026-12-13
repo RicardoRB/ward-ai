@@ -20,5 +20,15 @@ public class ParserTest {
     }
   }
 
+  @Test
+  public void assertsBeforeTheCall() {
+    try {
+      assertEquals(1, 1);
+      parse("");
+    } catch (IllegalArgumentException e) {
+      assertEquals("empty", e.getMessage());
+    }
+  }
+
   void parse(String text) {}
 }

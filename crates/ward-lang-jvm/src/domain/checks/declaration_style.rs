@@ -285,15 +285,32 @@ pub fn do_not_use_threads() -> FindBoxed {
     })
 }
 
-/// A field or local variable declared with the `Map` interface.
+/// A field declared with the `Map` interface and given a new map that is not a concurrent one. A field
+/// with no initializer, or one set from a call, is left alone, and so is a local, which never leaves its method.
 pub fn use_concurrent_hash_map() -> FindBoxed {
     Box::new(|root, _| {
-        declared_types(root, &["fieldDeclaration", "localVariableDeclaration"])
+        visits(root, &|k| k == "fieldDeclaration")
             .into_iter()
-            .filter(|t| used_type(t, &["Map"], &["java.util."]))
-            .map(|t| Hit::at(t.span))
+            .filter_map(|v| kid(v.node, "typeType").map(|ty| (v.node, ty)))
+            .filter(|(declaration, ty)| used_type(ty, &["Map"], &["java.util."]) && creates_plain_map(declaration))
+            .map(|(_, ty)| Hit::at(ty.span))
             .collect()
     })
+}
+
+/// Whether a declarator of the declaration starts from `new X(...)` with an `X` that is not a concurrent map.
+fn creates_plain_map(declaration: &SyntaxNode) -> bool {
+    kid(declaration, "variableDeclarators")
+        .into_iter()
+        .flat_map(|list| kids(list, "variableDeclarator"))
+        .filter_map(|declarator| kid(declarator, "variableInitializer"))
+        .filter_map(|initializer| kid(initializer, "expression"))
+        .any(|value| {
+            let [new, creator] = value.children.as_slice() else { return false };
+            text(new) == "new"
+                && kid(creator, "createdName")
+                    .is_some_and(|created| !type_name(created, &["java.util.", "java.util.concurrent."]).starts_with("Concurrent"))
+        })
 }
 
 /// A `new` of a class that a newer one replaces.

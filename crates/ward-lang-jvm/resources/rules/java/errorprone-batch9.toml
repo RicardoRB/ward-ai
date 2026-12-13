@@ -263,9 +263,10 @@ shape = [
   "(methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType ..) '[' ']' ..)) _ ..)",
   "(formalParameter (typeType (classOrInterfaceType ..) '[' ']' ..) (variableDeclaratorId ..))",
 ]
-every-ancestor-kinds = ["methodDeclaration"]
+every-ancestor-kinds = ["methodDeclaration", "classBodyDeclaration"]
 every-ancestor-not-shape = [
   "(methodDeclaration _ (identifier #main) (formalParameters '(' (formalParameter (typeType (classOrInterfaceType (classType (typeIdentifier #String))) '[' ']') _) ')') ..)",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. (identifier #Override)) ..))) ..)",
 ]
 not-shape = [
   "(methodDeclaration _ (identifier #main) (formalParameters '(' (formalParameter (typeType (classOrInterfaceType (classType (typeIdentifier #String))) '[' ']') _) ')') ..)",
