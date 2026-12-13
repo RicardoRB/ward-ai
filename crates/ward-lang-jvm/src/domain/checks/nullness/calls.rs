@@ -13,7 +13,7 @@ use ward_analysis_engine::domain::check::{text, visits};
 
 const MARKED: &str = "org.jspecify.annotations.NullMarked";
 const UNMARKED: &str = "org.jspecify.annotations.NullUnmarked";
-const PRIMITIVES: [&str; 8] = [
+pub(super) const PRIMITIVES: [&str; 8] = [
     "boolean", "byte", "char", "short", "int", "long", "float", "double",
 ];
 /// The children of `a[i]`: the array, `[`, the index and `]`.

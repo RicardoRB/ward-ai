@@ -9,3 +9,15 @@ final class Names {
     return name;
   }
 }
+
+@NullMarked
+final class Walker {
+  int steps(Node node, Node other) {
+    int count = 0;
+    while (node != null) {
+      count++;
+      other = other.next();
+    }
+    return count;
+  }
+}

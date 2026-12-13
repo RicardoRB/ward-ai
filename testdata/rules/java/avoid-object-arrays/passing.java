@@ -12,3 +12,14 @@ class T {
     public static void main(String[] args) {
     }
 }
+
+class Mandated implements Shape {
+    @Override
+    public Type[] bounds() {
+        return null;
+    }
+
+    @Override
+    public void accept(Type[] types) {
+    }
+}

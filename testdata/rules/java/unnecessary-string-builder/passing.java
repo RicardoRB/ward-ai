@@ -27,6 +27,11 @@ class Joiner {
         return new java.util.StringJoiner(",").add(new StringBuilder(text)).toString();
     }
 
+    String freshString() {
+        // the builder makes a new String object; "tr" + "ue" would be the pooled constant
+        return new StringBuilder("tr").append("ue").append('!').toString();
+    }
+
     String text() {
         // new StringBuilder().append("a").toString()
         return "new StringBuilder().append(\"a\").toString()";

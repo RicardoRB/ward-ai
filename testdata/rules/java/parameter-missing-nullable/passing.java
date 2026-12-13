@@ -25,6 +25,23 @@ final class Names {
     return name;
   }
 
+  int steps(Node node) {
+    int count = 0;
+    while (node != null) {
+      count++;
+      node = node.parent();
+    }
+    return count;
+  }
+
+  int cursor(Node start) {
+    int count = 0;
+    for (; start != null; start = start.next()) {
+      count++;
+    }
+    return count;
+  }
+
   String normalize(String name) {
     return name;
   }

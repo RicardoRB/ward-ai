@@ -110,4 +110,28 @@ class Library {
     m.matches();
     return m.group(2).length();
   }
+
+  int assignedOptionalGroup(String text) {
+    Matcher m;
+    if ((m = Pattern.compile("a(b)?").matcher(text)).matches()) {
+      return m.group(1).length();
+    }
+    return 0;
+  }
+
+  int assignedTwice(String text) {
+    Matcher m;
+    m = Pattern.compile("(a)").matcher(text);
+    m = Pattern.compile("(a)?").matcher(text);
+    m.matches();
+    return m.group(1).length();
+  }
+
+  String packageOfArrayLiteral() {
+    return String[].class.getPackage().getName();
+  }
+
+  String packageOfPrimitiveLiteral() {
+    return int.class.getPackage().getName();
+  }
 }

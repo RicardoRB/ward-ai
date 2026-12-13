@@ -21,3 +21,16 @@ class Deref {
     return find().length();
   }
 }
+
+@NullMarked
+class Unchecked {
+  private @Nullable Unchecked next;
+
+  @Nullable Unchecked next() {
+    return (Unchecked) next;
+  }
+
+  int depth() {
+    return next().depth() + 1;
+  }
+}
