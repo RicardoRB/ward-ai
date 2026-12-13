@@ -832,6 +832,8 @@ shape = [
 ]
 not-shape = [
   "(^ (method_declaration .. (member_name #Equals) ..))",
+  # another part of a partial struct, or a source generator, can supply Equals
+  "(type_declaration .. (modifier 'partial') ..)",
 ]
 message = "the public struct does not override Equals, so comparing two values uses reflection and boxes them; override Equals and GetHashCode"
 '''

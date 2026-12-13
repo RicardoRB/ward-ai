@@ -178,7 +178,10 @@ impl Walk {
     }
 
     fn read(&mut self, name: &SyntaxNode) {
-        self.builder.reference(&text(name), name.span, ReferenceAccess::Read);
+        let value = text(name);
+        // `$model` reads the projection of the property wrapper `model`.
+        let read = value.strip_prefix('$').filter(|rest| rest.starts_with(|c: char| c.is_alphabetic() || c == '_')).unwrap_or(&value);
+        self.builder.reference(read, name.span, ReferenceAccess::Read);
     }
 
     fn import_declaration(&mut self, node: &SyntaxNode) {

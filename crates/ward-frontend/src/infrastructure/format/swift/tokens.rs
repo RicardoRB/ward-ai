@@ -64,11 +64,15 @@ fn is_postfix_mark(src: &Source, token: &Tk) -> bool {
     if !POSTFIX.contains(&token.text.as_str()) || token.start == 0 {
         return false;
     }
-    !src.char_at(token.start - 1).is_whitespace()
+    // The second `?` of `??` is part of the operator, not a mark on an operand.
+    let before = src.char_at(token.start - 1);
+    !before.is_whitespace() && before != '?'
 }
 
 pub(super) fn is_prefix(src: &Source, before: Option<&Tk>, operator: &Tk) -> bool {
     PREFIX_CAPABLE.contains(&operator.text.as_str())
+        // An operator with a space after it is binary, as in `} + other`.
+        &&!src.char_at(operator.stop + 1).is_whitespace()
         && !is_operand_end(src, before)
         && !is_adjacent_operator(before, operator)
         && !is_keyword_mark(before, operator)
@@ -113,6 +117,20 @@ pub(super) fn has_no_left_operand(src: &Source, before: Option<&Tk>, previous: &
 pub(super) fn starts_dot_operator(src: &Source, dot: &Tk) -> bool {
     let after = src.char_at(dot.stop + 1);
     after != '.' && after != '\0' && is_operator_text(&after.to_string())
+}
+
+/// The first dot of a `...` or `..<` that a member starting with a dot follows (`.min ... .max`): the
+/// operator keeps a space on both sides, or the member would turn it into a postfix operator.
+pub(super) fn starts_range_before_member(src: &Source, dot: &Tk) -> bool {
+    let at = dot.start;
+    if src.char_at(at) != '.' || src.char_at(at + 1) != '.' || !matches!(src.char_at(at + 2), '.' | '<') {
+        return false;
+    }
+    let mut next = at + 3;
+    while src.char_at(next).is_whitespace() {
+        next += 1;
+    }
+    src.char_at(next) == '.'
 }
 
 fn is_adjacent_operator(before: Option<&Tk>, token: &Tk) -> bool {

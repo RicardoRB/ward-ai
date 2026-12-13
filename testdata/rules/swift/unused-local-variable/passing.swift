@@ -47,3 +47,17 @@ func tracked(session: Session?) {
     current = nil
     print(weakSession as Any)
 }
+
+func resetAll() {
+    let counters = makeCounters()
+    for counters in counters {
+        counters.reset()
+    }
+}
+
+struct Menu {
+    var body: some View {
+        @Bindable var model = Model.shared
+        return Toggle("on", isOn: $model.enabled)
+    }
+}
