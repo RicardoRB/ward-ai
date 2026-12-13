@@ -30,6 +30,7 @@ shape = [
 ]
 not-shape = [
   "(^ (functionLiteral (lambdaParameters ..) ..))",
+  "(^ (functionLiteral .. (^ 'this') ..))",
   "(^ (statements .. (statement (! (| (expression (postfixUnaryExpression #it (postfixUnaryOperation '.' ..)) ..) (postfixUnaryExpression #it (postfixUnaryOperation '.' ..))))) ..))",
 ]
 message = "every statement of this also lambda starts from it; use apply, where the receiver is this"

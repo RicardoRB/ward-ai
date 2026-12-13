@@ -78,6 +78,7 @@ fn cognitive_complexity(body: &RuleBody, _table: &ModifierTable) -> Result<Built
             kinds: body.strings("structures")?,
             requires_sibling: body.string_map("requires-sibling")?,
             cancelled_by: body.string_map("cancelled-by")?,
+            except_first_child: body.string_map("except-first-child")?,
         },
         flat: body.strings("flat")?,
         chaining: body.optional_strings("chaining")?,

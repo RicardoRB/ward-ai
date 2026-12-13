@@ -26,6 +26,9 @@ check = "forbidden-node"
 kinds = ["functionDeclaration"]
 shape = ["(functionDeclaration .. 'fun' #clone (functionValueParameters '(' RPAREN) ..)"]
 not-shape = ["(^ (postfixUnaryExpression 'super' (postfixUnaryOperation '.' (postfixUnaryExpression #clone ..)) ..))"]
+# Only a class that can have subclasses gets a copy of the wrong type.
+ancestor-kinds = ["classDeclaration"]
+ancestor-shape = ["(classDeclaration (modifierList .. (^ (| 'open' 'abstract' 'sealed')) ..) ..)"]
 message = "clone does not call super.clone(), so a subclass gets a copy of the wrong type"
 '''
 

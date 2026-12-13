@@ -19,3 +19,12 @@ class Empty
 
 val text = "class Point(val x: Int)"
 // class Point(val x: Int)
+
+class Node(val mode: Int) {
+    var index: Int = 0
+    lateinit var parent: Node
+}
+
+class Counter(val start: Int) {
+    val next: Int get() = start + 1
+}

@@ -20,7 +20,7 @@ language = "kotlin"
 capability = "SYNTAX"
 severity = "error"
 category = "complexity"
-presets = ["strict"]
+presets = []
 options.max = { type = "integer", min = 0 }
 body = '''
 check = "kotlin-class-data-abstraction-coupling"

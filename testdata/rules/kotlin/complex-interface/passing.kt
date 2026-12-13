@@ -30,3 +30,33 @@ class Wide2 {
 
 val text = "interface A { fun a() }"
 // interface A { fun a() }
+
+external interface Dirent {
+    fun a(): Int
+    fun b(): Int
+    fun c(): Int
+    fun d(): Int
+    fun e(): Int
+    fun f(): Int
+    fun g(): Int
+    fun h(): Int
+    fun i(): Int
+    fun j(): Int
+    fun k(): Int
+    fun l(): Int
+}
+
+actual interface Sink {
+    fun a(): Int
+    fun b(): Int
+    fun c(): Int
+    fun d(): Int
+    fun e(): Int
+    fun f(): Int
+    fun g(): Int
+    fun h(): Int
+    fun i(): Int
+    fun j(): Int
+    fun k(): Int
+    fun l(): Int
+}

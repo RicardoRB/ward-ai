@@ -37,3 +37,7 @@ val DEFAULT_METHODS = listOf("get", "post")
 fun discard() {
     val _ = compute()
 }
+
+actual val ApplicationDispatcher: Int = 0
+
+external val Host_Value: Int

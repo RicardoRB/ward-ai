@@ -159,6 +159,8 @@ check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
 shape = ["(postfixUnaryExpression (literalConstant (stringLiteral (multiLineStringLiteral .. (multiLineStringContent MultiLineStrText/\\n/) ..))) ..)"]
 not-shape = ["(postfixUnaryExpression literalConstant (postfixUnaryOperation '.' (postfixUnaryExpression #trimIndent|trimMargin ..)) ..)"]
+ancestor-kinds = ["postfixUnaryExpression"]
+not-ancestor-shape = ["(postfixUnaryExpression (parenthesizedExpression ..) (postfixUnaryOperation '.' (postfixUnaryExpression #trimIndent|trimMargin ..)) ..)"]
 message = "this raw string spans several lines and keeps the indentation of the source; call trimIndent() or trimMargin() on it"
 '''
 
@@ -196,6 +198,8 @@ shape = [
 not-shape = [
   "(propertyDeclaration (modifierList .. 'override' ..) ..)",
   "(classParameter (modifierList .. 'override' ..) ..)",
+  "(propertyDeclaration (modifierList .. 'actual' ..) ..)",
+  "(classParameter (modifierList .. 'actual' ..) ..)",
 ]
 not-inside = ["functionBody", "functionLiteral"]
 message = "a Boolean property reads as a question; start its name with is, has or are"

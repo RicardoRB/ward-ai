@@ -10,3 +10,12 @@ class Account {
         println(count)
     }
 }
+
+class Paths {
+    val Any.packagePath: String get() = "x"
+
+    fun resolve() {
+        val packagePath = "y"
+        println(packagePath)
+    }
+}

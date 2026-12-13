@@ -14,3 +14,7 @@ class Box : Comparable<Box> {
 interface Shape {
     fun area(): Int
 }
+
+actual fun of(): Int = 0
+
+external fun f(): Int

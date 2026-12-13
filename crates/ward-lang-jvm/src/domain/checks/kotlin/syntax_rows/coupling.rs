@@ -182,7 +182,8 @@ fn paths(node: &SyntaxNode) -> u64 {
             let body = child(node, "block").map_or(1, paths);
             body + node.children.iter().filter(|c| c.kind == "catchBlock").map(paths).sum::<u64>()
         }
-        "functionLiteral" => 1,
+        // The members of an anonymous object or a local declaration run on their own, not in this path.
+        "functionLiteral" | "objectLiteral" | "functionDeclaration" | "classDeclaration" | "objectDeclaration" => 1,
         _ => node.children.iter().fold(1, |total, part| product(total, paths(part))),
     }
 }

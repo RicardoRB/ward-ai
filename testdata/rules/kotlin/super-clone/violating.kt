@@ -1,11 +1,11 @@
 package fixture
 
-class A : Cloneable {
+open class A : Cloneable {
     override fun clone(): Any {
         return A()
     }
 }
 
-class B : Cloneable {
+open class B : Cloneable {
     public override fun clone(): B = B()
 }

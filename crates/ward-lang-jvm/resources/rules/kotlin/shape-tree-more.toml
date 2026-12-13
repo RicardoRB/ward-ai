@@ -11,7 +11,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["functionDeclaration"]
 shape = ["(functionDeclaration .. (identifier Identifier/^[A-Za-z_][A-Za-z0-9_]?$/) ..)"]
-not-shape = ["(functionDeclaration (functionModifierList .. 'override' ..) ..)"]
+not-shape = [
+  "(functionDeclaration (functionModifierList .. 'override' ..) ..)",
+  "(functionDeclaration (functionModifierList .. 'actual' ..) ..)",
+  "(functionDeclaration (functionModifierList .. 'external' ..) ..)",
+]
 message = "the function name is shorter than three characters; give it a name that says what it does"
 '''
 

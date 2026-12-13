@@ -2,7 +2,7 @@
 use super::node_filter::NodeFilter;
 use super::rule_check::RuleCheck;
 use super::shape::Shape;
-use super::walk::{Visit, first_leaf, leaf_text, spaced_text, text};
+use super::walk::{Visit, first_leaf, leaf_text, leaves, spaced_text, text};
 use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleMatch;
 use std::collections::BTreeSet;
@@ -99,6 +99,8 @@ pub struct Condition {
     pub scope_shape_for: BTreeSet<String>,
     /// A pattern found in the node's text.
     pub text: Option<JavaRegex>,
+    /// A pattern that no token of the node may match when it starts a line (`not-line-start-token`).
+    pub not_line_start_token: Option<JavaRegex>,
     /// Kinds of which a direct child must exist.
     pub with_child: BTreeSet<String>,
     /// Kinds of which no direct child may exist (`comment` keeps a commented block out).
@@ -197,6 +199,13 @@ impl RuleCheck for ForbiddenNodeCheck {
     }
 }
 
+/// Whether a token of `node` that `pattern` matches whole sits on a later line than the token before it.
+fn starts_a_line(pattern: &JavaRegex, node: &SyntaxNode) -> bool {
+    leaves(node)
+        .windows(2)
+        .any(|pair| pair[1].span.start_line() > pair[0].span.end_line() && pattern.is_whole_match(leaf_text(pair[1])))
+}
+
 fn found(pattern: Option<&JavaRegex>, text: &str) -> bool {
     pattern.is_some_and(|p| p.is_match(text))
 }
@@ -267,7 +276,7 @@ impl Condition {
     fn own_text_ok(&self, visit: &Visit<'_>) -> bool {
         self.text.as_ref().is_none_or(|pattern| {
             keyword_starts(pattern.pattern(), visit.node) && pattern.is_match(&text(visit.node))
-        })
+        }) && self.not_line_start_token.as_ref().is_none_or(|pattern| !starts_a_line(pattern, visit.node))
     }
 
     fn shape_ok(&self, visit: &Visit<'_>) -> bool {

@@ -86,11 +86,23 @@ impl RuleCheck for KotlinEmptyBlockCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         visits(root, &|kind| self.kinds.contains(kind))
             .into_iter()
+            .filter(|visit| !is_drain_loop(visit.node))
             .filter_map(|visit| self.body_of(visit.node))
             .filter(|body| !has_content(body))
             .map(|body| RuleMatch::at(body.span, self.message.clone()))
             .collect()
     }
+}
+
+/// A `while` whose condition calls something does its work there (`while (source.read(buffer) != -1L) {}`),
+/// so its empty body is the point and the loop cannot be removed.
+fn is_drain_loop(owner: &SyntaxNode) -> bool {
+    owner.kind == "whileExpression"
+        && owner
+            .children
+            .iter()
+            .filter(|c| c.kind != BODY)
+            .any(|c| descendants(c).iter().any(|n| n.kind == "callSuffix"))
 }
 
 /// Reports a `when` with no entries, as detekt's `empty-blocks` does. A `when` that holds a
@@ -130,7 +142,7 @@ impl RuleCheck for KotlinEmptyConstructorCheck {
             .filter(|visit| {
                 visit.parent().is_some_and(|clazz| {
                     clazz.kind == "classDeclaration" && is_removable(visit.node, clazz)
-                })
+                }) && !visit.ancestors.iter().any(|outer| is_multiplatform(outer))
             })
             .map(|visit| RuleMatch::at(visit.node.span, self.message.clone()))
             .collect()

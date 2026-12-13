@@ -21,3 +21,12 @@ fun f(items: List<String>) {
     //     println(it)
     // }
 }
+
+fun nested(items: List<String>) {
+    items.forEach {
+        run {
+            println(it)
+            println(it.length)
+        }
+    }
+}

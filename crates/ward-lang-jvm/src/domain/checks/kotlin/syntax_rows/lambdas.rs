@@ -11,6 +11,9 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 pub fn multiline_lambda_it_parameter(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     visits(root, &|kind| kind == "functionLiteral")
         .into_iter()
+        // Inside a lambda with an implicit `it` of its own, an `it` may belong to that one, as the
+        // lambda here may take no parameter, which the syntax cannot tell.
+        .filter(|visit| visit.ancestors.iter().all(|a| a.kind != "functionLiteral" || child(a, "lambdaParameters").is_some()))
         .map(|visit| visit.node)
         .filter(|lambda| {
             child(lambda, "lambdaParameters").is_none()

@@ -104,7 +104,7 @@ language = "kotlin"
 capability = "SYNTAX"
 severity = "warning"
 category = "naming"
-presets = ["strict"]
+presets = []
 options.pattern = { type = "regex" }
 body = '''
 check = "kotlin-function-name"

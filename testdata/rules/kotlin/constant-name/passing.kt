@@ -10,3 +10,9 @@ object Settings {
 
 val note = "text with if (a) { } and 0xab and Suppress"
 // a comment with if (a) { } and 0xab
+
+class Tag {
+    companion object {
+        private const val serialVersionUID = 1L
+    }
+}
