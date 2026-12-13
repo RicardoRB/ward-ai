@@ -69,7 +69,7 @@ options.pattern = { type = "regex" }
 body = '''
 check = "text-pattern"
 target = "lines"
-pattern = '\b(static|class)\s+var\s+(?![a-z][a-zA-Z0-9]*(?![a-zA-Z0-9_]))\w'
+pattern = '\b(static|class)\s+var\s+(?!_?[a-z][a-zA-Z0-9]*(?![a-zA-Z0-9_]))\w'
 message = "static variable name does not match the name pattern of this rule"
 '''
 
@@ -160,7 +160,7 @@ kinds = ["class_declaration", "struct_declaration", "enum_declaration", "protoco
 not-modifiers = ["static"]
 name = "declaration_identifier"
 skip = ["attributes", "type_annotation", "function_signature", "generic_parameter_clause", "default_argument_clause"]
-pattern = '^(?!.*[A-Z]{6}).*$'
+pattern = '^(?!.*(?:[A-Z]{7}|[A-Z]{6}(?![a-z]))).*$'
 message = "name '{value}' has a run of more than five capital letters; write the abbreviation as a word"
 '''
 

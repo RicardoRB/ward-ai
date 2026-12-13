@@ -124,6 +124,9 @@ shape = [
   "(variable_declaration .. (pattern_initializer (pattern _ (type_annotation ':' (type_ _ '?'))) (initializer '=' 'nil')))",
   "(variable_declaration .. (pattern_initializer_list .. (pattern_initializer (pattern _ (type_annotation ':' (type_ _ '?'))) (initializer '=' 'nil'))))",
 ]
+not-shape = [
+  "(variable_declaration (variable_declaration_head (| (attribute '@' _ ..) (attributes (attribute '@' _ ..) ..)) ..) ..)",
+]
 message = "omit the nil initializer of an optional variable"
 '''
 
@@ -218,6 +221,8 @@ kinds = ["constant_declaration"]
 shape = [
   "(constant_declaration 'let' (| (pattern_initializer #_ initializer) (pattern_initializer_list (pattern_initializer #_ initializer) ..)) ..)",
 ]
+every-ancestor-kinds = ["closure_expression", "variable_declaration"]
+every-ancestor-not-shape = ["_"]
 message = "discard the result with _ = instead of let _ ="
 '''
 

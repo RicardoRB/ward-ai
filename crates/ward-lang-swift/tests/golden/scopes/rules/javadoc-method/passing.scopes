@@ -3,6 +3,7 @@ module
   function convert @16:6
   function undocumented @20:6
   function scale @26:6
+  function mapValue @31:6
   function @7:1
     parameter a @7:10
     parameter b @7:18
@@ -17,6 +18,9 @@ module
   function @26:1
     parameter value @26:12
     block @26:37
+  function @31:1
+    parameter transform @31:17
+    block @31:49
 references
   7:35 a read -> function parameter a @7:10
   7:39 b read -> function parameter b @7:18

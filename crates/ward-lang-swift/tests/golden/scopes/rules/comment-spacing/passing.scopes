@@ -1,4 +1,6 @@
 module
   constant a @3:5
+  constant note @5:5
 references
   3:5 a write -> module constant a @3:5
+  5:5 note write -> module constant note @5:5

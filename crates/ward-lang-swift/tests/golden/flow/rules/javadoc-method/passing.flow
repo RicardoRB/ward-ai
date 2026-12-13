@@ -18,3 +18,8 @@ graph scale(1)
 B0 [expression@26] -> B1
   p:value r:value
 B1 [exit]
+== mapValue(1)
+graph mapValue(1)
+B0 [entry] -> B1
+  p:transform
+B1 [exit]

@@ -18,3 +18,29 @@ struct Holder {
 
 // let count = 1 inside { let count = 2 }
 let text = "var count = 1; if true { var count = 2 }"
+func nested() {
+    let task = Task {
+        let task = 1
+        print(task)
+    }
+    let value = { () -> Int in
+        let work = 1
+        return work
+    }()
+    let work = 2
+    let _ = 3
+    print(task, value, work)
+}
+func pick(step: Int, keys: [Int]) {
+    switch step {
+    case 0:
+        let data = 1
+        print(data)
+    default:
+        break
+    }
+    for key in keys {
+        let data = key
+        print(data)
+    }
+}

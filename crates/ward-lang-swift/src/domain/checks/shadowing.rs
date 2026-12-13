@@ -19,14 +19,15 @@ fn visit(node: &SyntaxNode, frames: &mut Vec<HashSet<String>>, found: &mut Vec<S
             let mut fresh = Vec::new();
             node.children.iter().for_each(|c| visit(c, &mut fresh, found));
         }
-        "code_block" | "closure_expression" => {
+        "code_block" | "closure_expression" | "switch_case" => {
             frames.push(HashSet::new());
             node.children.iter().for_each(|c| visit(c, frames, found));
             frames.pop();
         }
         "variable_declaration" | "constant_declaration" => {
-            declare(node, frames, found);
+            // The name is in scope after its initializer, not inside it.
             node.children.iter().for_each(|c| visit(c, frames, found));
+            declare(node, frames, found);
         }
         _ => node.children.iter().for_each(|c| visit(c, frames, found)),
     }
@@ -35,11 +36,12 @@ fn visit(node: &SyntaxNode, frames: &mut Vec<HashSet<String>>, found: &mut Vec<S
 fn declare(node: &SyntaxNode, frames: &mut [HashSet<String>], found: &mut Vec<Span>) {
     let Some((current, outer)) = frames.split_last_mut() else { return };
     let Some(list) = child(node, "pattern_initializer_list") else { return };
-    for initializer in descendants(list, "pattern_initializer") {
+    // Only the declared patterns: a closure in an initializer declares names in a frame of its own.
+    for initializer in list.children.iter().filter(|c| c.kind == "pattern_initializer") {
         let Some(pattern) = child(initializer, "pattern") else { continue };
         for identifier in descendants(pattern, "identifier_pattern") {
             for name in descendants(identifier, "Identifier") {
-                let Some(text) = token(name) else { continue };
+                let Some(text) = token(name).filter(|text| *text != "_") else { continue };
                 if outer.iter().any(|frame| frame.contains(text)) {
                     found.push(name.span);
                 }

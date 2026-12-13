@@ -209,6 +209,7 @@ fn is_static_member(member: &SyntaxNode) -> bool {
 #[must_use]
 pub fn operator_usage_whitespace(root: &SyntaxNode) -> Vec<Span> {
     let all = leaves(root);
+    let comments = descendants(root, "comment");
     descendants(root, "binary_operator")
         .into_iter()
         .filter_map(|operator| {
@@ -217,9 +218,12 @@ pub fn operator_usage_whitespace(root: &SyntaxNode) -> Vec<Span> {
             let at = all.partition_point(|leaf| leaf.span.start_offset() < first.span.start_offset());
             let before = at.checked_sub(1).and_then(|index| all.get(index))?;
             let after = all.get(at + own.len())?;
-            let spoiled = |gap: usize, same_line: bool| same_line && gap != 1;
-            let uneven = spoiled(first.span.start_offset() - before.span.end_offset(), before.span.end_line() == first.span.start_line())
-                || spoiled(after.span.start_offset() - last.span.end_offset(), last.span.end_line() == after.span.start_line());
+            // A comment in the gap sets the operator off from its operand, so the gap is not a spacing fault.
+            let spoiled = |(from, to): (usize, usize), same_line: bool| {
+                same_line && to - from != 1 && !comments.iter().any(|c| c.span.start_offset() >= from && c.span.end_offset() <= to)
+            };
+            let uneven = spoiled((before.span.end_offset(), first.span.start_offset()), before.span.end_line() == first.span.start_line())
+                || spoiled((last.span.end_offset(), after.span.start_offset()), last.span.end_line() == after.span.start_line());
             let range = compact(operator).starts_with('.');
             (uneven && !range).then_some(operator.span)
         })

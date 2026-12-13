@@ -8,7 +8,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = ["strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
@@ -48,7 +48,7 @@ body = '''
 skip-generated = true
 check = "text-pattern"
 target = "comments"
-pattern = '^//(?![=\-*~#_/]+\s*$)[^\s/]'
+pattern = '^//(?![=\-*~#_/]+\s*$)(?!===.*===//\s*$)[^\s/]'
 message = "prefer at least one space after the slashes of a comment"
 '''
 
@@ -247,8 +247,8 @@ presets = ["standard", "strict"]
 body = '''
 skip-generated = true
 check = "text-pattern"
-target = "lines"
-pattern = '\.\s{2,}\S'
+target = "comments"
+pattern = '\.[ \t]{2,}\S'
 message = "period should not be followed by more than one space"
 '''
 
@@ -604,7 +604,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "correctness"
-presets = ["standard", "strict"]
+presets = []
 body = '''
 check = "swift-unused-setter-value"
 message = "setter value is not used"

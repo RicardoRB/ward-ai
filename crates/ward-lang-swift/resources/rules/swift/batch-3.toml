@@ -80,7 +80,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = ["strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["do_statement"]
@@ -266,7 +266,7 @@ severity = "warning"
 category = "complexity"
 presets = ["strict"]
 options.max = { type = "integer", min = 0 }
-body = "measure=decision-points; node=binary_expressions; max=3; nested=binary_expressions; base=0; decisions=binary_operator#&&,binary_operator#||; message=boolean expression has {value} logical operators, the limit is {max}"
+body = "measure=decision-points; node=binary_expressions; max=4; nested=binary_expressions; base=0; decisions=binary_operator#&&,binary_operator#||; message=boolean expression joins {value} conditions with logical operators, the limit is {max} conditions (three operators)"
 
 [[rules]]
 id = "ward:swift/hard-coded-password"

@@ -1,13 +1,13 @@
-//! The shared check of a local variable first read far from its declaration, as
+//! The shared check of a local variable first used far from its declaration, as
 //! `VariableDistanceCheck` measures it.
 use super::{RuleCheck, UnitViews};
 use crate::domain::rule::RuleMatch;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::scope::{Binding, BindingKind, ReferenceAccess, ScopeKind, UnitScopes};
+use ward_analysis_api::domain::scope::{Binding, BindingKind, ScopeKind, UnitScopes};
 
 const WRAPPERS: [&str; 4] = ["statements", "statements_impl", "stmt", "statementList"];
 
-/// Reports a function or block variable first read more than `max` statements after the
+/// Reports a function or block variable first used more than `max` statements after the
 /// statement that declares it; `{value}` is its name and `{max}` the limit.
 pub struct VariableDistanceCheck {
     max: usize,
@@ -40,7 +40,7 @@ impl RuleCheck for VariableDistanceCheck {
             .filter(|scope| matches!(scope.kind, ScopeKind::Function | ScopeKind::Block))
             .flat_map(|scope| scope.bindings.iter())
             .filter(|binding| binding.kind == BindingKind::Variable)
-            .filter(|binding| first_read(binding, scopes).and_then(|read| distance(root, &binding.declaration, &read)).is_some_and(|far| far > self.max))
+            .filter(|binding| first_use(binding, scopes).and_then(|read| distance(root, &binding.declaration, &read)).is_some_and(|far| far > self.max))
             .map(|binding| RuleMatch::at(binding.declaration, message.replace("{value}", &binding.name)))
             .collect();
         found.sort_by_key(|found| found.span.map(|span| span.start_offset()));
@@ -48,8 +48,10 @@ impl RuleCheck for VariableDistanceCheck {
     }
 }
 
-fn first_read(binding: &Binding, scopes: &UnitScopes) -> Option<Span> {
-    scopes.uses_of(binding).iter().filter(|usage| usage.access != ReferenceAccess::Write).map(|usage| usage.span).min_by_key(Span::start_offset)
+/// The first place the variable is used, a write included: an assignment is its first use.
+fn first_use(binding: &Binding, scopes: &UnitScopes) -> Option<Span> {
+    let declared = binding.declaration.start_offset();
+    scopes.uses_of(binding).iter().map(|usage| usage.span).filter(|span| span.start_offset() != declared).min_by_key(Span::start_offset)
 }
 
 fn distance(root: &SyntaxNode, declaration: &Span, read: &Span) -> Option<usize> {
@@ -70,7 +72,7 @@ fn items(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     for child in &node.children {
         if WRAPPERS.contains(&child.kind.as_str()) {
             found.extend(items(child));
-        } else {
+        } else if !child.kind.contains("comment") {
             found.push(child);
         }
     }

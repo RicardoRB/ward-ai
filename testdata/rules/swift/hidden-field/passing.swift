@@ -19,3 +19,16 @@ public struct Box {
         self.init(rawValue: rawValue)
     }
 }
+
+public struct Encoder {
+    var encoder: Int
+
+    public static var sorted: Encoder {
+        let encoder = 1
+        return Encoder(encoder: encoder)
+    }
+
+    static func make(_ encoder: Int) -> Encoder {
+        Encoder(encoder: encoder)
+    }
+}

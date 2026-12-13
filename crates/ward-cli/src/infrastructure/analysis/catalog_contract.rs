@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 204] = [
+const OPT_IN_ONLY: [&str; 214] = [
     // a null return after a call that always throws is reported, which the rule cannot see
     "ward:java/return-missing-nullable",
     // pedantic, nursery and restriction rules of batch 20 that report idiomatic code or decide from names in one file
@@ -153,6 +153,20 @@ const OPT_IN_ONLY: [&str; 204] = [
     "ward:rust/multiple-inherent-impl",
     "ward:rust/single-use-lifetimes",
     // below the precision of its preset on the pinned corpora, and no root-cause fix yet (#1031)
+    // below the precision of its preset on the pinned Swift corpora, and no sound syntax-only fix (#1218)
+    // a bare `do` block is the only scope Swift has, and the rule reports every one
+    "ward:swift/avoid-nested-blocks",
+    // these need the type of an operand, a protocol requirement or an API signature that the syntax does not show
+    "ward:swift/array-init",
+    "ward:swift/async-without-await",
+    "ward:swift/empty-count",
+    "ward:swift/legacy-objc-type",
+    "ward:swift/simplify-boolean-expression",
+    "ward:swift/unavailable-function",
+    "ward:swift/unused-parameter",
+    "ward:swift/unused-setter-value",
+    // a Task returned from a closure is not dropped, which only the type of the closure shows
+    "ward:swift/unhandled-throwing-task",
     // whether an image is decorative depends on how another view uses it (a Label icon, a label style), which the file of the image does not show (#1031)
     "ward:swift/accessibility-label-for-image",
     // restriction rules that forbid a language feature Ward's own code and most Rust code use freely

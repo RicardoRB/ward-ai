@@ -1,1 +1,2 @@
-let a = foo.  bar
+// The first sentence.  The second sentence.
+let a = 1

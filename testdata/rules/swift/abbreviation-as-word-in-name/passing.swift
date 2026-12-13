@@ -10,3 +10,5 @@ let userURLString = 1
 let onHTTPResponse = 1
 let retryableHTTPMethods = 1
 struct JSONEncoding {}
+let ASCIIEncoding = 1
+let testASCIIEncodingValue = 1

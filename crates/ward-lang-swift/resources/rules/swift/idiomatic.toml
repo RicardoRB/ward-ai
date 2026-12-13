@@ -546,6 +546,9 @@ kinds = ["type_identifier"]
 shape = [
   "(type_identifier #Array|Dictionary|Optional generic_argument_clause)",
 ]
+not-parent-shape = [
+  "(enum_case_pattern ..)",
+]
 message = "use the shorthand syntax for the generic type"
 '''
 
@@ -585,7 +588,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = ["strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["function_declaration"]
