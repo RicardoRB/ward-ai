@@ -106,7 +106,7 @@ fn reportable(function: &SyntaxNode, type_: Option<&str>, witnessed: &Table) -> 
         && !has_token(function, "await")
         && !carries(function, "override")
         // `@concurrent` is only valid on an async function, so it cannot be dropped.
-        && !carries(function, "concurrent")
+        &&!carries(function, "concurrent")
         && !type_.and_then(|type_| witnessed.get(type_)).is_some_and(|keys| keys.contains(&key(function)))
 }
 

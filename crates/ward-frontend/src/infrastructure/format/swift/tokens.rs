@@ -72,7 +72,7 @@ fn is_postfix_mark(src: &Source, token: &Tk) -> bool {
 pub(super) fn is_prefix(src: &Source, before: Option<&Tk>, operator: &Tk) -> bool {
     PREFIX_CAPABLE.contains(&operator.text.as_str())
         // An operator with a space after it is binary, as in `} + other`.
-        && !src.char_at(operator.stop + 1).is_whitespace()
+        &&!src.char_at(operator.stop + 1).is_whitespace()
         && !is_operand_end(src, before)
         && !is_adjacent_operator(before, operator)
         && !is_keyword_mark(before, operator)
