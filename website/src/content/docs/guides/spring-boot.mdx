@@ -150,7 +150,7 @@ tables. See [layer boundaries](/configuration/gates/#layer-boundaries).
 
 ## A first check
 
-Run the `default` profile, the one the agent hook runs:
+Run the `default` profile, which has the same gates as the agent hook:
 
 ```sh
 ward check
@@ -225,7 +225,7 @@ directly, skipping the service:
 ```
 
 The code compiles and the tests still pass. The hook that Ward installed runs after the edit. It sends
-the edited file to the `default` profile, and a failing gate goes back to the agent on stderr with exit
+the edited file to the `edit` profile, and a failing gate goes back to the agent on stderr with exit
 code 2. This is what Claude Code receives:
 
 ```text
