@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 24] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 270] = [
+const OPT_IN_ONLY: [&str; 272] = [
     // Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
     "ward:kotlin/class-data-abstraction-coupling",
     "ward:kotlin/double-mutability-for-collection",
@@ -348,10 +348,12 @@ const OPT_IN_ONLY: [&str; 270] = [
     "ward:rust/manual-noop-waker",
     "ward:rust/single-call-fn",
     "ward:rust/unnecessary-trailing-comma",
-    // pedantic, restriction and nursery rules over doc links, lifetimes, evaluation order, recursion and names (#681)
+    // pedantic, restriction and nursery rules over doc links, lifetimes, evaluation order, recursion and names; out of the presets until a corpus run gives their precision (#681)
     "ward:rust/doc-link-code",
     "ward:rust/elidable-lifetime-names",
     "ward:rust/mixed-read-write-in-expression",
+    "ward:rust/only-used-in-recursion",
+    "ward:rust/possible-missing-comma",
     "ward:rust/self-only-used-in-recursion",
     "ward:rust/shadow-unrelated",
     "ward:rust/suspicious-operation-groupings",
