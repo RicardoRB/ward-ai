@@ -184,8 +184,9 @@ Quality Gate: PASSED
 <Aside type="note">
 A project straight from `startproject` and `startapp` does not pass. `manage.py` imports Django inside
 a function (`ward:python/import-outside-toplevel`), the generated files have no docstrings
-(`ward:python/missing-module-docstring`), a generated migration has a line over 100 characters, and
-`admin.py` imports `admin` without using it. For this guide those were fixed first, so the run above is
+(`ward:python/missing-module-docstring`), a generated migration has a line over 100 characters,
+`admin.py` imports `admin` without using it, and `settings.py` holds the generated `SECRET_KEY` as a string
+(`ward:python/hard-coded-secret`), which now reads `DJANGO_SECRET_KEY` from the environment. For this guide those were fixed first, so the run above is
 clean. On your own project, let the agent work through the list with the
 [`ward-fix` skill](/integrations/agent-skills/).
 </Aside>
@@ -211,16 +212,21 @@ This is what Claude Code receives:
 
 ```text
 ward-format: 1 file(s) not formatted
-ward: 1502 rule(s), 4 finding(s)
+ward: 1574 rule(s), 4 finding(s), 0 file(s) analysed, 14 read from the cache
 ```
 
-The hook names each failed gate and its summary. The detail is what the same partial check prints:
+The hook names each failed gate and its summary; the counts of files depend on the cache. The detail is what
+the same partial check prints:
 
 ```sh
 ward check --path products/views.py
 ```
 
 ```text
+0 passed · 2 failed · 0 skipped (5 errors · 0 warnings)
+ward: 0 file(s) analysed, 14 read from the cache
+Findings: 5 production · 0 test
+
 Command:
 
   error products/views.py:11 ward-format file is not formatted
