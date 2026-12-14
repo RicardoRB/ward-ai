@@ -1,0 +1,117 @@
+//! What a project file says about the code it builds: the frameworks it targets, the language
+//! version and the implicit usings its SDK adds.
+
+use super::bcl::Framework;
+
+/// The settings of one project, read from its `.csproj`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ProjectSettings {
+    /// The folder of the project relative to the analysed root, with `/`; empty for the root.
+    pub directory: String,
+    /// The `TargetFramework` or `TargetFrameworks` monikers.
+    pub target_frameworks: Vec<String>,
+    /// The `LangVersion`, as written.
+    pub lang_version: Option<String>,
+    /// The `Sdk` of the project, as written.
+    pub sdk: Option<String>,
+    /// Whether `ImplicitUsings` is `enable` or `true`.
+    pub implicit_usings: bool,
+    /// The namespaces of `<Using Include=...>` items.
+    pub usings: Vec<String>,
+    /// The namespaces of `<Using Remove=...>` items.
+    pub removed_usings: Vec<String>,
+}
+
+const BASE: [&str; 7] = ["System", "System.Collections.Generic", "System.IO", "System.Linq", "System.Net.Http", "System.Threading", "System.Threading.Tasks"];
+const HOSTED: [&str; 4] = ["Microsoft.Extensions.Configuration", "Microsoft.Extensions.DependencyInjection", "Microsoft.Extensions.Hosting", "Microsoft.Extensions.Logging"];
+const WEB: [&str; 5] = ["System.Net.Http.Json", "Microsoft.AspNetCore.Builder", "Microsoft.AspNetCore.Hosting", "Microsoft.AspNetCore.Http", "Microsoft.AspNetCore.Routing"];
+
+impl ProjectSettings {
+    /// The namespaces every file of the project imports without a `using`.
+    #[must_use]
+    pub fn implicit(&self) -> Vec<String> {
+        let mut found: Vec<String> = Vec::new();
+        if self.implicit_usings {
+            let flavor = self.sdk.as_deref().and_then(|sdk| sdk.rsplit('.').next());
+            found.extend(BASE.map(str::to_owned));
+            if flavor == Some("Web") {
+                found.extend(WEB.map(str::to_owned));
+            }
+            if matches!(flavor, Some("Web" | "Worker")) {
+                found.extend(HOSTED.map(str::to_owned));
+            }
+        }
+        found.extend(self.usings.iter().cloned());
+        found.retain(|namespace| !self.removed_usings.contains(namespace));
+        found.dedup();
+        found
+    }
+
+    /// The framework the project targets.
+    #[must_use]
+    pub fn framework(&self) -> Framework {
+        Framework::of(&self.target_frameworks)
+    }
+
+    fn covers(&self, path: &str) -> bool {
+        self.directory.is_empty() || path.strip_prefix(&self.directory).is_some_and(|rest| rest.starts_with('/'))
+    }
+}
+
+/// The project that owns the file `path`: the one in the nearest folder above it.
+pub(super) fn owner<'s>(settings: &'s [ProjectSettings], path: &str) -> Option<&'s ProjectSettings> {
+    settings.iter().filter(|project| project.covers(path)).max_by_key(|project| project.directory.len())
+}
+
+/// One framework for the whole analysis: the lowest and the highest of the projects, or none
+/// when a file has no project or a project's target is not read.
+pub(super) fn combined(frameworks: &[Option<Framework>]) -> Framework {
+    let mut found = Framework::default();
+    for (at, framework) in frameworks.iter().enumerate() {
+        let Some(Framework { min: Some(min), max: Some(max) }) = framework else { return Framework::default() };
+        found = if at == 0 {
+            Framework { min: Some(*min), max: Some(*max) }
+        } else {
+            Framework { min: found.min.map(|m| m.min(*min)), max: found.max.map(|m| m.max(*max)) }
+        };
+    }
+    found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn project(directory: &str, sdk: &str, implicit: bool) -> ProjectSettings {
+        ProjectSettings { directory: directory.to_owned(), sdk: Some(sdk.to_owned()), implicit_usings: implicit, target_frameworks: vec!["net8.0".to_owned()], ..ProjectSettings::default() }
+    }
+
+    #[test]
+    fn the_sdk_decides_the_implicit_usings_and_items_add_and_remove() {
+        assert!(project("", "Microsoft.NET.Sdk", false).implicit().is_empty());
+        assert_eq!(project("", "Microsoft.NET.Sdk", true).implicit().len(), 7);
+        assert!(project("", "Microsoft.NET.Sdk.Web", true).implicit().contains(&"Microsoft.AspNetCore.Http".to_owned()));
+        let mut custom = project("", "Microsoft.NET.Sdk.Worker", true);
+        custom.usings = vec!["My.Ns".to_owned()];
+        custom.removed_usings = vec!["System.Net.Http".to_owned()];
+        let found = custom.implicit();
+        assert!(found.contains(&"My.Ns".to_owned()) && found.contains(&"Microsoft.Extensions.Hosting".to_owned()) && !found.contains(&"System.Net.Http".to_owned()));
+    }
+
+    #[test]
+    fn a_file_belongs_to_the_project_in_its_nearest_folder() {
+        let all = vec![project("", "A", false), project("src/App", "B", false)];
+        assert_eq!(owner(&all, "src/App/Program.cs").and_then(|p| p.sdk.as_deref()), Some("B"));
+        assert_eq!(owner(&all, "src/Other/X.cs").and_then(|p| p.sdk.as_deref()), Some("A"));
+        assert_eq!(owner(&all, "src/Apple/X.cs").and_then(|p| p.sdk.as_deref()), Some("A"));
+        assert_eq!(owner(&[], "a.cs"), None);
+    }
+
+    #[test]
+    fn the_framework_of_many_files_is_the_lowest_and_unknown_when_one_is_unknown() {
+        let known = |min, max| Some(Framework { min: Some(min), max: Some(max) });
+        assert_eq!(combined(&[known(8, 8), known(6, 6)]), Framework { min: Some(6), max: Some(8) });
+        assert_eq!(combined(&[known(8, 8), None]), Framework::default());
+        assert_eq!(combined(&[]), Framework::default());
+    }
+}

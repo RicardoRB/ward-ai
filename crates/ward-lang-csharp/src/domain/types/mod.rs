@@ -1,0 +1,126 @@
+//! The type facts of C# files, read from the source of the project alone: the types it declares
+//! with their namespaces, usings, partial parts, base lists and members, and the declared types
+//! of the locals, parameters, fields and properties that name them, the library types of
+//! `resources/types/bcl.txt`, and the calls that exactly one method answers. Every other type,
+//! call and expression is unknown, and a rule that needs them reports
+//! nothing.
+
+mod bcl;
+mod expr;
+mod lookup;
+mod members;
+mod model;
+mod read;
+mod resolve;
+mod settings;
+mod typer;
+
+pub use bcl::Framework;
+pub use settings::ProjectSettings;
+
+use read::Declared;
+use resolve::Index;
+use std::collections::{BTreeSet, HashMap};
+use std::sync::{Arc, Mutex, PoisonError};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
+use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts};
+use ward_analysis_api::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
+
+type Table = Arc<HashMap<String, SpanFacts>>;
+
+struct Project {
+    index: Index,
+    /// Parses a file again when its facts are asked for: the trees of a project are not kept.
+    frontend: Arc<dyn LanguageFrontend>,
+    tables: Mutex<HashMap<String, Table>>,
+}
+
+/// The C# type facts: none until [`TypeFacts::for_project`] gives the project.
+#[derive(Default)]
+pub struct CSharpTypeFacts {
+    settings: Vec<ProjectSettings>,
+    project: Option<Project>,
+}
+
+impl CSharpTypeFacts {
+    /// Facts that know no file yet.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Facts that know no file yet, for the projects `settings` describe.
+    #[must_use]
+    pub fn with_settings(settings: Vec<ProjectSettings>) -> Self {
+        Self { settings, project: None }
+    }
+
+    /// The facts of the C# files among `units`, which `frontend` parses, for no known project file.
+    #[must_use]
+    pub fn of(units: &[SourceUnit], frontend: Arc<dyn LanguageFrontend>) -> Self {
+        Self::of_with(units, frontend, Vec::new())
+    }
+
+    /// The facts of the C# files among `units`, which belong to the projects `settings` describe:
+    /// each file gets the implicit usings of its project, and the library types are the ones of
+    /// the lowest framework the projects target.
+    #[must_use]
+    pub fn of_with(units: &[SourceUnit], frontend: Arc<dyn LanguageFrontend>, settings: Vec<ProjectSettings>) -> Self {
+        let mut declared = Declared::default();
+        let mut frameworks = Vec::new();
+        for unit in units.iter().filter(|unit| unit.language() == AnalysisLanguage::CSharp) {
+            let owner = settings::owner(&settings, unit.path());
+            frameworks.push(owner.map(ProjectSettings::framework));
+            declared.read_file(unit.path(), &frontend.parse(unit).tree, &owner.map(ProjectSettings::implicit).unwrap_or_default());
+        }
+        let index = Index::build(declared, settings::combined(&frameworks));
+        Self { settings, project: Some(Project { index, frontend, tables: Mutex::new(HashMap::new()) }) }
+    }
+}
+
+impl Project {
+    fn table(&self, unit: &SourceUnit) -> Option<Table> {
+        let path = unit.path();
+        if !self.index.has_file(path) {
+            return None;
+        }
+        if let Some(known) = self.tables.lock().unwrap_or_else(PoisonError::into_inner).get(path) {
+            return Some(Arc::clone(known));
+        }
+        let built: Table = Arc::new(typer::facts_of_file(&self.index, path, &self.frontend.parse(unit).tree));
+        self.tables.lock().unwrap_or_else(PoisonError::into_inner).insert(path.to_owned(), Arc::clone(&built));
+        Some(built)
+    }
+}
+
+impl TypeFacts for CSharpTypeFacts {
+    fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
+        let Some(table) = self.project.as_ref().and_then(|project| project.table(unit)) else {
+            return Arc::new(UnitTypeFacts::default());
+        };
+        let wanted: BTreeSet<String> = spans.iter().map(UnitTypeFacts::key).collect();
+        let answers = wanted
+            .into_iter()
+            .filter_map(|key| {
+                let known = table.get(&key)?;
+                let facts = SpanFacts {
+                    ty: known.ty.clone().filter(|_| kinds.contains(&FactKind::Type)),
+                    shape: known.shape.clone().filter(|_| kinds.contains(&FactKind::Shape)),
+                    members: known.members.clone().filter(|_| kinds.contains(&FactKind::Members)),
+                    call: known.call.clone().filter(|_| kinds.contains(&FactKind::Call)),
+                    ..SpanFacts::default()
+                };
+                (facts != SpanFacts::default()).then_some((key, facts))
+            })
+            .collect();
+        Arc::new(UnitTypeFacts::new(answers))
+    }
+
+    fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
+        Some(Arc::new(Self::of_with(&project.units, Arc::clone(&project.frontend), self.settings.clone())))
+    }
+
+    fn project_digest(&self) -> String {
+        self.project.as_ref().map(|project| project.index.digest()).unwrap_or_default()
+    }
+}

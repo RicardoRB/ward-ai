@@ -37,8 +37,39 @@ pub enum ConstantValue {
     Double(f64),
 }
 
+/// Who can see a member, as C# declares it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Accessibility {
+    /// `public`.
+    Public,
+    /// `protected`.
+    Protected,
+    /// `internal`.
+    Internal,
+    /// `protected internal`.
+    ProtectedInternal,
+    /// `private protected`.
+    PrivateProtected,
+    /// `private`.
+    Private,
+}
+
+/// How a parameter is passed, when it is not by value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ParameterModifier {
+    /// `ref`.
+    Ref,
+    /// `out`.
+    Out,
+    /// `in`.
+    In,
+    /// `params`.
+    Params,
+}
+
 /// A field of a type.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Default)]
 pub struct FieldRef {
     /// The name.
     pub name: String,
@@ -48,6 +79,8 @@ pub struct FieldRef {
     pub is_static: bool,
     /// The annotations.
     pub annotations: Vec<String>,
+    /// Who can see the field, when the language has the notion and it is known.
+    pub accessibility: Option<Accessibility>,
 }
 
 /// The method a call resolves to.
@@ -85,6 +118,16 @@ pub struct CallTarget {
     pub declaring_annotation_values: BTreeMap<String, Vec<String>>,
     /// Whether the method is abstract, when known.
     pub is_abstract: Option<bool>,
+    /// Who can see the method, when the language has the notion and it is known.
+    pub accessibility: Option<Accessibility>,
+    /// Whether the method is virtual, when known.
+    pub is_virtual: Option<bool>,
+    /// Whether the method overrides another, when known.
+    pub is_override: Option<bool>,
+    /// Whether the method is sealed, when known.
+    pub is_sealed: Option<bool>,
+    /// How each parameter is passed; empty when unknown or all by value.
+    pub parameter_modifiers: Vec<Option<ParameterModifier>>,
 }
 
 /// The members of a type and what it inherits.

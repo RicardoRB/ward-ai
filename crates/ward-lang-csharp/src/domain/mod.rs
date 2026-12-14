@@ -9,4 +9,5 @@ mod ordering;
 pub mod scan;
 pub mod scopes;
 pub mod suppression;
+pub mod types;
 pub mod syntax;

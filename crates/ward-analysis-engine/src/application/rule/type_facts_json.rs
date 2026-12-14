@@ -7,7 +7,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::{SourceUnit, Span};
 use ward_analysis_api::domain::port::TypeFacts;
 use ward_analysis_api::domain::types::{
-    CallTarget, ConstantValue, FactKind, FieldRef, SpanFacts, TypeComponent, TypeKind, TypeMembers,
+    Accessibility, CallTarget, ConstantValue, FactKind, FieldRef, ParameterModifier, SpanFacts, TypeComponent, TypeKind, TypeMembers,
     TypeRef, TypeShape, UnitTypeFacts,
 };
 
@@ -171,6 +171,7 @@ fn field(value: &Value) -> Parsed<FieldRef> {
         ty: optional(field, "type", type_ref)?,
         is_static: flag(field.get("static")),
         annotations: strings(field.get("annotations"))?,
+        accessibility: optional_accessibility(field)?,
     })
 }
 
@@ -192,6 +193,8 @@ fn kind(name: &str) -> Parsed<TypeKind> {
         "ENUM" => Ok(TypeKind::Enum),
         "RECORD" => Ok(TypeKind::Record),
         "ANNOTATION" => Ok(TypeKind::Annotation),
+        "STRUCT" => Ok(TypeKind::Struct),
+        "DELEGATE" => Ok(TypeKind::Delegate),
         other => Err(format!("unknown type kind {other}")),
     }
 }
@@ -217,7 +220,40 @@ fn call(value: &Value) -> Parsed<CallTarget> {
         annotation_values: values(call.get("annotationValues"))?,
         declaring_annotation_values: values(call.get("declaringAnnotationValues"))?,
         is_abstract: call.get("abstract").map(|item| flag(Some(item))),
+        accessibility: optional_accessibility(call)?,
+        is_virtual: call.get("virtual").map(|item| flag(Some(item))),
+        is_override: call.get("override").map(|item| flag(Some(item))),
+        is_sealed: call.get("sealed").map(|item| flag(Some(item))),
+        parameter_modifiers: many(call.get("paramModifiers"), parameter_modifier)?,
     })
+}
+
+fn optional_accessibility(object: &Map<String, Value>) -> Parsed<Option<Accessibility>> {
+    let Some(value) = object.get("accessibility") else { return Ok(None) };
+    match text(Some(value))?.to_ascii_lowercase().as_str() {
+        "public" => Ok(Some(Accessibility::Public)),
+        "protected" => Ok(Some(Accessibility::Protected)),
+        "internal" => Ok(Some(Accessibility::Internal)),
+        "protected internal" => Ok(Some(Accessibility::ProtectedInternal)),
+        "private protected" => Ok(Some(Accessibility::PrivateProtected)),
+        "private" => Ok(Some(Accessibility::Private)),
+        other => Err(format!("unknown accessibility {other}")),
+    }
+}
+
+/// `null` or `""` for a parameter passed by value.
+fn parameter_modifier(value: &Value) -> Parsed<Option<ParameterModifier>> {
+    if value.is_null() {
+        return Ok(None);
+    }
+    match text(Some(value))?.to_ascii_lowercase().as_str() {
+        "" => Ok(None),
+        "ref" => Ok(Some(ParameterModifier::Ref)),
+        "out" => Ok(Some(ParameterModifier::Out)),
+        "in" => Ok(Some(ParameterModifier::In)),
+        "params" => Ok(Some(ParameterModifier::Params)),
+        other => Err(format!("unknown parameter modifier {other}")),
+    }
 }
 
 fn type_ref(value: &Value) -> Parsed<TypeRef> {

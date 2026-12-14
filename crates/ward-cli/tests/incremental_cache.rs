@@ -315,6 +315,9 @@ fn csharp_warm_and_cold_runs_agree_after_every_edit() {
         pair("Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n"),
         pair("ToolController.cs", CSHARP_WEB),
         pair("Other.cs", "namespace Shop;\n\npublic class Other\n{\n    public int Size() => 1;\n}\n"),
+        // Partial parts and a using that the type facts read across files.
+        pair("Order.cs", "namespace Shop.Models;\n\npublic partial class Order\n{\n    public int Id;\n}\n"),
+        pair("Order2.cs", "using Shop.Models;\n\nnamespace Shop;\n\npublic partial class Order\n{\n    private Other other;\n}\n\npublic class Basket\n{\n    private Order order;\n}\n"),
         pair("Shell.cs", CSHARP_BASE),
     ];
     run(

@@ -152,4 +152,13 @@ impl TypeFacts for CachedTypeFacts {
         );
         remembered(&self.answers, key, || self.delegate.facts_of(unit, spans, kinds))
     }
+
+    fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
+        let scoped = self.delegate.for_project(project)?;
+        Some(Arc::new(Self::new(scoped, self.classpath_hash.clone())))
+    }
+
+    fn project_digest(&self) -> String {
+        self.delegate.project_digest()
+    }
 }

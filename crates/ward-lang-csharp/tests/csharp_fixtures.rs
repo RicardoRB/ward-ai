@@ -10,9 +10,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
-use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
 use ward_analysis_engine::application::rule::{
-    CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
+    CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
     parse_modifier_table,
 };
 use ward_analysis_engine::domain::check::{ModifierTable, is_generated_source};
@@ -87,6 +87,17 @@ fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
     table.iter().map(|(k, v)| (k.clone(), option_value(v))).collect()
 }
 
+/// The frontend with the facts of the `types.json` beside the fixture, when it has one.
+fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path) -> Vec<FrontendSupport> {
+    let types = file.with_file_name("types.json");
+    if !types.is_file() {
+        return engine.1.clone();
+    }
+    let json = fs::read_to_string(&types).expect("types.json");
+    let facts: Arc<dyn TypeFacts> = Arc::new(FixtureTypeFacts::parse(&json).unwrap_or_else(|e| panic!("{}: {e}", types.display())));
+    engine.1.iter().map(|support| support.clone().with_type_facts(Arc::clone(&facts))).collect()
+}
+
 fn positions(
     engine: &(RuleEngine, Vec<FrontendSupport>),
     rule: &RuleDefinition,
@@ -96,7 +107,8 @@ fn positions(
     let name = file.file_name().expect("name").to_string_lossy().into_owned();
     let units = [SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit")];
     let rules = std::slice::from_ref(rule);
-    let result = engine.0.run(&units, &engine.1, rules);
+    let supports = supports_for(engine, file);
+    let result = engine.0.run(&units, &supports, rules);
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err(format!(
             "not run: {:?} {:?}",
@@ -104,7 +116,7 @@ fn positions(
             result.not_run()
         ));
     }
-    let duplicates = engine.0.run_duplicates(&units, &engine.1, rules);
+    let duplicates = engine.0.run_duplicates(&units, &supports, rules);
     Ok(result
         .findings()
         .iter()
@@ -121,7 +133,7 @@ fn cases(directory: &Path) -> Vec<String> {
     let mut found: Vec<String> = fs::read_dir(directory)
         .expect("fixture folder")
         .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
-        .filter_map(|name| Some(name.strip_prefix("violating-")?.strip_suffix(".cs")?.to_owned()))
+        .filter_map(|name| name.strip_prefix("violating-").and_then(|rest| rest.strip_suffix(".cs")).map(str::to_owned))
         .collect();
     found.sort();
     found.insert(0, String::new());
