@@ -196,7 +196,7 @@ as HTML:
 
 The page looks right, `tsc` passes and the tests pass. The label comes from `?label=` in the URL, so a
 crafted link runs script in the page. The hook Ward installed runs after the edit and checks the edited
-file with the `default` profile. When a gate fails it writes to stderr and exits with `2`. This is what
+file with the `edit` profile. When a gate fails it writes to stderr and exits with `2`. This is what
 Claude Code receives:
 
 ```text
