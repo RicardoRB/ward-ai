@@ -45,7 +45,7 @@ export default defineConfig({
         { label: 'Guides', items: [{ label: 'CI/CD', link: '/guides/ci-cd/' }, { label: 'Turborepo', link: '/guides/turborepo/' }, { label: 'Spring Boot', link: '/guides/spring-boot/' }, { label: 'Django', link: '/guides/django/' }, { label: 'FastAPI', link: '/guides/fastapi/' }, { label: 'Vite and TypeScript', link: '/guides/vite-typescript/' }] },
         { label: 'Reference', items: [{ label: 'JSON output', link: '/reference/json-output/' }, { label: 'Writing taint specs', link: '/reference/taint-specs/' }, { label: 'Java security rules', link: '/reference/java-security-rules/' }, { label: 'Rule reference', link: '/reference/rules/' }, { label: 'Build policy rules', link: '/reference/build-policy-rules/' }, { label: 'TypeScript and JavaScript security rules', link: '/rules/node-security/' }, { label: 'What stays external', link: '/reference/external-tools/' }, { label: 'Exit codes', link: '/reference/exit-codes/' }, { label: 'Environment variables', link: '/reference/environment-variables/' }] },
         { label: 'Integrations', items: [{ label: 'Claude Code', link: '/integrations/claude-code/' }, { label: 'OpenCode', link: '/integrations/opencode/' }, { label: 'Native harnesses', link: '/integrations/native-harnesses/' }, { label: 'Quality hooks', link: '/integrations/quality-hooks/' }, { label: 'Agent skills', link: '/integrations/agent-skills/' }] },
-        { label: 'Project', items: [{ label: 'Security', link: '/security/' }, { label: 'Architecture', link: '/architecture/' }] },
+        { label: 'Project', items: [{ label: 'FAQ', link: '/faq/' }, { label: 'Security', link: '/security/' }, { label: 'Architecture', link: '/architecture/' }] },
       ],
     }),
   ],

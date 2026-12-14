@@ -1,0 +1,81 @@
+---
+title: FAQ
+description: Short answers to the questions people ask before adopting Ward.
+---
+
+## How is Ward different from pre-commit, husky or lefthook?
+
+Those tools run commands at Git events. Ward can sit in a Git hook too (`ward init --quality-hooks`, see
+[quality hooks](/integrations/quality-hooks/)), but it adds two things.
+
+- **The agent's edit.** An agent that edits files does not commit between edits. Ward's
+  [agent integration](/integrations/claude-code/) runs a fast check after each edit and gives the result
+  to the agent, so it fixes a broken rule in the same turn instead of at commit time. See
+  [how it works](/getting-started/how-it-works/).
+- **The checks themselves.** Ward ships its own rules, formatter, secret scan, dependency and license
+  checks, so there is little to install and wire up. A Git hook manager runs whatever you configure.
+
+You can keep a hook manager and call `ward check` from it; Ward does not need to replace it.
+
+## How is it different from rules in `CLAUDE.md`, `AGENTS.md` or `.cursorrules`?
+
+A rules file is advice: the agent reads it and may forget it, or misread it. Ward checks the code and
+fails when a rule is broken, so the agent gets the finding even if it ignored the advice. The two work
+together: `ward init --agent-rules` writes the limits of your gates into a Ward-owned section of
+`AGENTS.md` ([agent rules](/commands/init/#agent-rules)), and [learning](/configuration/learning/) asks
+the agent to add a preventive rule there when the same mistake keeps coming back.
+
+## Does Ward send my code anywhere?
+
+No. Ward is one native binary that runs on your machine, and its rules, formatter and secret scan run
+locally. It makes only these network requests, and you can turn each off:
+
+- the `vulnerabilities` check downloads public advisory data, and `ward check --offline` skips it;
+- the `dependency-trust` check asks each package registry whether a dependency exists, and
+  `--offline` skips it;
+- an update check reads the latest release tag, and `WARD_NO_UPDATE_CHECK=1` turns it off.
+
+None of them sends your source. The agent integration returns findings to the agent you already use;
+Ward calls no model of its own; [`ward loop`](/commands/loop/) only runs the agent command you give it. See the [security model](/security/) and
+[network requests](/security/#network-requests).
+
+## How long does the edit hook take, and how do I keep it fast?
+
+On the small projects of the [guides](/guides/spring-boot/), the check after an edit took about half a
+second. It stays fast because of three choices:
+
+- The edit hook runs the `edit` profile, which holds only fast gates: formatting and Ward's rules. The
+  compiler, tests and coverage run before a push and in CI.
+- It is a [partial check](/commands/check/#partial-checks): it analyzes the edited files, and the
+  `ward` check reuses its cache for the rest.
+- A gate runs only where its `profiles` list says. Moving a slow gate out of `edit` keeps the loop
+  fast, and moving a fast one in tightens it.
+
+`ward check --timings` shows where the time goes. See [profiles](/configuration/ward-toml/) and
+[`ward check`](/commands/check/).
+
+## Which agents are supported, and which are verified?
+
+Ward installs project-local integrations for Claude Code, OpenCode, Codex, Cursor, GitHub Copilot CLI,
+Gemini CLI, Windsurf, Cline, Factory Droid, Amp and Junie CLI (`ward integrate <agent>`). Where the
+findings end up depends on what the agent lets a hook do.
+
+"Verified" has a narrow meaning today. The generated files are tested against each agent's documented
+hook contract, and every release runs those tests. A live run with the real agent is not recorded for any
+of them yet, and Junie's tests are still pending. The tables of
+[native harnesses](/integrations/native-harnesses/#verification-status) and
+[Claude Code](/integrations/claude-code/#verification) say exactly what is covered.
+
+## Can I use it without an AI agent, just as a gate runner?
+
+Yes. `ward init --integration none` sets up the gates without any agent. Then run `ward check` by hand,
+in Git hooks, or in CI with `ward check --profile ci`, and read the result as text, JSON or SARIF. Exit
+codes are fixed, so any CI system can use them. See [CI/CD](/guides/ci-cd/) and
+[exit codes](/reference/exit-codes/).
+
+## Is it ready for production?
+
+Ward is in alpha. Use it, but expect change before 1.0: commands, options and the configuration file can
+change between releases, and a configuration written by an older release may need `ward init
+--overwrite` to regenerate it. Pin the Ward version your CI installs, and read the release notes when you
+upgrade. See [installation](/getting-started/installation/) for the version variable.
