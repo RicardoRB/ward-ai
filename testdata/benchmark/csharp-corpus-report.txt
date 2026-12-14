@@ -10,7 +10,6 @@ newtonsoft-json | files 941 | not analysed 0
 eshop | files 532 | not analysed 0
 clean-architecture | files 362 | not analysed 0
 fluentvalidation | files 218 | not analysed 0
-rules 326 | not run (need type facts) 0 | findings 46420
 ward:csharp/abstract-class-public-constructor | findings 7 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/access-modifier-declared | findings 129 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/accessible-field-name-pascal-case | findings 138 | labelled 21 | tp 21 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -21,10 +20,12 @@ ward:csharp/anonymous-method-delegate | findings 9 | labelled 9 | tp 9 | fp 0 | 
 ward:csharp/argument-exception-message-as-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/arithmetic-precedence | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/array-property | findings 24 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 24 | low labelled 20 | low tp 20 | fp 0 | un 0 | precision 100 %
+ward:csharp/async-method-without-await | findings 86 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/attribute-argument-without-accessor | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/attribute-list-split | findings 64 | labelled 23 | tp 23 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/attribute-parentheses | findings 49 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/attribute-usage-missing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/auto-property-preferred | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/await-without-configure-await | findings 2887 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/base-type-name-suffix | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/block-header-comment | findings 6 | labelled 6 | tp 6 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -39,6 +40,7 @@ ward:csharp/cdk-wildcard-iam-policy | findings 0 | labelled 0 | tp 0 | fp 0 | un
 ward:csharp/certificate-revocation-check-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/cleartext-transport | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/cleartext-url | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/coalesce-null-check-statement | findings 20 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/code-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/combined-field-declaration | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/command-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -113,6 +115,7 @@ ward:csharp/excessive-generic-type-parameters | findings 3 | labelled 3 | tp 3 |
 ward:csharp/explicit-interface-without-visible-alternative | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/expression-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/extern-alias-name-lower-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/field-could-be-readonly | findings 30 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/field-initialized-to-default | findings 10 | labelled 10 | tp 10 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/field-name-camel-case | findings 21 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/field-name-prefix | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -142,7 +145,9 @@ ward:csharp/header-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | pr
 ward:csharp/hex-string-conversion | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/html-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/identifier-contains-type-name | findings 73 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 73 | low labelled 20 | low tp 20 | fp 0 | un 0 | precision 100 %
+ward:csharp/identifier-incorrect-suffix | findings 38 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/identifier-latin-letters | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/identifier-matches-keyword | findings 20 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/identifier-underscore | findings 1520 | labelled 32 | tp 32 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/identifiers-differ-by-case-only | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/if-else-assignment-conditional | findings 35 | labelled 20 | tp 19 | fp 1 | un 0 | precision 95 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -167,6 +172,7 @@ ward:csharp/lambda-expression-body | findings 579 | labelled 20 | tp 20 | fp 0 |
 ward:csharp/ldap-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/literal-argument-name | findings 13 | labelled 13 | tp 13 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/literal-suffix-notation | findings 20 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/local-function-instead-of-lambda | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/local-name-camel-case | findings 6 | labelled 6 | tp 6 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/lock-on-weak-identity | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/log-forging | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -177,6 +183,7 @@ ward:csharp/member-kind-order | findings 3094 | labelled 23 | tp 23 | fp 0 | un 
 ward:csharp/method-complexity | findings 97 | labelled 25 | tp 25 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/method-expression-body | findings 1528 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/method-should-be-event | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/method-should-be-property | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/missing-frame-protection | findings 13 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 13 | low labelled 13 | low tp 3 | fp 10 | un 0 | precision 23 %
 ward:csharp/modifiers-out-of-order | findings 19 | labelled 19 | tp 19 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/module-initializer-attribute | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -211,12 +218,14 @@ ward:csharp/partial-element-access | findings 3 | labelled 3 | tp 3 | fp 0 | un 
 ward:csharp/partial-element-documentation-required | findings 106 | labelled 21 | tp 21 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/partial-summary-single | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/path-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/pattern-matching-over-as-or-is-check | findings 21 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/permissive-cors | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/placeholder-documentation-element | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/platform-invoke-outside-native-methods | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/platform-invoke-search-paths-missing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/platform-invoke-string-marshaling | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/prefer-predefined-type | findings 26 | labelled 21 | tp 21 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/primary-constructor-preferred | findings 185 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/private-field-never-used | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/process-corrupted-state-exceptions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/process-info-via-environment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -256,6 +265,7 @@ ward:csharp/session-attribute-injection | findings 0 | labelled 0 | tp 0 | fp 0 
 ward:csharp/settable-collection-property | findings 113 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 113 | low labelled 20 | low tp 19 | fp 1 | un 0 | precision 95 %
 ward:csharp/shared-access-signature-over-http | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/simple-using-statement | findings 96 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/simplifiable-default-expression | findings 6 | labelled 6 | tp 6 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/single-character-string-argument | findings 16 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 16 | low labelled 16 | low tp 7 | fp 9 | un 0 | precision 43 %
 ward:csharp/single-line-comment-spacing | findings 357 | labelled 29 | tp 29 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/sql-built-from-parameter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -272,6 +282,7 @@ ward:csharp/static-readonly-constant-field | findings 13 | labelled 13 | tp 13 |
 ward:csharp/static-readonly-field-name-pascal-case | findings 18 | labelled 18 | tp 18 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/static-using-before-namespace | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/stray-semicolon-statement | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/string-builder-parameter-in-native-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/string-compare-equality | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/string-empty-literal | findings 142 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/string-format-without-provider | findings 29 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -279,6 +290,7 @@ ward:csharp/string-search-without-comparison | findings 52 | labelled 0 | tp 0 |
 ward:csharp/struct-without-equals | findings 14 | labelled 14 | tp 14 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/suppression-justification | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/switch-expression-preferred | findings 24 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 24 | low labelled 20 | low tp 20 | fp 0 | un 0 | precision 100 %
+ward:csharp/symbol-and-member-assigned-in-one-statement | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/system-using-first | findings 502 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/target-typed-new | findings 2881 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/task-completion-source-options | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -291,6 +303,7 @@ ward:csharp/throw-in-finally | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | pr
 ward:csharp/tls-verification-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/token-validation-disabled | findings 1 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 1 | low labelled 1 | low tp 1 | fp 0 | un 0 | precision 100 %
 ward:csharp/token-validator-always-true | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/top-level-statements-preferred | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/tuple-element-name-pascal-case | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/tuple-element-names-required | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/tuple-swap-preferred | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -302,6 +315,7 @@ ward:csharp/type-parameter-documentation-required | findings 221 | labelled 28 |
 ward:csharp/type-parameter-documentation-text-required | findings 28 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/type-parameter-name-prefix | findings 15 | labelled 15 | tp 15 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/unauthenticated-cbc | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/unbound-generic-in-nameof | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/unsafe-dll-search-path | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/unsafe-framework-trust | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/unsafe-reflection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -337,3 +351,4 @@ ward:csharp/xpath-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | pre
 ward:csharp/xsl-transform-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/xslt-script-enabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/zero-length-array-allocation | findings 27 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 27 | low labelled 20 | low tp 8 | fp 12 | un 0 | precision 40 %
+rules 341 | not run (need type facts) 0 | findings 46855

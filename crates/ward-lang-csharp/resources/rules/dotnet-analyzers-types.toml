@@ -80,3 +80,29 @@ check = "csharp-typed"
 rule = "member-could-be-static"
 message = "the method uses no instance member of its class; mark it static"
 '''
+
+[[rules]]
+id = "ward:csharp/method-should-be-property"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "method-should-be-property"
+message = "a Get method with no parameters returns a piece of state; make it a property"
+'''
+
+[[rules]]
+id = "ward:csharp/identifier-incorrect-suffix"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "identifier-incorrect-suffix"
+message = "the suffix of the type name is reserved for another kind of type; rename the type or derive it from the type the suffix stands for"
+'''

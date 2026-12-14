@@ -1637,3 +1637,45 @@ check = "csharp-scan"
 rule = "identifiers-differ-by-case-only"
 message = "the identifier differs from another one in this scope only by letter case; languages that ignore case cannot tell them apart"
 '''
+
+[[rules]]
+id = "ward:csharp/string-builder-parameter-in-native-call"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "string-builder-parameter-in-native-call"
+message = "the native import takes a StringBuilder, which the marshaller copies in both directions; pass a character buffer instead"
+'''
+
+[[rules]]
+id = "ward:csharp/symbol-and-member-assigned-in-one-statement"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (primary_expression $a '.' _) (assignment_operator '=') (expression $a (assignment_operator '=') _))",
+]
+message = "the variable and one of its members are assigned in one statement, so it is unclear which object the member belongs to; split it into two statements"
+'''
+
+[[rules]]
+id = "ward:csharp/identifier-matches-keyword"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = []
+body = '''
+check = "csharp-scan"
+rule = "identifier-matches-keyword"
+message = "the name is a reserved word of Visual Basic, so code written in that language cannot use it without escaping; choose another name"
+'''

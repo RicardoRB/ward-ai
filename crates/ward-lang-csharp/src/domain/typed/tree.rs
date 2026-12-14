@@ -16,7 +16,7 @@ const DECLARATIONS: [&str; 6] = [
 ];
 
 /// A type declaration found in a tree.
-pub(super) struct TypeDecl<'a> {
+pub(crate) struct TypeDecl<'a> {
     /// The `class_declaration`, `struct_declaration`, ... node.
     pub node: &'a SyntaxNode,
     pub name: String,
@@ -27,7 +27,7 @@ pub(super) struct TypeDecl<'a> {
 }
 
 /// A member of a type.
-pub(super) struct Member<'a> {
+pub(crate) struct Member<'a> {
     pub mods: BTreeSet<String>,
     /// The `method_declaration`, `property_declaration`, ... node.
     pub body: &'a SyntaxNode,
@@ -54,7 +54,7 @@ fn members_of(node: &SyntaxNode) -> Vec<Member<'_>> {
 }
 
 /// Every type declared in `root`, outer types before the types nested in them.
-pub(super) fn type_declarations(root: &SyntaxNode) -> Vec<TypeDecl<'_>> {
+pub(crate) fn type_declarations(root: &SyntaxNode) -> Vec<TypeDecl<'_>> {
     let mut found = Vec::new();
     collect(root, None, &mut found);
     found
@@ -81,4 +81,4 @@ fn descendant_declaration(node: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 /// The node kinds that start a body of its own: what a closure or local function runs later.
-pub(super) const DEFERRED: [&str; 3] = ["lambda_expression", "anonymous_method_expression", "local_function_declaration"];
+pub(crate) const DEFERRED: [&str; 3] = ["lambda_expression", "anonymous_method_expression", "local_function_declaration"];

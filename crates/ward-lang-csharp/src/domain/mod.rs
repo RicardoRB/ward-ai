@@ -6,6 +6,7 @@ pub mod dependency;
 pub mod design;
 pub mod documentation;
 pub mod flow;
+mod idioms;
 mod modern;
 mod names;
 mod ordering;

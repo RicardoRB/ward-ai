@@ -6,14 +6,17 @@ mod case_only;
 mod could_be_static;
 mod equatable;
 mod explicit_interface;
+mod incorrect_suffix;
 mod operator_alternate;
 mod overridable_call;
 mod property_get_method;
+mod should_be_property;
 mod tree;
 mod unused_field;
 
+pub(crate) use tree::{DEFERRED, Member, TypeDecl, type_declarations};
 pub(crate) use case_only::identifiers_differ_by_case_only;
-pub(crate) use unused_field::private_field_never_used;
+pub(crate) use unused_field::{count, mentions, private_field_never_used};
 
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -58,6 +61,8 @@ pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
         "operator-overload-without-named-alternate" => (&["class_declaration", "struct_declaration"], &[FactKind::Members], operator_alternate::find),
         "property-name-matches-get-method" => (&["class_declaration", "struct_declaration"], &[FactKind::Members], property_get_method::find),
         "member-could-be-static" => (&["class_declaration"], &[FactKind::Members], could_be_static::find),
+        "method-should-be-property" => (&["class_declaration", "struct_declaration"], &[FactKind::Members], should_be_property::find),
+        "identifier-incorrect-suffix" => (&["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"], &[FactKind::Members], incorrect_suffix::find),
         _ => return None,
     };
     Some(Box::new(Typed { message, kinds, facts, find }))
