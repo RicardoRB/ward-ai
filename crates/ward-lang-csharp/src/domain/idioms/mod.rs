@@ -29,7 +29,7 @@ use crate::domain::syntax::children;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The tokens under `node`, in order.
-fn tokens(node: &SyntaxNode) -> Vec<String> {
+pub(crate) fn tokens(node: &SyntaxNode) -> Vec<String> {
     let mut out = Vec::new();
     collect(node, &mut out);
     out

@@ -18,6 +18,13 @@ public class Account
     public IEnumerator GetEnumerator() => null;
     internal int GetHidden() => balance;
     private int GetPrivate() => balance;
+    public int GetTotal() => items.Sum();
+    public Account GetCopy() => new Account();
+    public int GetScaled() => balance * 2;
+    public string GetName() { Log(); return owner; }
+    private System.Collections.Generic.List<int> items;
+    private string owner;
+    private void Log() { }
 }
 
 internal class Hidden

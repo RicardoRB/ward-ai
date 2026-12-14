@@ -14,10 +14,8 @@ pub fn async_method_without_await(root: &SyntaxNode) -> Vec<Span> {
 }
 
 fn visit(node: &SyntaxNode, found: &mut Vec<Span>) {
-    if let Some((body, at)) = async_function(node) {
-        if !suspends(body) {
-            found.push(at);
-        }
+    if let Some((_, at)) = async_function(node).filter(|(body, _)| !suspends(body)) {
+        found.push(at);
     }
     node.children.iter().for_each(|c| visit(c, found));
 }

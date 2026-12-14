@@ -78,12 +78,18 @@ fn find_writes(node: &SyntaxNode, name: &str, deferred: bool, found: &mut Vec<Wr
         if let Some(plain) = target_form(&tokens(&node.children[0]), name) {
             found.push(Write { at: node.span.start_offset(), plain, deferred: inside });
         }
-    } else if matches!(node.kind.as_str(), "argument") && tokens(node).first().is_some_and(|t| t == "ref" || t == "out") && tokens(node).iter().any(|t| t == name) {
-        found.push(Write { at: node.span.start_offset(), plain: false, deferred: inside });
-    } else if node.children.len() == 2 && matches!(tokens(node).as_slice(), [a, b] if is_step(b) && a == name || is_step(a) && b == name) {
+    } else if is_ref_argument(node, name) || is_step_of(node, name) {
         found.push(Write { at: node.span.start_offset(), plain: false, deferred: inside });
     }
     node.children.iter().for_each(|c| find_writes(c, name, inside, found));
+}
+
+fn is_ref_argument(node: &SyntaxNode, name: &str) -> bool {
+    node.kind == "argument" && tokens(node).first().is_some_and(|t| t == "ref" || t == "out") && tokens(node).iter().any(|t| t == name)
+}
+
+fn is_step_of(node: &SyntaxNode, name: &str) -> bool {
+    node.children.len() == 2 && matches!(tokens(node).as_slice(), [a, b] if (is_step(b) && a == name) || (is_step(a) && b == name))
 }
 
 fn is_step(token: &str) -> bool {

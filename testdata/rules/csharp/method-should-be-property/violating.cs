@@ -2,6 +2,7 @@ public class Account
 {
     private int balance;
     private string owner;
+    private Account parent;
 
     public int GetBalance()
     {
@@ -9,9 +10,12 @@ public class Account
     }
 
     protected string GetOwnerName() => owner;
+
+    public int GetParentBalance() => this.parent.balance;
 }
 
 public class Base
 {
-    public virtual int GetWidth() => 1;
+    private int width;
+    public virtual int GetWidth() => width;
 }
