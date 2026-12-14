@@ -6,19 +6,104 @@ category = "security"
 dotnet-analyzers = ["CA3077"]
 
 [[rule]]
-name = "tainted-data-sinks"
+name = "information-disclosure-flow"
 category = "security"
-dotnet-analyzers = ["CA3004", "CA3061", "CA3147"]
+dotnet-analyzers = ["CA3004"]
 
 [[rule]]
-name = "tls-and-crypto-misuse"
+name = "xml-schema-added-by-url"
 category = "security"
-dotnet-analyzers = ["CA5360", "CA5362", "CA5366", "CA5367", "CA5368", "CA5369", "CA5370", "CA5371", "CA5372", "CA5375", "CA5377", "CA5378", "CA5380", "CA5381", "CA5382", "CA5383", "CA5388", "CA5389", "CA5391", "CA5395", "CA5401", "CA5402"]
+dotnet-analyzers = ["CA3061"]
 
 [[rule]]
-name = "unsafe-deserialization-and-trust"
+name = "action-missing-antiforgery"
 category = "security"
-dotnet-analyzers = ["CA2119", "CA2350", "CA2351", "CA2352", "CA2353", "CA2354", "CA2355", "CA2356", "CA2361", "CA2362"]
+dotnet-analyzers = ["CA3147", "CA5391"]
+
+[[rule]]
+name = "action-missing-http-verb"
+category = "security"
+dotnet-analyzers = ["CA5395"]
+
+[[rule]]
+name = "dangerous-call-in-deserialization-callback"
+category = "security"
+dotnet-analyzers = ["CA5360"]
+
+[[rule]]
+name = "reference-cycle-in-deserialized-graph"
+category = "security"
+dotnet-analyzers = ["CA5362"]
+
+[[rule]]
+name = "xml-parsed-without-xml-reader"
+category = "security"
+dotnet-analyzers = ["CA5366", "CA5369", "CA5370", "CA5371", "CA5372"]
+
+[[rule]]
+name = "serialized-type-with-pointer-field"
+category = "security"
+dotnet-analyzers = ["CA5367"]
+
+[[rule]]
+name = "view-state-user-key-missing"
+category = "security"
+dotnet-analyzers = ["CA5368"]
+
+[[rule]]
+name = "account-shared-access-signature"
+category = "security"
+dotnet-analyzers = ["CA5375", "CA5377"]
+
+[[rule]]
+name = "security-protocol-selection-disabled"
+category = "security"
+dotnet-analyzers = ["CA5378"]
+
+[[rule]]
+name = "certificate-added-to-root-store"
+category = "security"
+dotnet-analyzers = ["CA5380"]
+
+[[rule]]
+name = "certificate-flows-to-root-store"
+category = "security"
+dotnet-analyzers = ["CA5381"]
+
+[[rule]]
+name = "kdf-iteration-count-from-flow"
+category = "security"
+dotnet-analyzers = ["CA5388"]
+
+[[rule]]
+name = "archive-entry-path-traversal"
+category = "security"
+dotnet-analyzers = ["CA5389"]
+
+[[rule]]
+name = "encryptor-iv-mismatch"
+category = "security"
+dotnet-analyzers = ["CA5401", "CA5402"]
+
+[[rule]]
+name = "dataset-read-xml-untrusted-input"
+category = "security"
+dotnet-analyzers = ["CA2350", "CA2351", "CA2361"]
+
+[[rule]]
+name = "unsafe-dataset-in-serializable-type"
+category = "security"
+dotnet-analyzers = ["CA2352", "CA2353", "CA2362"]
+
+[[rule]]
+name = "unsafe-dataset-in-deserialized-graph"
+category = "security"
+dotnet-analyzers = ["CA2354", "CA2355", "CA2356"]
+
+[[rule]]
+name = "sealed-method-for-private-interface"
+category = "security"
+dotnet-analyzers = ["CA2119"]
 
 [[rule]]
 name = "schannel-strong-crypto-disabled"

@@ -556,6 +556,7 @@ ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/C
 ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ReflectionObject.cs:26 | tp | the file declares more than one top-level type (ReflectionMember and ReflectionObject)
 ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/StringReference.cs:26 | tp | the file declares more than one top-level type (StringReference struct and StringReferenceExtensions)
 ward:csharp/one-namespace-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:31 | tp | LinqBridge.cs declares namespaces Newtonsoft.Json.Utilities.LinqBridge, Newtonsoft.Json.Serialization and System.Runtime.CompilerServices
+ward:csharp/out-parameter | newtonsoft-json/Src/Newtonsoft.Json/Schema/Extensions.cs:87 | tp | public extension method of a public static class that returns its error list through an out parameter
 ward:csharp/parameter-documentation-order | newtonsoft-json/Src/Newtonsoft.Json/JsonConvert.cs:605 | tp | docs list value, settings, type but the signature is value, type, settings
 ward:csharp/parameter-documentation-order | newtonsoft-json/Src/Newtonsoft.Json/JsonConvert.cs:647 | tp | docs list value, formatting, settings, type but the signature is value, type, formatting, settings
 ward:csharp/parameter-documentation-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JObject.cs:565 | tp | docs list propertyName, value, comparison but the signature is propertyName, comparison, value

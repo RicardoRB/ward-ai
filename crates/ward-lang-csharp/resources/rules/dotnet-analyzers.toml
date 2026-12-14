@@ -574,7 +574,7 @@ shape = [
   "(member_declaration .. (modifier 'protected') ..)",
 ]
 not-shape = [
-  "(member_declaration .. (modifier 'override') ..)",
+  "(member_declaration .. 'override' ..)",
   "(member_declaration .. (modifier 'private') ..)",
 ]
 ancestor-kinds = ["type_declaration", "member_declaration"]
@@ -1383,4 +1383,33 @@ shape = [
 not-inside = ["namespace_declaration"]
 not-root-shape = ["(^ (file_scoped_namespace_declaration ..))"]
 message = "this public type is in the global namespace; declare it in a namespace"
+'''
+
+[[rules]]
+id = "ward:csharp/out-parameter"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["method_declaration"]
+shape = [
+  "(method_declaration .. (parameter_list .. (parameter .. (parameter_modifier 'out') ..) ..) ..)",
+]
+every-ancestor-shape = [
+  "(member_declaration|type_declaration .. 'public' ..)",
+  "(member_declaration|type_declaration .. 'protected' ..)",
+]
+not-shape = [
+  "(method_declaration (type_ 'bool') identifier/^Try/ ..)",
+]
+every-ancestor-not-shape = [
+  "(member_declaration|type_declaration .. 'private' ..)",
+  "(member_declaration .. 'override' ..)",
+  "(type_declaration .. (type_declaration_body (class_declaration|struct_declaration|record_declaration .. (class_base ..) ..)))",
+]
+every-ancestor-kinds = ["member_declaration", "type_declaration"]
+message = "the visible method returns a value through an out parameter; return the value, a tuple or a small type instead (the Try pattern, overrides and types with a base list are left out)"
 '''

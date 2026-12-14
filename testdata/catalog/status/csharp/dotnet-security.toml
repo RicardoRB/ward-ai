@@ -1,22 +1,39 @@
 # Status of the dotnet-security rows in csharp: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
+account-shared-access-signature = { status = "planned", issue = "#678" }
+action-missing-antiforgery = { status = "planned", issue = "#678" }
+action-missing-http-verb = { status = "planned", issue = "#678" }
+archive-entry-path-traversal = { status = "planned", issue = "#1232" }
+certificate-added-to-root-store = { status = "planned", issue = "#678" }
+certificate-flows-to-root-store = { status = "planned", issue = "#1232" }
+dangerous-call-in-deserialization-callback = { status = "planned", issue = "#678" }
+dataset-read-xml-untrusted-input = { status = "planned", issue = "#1232" }
+encryptor-iv-mismatch = { status = "planned", issue = "#678" }
 hard-coded-certificate = "implemented"
 hard-coded-encryption-key = "implemented"
 header-checking-disabled = "implemented"
+information-disclosure-flow = { status = "planned", issue = "#1232" }
 insecure-xml-processing = { status = "planned", issue = "#678" }
 javascript-serializer-type-resolver = "implemented"
+kdf-iteration-count-from-flow = { status = "planned", issue = "#1232" }
 platform-invoke-search-paths-missing = "implemented"
 platform-invoke-string-marshaling = "implemented"
 process-corrupted-state-exceptions = "implemented"
+reference-cycle-in-deserialized-graph = { status = "planned", issue = "#678" }
 request-validation-disabled = "implemented"
 schannel-strong-crypto-disabled = "implemented"
+sealed-method-for-private-interface = { status = "planned", issue = "#678" }
+security-protocol-selection-disabled = { status = "planned", issue = "#678" }
+serialized-type-with-pointer-field = { status = "planned", issue = "#678" }
 shared-access-signature-over-http = "implemented"
-tainted-data-sinks = { status = "planned", issue = "#678" }
-tls-and-crypto-misuse = { status = "planned", issue = "#678" }
 token-validator-always-true = "implemented"
-unsafe-deserialization-and-trust = { status = "planned", issue = "#678" }
+unsafe-dataset-in-deserialized-graph = { status = "planned", issue = "#1232" }
+unsafe-dataset-in-serializable-type = { status = "planned", issue = "#678" }
 unsafe-dll-search-path = "implemented"
+view-state-user-key-missing = { status = "planned", issue = "#678" }
 weak-pbkdf2-hash = "implemented"
 weak-pbkdf2-iterations = "implemented"
+xml-parsed-without-xml-reader = { status = "planned", issue = "#678" }
+xml-schema-added-by-url = { status = "planned", issue = "#678" }
 xsl-transform-usage = "implemented"
 xslt-script-enabled = "implemented"
