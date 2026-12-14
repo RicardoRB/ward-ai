@@ -49,7 +49,7 @@ pub(super) fn constructed(type_name: &str, function: &str) -> bool {
 }
 
 /// Whether the type is an iterator the table knows.
-pub(super) fn is_iterator(name: &str) -> bool {
+pub fn is_iterator(name: &str) -> bool {
     matches!(name, "Iter" | "IterMut" | "IntoIter" | "Peekable" | "Adapter" | "Chars" | "Bytes" | "Lines")
 }
 

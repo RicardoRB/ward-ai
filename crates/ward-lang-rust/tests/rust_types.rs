@@ -154,3 +154,11 @@ fn the_digest_follows_the_declarations_and_not_the_bodies() {
     assert_ne!(base, digest("pub struct S { pub n: u16 } fn f() { let x = 1; }"));
     assert_ne!(base, digest("pub struct S { pub n: u8 } fn f(a: u8) { let x = 1; }"));
 }
+
+#[test]
+fn a_path_through_a_module_the_file_declares_reaches_its_function() {
+    let files = [("src/main.rs", "mod util; fn main() { let mut n = 1; util::read(&mut n); }"), ("src/util.rs", "pub fn read(v: &u32) -> u32 { *v }")];
+    let found = facts_of(&files, "src/main.rs", "util::read(&mutn)");
+    let call = found[0].call.as_ref().expect("call");
+    assert_eq!(call.parameters.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["&"]);
+}

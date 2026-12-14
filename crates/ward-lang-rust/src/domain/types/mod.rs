@@ -7,6 +7,7 @@ mod lower;
 mod std_table;
 
 use crate::domain::dependency::{RustCrate, RustProjectLayout};
+pub use std_table::is_iterator;
 use index::Index;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;

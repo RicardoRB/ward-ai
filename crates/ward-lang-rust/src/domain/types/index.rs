@@ -261,6 +261,7 @@ impl Index {
         }
         match names.uses.get(first) {
             Some(prefix) => self.resolve_absolute(names, &[prefix.as_slice(), &path[1..]].concat()),
+            None if self.is_child_module(names, first) => self.resolve_absolute(names, &[&["self".to_owned()], path].concat()),
             None if names.declared.contains(first) => Resolved::Unknown,
             None => self.resolve_absolute(names, path),
         }
@@ -332,6 +333,11 @@ impl Index {
         let (last, modules) = rest.split_last()?;
         segments.extend(modules.iter().cloned());
         Some((segments.join("::"), last.clone()))
+    }
+
+    /// Whether `name` is a module the file's own module declares, which a relative path starts from.
+    fn is_child_module(&self, names: &FileNames, name: &str) -> bool {
+        names.module.as_deref().is_some_and(|own| self.modules.contains_key(&format!("{own}::{name}")))
     }
 
     fn layout_has_crate(&self, candidate: &str) -> bool {

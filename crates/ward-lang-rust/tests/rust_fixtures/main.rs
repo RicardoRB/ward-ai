@@ -6,3 +6,4 @@ mod corpus;
 mod dependency;
 mod security;
 mod api_compat;
+mod unknown_types;

@@ -368,6 +368,31 @@ fn rust_warm_and_cold_runs_agree_after_every_edit() {
     );
 }
 
+const RUST_CALLER: &str = "mod util;\n\nfn main() {\n    let mut n = 1;\n    util::read(&mut n);\n}\n";
+const RUST_SHARED_PARAMETER: &str = "pub fn read(value: &u32) -> u32 {\n    *value\n}\n";
+const RUST_MUTABLE_PARAMETER: &str = "pub fn read(value: &mut u32) -> u32 {\n    *value\n}\n";
+
+#[test]
+fn rust_signature_declared_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[
+        ("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
+        ("src/main.rs", RUST_CALLER),
+        ("src/util.rs", RUST_SHARED_PARAMETER),
+    ]);
+    for (path, text) in &configuration("**/*.rs", "rust.unnecessary-mut-passed") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 1, "the callee takes a shared reference: {base:?}");
+    for (name, text, count) in [("mutable parameter", RUST_MUTABLE_PARAMETER, 0), ("shared again", RUST_SHARED_PARAMETER, 1)] {
+        warm.write("src/util.rs", text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+    }
+}
+
 const SWIFT_APP: &str = "import Foundation\nimport Core\n\nfunc open(_ url: URL) {\n    runCommand(url.query ?? \"\")\n}\n\nfunc direct(_ url: URL) {\n    let command = url.query ?? \"\"\n    system(command)\n}\n";
 const SWIFT_BASE: &str = "import Foundation\n\npublic func runCommand(_ command: String) {\n    let line = command\n    system(line)\n}\n";
 

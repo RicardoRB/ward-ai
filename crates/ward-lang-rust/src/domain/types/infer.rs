@@ -110,10 +110,23 @@ impl Typer<'_> {
     }
 
     fn record(&mut self, node: &SyntaxNode) {
-        let typed = self.typed(node);
+        let mut typed = self.typed(node);
+        if let Some(kind) = typed.ty.as_ref().and_then(|ty| self.kind_note(ty)) {
+            typed.notes.push(kind);
+        }
         if typed.ty.is_some() || typed.call.is_some() || !typed.notes.is_empty() {
             let facts = SpanFacts { ty: typed.ty, call: typed.call, annotations: typed.notes, ..SpanFacts::default() };
             self.facts.insert(UnitTypeFacts::key(&node.span), facts);
+        }
+    }
+
+    /// `kind:struct` or `kind:enum` for a type the project declares.
+    fn kind_note(&self, ty: &TypeRef) -> Option<String> {
+        let id = self.index.item_of_key(&ty.name)?;
+        match &self.index.items[id].kind {
+            Kind::Struct { .. } => Some("kind:struct".to_owned()),
+            Kind::Enum { .. } => Some("kind:enum".to_owned()),
+            _ => None,
         }
     }
 
@@ -218,6 +231,9 @@ impl Typer<'_> {
             }
         }
         let Some(pattern) = child(node, "patternNoTopAlt") else { return };
+        for destructured in all(pattern, "structPattern") {
+            self.record_struct_pattern(destructured);
+        }
         match simple_binding(pattern) {
             Some(variable) => self.bind(variable, written.unwrap_or_else(|| initial.flatten())),
             None => self.bind_unknown(pattern),
@@ -232,11 +248,21 @@ impl Typer<'_> {
         let found = match node.kind.as_str() {
             "literalExpression" => Typed::of(literal(node)),
             "pathExpression" => self.path_expression(node),
+            "structExpression" => self.struct_literal(node),
             "expression" => self.compound(node),
             _ => Typed::default(),
         };
         self.memo.insert(key, found.clone());
         found
+    }
+
+    /// The struct of the project that a struct literal builds.
+    fn struct_literal(&self, node: &SyntaxNode) -> Typed {
+        let Some(segments) = segments_of(node) else { return Typed::default() };
+        match self.index.resolve(self.file, &segments) {
+            Resolved::Item(id) if matches!(self.index.items[id].kind, Kind::Struct { .. }) => Typed::of(Some(plain(&self.index.items[id].key))),
+            _ => Typed::default(),
+        }
     }
 
     fn compound(&mut self, node: &SyntaxNode) -> Typed {
@@ -340,6 +366,11 @@ impl Typer<'_> {
                 return Typed::default();
             }
             return self.plain_call(only, node);
+        }
+        if let Resolved::Item(id) = self.index.resolve(self.file, &segments)
+            && matches!(self.index.items[id].kind, Kind::Function(_))
+        {
+            return self.item_call(id);
         }
         self.qualified_call(&segments)
     }
