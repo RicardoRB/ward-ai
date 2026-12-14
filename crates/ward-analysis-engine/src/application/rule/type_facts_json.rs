@@ -266,3 +266,43 @@ fn type_ref(value: &Value) -> Parsed<TypeRef> {
         primitive: flag(ty.get("primitive")),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn every_accessibility_of_types_json_reads_and_an_unknown_one_is_rejected() {
+        let read = |value: Value| optional_accessibility(json!({ "accessibility": value }).as_object().expect("object"));
+        let cases = [
+            ("public", Accessibility::Public),
+            ("Protected", Accessibility::Protected),
+            ("internal", Accessibility::Internal),
+            ("protected internal", Accessibility::ProtectedInternal),
+            ("private protected", Accessibility::PrivateProtected),
+            ("private", Accessibility::Private),
+        ];
+        for (text, expected) in cases {
+            assert_eq!(read(json!(text)), Ok(Some(expected)), "{text}");
+        }
+        assert_eq!(optional_accessibility(&Map::new()), Ok(None));
+        assert_eq!(read(json!("friend")), Err("unknown accessibility friend".to_owned()));
+    }
+
+    #[test]
+    fn every_parameter_modifier_of_types_json_reads_and_an_unknown_one_is_rejected() {
+        let cases = [
+            (json!(null), None),
+            (json!(""), None),
+            (json!("ref"), Some(ParameterModifier::Ref)),
+            (json!("OUT"), Some(ParameterModifier::Out)),
+            (json!("in"), Some(ParameterModifier::In)),
+            (json!("params"), Some(ParameterModifier::Params)),
+        ];
+        for (value, expected) in cases {
+            assert_eq!(parameter_modifier(&value), Ok(expected), "{value}");
+        }
+        assert_eq!(parameter_modifier(&json!("scoped")), Err("unknown parameter modifier scoped".to_owned()));
+    }
+}

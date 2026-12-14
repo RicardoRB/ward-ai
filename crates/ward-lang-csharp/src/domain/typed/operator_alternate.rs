@@ -50,29 +50,37 @@ fn alternates(operator: &SyntaxNode) -> Option<Vec<String>> {
         return conversion(operator);
     }
     let token = text(child(operator, "overloadable_operator")?);
-    let names: &[&str] = match (token.as_str(), parameters) {
-        ("+", 1) => &["Plus"],
-        ("+", _) => &["Add"],
-        ("-", 1) => &["Negate"],
-        ("-", _) => &["Subtract"],
-        ("++", _) => &["Increment"],
-        ("--", _) => &["Decrement"],
-        ("!", _) => &["LogicalNot"],
-        ("~", _) => &["OnesComplement"],
-        ("*", _) => &["Multiply"],
-        ("/", _) => &["Divide"],
-        ("%", _) => &["Mod", "Remainder"],
-        ("&", _) => &["BitwiseAnd"],
-        ("|", _) => &["BitwiseOr"],
-        ("^", _) => &["Xor"],
-        ("<<", _) => &["LeftShift"],
-        (">>", _) => &["RightShift"],
-        ("==" | "!=", _) => &["Equals"],
-        (">" | ">=" | "<" | "<=", _) => &["CompareTo", "Compare"],
-        _ => return None,
-    };
+    let find = |table: &[(&str, &'static [&'static str])]| table.iter().find(|(op, _)| *op == token).map(|(_, names)| *names);
+    let names = if parameters == 1 { find(UNARY).or_else(|| find(OPERATORS)) } else { find(OPERATORS) } ?;
     Some(names.iter().map(|n| (*n).to_owned()).collect())
 }
+
+/// The alternative names of the unary forms of an operator that is also binary.
+const UNARY: &[(&str, &[&str])] = &[("+", &["Plus"]), ("-", &["Negate"])];
+
+/// The alternative names of each operator the rule covers.
+const OPERATORS: &[(&str, &[&str])] = &[
+    ("+", &["Add"]),
+    ("-", &["Subtract"]),
+    ("++", &["Increment"]),
+    ("--", &["Decrement"]),
+    ("!", &["LogicalNot"]),
+    ("~", &["OnesComplement"]),
+    ("*", &["Multiply"]),
+    ("/", &["Divide"]),
+    ("%", &["Mod", "Remainder"]),
+    ("&", &["BitwiseAnd"]),
+    ("|", &["BitwiseOr"]),
+    ("^", &["Xor"]),
+    ("<<", &["LeftShift"]),
+    (">>", &["RightShift"]),
+    ("==", &["Equals"]),
+    ("!=", &["Equals"]),
+    (">", &["CompareTo", "Compare"]),
+    (">=", &["CompareTo", "Compare"]),
+    ("<", &["CompareTo", "Compare"]),
+    ("<=", &["CompareTo", "Compare"]),
+];
 
 /// `To<Target>` and `From<Source>` of a conversion operator.
 fn conversion(operator: &SyntaxNode) -> Option<Vec<String>> {
