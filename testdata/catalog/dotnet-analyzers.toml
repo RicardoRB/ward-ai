@@ -52,16 +52,19 @@ dotnet-analyzers = ["CA1003"]
 
 [[rule]]
 name = "enum-without-zero-value"
+presets = ["strict"]
 category = "correctness"
 dotnet-analyzers = ["CA1008"]
 
 [[rule]]
 name = "enum-flags-attribute-missing"
+presets = ["strict"]
 category = "correctness"
 dotnet-analyzers = ["CA1027"]
 
 [[rule]]
 name = "enum-flags-attribute-unjustified"
+presets = ["strict"]
 category = "correctness"
 dotnet-analyzers = ["CA2217"]
 
@@ -77,6 +80,7 @@ dotnet-analyzers = ["CA1014", "CA1016", "CA1017", "CA1824"]
 
 [[rule]]
 name = "attribute-argument-without-accessor"
+presets = ["strict"]
 category = "correctness"
 dotnet-analyzers = ["CA1019"]
 
@@ -87,6 +91,7 @@ dotnet-analyzers = ["CA1024"]
 
 [[rule]]
 name = "method-should-be-event"
+presets = ["strict"]
 category = "correctness"
 dotnet-analyzers = ["CA1030"]
 
@@ -107,6 +112,7 @@ dotnet-analyzers = ["CA1036"]
 
 [[rule]]
 name = "indexer-argument-type"
+presets = ["strict"]
 category = "correctness"
 dotnet-analyzers = ["CA1043"]
 
@@ -117,21 +123,25 @@ dotnet-analyzers = ["CA1045"]
 
 [[rule]]
 name = "equality-operator-on-reference-type"
+presets = ["strict"]
 category = "correctness"
 dotnet-analyzers = ["CA1046"]
 
 [[rule]]
 name = "equality-operator-missing-on-value-type"
+presets = ["strict"]
 category = "correctness"
 dotnet-analyzers = ["CA2231"]
 
 [[rule]]
 name = "static-holder-type-not-static"
+presets = ["strict"]
 category = "correctness"
 dotnet-analyzers = ["CA1052"]
 
 [[rule]]
 name = "uri-typed-as-string"
+presets = ["strict"]
 category = "correctness"
 dotnet-analyzers = ["CA1054", "CA1055", "CA1056"]
 
@@ -172,6 +182,7 @@ dotnet-analyzers = ["CA1066", "CA1067"]
 
 [[rule]]
 name = "cref-prefix-in-documentation"
+presets = ["strict"]
 category = "correctness"
 dotnet-analyzers = ["CA1200"]
 
@@ -232,6 +243,7 @@ dotnet-analyzers = ["CA1711"]
 
 [[rule]]
 name = "enum-member-prefixed-with-type-name"
+presets = ["strict"]
 category = "naming"
 dotnet-analyzers = ["CA1712"]
 
@@ -242,6 +254,7 @@ dotnet-analyzers = ["CA1716"]
 
 [[rule]]
 name = "identifier-contains-type-name"
+presets = ["strict"]
 category = "naming"
 dotnet-analyzers = ["CA1720"]
 
@@ -272,6 +285,7 @@ dotnet-analyzers = ["CA2254"]
 
 [[rule]]
 name = "static-field-initialized-in-static-constructor"
+presets = ["strict"]
 category = "correctness"
 dotnet-analyzers = ["CA1810", "CA2207"]
 
@@ -517,6 +531,7 @@ dotnet-analyzers = ["CA2243"]
 
 [[rule]]
 name = "duplicate-indexed-element-initialization"
+presets = ["strict"]
 category = "correctness"
 dotnet-analyzers = ["CA2244"]
 

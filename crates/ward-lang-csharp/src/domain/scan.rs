@@ -3,20 +3,21 @@
 //! `check = "csharp-scan"` and `rule = "<name>"`.
 
 use super::documentation::{Locator, locator};
-use super::{modern, ordering};
-use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use super::{design, modern, names, ordering, style};
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// A check made of one message and one locator.
 struct Scan {
     message: String,
+    certainty: Certainty,
     locate: Locator,
 }
 
 impl RuleCheck for Scan {
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
-        (self.locate)(root, unit.path()).into_iter().map(|span| RuleMatch::at(span, self.message.clone())).collect()
+        (self.locate)(root, unit.path()).into_iter().map(|span| RuleMatch::at(span, self.message.clone()).with_certainty(self.certainty)).collect()
     }
 }
 
@@ -40,12 +41,33 @@ fn named(name: &str) -> Option<Locator> {
         "multiline-trailing-comma" => on_tree(ordering::missing_trailing_comma),
         "object-initializer" => on_tree(modern::object_initializer),
         "inline-out-variable" => on_tree(modern::inline_out_variable),
+        "enum-without-zero-value" => on_tree(design::enum_without_zero_value),
+        "enum-flags-attribute-missing" => on_tree(design::enum_flags_attribute_missing),
+        "enum-flags-attribute-unjustified" => on_tree(design::enum_flags_attribute_unjustified),
+        "enum-member-prefixed-with-type-name" => on_tree(design::enum_member_prefixed_with_type_name),
+        "equality-operator-on-reference-type" => on_tree(design::equality_operator_on_reference_type),
+        "equality-operator-missing-on-value-type" => on_tree(design::equality_operator_missing_on_value_type),
+        "static-holder-type-not-static" => on_tree(design::static_holder_type_not_static),
+        "static-field-initialized-in-static-constructor" => on_tree(design::static_field_initialized_in_static_constructor),
+        "file-header-missing" => locator("file-header-required"),
+        "attribute-argument-without-accessor" => on_tree(design::attribute_argument_without_accessor),
+        "indexer-argument-type" => on_tree(design::indexer_argument_type),
+        "method-should-be-event" => on_tree(design::method_should_be_event),
+        "identifier-contains-type-name" => on_tree(names::identifier_contains_type_name),
+        "uri-typed-as-string" => on_tree(names::uri_typed_as_string),
+        "modifiers-out-of-order" => on_tree(style::modifiers_out_of_order),
+        "throw-expression-preferred" => on_tree(style::throw_expression_preferred),
+        "tuple-swap-preferred" => on_tree(style::tuple_swap_preferred),
+        "switch-expression-preferred" => on_tree(style::switch_expression_preferred),
+        "property-pattern-simplifiable" => on_tree(style::property_pattern_simplifiable),
+        "cref-prefix-in-documentation" => on_tree(style::cref_prefix_in_documentation),
+        "duplicate-indexed-element-initialization" => on_tree(style::duplicate_indexed_element_initialization),
         other => locator(other),
     }
 }
 
 /// The check of the rule called `name`, reporting `message`.
 #[must_use]
-pub fn scan(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
-    named(name).map(|locate| Box::new(Scan { message, locate }) as Box<dyn RuleCheck>)
+pub fn scan(name: &str, message: String, certainty: Certainty) -> Option<Box<dyn RuleCheck>> {
+    named(name).map(|locate| Box::new(Scan { message, certainty, locate }) as Box<dyn RuleCheck>)
 }

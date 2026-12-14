@@ -366,6 +366,25 @@
         }
       }
     },
+    "ward:csharp/attribute-argument-without-accessor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/attribute-list-split": {
       "type": "object",
       "additionalProperties": false,
@@ -1114,6 +1133,25 @@
         }
       }
     },
+    "ward:csharp/cref-prefix-in-documentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/csrf-protection-disabled": {
       "type": "object",
       "additionalProperties": false,
@@ -1607,6 +1645,25 @@
         }
       }
     },
+    "ward:csharp/duplicate-indexed-element-initialization": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/ecb-mode": {
       "type": "object",
       "additionalProperties": false,
@@ -1744,6 +1801,44 @@
         }
       }
     },
+    "ward:csharp/enum-flags-attribute-missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/enum-flags-attribute-unjustified": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/enum-generic-overload": {
       "type": "object",
       "additionalProperties": false,
@@ -1764,6 +1859,25 @@
       }
     },
     "ward:csharp/enum-member-documentation-required": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/enum-member-prefixed-with-type-name": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -1820,6 +1934,25 @@
         }
       }
     },
+    "ward:csharp/enum-without-zero-value": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/environment-injection": {
       "type": "object",
       "additionalProperties": false,
@@ -1843,6 +1976,44 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:csharp/equality-operator-missing-on-value-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/equality-operator-on-reference-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -2188,6 +2359,25 @@
         }
       }
     },
+    "ward:csharp/file-header-missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/file-header-required": {
       "type": "object",
       "additionalProperties": false,
@@ -2506,6 +2696,25 @@
         }
       }
     },
+    "ward:csharp/identifier-contains-type-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/identifier-latin-letters": {
       "type": "object",
       "additionalProperties": false,
@@ -2667,6 +2876,25 @@
       }
     },
     "ward:csharp/index-of-zero-comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/indexer-argument-type": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -3129,7 +3357,45 @@
         }
       }
     },
+    "ward:csharp/method-should-be-event": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/missing-frame-protection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/modifiers-out-of-order": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -3957,6 +4223,25 @@
         }
       }
     },
+    "ward:csharp/property-pattern-simplifiable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/property-summary-accessors": {
       "type": "object",
       "additionalProperties": false,
@@ -4700,7 +4985,45 @@
         }
       }
     },
+    "ward:csharp/static-field-initialized-in-static-constructor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/static-hash-data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/static-holder-type-not-static": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -4966,6 +5289,25 @@
         }
       }
     },
+    "ward:csharp/switch-expression-preferred": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/system-using-first": {
       "type": "object",
       "additionalProperties": false,
@@ -5106,6 +5448,25 @@
         }
       }
     },
+    "ward:csharp/throw-expression-preferred": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/throw-in-finally": {
       "type": "object",
       "additionalProperties": false,
@@ -5206,6 +5567,25 @@
       }
     },
     "ward:csharp/tuple-element-names-required": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/tuple-swap-preferred": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -5512,6 +5892,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:csharp/uri-typed-as-string": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -117051,6 +117450,7 @@
               "csharp.argument-exception-message-as-name",
               "csharp.arithmetic-precedence",
               "csharp.array-property",
+              "csharp.attribute-argument-without-accessor",
               "csharp.attribute-list-split",
               "csharp.attribute-parentheses",
               "csharp.attribute-usage-missing",
@@ -117089,6 +117489,7 @@
               "csharp.copied-parameter-documentation",
               "csharp.count-instead-of-any",
               "csharp.cref-generic-braces",
+              "csharp.cref-prefix-in-documentation",
               "csharp.csrf-protection-disabled",
               "csharp.culture-sensitive-case-conversion",
               "csharp.debug-message-required",
@@ -117114,6 +117515,7 @@
               "csharp.dsa-signature-algorithm",
               "csharp.duplicate-code",
               "csharp.duplicate-enum-value",
+              "csharp.duplicate-indexed-element-initialization",
               "csharp.ecb-mode",
               "csharp.element-documentation-required",
               "csharp.empty-finalizer-body",
@@ -117121,11 +117523,17 @@
               "csharp.empty-single-line-comment",
               "csharp.empty-string-comparison",
               "csharp.empty-string-guard-throw-helper",
+              "csharp.enum-flags-attribute-missing",
+              "csharp.enum-flags-attribute-unjustified",
               "csharp.enum-generic-overload",
               "csharp.enum-member-documentation-required",
+              "csharp.enum-member-prefixed-with-type-name",
               "csharp.enum-reserved-member",
               "csharp.enum-underlying-type-not-int",
+              "csharp.enum-without-zero-value",
               "csharp.environment-injection",
+              "csharp.equality-operator-missing-on-value-type",
+              "csharp.equality-operator-on-reference-type",
               "csharp.equals-without-get-hash-code",
               "csharp.event-accessor-order",
               "csharp.event-before-after-prefix",
@@ -117143,6 +117551,7 @@
               "csharp.file-header-copyright-text-required",
               "csharp.file-header-file-attribute-required",
               "csharp.file-header-file-name-match",
+              "csharp.file-header-missing",
               "csharp.file-header-required",
               "csharp.file-header-summary-required",
               "csharp.file-name-first-type",
@@ -117159,6 +117568,7 @@
               "csharp.header-injection",
               "csharp.hex-string-conversion",
               "csharp.html-injection",
+              "csharp.identifier-contains-type-name",
               "csharp.identifier-latin-letters",
               "csharp.identifier-underscore",
               "csharp.if-else-assignment-conditional",
@@ -117168,6 +117578,7 @@
               "csharp.index-from-end",
               "csharp.index-of-contains-comparison",
               "csharp.index-of-zero-comparison",
+              "csharp.indexer-argument-type",
               "csharp.indexer-expression-body",
               "csharp.inheritdoc-without-inheritance",
               "csharp.inline-out-variable",
@@ -117190,7 +117601,9 @@
               "csharp.member-kind-order",
               "csharp.method-complexity",
               "csharp.method-expression-body",
+              "csharp.method-should-be-event",
               "csharp.missing-frame-protection",
+              "csharp.modifiers-out-of-order",
               "csharp.module-initializer-attribute",
               "csharp.multidimensional-array",
               "csharp.multiline-trailing-comma",
@@ -117232,6 +117645,7 @@
               "csharp.property-accessor-order",
               "csharp.property-assigns-itself",
               "csharp.property-expression-body",
+              "csharp.property-pattern-simplifiable",
               "csharp.property-summary-accessors",
               "csharp.property-summary-restricted-accessor",
               "csharp.property-value-documentation-required",
@@ -117269,7 +117683,9 @@
               "csharp.sql-injection",
               "csharp.sql-string-formatting",
               "csharp.stackalloc-in-loop",
+              "csharp.static-field-initialized-in-static-constructor",
               "csharp.static-hash-data",
+              "csharp.static-holder-type-not-static",
               "csharp.static-iv",
               "csharp.static-member-on-generic-type",
               "csharp.static-member-order",
@@ -117283,6 +117699,7 @@
               "csharp.string-search-without-comparison",
               "csharp.struct-without-equals",
               "csharp.suppression-justification",
+              "csharp.switch-expression-preferred",
               "csharp.system-using-first",
               "csharp.target-typed-new",
               "csharp.task-completion-source-options",
@@ -117290,12 +117707,14 @@
               "csharp.template-injection",
               "csharp.thread-static-initializer",
               "csharp.thread-static-instance-field",
+              "csharp.throw-expression-preferred",
               "csharp.throw-in-finally",
               "csharp.tls-verification-disabled",
               "csharp.token-validation-disabled",
               "csharp.token-validator-always-true",
               "csharp.tuple-element-name-pascal-case",
               "csharp.tuple-element-names-required",
+              "csharp.tuple-swap-preferred",
               "csharp.tuple-syntax",
               "csharp.type-name-pascal-case",
               "csharp.type-parameter-documentation-name-required",
@@ -117310,6 +117729,7 @@
               "csharp.unsealed-public-attribute",
               "csharp.untrusted-deserialization",
               "csharp.untrusted-redirect",
+              "csharp.uri-typed-as-string",
               "csharp.using-alias-alphabetical",
               "csharp.using-namespace-alphabetical",
               "csharp.using-outside-namespace",
@@ -123004,6 +123424,7 @@
               "csharp.argument-exception-message-as-name",
               "csharp.arithmetic-precedence",
               "csharp.array-property",
+              "csharp.attribute-argument-without-accessor",
               "csharp.attribute-list-split",
               "csharp.attribute-parentheses",
               "csharp.attribute-usage-missing",
@@ -123042,6 +123463,7 @@
               "csharp.copied-parameter-documentation",
               "csharp.count-instead-of-any",
               "csharp.cref-generic-braces",
+              "csharp.cref-prefix-in-documentation",
               "csharp.csrf-protection-disabled",
               "csharp.culture-sensitive-case-conversion",
               "csharp.debug-message-required",
@@ -123067,6 +123489,7 @@
               "csharp.dsa-signature-algorithm",
               "csharp.duplicate-code",
               "csharp.duplicate-enum-value",
+              "csharp.duplicate-indexed-element-initialization",
               "csharp.ecb-mode",
               "csharp.element-documentation-required",
               "csharp.empty-finalizer-body",
@@ -123074,11 +123497,17 @@
               "csharp.empty-single-line-comment",
               "csharp.empty-string-comparison",
               "csharp.empty-string-guard-throw-helper",
+              "csharp.enum-flags-attribute-missing",
+              "csharp.enum-flags-attribute-unjustified",
               "csharp.enum-generic-overload",
               "csharp.enum-member-documentation-required",
+              "csharp.enum-member-prefixed-with-type-name",
               "csharp.enum-reserved-member",
               "csharp.enum-underlying-type-not-int",
+              "csharp.enum-without-zero-value",
               "csharp.environment-injection",
+              "csharp.equality-operator-missing-on-value-type",
+              "csharp.equality-operator-on-reference-type",
               "csharp.equals-without-get-hash-code",
               "csharp.event-accessor-order",
               "csharp.event-before-after-prefix",
@@ -123096,6 +123525,7 @@
               "csharp.file-header-copyright-text-required",
               "csharp.file-header-file-attribute-required",
               "csharp.file-header-file-name-match",
+              "csharp.file-header-missing",
               "csharp.file-header-required",
               "csharp.file-header-summary-required",
               "csharp.file-name-first-type",
@@ -123112,6 +123542,7 @@
               "csharp.header-injection",
               "csharp.hex-string-conversion",
               "csharp.html-injection",
+              "csharp.identifier-contains-type-name",
               "csharp.identifier-latin-letters",
               "csharp.identifier-underscore",
               "csharp.if-else-assignment-conditional",
@@ -123121,6 +123552,7 @@
               "csharp.index-from-end",
               "csharp.index-of-contains-comparison",
               "csharp.index-of-zero-comparison",
+              "csharp.indexer-argument-type",
               "csharp.indexer-expression-body",
               "csharp.inheritdoc-without-inheritance",
               "csharp.inline-out-variable",
@@ -123143,7 +123575,9 @@
               "csharp.member-kind-order",
               "csharp.method-complexity",
               "csharp.method-expression-body",
+              "csharp.method-should-be-event",
               "csharp.missing-frame-protection",
+              "csharp.modifiers-out-of-order",
               "csharp.module-initializer-attribute",
               "csharp.multidimensional-array",
               "csharp.multiline-trailing-comma",
@@ -123185,6 +123619,7 @@
               "csharp.property-accessor-order",
               "csharp.property-assigns-itself",
               "csharp.property-expression-body",
+              "csharp.property-pattern-simplifiable",
               "csharp.property-summary-accessors",
               "csharp.property-summary-restricted-accessor",
               "csharp.property-value-documentation-required",
@@ -123222,7 +123657,9 @@
               "csharp.sql-injection",
               "csharp.sql-string-formatting",
               "csharp.stackalloc-in-loop",
+              "csharp.static-field-initialized-in-static-constructor",
               "csharp.static-hash-data",
+              "csharp.static-holder-type-not-static",
               "csharp.static-iv",
               "csharp.static-member-on-generic-type",
               "csharp.static-member-order",
@@ -123236,6 +123673,7 @@
               "csharp.string-search-without-comparison",
               "csharp.struct-without-equals",
               "csharp.suppression-justification",
+              "csharp.switch-expression-preferred",
               "csharp.system-using-first",
               "csharp.target-typed-new",
               "csharp.task-completion-source-options",
@@ -123243,12 +123681,14 @@
               "csharp.template-injection",
               "csharp.thread-static-initializer",
               "csharp.thread-static-instance-field",
+              "csharp.throw-expression-preferred",
               "csharp.throw-in-finally",
               "csharp.tls-verification-disabled",
               "csharp.token-validation-disabled",
               "csharp.token-validator-always-true",
               "csharp.tuple-element-name-pascal-case",
               "csharp.tuple-element-names-required",
+              "csharp.tuple-swap-preferred",
               "csharp.tuple-syntax",
               "csharp.type-name-pascal-case",
               "csharp.type-parameter-documentation-name-required",
@@ -123263,6 +123703,7 @@
               "csharp.unsealed-public-attribute",
               "csharp.untrusted-deserialization",
               "csharp.untrusted-redirect",
+              "csharp.uri-typed-as-string",
               "csharp.using-alias-alphabetical",
               "csharp.using-namespace-alphabetical",
               "csharp.using-outside-namespace",
@@ -129006,6 +129447,9 @@
             "array-property": {
               "$ref": "#/$defs/ward:csharp~1array-property"
             },
+            "attribute-argument-without-accessor": {
+              "$ref": "#/$defs/ward:csharp~1attribute-argument-without-accessor"
+            },
             "attribute-list-split": {
               "$ref": "#/$defs/ward:csharp~1attribute-list-split"
             },
@@ -129120,6 +129564,9 @@
             "cref-generic-braces": {
               "$ref": "#/$defs/ward:csharp~1cref-generic-braces"
             },
+            "cref-prefix-in-documentation": {
+              "$ref": "#/$defs/ward:csharp~1cref-prefix-in-documentation"
+            },
             "csrf-protection-disabled": {
               "$ref": "#/$defs/ward:csharp~1csrf-protection-disabled"
             },
@@ -129195,6 +129642,9 @@
             "duplicate-enum-value": {
               "$ref": "#/$defs/ward:csharp~1duplicate-enum-value"
             },
+            "duplicate-indexed-element-initialization": {
+              "$ref": "#/$defs/ward:csharp~1duplicate-indexed-element-initialization"
+            },
             "ecb-mode": {
               "$ref": "#/$defs/ward:csharp~1ecb-mode"
             },
@@ -129216,11 +129666,20 @@
             "empty-string-guard-throw-helper": {
               "$ref": "#/$defs/ward:csharp~1empty-string-guard-throw-helper"
             },
+            "enum-flags-attribute-missing": {
+              "$ref": "#/$defs/ward:csharp~1enum-flags-attribute-missing"
+            },
+            "enum-flags-attribute-unjustified": {
+              "$ref": "#/$defs/ward:csharp~1enum-flags-attribute-unjustified"
+            },
             "enum-generic-overload": {
               "$ref": "#/$defs/ward:csharp~1enum-generic-overload"
             },
             "enum-member-documentation-required": {
               "$ref": "#/$defs/ward:csharp~1enum-member-documentation-required"
+            },
+            "enum-member-prefixed-with-type-name": {
+              "$ref": "#/$defs/ward:csharp~1enum-member-prefixed-with-type-name"
             },
             "enum-reserved-member": {
               "$ref": "#/$defs/ward:csharp~1enum-reserved-member"
@@ -129228,8 +129687,17 @@
             "enum-underlying-type-not-int": {
               "$ref": "#/$defs/ward:csharp~1enum-underlying-type-not-int"
             },
+            "enum-without-zero-value": {
+              "$ref": "#/$defs/ward:csharp~1enum-without-zero-value"
+            },
             "environment-injection": {
               "$ref": "#/$defs/ward:csharp~1environment-injection"
+            },
+            "equality-operator-missing-on-value-type": {
+              "$ref": "#/$defs/ward:csharp~1equality-operator-missing-on-value-type"
+            },
+            "equality-operator-on-reference-type": {
+              "$ref": "#/$defs/ward:csharp~1equality-operator-on-reference-type"
             },
             "equals-without-get-hash-code": {
               "$ref": "#/$defs/ward:csharp~1equals-without-get-hash-code"
@@ -129282,6 +129750,9 @@
             "file-header-file-name-match": {
               "$ref": "#/$defs/ward:csharp~1file-header-file-name-match"
             },
+            "file-header-missing": {
+              "$ref": "#/$defs/ward:csharp~1file-header-missing"
+            },
             "file-header-required": {
               "$ref": "#/$defs/ward:csharp~1file-header-required"
             },
@@ -129330,6 +129801,9 @@
             "html-injection": {
               "$ref": "#/$defs/ward:csharp~1html-injection"
             },
+            "identifier-contains-type-name": {
+              "$ref": "#/$defs/ward:csharp~1identifier-contains-type-name"
+            },
             "identifier-latin-letters": {
               "$ref": "#/$defs/ward:csharp~1identifier-latin-letters"
             },
@@ -129356,6 +129830,9 @@
             },
             "index-of-zero-comparison": {
               "$ref": "#/$defs/ward:csharp~1index-of-zero-comparison"
+            },
+            "indexer-argument-type": {
+              "$ref": "#/$defs/ward:csharp~1indexer-argument-type"
             },
             "indexer-expression-body": {
               "$ref": "#/$defs/ward:csharp~1indexer-expression-body"
@@ -129423,8 +129900,14 @@
             "method-expression-body": {
               "$ref": "#/$defs/ward:csharp~1method-expression-body"
             },
+            "method-should-be-event": {
+              "$ref": "#/$defs/ward:csharp~1method-should-be-event"
+            },
             "missing-frame-protection": {
               "$ref": "#/$defs/ward:csharp~1missing-frame-protection"
+            },
+            "modifiers-out-of-order": {
+              "$ref": "#/$defs/ward:csharp~1modifiers-out-of-order"
             },
             "module-initializer-attribute": {
               "$ref": "#/$defs/ward:csharp~1module-initializer-attribute"
@@ -129549,6 +130032,9 @@
             "property-expression-body": {
               "$ref": "#/$defs/ward:csharp~1property-expression-body"
             },
+            "property-pattern-simplifiable": {
+              "$ref": "#/$defs/ward:csharp~1property-pattern-simplifiable"
+            },
             "property-summary-accessors": {
               "$ref": "#/$defs/ward:csharp~1property-summary-accessors"
             },
@@ -129660,8 +130146,14 @@
             "stackalloc-in-loop": {
               "$ref": "#/$defs/ward:csharp~1stackalloc-in-loop"
             },
+            "static-field-initialized-in-static-constructor": {
+              "$ref": "#/$defs/ward:csharp~1static-field-initialized-in-static-constructor"
+            },
             "static-hash-data": {
               "$ref": "#/$defs/ward:csharp~1static-hash-data"
+            },
+            "static-holder-type-not-static": {
+              "$ref": "#/$defs/ward:csharp~1static-holder-type-not-static"
             },
             "static-iv": {
               "$ref": "#/$defs/ward:csharp~1static-iv"
@@ -129702,6 +130194,9 @@
             "suppression-justification": {
               "$ref": "#/$defs/ward:csharp~1suppression-justification"
             },
+            "switch-expression-preferred": {
+              "$ref": "#/$defs/ward:csharp~1switch-expression-preferred"
+            },
             "system-using-first": {
               "$ref": "#/$defs/ward:csharp~1system-using-first"
             },
@@ -129723,6 +130218,9 @@
             "thread-static-instance-field": {
               "$ref": "#/$defs/ward:csharp~1thread-static-instance-field"
             },
+            "throw-expression-preferred": {
+              "$ref": "#/$defs/ward:csharp~1throw-expression-preferred"
+            },
             "throw-in-finally": {
               "$ref": "#/$defs/ward:csharp~1throw-in-finally"
             },
@@ -129740,6 +130238,9 @@
             },
             "tuple-element-names-required": {
               "$ref": "#/$defs/ward:csharp~1tuple-element-names-required"
+            },
+            "tuple-swap-preferred": {
+              "$ref": "#/$defs/ward:csharp~1tuple-swap-preferred"
             },
             "tuple-syntax": {
               "$ref": "#/$defs/ward:csharp~1tuple-syntax"
@@ -129782,6 +130283,9 @@
             },
             "untrusted-redirect": {
               "$ref": "#/$defs/ward:csharp~1untrusted-redirect"
+            },
+            "uri-typed-as-string": {
+              "$ref": "#/$defs/ward:csharp~1uri-typed-as-string"
             },
             "using-alias-alphabetical": {
               "$ref": "#/$defs/ward:csharp~1using-alias-alphabetical"

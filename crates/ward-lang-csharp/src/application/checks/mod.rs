@@ -7,6 +7,7 @@ pub mod taint;
 
 use crate::domain::scan::scan;
 use std::collections::BTreeMap;
+use ward_analysis_api::domain::ir::Certainty;
 use ward_analysis_engine::application::rule::{
     BodyError, BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody,
 };
@@ -18,7 +19,10 @@ pub struct CSharpCheckProvider;
 /// `csharp-scan`: the rule named by the `rule` key of the body, with the `message`.
 fn csharp_scan(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let name = body.required("rule")?;
-    let check = scan(&name, body.required("message")?)
+    let certainty = body.string_or("certainty", "high")?;
+    let certainty = Certainty::by_key(&certainty)
+        .ok_or_else(|| BodyError::Invalid(format!("certainty must be high or low, not {certainty}")))?;
+    let check = scan(&name, body.required("message")?, certainty)
         .ok_or_else(|| BodyError::Invalid(format!("'rule': no C# scan is named '{name}'")))?;
     Ok(BuiltCheck::Unit(check))
 }
