@@ -57,16 +57,44 @@ pub struct ToolVersion {
     pub line: usize,
 }
 
+/// A named thing of a build file with the line it is written on; `detail` is what the rule that reads it needs
+/// (the version of a locked crate, empty otherwise).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Located {
+    pub name: String,
+    pub detail: String,
+    pub file: String,
+    pub line: usize,
+}
+
+/// The `[package]` table of a Cargo manifest: whether the crate can be published, and the common metadata fields it sets.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CrateMetadata {
+    pub name: String,
+    pub publishable: bool,
+    pub present: Vec<String>,
+    pub file: String,
+    pub line: usize,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BuildModel {
     pub declarations: Vec<Declaration>,
     pub tools: Vec<ToolVersion>,
+    pub crates: Vec<CrateMetadata>,
+    pub features: Vec<Located>,
+    pub wildcards: Vec<Located>,
+    pub locked: Vec<Located>,
 }
 
 impl BuildModel {
     pub fn plus(mut self, other: BuildModel) -> BuildModel {
         self.declarations.extend(other.declarations);
         self.tools.extend(other.tools);
+        self.crates.extend(other.crates);
+        self.features.extend(other.features);
+        self.wildcards.extend(other.wildcards);
+        self.locked.extend(other.locked);
         self
     }
 }

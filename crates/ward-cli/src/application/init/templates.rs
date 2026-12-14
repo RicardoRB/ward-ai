@@ -187,7 +187,7 @@ pub fn ward_rules(preset: Option<Preset>, project: &Project, build_policy: bool)
 /// The build rules a strict preset includes; only Maven reports the versions requested before
 /// mediation, so only Maven gets the two dependency-inventory rules.
 fn build_rules(maven: bool) -> String {
-    let rules: Vec<String> = BuildRule::ALL.into_iter().filter(|rule| maven || rule.strict()).map(|rule| format!("\"build.{}\"", rule.rule_name())).collect();
+    let rules: Vec<String> = BuildRule::ALL.into_iter().filter(|rule| rule.strict() || (maven && rule.inventory())).map(|rule| format!("\"build.{}\"", rule.rule_name())).collect();
     format!("include = [{}]\n", rules.join(", "))
 }
 

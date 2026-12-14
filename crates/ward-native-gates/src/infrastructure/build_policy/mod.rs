@@ -1,6 +1,7 @@
 //! Inbound readers of the build files: the model of what each build tool declares.
 
 mod cargo;
+mod cargo_package;
 mod dotnet;
 mod files;
 mod gradle;

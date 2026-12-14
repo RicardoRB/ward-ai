@@ -1,4 +1,4 @@
-//! The six build policy rules. Each reads the model (and, for two, the dependency inventory) and
+//! The build policy rules. Each reads the model (and, for two, the dependency inventory) and
 //! reports findings with the file and line of the declaration.
 
 use super::model::{BuildEcosystem, BuildModel, Declaration, DeclarationKind, Flag};
@@ -24,6 +24,11 @@ pub fn check(rule: BuildRule, input: &BuildPolicyInput<'_>) -> Result<Vec<BuildP
         BuildRule::DuplicateDependencyDeclaration => Ok(duplicate_dependency_declaration(input.model)),
         BuildRule::DependencyConvergence => Ok((input.inventory)()?.modules.iter().flat_map(module_convergence).collect()),
         BuildRule::RequireUpperBound => Ok((input.inventory)()?.modules.iter().flat_map(module_upper_bounds).collect()),
+        BuildRule::CargoCommonMetadata => Ok(cargo_common_metadata(input.model)),
+        BuildRule::MultipleCrateVersions => Ok(multiple_crate_versions(input.model)),
+        BuildRule::NegativeFeatureNames => Ok(feature_names(input.model, BuildRule::NegativeFeatureNames)),
+        BuildRule::RedundantFeatureNames => Ok(feature_names(input.model, BuildRule::RedundantFeatureNames)),
+        BuildRule::WildcardDependencies => Ok(wildcard_dependencies(input.model)),
     }
 }
 
@@ -184,4 +189,68 @@ fn module_upper_bounds(module: &ModuleDependencies) -> Vec<BuildPolicyFinding> {
         findings.push(finding(BuildRule::RequireUpperBound, message, &dependency.source, 0));
     }
     findings
+}
+
+const COMMON_METADATA: [&str; 5] = ["description", "license or license-file", "repository", "keywords", "categories"];
+
+fn missing_metadata(present: &[String]) -> Vec<&'static str> {
+    let has = |key: &str| present.iter().any(|name| name == key);
+    let set = |field: &str| if field == "license or license-file" { has("license") || has("license-file") } else { has(field) };
+    COMMON_METADATA.into_iter().filter(|field| !set(field)).collect()
+}
+
+fn cargo_common_metadata(model: &BuildModel) -> Vec<BuildPolicyFinding> {
+    let mut findings = Vec::new();
+    for package in model.crates.iter().filter(|package| package.publishable) {
+        let missing = missing_metadata(&package.present);
+        if !missing.is_empty() {
+            let message = format!("Crate {} is missing the package metadata {}.", package.name, missing.join(", "));
+            findings.push(finding(BuildRule::CargoCommonMetadata, message, &package.file, package.line));
+        }
+    }
+    findings
+}
+
+/// One finding for each crate name that `Cargo.lock` holds in more than one version, at the first entry of the crate.
+/// The lockfile does not say which dependency kind pulled a version in, so a crate that only a build script or a test
+/// needs twice is reported too.
+fn multiple_crate_versions(model: &BuildModel) -> Vec<BuildPolicyFinding> {
+    let mut groups: BTreeMap<&str, Vec<&super::model::Located>> = BTreeMap::new();
+    for entry in &model.locked {
+        groups.entry(entry.name.as_str()).or_default().push(entry);
+    }
+    let mut findings = Vec::new();
+    for (name, entries) in groups.iter().filter(|(_, entries)| entries.len() > 1) {
+        let mut versions: Vec<&str> = entries.iter().map(|entry| entry.detail.as_str()).collect();
+        versions.sort_unstable();
+        let first = entries[0];
+        findings.push(finding(BuildRule::MultipleCrateVersions, format!("Crate {name} is locked in {} versions: {}.", versions.len(), versions.join(", ")), &first.file, first.line));
+    }
+    findings.sort_by(|left, right| (&left.file, left.line).cmp(&(&right.file, right.line)));
+    findings
+}
+
+const NEGATIVE_PREFIXES: [&str; 4] = ["no-", "no_", "not-", "not_"];
+const REDUNDANT_PREFIXES: [&str; 4] = ["use-", "use_", "with-", "with_"];
+const REDUNDANT_SUFFIXES: [&str; 2] = ["-support", "_support"];
+
+fn feature_problem(rule: BuildRule, name: &str) -> Option<String> {
+    let negative = NEGATIVE_PREFIXES.into_iter().find(|prefix| name.starts_with(prefix));
+    let prefix = REDUNDANT_PREFIXES.into_iter().find(|prefix| name.starts_with(prefix));
+    let suffix = REDUNDANT_SUFFIXES.into_iter().find(|suffix| name.ends_with(suffix));
+    match rule {
+        BuildRule::NegativeFeatureNames => negative.map(|prefix| format!("Feature {name} has the negative prefix {prefix}; features add behavior, so name the thing it adds.")),
+        _ => prefix
+            .map(|prefix| format!("Feature {name} has the redundant prefix {prefix}; drop it."))
+            .or_else(|| suffix.map(|suffix| format!("Feature {name} has the redundant suffix {suffix}; drop it."))),
+    }
+}
+
+fn feature_names(model: &BuildModel, rule: BuildRule) -> Vec<BuildPolicyFinding> {
+    model.features.iter().filter_map(|feature| feature_problem(rule, &feature.name).map(|message| finding(rule, message, &feature.file, feature.line))).collect()
+}
+
+fn wildcard_dependencies(model: &BuildModel) -> Vec<BuildPolicyFinding> {
+    let message = |name: &str| format!("Dependency {name} accepts any version (*); name the versions it needs.");
+    model.wildcards.iter().map(|dependency| finding(BuildRule::WildcardDependencies, message(&dependency.name), &dependency.file, dependency.line)).collect()
 }
