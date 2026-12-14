@@ -8,7 +8,7 @@ use super::std_table::{constructed, integer, method, plain, with};
 use crate::domain::trees::{all, child, children, find, name, text};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::{CallTarget, SpanFacts, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, FieldRef, SpanFacts, TypeMembers, TypeRef, UnitTypeFacts};
 
 /// The type of an expression and the call it makes, when each is known.
 #[derive(Clone, Default)]
@@ -83,6 +83,19 @@ impl Typer<'_> {
                 node.children.iter().for_each(|c| self.visit(c));
                 self.scopes.pop();
             }
+            "structPattern" => {
+                self.record_struct_pattern(node);
+                node.children.iter().for_each(|c| self.visit(c));
+            }
+            "structPatternField" => {
+                // `S { a }` binds `a`, though no `identifierPattern` says so.
+                if !node.children.iter().any(|c| c.kind == "':'") {
+                    for name_node in all(node, "identifier") {
+                        self.bind(name(name_node), None);
+                    }
+                }
+                node.children.iter().for_each(|c| self.visit(c));
+            }
             "identifierPattern" => {
                 if let Some(identifier) = child(node, "identifier") {
                     self.bind(name(identifier), None);
@@ -104,6 +117,25 @@ impl Typer<'_> {
         }
     }
 
+    fn put(&mut self, node: &SyntaxNode, ty: Option<TypeRef>) {
+        if ty.is_some() {
+            self.facts.insert(UnitTypeFacts::key(&node.span), SpanFacts { ty, ..SpanFacts::default() });
+        }
+    }
+
+    /// The fields and flags of the struct that a struct pattern names.
+    fn record_struct_pattern(&mut self, node: &SyntaxNode) {
+        let Some(segments) = segments_of(node) else { return };
+        let Resolved::Item(id) = self.index.resolve(self.file, &segments) else { return };
+        let item = &self.index.items[id];
+        let Kind::Struct { fields, tuple: false, non_exhaustive } = &item.kind else { return };
+        let listed = fields.iter().map(|f| FieldRef { name: f.name.clone(), ty: f.ty.clone(), is_static: false, annotations: if f.public { vec!["pub".to_owned()] } else { Vec::new() } }).collect();
+        let members = TypeMembers { fields: listed, ..TypeMembers::default() };
+        let notes = if *non_exhaustive { vec!["non_exhaustive".to_owned()] } else { Vec::new() };
+        let facts = SpanFacts { ty: Some(plain(&item.key)), members: Some(std::sync::Arc::new(members)), annotations: notes, ..SpanFacts::default() };
+        self.facts.insert(UnitTypeFacts::key(&node.span), facts);
+    }
+
     fn implementation(&mut self, node: &SyntaxNode) {
         let block = child(node, "inherentImpl").or_else(|| child(node, "traitImpl"));
         let Some(block) = block else { return };
@@ -111,6 +143,10 @@ impl Typer<'_> {
         let inherent = block.kind == "inherentImpl";
         let self_type = if inherent { child(block, "type_") } else { children(block, "type_").last() };
         let owner = self_type.and_then(|ty| lower(self.index, ty, &Scope::new(self.file, generics.clone(), None)));
+        if let Some(path) = child(block, "typePath") {
+            let written = lower(self.index, path, &Scope::new(self.file, generics.clone(), None));
+            self.put(path, written);
+        }
         self.contexts.push(Context { generics, self_type: owner });
         block.children.iter().for_each(|c| self.visit(c));
         self.contexts.pop();
@@ -169,6 +205,9 @@ impl Typer<'_> {
 
     fn let_statement(&mut self, node: &SyntaxNode) {
         let written = child(node, "type_").map(|ty| lower(self.index, ty, &self.scope()));
+        if let (Some(annotation), Some(Some(known))) = (child(node, "type_"), &written) {
+            self.put(annotation, Some(known.clone()));
+        }
         let mut initial = None;
         for part in &node.children {
             if part.kind == "expression" {
@@ -316,7 +355,7 @@ impl Typer<'_> {
     fn item_call(&self, id: ItemId) -> Typed {
         let item = &self.index.items[id];
         match &item.kind {
-            Kind::Function(sig) => Typed { ty: sig.ret.clone(), call: Some(target(None, &item.name, sig)), notes: Vec::new() },
+            Kind::Function(sig) => Typed { ty: sig.ret.clone(), call: Some(target(self.index, None, &item.name, sig)), notes: Vec::new() },
             Kind::Struct { tuple: true, .. } => Typed::of(Some(plain(&item.key))),
             _ => Typed::default(),
         }
@@ -339,7 +378,7 @@ impl Typer<'_> {
             Resolved::Std(short) if constructed(&short, last) => Typed::of(Some(plain(&short))),
             Resolved::Std(short) if integer(&short).is_some() && last == "from" => Typed::of(Some(plain(&short))),
             Resolved::Item(id) => self.associated_call(id, last),
-            Resolved::External(path) => Typed { ty: None, call: Some(external_target(&path, last)), notes: Vec::new() },
+            Resolved::External(path) | Resolved::StdPath(path) => Typed { ty: None, call: Some(external_target(&path, last)), notes: Vec::new() },
             _ => Typed::default(),
         }
     }
@@ -352,7 +391,7 @@ impl Typer<'_> {
             return Typed::of(Some(plain(&item.key)));
         }
         match self.index.method(id, function) {
-            Some(sig) => Typed { ty: sig.ret.clone(), call: Some(target(Some(plain(&item.key)), function, sig)), notes: Vec::new() },
+            Some(sig) => Typed { ty: sig.ret.clone(), call: Some(target(self.index, Some(plain(&item.key)), function, sig)), notes: Vec::new() },
             None => Typed::default(),
         }
     }
@@ -377,7 +416,7 @@ impl Typer<'_> {
     fn method_call(&self, base: &TypeRef, member: &str) -> Typed {
         if let Some(id) = self.index.item_of_key(&base.name) {
             return match self.index.method(id, member) {
-                Some(sig) => Typed { ty: sig.ret.clone(), call: Some(target(Some(base.clone()), member, sig)), notes: Vec::new() },
+                Some(sig) => Typed { ty: sig.ret.clone(), call: Some(target(self.index, Some(base.clone()), member, sig)), notes: Vec::new() },
                 None => Typed::default(),
             };
         }
@@ -451,8 +490,13 @@ fn external_target(path: &[String], function: &str) -> CallTarget {
     CallTarget { declaring_type: Some(plain(&path.join("::"))), name: function.to_owned(), is_static: true, ..CallTarget::default() }
 }
 
-fn target(declaring: Option<TypeRef>, function: &str, sig: &FnSig) -> CallTarget {
-    let flags = [(sig.must_use, "must_use"), (sig.is_async, "async"), (sig.is_unsafe, "unsafe")];
+/// Whether a value of the type must be used: a `Result`, or a type the project marks `#[must_use]`.
+fn must_use_type(index: &Index, ty: Option<&TypeRef>) -> bool {
+    ty.is_some_and(|ty| ty.name == "Result" || index.item_of_key(&ty.name).is_some_and(|id| index.items[id].must_use))
+}
+
+fn target(index: &Index, declaring: Option<TypeRef>, function: &str, sig: &FnSig) -> CallTarget {
+    let flags = [(sig.must_use || must_use_type(index, sig.ret.as_ref()), "must_use"), (sig.is_async, "async"), (sig.is_unsafe, "unsafe")];
     CallTarget {
         declaring_type: declaring,
         name: function.to_owned(),

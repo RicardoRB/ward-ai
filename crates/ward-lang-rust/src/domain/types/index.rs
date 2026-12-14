@@ -78,6 +78,8 @@ pub(super) enum Resolved {
     Item(ItemId),
     /// A path into a crate the project does not contain, as written after the imports are expanded.
     External(Vec<String>),
+    /// A path into the standard library that is not one of the types the table lists.
+    StdPath(Vec<String>),
     Unknown,
 }
 
@@ -288,7 +290,11 @@ impl Index {
     fn resolve_absolute(&self, names: &FileNames, path: &[String]) -> Resolved {
         let (Some(first), Some(last)) = (path.first(), path.last()) else { return Resolved::Unknown };
         if matches!(first.as_str(), "std" | "core" | "alloc") {
-            return if path.len() > 1 && STD_TYPES.contains(&last.as_str()) { Resolved::Std(last.clone()) } else { Resolved::Unknown };
+            return match path.len() {
+                1 => Resolved::Unknown,
+                _ if STD_TYPES.contains(&last.as_str()) => Resolved::Std(last.clone()),
+                _ => Resolved::StdPath(path.to_vec()),
+            };
         }
         if !matches!(first.as_str(), "crate" | "self" | "super") && !self.layout_has_crate(first) {
             return if path.len() > 1 { Resolved::External(path.to_vec()) } else { Resolved::Unknown };

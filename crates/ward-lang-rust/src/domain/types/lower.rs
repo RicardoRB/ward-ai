@@ -26,6 +26,7 @@ pub(super) const UNKNOWN_ARGUMENT: &str = "_";
 /// The type that `node` writes, or none when its head is unknown.
 pub(super) fn lower(index: &Index, node: &SyntaxNode, scope: &Scope<'_>) -> Option<TypeRef> {
     match node.kind.as_str() {
+        "traitObjectTypeOneBound" if has_dyn(node) => dyn_type(index, node, scope),
         "type_" | "typeNoBounds" | "traitObjectTypeOneBound" | "traitBound" | "parenthesizedType" => only_child(index, node, scope),
         "referenceType" => {
             let inner = lower(index, last_type(node)?, scope)?;
@@ -69,10 +70,13 @@ fn argument(index: &Index, node: &SyntaxNode, scope: &Scope<'_>) -> TypeRef {
     lower(index, node, scope).unwrap_or_else(|| plain(UNKNOWN_ARGUMENT))
 }
 
+fn has_dyn(node: &SyntaxNode) -> bool {
+    node.children.iter().any(|c| c.kind == "'dyn'")
+}
+
 /// `dyn Any` and `dyn Any + Send`: the first bound names the type, the others add no method.
 fn dyn_type(index: &Index, node: &SyntaxNode, scope: &Scope<'_>) -> Option<TypeRef> {
-    let bounds = find(node, "typeParamBounds").unwrap_or(node);
-    let first = find(bounds, "typePath")?;
+    let first = find(node, "typePath")?;
     let named = path_type(index, first, scope)?;
     Some(with(&format!("dyn {}", named.name), Vec::new()))
 }
@@ -93,7 +97,7 @@ fn path_type(index: &Index, path: &SyntaxNode, scope: &Scope<'_>) -> Option<Type
     match index.resolve(scope.file, &names) {
         Resolved::Std(short) => Some(with(&short, arguments)),
         Resolved::Item(id) => Some(plain(&index.items[id].key)),
-        Resolved::External(path) => Some(with(&path.join("::"), arguments)),
+        Resolved::External(path) | Resolved::StdPath(path) => Some(with(&path.join("::"), arguments)),
         Resolved::Unknown => None,
     }
 }
