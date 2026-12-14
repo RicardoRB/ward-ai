@@ -86,8 +86,8 @@ Node: JavaScript (CommonJS), npm, Node 24, sources in src/, no test runner
   `ward-format`.
 - **Gates.** Init also offers `stryker` (mutation testing, `ci` only; slow on Bun, which has no
   Stryker runner plugin), `secrets` (Ward's native check, nothing to install), and `vulnerabilities`. Init offers no external security scanner:
-  Ward's own security rules run in the `ward` gate. The layer boundaries of the architecture
-  style are written to `ward.toml` as `[[checks.ward.layers]]` for every Node project, and
+  Ward's own security rules run in the `ward` gate. The layer boundaries of a `hexagonal` or `clean`
+  style you choose are written to `ward.toml` as `[[checks.ward.layers]]`; the default `layered` style writes none for a Node project, and init says so. And
   `strict` adds the slice cycle check (`[checks.ward.cycles]`).
 - **Probe.** For tool availability, probe only the gates init offers here:
 

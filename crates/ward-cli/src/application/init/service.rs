@@ -16,7 +16,7 @@ use crate::domain::config::ConfigurationReader;
 use crate::domain::gate_definitions;
 use crate::domain::init::hooks::{HookChange, HookPlacement, QualityHooks};
 use crate::domain::init::{layers, Approval, BuildFileChange, ConfigTarget, GateOmission, GateOption, InitEnvironment, InitFiles, InitSelection, OwnedSection, OwnedSectionChange, OwnedSectionGeneration, Preset, ToolchainSetup, WardArchitecture, ARCHITECTURES};
-use crate::domain::project::{BuildTool, DiscoveredProject, Framework, Project, ProjectDiscovery, TaskRunner, Toolchain};
+use crate::domain::project::{BuildTool, DiscoveredProject, Framework, Language, Project, ProjectDiscovery, TaskRunner, Toolchain};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -325,7 +325,7 @@ impl InitService {
     /// The gate ids a preset selects, without those the toolchain cannot run, with the explicit
     /// ones after them.
     pub fn preset_gates(&self, preset: Preset, project: &Project, explicit: &[String]) -> Result<Vec<String>, String> {
-        if preset == Preset::Agent && !layered(project) {
+        if preset == Preset::Agent && !has_layer_rules(project) {
             return Err(format!("agent is not available yet for {} projects; it supports Java, Kotlin, TypeScript, JavaScript, Python and Swift projects; use --preset standard.", project.build_tool.display_name()));
         }
         let mut gates = self.toolchain_preset_gates(project, preset);
@@ -376,12 +376,16 @@ impl InitService {
     }
 
     /// The notes of the plan's ward.toml line and of the result's warnings.
-    fn notes(&self, project: &Project, preset: Option<Preset>) -> Result<Vec<String>, String> {
+    fn notes(&self, project: &Project, selection: &InitSelection) -> Result<Vec<String>, String> {
+        let preset = selection.preset;
         let mut notes = Vec::new();
         if project.framework.serves_http() && !self.tracked_openapi_spec(project) {
             notes.push(format!("The {} project serves HTTP.{NO_SPEC_NOTE}", project.framework.display_name()));
         }
         let setup = self.setup(project)?;
+        if has_layer_rules(project) && !layered(project, &selection.architecture) {
+            notes.push(NO_LAYERS.to_owned());
+        }
         notes.extend(setup.notes(project, preset));
         if Preset::strict_gates(preset) && self.catalog(project, preset)?.iter().any(|gate| gate.id == "coverage" && !gate.settings.iter().any(|(key, _)| key == "minimum-branches")) {
             notes.push(NO_BRANCH_MINIMUM.to_owned());
@@ -414,7 +418,7 @@ impl InitService {
     }
 
     fn architecture(&self, project: &Project, selection: &InitSelection) -> Result<WardArchitecture, String> {
-        let (from, forbidden) = if layered(project) { layers(&selection.architecture, project.framework == Framework::FastApi) } else { (Vec::new(), Vec::new()) };
+        let (from, forbidden) = if layered(project, &selection.architecture) { layers(&selection.architecture, project.framework == Framework::FastApi) } else { (Vec::new(), Vec::new()) };
         let (cycle_roots, independence) = if Preset::architecture_cycles(selection.preset) { self.setup(project)?.architecture(project, &selection.architecture)? } else { (Vec::new(), Vec::new()) };
         Ok(WardArchitecture { from, forbidden, cycle_roots, independence })
     }
@@ -439,7 +443,7 @@ impl InitService {
             Some(existing) if configuration(&gates, selection.preset, project, &architecture, false) == existing => FileAction::Unchanged,
             Some(_) => FileAction::Modify,
         };
-        let mut changes = vec![PlannedFileChange { file, action, details: self.notes(project, selection.preset)? }];
+        let mut changes = vec![PlannedFileChange { file, action, details: self.notes(project, selection)? }];
         for adapter in self.adapters(selection) {
             changes.extend(adapter.plan(project.install_root(adapter.installs_at_repository_root()), &Self::request(project, adapter, selection.prompt_hook))?);
         }
@@ -504,7 +508,7 @@ impl InitService {
         }
         let file = project.root.join(ARCHITECTURE_FILE);
         if selection.architecture_chosen && self.files.read(&file).is_none() {
-            let boundary = if layered(project) { layers(&selection.architecture, project.framework == Framework::FastApi) } else { (Vec::new(), Vec::new()) };
+            let boundary = if layered(project, &selection.architecture) { layers(&selection.architecture, project.framework == Framework::FastApi) } else { (Vec::new(), Vec::new()) };
             sections.push(OwnedSection { file, begin: ARCHITECTURE_BEGIN.to_owned(), end: ARCHITECTURE_END.to_owned(), body: architecture_file(&selection.architecture, &boundary), whole_file: true });
         }
         Ok(sections)
@@ -568,7 +572,7 @@ impl InitService {
         result.tools.clone_from(&build.tools);
         result.warnings.clone_from(&build.warnings);
         applied.build = Some(build);
-        result.warnings.extend(self.notes(project, selection.preset)?);
+        result.warnings.extend(self.notes(project, selection)?);
         result.warnings.extend(self.shared_directory_note(project));
         result.warnings.extend(kept);
         self.write_rule_files(project, selection.preset, gates, &mut applied.rule_files, &mut result.preserved)?;
@@ -650,10 +654,19 @@ fn gitignore(project: &Project, gates: &[GateOption]) -> String {
     }
 }
 
-/// Whether the `ward` gate gets layer tables; Rust and C# rules have none, nor an agent preset.
-fn layered(project: &Project) -> bool {
+/// Whether the `ward` gate has layer tables at all; Rust and C# rules have none, nor an agent preset.
+fn has_layer_rules(project: &Project) -> bool {
     !matches!(project.build_tool.toolchain(), Toolchain::Rust | Toolchain::Dotnet)
 }
+
+/// Whether init writes the layer tables of `style`. The hexagonal and clean styles name their own
+/// folders and the user chose them; the default layered style names controller and repository, which
+/// init knows only for JVM sources and the FastAPI layout.
+fn layered(project: &Project, style: &str) -> bool {
+    has_layer_rules(project) && (style != "layered" || project.framework == Framework::FastApi || project.build_tool.toolchain() == Toolchain::Jvm || project.languages.iter().any(|language| matches!(language, Language::Java | Language::Kotlin)))
+}
+
+const NO_LAYERS: &str = "No layers table was written: init knows no conventional layer folders for this project, so it names none. Add [[checks.ward.layers]] to ward.toml with your own folders, or rules in ward-architecture.toml.";
 
 fn detail(target: &ConfigTarget) -> Vec<String> {
     match target {
