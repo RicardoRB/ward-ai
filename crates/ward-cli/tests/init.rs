@@ -285,6 +285,29 @@ fn a_strict_maven_project_gets_the_pom_of_0_12_4() {
     assert_eq!(repository.read(".gitignore").as_deref(), Some("# ward-owned: gitignore v1 begin\n.ward/cache/\n# ward-owned: gitignore v1 end\n"));
 }
 
+const LAYERS_TABLE: &str = "[[checks.ward.layers]]\nfrom = [\"controller\"]\nforbidden = [\"repository\"]\n";
+
+#[test]
+fn a_python_only_project_lists_only_python_and_gets_no_layers_table() {
+    let repository = Repository::uv(SUCCEEDS);
+    let (out, _, code) = repository.init(&["--yes"]);
+    assert_eq!(code, Some(0), "{out}");
+    let rules = repository.read("ward-rules.toml").expect("ward-rules.toml");
+    assert!(rules.contains("languages = [\"python\"]\n"), "{rules}");
+    assert!(!repository.read("ward.toml").expect("ward.toml").contains("[[checks.ward.layers]]"));
+    assert!(out.contains("No layers table was written"), "{out}");
+}
+
+#[test]
+fn a_java_only_project_lists_java_and_keeps_the_controller_repository_layers() {
+    let repository = Repository::jvm("pom.xml", POM, "mvn", MAVEN_VERSION);
+    let (out, _, code) = repository.init(&["--yes"]);
+    assert_eq!(code, Some(0), "{out}");
+    assert!(repository.read("ward-rules.toml").expect("ward-rules.toml").contains("languages = [\"java\"]\n"));
+    assert!(repository.read("ward.toml").expect("ward.toml").contains(LAYERS_TABLE));
+    assert!(!out.contains("No layers table"), "{out}");
+}
+
 #[test]
 fn a_kotlin_dsl_gradle_build_gets_the_blocks_of_0_12_4() {
     let repository = Repository::jvm("build.gradle.kts", GRADLE_KTS, "gradle", GRADLE_VERSION);
@@ -387,7 +410,7 @@ fn swift_package() -> Repository {
 fn a_swift_package_retires_the_swiftlint_files_of_earlier_versions() {
     let repository = swift_package();
     let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
-    let expected = "Selected quality gate 'swift-build': AVAILABLE\nSelected quality gate 'swift-test': AVAILABLE\nSelected quality gate 'swift-coverage': AVAILABLE\nCreated ROOT/ward.toml\nPreserved user-owned rule file: ROOT/.ward/swiftlint-strict.yml\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    let expected = "Selected quality gate 'swift-build': AVAILABLE\nSelected quality gate 'swift-test': AVAILABLE\nSelected quality gate 'swift-coverage': AVAILABLE\nCreated ROOT/ward.toml\nPreserved user-owned rule file: ROOT/.ward/swiftlint-strict.yml\nWarning: No layers table was written: init knows no conventional layer folders for this project, so it names none. Add [[checks.ward.layers]] to ward.toml with your own folders, or rules in ward-architecture.toml.\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
     assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
     assert!(!repository.0.join(".swiftlint.yml").exists());
     assert!(!repository.0.join(".ward/swift-tools").exists());
@@ -415,7 +438,7 @@ fn a_strict_typescript_package_gets_its_dev_dependencies_and_configs() {
     repository.write("src/a.ts", "export const a = 1;\n");
     repository.executable("npm", "#!/bin/sh\necho \"$@\" >> calls.log\nexit 0\n");
     let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
-    let expected = "Selected quality gate 'tsc': AVAILABLE\nSelected quality gate 'vitest': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'stryker': AVAILABLE\nCreated ROOT/ward.toml\nUpdated package.json with dev dependencies:\n- vitest\n- @vitest/coverage-v8\n- @stryker-mutator/core\n- @stryker-mutator/vitest-runner\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    let expected = "Selected quality gate 'tsc': AVAILABLE\nSelected quality gate 'vitest': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'stryker': AVAILABLE\nCreated ROOT/ward.toml\nUpdated package.json with dev dependencies:\n- vitest\n- @vitest/coverage-v8\n- @stryker-mutator/core\n- @stryker-mutator/vitest-runner\nWarning: No layers table was written: init knows no conventional layer folders for this project, so it names none. Add [[checks.ward.layers]] to ward.toml with your own folders, or rules in ward-architecture.toml.\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
     assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
     assert_eq!(repository.read("calls.log").as_deref(), Some("install\n"));
     assert_eq!(repository.read("package.json").as_deref(), Some("{\n  \"name\": \"app\",\n  \"devDependencies\": {\n    \"typescript\": \"^5.9.3\",\n    \"vitest\": \"4.0.18\",\n    \"@vitest/coverage-v8\": \"4.0.18\",\n    \"@stryker-mutator/core\": \"10.1.1\",\n    \"@stryker-mutator/vitest-runner\": \"10.1.1\"\n  }\n}\n"));

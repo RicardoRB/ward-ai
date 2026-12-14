@@ -60,13 +60,14 @@ user asks for mutation testing.
 - `swift-coverage` with `minimum = 80`, or `minimum = 85` under `strict`.
 - Under `strict`, the SwiftPM build, test and coverage commands (or the Xcode test command) carry
   the warnings-as-errors and strict-concurrency flags.
-- `ward-rules.toml` with `[select] preset = "<preset>"` and `languages = ["java", "swift"]`. The
+- `ward-rules.toml` with `[select] preset = "<preset>"` and `languages = ["swift"]`. The
   `ward` check applies the Swift rules of the preset from this file.
 - Removal lines for earlier SwiftLint files, when any exist (see Inspection).
 - `.editorconfig` when the project has none.
 - `.gitignore` entry for `.ward/reports/`.
-- The layer boundaries of the style in `ward.toml`, as `[[checks.ward.layers]]`, checked by
-  `ward:architecture/layers`. Init writes no Swift package or rules file for them.
+- The layer boundaries of the `hexagonal` or `clean` style, when chosen, in `ward.toml` as
+  `[[checks.ward.layers]]`, checked by `ward:architecture/layers`. The default `layered` style writes none
+  for Swift and init says so.
 
 Ward never edits `Package.swift`, `project.pbxproj`, or any scheme.
 

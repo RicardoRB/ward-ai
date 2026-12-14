@@ -8,6 +8,7 @@ Updated the Python ward dependency group with tools:
 - pytest
 - coverage
 - mutmut
+Warning: No layers table was written: init knows no conventional layer folders for this project, so it names none. Add [[checks.ward.layers]] to ward.toml with your own folders, or rules in ward-architecture.toml.
 Wrote Ward section: ROOT/.gitignore
 Wrote Ward section: ROOT/.editorconfig
 Integration: Created Ward-owned Claude Code edit/write integration (or refreshed it).
