@@ -130,6 +130,8 @@ fn members(value: &Value) -> Parsed<TypeMembers> {
         unresolved_methods: 0,
         fields: many(members.get("fields"), field)?,
         ancestors: many(members.get("ancestors"), type_ref)?,
+        ancestor_kinds: strings(members.get("ancestorKinds"))?.iter().map(|name| kind(name)).collect::<Parsed<Vec<_>>>()?,
+        base_class: optional(members, "baseClass", type_ref)?,
         annotations: strings(members.get("annotations"))?,
         inherited_methods: many(members.get("inheritedMethods"), call)?,
         inherited_fields: many(members.get("inheritedFields"), field)?,
@@ -304,5 +306,19 @@ mod tests {
             assert_eq!(parameter_modifier(&value), Ok(expected), "{value}");
         }
         assert_eq!(parameter_modifier(&json!("scoped")), Err("unknown parameter modifier scoped".to_owned()));
+    }
+
+    #[test]
+    fn the_base_class_and_the_ancestor_kinds_of_types_json_read() {
+        let found = members(&json!({
+            "ancestors": [{"name": "N.Root"}, {"name": "N.IA"}],
+            "ancestorKinds": ["class", "INTERFACE"],
+            "baseClass": {"name": "N.Root"}
+        }))
+        .expect("members");
+        assert_eq!(found.ancestor_kinds, [TypeKind::Class, TypeKind::Interface]);
+        assert_eq!(found.base_class.map(|base| base.name), Some("N.Root".to_owned()));
+        assert!(members(&json!({"ancestorKinds": ["union"]})).is_err());
+        assert_eq!(members(&json!({})).expect("members").base_class, None);
     }
 }

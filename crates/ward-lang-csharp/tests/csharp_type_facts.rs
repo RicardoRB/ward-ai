@@ -5,7 +5,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, SpanFacts};
 use std::sync::Arc;
 use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectSettings};
-use ward_analysis_api::domain::types::{Accessibility, ConstantValue, ParameterModifier, TypeRef};
+use ward_analysis_api::domain::types::{Accessibility, ConstantValue, ParameterModifier, TypeKind, TypeRef};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 
 struct Project {
@@ -540,4 +540,54 @@ fn the_digest_follows_a_constant_another_file_reads() {
     let c = project(&[("Keys.cs", "class Keys { public const string Prefix = \"a\"; }"), ("Use.cs", "class U { string s = \"changed\"; }")]);
     assert_ne!(digest_of(&a.facts), digest_of(&b.facts));
     assert_eq!(digest_of(&a.facts), digest_of(&c.facts));
+}
+
+fn named(name: &str) -> TypeRef {
+    TypeRef::of(name).expect("name")
+}
+
+fn generic(name: &str, arguments: &[&str]) -> TypeRef {
+    TypeRef { arguments: arguments.iter().map(|a| named(a)).collect(), ..named(name) }
+}
+
+fn converts(p: &Project, from: &TypeRef, to: &TypeRef) -> Option<bool> {
+    ward_analysis_api::domain::port::TypeFacts::reference_conversion(&p.facts, from, to)
+}
+
+const HIERARCHY: &str = "namespace N { interface IA {} interface IB : IA {} class Root {} class Mid : Root, IB {} class Leaf : Mid {} sealed class Other {} struct S : IA {} class Cut : External {} }";
+
+#[test]
+fn the_base_class_and_the_kind_of_each_ancestor_are_given() {
+    let p = project(&[("H.cs", HIERARCHY)]);
+    let members = |written: &str| p.facts_at("H.cs", "class_declaration", written).members.expect("members");
+    let leaf = members("classLeaf:Mid{}");
+    assert_eq!(leaf.base_class.as_ref().map(|t| t.name.as_str()), Some("N.Mid"));
+    let kinds: Vec<_> = leaf.ancestors.iter().zip(&leaf.ancestor_kinds).map(|(t, k)| (t.name.clone(), *k)).collect();
+    assert!(kinds.contains(&("N.IA".to_owned(), TypeKind::Interface)) && kinds.contains(&("N.Root".to_owned(), TypeKind::Class)), "{kinds:?}");
+    assert_eq!(leaf.ancestors.len(), leaf.ancestor_kinds.len());
+    assert_eq!(members("classRoot{}").base_class.as_ref().map(|t| t.name.as_str()), Some("System.Object"));
+    assert_eq!(members("classMid:Root,IB{}").base_class.as_ref().map(|t| t.name.as_str()), Some("N.Root"));
+    let interface = p.facts_at("H.cs", "interface_declaration", "interfaceIB:IA{}").members.expect("members");
+    assert_eq!(interface.base_class, None);
+    assert!(p.facts_at("H.cs", "class_declaration", "classCut:External{}").members.is_none(), "an unknown base hides the chain");
+}
+
+#[test]
+fn an_implicit_reference_conversion_is_decided_only_when_every_type_on_the_way_is_known() {
+    let p = project_with(&[("H.cs", HIERARCHY)], net8());
+    let leaf = named("N.Leaf");
+    assert_eq!(converts(&p, &leaf, &named("N.Root")), Some(true));
+    assert_eq!(converts(&p, &leaf, &named("N.IA")), Some(true), "through the interface of a base");
+    assert_eq!(converts(&p, &leaf, &named("System.Object")), Some(true));
+    assert_eq!(converts(&p, &leaf, &leaf), Some(true));
+    assert_eq!(converts(&p, &named("N.Root"), &leaf), Some(false), "a downcast is not implicit");
+    assert_eq!(converts(&p, &leaf, &named("N.Other")), Some(false));
+    assert_eq!(converts(&p, &named("N.S"), &named("N.IA")), Some(false), "boxing is no reference conversion");
+    assert_eq!(converts(&p, &named("N.Leaf"), &named("N.Cut")), Some(false));
+    assert_eq!(converts(&p, &named("N.Cut"), &named("N.Root")), None, "the base of Cut is not declared");
+    assert_eq!(converts(&p, &leaf, &named("N.Missing")), None);
+    assert_eq!(converts(&p, &generic("System.Collections.Generic.List", &["N.Leaf"]), &generic("System.Collections.Generic.IEnumerable", &["N.Root"])), None, "the variance of the argument is not read");
+    assert_eq!(converts(&p, &generic("System.Collections.Generic.List", &["N.Leaf"]), &generic("System.Collections.Generic.IEnumerable", &["N.Leaf"])), Some(true));
+    let array = TypeRef { array_depth: 1, ..leaf.clone() };
+    assert_eq!(converts(&p, &array, &named("N.Root")), None);
 }

@@ -65,15 +65,37 @@ pub(super) fn members(index: &Index, type_key: &str) -> Option<Arc<TypeMembers>>
         annotations: decl.parts.iter().flat_map(|part| part.attributes.clone()).collect(),
         ..TypeMembers::default()
     };
+    result.base_class = base_class(index, decl);
     for ancestor in index.ancestors(type_key) {
         let base = index.decl(&ancestor)?;
         result.ancestors.push(named(&base.name));
+        result.ancestor_kinds.push(base.kind);
         result.unresolved_methods += usize::from(base.library == Library::Partial);
         let (methods, fields, _) = declared(index, &ancestor, base);
         result.inherited_methods.extend(methods.into_iter().filter(|m| m.name != ".ctor" && m.accessibility != Some(Accessibility::Private)));
         result.inherited_fields.extend(fields.into_iter().filter(|f| f.accessibility != Some(Accessibility::Private)));
     }
     Some(Arc::new(result))
+}
+
+/// The direct base class: the class the base list names, else the one the kind of type implies.
+fn base_class(index: &Index, decl: &Decl) -> Option<TypeRef> {
+    for part in &decl.parts {
+        let at = Where { levels: &part.levels, outer: &part.outer, own: None, type_params: &part.type_params, method_params: &[] };
+        let identity = Index::identity(decl, part, &[]);
+        let bases = part.bases.iter().flatten().filter_map(|base| index.resolve_with(base, &at, &identity));
+        let class = bases.into_iter().find(|typed| typed.decl.as_deref().and_then(|k| index.decl(k)).is_some_and(|base| matches!(base.kind, TypeKind::Class | TypeKind::Record)));
+        if let Some(class) = class {
+            return Some(class.ty);
+        }
+    }
+    let implied = match decl.kind {
+        TypeKind::Struct => "System.ValueType",
+        TypeKind::Enum => "System.Enum",
+        TypeKind::Class | TypeKind::Record if decl.name != "System.Object" => "System.Object",
+        _ => return None,
+    };
+    Some(named(implied))
 }
 
 type Declared = (Vec<CallTarget>, Vec<FieldRef>, usize);

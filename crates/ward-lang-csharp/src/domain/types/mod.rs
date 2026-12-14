@@ -26,7 +26,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, PoisonError};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts};
-use ward_analysis_api::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
+use ward_analysis_api::domain::types::{FactKind, SpanFacts, TypeRef, UnitTypeFacts};
 
 type Table = Arc<HashMap<String, SpanFacts>>;
 
@@ -125,5 +125,10 @@ impl TypeFacts for CSharpTypeFacts {
 
     fn project_digest(&self) -> String {
         self.project.as_ref().map(|project| project.index.digest()).unwrap_or_default()
+    }
+
+    fn reference_conversion(&self, from: &TypeRef, to: &TypeRef) -> Option<bool> {
+        let index = &self.project.as_ref()?.index;
+        index.reference_conversion(&index.typed_of(from), &index.typed_of(to))
     }
 }

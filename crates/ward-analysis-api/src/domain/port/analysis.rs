@@ -5,7 +5,7 @@ use crate::domain::ir::{
     FileSummary, SourceUnit, Span, SyntaxNode,
 };
 use crate::domain::scope::UnitScopes;
-use crate::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
+use crate::domain::types::{FactKind, SpanFacts, TypeRef, UnitTypeFacts};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -198,6 +198,13 @@ pub trait TypeFacts: Send + Sync {
     /// A digest of what the project adds to the facts, empty when it adds nothing.
     fn project_digest(&self) -> String {
         String::new()
+    }
+
+    /// Whether an implicit identity or reference conversion takes a value of type `from` to type
+    /// `to`. `Some(false)` only when both types and every supertype on the way are fully known;
+    /// none when the facts cannot tell, and for every language that does not answer.
+    fn reference_conversion(&self, _from: &TypeRef, _to: &TypeRef) -> Option<bool> {
+        None
     }
 
     /// The display type of each of `expressions`, from the [`FactKind::Type`] facts.

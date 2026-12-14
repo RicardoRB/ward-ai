@@ -1,6 +1,6 @@
 //! The facts a type resolver can give about a span.
 
-use super::refs::{TypeRef, TypeShape};
+use super::refs::{TypeKind, TypeRef, TypeShape};
 use std::collections::BTreeMap;
 
 /// A kind of fact to ask for.
@@ -141,6 +141,11 @@ pub struct TypeMembers {
     pub fields: Vec<FieldRef>,
     /// The supertypes, all the way up.
     pub ancestors: Vec<TypeRef>,
+    /// The kind of each of `ancestors`, in the same order; empty when the language does not give them.
+    pub ancestor_kinds: Vec<TypeKind>,
+    /// The direct base class with its type arguments; none for an interface, for the root class,
+    /// and where the language does not give it.
+    pub base_class: Option<TypeRef>,
     /// The annotations of the type.
     pub annotations: Vec<String>,
     /// The methods the type inherits.
