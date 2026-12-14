@@ -198,6 +198,7 @@ fn a_hook_event_that_edits_a_minified_looking_file_gets_it_analysed() {
     assert_eq!(out.status.code(), Some(2), "{feedback}");
     // The finding is the debugger statement of the edited file, the only source of the project.
     assert!(feedback.contains("ward: 1 rule(s), 1 finding(s)") && !feedback.contains("skipped"), "{feedback}");
+    assert!(feedback.contains("  public/app.js:1 ward:javascript/no-debugger unexpected debugger statement"), "{feedback}");
 }
 
 #[test]
@@ -210,7 +211,7 @@ fn the_turn_end_check_analyses_a_minified_looking_file_the_turn_changed() {
     }
     let out = repository.ward(&["hook", "claude-code", "--event-stdin"], "{\"hook_event_name\":\"Stop\"}");
     let response = String::from_utf8_lossy(&out.stdout).into_owned();
-    assert_eq!(response.trim(), "{\"decision\":\"block\",\"reason\":\"ward: 1 rule(s), 1 finding(s), 1 file(s) analysed, 0 read from the cache\"}");
+    assert_eq!(response.trim(), "{\"decision\":\"block\",\"reason\":\"Ward quality findings:\\nward: 1 rule(s), 1 finding(s), 1 file(s) analysed, 0 read from the cache\\n  public/app.js:1 ward:javascript/no-debugger unexpected debugger statement\"}");
 }
 
 /// A Python project with one file over the size limit (`ward_cli::domain::oversize`, 1 MiB), whose
