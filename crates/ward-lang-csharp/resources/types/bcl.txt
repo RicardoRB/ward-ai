@@ -95,23 +95,91 @@ T System.Exception class : System.Object, System.Runtime.Serialization.ISerializ
   m GetBaseException() -> System.Exception [virtual]
   m ToString() -> string [override]
 T System.SystemException class : System.Exception
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.ApplicationException class : System.Exception
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.ArgumentException class : System.SystemException
   p ParamName -> string [virtual]
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (string, string)
+  c (string, string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  m ThrowIfNullOrEmpty(string, opt string) -> void [static since=8]
+  m ThrowIfNullOrWhiteSpace(string, opt string) -> void [static since=8]
 T System.ArgumentNullException class : System.ArgumentException
   m ThrowIfNull(object, opt string) -> void [static since=6]
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (string, string)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.ArgumentOutOfRangeException class : System.ArgumentException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (string, string)
+  c (string, object, string)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p ActualValue -> object
 T System.InvalidOperationException class : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.NotSupportedException class : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.NotImplementedException class : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.NullReferenceException class : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.ObjectDisposedException class : System.InvalidOperationException
   m ThrowIf(bool, object) -> void [static since=7]
   m ThrowIf(bool, System.Type) -> void [static since=7]
+  c (string)
+  c (string, System.Exception)
+  c (string, string)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p ObjectName -> string
 T System.OperationCanceledException class : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Threading.CancellationToken)
+  c (string, System.Threading.CancellationToken)
+  c (string, System.Exception, System.Threading.CancellationToken)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p CancellationToken -> System.Threading.CancellationToken
 T System.IndexOutOfRangeException class : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
 T System.FormatException class : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.TimeoutException class : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.IDisposable interface all :
   m Dispose() -> void
 T System.IAsyncDisposable interface all :
@@ -156,7 +224,6 @@ T System.ReadOnlySpan<T> struct open
 T System.Span<T> struct open
 T System.TimeProvider class abstract open since=8 : System.Object
 T System.Nullable<T> struct open
-
 # ---- collections ----
 T System.Collections.IEnumerator interface :
   m MoveNext() -> bool
@@ -235,6 +302,10 @@ T System.Collections.Generic.Dictionary<TKey,TValue> class open : System.Object,
   m Remove(TKey) -> bool
   m Remove(TKey, out TValue) -> bool [since=3]
   m Clear() -> void
+  p Keys
+  p Values
+  p Comparer -> System.Collections.Generic.IEqualityComparer<TKey>
+  m EnsureCapacity(int) -> int [since=3]
 T System.Collections.Generic.HashSet<T> class open : System.Object, System.Collections.Generic.ISet<T>
   p Count -> int
   m Add(T) -> bool
@@ -242,7 +313,10 @@ T System.Collections.Generic.HashSet<T> class open : System.Object, System.Colle
   m Remove(T) -> bool
   m Clear() -> void
 T System.Collections.Generic.KeyNotFoundException class : System.SystemException
-
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 # ---- LINQ ----
 T System.Linq.IOrderedEnumerable<T> interface : System.Collections.Generic.IEnumerable<T>, System.Collections.IEnumerable
 T System.Linq.Enumerable class static open : System.Object
@@ -286,7 +360,6 @@ T System.Linq.Enumerable class static open : System.Object
   m OfType<TResult>(this System.Collections.IEnumerable) -> System.Collections.Generic.IEnumerable<TResult> [ext]
   m Empty<TResult>() -> System.Collections.Generic.IEnumerable<TResult> [static]
   m Range(int, int) -> System.Collections.Generic.IEnumerable<int> [static]
-
 # ---- threading ----
 T System.Threading.CancellationToken struct : System.IEquatable<System.Threading.CancellationToken>
   p IsCancellationRequested -> bool
@@ -295,7 +368,7 @@ T System.Runtime.CompilerServices.ConfiguredTaskAwaitable struct open
 T System.Runtime.CompilerServices.ConfiguredTaskAwaitable<TResult> struct open
 T System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable struct open
 T System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable<TResult> struct open
-T System.Threading.Tasks.ConfigureAwaitOptions enum open [since=8]
+T System.Threading.Tasks.ConfigureAwaitOptions enum open since=8
 T System.IAsyncResult interface open
 T System.Threading.Tasks.Task class : System.Object, System.IAsyncResult, System.IDisposable
   p IsCompleted -> bool
@@ -330,6 +403,17 @@ T System.Threading.Tasks.Task class : System.Object, System.IAsyncResult, System
   m WhenAny<TResult>(params System.Threading.Tasks.Task<TResult>[]) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task<TResult>> [static]
   m WhenAny<TResult>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<TResult>>) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task<TResult>> [static]
 T System.AggregateException class open : System.Exception
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Exception[])
+  c (System.Collections.Generic.IEnumerable<System.Exception>)
+  c (string, System.Exception[])
+  c (string, System.Collections.Generic.IEnumerable<System.Exception>)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p InnerExceptions -> System.Collections.ObjectModel.ReadOnlyCollection<System.Exception>
+  m Flatten() -> System.AggregateException
+  m Handle(System.Func<System.Exception,bool>) -> void
 T System.Threading.Tasks.Task<TResult> class : System.Threading.Tasks.Task
   p Result -> TResult
   m ConfigureAwait(bool) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<TResult>
@@ -343,7 +427,6 @@ T System.Threading.Tasks.ValueTask<TResult> struct : System.IEquatable<System.Th
   p Result -> TResult
   m AsTask() -> System.Threading.Tasks.Task<TResult>
   m ConfigureAwait(bool) -> System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable<TResult>
-
 # ---- I/O ----
 T System.Runtime.Serialization.ISerializable interface :
   m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void
@@ -351,7 +434,19 @@ T System.Runtime.Serialization.SerializationInfo class open : System.Object
 T System.Runtime.Serialization.StreamingContext struct open
 T System.MarshalByRefObject class abstract open : System.Object
 T System.IO.IOException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (string, int)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.IO.FileNotFoundException class open : System.IO.IOException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (string, string)
+  c (string, string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p FileName -> string
 T System.IO.Stream class abstract : System.MarshalByRefObject, System.IDisposable, System.IAsyncDisposable
   p CanRead -> bool [abstract]
   p CanSeek -> bool [abstract]
@@ -378,7 +473,6 @@ T System.IO.StreamWriter class open : System.IO.TextWriter
 T System.IO.BinaryReader class open : System.Object, System.IDisposable
 T System.IO.BinaryWriter class open : System.Object, System.IDisposable, System.IAsyncDisposable
 T System.Globalization.CultureInfo class open : System.Object, System.IFormatProvider, System.ICloneable
-
 # ---- regular expressions ----
 T System.Text.RegularExpressions.RegexOptions enum open
 T System.Text.RegularExpressions.Group class open : System.Object
@@ -407,7 +501,6 @@ T System.Text.RegularExpressions.Regex class : System.Object, System.Runtime.Ser
   m Matches(string) -> System.Text.RegularExpressions.MatchCollection
   m Matches(string, int) -> System.Text.RegularExpressions.MatchCollection
   m Escape(string) -> string [static]
-
 # ---- logging ----
 T Microsoft.Extensions.Logging.LogLevel enum open
 T Microsoft.Extensions.Logging.EventId struct open
@@ -439,10 +532,14 @@ T Microsoft.Extensions.Logging.LoggerExtensions class static open : System.Objec
   m LogCritical(this Microsoft.Extensions.Logging.ILogger, Microsoft.Extensions.Logging.EventId, string, params object[]) -> void [ext]
   m LogCritical(this Microsoft.Extensions.Logging.ILogger, System.Exception, string, params object[]) -> void [ext]
   m LogCritical(this Microsoft.Extensions.Logging.ILogger, Microsoft.Extensions.Logging.EventId, System.Exception, string, params object[]) -> void [ext]
-
 # ---- cryptography ----
 T System.Security.Cryptography.ICryptoTransform interface open : System.IDisposable
 T System.Security.Cryptography.HashAlgorithm class abstract open : System.Object, System.IDisposable, System.Security.Cryptography.ICryptoTransform
+  m ComputeHash(byte[]) -> byte[]
+  m ComputeHash(byte[], int, int) -> byte[]
+  m ComputeHash(System.IO.Stream) -> byte[]
+  p Hash -> byte[]
+  p HashSize -> int
 T System.Security.Cryptography.KeyedHashAlgorithm class abstract open : System.Security.Cryptography.HashAlgorithm
 T System.Security.Cryptography.HMAC class abstract open : System.Security.Cryptography.KeyedHashAlgorithm
 T System.Security.Cryptography.HMACMD5 class open : System.Security.Cryptography.HMAC
@@ -467,6 +564,19 @@ T System.Security.Cryptography.SHA512 class abstract open : System.Security.Cryp
   m Create() -> System.Security.Cryptography.SHA512 [static]
   m Create(string) -> System.Security.Cryptography.SHA512 [static]
 T System.Security.Cryptography.SymmetricAlgorithm class abstract open : System.Object, System.IDisposable
+  p BlockSize -> int
+  p FeedbackSize -> int
+  p IV -> byte[] [virtual]
+  p Key -> byte[] [virtual]
+  p KeySize -> int [virtual]
+  p Mode -> System.Security.Cryptography.CipherMode [virtual]
+  p Padding -> System.Security.Cryptography.PaddingMode [virtual]
+  m CreateDecryptor() -> System.Security.Cryptography.ICryptoTransform [virtual]
+  m CreateDecryptor(byte[], byte[]) -> System.Security.Cryptography.ICryptoTransform [abstract]
+  m CreateEncryptor() -> System.Security.Cryptography.ICryptoTransform [virtual]
+  m CreateEncryptor(byte[], byte[]) -> System.Security.Cryptography.ICryptoTransform [abstract]
+  m GenerateIV() -> void [abstract]
+  m GenerateKey() -> void [abstract]
 T System.Security.Cryptography.DES class abstract open : System.Security.Cryptography.SymmetricAlgorithm
   m Create() -> System.Security.Cryptography.DES [static]
   m Create(string) -> System.Security.Cryptography.DES [static]
@@ -495,29 +605,623 @@ T System.Security.Cryptography.ECDsa class abstract open : System.Security.Crypt
 T System.Security.Cryptography.RandomNumberGenerator class abstract open : System.Object, System.IDisposable
 T System.Security.Cryptography.RNGCryptoServiceProvider class open : System.Security.Cryptography.RandomNumberGenerator
 T System.Security.Cryptography.DeriveBytes class abstract open : System.Object, System.IDisposable
+  m GetBytes(int) -> byte[] [abstract]
+  m Reset() -> void [abstract]
 T System.Security.Cryptography.Rfc2898DeriveBytes class open : System.Security.Cryptography.DeriveBytes
+  p IterationCount -> int
+  p Salt -> byte[]
+  m GetBytes(int) -> byte[] [override]
 T System.Security.Cryptography.PasswordDeriveBytes class open : System.Security.Cryptography.DeriveBytes
 T System.Security.Cryptography.CipherMode enum open
 T System.Security.Cryptography.PaddingMode enum open
 T System.Security.Authentication.SslProtocols enum open
-
 # ---- serialization, XML, data and network types the security rules name ----
 T System.Runtime.Serialization.IFormatter interface open
+  p Binder -> System.Runtime.Serialization.SerializationBinder
+  p Context -> System.Runtime.Serialization.StreamingContext
+  p SurrogateSelector -> System.Runtime.Serialization.ISurrogateSelector
+  m Deserialize(System.IO.Stream) -> object [abstract]
+  m Serialize(System.IO.Stream, object) -> void [abstract]
 T System.Runtime.Serialization.Formatters.Binary.BinaryFormatter class sealed open : System.Object, System.Runtime.Serialization.IFormatter
+  c ()
+  c (System.Runtime.Serialization.ISurrogateSelector, System.Runtime.Serialization.StreamingContext)
+  p Binder -> System.Runtime.Serialization.SerializationBinder
+  m Deserialize(System.IO.Stream) -> object
+  m Serialize(System.IO.Stream, object) -> void
 T System.Runtime.Serialization.XmlObjectSerializer class abstract open : System.Object
+  c ()
+  m ReadObject(System.IO.Stream) -> object [virtual]
+  m ReadObject(System.Xml.XmlReader) -> object [virtual]
+  m ReadObject(System.Xml.XmlReader, bool) -> object [virtual]
+  m ReadObject(System.Xml.XmlDictionaryReader) -> object [virtual]
+  m ReadObject(System.Xml.XmlDictionaryReader, bool) -> object [abstract]
+  m IsStartObject(System.Xml.XmlReader) -> bool [abstract]
+  m IsStartObject(System.Xml.XmlDictionaryReader) -> bool [virtual]
 T System.Runtime.Serialization.NetDataContractSerializer class open : System.Runtime.Serialization.XmlObjectSerializer, System.Runtime.Serialization.IFormatter
 T System.Xml.XmlNode class abstract open : System.Object
+  p InnerXml -> string [virtual]
+  p InnerText -> string [virtual]
+  p OuterXml -> string [virtual]
+  m SelectNodes(string) -> System.Xml.XmlNodeList
+  m SelectNodes(string, System.Xml.XmlNamespaceManager) -> System.Xml.XmlNodeList
+  m SelectSingleNode(string) -> System.Xml.XmlNode
+  m SelectSingleNode(string, System.Xml.XmlNamespaceManager) -> System.Xml.XmlNode
 T System.Xml.XmlDocument class open : System.Xml.XmlNode
+  c ()
+  c (System.Xml.XmlNameTable)
+  c (System.Xml.XmlImplementation)
+  p XmlResolver
+  m Load(System.IO.Stream) -> void [virtual]
+  m Load(string) -> void [virtual]
+  m Load(System.IO.TextReader) -> void [virtual]
+  m Load(System.Xml.XmlReader) -> void [virtual]
+  m LoadXml(string) -> void [virtual]
 T System.Xml.XmlResolver class abstract open : System.Object
+  c ()
+  p Credentials
+  m GetEntity(System.Uri, string, System.Type) -> object [virtual]
+  m ResolveUri(System.Uri, string) -> System.Uri [virtual]
 T System.Xml.XmlUrlResolver class open : System.Xml.XmlResolver
+  c ()
+  m GetEntity(System.Uri, string, System.Type) -> object [override]
+  m ResolveUri(System.Uri, string) -> System.Uri [override]
 T System.Xml.XmlReader class abstract open : System.Object, System.IDisposable
+  m Create(System.IO.Stream) -> System.Xml.XmlReader [static]
+  m Create(System.IO.Stream, System.Xml.XmlReaderSettings) -> System.Xml.XmlReader [static]
+  m Create(System.IO.Stream, System.Xml.XmlReaderSettings, string) -> System.Xml.XmlReader [static]
+  m Create(System.IO.Stream, System.Xml.XmlReaderSettings, System.Xml.XmlParserContext) -> System.Xml.XmlReader [static]
+  m Create(string) -> System.Xml.XmlReader [static]
+  m Create(string, System.Xml.XmlReaderSettings) -> System.Xml.XmlReader [static]
+  m Create(string, System.Xml.XmlReaderSettings, System.Xml.XmlParserContext) -> System.Xml.XmlReader [static]
+  m Create(System.IO.TextReader) -> System.Xml.XmlReader [static]
+  m Create(System.IO.TextReader, System.Xml.XmlReaderSettings) -> System.Xml.XmlReader [static]
+  m Create(System.IO.TextReader, System.Xml.XmlReaderSettings, string) -> System.Xml.XmlReader [static]
+  m Create(System.IO.TextReader, System.Xml.XmlReaderSettings, System.Xml.XmlParserContext) -> System.Xml.XmlReader [static]
+  m Create(System.Xml.XmlReader, System.Xml.XmlReaderSettings) -> System.Xml.XmlReader [static]
+  p Settings -> System.Xml.XmlReaderSettings [virtual]
 T System.Xml.XmlTextReader class open : System.Xml.XmlReader
+  c ()
+  c (System.IO.Stream)
+  c (System.IO.TextReader)
+  c (string)
+  c (string, System.IO.Stream)
+  c (string, System.IO.TextReader)
+  c (System.IO.Stream, System.Xml.XmlNameTable)
+  c (System.IO.TextReader, System.Xml.XmlNameTable)
+  c (string, System.Xml.XmlNameTable)
+  c (System.Xml.XmlNameTable)
+  c (string, System.IO.Stream, System.Xml.XmlNameTable)
+  c (string, System.IO.TextReader, System.Xml.XmlNameTable)
+  c (System.IO.Stream, System.Xml.XmlNodeType, System.Xml.XmlParserContext)
+  c (string, System.Xml.XmlNodeType, System.Xml.XmlParserContext)
+  p DtdProcessing -> System.Xml.DtdProcessing
+  p EntityHandling -> System.Xml.EntityHandling
+  p Normalization -> bool
+  p ProhibitDtd -> bool
+  p XmlResolver
 T System.Xml.XmlReaderSettings class open : System.Object
+  c ()
+  p CheckCharacters -> bool
+  p CloseInput -> bool
+  p DtdProcessing -> System.Xml.DtdProcessing
+  p IgnoreComments -> bool
+  p IgnoreWhitespace -> bool
+  p MaxCharactersFromEntities -> long
+  p MaxCharactersInDocument -> long
+  p ProhibitDtd -> bool
+  p XmlResolver
+  m Clone() -> System.Xml.XmlReaderSettings
+  m Reset() -> void
 T System.Xml.DtdProcessing enum open
 T System.Xml.Xsl.XslCompiledTransform class open : System.Object
+  c ()
+  c (bool)
+  m Load(string) -> void
+  m Load(System.Xml.XmlReader) -> void
+  m Load(string, System.Xml.Xsl.XsltSettings, System.Xml.XmlResolver) -> void
+  m Load(System.Xml.XmlReader, System.Xml.Xsl.XsltSettings, System.Xml.XmlResolver) -> void
+  m Load(System.Xml.XPath.IXPathNavigable) -> void
+  m Load(System.Xml.XPath.IXPathNavigable, System.Xml.Xsl.XsltSettings, System.Xml.XmlResolver) -> void
 T System.Data.DataSet class open : System.Object
 T System.Data.DataTable class open : System.Object
 T System.Net.ServicePointManager class static open : System.Object
+  p CheckCertificateRevocationList -> bool [static]
+  p Expect100Continue -> bool [static]
+  p SecurityProtocol -> System.Net.SecurityProtocolType [static]
+  p ServerCertificateValidationCallback -> System.Net.Security.RemoteCertificateValidationCallback [static]
+  m SetTcpKeepAlive(bool, int, int) -> void [static]
 T System.Net.SecurityProtocolType enum open
 T System.Net.Http.HttpClientHandler class open : System.Object
+  c ()
+  p AllowAutoRedirect -> bool
+  p CheckCertificateRevocationList -> bool
+  p MaxAutomaticRedirections -> int
+  p PreAuthenticate -> bool
+  p SslProtocols -> System.Security.Authentication.SslProtocols
+  p UseCookies -> bool
+  p UseDefaultCredentials -> bool
+  p UseProxy -> bool
 T System.Net.Security.RemoteCertificateValidationCallback delegate open
+T System.InvalidCastException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (string, int)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.ArithmeticException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.DivideByZeroException class open : System.ArithmeticException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.OverflowException class open : System.ArithmeticException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.OutOfMemoryException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.InsufficientMemoryException class sealed open : System.OutOfMemoryException
+  c ()
+  c (string)
+  c (string, System.Exception)
+T System.StackOverflowException class sealed open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+T System.ExecutionEngineException class sealed open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+T System.AccessViolationException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.Runtime.InteropServices.ExternalException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (string, int)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p ErrorCode -> int
+T System.Runtime.InteropServices.SEHException class open : System.Runtime.InteropServices.ExternalException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  m CanResume() -> bool
+T System.PlatformNotSupportedException class open : System.NotSupportedException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.UnauthorizedAccessException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.RankException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.ArrayTypeMismatchException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.TypeLoadException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.IO.DirectoryNotFoundException class open : System.IO.IOException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.IO.EndOfStreamException class open : System.IO.IOException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.IO.PathTooLongException class open : System.IO.IOException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.IO.FileLoadException class open : System.IO.IOException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (string, string)
+  c (string, string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p FileName -> string
+T System.IO.InvalidDataException class sealed open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+T System.Security.Cryptography.CryptographicException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (int)
+  c (string, string)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.Runtime.Serialization.SerializationException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.MemberAccessException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.MethodAccessException class open : System.MemberAccessException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.FieldAccessException class open : System.MemberAccessException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.MissingMemberException class open : System.MemberAccessException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.MissingMethodException class open : System.MissingMemberException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.MissingFieldException class open : System.MissingMemberException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.Threading.Tasks.TaskCanceledException class open : System.OperationCanceledException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (string, System.Exception, System.Threading.CancellationToken)
+  c (System.Threading.Tasks.Task)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p Task -> System.Threading.Tasks.Task
+T System.Threading.SynchronizationLockException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.BadImageFormatException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.Net.WebException class open : System.InvalidOperationException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (string, System.Net.WebExceptionStatus)
+  c (string, System.Exception, System.Net.WebExceptionStatus, System.Net.WebResponse)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p Response -> System.Net.WebResponse
+  p Status -> System.Net.WebExceptionStatus
+T System.Xml.XmlException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (string, System.Exception, int, int)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p LineNumber -> int
+  p LinePosition -> int
+  p SourceUri -> string
+T System.Data.DataException class open : System.SystemException
+  c ()
+  c (string)
+  c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+T System.Net.WebExceptionStatus enum open
+T System.Net.WebResponse class abstract open : System.MarshalByRefObject, System.IDisposable, System.Runtime.Serialization.ISerializable
+  p ContentLength -> long [virtual]
+  p ContentType -> string [virtual]
+  p ResponseUri -> System.Uri [virtual]
+  p SupportsHeaders -> bool [virtual]
+  p IsFromCache -> bool [virtual]
+  m Close() -> void [virtual]
+  m Dispose() -> void
+  m GetResponseStream() -> System.IO.Stream [virtual]
+T System.IO.Path class static open : System.Object
+  m ChangeExtension(string, string) -> string [static]
+  m Combine(string, string) -> string [static]
+  m Combine(string, string, string) -> string [static]
+  m Combine(string, string, string, string) -> string [static]
+  m Combine(params string[]) -> string [static]
+  m Combine(params System.ReadOnlySpan<string>) -> string [static since=9]
+  m EndsInDirectorySeparator(string) -> bool [static since=3]
+  m EndsInDirectorySeparator(System.ReadOnlySpan<char>) -> bool [static since=3]
+  m GetDirectoryName(string) -> string [static]
+  m GetDirectoryName(System.ReadOnlySpan<char>) -> System.ReadOnlySpan<char> [static since=3]
+  m GetExtension(string) -> string [static]
+  m GetExtension(System.ReadOnlySpan<char>) -> System.ReadOnlySpan<char> [static since=3]
+  m GetFileName(string) -> string [static]
+  m GetFileName(System.ReadOnlySpan<char>) -> System.ReadOnlySpan<char> [static since=3]
+  m GetFileNameWithoutExtension(string) -> string [static]
+  m GetFileNameWithoutExtension(System.ReadOnlySpan<char>) -> System.ReadOnlySpan<char> [static since=3]
+  m GetFullPath(string) -> string [static]
+  m GetFullPath(string, string) -> string [static since=3]
+  m GetInvalidFileNameChars() -> char[] [static]
+  m GetInvalidPathChars() -> char[] [static]
+  m GetPathRoot(string) -> string [static]
+  m GetPathRoot(System.ReadOnlySpan<char>) -> System.ReadOnlySpan<char> [static since=3]
+  m GetRandomFileName() -> string [static]
+  m GetRelativePath(string, string) -> string [static since=3]
+  m GetTempFileName() -> string [static]
+  m GetTempPath() -> string [static]
+  m HasExtension(string) -> bool [static]
+  m HasExtension(System.ReadOnlySpan<char>) -> bool [static since=3]
+  m IsPathFullyQualified(string) -> bool [static since=3]
+  m IsPathFullyQualified(System.ReadOnlySpan<char>) -> bool [static since=3]
+  m IsPathRooted(string) -> bool [static]
+  m IsPathRooted(System.ReadOnlySpan<char>) -> bool [static since=3]
+  m Join(string, string) -> string [static since=3]
+  m Join(string, string, string) -> string [static since=3]
+  m Join(string, string, string, string) -> string [static since=3]
+  m Join(params string[]) -> string [static since=3]
+  m Join(params System.ReadOnlySpan<string>) -> string [static since=9]
+  m Join(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> string [static since=3]
+  m Join(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> string [static since=3]
+  m Join(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> string [static since=3]
+  m TrimEndingDirectorySeparator(string) -> string [static since=3]
+  m TrimEndingDirectorySeparator(System.ReadOnlySpan<char>) -> System.ReadOnlySpan<char> [static since=3]
+  m TryJoin(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.Span<char>, out int) -> bool [static since=3]
+  m TryJoin(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.Span<char>, out int) -> bool [static since=3]
+T System.Buffers.SearchValues class static open since=8 : System.Object
+  m Create(System.ReadOnlySpan<byte>) -> System.Buffers.SearchValues<byte> [static]
+  m Create(System.ReadOnlySpan<char>) -> System.Buffers.SearchValues<char> [static]
+  m Create(System.ReadOnlySpan<string>, System.StringComparison) -> System.Buffers.SearchValues<string> [static]
+T System.Buffers.SearchValues<T> class open since=8 : System.Object
+  m Contains(T) -> bool
+T System.Collections.Concurrent.ConcurrentDictionary<TKey,TValue> class open : System.Object, System.Collections.Generic.IDictionary<TKey,TValue>, System.Collections.Generic.IReadOnlyDictionary<TKey,TValue>
+  c ()
+  c (System.Collections.Generic.IEqualityComparer<TKey>)
+  c (System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,TValue>>)
+  c (System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,TValue>>, System.Collections.Generic.IEqualityComparer<TKey>)
+  c (int, int)
+  c (int, int, System.Collections.Generic.IEqualityComparer<TKey>)
+  c (int, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,TValue>>, System.Collections.Generic.IEqualityComparer<TKey>)
+  p Comparer -> System.Collections.Generic.IEqualityComparer<TKey>
+  p Count
+  p IsEmpty
+  p Keys
+  p Values
+  m AddOrUpdate(TKey, System.Func<TKey,TValue>, System.Func<TKey,TValue,TValue>) -> TValue
+  m AddOrUpdate(TKey, TValue, System.Func<TKey,TValue,TValue>) -> TValue
+  m AddOrUpdate<TArg>(TKey, System.Func<TKey,TArg,TValue>, System.Func<TKey,TValue,TArg,TValue>, TArg) -> TValue
+  m Clear() -> void
+  m ContainsKey(TKey) -> bool
+  m GetOrAdd(TKey, System.Func<TKey,TValue>) -> TValue
+  m GetOrAdd(TKey, TValue) -> TValue
+  m GetOrAdd<TArg>(TKey, System.Func<TKey,TArg,TValue>, TArg) -> TValue
+  m TryAdd(TKey, TValue) -> bool
+  m TryGetValue(TKey, out TValue) -> bool
+  m TryRemove(System.Collections.Generic.KeyValuePair<TKey,TValue>) -> bool
+  m TryRemove(TKey, out TValue) -> bool
+  m TryUpdate(TKey, TValue, TValue) -> bool
+T System.Security.Cryptography.RSAEncryptionPadding class sealed open : System.Object, System.IEquatable<System.Security.Cryptography.RSAEncryptionPadding>
+T System.Security.Cryptography.RSASignaturePadding class sealed open : System.Object, System.IEquatable<System.Security.Cryptography.RSASignaturePadding>
+T System.Security.Cryptography.HashAlgorithmName struct open : System.IEquatable<System.Security.Cryptography.HashAlgorithmName>
+  c (string)
+  p Name -> string
+T System.Security.Cryptography.AesGcm class sealed open : System.IDisposable
+T System.Security.Cryptography.AesCcm class sealed open since=3 : System.IDisposable
+T System.Security.Cryptography.ECDiffieHellman class abstract open : System.Security.Cryptography.AsymmetricAlgorithm
+T System.Security.Cryptography.CryptoStreamMode enum open
+T System.Security.Cryptography.CryptoStream class open : System.IO.Stream, System.IDisposable
+  c (System.IO.Stream, System.Security.Cryptography.ICryptoTransform, System.Security.Cryptography.CryptoStreamMode)
+  c (System.IO.Stream, System.Security.Cryptography.ICryptoTransform, System.Security.Cryptography.CryptoStreamMode, bool)
+  p HasFlushedFinalBlock -> bool
+  m FlushFinalBlock() -> void
+T System.Security.Cryptography.CryptoConfig class open : System.Object
+  m CreateFromName(string) -> object [static]
+  m CreateFromName(string, params object[]) -> object [static]
+  m MapNameToOID(string) -> string [static]
+T System.Security.Cryptography.X509Certificates.StoreName enum open
+T System.Security.Cryptography.X509Certificates.StoreLocation enum open
+T System.Security.Cryptography.X509Certificates.OpenFlags enum open
+T System.Security.Cryptography.X509Certificates.X509KeyStorageFlags enum open
+T System.Security.Cryptography.X509Certificates.X509ChainStatusFlags enum open
+T System.Security.Cryptography.X509Certificates.X509RevocationMode enum open
+T System.Security.Cryptography.X509Certificates.X509VerificationFlags enum open
+T System.Security.Cryptography.X509Certificates.X509Store class sealed open : System.Object, System.IDisposable
+  c ()
+  c (System.Security.Cryptography.X509Certificates.StoreLocation)
+  c (System.Security.Cryptography.X509Certificates.StoreName)
+  c (System.Security.Cryptography.X509Certificates.StoreName, System.Security.Cryptography.X509Certificates.StoreLocation)
+  c (System.Security.Cryptography.X509Certificates.StoreName, System.Security.Cryptography.X509Certificates.StoreLocation, System.Security.Cryptography.X509Certificates.OpenFlags)
+  c (string)
+  c (string, System.Security.Cryptography.X509Certificates.StoreLocation)
+  c (string, System.Security.Cryptography.X509Certificates.StoreLocation, System.Security.Cryptography.X509Certificates.OpenFlags)
+  c (System.IntPtr)
+  p IsOpen -> bool
+  p Location -> System.Security.Cryptography.X509Certificates.StoreLocation
+  p Name -> string
+  m Close() -> void
+  m Dispose() -> void
+  m Open(System.Security.Cryptography.X509Certificates.OpenFlags) -> void
+T System.Security.Cryptography.X509Certificates.X509ChainPolicy class sealed open : System.Object
+  c ()
+  p RevocationFlag
+  p RevocationMode -> System.Security.Cryptography.X509Certificates.X509RevocationMode
+  p VerificationFlags -> System.Security.Cryptography.X509Certificates.X509VerificationFlags
+  p VerificationTime -> System.DateTime
+  m Reset() -> void
+T System.Security.Cryptography.X509Certificates.X509Chain class sealed open : System.Object, System.IDisposable
+  c ()
+  c (bool)
+  c (System.IntPtr)
+  p ChainPolicy -> System.Security.Cryptography.X509Certificates.X509ChainPolicy
+  m Dispose() -> void
+  m Reset() -> void
+T System.Net.Security.LocalCertificateSelectionCallback delegate open
+T System.Net.Security.SslClientAuthenticationOptions class sealed open since=3 : System.Object
+  c ()
+  p AllowRenegotiation -> bool
+  p CertificateRevocationCheckMode -> System.Security.Cryptography.X509Certificates.X509RevocationMode
+  p EnabledSslProtocols -> System.Security.Authentication.SslProtocols
+  p RemoteCertificateValidationCallback -> System.Net.Security.RemoteCertificateValidationCallback
+  p TargetHost -> string
+T System.Net.Http.HttpMessageHandler class abstract open : System.Object, System.IDisposable
+  c ()
+  m Dispose() -> void
+T System.Net.Http.DelegatingHandler class abstract open : System.Net.Http.HttpMessageHandler
+  c ()
+  c (System.Net.Http.HttpMessageHandler)
+  p InnerHandler -> System.Net.Http.HttpMessageHandler
+T System.Net.Http.SocketsHttpHandler class sealed open since=3 : System.Net.Http.HttpMessageHandler
+  c ()
+  p AllowAutoRedirect -> bool
+  p ConnectTimeout -> System.TimeSpan
+  p PooledConnectionLifetime -> System.TimeSpan
+  p UseCookies -> bool
+  p UseProxy -> bool
+T System.Net.Http.HttpCompletionOption enum open
+T System.Net.Http.HttpMethod class open : System.Object, System.IEquatable<System.Net.Http.HttpMethod>
+  c (string)
+  p Method -> string
+T System.Net.Http.HttpResponseMessage class open : System.Object, System.IDisposable
+  c ()
+  p Content -> System.Net.Http.HttpContent
+  p IsSuccessStatusCode -> bool
+  p ReasonPhrase -> string
+  m Dispose() -> void
+  m EnsureSuccessStatusCode() -> System.Net.Http.HttpResponseMessage
+T System.Net.Http.HttpContent class abstract open : System.Object, System.IDisposable
+  c ()
+  m Dispose() -> void
+  m ReadAsByteArrayAsync() -> System.Threading.Tasks.Task<byte[]>
+  m ReadAsStringAsync() -> System.Threading.Tasks.Task<string>
+  m ReadAsStreamAsync() -> System.Threading.Tasks.Task<System.IO.Stream>
+T System.Net.Http.HttpRequestMessage class open : System.Object, System.IDisposable
+  c ()
+  c (System.Net.Http.HttpMethod, string)
+  c (System.Net.Http.HttpMethod, System.Uri)
+  p Content -> System.Net.Http.HttpContent
+  p Method -> System.Net.Http.HttpMethod
+  p RequestUri -> System.Uri
+  m Dispose() -> void
+T System.Net.Http.StringContent class open : System.Net.Http.ByteArrayContent
+  c (string)
+  c (string, System.Text.Encoding)
+  c (string, System.Text.Encoding, string)
+T System.Net.Http.ByteArrayContent class open : System.Net.Http.HttpContent
+T System.Net.WebRequest class abstract open : System.MarshalByRefObject, System.Runtime.Serialization.ISerializable
+  p Method -> string [virtual]
+  p RequestUri -> System.Uri [virtual]
+  p Timeout -> int [virtual]
+  m Abort() -> void [virtual]
+  m GetRequestStream() -> System.IO.Stream [virtual]
+  m GetResponse() -> System.Net.WebResponse [virtual]
+T System.Net.HttpWebRequest class open : System.Net.WebRequest, System.Runtime.Serialization.ISerializable
+  p AllowAutoRedirect -> bool
+  p ContentLength -> long [override]
+  p ContentType -> string [override]
+  p KeepAlive -> bool
+  p Method -> string [override]
+  p UserAgent -> string
+T System.Net.WebClient class open : System.ComponentModel.Component
+  c ()
+  p BaseAddress -> string
+  p Encoding -> System.Text.Encoding
+  m DownloadData(string) -> byte[]
+  m DownloadData(System.Uri) -> byte[]
+  m DownloadFile(string, string) -> void
+  m DownloadFile(System.Uri, string) -> void
+  m DownloadString(string) -> string
+  m DownloadString(System.Uri) -> string
+  m UploadString(string, string) -> string
+  m UploadString(string, string, string) -> string
+  m UploadString(System.Uri, string) -> string
+  m UploadString(System.Uri, string, string) -> string
+T System.ComponentModel.Component class open : System.MarshalByRefObject, System.IDisposable
+T System.Xml.XmlNodeReader class open : System.Xml.XmlReader
+  c (System.Xml.XmlNode)
+T System.Xml.EntityHandling enum open
+T System.Xml.XmlNameTable class abstract open : System.Object
+T System.Xml.XmlParserContext class open : System.Object
+T System.Xml.XmlNodeList class abstract open : System.Object, System.Collections.IEnumerable
+T System.Xml.XmlSecureResolver class open : System.Xml.XmlResolver
+T System.Xml.XmlWriter class abstract open : System.Object, System.IDisposable, System.IAsyncDisposable
+T System.Xml.XmlWriterSettings class sealed open : System.Object
+T System.Xml.XmlNamespaceManager class open : System.Object, System.Collections.IEnumerable
+T System.Xml.Xsl.XsltSettings class sealed open : System.Object
+  c ()
+  c (bool, bool)
+  p EnableDocumentFunction -> bool
+  p EnableScript -> bool
+T System.Xml.Xsl.XsltArgumentList class sealed open : System.Object
+T System.Xml.XPath.IXPathNavigable interface open
+T System.Xml.XPath.XPathNavigator class abstract open : System.Object, System.ICloneable, System.Xml.XPath.IXPathNavigable
+T System.Xml.XPath.XPathDocument class open : System.Object, System.Xml.XPath.IXPathNavigable
+  c (System.IO.Stream)
+  c (System.IO.TextReader)
+  c (string)
+  c (string, System.Xml.XmlSpace)
+  c (System.Xml.XmlReader)
+  c (System.Xml.XmlReader, System.Xml.XmlSpace)
+  m CreateNavigator() -> System.Xml.XPath.XPathNavigator
+T System.Xml.XmlSpace enum open
+T System.Xml.Schema.XmlSchemaSet class open : System.Object
+  c ()
+  c (System.Xml.XmlNameTable)
+  p XmlResolver
+  m Add(string, string) -> System.Xml.Schema.XmlSchema
+  m Add(string, System.Xml.XmlReader) -> System.Xml.Schema.XmlSchema
+  m Add(System.Xml.Schema.XmlSchema) -> System.Xml.Schema.XmlSchema
+  m Add(System.Xml.Schema.XmlSchemaSet) -> void
+  m Compile() -> void
+T System.Xml.Schema.XmlSchema class open : System.Xml.Schema.XmlSchemaObject
+  c ()
+T System.Xml.Schema.XmlSchemaObject class abstract open : System.Object
+T System.Xml.Serialization.XmlSerializer class open : System.Object
+  c ()
+  c (System.Type)
+  c (System.Type, string)
+  c (System.Type, System.Type[])
+  c (System.Type, System.Xml.Serialization.XmlRootAttribute)
+  c (System.Type, System.Xml.Serialization.XmlAttributeOverrides)
+  m CanDeserialize(System.Xml.XmlReader) -> bool
+  m Deserialize(System.IO.Stream) -> object
+  m Deserialize(System.IO.TextReader) -> object
+  m Deserialize(System.Xml.XmlReader) -> object
+  m Deserialize(System.Xml.XmlReader, string) -> object
+T System.Runtime.Serialization.SerializationBinder class abstract open : System.Object
+T System.Runtime.Serialization.ISurrogateSelector interface open
+T System.Xml.XmlDictionaryReader class abstract open : System.Xml.XmlReader
+T System.Runtime.Serialization.DataContractSerializer class sealed open : System.Runtime.Serialization.XmlObjectSerializer
+  c (System.Type)
+  c (System.Type, string, string)
+  c (System.Type, System.Collections.Generic.IEnumerable<System.Type>)
+  c (System.Type, System.Runtime.Serialization.DataContractSerializerSettings)
+T System.Runtime.Serialization.DataContractSerializerSettings class open : System.Object
+T System.Runtime.Serialization.Json.DataContractJsonSerializer class sealed open : System.Runtime.Serialization.XmlObjectSerializer
+  c (System.Type)
+  c (System.Type, string)
+  c (System.Type, System.Collections.Generic.IEnumerable<System.Type>)
+  m ReadObject(System.IO.Stream) -> object [override]
+  m ReadObject(System.Xml.XmlReader) -> object [override]
+  m ReadObject(System.Xml.XmlReader, bool) -> object [override]
+  m ReadObject(System.Xml.XmlDictionaryReader) -> object [override]
+  m ReadObject(System.Xml.XmlDictionaryReader, bool) -> object [override]

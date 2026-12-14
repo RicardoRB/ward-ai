@@ -68,12 +68,14 @@ fn event_handler(method: &SyntaxNode) -> bool {
     parameters.len() == 2 && child(parameters[1], "type_").is_some_and(|t| text(t).ends_with("EventArgs") || text(t) == "EventArgs")
 }
 
-/// The names of what an instance of the class has: its own non-static members and the inherited ones.
+/// The names of what an instance of the class has: its primary-constructor parameters, its own non-static members and the inherited ones.
 fn instance_names(decl: &TypeDecl<'_>, members: &TypeMembers) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     for member in decl.members.iter().filter(|m| !m.mods.contains("static") && !m.mods.contains("const")) {
         names.extend(declared_names(member.body));
     }
+    let primary = child(decl.node, "primary_parameters").and_then(|p| child(p, "parameter_list"));
+    names.extend(primary.into_iter().flat_map(|list| children(list, "parameter")).map(name_text));
     names.extend(members.inherited_methods.iter().filter(|m| !m.is_static).map(|m| m.name.clone()));
     names.extend(members.inherited_fields.iter().filter(|f| !f.is_static).map(|f| f.name.clone()));
     names
