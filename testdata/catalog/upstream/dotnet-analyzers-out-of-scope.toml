@@ -11,3 +11,7 @@ rules = ["CA1509", "CA2252"]
 [[group]]
 reason = "the compiler already rejects the code (CS0216: a comparison operator needs its pair)"
 rules = ["CA2226"]
+
+[[group]]
+reason = "the analyzer reports Visual Basic only; C# has no equivalent declaration"
+rules = ["CA2258"]

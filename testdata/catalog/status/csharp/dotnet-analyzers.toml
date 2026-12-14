@@ -3,89 +3,188 @@
 abstract-class-public-constructor = "implemented"
 argument-exception-message-as-name = "implemented"
 array-property = "implemented"
+as-parallel-in-foreach = { status = "planned", issue = "#677" }
+assembly-attribute-missing = { status = "planned", issue = "#677" }
+attribute-argument-without-accessor = { status = "planned", issue = "#677" }
+attribute-string-literal-unparsable = { status = "planned", issue = "#677" }
 attribute-usage-missing = "implemented"
 await-without-configure-await = "implemented"
+base-class-method-hidden = { status = "planned", issue = "#677" }
 base-type-name-suffix = "implemented"
+block-copy-count-in-elements = { status = "planned", issue = "#677" }
 cancellation-check-throw-helper = "implemented"
+cancellation-token-not-forwarded = { status = "planned", issue = "#677" }
 cancellation-token-not-last = "implemented"
 case-conversion-before-comparison = "implemented"
+cast-or-of-type-incompatible = { status = "planned", issue = "#677" }
+comparable-operators-missing = { status = "planned", issue = "#677" }
+composite-format-preferred = { status = "planned", issue = "#677" }
+concrete-type-preferred = { status = "planned", issue = "#1232" }
+configure-await-suppress-throwing-on-task-result = { status = "planned", issue = "#677" }
 constant-array-argument = "implemented"
+constant-expected-attribute-misuse = { status = "planned", issue = "#677" }
+contains-call-redundant-for-sets = { status = "planned", issue = "#677" }
 contains-key-before-add = "implemented"
 contains-key-before-remove = "implemented"
+count-async-instead-of-any-async = { status = "planned", issue = "#677" }
 count-instead-of-any = "implemented"
+cref-prefix-in-documentation = { status = "planned", issue = "#677" }
+cross-platform-intrinsics-preferred = { status = "planned", issue = "#677" }
 culture-sensitive-case-conversion = "implemented"
+dead-conditional-code = { status = "planned", issue = "#1232" }
 dictionary-keys-contains = "implemented"
+dictionary-try-get-value-preferred = { status = "planned", issue = "#677" }
+discouraged-base-type = { status = "planned", issue = "#677" }
+disposable-field-not-disposed = { status = "planned", issue = "#677" }
+disposable-field-owner-not-disposable = { status = "planned", issue = "#677" }
+disposable-lost-before-dispose = { status = "planned", issue = "#1232" }
+disposable-passed-to-unawaited-task = { status = "planned", issue = "#1232" }
+disposable-type-without-finalizer = { status = "planned", issue = "#677" }
+dispose-pattern-incomplete = { status = "planned", issue = "#677" }
 dispose-without-base-call = "implemented"
 disposed-guard-throw-helper = "implemented"
 duplicate-enum-value = "implemented"
+duplicate-indexed-element-initialization = { status = "planned", issue = "#677" }
+dynamic-interface-castable-implementation = { status = "planned", issue = "#677" }
 empty-finalizer-body = "implemented"
 empty-interface = "implemented"
 empty-string-comparison = "implemented"
 empty-string-guard-throw-helper = "implemented"
+end-of-stream-in-async-method = { status = "planned", issue = "#677" }
+enum-flags-attribute-missing = { status = "planned", issue = "#677" }
+enum-flags-attribute-unjustified = { status = "planned", issue = "#677" }
 enum-generic-overload = "implemented"
+enum-member-prefixed-with-type-name = { status = "planned", issue = "#677" }
 enum-reserved-member = "implemented"
 enum-underlying-type-not-int = "implemented"
+enum-without-zero-value = { status = "planned", issue = "#677" }
+equality-operator-missing-on-value-type = { status = "planned", issue = "#677" }
+equality-operator-on-reference-type = { status = "planned", issue = "#677" }
 equals-without-get-hash-code = "implemented"
+equatable-and-equals-mismatch = { status = "planned", issue = "#677" }
 event-before-after-prefix = "implemented"
+exception-in-unexpected-member = { status = "planned", issue = "#677" }
+exception-standard-constructors-missing = { status = "planned", issue = "#677" }
+exception-type-not-public = { status = "planned", issue = "#677" }
+excessive-class-coupling = { status = "planned", issue = "#677" }
 excessive-generic-type-parameters = "implemented"
+excessive-inheritance-depth = { status = "planned", issue = "#677" }
+expensive-logging-argument = { status = "planned", issue = "#677" }
+explicit-interface-without-visible-alternative = { status = "planned", issue = "#677" }
 field-initialized-to-default = "implemented"
+file-program-directive-whitespace = { status = "planned", issue = "#677" }
+file-program-shebang-missing = { status = "planned", issue = "#677" }
+format-argument-count-mismatch = { status = "planned", issue = "#677" }
 general-exception-catch = "implemented"
+generic-list-exposed = { status = "planned", issue = "#677" }
+generic-math-interface-implementation = { status = "planned", issue = "#677" }
+has-flag-wrong-enum-argument = { status = "planned", issue = "#677" }
 hex-string-conversion = "implemented"
+identifier-contains-type-name = { status = "planned", issue = "#677" }
+identifier-incorrect-suffix = { status = "planned", issue = "#677" }
+identifier-matches-keyword = { status = "planned", issue = "#677" }
 identifier-underscore = "implemented"
+identifiers-differ-by-case-only = { status = "planned", issue = "#677" }
 ignored-method-result = "implemented"
+immutable-collection-converted-again = { status = "planned", issue = "#677" }
 index-of-contains-comparison = "implemented"
 index-of-zero-comparison = "implemented"
+indexer-argument-type = { status = "planned", issue = "#677" }
+int-ptr-operator-behavior-change = { status = "planned", issue = "#677" }
+internal-type-not-sealed = { status = "planned", issue = "#677" }
+json-element-parse-preferred = { status = "planned", issue = "#677" }
 json-serializer-options-allocation = "implemented"
+linq-call-replaceable-by-property = { status = "planned", issue = "#677" }
 literal-argument-name = "implemented"
+literal-as-localized-argument = { status = "planned", issue = "#677" }
 lock-on-weak-identity = "implemented"
+logger-message-delegate-preferred = { status = "planned", issue = "#677" }
+logging-template-malformed = { status = "planned", issue = "#677" }
+logging-template-not-static = { status = "planned", issue = "#677" }
 lowercase-normalization = "implemented"
+max-response-headers-length = { status = "planned", issue = "#677" }
+member-could-be-static = { status = "planned", issue = "#677" }
+memory-manager-finalizer = { status = "planned", issue = "#677" }
 method-complexity = "implemented"
+method-should-be-event = { status = "planned", issue = "#677" }
+method-should-be-property = { status = "planned", issue = "#677" }
 module-initializer-attribute = "implemented"
 multidimensional-array = "implemented"
+multiple-enumeration = { status = "planned", issue = "#1232" }
 mutable-static-field-visible = "implemented"
 nan-equality-comparison = "implemented"
+non-generic-collection-type = { status = "planned", issue = "#677" }
+non-generic-event-handler-delegate = { status = "planned", issue = "#677" }
 null-guard-throw-helper = "implemented"
 obsolete-without-message = "implemented"
 operator-equals-without-equals = "implemented"
+operator-overload-without-named-alternate = { status = "planned", issue = "#677" }
 out-of-range-guard-throw-helper = "implemented"
 out-parameter = "implemented"
+overridable-call-in-constructor = { status = "planned", issue = "#677" }
+parameter-name-differs-from-base = { status = "planned", issue = "#677" }
+path-combine-overload-preferred = { status = "planned", issue = "#677" }
 platform-invoke-outside-native-methods = "implemented"
+private-field-never-used = { status = "planned", issue = "#677" }
 process-info-via-environment = "implemented"
 property-assigns-itself = "implemented"
+property-name-matches-get-method = { status = "planned", issue = "#677" }
 protected-member-in-sealed-type = "implemented"
+public-argument-not-validated = { status = "planned", issue = "#1232" }
+public-type-could-be-internal = { status = "planned", issue = "#677" }
 public-type-in-global-namespace = "implemented"
+range-indexer-instead-of-as-span = { status = "planned", issue = "#677" }
 redundant-length-argument = "implemented"
+reference-equals-on-value-type = { status = "planned", issue = "#677" }
+reference-parameter-on-visible-method = { status = "planned", issue = "#677" }
+regex-is-match-before-match = { status = "planned", issue = "#677" }
 regex-single-use-allocation = "implemented"
 reserved-exception-type = "implemented"
 rethrow-caught-variable = "implemented"
+search-values-not-cached = { status = "planned", issue = "#677" }
 self-assigned-member = "implemented"
+serialization-attribute-missing = { status = "planned", issue = "#677" }
 settable-collection-property = "implemented"
 single-character-string-argument = "implemented"
+span-based-string-concat = { status = "planned", issue = "#677" }
+span-clear-instead-of-fill = { status = "planned", issue = "#677" }
+span-compared-to-null = { status = "planned", issue = "#677" }
+span-instead-of-readonly-span = { status = "planned", issue = "#677" }
 stackalloc-in-loop = "implemented"
+static-field-initialized-in-static-constructor = { status = "planned", issue = "#677" }
 static-hash-data = "implemented"
+static-holder-type-not-static = { status = "planned", issue = "#677" }
 static-member-on-generic-type = "implemented"
 static-readonly-constant-field = "implemented"
+stream-memory-overload-missing = { status = "planned", issue = "#677" }
+stream-read-result-ignored = { status = "planned", issue = "#677" }
+string-builder-parameter-in-native-call = { status = "planned", issue = "#677" }
+string-builder-typed-overload = { status = "planned", issue = "#677" }
 string-compare-equality = "implemented"
+string-comparison-kind = { status = "planned", issue = "#677" }
 string-format-without-provider = "implemented"
 string-search-without-comparison = "implemented"
 struct-without-equals = "implemented"
+symbol-and-member-assigned-in-one-statement = { status = "planned", issue = "#677" }
+sync-call-in-async-method = { status = "planned", issue = "#677" }
 task-completion-source-options = "implemented"
+task-delay-not-cancelled-after-when-any = { status = "planned", issue = "#1232" }
 task-scheduler-not-specified = "implemented"
 thread-static-initializer = "implemented"
 thread-static-instance-field = "implemented"
+throw-if-null-value-type-argument = { status = "planned", issue = "#677" }
 throw-in-finally = "implemented"
-type-aware-design = { status = "planned", issue = "#677" }
-type-aware-documentation = { status = "planned", issue = "#677" }
-type-aware-globalization = { status = "planned", issue = "#677" }
-type-aware-maintainability = { status = "planned", issue = "#677" }
-type-aware-naming = { status = "planned", issue = "#677" }
-type-aware-performance = { status = "planned", issue = "#677" }
-type-aware-reliability = { status = "planned", issue = "#677" }
-type-aware-usage = { status = "planned", issue = "#677" }
+type-name-matches-namespace = { status = "planned", issue = "#677" }
+uninstantiated-internal-class = { status = "planned", issue = "#677" }
+unmaintainable-code = { status = "planned", issue = "#677" }
 unsealed-public-attribute = "implemented"
+uri-argument-passed-as-string = { status = "planned", issue = "#677" }
+uri-typed-as-string = { status = "planned", issue = "#677" }
+value-task-misuse = { status = "planned", issue = "#1232" }
 virtual-event-field = "implemented"
 visible-instance-field = "implemented"
 visible-nested-type = "implemented"
 visible-platform-invoke = "implemented"
+when-all-or-wait-all-single-task = { status = "planned", issue = "#677" }
 write-only-property = "implemented"
 zero-length-array-allocation = "implemented"

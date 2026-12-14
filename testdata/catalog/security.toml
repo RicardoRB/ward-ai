@@ -87,6 +87,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 
 [[rule]]
 name = "cookie-missing-secure"
+dotnet-analyzers = ["CA5382", "CA5383"]
 cwe = ["CWE-614"]
 sources = ["https://expressjs.com/en/5x/api.html#res.cookie", "https://github.com/expressjs/session#cookiesecure", "https://github.com/expressjs/cookie-session#cookie-options", "https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/cookie", "https://cwe.mitre.org/data/definitions/614.html", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions", "https://developer.apple.com/documentation/foundation/httpcookie", "https://docs.vapor.codes/", "https://docs.djangoproject.com/en/stable/ref/request-response/", "https://www.starlette.dev/responses/", "https://werkzeug.palletsprojects.com/en/stable/wrappers/", "https://docs.rs/cookie/latest/cookie/struct.CookieBuilder.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }

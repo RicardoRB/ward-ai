@@ -44,6 +44,7 @@ const IDS: &[(&str, &[&str])] = &[
     ("constructor-summary-standard-text", &["SA1642"]),
     ("contains-key-before-add", &["CA1864"]),
     ("contains-key-before-remove", &["CA1853"]),
+    ("cookie-missing-secure", &["CA5382", "CA5383"]),
     ("copied-parameter-documentation", &["SA1625"]),
     ("count-instead-of-any", &["CA1827"]),
     ("cref-generic-braces", &["SA1654"]),

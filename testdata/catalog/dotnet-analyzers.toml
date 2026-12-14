@@ -31,44 +31,539 @@ category = "error-handling"
 dotnet-analyzers = ["CA2201"]
 
 [[rule]]
-name = "type-aware-design"
+name = "disposable-field-owner-not-disposable"
 category = "correctness"
-dotnet-analyzers = ["CA1001", "CA1002", "CA1003", "CA1008", "CA1010", "CA1014", "CA1016", "CA1017", "CA1019", "CA1024", "CA1027", "CA1030", "CA1032", "CA1033", "CA1036", "CA1043", "CA1045", "CA1046", "CA1052", "CA1054", "CA1055", "CA1056", "CA1058", "CA1061", "CA1062", "CA1063", "CA1064", "CA1065", "CA1066", "CA1067"]
+dotnet-analyzers = ["CA1001"]
 
 [[rule]]
-name = "type-aware-documentation"
+name = "dispose-pattern-incomplete"
+category = "correctness"
+dotnet-analyzers = ["CA1063", "CA1816"]
+
+[[rule]]
+name = "generic-list-exposed"
+category = "correctness"
+dotnet-analyzers = ["CA1002"]
+
+[[rule]]
+name = "non-generic-event-handler-delegate"
+category = "correctness"
+dotnet-analyzers = ["CA1003"]
+
+[[rule]]
+name = "enum-without-zero-value"
+category = "correctness"
+dotnet-analyzers = ["CA1008"]
+
+[[rule]]
+name = "enum-flags-attribute-missing"
+category = "correctness"
+dotnet-analyzers = ["CA1027"]
+
+[[rule]]
+name = "enum-flags-attribute-unjustified"
+category = "correctness"
+dotnet-analyzers = ["CA2217"]
+
+[[rule]]
+name = "non-generic-collection-type"
+category = "correctness"
+dotnet-analyzers = ["CA1010"]
+
+[[rule]]
+name = "assembly-attribute-missing"
+category = "correctness"
+dotnet-analyzers = ["CA1014", "CA1016", "CA1017", "CA1824"]
+
+[[rule]]
+name = "attribute-argument-without-accessor"
+category = "correctness"
+dotnet-analyzers = ["CA1019"]
+
+[[rule]]
+name = "method-should-be-property"
+category = "correctness"
+dotnet-analyzers = ["CA1024"]
+
+[[rule]]
+name = "method-should-be-event"
+category = "correctness"
+dotnet-analyzers = ["CA1030"]
+
+[[rule]]
+name = "exception-standard-constructors-missing"
+category = "correctness"
+dotnet-analyzers = ["CA1032"]
+
+[[rule]]
+name = "explicit-interface-without-visible-alternative"
+category = "correctness"
+dotnet-analyzers = ["CA1033"]
+
+[[rule]]
+name = "comparable-operators-missing"
+category = "correctness"
+dotnet-analyzers = ["CA1036"]
+
+[[rule]]
+name = "indexer-argument-type"
+category = "correctness"
+dotnet-analyzers = ["CA1043"]
+
+[[rule]]
+name = "reference-parameter-on-visible-method"
+category = "correctness"
+dotnet-analyzers = ["CA1045"]
+
+[[rule]]
+name = "equality-operator-on-reference-type"
+category = "correctness"
+dotnet-analyzers = ["CA1046"]
+
+[[rule]]
+name = "equality-operator-missing-on-value-type"
+category = "correctness"
+dotnet-analyzers = ["CA2231"]
+
+[[rule]]
+name = "static-holder-type-not-static"
+category = "correctness"
+dotnet-analyzers = ["CA1052"]
+
+[[rule]]
+name = "uri-typed-as-string"
+category = "correctness"
+dotnet-analyzers = ["CA1054", "CA1055", "CA1056"]
+
+[[rule]]
+name = "uri-argument-passed-as-string"
+category = "correctness"
+dotnet-analyzers = ["CA2234"]
+
+[[rule]]
+name = "discouraged-base-type"
+category = "correctness"
+dotnet-analyzers = ["CA1058"]
+
+[[rule]]
+name = "base-class-method-hidden"
+category = "correctness"
+dotnet-analyzers = ["CA1061"]
+
+[[rule]]
+name = "public-argument-not-validated"
+category = "correctness"
+dotnet-analyzers = ["CA1062"]
+
+[[rule]]
+name = "exception-type-not-public"
+category = "correctness"
+dotnet-analyzers = ["CA1064"]
+
+[[rule]]
+name = "exception-in-unexpected-member"
+category = "correctness"
+dotnet-analyzers = ["CA1065"]
+
+[[rule]]
+name = "equatable-and-equals-mismatch"
+category = "correctness"
+dotnet-analyzers = ["CA1066", "CA1067"]
+
+[[rule]]
+name = "cref-prefix-in-documentation"
 category = "correctness"
 dotnet-analyzers = ["CA1200"]
 
 [[rule]]
-name = "type-aware-globalization"
+name = "literal-as-localized-argument"
 category = "correctness"
-dotnet-analyzers = ["CA1303", "CA1307", "CA1309"]
+dotnet-analyzers = ["CA1303"]
 
 [[rule]]
-name = "type-aware-maintainability"
+name = "string-comparison-kind"
 category = "correctness"
-dotnet-analyzers = ["CA1501", "CA1505", "CA1506", "CA1508", "CA1515", "CA1516", "CA1517"]
+dotnet-analyzers = ["CA1307", "CA1309"]
 
 [[rule]]
-name = "type-aware-naming"
+name = "excessive-inheritance-depth"
+category = "correctness"
+dotnet-analyzers = ["CA1501"]
+
+[[rule]]
+name = "unmaintainable-code"
+category = "correctness"
+dotnet-analyzers = ["CA1505"]
+
+[[rule]]
+name = "excessive-class-coupling"
+category = "correctness"
+dotnet-analyzers = ["CA1506"]
+
+[[rule]]
+name = "dead-conditional-code"
+category = "correctness"
+dotnet-analyzers = ["CA1508"]
+
+[[rule]]
+name = "public-type-could-be-internal"
+category = "correctness"
+dotnet-analyzers = ["CA1515"]
+
+[[rule]]
+name = "cross-platform-intrinsics-preferred"
+category = "correctness"
+dotnet-analyzers = ["CA1516"]
+
+[[rule]]
+name = "span-instead-of-readonly-span"
+category = "correctness"
+dotnet-analyzers = ["CA1517"]
+
+[[rule]]
+name = "identifiers-differ-by-case-only"
 category = "naming"
-dotnet-analyzers = ["CA1708", "CA1711", "CA1712", "CA1716", "CA1720", "CA1721", "CA1724", "CA1725", "CA1727"]
+dotnet-analyzers = ["CA1708"]
 
 [[rule]]
-name = "type-aware-performance"
-category = "correctness"
-dotnet-analyzers = ["CA1810", "CA1812", "CA1822", "CA1823", "CA1824", "CA1826", "CA1828", "CA1829", "CA1830", "CA1831", "CA1832", "CA1833", "CA1835", "CA1836", "CA1838", "CA1842", "CA1843", "CA1844", "CA1845", "CA1846", "CA1848", "CA1849", "CA1851", "CA1852", "CA1854", "CA1855", "CA1856", "CA1857", "CA1859", "CA1860", "CA1863", "CA1868", "CA1870", "CA1871", "CA1873", "CA1876", "CA1877"]
+name = "identifier-incorrect-suffix"
+category = "naming"
+dotnet-analyzers = ["CA1711"]
 
 [[rule]]
-name = "type-aware-reliability"
-category = "correctness"
-dotnet-analyzers = ["CA2000", "CA2009", "CA2012", "CA2013", "CA2015", "CA2016", "CA2017", "CA2018", "CA2020", "CA2021", "CA2022", "CA2023", "CA2024", "CA2025", "CA2026", "CA2027", "CA2028"]
+name = "enum-member-prefixed-with-type-name"
+category = "naming"
+dotnet-analyzers = ["CA1712"]
 
 [[rule]]
-name = "type-aware-usage"
+name = "identifier-matches-keyword"
+category = "naming"
+dotnet-analyzers = ["CA1716"]
+
+[[rule]]
+name = "identifier-contains-type-name"
+category = "naming"
+dotnet-analyzers = ["CA1720"]
+
+[[rule]]
+name = "property-name-matches-get-method"
+category = "naming"
+dotnet-analyzers = ["CA1721"]
+
+[[rule]]
+name = "type-name-matches-namespace"
+category = "naming"
+dotnet-analyzers = ["CA1724"]
+
+[[rule]]
+name = "parameter-name-differs-from-base"
+category = "naming"
+dotnet-analyzers = ["CA1725"]
+
+[[rule]]
+name = "logging-template-malformed"
 category = "correctness"
-dotnet-analyzers = ["CA1816", "CA2207", "CA2213", "CA2214", "CA2216", "CA2217", "CA2225", "CA2231", "CA2234", "CA2235", "CA2237", "CA2241", "CA2243", "CA2244", "CA2246", "CA2248", "CA2253", "CA2254", "CA2256", "CA2257", "CA2258", "CA2260", "CA2261", "CA2262", "CA2264", "CA2265", "CA2266", "CA2267"]
+dotnet-analyzers = ["CA1727", "CA2023", "CA2253"]
+
+[[rule]]
+name = "logging-template-not-static"
+category = "correctness"
+dotnet-analyzers = ["CA2254"]
+
+[[rule]]
+name = "static-field-initialized-in-static-constructor"
+category = "correctness"
+dotnet-analyzers = ["CA1810", "CA2207"]
+
+[[rule]]
+name = "uninstantiated-internal-class"
+category = "correctness"
+dotnet-analyzers = ["CA1812"]
+
+[[rule]]
+name = "member-could-be-static"
+category = "correctness"
+dotnet-analyzers = ["CA1822"]
+
+[[rule]]
+name = "private-field-never-used"
+category = "correctness"
+dotnet-analyzers = ["CA1823"]
+
+[[rule]]
+name = "linq-call-replaceable-by-property"
+category = "correctness"
+dotnet-analyzers = ["CA1826", "CA1829", "CA1836", "CA1860"]
+
+[[rule]]
+name = "count-async-instead-of-any-async"
+category = "correctness"
+dotnet-analyzers = ["CA1828"]
+
+[[rule]]
+name = "string-builder-typed-overload"
+category = "correctness"
+dotnet-analyzers = ["CA1830"]
+
+[[rule]]
+name = "range-indexer-instead-of-as-span"
+category = "correctness"
+dotnet-analyzers = ["CA1831", "CA1832", "CA1833", "CA1846"]
+
+[[rule]]
+name = "stream-memory-overload-missing"
+category = "correctness"
+dotnet-analyzers = ["CA1835", "CA1844"]
+
+[[rule]]
+name = "string-builder-parameter-in-native-call"
+category = "correctness"
+dotnet-analyzers = ["CA1838"]
+
+[[rule]]
+name = "when-all-or-wait-all-single-task"
+category = "correctness"
+dotnet-analyzers = ["CA1842", "CA1843"]
+
+[[rule]]
+name = "span-based-string-concat"
+category = "correctness"
+dotnet-analyzers = ["CA1845"]
+
+[[rule]]
+name = "logger-message-delegate-preferred"
+category = "correctness"
+dotnet-analyzers = ["CA1848"]
+
+[[rule]]
+name = "sync-call-in-async-method"
+category = "correctness"
+dotnet-analyzers = ["CA1849"]
+
+[[rule]]
+name = "multiple-enumeration"
+category = "correctness"
+dotnet-analyzers = ["CA1851"]
+
+[[rule]]
+name = "internal-type-not-sealed"
+category = "correctness"
+dotnet-analyzers = ["CA1852"]
+
+[[rule]]
+name = "dictionary-try-get-value-preferred"
+category = "correctness"
+dotnet-analyzers = ["CA1854"]
+
+[[rule]]
+name = "span-clear-instead-of-fill"
+category = "correctness"
+dotnet-analyzers = ["CA1855"]
+
+[[rule]]
+name = "constant-expected-attribute-misuse"
+category = "correctness"
+dotnet-analyzers = ["CA1856", "CA1857"]
+
+[[rule]]
+name = "concrete-type-preferred"
+category = "correctness"
+dotnet-analyzers = ["CA1859"]
+
+[[rule]]
+name = "composite-format-preferred"
+category = "correctness"
+dotnet-analyzers = ["CA1863"]
+
+[[rule]]
+name = "contains-call-redundant-for-sets"
+category = "correctness"
+dotnet-analyzers = ["CA1868"]
+
+[[rule]]
+name = "search-values-not-cached"
+category = "correctness"
+dotnet-analyzers = ["CA1870"]
+
+[[rule]]
+name = "throw-if-null-value-type-argument"
+category = "correctness"
+dotnet-analyzers = ["CA1871", "CA2264"]
+
+[[rule]]
+name = "expensive-logging-argument"
+category = "correctness"
+dotnet-analyzers = ["CA1873"]
+
+[[rule]]
+name = "as-parallel-in-foreach"
+category = "correctness"
+dotnet-analyzers = ["CA1876"]
+
+[[rule]]
+name = "path-combine-overload-preferred"
+category = "correctness"
+dotnet-analyzers = ["CA1877"]
+
+[[rule]]
+name = "disposable-lost-before-dispose"
+category = "correctness"
+dotnet-analyzers = ["CA2000"]
+
+[[rule]]
+name = "immutable-collection-converted-again"
+category = "correctness"
+dotnet-analyzers = ["CA2009"]
+
+[[rule]]
+name = "value-task-misuse"
+category = "correctness"
+dotnet-analyzers = ["CA2012"]
+
+[[rule]]
+name = "reference-equals-on-value-type"
+category = "correctness"
+dotnet-analyzers = ["CA2013"]
+
+[[rule]]
+name = "memory-manager-finalizer"
+category = "correctness"
+dotnet-analyzers = ["CA2015"]
+
+[[rule]]
+name = "cancellation-token-not-forwarded"
+category = "correctness"
+dotnet-analyzers = ["CA2016"]
+
+[[rule]]
+name = "format-argument-count-mismatch"
+category = "correctness"
+dotnet-analyzers = ["CA2017", "CA2241"]
+
+[[rule]]
+name = "block-copy-count-in-elements"
+category = "correctness"
+dotnet-analyzers = ["CA2018"]
+
+[[rule]]
+name = "int-ptr-operator-behavior-change"
+category = "correctness"
+dotnet-analyzers = ["CA2020"]
+
+[[rule]]
+name = "cast-or-of-type-incompatible"
+category = "correctness"
+dotnet-analyzers = ["CA2021"]
+
+[[rule]]
+name = "stream-read-result-ignored"
+category = "correctness"
+dotnet-analyzers = ["CA2022"]
+
+[[rule]]
+name = "end-of-stream-in-async-method"
+category = "correctness"
+dotnet-analyzers = ["CA2024"]
+
+[[rule]]
+name = "disposable-passed-to-unawaited-task"
+category = "correctness"
+dotnet-analyzers = ["CA2025"]
+
+[[rule]]
+name = "json-element-parse-preferred"
+category = "correctness"
+dotnet-analyzers = ["CA2026"]
+
+[[rule]]
+name = "task-delay-not-cancelled-after-when-any"
+category = "correctness"
+dotnet-analyzers = ["CA2027"]
+
+[[rule]]
+name = "regex-is-match-before-match"
+category = "correctness"
+dotnet-analyzers = ["CA2028"]
+
+[[rule]]
+name = "disposable-field-not-disposed"
+category = "correctness"
+dotnet-analyzers = ["CA2213"]
+
+[[rule]]
+name = "overridable-call-in-constructor"
+category = "correctness"
+dotnet-analyzers = ["CA2214"]
+
+[[rule]]
+name = "disposable-type-without-finalizer"
+category = "correctness"
+dotnet-analyzers = ["CA2216"]
+
+[[rule]]
+name = "operator-overload-without-named-alternate"
+category = "correctness"
+dotnet-analyzers = ["CA2225"]
+
+[[rule]]
+name = "serialization-attribute-missing"
+category = "correctness"
+dotnet-analyzers = ["CA2235", "CA2237"]
+
+[[rule]]
+name = "attribute-string-literal-unparsable"
+category = "correctness"
+dotnet-analyzers = ["CA2243"]
+
+[[rule]]
+name = "duplicate-indexed-element-initialization"
+category = "correctness"
+dotnet-analyzers = ["CA2244"]
+
+[[rule]]
+name = "symbol-and-member-assigned-in-one-statement"
+category = "correctness"
+dotnet-analyzers = ["CA2246"]
+
+[[rule]]
+name = "has-flag-wrong-enum-argument"
+category = "correctness"
+dotnet-analyzers = ["CA2248"]
+
+[[rule]]
+name = "dynamic-interface-castable-implementation"
+category = "correctness"
+dotnet-analyzers = ["CA2256", "CA2257"]
+
+[[rule]]
+name = "generic-math-interface-implementation"
+category = "correctness"
+dotnet-analyzers = ["CA2260"]
+
+[[rule]]
+name = "configure-await-suppress-throwing-on-task-result"
+category = "correctness"
+dotnet-analyzers = ["CA2261"]
+
+[[rule]]
+name = "max-response-headers-length"
+category = "correctness"
+dotnet-analyzers = ["CA2262"]
+
+[[rule]]
+name = "span-compared-to-null"
+category = "correctness"
+dotnet-analyzers = ["CA2265"]
+
+[[rule]]
+name = "file-program-shebang-missing"
+category = "correctness"
+dotnet-analyzers = ["CA2266"]
+
+[[rule]]
+name = "file-program-directive-whitespace"
+category = "correctness"
+dotnet-analyzers = ["CA2267"]
 
 [[rule]]
 name = "visible-instance-field"
