@@ -19,6 +19,7 @@ pub const RUST_RULE_FILES: &[(&str, &str)] = &[
     ("rules/rust/rust-idioms.toml", include_str!("../../resources/rules/rust/rust-idioms.toml")),
     ("rules/rust/rust-item-shapes.toml", include_str!("../../resources/rules/rust/rust-item-shapes.toml")),
     ("rules/rust/rust-language-shapes.toml", include_str!("../../resources/rules/rust/rust-language-shapes.toml")),
+    ("rules/rust/rust-lints-681.toml", include_str!("../../resources/rules/rust/rust-lints-681.toml")),
     ("rules/rust/rust-lints-682.toml", include_str!("../../resources/rules/rust/rust-lints-682.toml")),
     ("rules/rust/rust-scope-lints.toml", include_str!("../../resources/rules/rust/rust-scope-lints.toml")),
     ("rules/rust/rust-security-batch16.toml", include_str!("../../resources/rules/rust/rust-security-batch16.toml")),

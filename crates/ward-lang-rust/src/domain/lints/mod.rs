@@ -1,6 +1,7 @@
 //! Rust checks that the shape language cannot state: they compare a name or a line with other parts of the same
 //! file. Each one is a function of the syntax tree that lists the places to report.
 mod arms;
+mod array_commas;
 mod bindings;
 mod branches;
 mod derives;
@@ -8,8 +9,10 @@ mod doc_lists;
 mod doc_markup;
 mod doc_sections;
 mod docs;
+mod evaluation_order;
 mod format_args;
 mod generics;
+mod groupings;
 mod impls;
 mod labels;
 mod macro_commas;
@@ -21,7 +24,9 @@ mod numbers;
 mod operands;
 mod ranges;
 mod recursion;
+mod recursion_params;
 mod redundant_comparisons;
+mod shadowing;
 mod similar_names;
 mod single_call;
 mod spacing;
@@ -442,4 +447,44 @@ pub fn doc_lazy_continuation(message: String) -> Box<dyn RuleCheck> {
 /// A doc line that continues a list item with more indentation than the item text.
 pub fn doc_overindented_list_items(message: String) -> Box<dyn RuleCheck> {
     boxed(message, doc_lists::doc_overindented_list_items)
+}
+
+/// A link whose text is a code span, written against another code span.
+pub fn doc_link_code(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_markup::doc_link_code)
+}
+
+/// A lifetime parameter of a function or impl that `'_` would replace.
+pub fn elidable_lifetime_names(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, generics::elidable_lifetime_names)
+}
+
+/// A variable that one operand assigns and another reads, in an order the language leaves open.
+pub fn mixed_read_write_in_expression(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, evaluation_order::mixed_read_write_in_expression)
+}
+
+/// A parameter that a function uses only in its own recursive calls.
+pub fn only_used_in_recursion(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, recursion_params::only_used_in_recursion)
+}
+
+/// A `self` that a method uses only in its own recursive calls.
+pub fn self_only_used_in_recursion(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, recursion_params::self_only_used_in_recursion)
+}
+
+/// An array element split across lines at a `-`, `*` or `&&`, where a comma may be missing.
+pub fn possible_missing_comma(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, array_commas::possible_missing_comma)
+}
+
+/// A binding that takes the name of another binding in scope and does not read it.
+pub fn shadow_unrelated(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, shadowing::shadow_unrelated)
+}
+
+/// A comparison in a chain that pairs a field with another one than its neighbours pair.
+pub fn suspicious_operation_groupings(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, groupings::suspicious_operation_groupings)
 }

@@ -1,0 +1,98 @@
+# Rust rules over names, lifetimes, recursion, evaluation order and doc links that the syntax tree decides without a
+# type. The rules of the restriction, pedantic and nursery groups are in no preset.
+
+[[rules]]
+id = "ward:rust/doc-link-code"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-doc-link-code"
+message = "a link whose text is code sits against another code span; write the code span with the link inside or leave a space between them"
+'''
+
+[[rules]]
+id = "ward:rust/elidable-lifetime-names"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-elidable-lifetime-names"
+message = "this lifetime is named once where the anonymous lifetime '_ says the same; drop the parameter and write '_"
+'''
+
+[[rules]]
+id = "ward:rust/mixed-read-write-in-expression"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-mixed-read-write-in-expression"
+message = "another operand of this expression assigns this variable; the order of the read and the write is not defined, so split the expression"
+'''
+
+[[rules]]
+id = "ward:rust/only-used-in-recursion"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = []
+body = '''
+check = "rust-only-used-in-recursion"
+message = "this parameter is only passed on to the recursive calls of the function; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/self-only-used-in-recursion"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-self-only-used-in-recursion"
+message = "self is only used for the recursive calls of this method; make it an associated function without self"
+'''
+
+[[rules]]
+id = "ward:rust/possible-missing-comma"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "rust-possible-missing-comma"
+message = "this array element goes on after a line break at a - * or && operator, which reads like a unary operator of the next element; add the comma or put the expression on one line"
+'''
+
+[[rules]]
+id = "ward:rust/shadow-unrelated"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-shadow-unrelated"
+message = "this binding takes the name of another binding in scope and does not use it; give it a name of its own"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-operation-groupings"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-suspicious-operation-groupings"
+message = "this comparison pairs a field with another one than the comparisons next to it do; check for a copy and paste slip"
+'''
