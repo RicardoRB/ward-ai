@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 255] = [
+const OPT_IN_ONLY: [&str; 264] = [
     // Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
     "ward:kotlin/class-data-abstraction-coupling",
     "ward:kotlin/double-mutability-for-collection",
@@ -336,6 +336,16 @@ const OPT_IN_ONLY: [&str; 255] = [
     "ward:rust/fallible-impl-from",
     "ward:rust/excessive-nesting",
     "ward:rust/doc-paragraphs-missing-punctuation",
+    // restriction and pedantic rules of module layout, doc markup, names, call counts and macro commas, which most Rust code does not follow (#682)
+    "ward:rust/mod-module-files",
+    "ward:rust/self-named-module-files",
+    "ward:rust/definition-in-module-root",
+    "ward:rust/doc-markdown",
+    "ward:rust/missing-fields-in-debug",
+    "ward:rust/similar-names",
+    "ward:rust/manual-noop-waker",
+    "ward:rust/single-call-fn",
+    "ward:rust/unnecessary-trailing-comma",
     // opt-in C# rules of batch 6: expression-body layout, guard clauses that have a throw helper, culture and await-style preferences, and conditional rewrites
     "ward:csharp/accessor-expression-body",
     "ward:csharp/await-without-configure-await",

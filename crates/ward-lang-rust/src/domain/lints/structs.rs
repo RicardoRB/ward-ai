@@ -6,13 +6,13 @@ use crate::domain::trees::{child, children, find, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// A struct with named fields, or a unit struct, defined in the file.
-struct Def<'a> {
-    name: String,
-    item: &'a SyntaxNode,
+pub(super) struct Def<'a> {
+    pub(super) name: String,
+    pub(super) item: &'a SyntaxNode,
     derives: Vec<String>,
     unit: bool,
     /// The fields in declaration order with the text of their types.
-    fields: Vec<(String, String)>,
+    pub(super) fields: Vec<(String, String)>,
 }
 
 /// Every node of `kind` at or below `node`, in source order.
@@ -23,13 +23,13 @@ fn nodes<'a>(node: &'a SyntaxNode, kind: &str, found: &mut Vec<&'a SyntaxNode>) 
     node.children.iter().for_each(|c| nodes(c, kind, found));
 }
 
-fn all<'a>(root: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
+pub(super) fn all<'a>(root: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
     let mut found = Vec::new();
     nodes(root, kind, &mut found);
     found
 }
 
-fn name_of(node: &SyntaxNode) -> Option<String> {
+pub(super) fn name_of(node: &SyntaxNode) -> Option<String> {
     child(node, "identifier").map(text)
 }
 
@@ -40,7 +40,7 @@ fn field_list(fields: &SyntaxNode) -> Vec<(String, String)> {
 }
 
 /// The structs of the file whose name no other struct of the file shares.
-fn definitions(root: &SyntaxNode) -> Vec<Def<'_>> {
+pub(super) fn definitions(root: &SyntaxNode) -> Vec<Def<'_>> {
     let defs: Vec<Def> = all(root, "item")
         .into_iter()
         .filter_map(|item| {

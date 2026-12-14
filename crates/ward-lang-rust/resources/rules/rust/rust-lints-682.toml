@@ -1,0 +1,159 @@
+# Rust rules for module layout, doc comments, struct updates, type size and names that the syntax tree decides without a
+# type. A rule that reads a name or a text the tree cannot resolve reports with low certainty; the rules of the
+# restriction and pedantic groups are in no preset.
+
+[[rules]]
+id = "ward:rust/mod-module-files"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-mod-module-files"
+message = "a file named mod.rs is not allowed; name the file after its module and keep the submodules in a folder of the same name"
+'''
+
+[[rules]]
+id = "ward:rust/self-named-module-files"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-self-named-module-files"
+message = "this module file declares modules that live in files of their own; call the file mod.rs inside a folder of the module's name"
+'''
+
+[[rules]]
+id = "ward:rust/definition-in-module-root"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-definition-in-module-root"
+message = "a mod.rs should list its submodules and re-exports; move this definition to a file named after it"
+'''
+
+[[rules]]
+id = "ward:rust/doc-broken-link"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc-broken-link"
+message = "the target of this link starts on this line and ends on the next one, so the Markdown is not a link; put the whole target on one line"
+'''
+
+[[rules]]
+id = "ward:rust/doc-suspicious-footnotes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc-suspicious-footnotes"
+message = "this footnote reference has no footnote of that number in the doc comment; add the definition, or escape the bracket if it is not a footnote"
+'''
+
+[[rules]]
+id = "ward:rust/doc-markdown"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-doc-markdown"
+message = "a name of an item or a bare URL in this doc line is not marked up; put the name in backticks and the URL in angle brackets"
+'''
+
+[[rules]]
+id = "ward:rust/needless-update"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-needless-update"
+message = "every field of the struct is written, so the base value after .. is never read; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/missing-fields-in-debug"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-missing-fields-in-debug"
+message = "this Debug impl leaves out a field of the struct; write the field, or call finish_non_exhaustive to say that fields are left out"
+'''
+
+[[rules]]
+id = "ward:rust/manual-noop-waker"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = []
+body = '''
+check = "rust-manual-noop-waker"
+message = "this Wake impl does nothing in every method; use Waker::noop() instead"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-trailing-comma"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-unnecessary-trailing-comma"
+message = "a comma follows the last argument on the same line as the closing delimiter; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/type-complexity"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-type-complexity"
+message = "this type is nested too deeply to read in place; give parts of it names with type aliases"
+'''
+
+[[rules]]
+id = "ward:rust/similar-names"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-similar-names"
+message = "this binding differs from an earlier binding of the function by one letter, so the two are easy to mistake for each other; name them apart"
+'''
+
+[[rules]]
+id = "ward:rust/single-call-fn"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-single-call-fn"
+message = "this private function is used in one place; consider moving its body into the caller"
+'''

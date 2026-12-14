@@ -50,11 +50,7 @@ fn positions(
     file: &Path,
 ) -> Result<Vec<String>, String> {
     let text = fs::read_to_string(file).expect("fixture");
-    let name = file
-        .file_name()
-        .expect("name")
-        .to_string_lossy()
-        .into_owned();
+    let name = unit_path(file);
     let mut units = vec![SourceUnit::new(&name, AnalysisLanguage::Rust, &text).expect("unit")];
     units.extend(peers(file));
     let result = engine.0.run(&units, &engine.1, std::slice::from_ref(rule));
@@ -86,6 +82,21 @@ fn positions(
         .collect())
 }
 
+/// The path the unit of `file` has: the first line of `filename-<stem>.txt`, else of `filename.txt`, beside it, so a
+/// rule that reads the path of a file, such as one about `mod.rs`, gets a fixture; else the name of the file. This is
+/// the convention of `ward-parity`.
+fn unit_path(file: &Path) -> String {
+    let stem = file.file_stem().expect("stem").to_string_lossy().into_owned();
+    let directory = file.parent().expect("directory");
+    [format!("filename-{stem}.txt"), "filename.txt".to_owned()]
+        .iter()
+        .find_map(|name| fs::read_to_string(directory.join(name)).ok())
+        .map_or_else(
+            || file.file_name().expect("name").to_string_lossy().into_owned(),
+            |text| text.lines().next().unwrap_or_default().trim().to_owned(),
+        )
+}
+
 /// The files `<stem>_peer.rs` beside `file`: the other half of a project rule's fixture.
 fn peers(file: &Path) -> Vec<SourceUnit> {
     let stem = file.file_stem().expect("stem").to_string_lossy().into_owned();
@@ -93,8 +104,7 @@ fn peers(file: &Path) -> Vec<SourceUnit> {
     fs::read_to_string(&peer)
         .ok()
         .and_then(|text| {
-            let name = peer.file_name()?.to_string_lossy().into_owned();
-            SourceUnit::new(&name, AnalysisLanguage::Rust, &text).ok()
+            SourceUnit::new(unit_path(&peer), AnalysisLanguage::Rust, &text).ok()
         })
         .into_iter()
         .collect()

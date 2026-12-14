@@ -5,13 +5,16 @@ mod bindings;
 mod branches;
 mod derives;
 mod doc_lists;
+mod doc_markup;
 mod doc_sections;
 mod docs;
 mod format_args;
 mod generics;
 mod impls;
 mod labels;
+mod macro_commas;
 mod masks;
+mod module_files;
 mod modules;
 mod names;
 mod numbers;
@@ -19,9 +22,14 @@ mod operands;
 mod ranges;
 mod recursion;
 mod redundant_comparisons;
+mod similar_names;
+mod single_call;
 mod spacing;
+mod struct_update;
 mod structs;
+mod type_complexity;
 mod unsafe_blocks;
+mod wakers;
 
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
@@ -60,6 +68,90 @@ impl RuleCheck for Scan {
 
 fn boxed(message: String, scan: fn(&SyntaxNode) -> Vec<Found>) -> Box<dyn RuleCheck> {
     Box::new(Scan { message, scan })
+}
+
+/// A check made of one message and one scan of the tree that also reads the path of the file.
+struct PathScan {
+    message: String,
+    scan: fn(&SyntaxNode, &str) -> Vec<Found>,
+}
+
+impl RuleCheck for PathScan {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        (self.scan)(root, unit.path())
+            .into_iter()
+            .map(|found| RuleMatch::at(found.span, self.message.clone()).with_certainty(found.certainty))
+            .collect()
+    }
+}
+
+fn boxed_by_path(message: String, scan: fn(&SyntaxNode, &str) -> Vec<Found>) -> Box<dyn RuleCheck> {
+    Box::new(PathScan { message, scan })
+}
+
+/// A link whose target breaks across two lines of a doc comment.
+pub fn doc_broken_link(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_markup::doc_broken_link)
+}
+
+/// A footnote reference in a doc comment that has no footnote.
+pub fn doc_suspicious_footnotes(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_markup::doc_suspicious_footnotes)
+}
+
+/// An item name or a bare URL in a doc comment without backticks or angle brackets.
+pub fn doc_markdown(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, doc_markup::doc_markdown)
+}
+
+/// A struct literal with a base value that names every field of the struct.
+pub fn needless_update(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, struct_update::needless_update)
+}
+
+/// A hand-written `Debug` impl whose `debug_struct` leaves a field out and does not say so.
+pub fn missing_fields_in_debug(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, struct_update::missing_fields_in_debug)
+}
+
+/// A no-op `Wake` impl that `Waker::noop()` replaces.
+pub fn manual_noop_waker(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, wakers::manual_noop_waker)
+}
+
+/// A comma after the last argument of a one-line format macro.
+pub fn unnecessary_trailing_comma(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, macro_commas::unnecessary_trailing_comma)
+}
+
+/// A type written out in a signature, field or binding that a `type` alias would name.
+pub fn type_complexity(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, type_complexity::type_complexity)
+}
+
+/// A binding whose name is one letter away from the name of another binding of the function.
+pub fn similar_names(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, similar_names::similar_names)
+}
+
+/// A private function of a file that the file calls from one place.
+pub fn single_call_fn(message: String) -> Box<dyn RuleCheck> {
+    boxed(message, single_call::single_call_fn)
+}
+
+/// A file named `mod.rs`.
+pub fn mod_module_files(message: String) -> Box<dyn RuleCheck> {
+    boxed_by_path(message, module_files::mod_module_files)
+}
+
+/// A module file that is not a `mod.rs` and declares modules that live in files of their own.
+pub fn self_named_module_files(message: String) -> Box<dyn RuleCheck> {
+    boxed_by_path(message, module_files::self_named_module_files)
+}
+
+/// A definition at the top of a `mod.rs`.
+pub fn definition_in_module_root(message: String) -> Box<dyn RuleCheck> {
+    boxed_by_path(message, module_files::definition_in_module_root)
 }
 
 /// A `mod name;` that loads the file of an earlier one through the same path attribute.
