@@ -28,3 +28,16 @@ check = "csharp-typed"
 rule = "explicit-interface-without-visible-alternative"
 message = "the method implements an interface method explicitly and no public or protected method of the same name exists, so derived classes cannot call it"
 '''
+
+[[rules]]
+id = "ward:csharp/equatable-and-equals-mismatch"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "equatable-and-equals-mismatch"
+message = "the type's Equals(object) and its IEquatable<T> implementation must come together: implement the interface where Equals(object) is overridden, and override Equals(object) where the interface is implemented"
+'''

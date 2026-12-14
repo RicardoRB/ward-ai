@@ -2,6 +2,7 @@
 //! and the calls that resolve to one method. A fact that is unknown makes the check report
 //! nothing. A rule body names one with `check = "csharp-typed"` and `rule = "<name>"`.
 
+mod equatable;
 mod explicit_interface;
 mod overridable_call;
 mod tree;
@@ -48,6 +49,7 @@ pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
     let (kinds, facts, find): (&'static [&'static str], &'static [FactKind], Find) = match name {
         "overridable-call-in-constructor" => (&["class_declaration", "primary_expression"], &[FactKind::Members, FactKind::Call], overridable_call::find),
         "explicit-interface-without-visible-alternative" => (&["class_declaration"], &[FactKind::Members], explicit_interface::find),
+        "equatable-and-equals-mismatch" => (&["class_declaration", "struct_declaration"], &[FactKind::Shape, FactKind::Members], equatable::find),
         _ => return None,
     };
     Some(Box::new(Typed { message, kinds, facts, find }))

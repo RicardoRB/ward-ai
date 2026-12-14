@@ -82,6 +82,7 @@ const IDS: &[(&str, &[&str])] = &[
     ("enum-reserved-member", &["CA1700"]),
     ("enum-underlying-type-not-int", &["CA1028"]),
     ("equals-without-get-hash-code", &["CA2218"]),
+    ("equatable-and-equals-mismatch", &["CA1066", "CA1067"]),
     ("event-accessor-order", &["SA1213"]),
     ("event-before-after-prefix", &["CA1713"]),
     ("excessive-generic-type-parameters", &["CA1005"]),

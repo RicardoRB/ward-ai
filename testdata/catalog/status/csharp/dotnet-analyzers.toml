@@ -61,7 +61,7 @@ enum-without-zero-value = { status = "planned", issue = "#677" }
 equality-operator-missing-on-value-type = { status = "planned", issue = "#677" }
 equality-operator-on-reference-type = { status = "planned", issue = "#677" }
 equals-without-get-hash-code = "implemented"
-equatable-and-equals-mismatch = { status = "planned", issue = "#677" }
+equatable-and-equals-mismatch = "implemented"
 event-before-after-prefix = "implemented"
 exception-in-unexpected-member = { status = "planned", issue = "#677" }
 exception-standard-constructors-missing = { status = "planned", issue = "#677" }
