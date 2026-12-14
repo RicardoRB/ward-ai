@@ -13,12 +13,14 @@ mod logging;
 mod operator_alternate;
 mod overridable_call;
 mod property_get_method;
+mod root_store_add;
 mod should_be_property;
 mod spans;
 mod streams;
 mod tasks;
 mod tree;
 mod unused_field;
+mod xml_schema_by_url;
 
 pub(crate) use tree::{DEFERRED, Member, TypeDecl, type_declarations};
 pub(crate) use case_only::identifiers_differ_by_case_only;
@@ -57,31 +59,38 @@ impl RuleCheck for Typed {
     }
 }
 
+/// What a typed rule reads: the node kinds whose facts it asks for, the facts, and its finder.
+type Entry = (&'static [&'static str], &'static [FactKind], Find);
+
+/// The typed rules, by name.
+const RULES: &[(&str, Entry)] = &[
+    ("overridable-call-in-constructor", (&["class_declaration", "primary_expression"], &[FactKind::Members, FactKind::Call], overridable_call::find)),
+    ("explicit-interface-without-visible-alternative", (&["class_declaration"], &[FactKind::Members], explicit_interface::find)),
+    ("equatable-and-equals-mismatch", (&["class_declaration", "struct_declaration"], &[FactKind::Shape, FactKind::Members], equatable::find)),
+    ("operator-overload-without-named-alternate", (&["class_declaration", "struct_declaration"], &[FactKind::Members], operator_alternate::find)),
+    ("property-name-matches-get-method", (&["class_declaration", "struct_declaration"], &[FactKind::Members], property_get_method::find)),
+    ("member-could-be-static", (&["class_declaration"], &[FactKind::Members], could_be_static::find)),
+    ("method-should-be-property", (&["class_declaration", "struct_declaration"], &[FactKind::Members], should_be_property::find)),
+    ("identifier-incorrect-suffix", (&["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"], &[FactKind::Members], incorrect_suffix::find)),
+    ("logger-message-delegate-preferred", (logging::KINDS, &[FactKind::Type], logging::delegate_preferred)),
+    ("logging-template-not-static", (logging::KINDS, &[FactKind::Type], logging::template_not_static)),
+    ("logging-placeholder-name-pascal-case", (logging::KINDS, &[FactKind::Type], logging::placeholder_not_pascal_case)),
+    ("logging-template-malformed", (logging::KINDS, &[FactKind::Type], logging::template_malformed)),
+    ("format-argument-count-mismatch", (logging::KINDS, &[FactKind::Type], logging::argument_count)),
+    ("when-all-or-wait-all-single-task", (tasks::KINDS, &[FactKind::Type], tasks::single_task)),
+    ("configure-await-suppress-throwing-on-task-result", (tasks::KINDS, &[FactKind::Type], tasks::suppress_throwing_on_result)),
+    ("stream-read-result-ignored", (streams::KINDS, &[FactKind::Type], streams::read_ignored)),
+    ("end-of-stream-in-async-method", (streams::KINDS, &[FactKind::Type], streams::end_of_stream_in_async)),
+    ("span-compared-to-null", (spans::KINDS, &[FactKind::Type], spans::compared_to_null)),
+    ("span-clear-instead-of-fill", (spans::KINDS, &[FactKind::Type], spans::fill_with_zero)),
+    ("has-flag-wrong-enum-argument", (has_flag::KINDS, &[FactKind::Type], has_flag::find)),
+    ("xml-schema-added-by-url", (&["primary_expression", "argument_value"], &[FactKind::Type], xml_schema_by_url::find)),
+    ("certificate-added-to-root-store", (&["primary_expression", "simple_name", "object_creation_expression"], &[FactKind::Type], root_store_add::find)),
+];
+
 /// The check of the rule called `name`, reporting `message`.
 #[must_use]
 pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
-    let (kinds, facts, find): (&'static [&'static str], &'static [FactKind], Find) = match name {
-        "overridable-call-in-constructor" => (&["class_declaration", "primary_expression"], &[FactKind::Members, FactKind::Call], overridable_call::find),
-        "explicit-interface-without-visible-alternative" => (&["class_declaration"], &[FactKind::Members], explicit_interface::find),
-        "equatable-and-equals-mismatch" => (&["class_declaration", "struct_declaration"], &[FactKind::Shape, FactKind::Members], equatable::find),
-        "operator-overload-without-named-alternate" => (&["class_declaration", "struct_declaration"], &[FactKind::Members], operator_alternate::find),
-        "property-name-matches-get-method" => (&["class_declaration", "struct_declaration"], &[FactKind::Members], property_get_method::find),
-        "member-could-be-static" => (&["class_declaration"], &[FactKind::Members], could_be_static::find),
-        "method-should-be-property" => (&["class_declaration", "struct_declaration"], &[FactKind::Members], should_be_property::find),
-        "identifier-incorrect-suffix" => (&["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"], &[FactKind::Members], incorrect_suffix::find),
-        "logger-message-delegate-preferred" => (logging::KINDS, &[FactKind::Type], logging::delegate_preferred),
-        "logging-template-not-static" => (logging::KINDS, &[FactKind::Type], logging::template_not_static),
-        "logging-placeholder-name-pascal-case" => (logging::KINDS, &[FactKind::Type], logging::placeholder_not_pascal_case),
-        "logging-template-malformed" => (logging::KINDS, &[FactKind::Type], logging::template_malformed),
-        "format-argument-count-mismatch" => (logging::KINDS, &[FactKind::Type], logging::argument_count),
-        "when-all-or-wait-all-single-task" => (tasks::KINDS, &[FactKind::Type], tasks::single_task),
-        "configure-await-suppress-throwing-on-task-result" => (tasks::KINDS, &[FactKind::Type], tasks::suppress_throwing_on_result),
-        "stream-read-result-ignored" => (streams::KINDS, &[FactKind::Type], streams::read_ignored),
-        "end-of-stream-in-async-method" => (streams::KINDS, &[FactKind::Type], streams::end_of_stream_in_async),
-        "span-compared-to-null" => (spans::KINDS, &[FactKind::Type], spans::compared_to_null),
-        "span-clear-instead-of-fill" => (spans::KINDS, &[FactKind::Type], spans::fill_with_zero),
-        "has-flag-wrong-enum-argument" => (has_flag::KINDS, &[FactKind::Type], has_flag::find),
-        _ => return None,
-    };
-    Some(Box::new(Typed { message, kinds, facts, find }))
+    let (_, (kinds, facts, find)) = RULES.iter().find(|(rule, _)| *rule == name)?;
+    Some(Box::new(Typed { message, kinds, facts, find: *find }))
 }

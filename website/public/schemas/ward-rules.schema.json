@@ -693,6 +693,25 @@
         }
       }
     },
+    "ward:csharp/certificate-added-to-root-store": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/certificate-revocation-check-disabled": {
       "type": "object",
       "additionalProperties": false,
@@ -5226,6 +5245,25 @@
         }
       }
     },
+    "ward:csharp/security-protocol-selection-disabled": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/self-assigned-member": {
       "type": "object",
       "additionalProperties": false,
@@ -7046,6 +7084,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:csharp/xml-schema-added-by-url": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -118132,6 +118189,7 @@
               "csharp.cdk-public-bucket",
               "csharp.cdk-unencrypted-storage",
               "csharp.cdk-wildcard-iam-policy",
+              "csharp.certificate-added-to-root-store",
               "csharp.certificate-revocation-check-disabled",
               "csharp.cleartext-transport",
               "csharp.cleartext-url",
@@ -118362,6 +118420,7 @@
               "csharp.return-documentation-text-required",
               "csharp.rsa-without-padding",
               "csharp.schannel-strong-crypto-disabled",
+              "csharp.security-protocol-selection-disabled",
               "csharp.self-assigned-member",
               "csharp.server-side-request-forgery",
               "csharp.session-attribute-injection",
@@ -118454,6 +118513,7 @@
               "csharp.xaml-injection",
               "csharp.xml-external-entities",
               "csharp.xml-injection",
+              "csharp.xml-schema-added-by-url",
               "csharp.xpath-injection",
               "csharp.xsl-transform-usage",
               "csharp.xslt-script-enabled",
@@ -124141,6 +124201,7 @@
               "csharp.cdk-public-bucket",
               "csharp.cdk-unencrypted-storage",
               "csharp.cdk-wildcard-iam-policy",
+              "csharp.certificate-added-to-root-store",
               "csharp.certificate-revocation-check-disabled",
               "csharp.cleartext-transport",
               "csharp.cleartext-url",
@@ -124371,6 +124432,7 @@
               "csharp.return-documentation-text-required",
               "csharp.rsa-without-padding",
               "csharp.schannel-strong-crypto-disabled",
+              "csharp.security-protocol-selection-disabled",
               "csharp.self-assigned-member",
               "csharp.server-side-request-forgery",
               "csharp.session-attribute-injection",
@@ -124463,6 +124525,7 @@
               "csharp.xaml-injection",
               "csharp.xml-external-entities",
               "csharp.xml-injection",
+              "csharp.xml-schema-added-by-url",
               "csharp.xpath-injection",
               "csharp.xsl-transform-usage",
               "csharp.xslt-script-enabled",
@@ -130233,6 +130296,9 @@
             "cdk-wildcard-iam-policy": {
               "$ref": "#/$defs/ward:csharp~1cdk-wildcard-iam-policy"
             },
+            "certificate-added-to-root-store": {
+              "$ref": "#/$defs/ward:csharp~1certificate-added-to-root-store"
+            },
             "certificate-revocation-check-disabled": {
               "$ref": "#/$defs/ward:csharp~1certificate-revocation-check-disabled"
             },
@@ -130923,6 +130989,9 @@
             "schannel-strong-crypto-disabled": {
               "$ref": "#/$defs/ward:csharp~1schannel-strong-crypto-disabled"
             },
+            "security-protocol-selection-disabled": {
+              "$ref": "#/$defs/ward:csharp~1security-protocol-selection-disabled"
+            },
             "self-assigned-member": {
               "$ref": "#/$defs/ward:csharp~1self-assigned-member"
             },
@@ -131198,6 +131267,9 @@
             },
             "xml-injection": {
               "$ref": "#/$defs/ward:csharp~1xml-injection"
+            },
+            "xml-schema-added-by-url": {
+              "$ref": "#/$defs/ward:csharp~1xml-schema-added-by-url"
             },
             "xpath-injection": {
               "$ref": "#/$defs/ward:csharp~1xpath-injection"

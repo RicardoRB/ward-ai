@@ -12,8 +12,11 @@ dotnet-analyzers = ["CA3004"]
 
 [[rule]]
 name = "xml-schema-added-by-url"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA3061"]
+cwe = ["CWE-611"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca3061", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.schema.xmlschemaset.add", "https://cwe.mitre.org/data/definitions/611.html"]
 
 [[rule]]
 name = "action-missing-antiforgery"
@@ -57,13 +60,19 @@ dotnet-analyzers = ["CA5375", "CA5377"]
 
 [[rule]]
 name = "security-protocol-selection-disabled"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA5378"]
+cwe = ["CWE-757"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5378", "https://learn.microsoft.com/en-us/dotnet/api/system.appcontext.setswitch", "https://cwe.mitre.org/data/definitions/757.html"]
 
 [[rule]]
 name = "certificate-added-to-root-store"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA5380"]
+cwe = ["CWE-295"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5380", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509store", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.storename", "https://cwe.mitre.org/data/definitions/295.html"]
 
 [[rule]]
 name = "certificate-flows-to-root-store"
