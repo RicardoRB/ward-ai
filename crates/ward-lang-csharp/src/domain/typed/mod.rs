@@ -2,8 +2,12 @@
 //! and the calls that resolve to one method. A fact that is unknown makes the check report
 //! nothing. A rule body names one with `check = "csharp-typed"` and `rule = "<name>"`.
 
+mod explicit_interface;
 mod overridable_call;
 mod tree;
+mod unused_field;
+
+pub(crate) use unused_field::private_field_never_used;
 
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
@@ -43,6 +47,7 @@ impl RuleCheck for Typed {
 pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
     let (kinds, facts, find): (&'static [&'static str], &'static [FactKind], Find) = match name {
         "overridable-call-in-constructor" => (&["class_declaration", "primary_expression"], &[FactKind::Members, FactKind::Call], overridable_call::find),
+        "explicit-interface-without-visible-alternative" => (&["class_declaration"], &[FactKind::Members], explicit_interface::find),
         _ => return None,
     };
     Some(Box::new(Typed { message, kinds, facts, find }))

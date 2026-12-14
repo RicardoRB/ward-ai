@@ -40,6 +40,7 @@ fn named(name: &str) -> Option<Locator> {
         "multiline-trailing-comma" => on_tree(ordering::missing_trailing_comma),
         "object-initializer" => on_tree(modern::object_initializer),
         "inline-out-variable" => on_tree(modern::inline_out_variable),
+        "private-field-never-used" => on_tree(super::typed::private_field_never_used),
         other => locator(other),
     }
 }

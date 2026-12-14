@@ -31,6 +31,8 @@ pub(super) struct Member<'a> {
     pub mods: BTreeSet<String>,
     /// The `method_declaration`, `property_declaration`, ... node.
     pub body: &'a SyntaxNode,
+    /// Whether the member has an attribute list.
+    pub attributed: bool,
 }
 
 /// The modifier words of a `type_declaration` or `member_declaration`.
@@ -47,7 +49,7 @@ fn members_of(node: &SyntaxNode) -> Vec<Member<'_>> {
         .iter()
         .filter(|c| c.kind.ends_with("_body"))
         .flat_map(|body| children(body, "member_declaration"))
-        .filter_map(|member| Some(Member { mods: modifiers(member), body: member.children.iter().find(|c| c.kind == "member_body")?.children.first()? }))
+        .filter_map(|member| Some(Member { mods: modifiers(member), attributed: member.children.iter().any(|c| c.kind.contains("attribute")), body: member.children.iter().find(|c| c.kind == "member_body")?.children.first()? }))
         .collect()
 }
 

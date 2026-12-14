@@ -70,7 +70,7 @@ excessive-class-coupling = { status = "planned", issue = "#677" }
 excessive-generic-type-parameters = "implemented"
 excessive-inheritance-depth = { status = "planned", issue = "#677" }
 expensive-logging-argument = { status = "planned", issue = "#677" }
-explicit-interface-without-visible-alternative = { status = "planned", issue = "#677" }
+explicit-interface-without-visible-alternative = "implemented"
 field-initialized-to-default = "implemented"
 file-program-directive-whitespace = { status = "planned", issue = "#677" }
 file-program-shebang-missing = { status = "planned", issue = "#677" }
@@ -125,7 +125,7 @@ overridable-call-in-constructor = "implemented"
 parameter-name-differs-from-base = { status = "planned", issue = "#677" }
 path-combine-overload-preferred = { status = "planned", issue = "#677" }
 platform-invoke-outside-native-methods = "implemented"
-private-field-never-used = { status = "planned", issue = "#677" }
+private-field-never-used = "implemented"
 process-info-via-environment = "implemented"
 property-assigns-itself = "implemented"
 property-name-matches-get-method = { status = "planned", issue = "#677" }

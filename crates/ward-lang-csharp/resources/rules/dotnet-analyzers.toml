@@ -1413,3 +1413,16 @@ every-ancestor-not-shape = [
 every-ancestor-kinds = ["member_declaration", "type_declaration"]
 message = "the visible method returns a value through an out parameter; return the value, a tuple or a small type instead (the Try pattern, overrides and types with a base list are left out)"
 '''
+
+[[rules]]
+id = "ward:csharp/private-field-never-used"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "private-field-never-used"
+message = "the private field is never read or written; remove it"
+'''

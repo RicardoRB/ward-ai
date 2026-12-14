@@ -15,3 +15,16 @@ check = "csharp-typed"
 rule = "overridable-call-in-constructor"
 message = "the constructor calls a method that a derived class can override, and it runs before the constructor of the derived class"
 '''
+
+[[rules]]
+id = "ward:csharp/explicit-interface-without-visible-alternative"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "explicit-interface-without-visible-alternative"
+message = "the method implements an interface method explicitly and no public or protected method of the same name exists, so derived classes cannot call it"
+'''
