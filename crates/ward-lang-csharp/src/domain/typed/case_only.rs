@@ -72,7 +72,7 @@ fn parameters(method: &SyntaxNode) -> impl Iterator<Item = (String, Span)> + '_ 
 fn types_of_namespaces(node: &SyntaxNode, found: &mut Vec<Span>) {
     if matches!(node.kind.as_str(), "compilation_unit" | "namespace_body") {
         let declared = children(node, "namespace_member_declaration").filter_map(|m| child(m, "type_declaration")).filter(|t| children(t, "modifier").any(|m| text(m) == "public"));
-        clashes(declared.filter_map(|t| type_name(t)), found);
+        clashes(declared.filter_map(type_name), found);
     }
     node.children.iter().for_each(|c| types_of_namespaces(c, found));
 }
