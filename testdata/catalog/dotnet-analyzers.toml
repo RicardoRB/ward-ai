@@ -33,7 +33,7 @@ dotnet-analyzers = ["CA2201"]
 [[rule]]
 name = "type-aware-design"
 category = "correctness"
-dotnet-analyzers = ["CA1001", "CA1002", "CA1003", "CA1008", "CA1010", "CA1014", "CA1016", "CA1017", "CA1019", "CA1021", "CA1024", "CA1027", "CA1030", "CA1032", "CA1033", "CA1036", "CA1043", "CA1045", "CA1046", "CA1050", "CA1052", "CA1054", "CA1055", "CA1056", "CA1058", "CA1061", "CA1062", "CA1063", "CA1064", "CA1065", "CA1066", "CA1067"]
+dotnet-analyzers = ["CA1001", "CA1002", "CA1003", "CA1008", "CA1010", "CA1014", "CA1016", "CA1017", "CA1019", "CA1021", "CA1024", "CA1027", "CA1030", "CA1032", "CA1033", "CA1036", "CA1043", "CA1045", "CA1046", "CA1052", "CA1054", "CA1055", "CA1056", "CA1058", "CA1061", "CA1062", "CA1063", "CA1064", "CA1065", "CA1066", "CA1067"]
 
 [[rule]]
 name = "type-aware-documentation"
@@ -514,3 +514,9 @@ name = "argument-exception-message-as-name"
 presets = ["standard", "strict"]
 category = "correctness"
 dotnet-analyzers = ["CA2208"]
+
+[[rule]]
+name = "public-type-in-global-namespace"
+presets = ["strict"]
+category = "style"
+dotnet-analyzers = ["CA1050"]

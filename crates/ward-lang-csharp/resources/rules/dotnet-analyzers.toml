@@ -1366,3 +1366,21 @@ shape = [
 ]
 message = "a member named Reserved promises future use that a new version cannot keep; remove it or give it a real name"
 '''
+
+[[rules]]
+id = "ward:csharp/public-type-in-global-namespace"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_declaration"]
+shape = [
+  "(type_declaration .. (modifier 'public') ..)",
+]
+not-inside = ["namespace_declaration"]
+not-root-shape = ["(^ (file_scoped_namespace_declaration ..))"]
+message = "this public type is in the global namespace; declare it in a namespace"
+'''
