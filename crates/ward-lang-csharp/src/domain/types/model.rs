@@ -1,0 +1,106 @@
+//! What the project declares: types by name with the parts of each partial type, and the usings
+//! that bring names into scope.
+
+use super::expr::TypeExpr;
+use std::collections::BTreeSet;
+use std::sync::Arc;
+use ward_analysis_api::domain::types::{ParameterModifier, TypeKind};
+
+/// A `using` directive.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Using {
+    /// `using A.B;`
+    Namespace(String),
+    /// `using static A.B;`
+    Static(String),
+    /// `using Name = A.B;`
+    Alias(String, Option<TypeExpr>),
+}
+
+/// A namespace the code is inside, with the usings written in its declaration.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(super) struct Level {
+    pub namespace: String,
+    pub usings: Vec<Using>,
+}
+
+/// What a member is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum MemberKind {
+    Method,
+    Constructor,
+    Field,
+    Property,
+}
+
+/// A parameter of a method.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Param {
+    pub name: String,
+    pub ty: Option<TypeExpr>,
+    pub modifier: Option<ParameterModifier>,
+}
+
+/// A member a type declares.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Member {
+    pub kind: MemberKind,
+    pub name: String,
+    pub mods: BTreeSet<String>,
+    /// The type of a field or property, the return type of a method.
+    pub ty: Option<TypeExpr>,
+    pub params: Vec<Param>,
+    pub type_params: Vec<String>,
+    pub attributes: Vec<String>,
+    /// Whether the method has no body.
+    pub bodyless: bool,
+}
+
+/// One declaration of a type: a partial type has several.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Part {
+    pub file: String,
+    pub levels: Arc<Vec<Level>>,
+    /// The keys of the types this one is nested in, outermost first.
+    pub outer: Vec<String>,
+    /// The type parameters in scope: those of the enclosing types and its own.
+    pub type_params: Vec<String>,
+    pub bases: Vec<Option<TypeExpr>>,
+    pub members: Vec<Member>,
+    pub attributes: Vec<String>,
+    /// The names of the primary constructor parameters, which are in scope in every member.
+    pub primary: Vec<String>,
+}
+
+/// A declared type, all its parts merged.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Decl {
+    /// The dotted name without the arity.
+    pub name: String,
+    pub arity: usize,
+    pub kind: TypeKind,
+    pub mods: BTreeSet<String>,
+    pub parts: Vec<Part>,
+    /// The key of each base type that is declared in the project; none for one that is not.
+    pub bases: Vec<Option<String>>,
+}
+
+impl Decl {
+    pub fn is_value_type(&self) -> bool {
+        matches!(self.kind, TypeKind::Struct | TypeKind::Enum)
+    }
+
+    pub fn has_unresolved_base(&self) -> bool {
+        self.bases.iter().any(Option::is_none)
+    }
+}
+
+/// The key of a type: its dotted name and its arity.
+pub(super) fn key(name: &str, arity: usize) -> String {
+    format!("{name}`{arity}")
+}
+
+/// `prefix.name`, or just `name` when the prefix is empty.
+pub(super) fn join(prefix: &str, name: &str) -> String {
+    if prefix.is_empty() { name.to_owned() } else { format!("{prefix}.{name}") }
+}

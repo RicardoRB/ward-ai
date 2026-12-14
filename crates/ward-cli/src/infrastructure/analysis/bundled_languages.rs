@@ -31,6 +31,7 @@ use ward_lang_node::infrastructure::support::{javascript_support, typescript_sup
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::application::checks::kotlin_taint::kotlin_spec_source;
 use ward_lang_jvm::domain::flow::KotlinControlFlow;
+use super::csharp_types::CSharpTypeFactsAdapters;
 use super::jvm_types::JvmTypeFactsAdapters;
 use ward_lang_jvm::domain::kotlin_scopes::KotlinScopes;
 use ward_lang_jvm::infrastructure::builtins::KotlinBuiltins;
@@ -192,7 +193,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             Box::new(RustDependencyAdapters),
             Box::new(NodeDependencyAdapters),
         ],
-        type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters)],
+        type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters), Box::new(CSharpTypeFactsAdapters)],
         caches: Box::new(FileAnalysisCaches),
         version: cache_version(std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok())),
     }
