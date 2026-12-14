@@ -231,6 +231,25 @@ mod tests {
     }
 
     #[test]
+    fn a_bundled_rule_that_reads_facts_has_the_types_capability() {
+        use ward_analysis_engine::domain::rule::{CompiledRule, RuleMatcher};
+        let toolkit = bundled_toolkit();
+        let mut errors = Vec::new();
+        let matcher = NodeRuleMatcher::new(Arc::new(DeclarativeRuleMatcher::with_modifiers(CheckRegistry::new(providers()).expect("registry"), Arc::new(modifiers(&mut errors)))));
+        assert!(errors.is_empty(), "{errors:?}");
+        let mislabelled: Vec<&str> = toolkit
+            .catalog
+            .iter()
+            .filter(|rule| rule.capability() != RuleCapability::Types)
+            .filter(|rule| matcher.compile(rule).is_ok_and(|compiled: Box<dyn CompiledRule>| !compiled.needs().is_none()))
+            .map(RuleDefinition::id)
+            .collect();
+        let reads = toolkit.catalog.iter().filter(|rule| rule.capability() == RuleCapability::Types).filter(|rule| matcher.compile(rule).is_ok_and(|compiled: Box<dyn CompiledRule>| !compiled.needs().is_none())).count();
+        assert!(reads > 100, "the compiled rules are read: {reads}");
+        assert!(mislabelled.is_empty(), "the gate gives facts only to languages with a Types rule: {mislabelled:?}");
+    }
+
+    #[test]
     fn java_runs_taint_and_data_flow_rules_and_has_type_facts_when_a_jdk_is_found() {
         let toolkit = bundled_toolkit();
         let java = toolkit.frontends.iter().find(|support| support.language() == AnalysisLanguage::Java).expect("java");
