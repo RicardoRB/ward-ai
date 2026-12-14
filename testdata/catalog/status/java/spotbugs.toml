@@ -448,17 +448,16 @@ ul-unreleased-lock = "implemented"
 ul-unreleased-lock-exception-path = "implemented"
 um-unnecessary-math = "implemented"
 umac-uncallable-method-of-anonymous-class = "implemented"
-uns-unsafe-call = { status = "planned", issue = "#932" }
+uns-unsafe-call = "implemented"
 upm-uncalled-private-method = "implemented"
 ur-uninit-read = "implemented"
 ur-uninit-read-called-from-super-constructor = "implemented"
 urf-unread-field = "implemented"
 urf-unread-public-or-protected-field = "implemented"
-usbc-unsafe-synchronization-with-backing-collection = { status = "planned", issue = "#932" }
+usbc-unsafe-synchronization-with-backing-collection = "implemented"
 usc-potential-security-check-based-on-untrusted-source = "implemented"
 usm-useless-abstract-method = { status = "planned", issue = "#316" }
-uso-unsafe-method-synchronization = { status = "planned", issue = "#932" }
-uso-unsafe-object-synchronization = { status = "planned", issue = "#932" }
+uso-unsafe-object-synchronization = "implemented"
 uuf-unused-field = "implemented"
 uuf-unused-public-or-protected-field = "implemented"
 uw-uncond-wait = "implemented"

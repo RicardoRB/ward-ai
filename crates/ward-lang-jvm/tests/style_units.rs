@@ -32,13 +32,6 @@ fn a_qualified_type_after_instanceof_binds_no_variable() {
 }
 
 #[test]
-fn a_getter_of_another_variable_is_not_the_caught_message() {
-    let find = style_checks::cause_message_in_constructor();
-    let source = "class A { void f(Exception other) {\n try { g(); } catch (Exception e) {\n throw new X(other.getMessage());\n }\n } }\n";
-    assert!(lines(&find, source).is_empty());
-}
-
-#[test]
 fn a_main_method_needs_one_string_array_parameter() {
     let find = style_checks::main_method();
     assert!(lines(&find, "class A { public static void main(int[] a) {} }\n").is_empty());

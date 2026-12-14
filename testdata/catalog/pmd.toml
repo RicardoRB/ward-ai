@@ -161,6 +161,7 @@ name = "avoid-synchronized-at-method-level"
 presets = ["standard", "strict"]
 category = "concurrency"
 pmd = ["AvoidSynchronizedAtMethodLevel"]
+spotbugs = ["USO_UNSAFE_METHOD_SYNCHRONIZATION", "USO_UNSAFE_STATIC_METHOD_SYNCHRONIZATION"]
 
 [[rule]]
 name = "avoid-synchronized-statement"

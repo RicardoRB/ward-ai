@@ -11,8 +11,8 @@ severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "throw-without-context"
-message = "exception is thrown without a message or a cause; give the constructor the context of the failure"
+check = "exception-throw-without-context"
+message = "exception thrown in a catch block carries no variable of its context; pass a parameter, a local or a field that explains the failure"
 '''
 
 [[rules]]
@@ -23,8 +23,8 @@ severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "cause-message-in-constructor"
-message = "the message of the caught exception is passed on without the exception; pass the exception as the cause"
+check = "cause-message-of-same-type"
+message = "the exception thrown has the type of the caught one and repeats its message; rethrow the caught exception or throw another type"
 '''
 
 [[rules]]

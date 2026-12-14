@@ -11,4 +11,19 @@ class Passing {
     }
     return value instanceof final java.util.List<?> list && list.isEmpty();
   }
+
+  String reassigned(Object value) {
+    if (value instanceof String text) {
+      text = text.trim();
+      return text;
+    }
+    if (value instanceof Integer count) {
+      count++;
+      return "" + count;
+    }
+    return switch (value) {
+      case final Long number -> "number " + number;
+      default -> "other";
+    };
+  }
 }

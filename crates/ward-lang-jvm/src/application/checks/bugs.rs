@@ -1,11 +1,11 @@
 //! The factories of the checks on comparisons, casts, annotations and `this` qualifiers of Java.
 use super::typed::{Plain, plain};
-use crate::domain::checks::support::TypedCheck;
+use crate::domain::checks::support::{FindCheck, TypedCheck};
 use crate::domain::checks::{annotation_bugs, bug_shapes};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 
-const PLAIN: [Plain; 24] = [
+const PLAIN: [Plain; 23] = [
     ("yoda-condition", bug_shapes::yoda_condition),
     ("boolean-literal-comparison", bug_shapes::boolean_literal_comparison),
     ("negative-char-literal", bug_shapes::negative_char_literal),
@@ -21,7 +21,6 @@ const PLAIN: [Plain; 24] = [
     ("unnecessary-break-in-switch", bug_shapes::unnecessary_break_in_switch),
     ("hard-coded-sd-card-path", bug_shapes::hard_coded_sd_card_path),
     ("math-absolute-negative", bug_shapes::math_absolute_negative),
-    ("redundant-this", bug_shapes::redundant_this),
     ("nullable-primitive", annotation_bugs::nullable_primitive),
     ("nullable-void", annotation_bugs::nullable_void),
     ("nullable-optional", annotation_bugs::nullable_optional),
@@ -41,6 +40,15 @@ fn modify_collection_in_loop(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn redundant_this(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let options = bug_shapes::RedundantThisOptions {
+        check_methods: body.boolean_or("check-methods", false)?,
+        allow_adjacent_to_required_this: body.boolean_or("allow-adjacent-to-required-this", true)?,
+    };
+    let check = FindCheck::new(body.required("message")?, bug_shapes::redundant_this(options));
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     let mut all: BTreeMap<String, CheckFactory> =
         PLAIN.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
@@ -48,6 +56,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         "single-value-test-parameter".to_owned(),
         plain(annotation_bugs::single_value_test_parameter),
     );
+    all.insert("redundant-this".to_owned(), CheckFactory::new(redundant_this));
     all.insert(
         "modify-collection-in-loop".to_owned(),
         CheckFactory::new(modify_collection_in_loop),

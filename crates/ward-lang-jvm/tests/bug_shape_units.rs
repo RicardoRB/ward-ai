@@ -37,7 +37,7 @@ fn a_long_literal_cast_to_long_is_left_alone() {
 
 #[test]
 fn a_member_hidden_by_a_lambda_parameter_keeps_its_qualifier() {
-    let find = bug_shapes::redundant_this();
+    let find = bug_shapes::redundant_this(bug_shapes::RedundantThisOptions { check_methods: false, allow_adjacent_to_required_this: true });
     let hidden = "class A { int n; void f() {\n java.util.function.IntUnaryOperator g = n -> this.n + n;\n } }\n";
     assert!(lines(&find, hidden).is_empty());
     let plain = "class A { int n; int f() {\n return this.n; } }\n";
@@ -46,7 +46,7 @@ fn a_member_hidden_by_a_lambda_parameter_keeps_its_qualifier() {
 
 #[test]
 fn an_inherited_member_keeps_its_qualifier() {
-    let find = bug_shapes::redundant_this();
+    let find = bug_shapes::redundant_this(bug_shapes::RedundantThisOptions { check_methods: false, allow_adjacent_to_required_this: true });
     assert!(lines(&find, "class A extends B { int f() { return this.inherited; } }\n").is_empty());
 }
 

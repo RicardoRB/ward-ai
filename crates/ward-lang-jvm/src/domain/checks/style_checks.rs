@@ -23,61 +23,6 @@ fn is_simple_name(name: &str) -> bool {
     !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '$')
 }
 
-/// The `arguments` of the `new` expression `expression` is, unless it declares a class body.
-fn constructor_arguments(expression: &SyntaxNode) -> Option<&SyntaxNode> {
-    if !has(expression, "'new'") {
-        return None;
-    }
-    let rest = kid(kid(expression, "creator")?, "classCreatorRest")?;
-    if has(rest, "classBody") {
-        return None;
-    }
-    kid(rest, "arguments")
-}
-
-/// A `throw new X()` whose constructor call has no argument.
-pub fn throw_without_context() -> FindBoxed {
-    Box::new(|root, _| {
-        visits(root, &|k| k == STATEMENT)
-            .into_iter()
-            .map(|v| v.node)
-            .filter(|s| has(s, "'throw'"))
-            .filter(|s| {
-                kid(s, EXPRESSION)
-                    .and_then(constructor_arguments)
-                    .is_some_and(|arguments| !has(arguments, "expressionList"))
-            })
-            .map(|s| Hit::at(s.span))
-            .collect()
-    })
-}
-
-/// `new X(caught.getMessage())` inside the `catch` of `caught`: the message alone is passed on.
-pub fn cause_message_in_constructor() -> FindBoxed {
-    Box::new(|root, _| {
-        let mut hits = Vec::new();
-        for catch in visits(root, &|k| k == "catchClause").into_iter().map(|v| v.node) {
-            let Some(caught) = kid(catch, "identifier").map(text) else {
-                continue;
-            };
-            let call = format!("{caught}.getMessage()");
-            hits.extend(
-                all_descendants(catch)
-                    .into_iter()
-                    .filter(|n| n.kind == EXPRESSION)
-                    .filter(|n| {
-                        constructor_arguments(n)
-                            .and_then(|arguments| kid(arguments, "expressionList"))
-                            .is_some_and(|list| list.children.len() == 1 && text(list) == call)
-                    })
-                    .filter(|n| !cause_attached_later(catch, n))
-                    .map(|n| Hit::at(n.span)),
-            );
-        }
-        hits
-    })
-}
-
 fn binds_variable(tokens: &[&str]) -> bool {
     let is_name = |t: &str| t.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_' || c == '$');
     match tokens {
@@ -86,45 +31,56 @@ fn binds_variable(tokens: &[&str]) -> bool {
     }
 }
 
-fn unfinal_pattern(target: &SyntaxNode) -> bool {
+/// The name a type pattern or the typed target of an `instanceof` binds, when it is not final.
+fn unfinal_pattern_name(target: &SyntaxNode) -> Option<String> {
     let tokens: Vec<&str> = leaves(target).into_iter().map(leaf_text).collect();
     match target.kind.as_str() {
-        "pattern" => {
-            !tokens.contains(&"(") && !kids(target, "variableModifier").iter().any(|m| text(m) == "final")
-        }
-        "typeType" => binds_variable(&tokens),
-        _ => false,
+        "pattern" => (!tokens.contains(&"(") && !kids(target, "variableModifier").iter().any(|m| text(m) == "final"))
+            .then(|| kid(target, "variableDeclarators").map(text))
+            .flatten(),
+        "typeType" => binds_variable(&tokens).then(|| tokens[tokens.len() - 1].to_owned()),
+        _ => None,
     }
 }
 
-/// Whether the created exception is kept in a variable that gets its cause by `initCause`.
-fn cause_attached_later(catch: &SyntaxNode, created: &SyntaxNode) -> bool {
-    all_descendants(catch)
-        .into_iter()
-        .filter(|d| d.kind == "variableDeclarator")
-        .filter(|d| {
-            d.children
-                .last()
-                .is_some_and(|init| init.span.start_offset() == created.span.start_offset())
-        })
-        .filter_map(|d| d.children.first().map(text))
-        .any(|name| {
-            let attach = format!("{name}.initCause(");
-            all_descendants(catch)
-                .into_iter()
-                .any(|n| n.kind == EXPRESSION && text(n).starts_with(&attach))
-        })
+/// Whether `name` is assigned, incremented or decremented anywhere in `scope`.
+fn assigned_in(scope: &SyntaxNode, name: &str) -> bool {
+    all_descendants(scope).into_iter().filter(|n| n.kind == EXPRESSION).any(|n| match n.children.as_slice() {
+        [target, op, _] => text(target) == name && ASSIGNMENTS.contains(&op.kind.as_str()),
+        [first, second] => {
+            let step = |n: &SyntaxNode| matches!(n.kind.as_str(), "'++'" | "'--'");
+            (step(second) && text(first) == name) || (step(first) && text(second) == name)
+        }
+        _ => false,
+    })
 }
 
-/// A type pattern after `instanceof` whose variable is not declared `final`.
+/// A type pattern, after `instanceof` or in a `case`, whose variable is not declared `final` and is
+/// never assigned in the block that holds it.
 pub fn unfinal_pattern_variable() -> FindBoxed {
     Box::new(|root, _| {
-        visits(root, &|k| k == EXPRESSION)
-            .into_iter()
-            .map(|v| v.node)
-            .filter(|e| has(e, "'instanceof'") && e.children.last().is_some_and(unfinal_pattern))
-            .map(|e| Hit::at(e.span))
-            .collect()
+        let mut hits = Vec::new();
+        for visit in visits(root, &|k| k == EXPRESSION || k == "pattern") {
+            let node = visit.node;
+            let (target, reported) = if node.kind == EXPRESSION {
+                match node.children.last().filter(|_| has(node, "'instanceof'")) {
+                    Some(target) => (target, node),
+                    None => continue,
+                }
+            } else if visit.parent().is_some_and(|p| p.kind == EXPRESSION && has(p, "'instanceof'")) {
+                continue;
+            } else {
+                (node, node)
+            };
+            let Some(name) = unfinal_pattern_name(target) else {
+                continue;
+            };
+            let scope = visit.ancestors.iter().rev().find(|a| a.kind == "block").copied().unwrap_or(root);
+            if !assigned_in(scope, &name) {
+                hits.push(Hit::at(reported.span));
+            }
+        }
+        hits
     })
 }
 

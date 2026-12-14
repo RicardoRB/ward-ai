@@ -72,6 +72,19 @@ message = "modifier is redundant; the language implies it"
 '''
 
 [[rules]]
+id = "ward:java/redundant-modifier-compact-source"
+language = "java"
+min-java-release = 25
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "redundant-modifier-compact-source"
+message = "modifier is redundant on a member declared directly in a compact source file"
+'''
+
+[[rules]]
 id = "ward:java/suppress-warnings"
 language = "java"
 capability = "SYNTAX"

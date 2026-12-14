@@ -5,4 +5,4 @@ class-member-implied-modifier = "implemented"
 interface-member-implied-modifier = "implemented"
 modifier-order = "implemented"
 redundant-modifier = "implemented"
-redundant-modifier-compact-source = { status = "planned", issue = "#932" }
+redundant-modifier-compact-source = "implemented"
