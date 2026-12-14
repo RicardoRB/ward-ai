@@ -2,7 +2,7 @@
 //! method and never assigned again in its block. A local function does the same and can call
 //! itself. A variable of an expression-tree type is left out.
 
-use super::tokens;
+use crate::domain::syntax::tokens;
 use crate::domain::modern::{single_variable, statement};
 use crate::domain::syntax::{child, is_assignment, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};

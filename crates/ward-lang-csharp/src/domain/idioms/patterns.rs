@@ -3,7 +3,8 @@
 //! 2. `(e as U)?.Member`, a member read through `?.` on an `as` expression;
 //! 3. `if (v is U) { T x = (U)v; ... }`, a cast of the value the `is` check just tested.
 
-use super::{is_tokens, tokens};
+use super::is_tokens;
+use crate::domain::syntax::tokens;
 use crate::domain::modern::{pairs, single_variable};
 use crate::domain::syntax::{child, sole_descendant};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};

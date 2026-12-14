@@ -3,7 +3,7 @@
 //! constructors of its own class (as `x = v;` or `this.x = v;`, outside any lambda). It is never
 //! passed by `ref` or `out`, and no other statement of the file assigns a name like it.
 
-use super::tokens;
+use crate::domain::syntax::tokens;
 use crate::domain::syntax::{child, children, is_assignment, text};
 use crate::domain::typed::{Member, TypeDecl, type_declarations};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};

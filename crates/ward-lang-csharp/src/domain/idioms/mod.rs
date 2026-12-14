@@ -25,22 +25,8 @@ pub(crate) use primary::primary_constructor_preferred;
 pub(crate) use readonly_field::field_could_be_readonly;
 pub(crate) use top_level::top_level_statements_preferred;
 
-use crate::domain::syntax::children;
+use crate::domain::syntax::{children, tokens};
 use ward_analysis_api::domain::ir::SyntaxNode;
-
-/// The tokens under `node`, in order.
-pub(crate) fn tokens(node: &SyntaxNode) -> Vec<String> {
-    let mut out = Vec::new();
-    collect(node, &mut out);
-    out
-}
-
-fn collect(node: &SyntaxNode, out: &mut Vec<String>) {
-    if node.children.is_empty() {
-        out.push(node.fields.get("text").cloned().unwrap_or_default());
-    }
-    node.children.iter().for_each(|c| collect(c, out));
-}
 
 /// Whether the tokens under `node` are exactly `expected`.
 fn is_tokens(node: &SyntaxNode, expected: &[&str]) -> bool {

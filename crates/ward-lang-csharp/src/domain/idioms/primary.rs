@@ -3,7 +3,8 @@
 //! `this.x = p;`), and that calls no other constructor of the type. The parameters of a primary
 //! constructor say the same with less code. The constructor is reported.
 
-use super::{is_tokens, statements_of, tokens};
+use super::{is_tokens, statements_of};
+use crate::domain::syntax::tokens;
 use crate::domain::modern::statement;
 use crate::domain::syntax::{child, children, is_assignment, name_text, sole_descendant, text};
 use crate::domain::typed::{TypeDecl, type_declarations};

@@ -5,7 +5,7 @@
 //! the language itself asks for are left out; a type whose bases are not all known reports nothing.
 
 use super::tree::type_declarations;
-use crate::domain::idioms::tokens;
+use crate::domain::syntax::tokens;
 use crate::domain::syntax::{child, children, name_text, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;

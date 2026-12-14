@@ -2,7 +2,7 @@
 //! (or `init`) that assigns it from `value`, when nothing else in the file names the field and
 //! its type is the property's. An automatic property says the same. The type must not be partial.
 
-use super::tokens;
+use crate::domain::syntax::tokens;
 use crate::domain::syntax::{child, children, text};
 use crate::domain::typed::{Member, TypeDecl, count, mentions, type_declarations};
 use std::collections::HashMap;
