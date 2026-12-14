@@ -42,6 +42,16 @@ fn named(name: &str) -> Option<Locator> {
         "inline-out-variable" => on_tree(modern::inline_out_variable),
         "identifiers-differ-by-case-only" => on_tree(super::typed::identifiers_differ_by_case_only),
         "private-field-never-used" => on_tree(super::typed::private_field_never_used),
+        "identifier-matches-keyword" => on_tree(super::idioms::identifier_matches_keyword),
+        "string-builder-parameter-in-native-call" => on_tree(super::idioms::string_builder_parameter_in_native_call),
+        "async-method-without-await" => on_tree(super::idioms::async_method_without_await),
+        "coalesce-null-check-statement" => on_tree(super::idioms::coalesce_null_check_statement),
+        "pattern-matching-over-as-or-is-check" => on_tree(super::idioms::pattern_matching_over_as_or_is_check),
+        "primary-constructor-preferred" => on_tree(super::idioms::primary_constructor_preferred),
+        "local-function-instead-of-lambda" => on_tree(super::idioms::local_function_instead_of_lambda),
+        "top-level-statements-preferred" => on_tree(super::idioms::top_level_statements_preferred),
+        "field-could-be-readonly" => on_tree(super::idioms::field_could_be_readonly),
+        "auto-property-preferred" => on_tree(super::idioms::auto_property_preferred),
         other => locator(other),
     }
 }

@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 25] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 279] = [
+const OPT_IN_ONLY: [&str; 280] = [
     // Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
     "ward:kotlin/class-data-abstraction-coupling",
     "ward:kotlin/double-mutability-for-collection",
@@ -380,6 +380,8 @@ const OPT_IN_ONLY: [&str; 279] = [
     "ward:csharp/out-of-range-guard-throw-helper",
     "ward:csharp/redundant-lambda",
     "ward:csharp/string-format-without-provider",
+    // a name that matches a reserved word of another .NET language: only a project that ships a library for several languages wants it
+    "ward:csharp/identifier-matches-keyword",
     // the corpus labels a false positive for each: a name the type checker does not know is a runtime global, and a file or binary is reached through a document or a process call the import graph does not read
     "ward:typescript/no-undef",
     "ward:typescript/knip-files",

@@ -6,13 +6,13 @@ use crate::domain::syntax::{child, children, has_token, is_assignment, name_text
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// Every pair of neighbouring children, at any depth under `node`, without their statement wrappers.
-fn pairs<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, &'a SyntaxNode)>) {
+pub(super) fn pairs<'a>(node: &'a SyntaxNode, found: &mut Vec<(&'a SyntaxNode, &'a SyntaxNode)>) {
     found.extend(node.children.windows(2).map(|pair| (statement(&pair[0]), statement(&pair[1]))));
     node.children.iter().for_each(|c| pairs(c, found));
 }
 
 /// A statement without the single-child wrappers that only name its group.
-fn statement(node: &SyntaxNode) -> &SyntaxNode {
+pub(super) fn statement(node: &SyntaxNode) -> &SyntaxNode {
     match node.children.as_slice() {
         [only] if matches!(node.kind.as_str(), "statement" | "embedded_statement" | "selection_statement" | "jump_statement") => {
             statement(only)
@@ -22,7 +22,7 @@ fn statement(node: &SyntaxNode) -> &SyntaxNode {
 }
 
 /// The name and the declarator of a declaration statement that declares one variable.
-fn single_variable(node: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
+pub(super) fn single_variable(node: &SyntaxNode) -> Option<(String, &SyntaxNode)> {
     let declaration = child(node, "local_variable_declaration")?;
     let mut declarators = children(declaration, "local_variable_declarator");
     let declarator = declarators.next().filter(|_| declarators.next().is_none())?;

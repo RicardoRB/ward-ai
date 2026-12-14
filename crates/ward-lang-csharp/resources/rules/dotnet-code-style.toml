@@ -414,3 +414,141 @@ check = "csharp-scan"
 rule = "inline-out-variable"
 message = "declare the out variable in the call instead of on a line of its own"
 '''
+
+[[rules]]
+id = "ward:csharp/async-method-without-await"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "async-method-without-await"
+message = "the async function never awaits, so it runs synchronously inside a state machine; remove async and return the result"
+'''
+
+[[rules]]
+id = "ward:csharp/coalesce-null-check-statement"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "coalesce-null-check-statement"
+message = "the null check right after the declaration can be folded into the initializer with ??"
+'''
+
+[[rules]]
+id = "ward:csharp/pattern-matching-over-as-or-is-check"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "pattern-matching-over-as-or-is-check"
+message = "use a type pattern instead of an as or is check followed by a null test, a cast or a null-conditional access"
+'''
+
+[[rules]]
+id = "ward:csharp/primary-constructor-preferred"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "primary-constructor-preferred"
+message = "the constructor only copies its parameters into members; declare them as a primary constructor"
+'''
+
+[[rules]]
+id = "ward:csharp/local-function-instead-of-lambda"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "local-function-instead-of-lambda"
+message = "the variable is only ever given this lambda; declare a local function instead"
+'''
+
+[[rules]]
+id = "ward:csharp/top-level-statements-preferred"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "top-level-statements-preferred"
+message = "the type only holds Main; write its body as top-level statements"
+'''
+
+[[rules]]
+id = "ward:csharp/field-could-be-readonly"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "field-could-be-readonly"
+message = "the field is only set by its initializer or a constructor; mark it readonly"
+'''
+
+[[rules]]
+id = "ward:csharp/auto-property-preferred"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "auto-property-preferred"
+message = "the property only wraps a private field that nothing else uses; make it an automatic property"
+'''
+
+[[rules]]
+id = "ward:csharp/simplifiable-default-expression"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["local_variable_declaration", "field_declaration", "parameter"]
+shape = [
+  "(local_variable_declaration (local_variable_type $t) (local_variable_declarator _ '=' (local_variable_initializer (explicitly_typed_default 'default' '(' $t ')'))))",
+  "(field_declaration $t (variable_declarators (variable_declarator _ '=' (variable_initializer (explicitly_typed_default 'default' '(' $t ')')))) ';')",
+  "(parameter $t _ (default_argument '=' (explicitly_typed_default 'default' '(' $t ')')))",
+]
+message = "the type of default(T) is the declared type, so the literal default says the same"
+'''
+
+[[rules]]
+id = "ward:csharp/unbound-generic-in-nameof"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression 'nameof' '(' (argument_list (argument (simple_name _ (type_argument_list '<' (type_argument ..) .. '>')))) ')')",
+]
+message = "nameof can take the generic type without its type arguments; write the name with an empty argument list"
+'''

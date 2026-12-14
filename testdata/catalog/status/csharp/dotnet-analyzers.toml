@@ -81,8 +81,8 @@ generic-math-interface-implementation = { status = "planned", issue = "#677" }
 has-flag-wrong-enum-argument = { status = "planned", issue = "#677" }
 hex-string-conversion = "implemented"
 identifier-contains-type-name = { status = "planned", issue = "#677" }
-identifier-incorrect-suffix = { status = "planned", issue = "#677" }
-identifier-matches-keyword = { status = "planned", issue = "#677" }
+identifier-incorrect-suffix = "implemented"
+identifier-matches-keyword = "implemented"
 identifier-underscore = "implemented"
 identifiers-differ-by-case-only = "implemented"
 ignored-method-result = "implemented"
@@ -107,7 +107,7 @@ member-could-be-static = "implemented"
 memory-manager-finalizer = { status = "planned", issue = "#677" }
 method-complexity = "implemented"
 method-should-be-event = { status = "planned", issue = "#677" }
-method-should-be-property = { status = "planned", issue = "#677" }
+method-should-be-property = "implemented"
 module-initializer-attribute = "implemented"
 multidimensional-array = "implemented"
 multiple-enumeration = { status = "planned", issue = "#1232" }
@@ -158,14 +158,14 @@ static-member-on-generic-type = "implemented"
 static-readonly-constant-field = "implemented"
 stream-memory-overload-missing = { status = "planned", issue = "#677" }
 stream-read-result-ignored = { status = "planned", issue = "#677" }
-string-builder-parameter-in-native-call = { status = "planned", issue = "#677" }
+string-builder-parameter-in-native-call = "implemented"
 string-builder-typed-overload = { status = "planned", issue = "#677" }
 string-compare-equality = "implemented"
 string-comparison-kind = { status = "planned", issue = "#677" }
 string-format-without-provider = "implemented"
 string-search-without-comparison = "implemented"
 struct-without-equals = "implemented"
-symbol-and-member-assigned-in-one-statement = { status = "planned", issue = "#677" }
+symbol-and-member-assigned-in-one-statement = "implemented"
 sync-call-in-async-method = { status = "planned", issue = "#677" }
 task-completion-source-options = "implemented"
 task-delay-not-cancelled-after-when-any = { status = "planned", issue = "#1232" }

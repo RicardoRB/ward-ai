@@ -42,7 +42,7 @@ fn contains(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {
     outer.span.start_offset() <= inner.span.start_offset() && inner.span.end_offset() <= outer.span.end_offset()
 }
 
-fn count(node: &SyntaxNode, names: &mut HashMap<String, usize>, interpolated: &mut Vec<String>) {
+pub(crate) fn count(node: &SyntaxNode, names: &mut HashMap<String, usize>, interpolated: &mut Vec<String>) {
     if node.kind == "identifier" {
         *names.entry(text(node)).or_default() += 1;
     } else if node.children.is_empty() {
@@ -54,7 +54,7 @@ fn count(node: &SyntaxNode, names: &mut HashMap<String, usize>, interpolated: &m
     node.children.iter().for_each(|c| count(c, names, interpolated));
 }
 
-fn mentions(text: &str, name: &str) -> bool {
+pub(crate) fn mentions(text: &str, name: &str) -> bool {
     text.match_indices(name).any(|(at, _)| {
         let before = text[..at].chars().next_back();
         let after = text[at + name.len()..].chars().next();
