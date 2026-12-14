@@ -21,7 +21,7 @@ use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_lang_csharp::application::checks::csharp_providers;
 use ward_lang_csharp::infrastructure::support::csharp_support;
 use ward_lang_csharp::application::CSHARP_RULE_FILES;
-use ward_lang_csharp::domain::types::CSharpTypeFacts;
+use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectSettings};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -88,9 +88,16 @@ fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
     table.iter().map(|(k, v)| (k.clone(), option_value(v))).collect()
 }
 
-/// The supports with the type facts of the project the units of a run make up.
-fn with_project_types(supports: &[FrontendSupport], units: &[SourceUnit]) -> Vec<FrontendSupport> {
-    let facts: Arc<dyn TypeFacts> = Arc::new(CSharpTypeFacts::new());
+/// The supports with the type facts of the project the units of a run make up. A fixture folder
+/// that holds a `net8.txt` is a project that targets .NET 8 with the implicit usings, so the calls of
+/// library methods resolve as they do in a real project.
+fn with_project_types(supports: &[FrontendSupport], units: &[SourceUnit], net8: bool) -> Vec<FrontendSupport> {
+    let settings = if net8 {
+        vec![ProjectSettings { target_frameworks: vec!["net8.0".to_owned()], sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, ..ProjectSettings::default() }]
+    } else {
+        Vec::new()
+    };
+    let facts: Arc<dyn TypeFacts> = Arc::new(CSharpTypeFacts::with_settings(settings));
     supports.iter().map(|support| support.clone().with_type_facts(Arc::clone(&facts)).for_units(units, &std::collections::BTreeMap::new())).collect()
 }
 
@@ -99,7 +106,7 @@ fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path, rule: 
     let types = file.with_file_name("types.json");
     if !types.is_file() {
         if rule.capability() == RuleCapability::Types {
-            return with_project_types(&engine.1, units);
+            return with_project_types(&engine.1, units, file.with_file_name("net8.txt").is_file());
         }
         return engine.1.clone();
     }
@@ -207,7 +214,7 @@ fn every_csharp_rule_matches_its_fixtures() {
             failures.push(format!("{}: {why}", rule.id()));
         }
     }
-    assert_eq!(ran, 341, "every C# rule has fixtures");
+    assert_eq!(ran, 353, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
 }
 
@@ -267,7 +274,7 @@ fn the_corpora_give_the_committed_counts() {
     let mut findings = Vec::new();
     for (name, folder) in projects {
         let units = corpus_units(name, &repository().join("target/corpus/out/csharp").join(folder));
-        let supports = with_project_types(&engine.1, &units);
+        let supports = with_project_types(&engine.1, &units, true);
         let result = engine.0.run(&units, &supports, &rules);
         // `CorpusRun` calls `run` only, so the clone detector of `duplicate-code` reports nothing.
         assert!(result.execution_errors().is_empty(), "{name}: {:?}", result.execution_errors());

@@ -276,7 +276,12 @@ dotnet-analyzers = ["CA1725"]
 [[rule]]
 name = "logging-template-malformed"
 category = "correctness"
-dotnet-analyzers = ["CA1727", "CA2023", "CA2253"]
+dotnet-analyzers = ["CA2023", "CA2253"]
+
+[[rule]]
+name = "logging-placeholder-name-pascal-case"
+category = "style"
+dotnet-analyzers = ["CA1727"]
 
 [[rule]]
 name = "logging-template-not-static"
