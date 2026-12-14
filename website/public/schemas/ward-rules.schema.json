@@ -3547,6 +3547,25 @@
         }
       }
     },
+    "ward:csharp/out-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/parameter-documentation-name-required": {
       "type": "object",
       "additionalProperties": false,
@@ -117192,6 +117211,7 @@
               "csharp.operator-equals-without-equals",
               "csharp.or-pattern-equality-chain",
               "csharp.out-of-range-guard-throw-helper",
+              "csharp.out-parameter",
               "csharp.parameter-documentation-name-required",
               "csharp.parameter-documentation-order",
               "csharp.parameter-documentation-required",
@@ -123144,6 +123164,7 @@
               "csharp.operator-equals-without-equals",
               "csharp.or-pattern-equality-chain",
               "csharp.out-of-range-guard-throw-helper",
+              "csharp.out-parameter",
               "csharp.parameter-documentation-name-required",
               "csharp.parameter-documentation-order",
               "csharp.parameter-documentation-required",
@@ -129464,6 +129485,9 @@
             },
             "out-of-range-guard-throw-helper": {
               "$ref": "#/$defs/ward:csharp~1out-of-range-guard-throw-helper"
+            },
+            "out-parameter": {
+              "$ref": "#/$defs/ward:csharp~1out-parameter"
             },
             "parameter-documentation-name-required": {
               "$ref": "#/$defs/ward:csharp~1parameter-documentation-name-required"
