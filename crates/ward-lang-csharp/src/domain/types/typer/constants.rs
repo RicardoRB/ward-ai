@@ -37,7 +37,7 @@ impl Typer<'_> {
         if member.declared.contains_key(name) {
             return self.constant_local(name, ctx, depth);
         }
-        if ty.part.primary.iter().any(|parameter| parameter == name) {
+        if !self.index.has_constant(name) || ty.part.primary.iter().any(|parameter| parameter == name) {
             return None;
         }
         for owner in std::iter::once(ty.key).chain(ty.part.outer.iter().rev().map(String::as_str)) {
@@ -66,7 +66,7 @@ impl Typer<'_> {
     /// `Type.Name`, where `Type` is a type the project declares.
     fn constant_path(&self, path: &[String], ctx: Ctx<'_>, depth: usize) -> Option<ConstantValue> {
         let (last, owner) = path.split_last()?;
-        if !matches!(self.name_kind(owner.first()?, ctx), NameKind::NotVariable) {
+        if !self.index.has_constant(last) || !matches!(self.name_kind(owner.first()?, ctx), NameKind::NotVariable) {
             return None;
         }
         let typed = self.index.resolve(&TypeExpr::from_text(&owner.join("."))?, &Self::at(ctx)?)?;

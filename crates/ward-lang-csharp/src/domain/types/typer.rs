@@ -15,9 +15,9 @@ use super::lookup::Resolved;
 use super::resolve::{Index, Typed, Where};
 use crate::domain::syntax::{child, children, name_text, text};
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{SpanFacts, TypeMembers, UnitTypeFacts};
 
 const SHAPES: [&str; 6] = ["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
@@ -95,11 +95,15 @@ pub(super) struct Typer<'a> {
     /// The calls resolved, by span, so that a chain of calls is read once.
     calls: RefCell<HashMap<String, Resolved>>,
     shared: HashMap<String, Option<Arc<TypeMembers>>>,
+    /// The spans of the expressions read, so that a chain of nodes with one span is read once.
+    seen: HashSet<Span>,
+    /// The types the keywords name, by keyword.
+    keywords: RefCell<HashMap<String, Option<Typed>>>,
 }
 
 /// The facts by span key of the file `path`.
 pub(super) fn facts_of_file(index: &Index, path: &str, tree: &SyntaxNode) -> HashMap<String, SpanFacts> {
-    let mut typer = Typer { index, path, out: HashMap::new(), calls: RefCell::new(HashMap::new()), shared: HashMap::new() };
+    let mut typer = Typer { index, path, out: HashMap::new(), calls: RefCell::new(HashMap::new()), shared: HashMap::new(), seen: HashSet::new(), keywords: RefCell::new(HashMap::new()) };
     typer.visit(tree, Ctx { ty: None, member: None });
     typer.out
 }
@@ -182,20 +186,26 @@ impl Typer<'_> {
                 }
             }
             "local_variable_declaration" | "non_ref_local_variable_declaration" => self.local_declaration(node, ctx),
-            kind if WRAPPERS.contains(&kind) || EXPRESSIONS.contains(&kind) => {
-                let typed = self.expression(node, ctx, DEPTH);
-                self.put_type(node, typed);
-                if let Some(value) = self.constant(node, ctx) {
-                    self.put(node, SpanFacts { constant: Some(value), ..SpanFacts::default() });
-                }
-                if node.kind == "primary_expression"
-                    && node.children.get(1).is_some_and(|open| text(open) == "(")
-                    && let Some(resolved) = self.invocation(node, ctx, DEPTH)
-                {
-                    self.put(node, SpanFacts { call: Some(resolved.target), ..SpanFacts::default() });
-                }
-            }
+            kind if WRAPPERS.contains(&kind) || EXPRESSIONS.contains(&kind) => self.expression_facts(node, ctx),
             _ => {}
+        }
+    }
+
+    /// The type, the value and the call of an expression. A wrapper has the span of what it wraps,
+    /// so the type and the value are read once, for the outermost of a chain of nodes with one span.
+    fn expression_facts(&mut self, node: &SyntaxNode, ctx: Ctx<'_>) {
+        if self.seen.insert(node.span) {
+            let typed = self.expression(node, ctx, DEPTH);
+            self.put_type(node, typed);
+            if let Some(value) = self.constant(node, ctx) {
+                self.put(node, SpanFacts { constant: Some(value), ..SpanFacts::default() });
+            }
+        }
+        if node.kind == "primary_expression"
+            && node.children.get(1).is_some_and(|open| text(open) == "(")
+            && let Some(resolved) = self.invocation(node, ctx, DEPTH)
+        {
+            self.put(node, SpanFacts { call: Some(resolved.target), ..SpanFacts::default() });
         }
     }
 

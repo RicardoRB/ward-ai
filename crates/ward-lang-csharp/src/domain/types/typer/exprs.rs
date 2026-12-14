@@ -11,7 +11,12 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 impl Typer<'_> {
     /// The type a keyword names, such as `string`.
     pub(super) fn keyword(&self, word: &str) -> Option<Typed> {
-        self.index.resolve(&TypeExpr::from_text(word)?, &Where { levels: &[], outer: &[], own: None, type_params: &[], method_params: &[] })
+        if let Some(known) = self.keywords.borrow().get(word) {
+            return known.clone();
+        }
+        let typed = TypeExpr::from_text(word).and_then(|written| self.index.resolve(&written, &Where { levels: &[], outer: &[], own: None, type_params: &[], method_params: &[] }));
+        self.keywords.borrow_mut().insert(word.to_owned(), typed.clone());
+        typed
     }
 
     /// The type of a literal; `null` and the forms that are not read have none.

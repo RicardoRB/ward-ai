@@ -46,6 +46,8 @@ pub(super) struct Index {
     pub(super) chains: Mutex<HashMap<String, Option<Vec<Typed>>>>,
     /// The static classes that declare extension methods.
     pub(super) extensions: Vec<String>,
+    /// The names of the `const` fields the project declares.
+    constants: BTreeSet<String>,
     /// The namespaces of the library table, which lists only some of their types.
     library_namespaces: BTreeSet<String>,
     /// The type names of the library namespaces the table lists in full.
@@ -66,6 +68,7 @@ impl Index {
             types,
             chains: Mutex::new(HashMap::new()),
             extensions: Vec::new(),
+            constants: BTreeSet::new(),
             namespaces: declared.namespaces,
             library_namespaces: library.namespaces,
             names: library.names,
@@ -74,6 +77,7 @@ impl Index {
             sites: declared.sites,
         };
         index.extensions = index.types.iter().filter(|(_, decl)| decl.parts.iter().any(|part| part.members.iter().any(|m| m.params.first().is_some_and(|p| p.is_this)))).map(|(k, _)| k.clone()).collect();
+        index.constants = index.types.values().flat_map(|decl| decl.parts.iter().flat_map(|part| part.members.iter())).filter(|member| member.mods.contains("const")).map(|member| member.name.clone()).collect();
         // Twice: a base can be a nested type that another base declares.
         for _ in 0..2 {
             let resolved: Vec<(String, Vec<Option<String>>)> = index.types.iter().map(|(name, decl)| (name.clone(), index.bases_of(decl))).collect();
@@ -115,6 +119,11 @@ impl Index {
             return Vec::new();
         }
         part.type_params.iter().chain(method_params).map(|name| (name.clone(), Typed { ty: named(name), decl: None })).collect()
+    }
+
+    /// Whether the project declares a `const` field called `name`.
+    pub fn has_constant(&self, name: &str) -> bool {
+        self.constants.contains(name)
     }
 
     pub fn framework(&self) -> Framework {
