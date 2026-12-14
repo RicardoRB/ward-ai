@@ -2127,3 +2127,151 @@ ward:csharp/inline-out-variable | newtonsoft-json/Src/Newtonsoft.Json.Tests/Util
 ward:csharp/inline-out-variable | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/DateTimeUtilsTests.cs:264 | tp | the variable is declared on the line before the call that passes it as out and could be declared in the call
 ward:csharp/inline-out-variable | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/DateTimeUtilsTests.cs:63 | tp | the variable is declared on the line before the call that passes it as out and could be declared in the call
 ward:csharp/inline-out-variable | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/DateTimeUtilsTests.cs:85 | tp | the variable is declared on the line before the call that passes it as out and could be declared in the call
+ward:csharp/cref-prefix-in-documentation | fluentvalidation/src/FluentValidation/AbstractValidator.cs:366 | tp | the cref value starts with the T: id prefix
+ward:csharp/cref-prefix-in-documentation | fluentvalidation/src/FluentValidation/AssemblyScanner.cs:102 | tp | the cref value starts with the T: id prefix
+ward:csharp/cref-prefix-in-documentation | newtonsoft-json/Src/Newtonsoft.Json/PreserveReferencesHandling.cs:34 | tp | the cref value starts with the T: id prefix
+ward:csharp/enum-flags-attribute-unjustified | fluentvalidation/src/FluentValidation.Tests/EnumValidatorTests.cs:307 | tp | the enum has [Flags] and a value (3 next to 4) that overlaps another member, so it is not one bit or a combination
+ward:csharp/enum-without-zero-value | eshop/src/Ordering.Domain/AggregatesModel/OrderAggregate/OrderStatus.cs:6 | tp | the enum has no member valued zero, or a [Flags] enum whose zero member is not named None
+ward:csharp/enum-without-zero-value | eshop/src/WebhookClient/Services/WebhookType.cs:3 | tp | the enum has no member valued zero, or a [Flags] enum whose zero member is not named None
+ward:csharp/enum-without-zero-value | eshop/src/Webhooks.API/Model/WebhookType.cs:3 | tp | the enum has no member valued zero, or a [Flags] enum whose zero member is not named None
+ward:csharp/enum-without-zero-value | fluentvalidation/src/FluentValidation.Tests/Person.cs:118 | tp | the enum has no member valued zero, or a [Flags] enum whose zero member is not named None
+ward:csharp/enum-without-zero-value | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/StringEnumConverterTests.cs:60 | tp | the enum has no member valued zero, or a [Flags] enum whose zero member is not named None
+ward:csharp/enum-without-zero-value | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/StringEnumConverterTests.cs:75 | tp | the enum has no member valued zero, or a [Flags] enum whose zero member is not named None
+ward:csharp/enum-without-zero-value | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/EnumUtilsTests.cs:237 | tp | the enum has no member valued zero, or a [Flags] enum whose zero member is not named None
+ward:csharp/enum-without-zero-value | newtonsoft-json/Src/Newtonsoft.Json/DefaultValueHandling.cs:39 | tp | the enum has no member valued zero, or a [Flags] enum whose zero member is not named None
+ward:csharp/enum-without-zero-value | newtonsoft-json/Src/Newtonsoft.Json/Linq/MergeNullValueHandling.cs:34 | tp | the enum has no member valued zero, or a [Flags] enum whose zero member is not named None
+ward:csharp/equality-operator-missing-on-value-type | newtonsoft-json/Src/Newtonsoft.Json/Linq/JEnumerable.cs:42 | tp | a public struct overrides Equals(object) and declares no == operator
+ward:csharp/equality-operator-on-reference-type | eshop/src/Ordering.Domain/SeedWork/Entity.cs:75 | tp | a public class overloads ==
+ward:csharp/file-header-missing | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Configurations/ServiceConfigs.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Domain/CartAggregate/CartItem.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Infrastructure/Data/Config/VogenIntIdValueGenerator.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | clean-architecture/sample/src/NimblePros.SampleToDo.Core/ProjectAggregate/Specifications/ProjectByIdWithItemsSpec.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/Data/EventDispatchInterceptor.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | clean-architecture/sample/src/NimblePros.SampleToDo.UseCases/Contributors/Commands/Update/UpdateContributorCommand.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | clean-architecture/sample/src/NimblePros.SampleToDo.Web/Projects/Delete.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | clean-architecture/src/Clean.Architecture.Core/ContributorAggregate/Specifications/ContributorByIdSpec.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | clean-architecture/tests/Clean.Architecture.FunctionalTests/ApiEndpoints/ContributorList.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | eshop/src/ClientApp/Services/Basket/BasketService.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | eshop/src/ClientApp/Validations/ValidatableObject.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | eshop/src/Identity.API/GlobalUsings.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | eshop/src/IntegrationEventLogEF/EventStateEnum.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | eshop/src/Ordering.Domain/AggregatesModel/OrderAggregate/OrderItem.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | eshop/src/Ordering.Domain/SeedWork/IAggregateRoot.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | eshop/src/PaymentProcessor/IntegrationEvents/Events/OrderPaymentSucceededIntegrationEvent.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | eshop/src/eShop.ServiceDefaults/ClaimsPrincipalExtensions.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | eshop/tests/ClientApp.UnitTests/Mocks/MockSettingsService.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | eshop/tests/eShop.AppHost.UnitTests/AppHostConfigurationTests.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/file-header-missing | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Friend.cs:1 | tp | the file starts directly with code, no header comment at all
+ward:csharp/identifier-contains-type-name | clean-architecture/sample/src/NimblePros.SampleToDo.Core/Interfaces/IToDoItemSearchService.cs:8 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | eshop/src/ClientApp/Extensions/DictionaryExtensions.cs:12 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | eshop/src/ClientApp/Extensions/DictionaryExtensions.cs:5 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | eshop/src/EventBus/Extensions/GenericTypeExtensions.cs:22 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | fluentvalidation/src/FluentValidation.Tests/Person.cs:35 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | fluentvalidation/src/FluentValidation.Tests/Person.cs:58 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | fluentvalidation/src/FluentValidation.Tests/ValidateAndThrowTester.cs:278 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | fluentvalidation/src/FluentValidation/TestHelper/ValidatorTestExtensions.cs:109 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | fluentvalidation/src/FluentValidation/TestHelper/ValidatorTestExtensions.cs:86 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/DefaultValueHandlingTests.cs:422 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/DefaultValueHandlingTests.cs:529 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/ConverableMembers.cs:39 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/ConverableMembers.cs:43 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/ConvertableIntTestClass.cs:33 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/NullableTestClass.cs:33 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ExpressionReflectionDelegateFactoryTests.cs:245 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/LateboundReflectionDelegateFactoryTests.cs:140 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | newtonsoft-json/Src/Newtonsoft.Json/JsonSerializer.cs:1046 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | newtonsoft-json/Src/Newtonsoft.Json/JsonSerializer.cs:857 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/identifier-contains-type-name | newtonsoft-json/Src/Newtonsoft.Json/JsonSerializerSettings.cs:398 | tp | a word of the parameter or member name is a data type name, as the rule names
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/ConditionalPropertiesTests.cs:63 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/PerformanceTests.cs:70 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1307.cs:58 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JArray.cs:115 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JArray.cs:127 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JArray.cs:160 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JArray.cs:175 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JArray.cs:197 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JArray.cs:210 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JConstructor.cs:228 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JConstructor.cs:240 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JObject.cs:397 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JObject.cs:412 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JObject.cs:450 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JObject.cs:468 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JObject.cs:490 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JObject.cs:503 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JProperty.cs:379 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/modifiers-out-of-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JProperty.cs:391 | tp | the modifiers are not in the order of the rule (new before static, access first)
+ward:csharp/static-field-initialized-in-static-constructor | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/GeometricForms/Shape.cs:44 | tp | the static constructor only assigns static fields of the type
+ward:csharp/static-field-initialized-in-static-constructor | newtonsoft-json/Src/Newtonsoft.Json/DefaultJsonNameTable.cs:43 | tp | the static constructor only assigns static fields of the type
+ward:csharp/static-field-initialized-in-static-constructor | newtonsoft-json/Src/Newtonsoft.Json/JsonSerializerSettings.cs:447 | tp | the static constructor only assigns static fields of the type
+ward:csharp/static-field-initialized-in-static-constructor | newtonsoft-json/Src/Newtonsoft.Json/JsonWriter.cs:114 | tp | the static constructor only assigns static fields of the type
+ward:csharp/static-field-initialized-in-static-constructor | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeParser.cs:40 | tp | the static constructor only assigns static fields of the type
+ward:csharp/static-field-initialized-in-static-constructor | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeUtils.cs:46 | tp | the static constructor only assigns static fields of the type
+ward:csharp/static-field-initialized-in-static-constructor | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ReflectionUtils.cs:88 | tp | the static constructor only assigns static fields of the type
+ward:csharp/static-holder-type-not-static | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Constants.cs:3 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | clean-architecture/sample/src/NimblePros.SampleToDo.UseCases/Constants.cs:3 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | clean-architecture/src/Clean.Architecture.UseCases/Constants.cs:3 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | eshop/src/ClientApp/Platforms/MacCatalyst/Program.cs:5 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | eshop/src/ClientApp/Platforms/iOS/Program.cs:5 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | eshop/src/HybridApp/Platforms/MacCatalyst/Program.cs:6 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | eshop/src/HybridApp/Platforms/iOS/Program.cs:6 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | eshop/src/Identity.API/Configuration/Config.cs:3 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | eshop/src/Identity.API/Models/ConsentViewModels/ConsentOptions.cs:3 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | eshop/src/Identity.API/Quickstart/Account/AccountOptions.cs:6 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | eshop/src/Identity.API/Quickstart/Consent/ConsentOptions.cs:7 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | newtonsoft-json/Src/Newtonsoft.Json.TestConsole/Program.cs:35 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/TraceWriterTests.cs:63 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestFixtureBase.cs:62 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/ConstantTestClass.cs:32 | tp | a public class with no base list that holds only static members
+ward:csharp/static-holder-type-not-static | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/MyFactory.cs:28 | tp | a public class with no base list that holds only static members
+ward:csharp/switch-expression-preferred | fluentvalidation/src/FluentValidation/Internal/PropertyChain.cs:125 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2392 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Bson/BsonReader.cs:192 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Bson/BsonReader.cs:524 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/JsonPosition.cs:62 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/JsonReader.cs:1125 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/JsonTextReader.cs:1021 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/JsonValidatingReader.cs:357 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/JsonWriter.cs:743 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/JsonWriter.cs:818 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JTokenReader.cs:138 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/JPath.cs:664 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Schema/JsonSchemaGenerator.cs:235 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Schema/JsonSchemaGenerator.cs:484 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:2659 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:376 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeUtils.cs:532 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeUtils.cs:64 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ReflectionUtils.cs:154 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/switch-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ReflectionUtils.cs:475 | tp | every section returns or assigns the same variable (or throws) and a default exists
+ward:csharp/throw-expression-preferred | fluentvalidation/src/FluentValidation/DefaultValidatorOptions.cs:445 | tp | a null check that throws is followed by the assignment of the checked value
+ward:csharp/throw-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/DefaultValueHandlingTests.cs:451 | tp | a null check that throws is followed by the assignment of the checked value
+ward:csharp/throw-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2389 | tp | a null check that throws is followed by the assignment of the checked value
+ward:csharp/throw-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/FooConstructor.cs:37 | tp | a null check that throws is followed by the assignment of the checked value
+ward:csharp/throw-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/JsonConverterAttribute.cs:58 | tp | a null check that throws is followed by the assignment of the checked value
+ward:csharp/throw-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/JsonSerializer.cs:144 | tp | a null check that throws is followed by the assignment of the checked value
+ward:csharp/throw-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/JsonSerializer.cs:96 | tp | a null check that throws is followed by the assignment of the checked value
+ward:csharp/throw-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/JsonTextReader.cs:122 | tp | a null check that throws is followed by the assignment of the checked value
+ward:csharp/throw-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/JsonTextReader.cs:86 | tp | a null check that throws is followed by the assignment of the checked value
+ward:csharp/throw-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/JsonTextWriter.cs:153 | tp | a null check that throws is followed by the assignment of the checked value
+ward:csharp/throw-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/JsonTextWriter.cs:78 | tp | a null check that throws is followed by the assignment of the checked value
+ward:csharp/uri-typed-as-string | eshop/src/ClientApp/Models/Marketing/CampaignItem.cs:15 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/src/ClientApp/Services/RequestProvider/IRequestProvider.cs:11 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/src/ClientApp/Services/RequestProvider/IRequestProvider.cs:5 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/src/ClientApp/Services/Settings/ISettingsService.cs:18 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/src/Identity.API/Models/AccountViewModels/RedirectViewModel.cs:5 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/src/Identity.API/Models/ConsentViewModels/ConsentInputModel.cs:8 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/src/Identity.API/Quickstart/Account/LoggedOutViewModel.cs:9 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/src/Identity.API/Quickstart/Account/RedirectViewModel.cs:10 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/src/Ordering.API/Application/Models/BasketItem.cs:11 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/src/WebAppComponents/Item/ItemHelper.cs:7 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/src/WebAppComponents/Services/IProductImageUrlProvider.cs:10 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/src/WebAppComponents/Services/IProductImageUrlProvider.cs:7 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/src/WebhookClient/Services/WebhookResponse.cs:6 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/src/WebhookClient/Services/WebhookSubscriptionRequest.cs:5 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | eshop/tests/Application.UnitTests/IdentityConfigurationTests.cs:62 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/PerformanceTests.cs:163 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/PerformanceTests.cs:168 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/DeserializeConstructorHandling.cs:47 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/SerializationTests.cs:960 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
+ward:csharp/uri-typed-as-string | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1260 | tp | a string parameter, return value or property whose name has the word Uri, Url or Urn
