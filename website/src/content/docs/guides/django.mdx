@@ -162,7 +162,8 @@ roots = ["mysite", "products"]
 
 ## A first check
 
-Run the `default` profile, the one the agent hook runs, and then the slower gates:
+Run the `default` profile, which has the same gates as the agent hook plus the Git commit check, and then the
+slower gates:
 
 ```sh
 ward check
@@ -205,7 +206,7 @@ def product_list(request: HttpRequest) -> JsonResponse:
 ```
 
 The code runs. The hook Ward installed runs after the edit, sends the
-edited file to the `default` profile and, when a gate fails, writes this to stderr and exits with `2`.
+edited file to the `edit` profile and, when a gate fails, writes this to stderr and exits with `2`.
 This is what Claude Code receives:
 
 ```text
