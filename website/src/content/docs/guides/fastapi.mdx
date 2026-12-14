@@ -179,10 +179,10 @@ on one gate, and only one. The hook Ward installed runs after the edit, checks t
 receives:
 
 ```text
-ward: 1502 rule(s), 1 finding(s)
+ward: 1574 rule(s), 1 finding(s), 0 file(s) analysed, 9 read from the cache
 ```
 
-The hook gives the gate and its summary. The detail comes from the same partial check:
+The hook gives the gate and its summary; the file counts depend on the cache. The detail comes from the same partial check:
 
 ```sh
 ward check --path inventory/routers/items.py
@@ -191,6 +191,8 @@ ward check --path inventory/routers/items.py
 ```text
 Quality Gate: FAILED
 1 passed · 1 failed · 0 skipped (1 errors · 0 warnings)
+ward: 0 file(s) analysed, 9 read from the cache
+Findings: 1 production · 0 test
 
 Command:
 
