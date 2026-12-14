@@ -372,3 +372,107 @@ fn a_conversion_operator_keeps_a_call_from_being_ruled_out() {
     assert_eq!(call(&p, "A.cs", "F(m)"), None, "Money may convert to either");
     assert_eq!(call(&p, "A.cs", "F(s)").as_deref(), Some("P.F"));
 }
+
+fn locals(p: &Project, names: &[(&str, Option<&str>)]) {
+    for (name, expected) in names {
+        assert_eq!(p.facts_at_declarator("K.cs", name).as_deref(), *expected, "{name}");
+    }
+}
+
+const LITERALS: &str = "class K { void M(object x, int a) { var s = $\"a{a}\"; var n = 0x1F; var l = 5L; var f = 1.5f; var d = 2.0; var m = 3m; var u = 7u; var ul = 7UL; var big = 4294967296; var c = 'c'; var b = true; var z = null; var str = @\"raw\"; var bin = 0b101; var dd = default; } }";
+
+#[test]
+fn every_literal_form_has_its_specification_type_and_null_has_none() {
+    let p = project(&[("K.cs", LITERALS)]);
+    locals(
+        &p,
+        &[
+            ("s", Some("System.String")),
+            ("n", Some("System.Int32")),
+            ("l", Some("System.Int64")),
+            ("f", Some("System.Single")),
+            ("d", Some("System.Double")),
+            ("m", Some("System.Decimal")),
+            ("u", Some("System.UInt32")),
+            ("ul", Some("System.UInt64")),
+            ("big", Some("System.Int64")),
+            ("c", Some("System.Char")),
+            ("b", Some("System.Boolean")),
+            ("z", None),
+            ("str", Some("System.String")),
+            ("bin", Some("System.Int32")),
+            ("dd", None),
+        ],
+    );
+    assert_eq!(p.type_at("K.cs", "literal", "0x1F").as_deref(), Some("System.Int32"));
+}
+
+#[test]
+fn casts_as_typeof_nameof_default_and_the_conditional_give_the_type_they_name() {
+    let source = "namespace N { class O {} class K { void M(object x, int a, bool k) { var cast = (O)x; var asx = x as O; var ty = typeof(int); var nm = nameof(a); var df = default(O); var same = k ? 1 : 2; var mixed = k ? 1 : 2L; var par = (a); var nul = x as int?; } } }";
+    let p = project(&[("K.cs", source)]);
+    locals(
+        &p,
+        &[
+            ("cast", Some("N.O")),
+            ("asx", Some("N.O")),
+            ("ty", Some("System.Type")),
+            ("nm", Some("System.String")),
+            ("df", Some("N.O")),
+            ("same", Some("System.Int32")),
+            ("mixed", None),
+            ("par", Some("System.Int32")),
+            ("nul", Some("System.Nullable")),
+        ],
+    );
+}
+
+#[test]
+fn operators_follow_the_numeric_promotions_and_string_concatenation_needs_known_operands() {
+    let source = "class K { string name; void M(int a, long b, byte c, double d, string s, object o, bool k, uint u) { var sum = a + 2; var wide = b * 2; var small = c + c; var real = a / d; var cat = s + a; var cat2 = \"x\" + s; var cmp = a < b; var eq = s == \"q\"; var logic = k && a > 1; var neg = -a; var not = !k; var bit = a & 3; var shl = b << 2; var tester = o is string; var u2 = u + 1; var unknown = s + missing; var sub = u - a; var negu = -u; } }";
+    let p = project(&[("K.cs", source)]);
+    locals(
+        &p,
+        &[
+            ("sum", Some("System.Int32")),
+            ("wide", Some("System.Int64")),
+            ("small", Some("System.Int32")),
+            ("real", Some("System.Double")),
+            ("cat", Some("System.String")),
+            ("cat2", Some("System.String")),
+            ("cmp", Some("System.Boolean")),
+            ("eq", Some("System.Boolean")),
+            ("logic", Some("System.Boolean")),
+            ("neg", Some("System.Int32")),
+            ("not", Some("System.Boolean")),
+            ("bit", Some("System.Int32")),
+            ("shl", Some("System.Int64")),
+            ("tester", Some("System.Boolean")),
+            ("u2", None),
+            ("unknown", None),
+            ("sub", None),
+            ("negu", None),
+        ],
+    );
+}
+
+#[test]
+fn an_enum_combined_with_itself_keeps_its_type_and_await_gives_the_result_of_a_task() {
+    let source = "using System.Threading.Tasks;\nnamespace N { enum F { A = 1, B = 2 } class K { Task<string> Name() => null; Task Done() => null; ValueTask<int> Count() => default; async Task M() { var both = F.A | F.B; var n = await Name(); var c = await Count(); var d = await Done(); } } }";
+    let p = project_with(&[("K.cs", source)], net8());
+    locals(&p, &[("n", Some("System.String")), ("c", Some("System.Int32")), ("d", None), ("both", None)]);
+}
+
+#[test]
+fn a_call_resolves_when_its_arguments_are_expressions_with_types_and_a_constant_int_is_not_held_to_int() {
+    let source = "class A { int Byte(byte b) => 1; int Text(string s) => 2; int Text(int i) => 3; void N(A a, int n) { var one = a.Byte(1 + 2); var onet = a.Text(1 + 2); var two = a.Text(\"x\" + n); var three = a.Text((string)null); var four = a.Text(n * 2); var five = a.Text($\"{n}\"); } }";
+    let p = project(&[("K.cs", source)]);
+    assert_eq!(call(&p, "K.cs", "a.Byte(1+2)"), None, "whether a constant fits a byte depends on its value");
+    assert_eq!(call(&p, "K.cs", "a.Text(1+2)").as_deref(), Some("A.Text"));
+    assert_eq!(call(&p, "K.cs", "a.Text(\"x\"+n)").as_deref(), Some("A.Text"));
+    assert_eq!(call(&p, "K.cs", "a.Text((string)null)").as_deref(), Some("A.Text"));
+    assert_eq!(call(&p, "K.cs", "a.Text(n*2)").as_deref(), Some("A.Text"));
+    assert_eq!(p.facts_at_declarator("K.cs", "five"), None, "an interpolated string also converts to handler types, so it picks no overload");
+    assert_eq!(p.type_at("K.cs", "local_variable_declarator", "four=a.Text(n*2)").as_deref(), Some("System.Int32"));
+    assert_eq!(p.type_at("K.cs", "local_variable_declarator", "two=a.Text(\"x\"+n)").as_deref(), Some("System.Int32"));
+}

@@ -79,8 +79,9 @@ impl Typer<'_> {
         }
         match inner.kind.as_str() {
             "lambda_expression" => child(inner, "anonymous_function_signature").map_or(Arg::Unknown, |signature| Arg::Lambda(parameters(signature))),
-            "literal" if inner.children.len() == 1 && inner.children[0].kind == "Integer_Literal" && text(inner).chars().all(|c| c.is_ascii_digit()) => Arg::Int,
-            _ => self.expression(node, ctx, depth).map_or(Arg::Unknown, Arg::Known),
+            // An interpolated string converts to the types its handlers name as well.
+            "interpolated_string_expression" => Arg::Unknown,
+            kind => self.expression(node, ctx, depth).map_or(Arg::Unknown, |typed| constant_argument(kind, typed)),
         }
     }
 
@@ -172,6 +173,17 @@ impl Typer<'_> {
             }
         }
         if self.has_static_using(ctx) { NameKind::Unknown } else { NameKind::NotVariable }
+    }
+}
+
+/// An argument of a known type. An expression made of literals and operators may be a constant,
+/// which converts to the narrower integer types when it fits, so an `int` one is not held to `int`.
+fn constant_argument(kind: &str, typed: Typed) -> Arg {
+    let shaped = matches!(kind, "literal" | "shift_expression" | "operator_expression" | "unary_expression" | "parenthesized_expression" | "conditional_expression" | "cast_expression");
+    match typed.ty.name.as_str() {
+        "System.Int32" if shaped && typed.ty.array_depth == 0 => Arg::Int,
+        "System.Int64" if shaped => Arg::Unknown,
+        _ => Arg::Known(typed),
     }
 }
 

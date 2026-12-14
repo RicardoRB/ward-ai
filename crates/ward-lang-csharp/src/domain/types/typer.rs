@@ -4,6 +4,9 @@
 //! lambda parameter or a pattern variable, shadows a field, so it is unknown.
 
 mod calls;
+mod exprs;
+mod literal;
+mod operators;
 
 use super::expr::TypeExpr;
 use super::members::{key_of, members, shape};
@@ -18,7 +21,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{SpanFacts, TypeMembers, UnitTypeFacts};
 
 const SHAPES: [&str; 6] = ["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
-const WRAPPERS: [&str; 10] = [
+const WRAPPERS: [&str; 11] = [
     "expression",
     "non_assignment_expression",
     "conditional_expression",
@@ -26,9 +29,23 @@ const WRAPPERS: [&str; 10] = [
     "shift_expression",
     "range_expression",
     "unary_expression",
+    "non_sign_unary_expression",
     "primary_expression",
     "argument_value",
     "constant_expression",
+];
+/// The other nodes that get the type of the expression they are.
+const EXPRESSIONS: [&str; 10] = [
+    "simple_name",
+    "this_access",
+    "object_creation_expression",
+    "literal",
+    "interpolated_string_expression",
+    "parenthesized_expression",
+    "cast_expression",
+    "typeof_expression",
+    "default_value_expression",
+    "await_expression",
 ];
 /// The parents of an identifier that uses a name; any other parent declares one.
 const USES: [&str; 3] = ["simple_name", "namespace_or_type_name", "primary_expression"];
@@ -160,7 +177,7 @@ impl Typer<'_> {
                 }
             }
             "local_variable_declaration" | "non_ref_local_variable_declaration" => self.local_declaration(node, ctx),
-            kind if WRAPPERS.contains(&kind) || matches!(kind, "simple_name" | "this_access" | "object_creation_expression") => {
+            kind if WRAPPERS.contains(&kind) || EXPRESSIONS.contains(&kind) => {
                 let typed = self.expression(node, ctx, DEPTH);
                 self.put_type(node, typed);
                 if node.kind == "primary_expression"
@@ -221,10 +238,11 @@ impl Typer<'_> {
             "this_access" => self.index.plain(ctx.ty?.key),
             "simple_name" => self.variable(&name_text(node), ctx, depth),
             "object_creation_expression" => self.written(child(node, "type_")?, ctx),
+            "primary_expression" if Self::is_nameof(node) => self.keyword("string"),
             "primary_expression" if node.children.get(1).is_some_and(|open| text(open) == "(") => self.invocation(node, ctx, depth)?.returns,
             "primary_expression" => self.member_access(node, ctx, depth),
             "literal" => self.literal(node),
-            _ => None,
+            _ => self.composite(node, ctx, depth),
         }
     }
 
@@ -236,17 +254,6 @@ impl Typer<'_> {
         }
         let owner = self.expression(receiver, ctx, depth)?;
         self.index.member_of(&owner, &text(member))
-    }
-
-    /// The type of a string, character or boolean literal.
-    fn literal(&self, node: &SyntaxNode) -> Option<Typed> {
-        let written = match (node.children.as_slice(), text(node).as_str()) {
-            ([only], _) if only.kind.contains("String_Literal") => "string",
-            ([only], _) if only.kind == "Character_Literal" => "char",
-            (_, "true" | "false") => "bool",
-            _ => return None,
-        };
-        self.index.resolve(&TypeExpr::from_text(written)?, &Where { levels: &[], outer: &[], own: None, type_params: &[], method_params: &[] })
     }
 
     fn field(&self, owner: &str, name: &str) -> Option<Typed> {
