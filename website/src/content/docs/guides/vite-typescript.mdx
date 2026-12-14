@@ -200,10 +200,10 @@ file with the `edit` profile. When a gate fails it writes to stderr and exits wi
 Claude Code receives:
 
 ```text
-ward: 441 rule(s), 1 finding(s)
+ward: 487 rule(s), 1 finding(s), 0 file(s) analysed, 4 read from the cache
 ```
 
-The hook gives the gate and its summary. The detail comes from the same partial check:
+The hook gives the gate and its summary; the file counts depend on the cache. The detail comes from the same partial check:
 
 ```sh
 ward check --path src/main.ts
@@ -212,6 +212,8 @@ ward check --path src/main.ts
 ```text
 Quality Gate: FAILED
 1 passed · 1 failed · 0 skipped (1 errors · 0 warnings)
+ward: 0 file(s) analysed, 4 read from the cache
+Findings: 1 production · 0 test
 
 Command:
 
