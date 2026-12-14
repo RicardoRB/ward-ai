@@ -92,7 +92,8 @@ impl AnalysisGate {
     /// follows into other files.
     fn analyse(&self, root: &Path, sources: (&[SourceUnit], &ProjectFiles), rules: &[RuleDefinition], set: &RuleSet, extras: (&ArchitectureFile, &[LanguageTypeFacts])) -> (RuleRunResult, FileCounts) {
         let (units, project) = sources;
-        let (architecture, typed) = extras;
+        let (architecture, all_typed) = extras;
+        let typed = &typed_by_rules(all_typed, rules);
         let toolkit = &self.toolkit;
         let names: BTreeSet<String> = toolkit.frontends.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
         let (files, frontends, dependencies) = toolkit.engine.phase("project index", || {
@@ -309,6 +310,13 @@ fn general_rules(architecture: &ArchitectureFile) -> Vec<RuleDefinition> {
             (!own.is_empty()).then(|| RuleDefinition::new(id, ENGINE_LANGUAGES, RuleCapability::Scopes, AnalysisSeverity::Error, general::encode(&own)).ok())?
         })
         .collect()
+}
+
+/// The type facts of the languages that a rule of `rules` reads types of: the others get none, so
+/// a project read for facts that no rule asks for costs nothing.
+fn typed_by_rules(typed: &[LanguageTypeFacts], rules: &[RuleDefinition]) -> Vec<LanguageTypeFacts> {
+    let asks = |language: AnalysisLanguage| rules.iter().any(|rule| rule.capability() == RuleCapability::Types && rule.languages().contains(&language));
+    typed.iter().filter(|(language, _)| asks(*language)).cloned().collect()
 }
 
 /// The frontend with the native type facts of its language, when the project has some.
@@ -749,5 +757,14 @@ mod tests {
         let typed: Vec<LanguageTypeFacts> = vec![(AnalysisLanguage::Python, Arc::new(NoFacts))];
         assert!(with_types(&FrontendSupport::new(AnalysisLanguage::Python, Arc::clone(&frontend)), &typed).type_facts().is_some());
         assert!(with_types(&FrontendSupport::new(AnalysisLanguage::Java, frontend), &typed).type_facts().is_none());
+    }
+
+    #[test]
+    fn a_language_gets_its_type_facts_only_when_a_rule_reads_its_types() {
+        let typed: Vec<LanguageTypeFacts> = vec![(AnalysisLanguage::CSharp, Arc::new(NoFacts)), (AnalysisLanguage::Python, Arc::new(NoFacts))];
+        let rule = |capability, language| RuleDefinition::new(if language == AnalysisLanguage::CSharp { "ward:csharp/y" } else { "ward:python/y" }, [language], capability, AnalysisSeverity::Error, "check = \"x\"").expect("rule");
+        assert!(typed_by_rules(&typed, &[rule(RuleCapability::Syntax, AnalysisLanguage::CSharp)]).is_empty());
+        let asked = typed_by_rules(&typed, &[rule(RuleCapability::Types, AnalysisLanguage::CSharp), rule(RuleCapability::Syntax, AnalysisLanguage::Python)]);
+        assert_eq!(asked.iter().map(|(language, _)| *language).collect::<Vec<_>>(), vec![AnalysisLanguage::CSharp]);
     }
 }
