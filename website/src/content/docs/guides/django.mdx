@@ -67,6 +67,7 @@ Updated the Python ward dependency group with tools:
 - django-stubs
 - pytest-django
 Warning: The Django project serves HTTP. Git tracks no OpenAPI spec, so openapi-lint and openapi-diff are not offered. Commit openapi.yml or openapi.json under src/main/resources or the project root, then run init again to add them.
+Warning: No layers table was written: init knows no conventional layer folders for this project, so it names none. Add [[checks.ward.layers]] to ward.toml with your own folders, or rules in ward-architecture.toml.
 Wrote Ward section: <project>/.gitignore
 Wrote Ward section: <project>/.editorconfig
 Integration: Created Ward-owned Claude Code edit/write integration (or refreshed it).
@@ -82,7 +83,7 @@ Init changed these files:
 - `mypy.ini`, `pytest.ini` and `.coveragerc` are written only when the project has none. `pytest.ini`
   names the settings module (`DJANGO_SETTINGS_MODULE = mysite.settings`) and `mypy.ini` loads the
   `django-stubs` plugin for the same module. Existing config files are never changed.
-- `ward-rules.toml` selects Ward's Python rules for the preset.
+- `ward-rules.toml` selects Ward's Python rules for the preset, with `languages = ["python"]`.
 - `.claude/` holds the hook that runs Ward after each edit; see [Claude Code](/integrations/claude-code/).
 
 `--dry-run` prints the same plan and writes nothing.
@@ -144,9 +145,9 @@ Ward 0.13 has no Import Linter run. Import rules are native and are part of the 
 places:
 
 - `[[checks.ward.layers]]` forbids dependencies between directories by name. `ward init` writes the
-  `controller` and `repository` boundary of the `layered` style for Python too, and the check passes
-  without any such directory. A Django project rarely has those folders, so this table does nothing
-  until you add layers that match your apps, for example a `services` package.
+  `controller` and `repository` boundary of the `layered` style only for projects whose folders it
+  knows (Java, Kotlin and FastAPI). A Django project rarely has those folders, so init writes no table
+  and says so. Add your own once your apps have layers, for example a `services` package.
 - `ward-architecture.toml` holds free rules such as "this package must not import that one". Under
   `strict`, or with `ward init --architecture layered`, init writes a starter once. See
   [`ward-architecture.toml`](/configuration/ward-architecture/).
@@ -208,15 +209,22 @@ def product_list(request: HttpRequest) -> JsonResponse:
 
 The code runs. The hook Ward installed runs after the edit, sends the
 edited file to the `edit` profile and, when a gate fails, writes this to stderr and exits with `2`.
-This is what Claude Code receives:
+This is what Claude Code receives, one line per failed gate and then each finding with its file, line, rule
+and message (at most 20, then `and N more`):
 
 ```text
+Ward quality findings:
 ward-format: 1 file(s) not formatted
-ward: 1574 rule(s), 4 finding(s), 0 file(s) analysed, 14 read from the cache
+  products/views.py:11 ward-format file is not formatted
+ward: 409 rule(s), 4 finding(s), 0 file(s) analysed, 13 read from the cache
+  products/views.py:11 ward:python/line-length line is longer than 100 characters
+  products/views.py:11 ward:python/sql-injection untrusted data from GET is part of the SQL text that execute runs; pass it as a bound parameter instead
+  products/views.py:11 ward:python/sql-string-formatting the query text is built by formatting or concatenation; pass the values as parameters instead
+  products/views.py:13 ward:python/line-length line is longer than 100 characters
 ```
 
-The hook names each failed gate and its summary; the counts of files depend on the cache. The detail is what
-the same partial check prints:
+The file counts depend on the cache. You can run the same partial check yourself, with a column in each
+location:
 
 ```sh
 ward check --path products/views.py
@@ -224,7 +232,7 @@ ward check --path products/views.py
 
 ```text
 0 passed · 2 failed · 0 skipped (5 errors · 0 warnings)
-ward: 0 file(s) analysed, 14 read from the cache
+ward: 0 file(s) analysed, 13 read from the cache
 Findings: 5 production · 0 test
 
 Command:

@@ -71,7 +71,7 @@ What init changed:
   this project already had it.
 - `mypy.ini` loads the pydantic mypy plugin, so models are type-checked with their field types. `.coveragerc`
   is written too. Both only when the project has none.
-- `ward-rules.toml` selects Ward's Python rules for the preset.
+- `ward-rules.toml` selects Ward's Python rules for the preset, with `languages = ["python"]`.
 - `ward.toml` holds the gates, and `.claude/` the hook that runs Ward after each edit; see
   [Claude Code](/integrations/claude-code/).
 
@@ -179,10 +179,14 @@ on one gate, and only one. The hook Ward installed runs after the edit, checks t
 receives:
 
 ```text
-ward: 1574 rule(s), 1 finding(s), 0 file(s) analysed, 9 read from the cache
+Ward quality findings:
+ward: 409 rule(s), 1 finding(s), 9 file(s) analysed, 0 read from the cache
+  inventory/routers/items.py:5 ward:architecture/layers Layer routers must not depend on repositories: inventory/repositories/stock.py
 ```
 
-The hook gives the gate and its summary; the file counts depend on the cache. The detail comes from the same partial check:
+The hook gives the failed gate and its summary, then each finding with file, line, rule and message (at most
+20, then `and N more`); the file counts depend on the cache. `ward check --path` prints the same finding with
+its column, for a human:
 
 ```sh
 ward check --path inventory/routers/items.py

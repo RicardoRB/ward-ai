@@ -229,10 +229,14 @@ the edited file to the `edit` profile, and a failing gate goes back to the agent
 code 2. This is what Claude Code receives:
 
 ```text
-ward: 1165 rule(s), 1 finding(s), 1 file(s) analysed, 7 read from the cache
+Ward quality findings:
+ward: 1002 rule(s), 1 finding(s), 6 file(s) analysed, 0 read from the cache
+  src/main/java/com/example/shop/controller/ProductController.java:4 ward:architecture/layers Layer controller must not depend on repository: src/main/java/com/example/shop/repository/ProductRepository.java
 ```
 
-The hook names the gate and its summary; the file counts depend on the cache. To see which file and line, run the same partial check:
+The hook gives the failed gate and its summary, then each finding with file, line, rule and message (at most
+20, then `and N more`); the file counts depend on the cache. `ward check --path` prints the same finding with
+its column, for a human:
 
 ```sh
 ward check --path src/main/java/com/example/shop/controller/ProductController.java
@@ -246,7 +250,7 @@ ward check --path src/main/java/com/example/shop/controller/ProductController.ja
 ...
 Quality Gate: FAILED
 1 passed · 1 failed · 0 skipped (1 errors · 0 warnings)
-ward: 0 file(s) analysed, 8 read from the cache
+ward: 0 file(s) analysed, 6 read from the cache
 Findings: 1 production · 0 test
 
 Command:
