@@ -179,6 +179,7 @@ fn methods_carry_their_modifiers_and_parameter_passing() {
     assert_eq!(m.accessibility, Some(Accessibility::Public));
     assert_eq!((m.is_virtual, m.is_override, m.is_sealed), (Some(true), Some(false), Some(false)));
     assert!(m.is_varargs);
+    assert_eq!(m.parameter_names, ["a", "b", "c"]);
     assert_eq!(m.parameter_modifiers, [Some(ParameterModifier::Ref), Some(ParameterModifier::Out), Some(ParameterModifier::Params)]);
     let s = &members.methods[1];
     assert_eq!(s.accessibility, Some(Accessibility::ProtectedInternal));
@@ -590,4 +591,14 @@ fn an_implicit_reference_conversion_is_decided_only_when_every_type_on_the_way_i
     assert_eq!(converts(&p, &generic("System.Collections.Generic.List", &["N.Leaf"]), &generic("System.Collections.Generic.IEnumerable", &["N.Leaf"])), Some(true));
     let array = TypeRef { array_depth: 1, ..leaf.clone() };
     assert_eq!(converts(&p, &array, &named("N.Root")), None);
+}
+
+#[test]
+fn a_resolved_call_names_its_parameters_and_a_library_call_does_not() {
+    let source = "using System.Collections.Generic;\nclass A { int Own(int count, string label) => 1; void N(A a, List<int> list) { a.Own(1, \"x\"); list.Add(2); } }";
+    let p = project_with(&[("K.cs", source)], net8());
+    let own = p.facts_at("K.cs", "primary_expression", "a.Own(1,\"x\")").call.expect("call");
+    assert_eq!(own.parameter_names, ["count", "label"]);
+    let add = p.facts_at("K.cs", "primary_expression", "list.Add(2)").call.expect("call");
+    assert!(add.parameter_names.is_empty(), "the library table has no parameter names");
 }

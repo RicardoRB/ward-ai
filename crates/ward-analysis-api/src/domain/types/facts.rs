@@ -128,6 +128,8 @@ pub struct CallTarget {
     pub is_sealed: Option<bool>,
     /// How each parameter is passed; empty when unknown or all by value.
     pub parameter_modifiers: Vec<Option<ParameterModifier>>,
+    /// The name of each parameter, in the order of `parameters`; empty when the names are not known.
+    pub parameter_names: Vec<String>,
 }
 
 /// The members of a type and what it inherits.

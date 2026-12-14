@@ -131,6 +131,8 @@ pub(super) fn target(index: &Index, type_key: &str, decl: &Decl, part: &Part, me
     let return_type = if is_ctor { None } else { Some(resolve(member.ty.as_ref())?.ty) };
     let has = |word: &str| member.mods.contains(word);
     let modifiers: Vec<_> = member.params.iter().map(|param| param.modifier).collect();
+    // The table of the library gives the types of its parameters and not their names.
+    let names: Vec<String> = member.params.iter().map(|param| param.name.clone()).collect();
     Some(CallTarget {
         declaring_type: Some(named(&decl.name)),
         name: member.name.clone(),
@@ -149,6 +151,7 @@ pub(super) fn target(index: &Index, type_key: &str, decl: &Decl, part: &Part, me
         is_override: Some(has("override")),
         is_sealed: Some(has("sealed")),
         parameter_modifiers: if modifiers.iter().any(Option::is_some) { modifiers } else { Vec::new() },
+        parameter_names: if names.iter().any(String::is_empty) { Vec::new() } else { names },
         ..CallTarget::default()
     })
 }
