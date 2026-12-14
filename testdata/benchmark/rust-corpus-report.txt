@@ -41,11 +41,13 @@ ward:rust/box-collection | findings 0
 ward:rust/box-default | findings 0
 ward:rust/break-with-label-and-loop | findings 0
 ward:rust/builtin-type-shadow | findings 0
+ward:rust/by-ref-peekable-peek | findings 0
 ward:rust/byte-char-slices | findings 8
 ward:rust/bytes-count-to-len | findings 0
 ward:rust/bytes-nth | findings 0
 ward:rust/case-sensitive-file-extension-comparisons | findings 0
 ward:rust/cast-abs-to-unsigned | findings 0
+ward:rust/cast-enum-constructor | findings 0
 ward:rust/cast-nan-to-int | findings 0
 ward:rust/cast-slice-from-raw-parts | findings 0
 ward:rust/char-indices-as-byte-indices | findings 0
@@ -192,6 +194,8 @@ ward:rust/insecure-random | findings 1
 ward:rust/inspect-for-each | findings 0
 ward:rust/int-plus-one | findings 1
 ward:rust/into-iter-on-ref | findings 0
+ward:rust/invalid-regex | findings 0
+ward:rust/invalid-upcast-comparisons | findings 0
 ward:rust/inverted-saturating-sub | findings 0
 ward:rust/invisible-characters | findings 0
 ward:rust/io-other-error | findings 11
@@ -212,6 +216,7 @@ ward:rust/iter-nth | findings 0
 ward:rust/iter-nth-zero | findings 1
 ward:rust/iter-on-empty-collections | findings 0
 ward:rust/iter-on-single-items | findings 18
+ward:rust/iter-out-of-bounds | findings 0
 ward:rust/iter-overeager-cloned | findings 0
 ward:rust/iter-skip-next | findings 0
 ward:rust/iter-skip-zero | findings 0
@@ -227,6 +232,7 @@ ward:rust/legacy-numeric-constants | findings 0
 ward:rust/len-without-is-empty | findings 0
 ward:rust/len-zero | findings 0
 ward:rust/let-and-return | findings 4
+ward:rust/let-underscore-future | findings 0
 ward:rust/let-underscore-lock | findings 0
 ward:rust/let-unit-value | findings 0
 ward:rust/let-with-type-underscore | findings 0
@@ -322,6 +328,7 @@ ward:rust/mem-replace-option-with-some | findings 0
 ward:rust/mem-replace-with-default | findings 0
 ward:rust/mem-replace-with-uninit | findings 0
 ward:rust/min-max | findings 0
+ward:rust/mismatched-bit-width-type | findings 0
 ward:rust/mismatching-type-param-order | findings 0
 ward:rust/misnamed-getters | findings 0
 ward:rust/misrefactored-assign-op | findings 0
@@ -476,6 +483,7 @@ ward:rust/repeated-reprs | findings 0
 ward:rust/replace-box | findings 2
 ward:rust/repr-packed-without-abi | findings 0
 ward:rust/reserve-after-initialization | findings 0
+ward:rust/rest-pat-in-fully-bound-structs | findings 0
 ward:rust/result-filter-map | findings 0
 ward:rust/result-unit-err | findings 0
 ward:rust/return-and-then | findings 1
@@ -489,6 +497,7 @@ ward:rust/seek-from-current | findings 3
 ward:rust/seek-to-start-instead-of-rewind | findings 8
 ward:rust/self-assignment | findings 0
 ward:rust/self-named-constructors | findings 0
+ward:rust/serde-api-misuse | findings 0
 ward:rust/server-side-request-forgery | findings 0
 ward:rust/set-contains-or-insert | findings 1
 ward:rust/short-circuit-statement | findings 0
@@ -572,6 +581,7 @@ ward:rust/undocumented-unsafe-blocks | findings 442
 ward:rust/unimplemented | findings 7
 ward:rust/uninit-assumed-init | findings 0
 ward:rust/uninit-vec | findings 0
+ward:rust/unit-arg | findings 0
 ward:rust/unit-cmp | findings 0
 ward:rust/unit-hash | findings 0
 ward:rust/unit-return-expecting-ord | findings 0
@@ -589,6 +599,7 @@ ward:rust/unnecessary-literal-unwrap | findings 0
 ward:rust/unnecessary-map-on-constructor | findings 0
 ward:rust/unnecessary-map-or | findings 17
 ward:rust/unnecessary-min-or-max | findings 0
+ward:rust/unnecessary-mut-passed | findings 0
 ward:rust/unnecessary-operation | findings 0
 ward:rust/unnecessary-option-map-or-else | findings 0
 ward:rust/unnecessary-owned-empty-strings | findings 0

@@ -11,7 +11,6 @@ pub use std_table::is_iterator;
 use index::Index;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
-use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{ProjectContext, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
@@ -78,7 +77,7 @@ impl TypeFacts for RustTypeFacts {
 
     /// Everything one file reads of another: the declarations of every item, as the index holds them.
     fn project_digest(&self) -> String {
-        self.project.as_ref().map(|project| sha256(&format!("{:?}", project.index))).unwrap_or_default()
+        self.project.as_ref().map(|project| format!("{:?}", project.index)).unwrap_or_default()
     }
 }
 
