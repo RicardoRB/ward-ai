@@ -2,6 +2,7 @@
 //! version and the implicit usings its SDK adds.
 
 use super::bcl::Framework;
+use ward_analysis_api::domain::types::ProjectProperties;
 
 /// The settings of one project, read from its `.csproj`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -12,6 +13,12 @@ pub struct ProjectSettings {
     pub target_frameworks: Vec<String>,
     /// The `LangVersion`, as written.
     pub lang_version: Option<String>,
+    /// The `Nullable` context, as written.
+    pub nullable: Option<String>,
+    /// The `RootNamespace`; the project file name when the project writes none.
+    pub root_namespace: Option<String>,
+    /// The `OutputType`, as written.
+    pub output_type: Option<String>,
     /// The `Sdk` of the project, as written.
     pub sdk: Option<String>,
     /// Whether `ImplicitUsings` is `enable` or `true`.
@@ -51,6 +58,18 @@ impl ProjectSettings {
     #[must_use]
     pub fn framework(&self) -> Framework {
         Framework::of(&self.target_frameworks)
+    }
+
+    /// What the project says about how its files are built.
+    #[must_use]
+    pub fn properties(&self) -> ProjectProperties {
+        ProjectProperties {
+            target_frameworks: self.target_frameworks.clone(),
+            lang_version: self.lang_version.clone(),
+            nullable: self.nullable.clone(),
+            root_namespace: self.root_namespace.clone(),
+            output_type: self.output_type.clone(),
+        }
     }
 
     fn covers(&self, path: &str) -> bool {

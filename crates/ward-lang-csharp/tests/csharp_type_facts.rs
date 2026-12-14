@@ -602,3 +602,22 @@ fn a_resolved_call_names_its_parameters_and_a_library_call_does_not() {
     let add = p.facts_at("K.cs", "primary_expression", "list.Add(2)").call.expect("call");
     assert!(add.parameter_names.is_empty(), "the library table has no parameter names");
 }
+
+#[test]
+fn a_file_sees_the_properties_of_the_project_that_builds_it_and_the_digest_follows_them() {
+    let build = |nullable: &str| {
+        let mut app = settings(&["net8.0"], true);
+        app.directory = "src/App".to_owned();
+        app.lang_version = Some("12".to_owned());
+        app.nullable = Some(nullable.to_owned());
+        app.root_namespace = Some("Acme.App".to_owned());
+        app.output_type = Some("Exe".to_owned());
+        project_with(&[("src/App/P.cs", "class P {}"), ("tools/T.cs", "class T {}")], vec![app])
+    };
+    let enabled = build("enable");
+    let found = ward_analysis_api::domain::port::TypeFacts::project_properties(&enabled.facts, &enabled.units["src/App/P.cs"]).expect("the project of the file");
+    assert_eq!(found.target_frameworks, ["net8.0"]);
+    assert_eq!((found.lang_version.as_deref(), found.nullable.as_deref(), found.root_namespace.as_deref(), found.output_type.as_deref()), (Some("12"), Some("enable"), Some("Acme.App"), Some("Exe")));
+    assert_eq!(ward_analysis_api::domain::port::TypeFacts::project_properties(&enabled.facts, &enabled.units["tools/T.cs"]), None, "a file outside every project has none");
+    assert_ne!(digest_of(&enabled.facts), digest_of(&build("disable").facts));
+}

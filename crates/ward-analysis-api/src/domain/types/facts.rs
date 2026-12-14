@@ -37,6 +37,22 @@ pub enum ConstantValue {
     Double(f64),
 }
 
+/// What the project file that builds a source file says about how it is built; a value the
+/// project does not write is none.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ProjectProperties {
+    /// The target framework monikers.
+    pub target_frameworks: Vec<String>,
+    /// The language version, as written.
+    pub lang_version: Option<String>,
+    /// The nullable context (`enable`, `disable`, `warnings`, `annotations`), as written.
+    pub nullable: Option<String>,
+    /// The root namespace: the one the project writes, else its file name.
+    pub root_namespace: Option<String>,
+    /// The output type (`Exe`, `Library`, `WinExe`), as written.
+    pub output_type: Option<String>,
+}
+
 /// Who can see a member, as C# declares it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Accessibility {
