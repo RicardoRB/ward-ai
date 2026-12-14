@@ -2480,6 +2480,32 @@
         }
       }
     },
+    "ward:csharp/html-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:csharp/identifier-latin-letters": {
       "type": "object",
       "additionalProperties": false,
@@ -2679,6 +2705,25 @@
       }
     },
     "ward:csharp/inheritdoc-without-inheritance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/inline-out-variable": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -3320,6 +3365,25 @@
         "pattern": {
           "type": "string",
           "description": "A regular expression."
+        }
+      }
+    },
+    "ward:csharp/object-initializer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -3970,6 +4034,25 @@
       }
     },
     "ward:csharp/protected-member-in-sealed-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/public-type-in-global-namespace": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -5812,6 +5895,32 @@
         }
       }
     },
+    "ward:csharp/xaml-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:csharp/xml-external-entities": {
       "type": "object",
       "additionalProperties": false,
@@ -5828,6 +5937,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:csharp/xml-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -26655,6 +26790,25 @@
         }
       }
     },
+    "ward:java/redundant-modifier-compact-source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/redundant-override": {
       "type": "object",
       "additionalProperties": false,
@@ -26709,6 +26863,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "check-methods": {
+          "type": "boolean"
+        },
+        "allow-adjacent-to-required-this": {
+          "type": "boolean"
         }
       }
     },
@@ -32827,6 +32987,25 @@
         }
       }
     },
+    "ward:java/uns-unsafe-call": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/unsafe-deserialization-settings": {
       "type": "object",
       "additionalProperties": false,
@@ -33478,6 +33657,25 @@
         }
       }
     },
+    "ward:java/usbc-unsafe-synchronization-with-backing-collection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/usc-potential-security-check-based-on-untrusted-source": {
       "type": "object",
       "additionalProperties": false,
@@ -33992,6 +34190,25 @@
       }
     },
     "ward:java/using-jsr305-check-return-value": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/uso-unsafe-object-synchronization": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -77481,6 +77698,25 @@
         }
       }
     },
+    "ward:rust/doc-link-code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/doc-link-with-quotes": {
       "type": "object",
       "additionalProperties": false,
@@ -77862,6 +78098,25 @@
       }
     },
     "ward:rust/ecb-mode": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/elidable-lifetime-names": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -83073,6 +83328,25 @@
         }
       }
     },
+    "ward:rust/mixed-read-write-in-expression": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/mod-module-files": {
       "type": "object",
       "additionalProperties": false,
@@ -84529,6 +84803,25 @@
         }
       }
     },
+    "ward:rust/only-used-in-recursion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/op-ref": {
       "type": "object",
       "additionalProperties": false,
@@ -85088,6 +85381,25 @@
       }
     },
     "ward:rust/pointer-format": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/possible-missing-comma": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -86576,6 +86888,25 @@
         }
       }
     },
+    "ward:rust/self-only-used-in-recursion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/semicolon-if-nothing-returned": {
       "type": "object",
       "additionalProperties": false,
@@ -86717,6 +87048,25 @@
       }
     },
     "ward:rust/shadow-same": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/shadow-unrelated": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -87655,6 +88005,25 @@
       }
     },
     "ward:rust/suspicious-open-options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/suspicious-operation-groupings": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -116428,6 +116797,7 @@
               "csharp.header-checking-disabled",
               "csharp.header-injection",
               "csharp.hex-string-conversion",
+              "csharp.html-injection",
               "csharp.identifier-latin-letters",
               "csharp.identifier-underscore",
               "csharp.if-else-assignment-conditional",
@@ -116439,6 +116809,7 @@
               "csharp.index-of-zero-comparison",
               "csharp.indexer-expression-body",
               "csharp.inheritdoc-without-inheritance",
+              "csharp.inline-out-variable",
               "csharp.insecure-cookie",
               "csharp.insecure-random",
               "csharp.interface-name-prefix",
@@ -116470,6 +116841,7 @@
               "csharp.null-guard-throw-helper",
               "csharp.null-propagation",
               "csharp.nullable-shorthand",
+              "csharp.object-initializer",
               "csharp.object-type-check",
               "csharp.obsolete-key-derivation",
               "csharp.obsolete-without-message",
@@ -116504,6 +116876,7 @@
               "csharp.property-value-text-required",
               "csharp.protected-internal-order",
               "csharp.protected-member-in-sealed-type",
+              "csharp.public-type-in-global-namespace",
               "csharp.readonly-field-name-pascal-case",
               "csharp.readonly-field-order",
               "csharp.record-parameter-name-pascal-case",
@@ -116596,7 +116969,9 @@
               "csharp.weak-tls-protocol",
               "csharp.where-then-terminal-linq",
               "csharp.write-only-property",
+              "csharp.xaml-injection",
               "csharp.xml-external-entities",
+              "csharp.xml-injection",
               "csharp.xpath-injection",
               "csharp.xsl-transform-usage",
               "csharp.xslt-script-enabled",
@@ -117653,6 +118028,7 @@
               "java.redundant-control-flow",
               "java.redundant-import",
               "java.redundant-modifier",
+              "java.redundant-modifier-compact-source",
               "java.redundant-override",
               "java.redundant-setter-call",
               "java.redundant-this",
@@ -117971,6 +118347,7 @@
               "java.unnecessary-warning-suppression",
               "java.unrecognised-javadoc-tag",
               "java.unrecognized-nullness-annotation-location",
+              "java.uns-unsafe-call",
               "java.unsafe-deserialization-settings",
               "java.unsafe-locale-usage",
               "java.unsafe-reflection",
@@ -118004,6 +118381,7 @@
               "java.urf-unread-public-or-protected-field",
               "java.url-equals-hash-code",
               "java.url-in-see",
+              "java.usbc-unsafe-synchronization-with-backing-collection",
               "java.usc-potential-security-check-based-on-untrusted-source",
               "java.use-arrays-as-list",
               "java.use-binds",
@@ -118032,6 +118410,7 @@
               "java.useless-qualified-this",
               "java.useless-string-value-of",
               "java.using-jsr305-check-return-value",
+              "java.uso-unsafe-object-synchronization",
               "java.uuf-unused-field",
               "java.uuf-unused-public-or-protected-field",
               "java.uw-uncond-wait",
@@ -120253,6 +120632,7 @@
               "rust.doc-comment-double-space-linebreaks",
               "rust.doc-include-without-cfg",
               "rust.doc-lazy-continuation",
+              "rust.doc-link-code",
               "rust.doc-link-with-quotes",
               "rust.doc-markdown",
               "rust.doc-nested-refdefs",
@@ -120274,6 +120654,7 @@
               "rust.duration-subsec",
               "rust.eager-transmute",
               "rust.ecb-mode",
+              "rust.elidable-lifetime-names",
               "rust.else-if-without-else",
               "rust.empty-docs",
               "rust.empty-drop",
@@ -120546,6 +120927,7 @@
               "rust.mistyped-literal-suffixes",
               "rust.mixed-attributes-style",
               "rust.mixed-case-hex-literals",
+              "rust.mixed-read-write-in-expression",
               "rust.mod-module-files",
               "rust.module-inception",
               "rust.module-name-repetitions",
@@ -120622,6 +121004,7 @@
               "rust.obfuscated-if-else",
               "rust.octal-escapes",
               "rust.ok-expect",
+              "rust.only-used-in-recursion",
               "rust.op-ref",
               "rust.option-as-ref-cloned",
               "rust.option-as-ref-deref",
@@ -120652,6 +121035,7 @@
               "rust.permissions-set-readonly-false",
               "rust.permissive-cors",
               "rust.pointer-format",
+              "rust.possible-missing-comma",
               "rust.possible-missing-else",
               "rust.precedence",
               "rust.precedence-bits",
@@ -120729,6 +121113,7 @@
               "rust.self-assignment",
               "rust.self-named-constructors",
               "rust.self-named-module-files",
+              "rust.self-only-used-in-recursion",
               "rust.semicolon-if-nothing-returned",
               "rust.semicolon-inside-block",
               "rust.semicolon-outside-block",
@@ -120737,6 +121122,7 @@
               "rust.set-contains-or-insert",
               "rust.shadow-reuse",
               "rust.shadow-same",
+              "rust.shadow-unrelated",
               "rust.short-circuit-statement",
               "rust.should-implement-trait",
               "rust.should-panic-without-expect",
@@ -120786,6 +121172,7 @@
               "rust.suspicious-map",
               "rust.suspicious-op-assign-impl",
               "rust.suspicious-open-options",
+              "rust.suspicious-operation-groupings",
               "rust.suspicious-splitn",
               "rust.suspicious-unary-op-formatting",
               "rust.suspicious-xor-used-as-pow",
@@ -122344,6 +122731,7 @@
               "csharp.header-checking-disabled",
               "csharp.header-injection",
               "csharp.hex-string-conversion",
+              "csharp.html-injection",
               "csharp.identifier-latin-letters",
               "csharp.identifier-underscore",
               "csharp.if-else-assignment-conditional",
@@ -122355,6 +122743,7 @@
               "csharp.index-of-zero-comparison",
               "csharp.indexer-expression-body",
               "csharp.inheritdoc-without-inheritance",
+              "csharp.inline-out-variable",
               "csharp.insecure-cookie",
               "csharp.insecure-random",
               "csharp.interface-name-prefix",
@@ -122386,6 +122775,7 @@
               "csharp.null-guard-throw-helper",
               "csharp.null-propagation",
               "csharp.nullable-shorthand",
+              "csharp.object-initializer",
               "csharp.object-type-check",
               "csharp.obsolete-key-derivation",
               "csharp.obsolete-without-message",
@@ -122420,6 +122810,7 @@
               "csharp.property-value-text-required",
               "csharp.protected-internal-order",
               "csharp.protected-member-in-sealed-type",
+              "csharp.public-type-in-global-namespace",
               "csharp.readonly-field-name-pascal-case",
               "csharp.readonly-field-order",
               "csharp.record-parameter-name-pascal-case",
@@ -122512,7 +122903,9 @@
               "csharp.weak-tls-protocol",
               "csharp.where-then-terminal-linq",
               "csharp.write-only-property",
+              "csharp.xaml-injection",
               "csharp.xml-external-entities",
+              "csharp.xml-injection",
               "csharp.xpath-injection",
               "csharp.xsl-transform-usage",
               "csharp.xslt-script-enabled",
@@ -123569,6 +123962,7 @@
               "java.redundant-control-flow",
               "java.redundant-import",
               "java.redundant-modifier",
+              "java.redundant-modifier-compact-source",
               "java.redundant-override",
               "java.redundant-setter-call",
               "java.redundant-this",
@@ -123887,6 +124281,7 @@
               "java.unnecessary-warning-suppression",
               "java.unrecognised-javadoc-tag",
               "java.unrecognized-nullness-annotation-location",
+              "java.uns-unsafe-call",
               "java.unsafe-deserialization-settings",
               "java.unsafe-locale-usage",
               "java.unsafe-reflection",
@@ -123920,6 +124315,7 @@
               "java.urf-unread-public-or-protected-field",
               "java.url-equals-hash-code",
               "java.url-in-see",
+              "java.usbc-unsafe-synchronization-with-backing-collection",
               "java.usc-potential-security-check-based-on-untrusted-source",
               "java.use-arrays-as-list",
               "java.use-binds",
@@ -123948,6 +124344,7 @@
               "java.useless-qualified-this",
               "java.useless-string-value-of",
               "java.using-jsr305-check-return-value",
+              "java.uso-unsafe-object-synchronization",
               "java.uuf-unused-field",
               "java.uuf-unused-public-or-protected-field",
               "java.uw-uncond-wait",
@@ -126169,6 +126566,7 @@
               "rust.doc-comment-double-space-linebreaks",
               "rust.doc-include-without-cfg",
               "rust.doc-lazy-continuation",
+              "rust.doc-link-code",
               "rust.doc-link-with-quotes",
               "rust.doc-markdown",
               "rust.doc-nested-refdefs",
@@ -126190,6 +126588,7 @@
               "rust.duration-subsec",
               "rust.eager-transmute",
               "rust.ecb-mode",
+              "rust.elidable-lifetime-names",
               "rust.else-if-without-else",
               "rust.empty-docs",
               "rust.empty-drop",
@@ -126462,6 +126861,7 @@
               "rust.mistyped-literal-suffixes",
               "rust.mixed-attributes-style",
               "rust.mixed-case-hex-literals",
+              "rust.mixed-read-write-in-expression",
               "rust.mod-module-files",
               "rust.module-inception",
               "rust.module-name-repetitions",
@@ -126538,6 +126938,7 @@
               "rust.obfuscated-if-else",
               "rust.octal-escapes",
               "rust.ok-expect",
+              "rust.only-used-in-recursion",
               "rust.op-ref",
               "rust.option-as-ref-cloned",
               "rust.option-as-ref-deref",
@@ -126568,6 +126969,7 @@
               "rust.permissions-set-readonly-false",
               "rust.permissive-cors",
               "rust.pointer-format",
+              "rust.possible-missing-comma",
               "rust.possible-missing-else",
               "rust.precedence",
               "rust.precedence-bits",
@@ -126645,6 +127047,7 @@
               "rust.self-assignment",
               "rust.self-named-constructors",
               "rust.self-named-module-files",
+              "rust.self-only-used-in-recursion",
               "rust.semicolon-if-nothing-returned",
               "rust.semicolon-inside-block",
               "rust.semicolon-outside-block",
@@ -126653,6 +127056,7 @@
               "rust.set-contains-or-insert",
               "rust.shadow-reuse",
               "rust.shadow-same",
+              "rust.shadow-unrelated",
               "rust.short-circuit-statement",
               "rust.should-implement-trait",
               "rust.should-panic-without-expect",
@@ -126702,6 +127106,7 @@
               "rust.suspicious-map",
               "rust.suspicious-op-assign-impl",
               "rust.suspicious-open-options",
+              "rust.suspicious-operation-groupings",
               "rust.suspicious-splitn",
               "rust.suspicious-unary-op-formatting",
               "rust.suspicious-xor-used-as-pow",
@@ -128523,6 +128928,9 @@
             "hex-string-conversion": {
               "$ref": "#/$defs/ward:csharp~1hex-string-conversion"
             },
+            "html-injection": {
+              "$ref": "#/$defs/ward:csharp~1html-injection"
+            },
             "identifier-latin-letters": {
               "$ref": "#/$defs/ward:csharp~1identifier-latin-letters"
             },
@@ -128555,6 +128963,9 @@
             },
             "inheritdoc-without-inheritance": {
               "$ref": "#/$defs/ward:csharp~1inheritdoc-without-inheritance"
+            },
+            "inline-out-variable": {
+              "$ref": "#/$defs/ward:csharp~1inline-out-variable"
             },
             "insecure-cookie": {
               "$ref": "#/$defs/ward:csharp~1insecure-cookie"
@@ -128648,6 +129059,9 @@
             },
             "nullable-shorthand": {
               "$ref": "#/$defs/ward:csharp~1nullable-shorthand"
+            },
+            "object-initializer": {
+              "$ref": "#/$defs/ward:csharp~1object-initializer"
             },
             "object-type-check": {
               "$ref": "#/$defs/ward:csharp~1object-type-check"
@@ -128750,6 +129164,9 @@
             },
             "protected-member-in-sealed-type": {
               "$ref": "#/$defs/ward:csharp~1protected-member-in-sealed-type"
+            },
+            "public-type-in-global-namespace": {
+              "$ref": "#/$defs/ward:csharp~1public-type-in-global-namespace"
             },
             "readonly-field-name-pascal-case": {
               "$ref": "#/$defs/ward:csharp~1readonly-field-name-pascal-case"
@@ -129027,8 +129444,14 @@
             "write-only-property": {
               "$ref": "#/$defs/ward:csharp~1write-only-property"
             },
+            "xaml-injection": {
+              "$ref": "#/$defs/ward:csharp~1xaml-injection"
+            },
             "xml-external-entities": {
               "$ref": "#/$defs/ward:csharp~1xml-external-entities"
+            },
+            "xml-injection": {
+              "$ref": "#/$defs/ward:csharp~1xml-injection"
             },
             "xpath-injection": {
               "$ref": "#/$defs/ward:csharp~1xpath-injection"
@@ -132204,6 +132627,9 @@
             "redundant-modifier": {
               "$ref": "#/$defs/ward:java~1redundant-modifier"
             },
+            "redundant-modifier-compact-source": {
+              "$ref": "#/$defs/ward:java~1redundant-modifier-compact-source"
+            },
             "redundant-override": {
               "$ref": "#/$defs/ward:java~1redundant-override"
             },
@@ -133158,6 +133584,9 @@
             "unrecognized-nullness-annotation-location": {
               "$ref": "#/$defs/ward:java~1unrecognized-nullness-annotation-location"
             },
+            "uns-unsafe-call": {
+              "$ref": "#/$defs/ward:java~1uns-unsafe-call"
+            },
             "unsafe-deserialization-settings": {
               "$ref": "#/$defs/ward:java~1unsafe-deserialization-settings"
             },
@@ -133257,6 +133686,9 @@
             "url-in-see": {
               "$ref": "#/$defs/ward:java~1url-in-see"
             },
+            "usbc-unsafe-synchronization-with-backing-collection": {
+              "$ref": "#/$defs/ward:java~1usbc-unsafe-synchronization-with-backing-collection"
+            },
             "usc-potential-security-check-based-on-untrusted-source": {
               "$ref": "#/$defs/ward:java~1usc-potential-security-check-based-on-untrusted-source"
             },
@@ -133340,6 +133772,9 @@
             },
             "using-jsr305-check-return-value": {
               "$ref": "#/$defs/ward:java~1using-jsr305-check-return-value"
+            },
+            "uso-unsafe-object-synchronization": {
+              "$ref": "#/$defs/ward:java~1uso-unsafe-object-synchronization"
             },
             "uuf-unused-field": {
               "$ref": "#/$defs/ward:java~1uuf-unused-field"
@@ -140034,6 +140469,9 @@
             "doc-lazy-continuation": {
               "$ref": "#/$defs/ward:rust~1doc-lazy-continuation"
             },
+            "doc-link-code": {
+              "$ref": "#/$defs/ward:rust~1doc-link-code"
+            },
             "doc-link-with-quotes": {
               "$ref": "#/$defs/ward:rust~1doc-link-with-quotes"
             },
@@ -140096,6 +140534,9 @@
             },
             "ecb-mode": {
               "$ref": "#/$defs/ward:rust~1ecb-mode"
+            },
+            "elidable-lifetime-names": {
+              "$ref": "#/$defs/ward:rust~1elidable-lifetime-names"
             },
             "else-if-without-else": {
               "$ref": "#/$defs/ward:rust~1else-if-without-else"
@@ -140913,6 +141354,9 @@
             "mixed-case-hex-literals": {
               "$ref": "#/$defs/ward:rust~1mixed-case-hex-literals"
             },
+            "mixed-read-write-in-expression": {
+              "$ref": "#/$defs/ward:rust~1mixed-read-write-in-expression"
+            },
             "mod-module-files": {
               "$ref": "#/$defs/ward:rust~1mod-module-files"
             },
@@ -141141,6 +141585,9 @@
             "ok-expect": {
               "$ref": "#/$defs/ward:rust~1ok-expect"
             },
+            "only-used-in-recursion": {
+              "$ref": "#/$defs/ward:rust~1only-used-in-recursion"
+            },
             "op-ref": {
               "$ref": "#/$defs/ward:rust~1op-ref"
             },
@@ -141230,6 +141677,9 @@
             },
             "pointer-format": {
               "$ref": "#/$defs/ward:rust~1pointer-format"
+            },
+            "possible-missing-comma": {
+              "$ref": "#/$defs/ward:rust~1possible-missing-comma"
             },
             "possible-missing-else": {
               "$ref": "#/$defs/ward:rust~1possible-missing-else"
@@ -141462,6 +141912,9 @@
             "self-named-module-files": {
               "$ref": "#/$defs/ward:rust~1self-named-module-files"
             },
+            "self-only-used-in-recursion": {
+              "$ref": "#/$defs/ward:rust~1self-only-used-in-recursion"
+            },
             "semicolon-if-nothing-returned": {
               "$ref": "#/$defs/ward:rust~1semicolon-if-nothing-returned"
             },
@@ -141485,6 +141938,9 @@
             },
             "shadow-same": {
               "$ref": "#/$defs/ward:rust~1shadow-same"
+            },
+            "shadow-unrelated": {
+              "$ref": "#/$defs/ward:rust~1shadow-unrelated"
             },
             "short-circuit-statement": {
               "$ref": "#/$defs/ward:rust~1short-circuit-statement"
@@ -141632,6 +142088,9 @@
             },
             "suspicious-open-options": {
               "$ref": "#/$defs/ward:rust~1suspicious-open-options"
+            },
+            "suspicious-operation-groupings": {
+              "$ref": "#/$defs/ward:rust~1suspicious-operation-groupings"
             },
             "suspicious-splitn": {
               "$ref": "#/$defs/ward:rust~1suspicious-splitn"
