@@ -7,6 +7,7 @@ use regex::Regex;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use ward_lang_csharp::domain::types::ProjectSettings;
 
 const SOLUTIONS: [&str; 2] = [".sln", ".slnx"];
 
@@ -57,4 +58,87 @@ fn members(dir: &Path) -> HashSet<PathBuf> {
         }
     }
     members
+}
+
+/// What the `.csproj` files below `root`, and a `Directory.Build.props` in `root`, say about the
+/// code: the target frameworks, the language version and the implicit usings. A value that
+/// MSBuild computes (`$(...)`) is not read. The folders are relative to `root`.
+pub fn project_settings(root: &Path) -> Vec<ProjectSettings> {
+    let inherited = fs::read_to_string(root.join("Directory.Build.props")).map(|text| read_settings(&text)).unwrap_or_default();
+    let mut folders = declared_projects(root);
+    folders.push(root.to_path_buf());
+    folders.sort();
+    folders.dedup();
+    let found: Vec<ProjectSettings> = folders.iter().filter_map(|folder| project_file(folder).map(|text| settings_of(root, folder, &inherited, &text))).collect();
+    log::debug!("event=dotnet-project-settings projects={}", found.len());
+    found
+}
+
+/// The text of the first `.csproj` of `folder`.
+fn project_file(folder: &Path) -> Option<String> {
+    let mut names: Vec<PathBuf> = fs::read_dir(folder).ok()?.flatten().map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|extension| extension == "csproj")).collect();
+    names.sort();
+    fs::read_to_string(names.first()?).ok()
+}
+
+fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, text: &str) -> ProjectSettings {
+    let own = read_settings(text);
+    let sdk = Regex::new(r#"<Project[^>]*\sSdk\s*=\s*"([^"]+)""#).expect("sdk pattern").captures(text).map(|found| found[1].to_owned());
+    let relative = folder.strip_prefix(root).map(|path| path.to_string_lossy().replace('\\', "/")).unwrap_or_default();
+    ProjectSettings {
+        directory: relative,
+        target_frameworks: if own.target_frameworks.is_empty() { inherited.target_frameworks.clone() } else { own.target_frameworks },
+        lang_version: own.lang_version.or_else(|| inherited.lang_version.clone()),
+        sdk,
+        implicit_usings: if text.contains("<ImplicitUsings") { own.implicit_usings } else { inherited.implicit_usings },
+        usings: own.usings,
+        removed_usings: own.removed_usings,
+    }
+}
+
+/// The values the MSBuild text itself writes.
+fn read_settings(text: &str) -> ProjectSettings {
+    let property = |name: &str| -> Option<String> {
+        let pattern = Regex::new(&format!(r"<{name}>\s*([^<]*?)\s*</{name}>")).expect("property pattern");
+        pattern.captures(text).map(|found| found[1].to_owned()).filter(|value| !value.is_empty() && !value.contains("$("))
+    };
+    let items = |attribute: &str| -> Vec<String> {
+        let pattern = Regex::new(&format!(r#"<Using\s+{attribute}\s*=\s*"([^"]+)"\s*/?>"#)).expect("using pattern");
+        pattern.captures_iter(text).map(|found| found[1].to_owned()).collect()
+    };
+    let frameworks = property("TargetFrameworks").or_else(|| property("TargetFramework")).map(|value| value.split(';').map(|part| part.trim().to_owned()).filter(|part| !part.is_empty()).collect()).unwrap_or_default();
+    ProjectSettings {
+        target_frameworks: frameworks,
+        lang_version: property("LangVersion"),
+        implicit_usings: property("ImplicitUsings").is_some_and(|value| matches!(value.to_ascii_lowercase().as_str(), "enable" | "true")),
+        usings: items("Include"),
+        removed_usings: items("Remove"),
+        ..ProjectSettings::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_target_language_and_implicit_usings_are_read_from_the_project_text() {
+        let text = r#"<Project Sdk="Microsoft.NET.Sdk.Web"><PropertyGroup><TargetFrameworks>net8.0;net48</TargetFrameworks><LangVersion>12</LangVersion><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup><Using Include="My.Ns" /><Using Remove="System.Net.Http"/></ItemGroup></Project>"#;
+        let found = settings_of(Path::new("/r"), Path::new("/r/src/App"), &ProjectSettings::default(), text);
+        assert_eq!(found.directory, "src/App");
+        assert_eq!(found.target_frameworks, ["net8.0", "net48"]);
+        assert_eq!(found.lang_version.as_deref(), Some("12"));
+        assert_eq!(found.sdk.as_deref(), Some("Microsoft.NET.Sdk.Web"));
+        assert!(found.implicit_usings);
+        assert_eq!((found.usings, found.removed_usings), (vec!["My.Ns".to_owned()], vec!["System.Net.Http".to_owned()]));
+    }
+
+    #[test]
+    fn a_computed_value_is_not_read_and_the_props_file_gives_the_defaults() {
+        let inherited = read_settings("<Project><PropertyGroup><TargetFramework>net6.0</TargetFramework><ImplicitUsings>true</ImplicitUsings></PropertyGroup></Project>");
+        let own = settings_of(Path::new("/r"), Path::new("/r"), &inherited, "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+        assert_eq!((own.target_frameworks.clone(), own.implicit_usings, own.directory.as_str()), (vec!["net6.0".to_owned()], true, ""));
+        let computed = settings_of(Path::new("/r"), Path::new("/r"), &ProjectSettings::default(), "<Project><PropertyGroup><TargetFramework>$(Tfm)</TargetFramework><ImplicitUsings>disable</ImplicitUsings></PropertyGroup></Project>");
+        assert!(computed.target_frameworks.is_empty() && !computed.implicit_usings);
+    }
 }

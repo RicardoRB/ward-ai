@@ -4,12 +4,17 @@
 //! declare, a call and every other expression are unknown, and a rule that needs them reports
 //! nothing.
 
+mod bcl;
 mod expr;
 mod members;
 mod model;
 mod read;
 mod resolve;
+mod settings;
 mod typer;
+
+pub use bcl::Framework;
+pub use settings::ProjectSettings;
 
 use read::Declared;
 use resolve::Index;
@@ -31,6 +36,7 @@ struct Project {
 /// The C# type facts: none until [`TypeFacts::for_project`] gives the project.
 #[derive(Default)]
 pub struct CSharpTypeFacts {
+    settings: Vec<ProjectSettings>,
     project: Option<Project>,
 }
 
@@ -41,14 +47,32 @@ impl CSharpTypeFacts {
         Self::default()
     }
 
-    /// The facts of the C# files among `units`, which `frontend` parses.
+    /// Facts that know no file yet, for the projects `settings` describe.
+    #[must_use]
+    pub fn with_settings(settings: Vec<ProjectSettings>) -> Self {
+        Self { settings, project: None }
+    }
+
+    /// The facts of the C# files among `units`, which `frontend` parses, for no known project file.
     #[must_use]
     pub fn of(units: &[SourceUnit], frontend: Arc<dyn LanguageFrontend>) -> Self {
+        Self::of_with(units, frontend, Vec::new())
+    }
+
+    /// The facts of the C# files among `units`, which belong to the projects `settings` describe:
+    /// each file gets the implicit usings of its project, and the library types are the ones of
+    /// the lowest framework the projects target.
+    #[must_use]
+    pub fn of_with(units: &[SourceUnit], frontend: Arc<dyn LanguageFrontend>, settings: Vec<ProjectSettings>) -> Self {
         let mut declared = Declared::default();
+        let mut frameworks = Vec::new();
         for unit in units.iter().filter(|unit| unit.language() == AnalysisLanguage::CSharp) {
-            declared.read_file(unit.path(), &frontend.parse(unit).tree);
+            let owner = settings::owner(&settings, unit.path());
+            frameworks.push(owner.map(ProjectSettings::framework));
+            declared.read_file(unit.path(), &frontend.parse(unit).tree, &owner.map(ProjectSettings::implicit).unwrap_or_default());
         }
-        Self { project: Some(Project { index: Index::build(declared), frontend, tables: Mutex::new(HashMap::new()) }) }
+        let index = Index::build(declared, settings::combined(&frameworks));
+        Self { settings, project: Some(Project { index, frontend, tables: Mutex::new(HashMap::new()) }) }
     }
 }
 
@@ -90,7 +114,7 @@ impl TypeFacts for CSharpTypeFacts {
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
-        Some(Arc::new(Self::of(&project.units, Arc::clone(&project.frontend))))
+        Some(Arc::new(Self::of_with(&project.units, Arc::clone(&project.frontend), self.settings.clone())))
     }
 
     fn project_digest(&self) -> String {

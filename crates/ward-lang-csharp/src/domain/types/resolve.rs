@@ -2,8 +2,9 @@
 //! rules of C#: enclosing types and what they inherit, then each enclosing namespace with its
 //! usings, innermost first. A name that is not a type the project declares is not resolved.
 
+use super::bcl::{self, Framework};
 use super::expr::{Head, Segment, TypeExpr};
-use super::model::{Decl, Level, Member, MemberKind, Part, Using, join, key};
+use super::model::{Decl, Level, Library, Member, MemberKind, Part, Using, join, key};
 use super::read::Declared;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::types::TypeRef;
@@ -26,6 +27,9 @@ pub(super) struct Where<'a> {
     pub method_params: &'a [String],
 }
 
+/// The types the written type parameters stand for.
+pub(super) type Bindings<'a> = &'a [(String, Typed)];
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Found {
     Type(String),
@@ -37,13 +41,31 @@ enum Found {
 pub(super) struct Index {
     types: BTreeMap<String, Decl>,
     namespaces: BTreeSet<String>,
+    /// The namespaces of the library table, which lists only some of their types.
+    library_namespaces: BTreeSet<String>,
+    /// The type names of the library namespaces the table lists in full.
+    names: BTreeMap<String, BTreeSet<String>>,
+    framework: Framework,
     global_usings: Vec<Using>,
     sites: BTreeMap<(String, usize), (String, usize)>,
 }
 
 impl Index {
-    pub fn build(declared: Declared) -> Self {
-        let mut index = Self { types: declared.types, namespaces: declared.namespaces, global_usings: declared.global_usings, sites: declared.sites };
+    pub fn build(declared: Declared, framework: Framework) -> Self {
+        let library = bcl::load(framework);
+        let mut types = declared.types;
+        for (type_key, decl) in library.types {
+            types.entry(type_key).or_insert(decl);
+        }
+        let mut index = Self {
+            types,
+            namespaces: declared.namespaces,
+            library_namespaces: library.namespaces,
+            names: library.names,
+            framework,
+            global_usings: declared.global_usings,
+            sites: declared.sites,
+        };
         // Twice: a base can be a nested type that another base declares.
         for _ in 0..2 {
             let resolved: Vec<(String, Vec<Option<String>>)> = index.types.iter().map(|(name, decl)| (name.clone(), index.bases_of(decl))).collect();
@@ -60,8 +82,9 @@ impl Index {
         let mut bases: Vec<Option<String>> = Vec::new();
         for part in &decl.parts {
             let at = Where { levels: &part.levels, outer: &part.outer, own: None, type_params: &part.type_params, method_params: &[] };
+            let identity = self.identity(decl, part, &[]);
             for base in &part.bases {
-                let found = base.as_ref().and_then(|written| self.resolve(written, &at)).and_then(|typed| typed.decl);
+                let found = base.as_ref().and_then(|written| self.resolve_with(written, &at, &identity)).and_then(|typed| typed.decl);
                 if found.is_none() || !bases.contains(&found) {
                     bases.push(found);
                 }
@@ -70,9 +93,29 @@ impl Index {
         bases
     }
 
-    /// A digest of everything another file can read: the declarations and the global usings.
+    /// A digest of everything another file can read: the declarations of the project, the global
+    /// usings and the framework the library types are taken from.
     pub fn digest(&self) -> String {
-        format!("{:?}|{:?}|{:?}", self.types, self.namespaces, self.global_usings)
+        let own: BTreeMap<&String, &Decl> = self.types.iter().filter(|(_, decl)| decl.library == Library::Project).collect();
+        format!("{own:?}|{:?}|{:?}|{:?}", self.namespaces, self.global_usings, self.framework)
+    }
+
+    /// The type parameters of a library declaration stand for themselves; a project declaration
+    /// binds nothing.
+    pub fn identity(&self, decl: &Decl, part: &Part, method_params: &[String]) -> Vec<(String, Typed)> {
+        if decl.library == Library::Project {
+            return Vec::new();
+        }
+        part.type_params.iter().chain(method_params).map(|name| (name.clone(), Typed { ty: named(name), decl: None })).collect()
+    }
+
+    fn is_namespace(&self, namespace: &str) -> bool {
+        self.namespaces.contains(namespace) || self.library_namespaces.contains(namespace)
+    }
+
+    /// Whether every type name of the namespace is known, so that a name it lacks is not its.
+    fn settled(&self, namespace: &str) -> bool {
+        self.namespaces.contains(namespace) || self.names.contains_key(namespace)
     }
 
     pub fn decl(&self, key: &str) -> Option<&Decl> {
@@ -98,9 +141,17 @@ impl Index {
 
     /// The type a written type names in `at`, or none when it is not known.
     pub fn resolve(&self, written: &TypeExpr, at: &Where<'_>) -> Option<Typed> {
+        self.resolve_with(written, at, &[])
+    }
+
+    /// The same, with the type parameters of `bindings` standing for the types they are bound to.
+    pub fn resolve_with(&self, written: &TypeExpr, at: &Where<'_>, bindings: Bindings<'_>) -> Option<Typed> {
         let base = match &written.head {
-            Head::Keyword(name, primitive) => Typed { ty: TypeRef { name: (*name).to_owned(), arguments: Vec::new(), array_depth: 0, primitive: *primitive }, decl: None },
-            Head::Path(segments) => self.path(segments, at)?,
+            Head::Keyword(name, primitive) => {
+                let decl = self.types.contains_key(&key(name, 0)).then(|| key(name, 0));
+                Typed { ty: TypeRef { name: (*name).to_owned(), arguments: Vec::new(), array_depth: 0, primitive: *primitive }, decl }
+            }
+            Head::Path(segments) => self.path(segments, at, bindings)?,
         };
         let value = base.ty.primitive || base.decl.as_ref().and_then(|k| self.types.get(k)).is_some_and(Decl::is_value_type);
         let base = if written.nullable && value {
@@ -119,8 +170,11 @@ impl Index {
         Some(Typed { ty, decl: None })
     }
 
-    fn path(&self, segments: &[Segment], at: &Where<'_>) -> Option<Typed> {
+    fn path(&self, segments: &[Segment], at: &Where<'_>, bindings: Bindings<'_>) -> Option<Typed> {
         let first = segments.first()?;
+        if let ([only], Some((_, bound))) = (segments, bindings.iter().find(|(name, _)| *name == first.name)) {
+            return only.args.is_empty().then(|| bound.clone());
+        }
         let shadowed = |name: &str| at.type_params.iter().chain(at.method_params).any(|p| p == name);
         if shadowed(&first.name) || segments[..segments.len() - 1].iter().any(|s| !s.args.is_empty()) {
             return None;
@@ -132,7 +186,7 @@ impl Index {
         let Found::Type(type_key) = found else { return None };
         let decl = self.types.get(&type_key)?;
         let last = segments.last()?;
-        let arguments = last.args.iter().map(|arg| self.resolve(arg, at).map(|typed| typed.ty)).collect::<Option<Vec<_>>>()?;
+        let arguments = last.args.iter().map(|arg| self.resolve_with(arg, at, bindings).map(|typed| typed.ty)).collect::<Option<Vec<_>>>()?;
         Some(Typed { ty: TypeRef { name: decl.name.clone(), arguments, array_depth: 0, primitive: false }, decl: Some(type_key) })
     }
 
@@ -148,7 +202,7 @@ impl Index {
             let candidate = join(&level.namespace, &segment.name);
             let found = if self.types.contains_key(&key(&candidate, arity)) {
                 Some(Found::Type(key(&candidate, arity)))
-            } else if more && self.namespaces.contains(&candidate) {
+            } else if more && self.is_namespace(&candidate) {
                 Some(Found::Namespace(candidate))
             } else {
                 None
@@ -159,7 +213,7 @@ impl Index {
                 None => match self.through_usings(level.usings.iter().chain(global), segment, more, &level.namespace)? {
                     Some(found) => Some(found),
                     None => {
-                        external_inside |= level.usings.iter().chain(global).any(|using| matches!(using, Using::Namespace(ns) if !self.namespaces.contains(ns)));
+                        external_inside |= level.usings.iter().chain(global).any(|using| matches!(using, Using::Namespace(ns) if !self.settled(ns)));
                         None
                     }
                 },
@@ -184,12 +238,15 @@ impl Index {
                     let Head::Path(path) = &target.head else { return None };
                     return self.rooted(path, namespace).map(Some);
                 }
-                Using::Namespace(ns) if self.namespaces.contains(ns) => {
+                Using::Namespace(ns) if self.is_namespace(ns) => {
                     let candidate = key(&join(ns, &segment.name), arity);
                     if self.types.contains_key(&candidate) {
                         push_new(&mut hits, Found::Type(candidate));
-                    } else if more && self.namespaces.contains(&join(ns, &segment.name)) {
+                    } else if more && self.is_namespace(&join(ns, &segment.name)) {
                         push_new(&mut hits, Found::Namespace(join(ns, &segment.name)));
+                    } else if self.names.get(ns).is_some_and(|names| names.contains(&segment.name)) {
+                        // The namespace has a type of this name that the table does not describe.
+                        return None;
                     }
                 }
                 _ => {}
@@ -210,7 +267,7 @@ impl Index {
             let candidate = join(&prefix, &start.name);
             let found = if self.types.contains_key(&key(&candidate, start.args.len())) {
                 Some(Found::Type(key(&candidate, start.args.len())))
-            } else if self.namespaces.contains(&candidate) {
+            } else if self.is_namespace(&candidate) {
                 Some(Found::Namespace(candidate))
             } else {
                 None
@@ -236,7 +293,7 @@ impl Index {
                 if self.types.contains_key(&key(&candidate, arity)) {
                     Some(Found::Type(key(&candidate, arity)))
                 } else {
-                    self.namespaces.contains(&candidate).then_some(Found::Namespace(candidate))
+                    self.is_namespace(&candidate).then_some(Found::Namespace(candidate))
                 }
             }
             Found::Type(owner) => self.nested(owner, &segment.name, arity, &mut Vec::new()).map(Found::Type),
@@ -280,7 +337,8 @@ impl Index {
     /// The type of a member of `decl`, read where its part declares it.
     pub fn member_type(&self, key: &str, part: &Part, member: &Member) -> Option<Typed> {
         let at = Where { levels: &part.levels, outer: &part.outer, own: Some(key), type_params: &part.type_params, method_params: &member.type_params };
-        self.resolve(member.ty.as_ref()?, &at)
+        let identity = self.types.get(key).map(|decl| self.identity(decl, part, &member.type_params)).unwrap_or_default();
+        self.resolve_with(member.ty.as_ref()?, &at, &identity)
     }
 
     /// Every type the declaration inherits from that the project declares, nearest first.

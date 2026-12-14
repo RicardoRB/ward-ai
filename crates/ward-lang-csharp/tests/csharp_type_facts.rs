@@ -5,7 +5,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::TypeFacts;
 use ward_analysis_api::domain::types::{FactKind, SpanFacts};
 use std::sync::Arc;
-use ward_lang_csharp::domain::types::CSharpTypeFacts;
+use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectSettings};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_api::domain::types::{Accessibility, ParameterModifier, TypeRef};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
@@ -17,11 +17,24 @@ struct Project {
 }
 
 fn project(files: &[(&str, &str)]) -> Project {
+    project_with(files, Vec::new())
+}
+
+fn settings(frameworks: &[&str], implicit: bool) -> ProjectSettings {
+    ProjectSettings {
+        target_frameworks: frameworks.iter().map(|f| (*f).to_owned()).collect(),
+        sdk: Some("Microsoft.NET.Sdk".to_owned()),
+        implicit_usings: implicit,
+        ..ProjectSettings::default()
+    }
+}
+
+fn project_with(files: &[(&str, &str)], settings: Vec<ProjectSettings>) -> Project {
     let units: BTreeMap<String, SourceUnit> =
         files.iter().map(|&(path, text)| (path.to_owned(), SourceUnit::new(path, AnalysisLanguage::CSharp, text).expect("unit"))).collect();
     let trees: BTreeMap<String, SyntaxNode> = units.iter().map(|(path, unit)| (path.clone(), CSharpFrontend.parse(unit).tree)).collect();
     let all: Vec<SourceUnit> = units.values().cloned().collect();
-    Project { facts: CSharpTypeFacts::of(&all, Arc::new(CSharpFrontend)), trees, units }
+    Project { facts: CSharpTypeFacts::of_with(&all, Arc::new(CSharpFrontend), settings), trees, units }
 }
 
 fn find<'t>(node: &'t SyntaxNode, kind: &str, written: &str, found: &mut Option<&'t SyntaxNode>) {
@@ -143,7 +156,7 @@ fn a_type_of_the_library_is_unknown_and_so_is_one_hidden_by_an_inner_using() {
 #[test]
 fn a_shape_needs_every_base_to_be_declared() {
     let p = project(&[
-        ("A.cs", "abstract class A : IFace {} class B : A {} interface IFace {} sealed class C : System.Exception {}"),
+        ("A.cs", "abstract class A : IFace {} class B : A {} interface IFace {} sealed class C : System.Weird {}"),
         ("U.cs", "class U { B b; C c; }"),
     ]);
     let shape = p.facts_at("U.cs", "type_", "B").shape.expect("shape");
@@ -187,4 +200,59 @@ fn value_in_a_setter_and_a_primary_constructor_parameter_are_not_the_field_of_th
     let p = project(&[("K.cs", source)]);
     assert_eq!(p.facts_at_declarator("K.cs", "x"), None);
     assert_eq!(p.facts_at_declarator("K.cs", "y"), None);
+}
+
+#[test]
+fn a_class_with_a_library_base_has_a_shape_and_members_that_do_not_claim_to_be_complete() {
+    let p = project(&[("E.cs", "class MyError : System.Exception {} class Plain {}"), ("U.cs", "class U { MyError e; Plain p; }")]);
+    let shape = p.facts_at("U.cs", "type_", "MyError").shape.expect("shape");
+    assert_eq!(shape.supertypes.iter().map(TypeRef::display).collect::<Vec<_>>(), ["System.Exception"]);
+    let members = p.facts_at("U.cs", "type_", "MyError").members.expect("members");
+    let ancestors: Vec<String> = members.ancestors.iter().map(TypeRef::display).collect();
+    assert_eq!(ancestors, ["System.Exception", "System.Object", "System.Runtime.Serialization.ISerializable"]);
+    assert!(members.inherited_methods.iter().any(|m| m.name == "GetBaseException" && m.return_type.as_ref().is_some_and(|t| t.name == "System.Exception")));
+    assert!(members.inherited_fields.iter().any(|f| f.name == "Message"));
+    assert!(members.unresolved_methods >= 1, "the table lists only some members of Exception");
+    let plain = p.facts_at("U.cs", "type_", "Plain").members.expect("members");
+    assert_eq!(plain.unresolved_methods, 0);
+}
+
+#[test]
+fn the_implicit_usings_of_the_project_bring_library_types_in_and_the_digest_follows_them() {
+    let files = [("A.cs", "class A { List<int> l; Dictionary<string, A> d; System.IO.Stream s; Task t; }")];
+    let none = project(&files);
+    assert_eq!(none.type_at("A.cs", "type_", "List<int>"), None);
+    assert_eq!(none.type_at("A.cs", "type_", "System.IO.Stream").as_deref(), Some("System.IO.Stream"));
+    let on = project_with(&files, vec![settings(&["net8.0"], true)]);
+    let list = on.facts_at("A.cs", "type_", "List<int>").ty.expect("list");
+    assert_eq!((list.name.as_str(), list.arguments.len()), ("System.Collections.Generic.List", 1));
+    assert_eq!(on.type_at("A.cs", "type_", "Dictionary<string,A>").as_deref(), Some("System.Collections.Generic.Dictionary"));
+    assert_eq!(on.type_at("A.cs", "type_", "Task").as_deref(), Some("System.Threading.Tasks.Task"));
+    let off = project_with(&files, vec![settings(&["net8.0"], false)]);
+    assert_eq!(off.type_at("A.cs", "type_", "List<int>"), None);
+    assert_ne!(on.facts.project_digest(), off.facts.project_digest());
+    assert_ne!(on.facts.project_digest(), project_with(&files, vec![settings(&["net6.0"], true)]).facts.project_digest());
+}
+
+#[test]
+fn a_namespace_the_table_lists_in_full_settles_an_inner_using_only_through_net8() {
+    let files = [
+        ("Models.cs", "namespace Shop { public class Order {} }"),
+        ("Inner.cs", "namespace Shop.App { using System.Collections.Generic; class H { Order o; } }"),
+        ("Text.cs", "namespace Shop.App { using System.Text; class T { Order o; } }"),
+    ];
+    let net8 = project_with(&files, vec![settings(&["net8.0"], false)]);
+    assert_eq!(net8.type_at("Inner.cs", "type_", "Order").as_deref(), Some("Shop.Order"));
+    assert_eq!(net8.type_at("Text.cs", "type_", "Order"), None, "the table does not list System.Text in full");
+    let net9 = project_with(&files, vec![settings(&["net9.0"], false)]);
+    assert_eq!(net9.type_at("Inner.cs", "type_", "Order"), None);
+    assert_eq!(project(&files).type_at("Inner.cs", "type_", "Order"), None);
+}
+
+#[test]
+fn a_library_type_the_table_lacks_but_a_listed_namespace_has_is_unknown() {
+    let files = [("A.cs", "using System.Collections.Generic;\nclass A { PriorityQueue<int, int> q; SortedSet<int> s; }")];
+    let p = project_with(&files, vec![settings(&["net8.0"], false)]);
+    assert_eq!(p.type_at("A.cs", "type_", "SortedSet<int>"), None);
+    assert_eq!(p.type_at("A.cs", "type_", "PriorityQueue<int,int>"), None);
 }

@@ -39,6 +39,21 @@ pub(super) struct Param {
     pub name: String,
     pub ty: Option<TypeExpr>,
     pub modifier: Option<ParameterModifier>,
+    /// The `this` of the first parameter of an extension method.
+    pub is_this: bool,
+    /// Whether the parameter has a default value.
+    pub optional: bool,
+}
+
+/// Where a declaration comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Library {
+    /// The project declares it.
+    Project,
+    /// The library table lists every member of it.
+    Complete,
+    /// The library table lists only the members the rules need.
+    Partial,
 }
 
 /// A member a type declares.
@@ -81,6 +96,7 @@ pub(super) struct Decl {
     pub kind: TypeKind,
     pub mods: BTreeSet<String>,
     pub parts: Vec<Part>,
+    pub library: Library,
     /// The key of each base type that is declared in the project; none for one that is not.
     pub bases: Vec<Option<String>>,
 }

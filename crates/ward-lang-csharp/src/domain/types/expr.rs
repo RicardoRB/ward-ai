@@ -62,6 +62,28 @@ impl TypeExpr {
         Self { head: Head::Path(vec![Segment { name: name.to_owned(), args: Vec::new() }]), nullable: false, arrays: 0 }
     }
 
+    /// The type written in `text`, as the library table writes it.
+    pub fn from_text(text: &str) -> Option<Self> {
+        let mut tokens = Vec::new();
+        let mut word = String::new();
+        for c in text.chars() {
+            if c.is_alphanumeric() || c == '_' {
+                word.push(c);
+                continue;
+            }
+            if !word.is_empty() {
+                tokens.push(std::mem::take(&mut word));
+            }
+            if !c.is_whitespace() {
+                tokens.push(c.to_string());
+            }
+        }
+        if !word.is_empty() {
+            tokens.push(word);
+        }
+        Self::parse(&tokens)
+    }
+
     fn parse(tokens: &[String]) -> Option<Self> {
         let mut at = 0;
         let found = parse_type(tokens, &mut at)?;
@@ -147,29 +169,8 @@ fn parse_path(tokens: &[String], at: &mut usize) -> Option<Vec<Segment>> {
 mod tests {
     use super::*;
 
-    fn tokens(text: &str) -> Vec<String> {
-        let mut out = Vec::new();
-        let mut word = String::new();
-        for c in text.chars() {
-            if c.is_alphanumeric() || c == '_' {
-                word.push(c);
-                continue;
-            }
-            if !word.is_empty() {
-                out.push(std::mem::take(&mut word));
-            }
-            if !c.is_whitespace() {
-                out.push(c.to_string());
-            }
-        }
-        if !word.is_empty() {
-            out.push(word);
-        }
-        out
-    }
-
     fn read(text: &str) -> Option<TypeExpr> {
-        TypeExpr::parse(&tokens(text))
+        TypeExpr::from_text(text)
     }
 
     #[test]

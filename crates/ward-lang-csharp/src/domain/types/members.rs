@@ -1,6 +1,6 @@
 //! The shape and the members of a declared type, as the port gives them.
 
-use super::model::{Decl, Member, MemberKind, Part, key};
+use super::model::{Decl, Library, Member, MemberKind, Part, key};
 use super::resolve::{Index, Typed, Where, named};
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -39,8 +39,9 @@ fn supertypes(index: &Index, decl: &Decl) -> Option<Vec<TypeRef>> {
     let mut found: Vec<TypeRef> = Vec::new();
     for part in &decl.parts {
         let at = Where { levels: &part.levels, outer: &part.outer, own: None, type_params: &part.type_params, method_params: &[] };
+        let identity = index.identity(decl, part, &[]);
         for base in &part.bases {
-            let typed = index.resolve(base.as_ref()?, &at)?;
+            let typed = index.resolve_with(base.as_ref()?, &at, &identity)?;
             if !found.contains(&typed.ty) {
                 found.push(typed.ty);
             }
@@ -58,7 +59,8 @@ pub(super) fn members(index: &Index, type_key: &str) -> Option<Arc<TypeMembers>>
     let own = declared(index, type_key, decl);
     let mut result = TypeMembers {
         methods: own.0,
-        unresolved_methods: own.2,
+        // The library table lists only the members the rules need, so the rest are not known.
+        unresolved_methods: own.2 + usize::from(decl.library == Library::Partial),
         fields: own.1,
         annotations: decl.parts.iter().flat_map(|part| part.attributes.clone()).collect(),
         ..TypeMembers::default()
@@ -66,6 +68,7 @@ pub(super) fn members(index: &Index, type_key: &str) -> Option<Arc<TypeMembers>>
     for ancestor in index.ancestors(type_key) {
         let base = index.decl(&ancestor)?;
         result.ancestors.push(named(&base.name));
+        result.unresolved_methods += usize::from(base.library == Library::Partial);
         let (methods, fields, _) = declared(index, &ancestor, base);
         result.inherited_methods.extend(methods.into_iter().filter(|m| m.name != ".ctor" && m.accessibility != Some(Accessibility::Private)));
         result.inherited_fields.extend(fields.into_iter().filter(|f| f.accessibility != Some(Accessibility::Private)));
@@ -99,7 +102,8 @@ fn declared(index: &Index, type_key: &str, decl: &Decl) -> Declared {
 
 fn target(index: &Index, type_key: &str, decl: &Decl, part: &Part, member: &Member) -> Option<CallTarget> {
     let at = Where { levels: &part.levels, outer: &part.outer, own: Some(type_key), type_params: &part.type_params, method_params: &member.type_params };
-    let resolve = |written: Option<&super::expr::TypeExpr>| -> Option<Typed> { index.resolve(written?, &at) };
+    let identity = index.identity(decl, part, &member.type_params);
+    let resolve = |written: Option<&super::expr::TypeExpr>| -> Option<Typed> { index.resolve_with(written?, &at, &identity) };
     let parameters = member.params.iter().map(|param| resolve(param.ty.as_ref()).map(|typed| typed.ty)).collect::<Option<Vec<_>>>()?;
     let is_ctor = member.kind == MemberKind::Constructor;
     let return_type = if is_ctor { None } else { Some(resolve(member.ty.as_ref())?.ty) };

@@ -2,7 +2,7 @@
 //! usings, types with their base lists and members.
 
 use super::expr::TypeExpr;
-use super::model::{Decl, Level, Member, MemberKind, Param, Part, Using, join, key};
+use super::model::{Decl, Level, Library, Member, MemberKind, Param, Part, Using, join, key};
 use crate::domain::syntax::{child, children, has_token, name, name_text, text};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -24,9 +24,10 @@ pub(super) struct Declared {
 
 impl Declared {
     /// Reads the compilation unit of the file `path`.
-    pub fn read_file(&mut self, path: &str, tree: &SyntaxNode) {
+    pub fn read_file(&mut self, path: &str, tree: &SyntaxNode, implicit: &[String]) {
         if let Some(unit) = child(tree, "compilation_unit") {
-            let mut levels = Arc::new(vec![Level::default()]);
+            let usings = implicit.iter().map(|namespace| Using::Namespace(namespace.clone())).collect();
+            let mut levels = Arc::new(vec![Level { namespace: String::new(), usings }]);
             self.container(path, unit, &mut levels);
         }
     }
@@ -102,7 +103,7 @@ impl Declared {
             attributes: attributes(declaration),
             primary: primary(shape),
         };
-        let decl = self.types.entry(type_key.clone()).or_insert_with(|| Decl { name: full.clone(), arity: own.len(), kind, mods: BTreeSet::new(), parts: Vec::new(), bases: Vec::new() });
+        let decl = self.types.entry(type_key.clone()).or_insert_with(|| Decl { name: full.clone(), arity: own.len(), kind, mods: BTreeSet::new(), parts: Vec::new(), library: Library::Project, bases: Vec::new() });
         decl.mods.extend(mods);
         decl.parts.push(part);
         self.sites.insert((path.to_owned(), shape.span.start_offset()), (type_key.clone(), decl.parts.len() - 1));
@@ -269,6 +270,8 @@ fn parameters(list: Option<&SyntaxNode>) -> Vec<Param> {
         .map(|parameter| Param {
             name: name_text(parameter),
             ty: child(parameter, "type_").and_then(TypeExpr::of),
+            is_this: children(parameter, "parameter_modifier").any(|word| text(word) == "this"),
+            optional: child(parameter, "default_argument").is_some(),
             modifier: children(parameter, "parameter_modifier").map(text).find_map(|word| match word.as_str() {
                 "ref" => Some(ParameterModifier::Ref),
                 "out" => Some(ParameterModifier::Out),

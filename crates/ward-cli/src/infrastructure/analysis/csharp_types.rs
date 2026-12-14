@@ -1,7 +1,9 @@
-//! The native type facts of C#, read from the source of the project alone. The facts know no file
-//! until the engine gives them the project, so the adapter opens nothing here.
+//! The native type facts of C#, read from the source of the project and from what its `.csproj`
+//! files say about the frameworks and the implicit usings. The facts know no file until the
+//! engine gives them the project.
 
 use crate::application::analysis::{LanguageTypeFacts, TypeFactsAdapters};
+use crate::infrastructure::project::dotnet_project_settings;
 use std::path::Path;
 use std::sync::Arc;
 use ward_analysis_api::application::CachedTypeFacts;
@@ -12,9 +14,11 @@ use ward_lang_csharp::domain::types::CSharpTypeFacts;
 pub struct CSharpTypeFactsAdapters;
 
 impl TypeFactsAdapters for CSharpTypeFactsAdapters {
-    fn for_project(&self, _root: &Path) -> Vec<LanguageTypeFacts> {
-        log::debug!("event=csharp-types");
-        vec![(AnalysisLanguage::CSharp, Arc::new(CachedTypeFacts::new(Arc::new(CSharpTypeFacts::new()), "")))]
+    fn for_project(&self, root: &Path) -> Vec<LanguageTypeFacts> {
+        let settings = dotnet_project_settings(root);
+        log::debug!("event=csharp-types projects={}", settings.len());
+        let key = format!("{settings:?}");
+        vec![(AnalysisLanguage::CSharp, Arc::new(CachedTypeFacts::new(Arc::new(CSharpTypeFacts::with_settings(settings)), key)))]
     }
 }
 
@@ -40,5 +44,22 @@ mod tests {
         let known = facts.for_project(&project).expect("the facts know the project");
         assert_ne!(known.project_digest(), "");
         assert_eq!(known.facts_of(&unit, &[span], &kinds).type_of(&span).map(|ty| ty.name.as_str()), Some("N.A"));
+    }
+
+    #[test]
+    fn the_project_file_gives_the_implicit_usings_and_the_framework_to_the_facts() {
+        let root = std::env::temp_dir().join(format!("ward-csharp-types-{}", std::process::id()));
+        let app = root.join("src/App");
+        std::fs::create_dir_all(&app).expect("folder");
+        std::fs::write(app.join("App.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup></Project>").expect("project");
+        let facts = CSharpTypeFactsAdapters.for_project(&root).remove(0).1;
+        let text = "class A { List<int> l; }";
+        let unit = SourceUnit::new("src/App/A.cs", AnalysisLanguage::CSharp, text).expect("unit");
+        let span = Span::from_byte_range(text, 10..19).expect("span");
+        let project = ProjectContext { units: vec![unit.clone()], files: Default::default(), frontend: Arc::new(CSharpFrontend) as Arc<dyn LanguageFrontend> };
+        let known = facts.for_project(&project).expect("the facts know the project");
+        let kinds = BTreeSet::from([FactKind::Type]);
+        assert_eq!(known.facts_of(&unit, &[span], &kinds).type_of(&span).map(|ty| ty.name.as_str()), Some("System.Collections.Generic.List"));
+        std::fs::remove_dir_all(&root).expect("clean up");
     }
 }

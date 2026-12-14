@@ -19,6 +19,7 @@ mod walk;
 pub use cargo::members as cargo_members;
 pub use cargo::package_name as cargo_package_name;
 pub use cargo::MANIFEST as CARGO_MANIFEST;
+pub use dotnet::project_settings as dotnet_project_settings;
 pub use node::has_sources as has_node_sources;
 pub use node::planned_members as node_members;
 pub use node::project_at as node_project_at;
