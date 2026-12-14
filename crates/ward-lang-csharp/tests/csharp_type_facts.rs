@@ -51,7 +51,7 @@ impl Project {
         let mut node = None;
         find(&self.trees[file], kind, written, &mut node);
         let span = node.unwrap_or_else(|| panic!("no {kind} {written}")).span;
-        let kinds = BTreeSet::from([FactKind::Type, FactKind::Shape, FactKind::Members]);
+        let kinds = BTreeSet::from([FactKind::Type, FactKind::Shape, FactKind::Members, FactKind::Call]);
         self.facts.facts_of(&self.units[file], &[span], &kinds).at(&span).clone()
     }
 
@@ -192,6 +192,11 @@ fn the_digest_follows_what_other_files_read_and_not_the_bodies() {
     assert_ne!(base, digest(&[("A.cs", "class A { int f; void M() { } void N() { } }")]));
     assert_ne!(base, digest(&[("A.cs", "class A { int f; void M() { } }"), ("G.cs", "global using System;")]));
     assert_ne!(base, digest(&[("A.cs", "class A { long f; void M() { } }")]));
+    // What a call reads of another file: the parameters, their defaults and the `this` of an extension.
+    let calls = digest(&[("A.cs", "static class A { static void M(this string s, int i) { } }")]);
+    assert_ne!(calls, digest(&[("A.cs", "static class A { static void M(this string s, long i) { } }")]));
+    assert_ne!(calls, digest(&[("A.cs", "static class A { static void M(this string s, int i = 1) { } }")]));
+    assert_ne!(calls, digest(&[("A.cs", "static class A { static void M(string s, int i) { } }")]));
 }
 
 #[test]
@@ -255,4 +260,101 @@ fn a_library_type_the_table_lacks_but_a_listed_namespace_has_is_unknown() {
     let p = project_with(&files, vec![settings(&["net8.0"], false)]);
     assert_eq!(p.type_at("A.cs", "type_", "SortedSet<int>"), None);
     assert_eq!(p.type_at("A.cs", "type_", "PriorityQueue<int,int>"), None);
+}
+
+fn call(p: &Project, file: &str, written: &str) -> Option<String> {
+    let facts = p.facts_at(file, "primary_expression", written);
+    facts.call.map(|c| format!("{}.{}", c.declaring_type.map(|t| t.name).unwrap_or_default(), c.name))
+}
+
+fn net8() -> Vec<ProjectSettings> {
+    vec![settings(&["net8.0"], true)]
+}
+
+#[test]
+fn a_call_resolves_to_the_only_overload_that_applies_and_gives_its_return_type() {
+    let source = "class A { int M(string s) => 1; int M(int i) => 2; string M(object o, int i) => \"\"; static long Twice(long v) => v; void N(A a, string s, object o) { var x = a.M(\"s\"); var y = a.M(1); var z = a.M(o, 2); var w = A.Twice(2); var u = a.M(s.Length); } }";
+    let p = project(&[("A.cs", source)]);
+    assert_eq!(call(&p, "A.cs", "a.M(\"s\")").as_deref(), Some("A.M"));
+    assert_eq!(p.type_at("A.cs", "local_variable_declarator", "x=a.M(\"s\")").as_deref(), Some("System.Int32"));
+    assert_eq!(p.type_at("A.cs", "local_variable_declarator", "y=a.M(1)").as_deref(), Some("System.Int32"));
+    assert_eq!(p.type_at("A.cs", "local_variable_declarator", "z=a.M(o,2)").as_deref(), Some("System.String"));
+    assert_eq!(p.type_at("A.cs", "local_variable_declarator", "w=A.Twice(2)").as_deref(), Some("System.Int64"));
+    assert_eq!(p.type_at("A.cs", "local_variable_declarator", "u=a.M(s.Length)").as_deref(), Some("System.Int32"));
+}
+
+#[test]
+fn a_call_that_two_overloads_can_answer_or_that_passes_by_reference_or_name_is_unknown() {
+    let source = "class A { void M(object o) {} void M(A a) {} void K(string s) {} void K(int i) {} void R(ref int i) {} void N(A a, object o, int n) { a.M(o); a.M(a); a.K(null); a.K(i: 1); a.R(ref n); a.Missing(1); unknown.K(1); } }";
+    let p = project(&[("A.cs", source)]);
+    assert_eq!(call(&p, "A.cs", "a.M(o)").as_deref(), Some("A.M"), "an object is no A: only M(object) applies");
+    assert_eq!(call(&p, "A.cs", "a.M(a)").as_deref(), Some("A.M"), "the exact parameter beats the conversion to object");
+    for written in ["a.K(null)", "a.K(i:1)", "a.R(refn)", "a.Missing(1)", "unknown.K(1)"] {
+        assert_eq!(call(&p, "A.cs", written), None, "{written}");
+    }
+}
+
+#[test]
+fn an_override_hides_the_method_it_overrides_and_an_unqualified_call_reads_the_inherited_ones() {
+    let p = project(&[("A.cs", "class B { public virtual int M(int i) => i; protected int Base() => 1; } class D : B { public override int M(int i) => i; void K(D d) { var a = d.M(1); var b = Base(); var c = M(2); } }")]);
+    assert_eq!(call(&p, "A.cs", "d.M(1)").as_deref(), Some("D.M"));
+    assert_eq!(call(&p, "A.cs", "Base()").as_deref(), Some("B.Base"));
+    assert_eq!(call(&p, "A.cs", "M(2)").as_deref(), Some("D.M"));
+}
+
+#[test]
+fn a_call_of_a_library_method_needs_the_table_to_list_every_overload_for_the_framework() {
+    let source = "using System;\nclass A { void N(string s, int n) { var a = s.Contains(\"x\"); var b = s.Substring(n); var c = string.IsNullOrEmpty(s); var d = s.Length; var e = s.Unlisted(1); } }";
+    let p = project_with(&[("A.cs", source)], net8());
+    assert_eq!(call(&p, "A.cs", "s.Contains(\"x\")").as_deref(), Some("System.String.Contains"));
+    assert_eq!(p.type_at("A.cs", "local_variable_declarator", "a=s.Contains(\"x\")").as_deref(), Some("System.Boolean"));
+    assert_eq!(call(&p, "A.cs", "s.Substring(n)").as_deref(), Some("System.String.Substring"));
+    assert_eq!(call(&p, "A.cs", "string.IsNullOrEmpty(s)").as_deref(), Some("System.String.IsNullOrEmpty"));
+    assert_eq!(p.type_at("A.cs", "local_variable_declarator", "d=s.Length").as_deref(), Some("System.Int32"));
+    assert_eq!(call(&p, "A.cs", "s.Unlisted(1)"), None);
+    let newer = project_with(&[("A.cs", source)], vec![settings(&["net9.0"], true)]);
+    assert_eq!(call(&newer, "A.cs", "s.Contains(\"x\")"), None, "a later framework may add overloads");
+    assert_eq!(call(&newer, "A.cs", "string.IsNullOrEmpty(s)").as_deref(), Some("System.String.IsNullOrEmpty"), "a single overload stays");
+    assert_eq!(call(&project(&[("A.cs", source)]), "A.cs", "s.Contains(\"x\")"), None, "no project file, no framework");
+}
+
+#[test]
+fn an_extension_method_resolves_through_the_usings_with_the_type_arguments_of_the_receiver() {
+    let source = "using System.Collections.Generic;\nusing System.Linq;\nclass A { void N(List<string> l) { var a = l.Any(); var b = l.First(); var c = l.Where(i => true).ToList(); var d = l.Select(i => i); var e = l.Count(); var f = l.Count; } }";
+    let p = project_with(&[("A.cs", source)], net8());
+    assert_eq!(call(&p, "A.cs", "l.Any()").as_deref(), Some("System.Linq.Enumerable.Any"));
+    assert_eq!(p.type_at("A.cs", "local_variable_declarator", "b=l.First()").as_deref(), Some("System.String"));
+    let list = p.facts_at("A.cs", "local_variable_declarator", "c=l.Where(i=>true).ToList()").ty.expect("list");
+    assert_eq!((list.name.as_str(), list.arguments[0].name.as_str()), ("System.Collections.Generic.List", "System.String"));
+    assert_eq!(call(&p, "A.cs", "l.Select(i=>i)").as_deref(), Some("System.Linq.Enumerable.Select"));
+    assert_eq!(p.type_at("A.cs", "local_variable_declarator", "d=l.Select(i=>i)"), None, "the result type needs the lambda body");
+    assert_eq!(call(&p, "A.cs", "l.Count()").as_deref(), Some("System.Linq.Enumerable.Count"), "the Count property is not a delegate");
+    assert_eq!(p.type_at("A.cs", "local_variable_declarator", "f=l.Count").as_deref(), Some("System.Int32"));
+    let unknown = source.replace("using System.Linq;", "using System.Linq;\nusing Some.Unknown.Library;");
+    assert_eq!(call(&project_with(&[("A.cs", &unknown)], net8()), "A.cs", "l.Any()"), None, "an unknown namespace may add extension methods");
+    let without = source.replace("using System.Linq;", "");
+    assert_eq!(call(&project_with(&[("A.cs", &without)], vec![settings(&["net8.0"], false)]), "A.cs", "l.Any()"), None, "System.Linq is not in scope");
+}
+
+#[test]
+fn an_extension_method_of_the_project_and_a_generic_property_type_resolve() {
+    let files = [
+        ("Ext.cs", "namespace Util { public static class StringExt { public static int Words(this string s) => 1; public static int Words(this string s, char c) => 2; } }"),
+        ("A.cs", "using Util;\nusing System.Threading.Tasks;\nclass A { void N(string s, Task<int> t) { var a = s.Words(); var b = s.Words(','); var c = t.Result; } }"),
+    ];
+    let p = project_with(&files, net8());
+    assert_eq!(call(&p, "A.cs", "s.Words()").as_deref(), Some("Util.StringExt.Words"));
+    assert_eq!(p.type_at("A.cs", "local_variable_declarator", "b=s.Words(',')").as_deref(), Some("System.Int32"));
+    assert_eq!(p.type_at("A.cs", "local_variable_declarator", "c=t.Result").as_deref(), Some("System.Int32"));
+}
+
+#[test]
+fn a_conversion_operator_keeps_a_call_from_being_ruled_out() {
+    let files = [(
+        "A.cs",
+        "class Target {} class Other {} class Sub : Target {} struct Money { public static implicit operator Target(Money m) => null; }\nclass P { void F(Target t) {} void F(Other o) {} void G(Money m, Sub s) { F(m); F(s); } }",
+    )];
+    let p = project(&files);
+    assert_eq!(call(&p, "A.cs", "F(m)"), None, "Money may convert to either");
+    assert_eq!(call(&p, "A.cs", "F(s)").as_deref(), Some("P.F"));
 }

@@ -1,11 +1,13 @@
 //! The type facts of C# files, read from the source of the project alone: the types it declares
 //! with their namespaces, usings, partial parts, base lists and members, and the declared types
-//! of the locals, parameters, fields and properties that name them. A type the project does not
-//! declare, a call and every other expression are unknown, and a rule that needs them reports
+//! of the locals, parameters, fields and properties that name them, the library types of
+//! `resources/types/bcl.txt`, and the calls that exactly one method answers. Every other type,
+//! call and expression is unknown, and a rule that needs them reports
 //! nothing.
 
 mod bcl;
 mod expr;
+mod lookup;
 mod members;
 mod model;
 mod read;
@@ -105,6 +107,7 @@ impl TypeFacts for CSharpTypeFacts {
                     ty: known.ty.clone().filter(|_| kinds.contains(&FactKind::Type)),
                     shape: known.shape.clone().filter(|_| kinds.contains(&FactKind::Shape)),
                     members: known.members.clone().filter(|_| kinds.contains(&FactKind::Members)),
+                    call: known.call.clone().filter(|_| kinds.contains(&FactKind::Call)),
                     ..SpanFacts::default()
                 };
                 (facts != SpanFacts::default()).then_some((key, facts))

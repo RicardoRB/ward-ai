@@ -85,6 +85,8 @@ pub(super) struct Part {
     pub attributes: Vec<String>,
     /// The names of the primary constructor parameters, which are in scope in every member.
     pub primary: Vec<String>,
+    /// Whether the part declares an `implicit` or `explicit` conversion operator.
+    pub converts: bool,
 }
 
 /// A declared type, all its parts merged.

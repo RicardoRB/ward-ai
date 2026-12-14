@@ -100,7 +100,7 @@ fn declared(index: &Index, type_key: &str, decl: &Decl) -> Declared {
     (methods, fields, unresolved)
 }
 
-fn target(index: &Index, type_key: &str, decl: &Decl, part: &Part, member: &Member) -> Option<CallTarget> {
+pub(super) fn target(index: &Index, type_key: &str, decl: &Decl, part: &Part, member: &Member) -> Option<CallTarget> {
     let at = Where { levels: &part.levels, outer: &part.outer, own: Some(type_key), type_params: &part.type_params, method_params: &member.type_params };
     let identity = index.identity(decl, part, &member.type_params);
     let resolve = |written: Option<&super::expr::TypeExpr>| -> Option<Typed> { index.resolve_with(written?, &at, &identity) };

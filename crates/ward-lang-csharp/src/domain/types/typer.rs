@@ -3,11 +3,15 @@
 //! members of the types it names. A name that is declared in a way this does not read, such as a
 //! lambda parameter or a pattern variable, shadows a field, so it is unknown.
 
+mod calls;
+
 use super::expr::TypeExpr;
 use super::members::{key_of, members, shape};
 use super::model::Part;
+use super::lookup::Resolved;
 use super::resolve::{Index, Typed, Where};
 use crate::domain::syntax::{child, children, name_text, text};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -69,19 +73,25 @@ pub(super) struct Typer<'a> {
     index: &'a Index,
     path: &'a str,
     out: HashMap<String, SpanFacts>,
+    /// The calls resolved, by span, so that a chain of calls is read once.
+    calls: RefCell<HashMap<String, Resolved>>,
     shared: HashMap<String, Option<Arc<TypeMembers>>>,
 }
 
 /// The facts by span key of the file `path`.
 pub(super) fn facts_of_file(index: &Index, path: &str, tree: &SyntaxNode) -> HashMap<String, SpanFacts> {
-    let mut typer = Typer { index, path, out: HashMap::new(), shared: HashMap::new() };
+    let mut typer = Typer { index, path, out: HashMap::new(), calls: RefCell::new(HashMap::new()), shared: HashMap::new() };
     typer.visit(tree, Ctx { ty: None, member: None });
     typer.out
 }
 
 impl Typer<'_> {
     fn put(&mut self, node: &SyntaxNode, facts: SpanFacts) {
-        self.out.entry(UnitTypeFacts::key(&node.span)).or_insert(facts);
+        let known = self.out.entry(UnitTypeFacts::key(&node.span)).or_default();
+        known.ty = known.ty.take().or(facts.ty);
+        known.shape = known.shape.take().or(facts.shape);
+        known.call = known.call.take().or(facts.call);
+        known.members = known.members.take().or(facts.members);
     }
 
     fn put_type(&mut self, node: &SyntaxNode, typed: Option<Typed>) {
@@ -153,6 +163,12 @@ impl Typer<'_> {
             kind if WRAPPERS.contains(&kind) || matches!(kind, "simple_name" | "this_access" | "object_creation_expression") => {
                 let typed = self.expression(node, ctx, DEPTH);
                 self.put_type(node, typed);
+                if node.kind == "primary_expression"
+                    && node.children.get(1).is_some_and(|open| text(open) == "(")
+                    && let Some(resolved) = self.invocation(node, ctx, DEPTH)
+                {
+                    self.put(node, SpanFacts { call: Some(resolved.target), ..SpanFacts::default() });
+                }
             }
             _ => {}
         }
@@ -205,7 +221,9 @@ impl Typer<'_> {
             "this_access" => self.index.plain(ctx.ty?.key),
             "simple_name" => self.variable(&name_text(node), ctx, depth),
             "object_creation_expression" => self.written(child(node, "type_")?, ctx),
+            "primary_expression" if node.children.get(1).is_some_and(|open| text(open) == "(") => self.invocation(node, ctx, depth)?.returns,
             "primary_expression" => self.member_access(node, ctx, depth),
+            "literal" => self.literal(node),
             _ => None,
         }
     }
@@ -216,8 +234,19 @@ impl Typer<'_> {
         if dot.kind != "." && text(dot) != "." || member.kind != "identifier" {
             return None;
         }
-        let owner = self.expression(receiver, ctx, depth)?.decl?;
-        self.field(&owner, &text(member))
+        let owner = self.expression(receiver, ctx, depth)?;
+        self.index.member_of(&owner, &text(member))
+    }
+
+    /// The type of a string, character or boolean literal.
+    fn literal(&self, node: &SyntaxNode) -> Option<Typed> {
+        let written = match (node.children.as_slice(), text(node).as_str()) {
+            ([only], _) if only.kind.contains("String_Literal") => "string",
+            ([only], _) if only.kind == "Character_Literal" => "char",
+            (_, "true" | "false") => "bool",
+            _ => return None,
+        };
+        self.index.resolve(&TypeExpr::from_text(written)?, &Where { levels: &[], outer: &[], own: None, type_params: &[], method_params: &[] })
     }
 
     fn field(&self, owner: &str, name: &str) -> Option<Typed> {

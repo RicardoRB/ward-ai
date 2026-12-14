@@ -6,7 +6,8 @@ use super::bcl::{self, Framework};
 use super::expr::{Head, Segment, TypeExpr};
 use super::model::{Decl, Level, Library, Member, MemberKind, Part, Using, join, key};
 use super::read::Declared;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Mutex;
 use ward_analysis_api::domain::types::TypeRef;
 
 /// A resolved type: how it is named, and the declaration when the project declares it.
@@ -39,8 +40,12 @@ enum Found {
 /// The types of the project.
 #[derive(Debug, Default)]
 pub(super) struct Index {
-    types: BTreeMap<String, Decl>,
+    pub(super) types: BTreeMap<String, Decl>,
     namespaces: BTreeSet<String>,
+    /// The chains of types asked for, by declaration and arguments.
+    pub(super) chains: Mutex<HashMap<String, Option<Vec<Typed>>>>,
+    /// The static classes that declare extension methods.
+    pub(super) extensions: Vec<String>,
     /// The namespaces of the library table, which lists only some of their types.
     library_namespaces: BTreeSet<String>,
     /// The type names of the library namespaces the table lists in full.
@@ -59,6 +64,8 @@ impl Index {
         }
         let mut index = Self {
             types,
+            chains: Mutex::new(HashMap::new()),
+            extensions: Vec::new(),
             namespaces: declared.namespaces,
             library_namespaces: library.namespaces,
             names: library.names,
@@ -66,6 +73,7 @@ impl Index {
             global_usings: declared.global_usings,
             sites: declared.sites,
         };
+        index.extensions = index.types.iter().filter(|(_, decl)| decl.parts.iter().any(|part| part.members.iter().any(|m| m.params.first().is_some_and(|p| p.is_this)))).map(|(k, _)| k.clone()).collect();
         // Twice: a base can be a nested type that another base declares.
         for _ in 0..2 {
             let resolved: Vec<(String, Vec<Option<String>>)> = index.types.iter().map(|(name, decl)| (name.clone(), index.bases_of(decl))).collect();
@@ -109,7 +117,15 @@ impl Index {
         part.type_params.iter().chain(method_params).map(|name| (name.clone(), Typed { ty: named(name), decl: None })).collect()
     }
 
-    fn is_namespace(&self, namespace: &str) -> bool {
+    pub fn framework(&self) -> Framework {
+        self.framework
+    }
+
+    pub fn global_usings(&self) -> &[Using] {
+        &self.global_usings
+    }
+
+    pub fn is_namespace(&self, namespace: &str) -> bool {
         self.namespaces.contains(namespace) || self.library_namespaces.contains(namespace)
     }
 

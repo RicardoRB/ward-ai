@@ -102,6 +102,7 @@ impl Declared {
             members: self.members(shape, kind),
             attributes: attributes(declaration),
             primary: primary(shape),
+            converts: converts(shape),
         };
         let decl = self.types.entry(type_key.clone()).or_insert_with(|| Decl { name: full.clone(), arity: own.len(), kind, mods: BTreeSet::new(), parts: Vec::new(), library: Library::Project, bases: Vec::new() });
         decl.mods.extend(mods);
@@ -180,6 +181,11 @@ fn type_parameters(node: &SyntaxNode) -> Vec<String> {
     child(node, "type_parameter_list")
         .map(|list| children(list, "type_parameter_declaration").map(|declared| text(child(declared, "type_parameter").unwrap_or(declared))).collect())
         .unwrap_or_default()
+}
+
+fn converts(shape: &SyntaxNode) -> bool {
+    let body = child(shape, "class_body").into_iter().flat_map(|body| children(body, "member_declaration"));
+    body.filter_map(|declaration| child(declaration, "member_body").and_then(|b| b.children.first())).any(|member| member.kind == "conversion_operator_declaration")
 }
 
 fn primary(shape: &SyntaxNode) -> Vec<String> {
