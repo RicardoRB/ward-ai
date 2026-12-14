@@ -1101,6 +1101,13 @@ T System.Net.Http.HttpCompletionOption enum open
 T System.Net.Http.HttpMethod class open : System.Object, System.IEquatable<System.Net.Http.HttpMethod>
   c (string)
   p Method -> string
+T System.Net.Http.HttpResponseMessage class open : System.Object, System.IDisposable
+  c ()
+  p Content -> System.Net.Http.HttpContent
+  p IsSuccessStatusCode -> bool
+  p ReasonPhrase -> string
+  m Dispose() -> void
+  m EnsureSuccessStatusCode() -> System.Net.Http.HttpResponseMessage
 T System.Net.Http.HttpContent class abstract open : System.Object, System.IDisposable
   c ()
   m Dispose() -> void

@@ -25,3 +25,11 @@ public class Calculator
         return Twice(x) + 1;
     }
 }
+
+public class Holder(string label)
+{
+    public int Plain(int x)
+    {
+        return x + 1;
+    }
+}

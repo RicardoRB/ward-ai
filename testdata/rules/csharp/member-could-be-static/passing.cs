@@ -85,3 +85,45 @@ public abstract class Base
         return "b";
     }
 }
+
+public class Fetcher(System.Net.Http.HttpClient client, string prefix)
+{
+    public async System.Threading.Tasks.Task<string> Get(string path)
+    {
+        return await client.GetStringAsync(prefix + path);
+    }
+
+    private string Shadow(int prefix)
+    {
+        return prefix.ToString();
+    }
+
+    private static int Twice(int x)
+    {
+        return x * 2;
+    }
+
+    public class Inner(int depth)
+    {
+        public int Deeper()
+        {
+            return depth + 1;
+        }
+    }
+}
+
+public record Point(int X, int Y)
+{
+    public int Sum()
+    {
+        return X + Y;
+    }
+}
+
+public struct Pair(int left)
+{
+    public int Left()
+    {
+        return left;
+    }
+}
