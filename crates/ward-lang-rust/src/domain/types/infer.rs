@@ -142,7 +142,7 @@ impl Typer<'_> {
         let Resolved::Item(id) = self.index.resolve(self.file, &segments) else { return };
         let item = &self.index.items[id];
         let Kind::Struct { fields, tuple: false, non_exhaustive } = &item.kind else { return };
-        let listed = fields.iter().map(|f| FieldRef { name: f.name.clone(), ty: f.ty.clone(), is_static: false, annotations: if f.public { vec!["pub".to_owned()] } else { Vec::new() } }).collect();
+        let listed = fields.iter().map(|f| FieldRef { name: f.name.clone(), ty: f.ty.clone(), is_static: false, accessibility: None, annotations: if f.public { vec!["pub".to_owned()] } else { Vec::new() } }).collect();
         let members = TypeMembers { fields: listed, ..TypeMembers::default() };
         let notes = if *non_exhaustive { vec!["non_exhaustive".to_owned()] } else { Vec::new() };
         let facts = SpanFacts { ty: Some(plain(&item.key)), members: Some(std::sync::Arc::new(members)), annotations: notes, ..SpanFacts::default() };
