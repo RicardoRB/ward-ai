@@ -1,0 +1,49 @@
+//! The C# checks that decide on the type facts of the project: the declared types, their members
+//! and the calls that resolve to one method. A fact that is unknown makes the check report
+//! nothing. A rule body names one with `check = "csharp-typed"` and `rule = "<name>"`.
+
+mod overridable_call;
+mod tree;
+
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
+use ward_analysis_engine::domain::check::RuleCheck;
+use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+
+type Find = fn(&SyntaxNode, &UnitTypeFacts) -> Vec<Span>;
+
+/// A check made of one message, the facts it reads and the function that finds the places.
+struct Typed {
+    message: String,
+    kinds: &'static [&'static str],
+    facts: &'static [FactKind],
+    find: Find,
+}
+
+impl RuleCheck for Typed {
+    /// Without type facts nothing is decided.
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn needs(&self) -> FactNeed {
+        FactNeed::of(self.kinds, self.facts)
+    }
+
+    fn matches_typed(&self, root: &SyntaxNode, _unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+        let mut spans = (self.find)(root, types);
+        spans.sort_by_key(|span| (span.start_line(), span.start_column()));
+        spans.dedup();
+        spans.into_iter().map(|span| RuleMatch::at(span, self.message.clone())).collect()
+    }
+}
+
+/// The check of the rule called `name`, reporting `message`.
+#[must_use]
+pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
+    let (kinds, facts, find): (&'static [&'static str], &'static [FactKind], Find) = match name {
+        "overridable-call-in-constructor" => (&["class_declaration", "primary_expression"], &[FactKind::Members, FactKind::Call], overridable_call::find),
+        _ => return None,
+    };
+    Some(Box::new(Typed { message, kinds, facts, find }))
+}

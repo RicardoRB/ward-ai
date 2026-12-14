@@ -121,7 +121,7 @@ operator-equals-without-equals = "implemented"
 operator-overload-without-named-alternate = { status = "planned", issue = "#677" }
 out-of-range-guard-throw-helper = "implemented"
 out-parameter = "implemented"
-overridable-call-in-constructor = { status = "planned", issue = "#677" }
+overridable-call-in-constructor = "implemented"
 parameter-name-differs-from-base = { status = "planned", issue = "#677" }
 path-combine-overload-preferred = { status = "planned", issue = "#677" }
 platform-invoke-outside-native-methods = "implemented"
