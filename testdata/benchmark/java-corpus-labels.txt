@@ -5618,3 +5618,4 @@ ward:java/avoid-object-arrays | commons-lang/src/main/java/org/apache/commons/la
 ward:java/avoid-object-arrays | commons-lang/src/test/java/org/apache/commons/lang3/reflect/TypeUtilsTest.java:193 | tp | abstract method declares a String[] return
 ward:java/rcn-redundant-nullcheck-would-have-been-a-npe | spring-data-examples/jdbc/howto/schema-generation/src/test/java/example/springdata/jdbc/howto/caching/SchemaGenerationTest.java:131 | tp | varchar.value() is called two lines above the varchar == null check, so the check comes too late
 ward:java/use-concurrent-hash-map | spring-data-examples/jdbc/mybatis/src/main/java/example/springdata/jdbc/mybatis/LegoSet.java:33 | fp | a field of a data entity that one request fills and reads, not state shared between threads
+ward:java/uso-unsafe-object-synchronization | jsoup/src/main/java/org/jsoup/nodes/Element.java:413 | tp | synchronized on the package-private childNodes field, which other classes of the package reach
