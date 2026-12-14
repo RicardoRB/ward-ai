@@ -319,6 +319,18 @@ fn a_call_of_a_library_method_needs_the_table_to_list_every_overload_for_the_fra
 }
 
 #[test]
+fn an_overload_only_some_targets_have_is_not_picked_and_an_unknown_standard_is_not_read() {
+    let source = "class A { void M(string s) { var a = s.StartsWith('a'); var b = s.EndsWith(\"x\"); } }";
+    let one = project_with(&[("A.cs", source)], vec![settings(&["net8.0"], true)]);
+    assert_eq!(call(&one, "A.cs", "s.StartsWith('a')").as_deref(), Some("System.String.StartsWith"));
+    let many = project_with(&[("A.cs", source)], vec![settings(&["net48", "net8.0"], true)]);
+    assert_eq!(call(&many, "A.cs", "s.StartsWith('a')"), None, "the char overload is missing in one target");
+    assert_eq!(call(&many, "A.cs", "s.EndsWith(\"x\")").as_deref(), Some("System.String.EndsWith"));
+    let standard = project_with(&[("A.cs", source)], vec![settings(&["netstandard2.1"], true)]);
+    assert_eq!(call(&standard, "A.cs", "s.EndsWith(\"x\")"), None, "which overloads netstandard2.1 has is not known");
+}
+
+#[test]
 fn an_extension_method_resolves_through_the_usings_with_the_type_arguments_of_the_receiver() {
     let source = "using System.Collections.Generic;\nusing System.Linq;\nclass A { void N(List<string> l) { var a = l.Any(); var b = l.First(); var c = l.Where(i => true).ToList(); var d = l.Select(i => i); var e = l.Count(); var f = l.Count; } }";
     let p = project_with(&[("A.cs", source)], net8());

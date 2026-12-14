@@ -264,6 +264,9 @@ impl Index {
                 }
             }
         };
+        if chosen.0.member.mods.contains(super::bcl::VARIES) {
+            return Pick::Unsure;
+        }
         self.resolved(chosen.0, &chosen.1.binds).map_or(Pick::Unsure, |found| Pick::Found(Box::new(found)))
     }
 

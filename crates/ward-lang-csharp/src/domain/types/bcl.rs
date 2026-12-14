@@ -13,8 +13,9 @@ use ward_analysis_api::domain::types::{ParameterModifier, TypeKind};
 const TABLE: &str = include_str!("../../../resources/types/bcl.txt");
 
 /// The .NET versions a project targets: the lowest and the highest major version, none when a
-/// target is not read. A framework older than .NET 5 counts as 0 (`netstandard`, `net48`), and
-/// `netcoreapp3.1` as 3.
+/// target is not read. A framework older than .NET 5 counts as 0 (`netstandard2.0`, `net48`), and
+/// `netcoreapp3.1` as 3. `netstandard2.1` and `netcoreapp` before 3.0 are not read: which of the
+/// entries gated by a version they have is not known to the table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Framework {
     pub min: Option<u32>,
@@ -38,10 +39,19 @@ impl Framework {
         self.max.is_some_and(|max| max <= SETTLED_THROUGH)
     }
 
+    /// Whether some target has an entry that exists from .NET `since` on.
     fn has(self, since: Option<u32>) -> bool {
-        since.is_none_or(|since| self.min.is_some_and(|min| min >= since))
+        since.is_none_or(|since| self.max.is_some_and(|max| max >= since))
+    }
+
+    /// Whether an entry that exists from .NET `since` on is missing in some target.
+    fn varies(self, since: Option<u32>) -> bool {
+        since.is_some_and(|since| self.min.is_none_or(|min| min < since))
     }
 }
+
+/// The modifier of a member that only some of the targets of the project have.
+pub(super) const VARIES: &str = "varies";
 
 /// The last .NET version whose overload sets and namespace contents the table lists in full.
 const SETTLED_THROUGH: u32 = 8;
@@ -49,11 +59,11 @@ const SETTLED_THROUGH: u32 = 8;
 fn major(moniker: &str) -> Option<u32> {
     let moniker = moniker.trim().to_ascii_lowercase();
     let digits = |text: &str| !text.is_empty() && text.chars().all(|c| c.is_ascii_digit());
-    if moniker.starts_with("netstandard") {
-        return Some(0);
+    if let Some(version) = moniker.strip_prefix("netstandard") {
+        return (version == "2.0" || version.starts_with("1.")).then_some(0);
     }
     if let Some(version) = moniker.strip_prefix("netcoreapp") {
-        return version.split(['.', '-']).next()?.parse().ok();
+        return version.split(['.', '-']).next()?.parse().ok().filter(|major| *major >= 3);
     }
     let version = moniker.strip_prefix("net")?;
     if digits(version) {
@@ -101,6 +111,10 @@ pub(super) fn parse(table: &str, framework: Framework) -> Result<Bcl, String> {
             let interface = decl.kind == TypeKind::Interface;
             let (member, since) = member(line.trim(), interface).ok_or_else(|| fail("bad member line"))?;
             if framework.has(since) {
+                let mut member = member;
+                if framework.varies(since) {
+                    member.mods.insert(VARIES.to_owned());
+                }
                 decl.parts[0].members.push(member);
             }
         } else {
@@ -272,6 +286,8 @@ mod tests {
         assert_eq!(of(&["net6.0-windows", "net48"]), Framework { min: Some(0), max: Some(6) });
         assert_eq!(of(&["netcoreapp3.1"]).min, Some(3));
         assert_eq!(of(&["netstandard2.0"]).min, Some(0));
+        assert_eq!(of(&["netstandard2.1"]), Framework::default());
+        assert_eq!(of(&["netcoreapp2.1"]), Framework::default());
         assert_eq!(of(&["net8.0", "weird"]), Framework::default());
         assert_eq!(of(&[]), Framework::default());
     }
@@ -287,6 +303,26 @@ mod tests {
                 assert!(bcl.names[namespace].contains(name), "{type_key} is not in the names of {namespace}");
             }
         }
+    }
+
+    #[test]
+    fn every_base_of_the_table_is_a_type_of_the_table() {
+        let bcl = parse(TABLE, Framework { min: Some(9), max: Some(9) }).expect("table");
+        for line in TABLE.lines().filter(|line| line.starts_with("T ")) {
+            let Some((_, bases)) = line.split_once(" : ") else { continue };
+            for base in top_level(bases) {
+                let (name, params) = generic(base);
+                assert!(bcl.types.contains_key(&key(name, params.len())), "{line}: the base {base} is not a type of the table");
+            }
+        }
+    }
+
+    #[test]
+    fn an_entry_only_some_targets_have_is_marked() {
+        let table = "T N.A class\n  m F() -> int\n  m G() -> int [since=6]\n";
+        let mixed = parse(table, Framework { min: Some(3), max: Some(8) }).expect("table");
+        let members = &mixed.types["N.A`0"].parts[0].members;
+        assert!(!members[0].mods.contains(VARIES) && members[1].mods.contains(VARIES));
     }
 
     #[test]

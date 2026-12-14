@@ -11,15 +11,17 @@
 #
 # A method name lists every overload it has in .NET 8 (except overloads that take unsafe pointers);
 # a name that is not listed is unknown, so a call of it is never resolved from this table.
-# Types the table does not list are unknown.
+# Types the table does not list are unknown. The COM interop interfaces (`_Exception`, `_Type`) are left
+# out: no project names them. Any other base a type has but the table does not list makes it `open`.
 
 N System
 N System.Collections
-N System.Collections.Generic = IEnumerable IEnumerator ICollection IList IReadOnlyCollection IReadOnlyList IDictionary IReadOnlyDictionary ISet List Dictionary HashSet KeyValuePair IComparer IEqualityComparer KeyNotFoundException
-N System.Linq = Enumerable EnumerableExecutor EnumerableQuery IGrouping ILookup IOrderedEnumerable IOrderedQueryable IQueryable IQueryProvider Lookup OrderedParallelQuery ParallelEnumerable ParallelExecutionMode ParallelMergeOptions ParallelQuery Queryable
+N System.Collections.Generic = CollectionExtensions Comparer Dictionary EqualityComparer HashSet KeyedByTypeCollection KeyNotFoundException KeyValuePair LinkedList LinkedListNode List OrderedDictionary PriorityQueue Queue ReferenceEqualityComparer SortedDictionary SortedList SortedSet Stack SynchronizedCollection SynchronizedKeyedCollection SynchronizedReadOnlyCollection IAlternateEqualityComparer IAsyncEnumerable IAsyncEnumerator ICollection IComparer IDictionary IEnumerable IEnumerator IEqualityComparer IList IReadOnlyCollection IReadOnlyDictionary IReadOnlyList IReadOnlySet ISet
+N System.Linq = AsyncEnumerable Enumerable EnumerableExecutor EnumerableQuery ImmutableArrayExtensions IGrouping ILookup IOrderedAsyncEnumerable IOrderedEnumerable IOrderedQueryable IQueryable IQueryProvider Lookup OrderedParallelQuery ParallelEnumerable ParallelExecutionMode ParallelMergeOptions ParallelQuery Queryable
 N System.Threading
 N System.Threading.Tasks
 N System.IO
+N System.Reflection
 N System.Globalization
 N System.Runtime.CompilerServices
 N System.Runtime.Serialization
@@ -85,6 +87,7 @@ T System.Exception class : System.Object, System.Runtime.Serialization.ISerializ
   c ()
   c (string)
   c (string, System.Exception)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
   p Message -> string [virtual]
   p InnerException -> System.Exception
   p StackTrace -> string [virtual]
@@ -112,7 +115,7 @@ T System.TimeoutException class : System.SystemException
 T System.IDisposable interface all :
   m Dispose() -> void
 T System.IAsyncDisposable interface all :
-  m DisposeAsync() -> System.Threading.Tasks.ValueTask
+  m DisposeAsync() -> System.Threading.Tasks.ValueTask [since=3]
 T System.IComparable interface all :
   m CompareTo(object) -> int
 T System.IComparable<T> interface all :
@@ -126,10 +129,11 @@ T System.ICloneable interface all :
 T System.IConvertible interface open
 T System.IFormatProvider interface all :
   m GetFormat(System.Type) -> object
-T System.Type class abstract open : System.Object
+T System.Reflection.MemberInfo class abstract open : System.Object
+T System.Type class abstract open : System.Reflection.MemberInfo
   p FullName -> string [virtual]
   p Name -> string [abstract]
-T System.Array class abstract open : System.Object
+T System.Array class abstract open : System.Object, System.Collections.ICollection, System.Collections.IEnumerable, System.Collections.IList, System.ICloneable
   p Length -> int
 T System.Delegate class abstract open : System.Object
 T System.MulticastDelegate class abstract open : System.Delegate
@@ -284,7 +288,7 @@ T System.Linq.Enumerable class static open : System.Object
   m Range(int, int) -> System.Collections.Generic.IEnumerable<int> [static]
 
 # ---- threading ----
-T System.Threading.CancellationToken struct open
+T System.Threading.CancellationToken struct : System.IEquatable<System.Threading.CancellationToken>
   p IsCancellationRequested -> bool
   m ThrowIfCancellationRequested() -> void
 T System.Runtime.CompilerServices.ConfiguredTaskAwaitable struct open
@@ -292,7 +296,8 @@ T System.Runtime.CompilerServices.ConfiguredTaskAwaitable<TResult> struct open
 T System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable struct open
 T System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable<TResult> struct open
 T System.Threading.Tasks.ConfigureAwaitOptions enum open [since=8]
-T System.Threading.Tasks.Task class open : System.Object, System.IDisposable
+T System.IAsyncResult interface open
+T System.Threading.Tasks.Task class : System.Object, System.IAsyncResult, System.IDisposable
   p IsCompleted -> bool
   p IsFaulted -> bool
   p IsCanceled -> bool
@@ -318,20 +323,22 @@ T System.Threading.Tasks.Task class open : System.Object, System.IDisposable
   m WhenAll(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task>) -> System.Threading.Tasks.Task [static]
   m WhenAll<TResult>(params System.Threading.Tasks.Task<TResult>[]) -> System.Threading.Tasks.Task<TResult[]> [static]
   m WhenAll<TResult>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<TResult>>) -> System.Threading.Tasks.Task<TResult[]> [static]
+  m WhenAny(System.Threading.Tasks.Task, System.Threading.Tasks.Task) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task> [static since=5]
   m WhenAny(params System.Threading.Tasks.Task[]) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task> [static]
   m WhenAny(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task>) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task> [static]
+  m WhenAny<TResult>(System.Threading.Tasks.Task<TResult>, System.Threading.Tasks.Task<TResult>) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task<TResult>> [static since=5]
   m WhenAny<TResult>(params System.Threading.Tasks.Task<TResult>[]) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task<TResult>> [static]
   m WhenAny<TResult>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<TResult>>) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task<TResult>> [static]
 T System.AggregateException class open : System.Exception
-T System.Threading.Tasks.Task<TResult> class open : System.Threading.Tasks.Task
+T System.Threading.Tasks.Task<TResult> class : System.Threading.Tasks.Task
   p Result -> TResult
   m ConfigureAwait(bool) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<TResult>
   m ConfigureAwait(System.Threading.Tasks.ConfigureAwaitOptions) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<TResult> [since=8]
-T System.Threading.Tasks.ValueTask struct open
+T System.Threading.Tasks.ValueTask struct : System.IEquatable<System.Threading.Tasks.ValueTask>
   p IsCompleted -> bool
   m AsTask() -> System.Threading.Tasks.Task
   m ConfigureAwait(bool) -> System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable
-T System.Threading.Tasks.ValueTask<TResult> struct open
+T System.Threading.Tasks.ValueTask<TResult> struct : System.IEquatable<System.Threading.Tasks.ValueTask<TResult>>
   p IsCompleted -> bool
   p Result -> TResult
   m AsTask() -> System.Threading.Tasks.Task<TResult>
@@ -345,14 +352,14 @@ T System.Runtime.Serialization.StreamingContext struct open
 T System.MarshalByRefObject class abstract open : System.Object
 T System.IO.IOException class open : System.SystemException
 T System.IO.FileNotFoundException class open : System.IO.IOException
-T System.IO.Stream class abstract open : System.MarshalByRefObject, System.IDisposable, System.IAsyncDisposable
+T System.IO.Stream class abstract : System.MarshalByRefObject, System.IDisposable, System.IAsyncDisposable
   p CanRead -> bool [abstract]
   p CanSeek -> bool [abstract]
   p CanWrite -> bool [abstract]
   p Length -> long [abstract]
   m Close() -> void [virtual]
   m Dispose() -> void
-  m DisposeAsync() -> System.Threading.Tasks.ValueTask [virtual]
+  m DisposeAsync() -> System.Threading.Tasks.ValueTask [virtual since=3]
   m Flush() -> void [abstract]
   m FlushAsync() -> System.Threading.Tasks.Task
   m FlushAsync(System.Threading.CancellationToken) -> System.Threading.Tasks.Task [virtual]
@@ -377,7 +384,7 @@ T System.Text.RegularExpressions.RegexOptions enum open
 T System.Text.RegularExpressions.Group class open : System.Object
 T System.Text.RegularExpressions.Match class open : System.Text.RegularExpressions.Group
 T System.Text.RegularExpressions.MatchCollection class open : System.Object
-T System.Text.RegularExpressions.Regex class open : System.Object
+T System.Text.RegularExpressions.Regex class : System.Object, System.Runtime.Serialization.ISerializable
   m IsMatch(string, string) -> bool [static]
   m IsMatch(string, string, System.Text.RegularExpressions.RegexOptions) -> bool [static]
   m IsMatch(string, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> bool [static]
@@ -497,7 +504,8 @@ T System.Security.Authentication.SslProtocols enum open
 # ---- serialization, XML, data and network types the security rules name ----
 T System.Runtime.Serialization.IFormatter interface open
 T System.Runtime.Serialization.Formatters.Binary.BinaryFormatter class sealed open : System.Object, System.Runtime.Serialization.IFormatter
-T System.Runtime.Serialization.NetDataContractSerializer class open : System.Object, System.Runtime.Serialization.IFormatter
+T System.Runtime.Serialization.XmlObjectSerializer class abstract open : System.Object
+T System.Runtime.Serialization.NetDataContractSerializer class open : System.Runtime.Serialization.XmlObjectSerializer, System.Runtime.Serialization.IFormatter
 T System.Xml.XmlNode class abstract open : System.Object
 T System.Xml.XmlDocument class open : System.Xml.XmlNode
 T System.Xml.XmlResolver class abstract open : System.Object
