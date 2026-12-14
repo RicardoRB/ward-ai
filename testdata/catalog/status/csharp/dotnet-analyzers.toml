@@ -5,7 +5,7 @@ argument-exception-message-as-name = "implemented"
 array-property = "implemented"
 as-parallel-in-foreach = { status = "planned", issue = "#677" }
 assembly-attribute-missing = { status = "planned", issue = "#677" }
-attribute-argument-without-accessor = { status = "planned", issue = "#677" }
+attribute-argument-without-accessor = "implemented"
 attribute-string-literal-unparsable = { status = "planned", issue = "#677" }
 attribute-usage-missing = "implemented"
 await-without-configure-await = "implemented"
@@ -28,7 +28,7 @@ contains-key-before-add = "implemented"
 contains-key-before-remove = "implemented"
 count-async-instead-of-any-async = { status = "planned", issue = "#677" }
 count-instead-of-any = "implemented"
-cref-prefix-in-documentation = { status = "planned", issue = "#677" }
+cref-prefix-in-documentation = "implemented"
 cross-platform-intrinsics-preferred = { status = "planned", issue = "#677" }
 culture-sensitive-case-conversion = "implemented"
 dead-conditional-code = { status = "planned", issue = "#1232" }
@@ -44,22 +44,22 @@ dispose-pattern-incomplete = { status = "planned", issue = "#677" }
 dispose-without-base-call = "implemented"
 disposed-guard-throw-helper = "implemented"
 duplicate-enum-value = "implemented"
-duplicate-indexed-element-initialization = { status = "planned", issue = "#677" }
+duplicate-indexed-element-initialization = "implemented"
 dynamic-interface-castable-implementation = { status = "planned", issue = "#677" }
 empty-finalizer-body = "implemented"
 empty-interface = "implemented"
 empty-string-comparison = "implemented"
 empty-string-guard-throw-helper = "implemented"
 end-of-stream-in-async-method = { status = "planned", issue = "#677" }
-enum-flags-attribute-missing = { status = "planned", issue = "#677" }
-enum-flags-attribute-unjustified = { status = "planned", issue = "#677" }
+enum-flags-attribute-missing = "implemented"
+enum-flags-attribute-unjustified = "implemented"
 enum-generic-overload = "implemented"
-enum-member-prefixed-with-type-name = { status = "planned", issue = "#677" }
+enum-member-prefixed-with-type-name = "implemented"
 enum-reserved-member = "implemented"
 enum-underlying-type-not-int = "implemented"
-enum-without-zero-value = { status = "planned", issue = "#677" }
-equality-operator-missing-on-value-type = { status = "planned", issue = "#677" }
-equality-operator-on-reference-type = { status = "planned", issue = "#677" }
+enum-without-zero-value = "implemented"
+equality-operator-missing-on-value-type = "implemented"
+equality-operator-on-reference-type = "implemented"
 equals-without-get-hash-code = "implemented"
 equatable-and-equals-mismatch = { status = "planned", issue = "#677" }
 event-before-after-prefix = "implemented"
@@ -80,7 +80,7 @@ generic-list-exposed = { status = "planned", issue = "#677" }
 generic-math-interface-implementation = { status = "planned", issue = "#677" }
 has-flag-wrong-enum-argument = { status = "planned", issue = "#677" }
 hex-string-conversion = "implemented"
-identifier-contains-type-name = { status = "planned", issue = "#677" }
+identifier-contains-type-name = "implemented"
 identifier-incorrect-suffix = { status = "planned", issue = "#677" }
 identifier-matches-keyword = { status = "planned", issue = "#677" }
 identifier-underscore = "implemented"
@@ -89,7 +89,7 @@ ignored-method-result = "implemented"
 immutable-collection-converted-again = { status = "planned", issue = "#677" }
 index-of-contains-comparison = "implemented"
 index-of-zero-comparison = "implemented"
-indexer-argument-type = { status = "planned", issue = "#677" }
+indexer-argument-type = "implemented"
 int-ptr-operator-behavior-change = { status = "planned", issue = "#677" }
 internal-type-not-sealed = { status = "planned", issue = "#677" }
 json-element-parse-preferred = { status = "planned", issue = "#677" }
@@ -106,7 +106,7 @@ max-response-headers-length = { status = "planned", issue = "#677" }
 member-could-be-static = { status = "planned", issue = "#677" }
 memory-manager-finalizer = { status = "planned", issue = "#677" }
 method-complexity = "implemented"
-method-should-be-event = { status = "planned", issue = "#677" }
+method-should-be-event = "implemented"
 method-should-be-property = { status = "planned", issue = "#677" }
 module-initializer-attribute = "implemented"
 multidimensional-array = "implemented"
@@ -151,9 +151,9 @@ span-clear-instead-of-fill = { status = "planned", issue = "#677" }
 span-compared-to-null = { status = "planned", issue = "#677" }
 span-instead-of-readonly-span = { status = "planned", issue = "#677" }
 stackalloc-in-loop = "implemented"
-static-field-initialized-in-static-constructor = { status = "planned", issue = "#677" }
+static-field-initialized-in-static-constructor = "implemented"
 static-hash-data = "implemented"
-static-holder-type-not-static = { status = "planned", issue = "#677" }
+static-holder-type-not-static = "implemented"
 static-member-on-generic-type = "implemented"
 static-readonly-constant-field = "implemented"
 stream-memory-overload-missing = { status = "planned", issue = "#677" }
@@ -179,7 +179,7 @@ uninstantiated-internal-class = { status = "planned", issue = "#677" }
 unmaintainable-code = { status = "planned", issue = "#677" }
 unsealed-public-attribute = "implemented"
 uri-argument-passed-as-string = { status = "planned", issue = "#677" }
-uri-typed-as-string = { status = "planned", issue = "#677" }
+uri-typed-as-string = "implemented"
 value-task-misuse = { status = "planned", issue = "#1232" }
 virtual-event-field = "implemented"
 visible-instance-field = "implemented"

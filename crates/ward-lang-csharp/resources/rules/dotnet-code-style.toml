@@ -414,3 +414,83 @@ check = "csharp-scan"
 rule = "inline-out-variable"
 message = "declare the out variable in the call instead of on a line of its own"
 '''
+
+[[rules]]
+id = "ward:csharp/file-header-missing"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "csharp-scan"
+rule = "file-header-required"
+message = "start the file with a header comment"
+'''
+
+[[rules]]
+id = "ward:csharp/modifiers-out-of-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "csharp-scan"
+rule = "modifiers-out-of-order"
+message = "write the modifiers in the order public, private, protected, internal, file, static, extern, new, virtual, abstract, sealed, override, readonly, unsafe, required, volatile, async"
+'''
+
+[[rules]]
+id = "ward:csharp/property-pattern-simplifiable"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "property-pattern-simplifiable"
+certainty = "low"
+message = "write the nested property pattern as an extended property pattern, such as { A.B: value }"
+'''
+
+[[rules]]
+id = "ward:csharp/switch-expression-preferred"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "switch-expression-preferred"
+certainty = "low"
+message = "every section of this switch statement returns or assigns one variable; use a switch expression"
+'''
+
+[[rules]]
+id = "ward:csharp/throw-expression-preferred"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "throw-expression-preferred"
+message = "throw in the assignment instead: target = value ?? throw ..."
+'''
+
+[[rules]]
+id = "ward:csharp/tuple-swap-preferred"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "tuple-swap-preferred"
+message = "swap the two values with a tuple: (a, b) = (b, a)"
+'''

@@ -13,11 +13,13 @@ dotnet-code-style = ["IDE0019", "IDE0020", "IDE0260"]
 
 [[rule]]
 name = "switch-expression-preferred"
+presets = ["strict"]
 category = "style"
 dotnet-code-style = ["IDE0066"]
 
 [[rule]]
 name = "property-pattern-simplifiable"
+presets = ["strict"]
 category = "style"
 dotnet-code-style = ["IDE0170"]
 
@@ -63,6 +65,7 @@ dotnet-code-style = ["IDE0010", "IDE0072"]
 
 [[rule]]
 name = "throw-expression-preferred"
+presets = ["strict"]
 category = "style"
 dotnet-code-style = ["IDE0016"]
 
@@ -88,6 +91,7 @@ dotnet-code-style = ["IDE0034"]
 
 [[rule]]
 name = "modifiers-out-of-order"
+presets = []
 category = "style"
 dotnet-code-style = ["IDE0036"]
 
@@ -133,6 +137,7 @@ dotnet-code-style = ["IDE0070"]
 
 [[rule]]
 name = "file-header-missing"
+presets = []
 category = "style"
 dotnet-code-style = ["IDE0073"]
 
@@ -158,6 +163,7 @@ dotnet-code-style = ["IDE0130"]
 
 [[rule]]
 name = "tuple-swap-preferred"
+presets = ["strict"]
 category = "style"
 dotnet-code-style = ["IDE0180"]
 

@@ -13,7 +13,7 @@ constructor-expression-body = "implemented"
 deconstructed-variable-declaration = { status = "planned", issue = "#679" }
 explicit-tuple-name = { status = "planned", issue = "#679" }
 field-could-be-readonly = { status = "planned", issue = "#679" }
-file-header-missing = { status = "planned", issue = "#679" }
+file-header-missing = "implemented"
 file-scoped-namespace = "implemented"
 global-suppress-message-invalid = { status = "planned", issue = "#679" }
 hash-code-combine-preferred = { status = "planned", issue = "#679" }
@@ -32,7 +32,7 @@ linq-type-check-and-cast = { status = "planned", issue = "#679" }
 local-function-instead-of-lambda = { status = "planned", issue = "#679" }
 member-access-this-qualification = { status = "planned", issue = "#679" }
 method-expression-body = "implemented"
-modifiers-out-of-order = { status = "planned", issue = "#679" }
+modifiers-out-of-order = "implemented"
 namespace-does-not-match-folder = { status = "planned", issue = "#679" }
 negated-pattern-check = "implemented"
 null-coalescing-expression = "implemented"
@@ -44,7 +44,7 @@ parentheses-precedence = { status = "planned", issue = "#679" }
 pattern-matching-over-as-or-is-check = { status = "planned", issue = "#679" }
 primary-constructor-preferred = { status = "planned", issue = "#679" }
 property-expression-body = "implemented"
-property-pattern-simplifiable = { status = "planned", issue = "#679" }
+property-pattern-simplifiable = "implemented"
 range-operator-preferred = { status = "planned", issue = "#679" }
 redundant-boolean-comparison = "implemented"
 redundant-lambda = "implemented"
@@ -56,13 +56,13 @@ simplifiable-default-expression = { status = "planned", issue = "#679" }
 static-anonymous-function = { status = "planned", issue = "#679" }
 static-local-function = { status = "planned", issue = "#679" }
 struct-or-member-could-be-readonly = { status = "planned", issue = "#679" }
-switch-expression-preferred = { status = "planned", issue = "#679" }
+switch-expression-preferred = "implemented"
 switch-missing-enum-cases = { status = "planned", issue = "#679" }
 system-threading-lock-preferred = { status = "planned", issue = "#679" }
 target-typed-new = "implemented"
-throw-expression-preferred = { status = "planned", issue = "#679" }
+throw-expression-preferred = "implemented"
 top-level-statements-preferred = { status = "planned", issue = "#679" }
-tuple-swap-preferred = { status = "planned", issue = "#679" }
+tuple-swap-preferred = "implemented"
 unbound-generic-in-nameof = { status = "planned", issue = "#679" }
 unnecessary-discard = { status = "planned", issue = "#679" }
 unused-expression-value = { status = "planned", issue = "#679" }

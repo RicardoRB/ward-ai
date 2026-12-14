@@ -1413,3 +1413,201 @@ every-ancestor-not-shape = [
 every-ancestor-kinds = ["member_declaration", "type_declaration"]
 message = "the visible method returns a value through an out parameter; return the value, a tuple or a small type instead (the Try pattern, overrides and types with a base list are left out)"
 '''
+
+[[rules]]
+id = "ward:csharp/attribute-argument-without-accessor"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "attribute-argument-without-accessor"
+message = "this constructor parameter of the attribute has no readable property of the same name; add a property for it"
+'''
+
+[[rules]]
+id = "ward:csharp/cref-prefix-in-documentation"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "cref-prefix-in-documentation"
+message = "this cref starts with a prefix such as T: or M:; write the name without it so the compiler can check the reference"
+'''
+
+[[rules]]
+id = "ward:csharp/duplicate-indexed-element-initialization"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "duplicate-indexed-element-initialization"
+message = "a later element of this initializer sets the same index, so this one is overwritten"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-flags-attribute-missing"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "enum-flags-attribute-missing"
+message = "the values of this enum are bits that can be combined; add the Flags attribute"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-flags-attribute-unjustified"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "enum-flags-attribute-unjustified"
+message = "this enum has the Flags attribute and a value that is neither one bit nor a combination of its members"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-member-prefixed-with-type-name"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "enum-member-prefixed-with-type-name"
+message = "this enum member starts with the name of its enum; drop the prefix"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-without-zero-value"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "enum-without-zero-value"
+message = "give this enum a member with the value zero (named None when it has the Flags attribute, and only one)"
+'''
+
+[[rules]]
+id = "ward:csharp/equality-operator-missing-on-value-type"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "equality-operator-missing-on-value-type"
+message = "this struct overrides Equals but declares no == operator"
+'''
+
+[[rules]]
+id = "ward:csharp/equality-operator-on-reference-type"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "equality-operator-on-reference-type"
+message = "the == operator of a visible class compares references by default; remove the overload or make the type a value type"
+'''
+
+[[rules]]
+id = "ward:csharp/identifier-contains-type-name"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "identifier-contains-type-name"
+certainty = "low"
+message = "this name has a data type name as one of its words; name it for its meaning"
+'''
+
+[[rules]]
+id = "ward:csharp/indexer-argument-type"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "indexer-argument-type"
+message = "an indexer takes an integer, a string or an object; use a method for another index type"
+'''
+
+[[rules]]
+id = "ward:csharp/method-should-be-event"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "method-should-be-event"
+certainty = "low"
+message = "this method is named like an event raiser; expose an event instead"
+'''
+
+[[rules]]
+id = "ward:csharp/static-field-initialized-in-static-constructor"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "static-field-initialized-in-static-constructor"
+message = "this static constructor only assigns static fields; initialize them where they are declared and remove it"
+'''
+
+[[rules]]
+id = "ward:csharp/static-holder-type-not-static"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "static-holder-type-not-static"
+message = "this class has only static members; declare it static"
+'''
+
+[[rules]]
+id = "ward:csharp/uri-typed-as-string"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "uri-typed-as-string"
+certainty = "low"
+message = "this name says it holds a URI but it is a string; use System.Uri"
+'''
