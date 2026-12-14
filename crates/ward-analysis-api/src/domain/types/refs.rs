@@ -53,6 +53,10 @@ pub enum TypeKind {
     Record,
     /// An annotation.
     Annotation,
+    /// A struct.
+    Struct,
+    /// A delegate.
+    Delegate,
 }
 
 /// The modifiers and supertypes of a declared type.
