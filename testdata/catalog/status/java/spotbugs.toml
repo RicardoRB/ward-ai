@@ -176,7 +176,7 @@ hrs-request-parameter-to-http-header = "implemented"
 hsc-huge-shared-string-constant = "implemented"
 hsm-hiding-method = "implemented"
 ia-ambiguous-invocation-of-inherited-or-outer-method = "implemented"
-iaom-do-not-increase-method-accessibility = { status = "planned", issue = "#932" }
+iaom-do-not-increase-method-accessibility = { status = "planned", issue = "#1231" }
 ic-init-circularity = "implemented"
 ic-superclass-uses-subclass-during-initialization = "implemented"
 icast-bad-shift-amount = "implemented"
@@ -253,7 +253,7 @@ mtia-suspect-servlet-instance-field = "implemented"
 mtia-suspect-struts-instance-field = "implemented"
 mwn-mismatched-notify = "implemented"
 mwn-mismatched-wait = "implemented"
-ncr-not-properly-checked-read = { status = "planned", issue = "#932" }
+ncr-not-properly-checked-read = { status = "planned", issue = "#1232" }
 nm-bad-equal = "implemented"
 nm-class-naming-convention = "implemented"
 nm-class-not-exception = "implemented"

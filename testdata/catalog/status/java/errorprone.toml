@@ -54,7 +54,7 @@ binder-identity-restored-dangerously = "implemented"
 binding-to-unqualified-common-type = "implemented"
 boolean-literal = "implemented"
 boolean-parameter = { status = "planned", issue = "#319" }
-bootclasspath-shadowing = { status = "planned", issue = "#932" }
+bootclasspath-shadowing = { status = "planned", issue = "#1233" }
 boxed-primitive-constructor = "implemented"
 boxed-primitive-equality = "implemented"
 boxing-comparator = { status = "planned", issue = "#319" }
@@ -115,7 +115,7 @@ dereference-with-null-branch = "implemented"
 different-name-but-same = { status = "planned", issue = "#319" }
 direct-invocation-on-mock = { status = "planned", issue = "#319" }
 discarded-postfix-expression = "implemented"
-discouraged-hash-key = { status = "planned", issue = "#932" }
+discouraged-hash-key = { status = "planned", issue = "#1230" }
 distinct-varargs-checker = "implemented"
 do-not-call = "implemented"
 do-not-call-suggester = { status = "planned", issue = "#319" }
