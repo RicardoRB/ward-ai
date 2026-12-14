@@ -16,4 +16,10 @@ public class Ciphers
     {
         aes.Mode = CipherMode.ECB;
     }
+
+    public void Feedback(Aes aes)
+    {
+        aes.Mode = CipherMode.OFB;
+        aes.Mode = CipherMode.CFB;
+    }
 }
