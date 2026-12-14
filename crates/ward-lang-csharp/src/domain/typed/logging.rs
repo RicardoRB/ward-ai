@@ -1,7 +1,7 @@
 //! The rules on the logger calls `logger.LogInformation(...)` and its siblings: the call itself
 //! (`logger-message-delegate-preferred`), a template that is not a constant
 //! (`logging-template-not-static`), a template with a malformed placeholder
-//! (`logging-template-malformed`) and a placeholder count that differs from the arguments
+//! (`logging-template-malformed`, `logging-placeholder-name-pascal-case`) and a placeholder count that differs from the arguments
 //! (`format-argument-count-mismatch`, with `string.Format`). The receiver must be known to be an
 //! `ILogger`, and the template must be written as a string.
 
@@ -96,8 +96,26 @@ pub(super) fn template_malformed(root: &SyntaxNode, types: &UnitTypeFacts) -> Ve
     let mut found = Vec::new();
     for log in log_calls(root, types) {
         let Some(template) = string_literal(log.call.args[log.template]) else { continue };
-        let bad = holes(&template).is_none_or(|list| list.iter().any(|h| !h.name.starts_with(|c: char| c.is_uppercase())));
+        let bad = holes(&template).is_none_or(|list| list.iter().any(|h| h.name.is_empty() || is_number(&h.name)));
         if bad && !template.is_empty() {
+            found.push(log.call.node.span);
+        }
+    }
+    found
+}
+
+fn is_number(name: &str) -> bool {
+    name.chars().all(|c| c.is_ascii_digit())
+}
+
+/// A well formed template with a named placeholder that does not start with a capital letter. A
+/// number or a broken brace belongs to `template_malformed`.
+pub(super) fn placeholder_not_pascal_case(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
+    let mut found = Vec::new();
+    for log in log_calls(root, types) {
+        let Some(template) = string_literal(log.call.args[log.template]) else { continue };
+        let Some(list) = holes(&template) else { continue };
+        if list.iter().any(|h| !h.name.is_empty() && !is_number(&h.name) && !h.name.starts_with(|c: char| c.is_uppercase())) {
             found.push(log.call.node.span);
         }
     }

@@ -3315,6 +3315,25 @@
         }
       }
     },
+    "ward:csharp/logging-placeholder-name-pascal-case": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/logging-template-malformed": {
       "type": "object",
       "additionalProperties": false,
@@ -117846,6 +117865,7 @@
               "csharp.lock-on-weak-identity",
               "csharp.log-forging",
               "csharp.logger-message-delegate-preferred",
+              "csharp.logging-placeholder-name-pascal-case",
               "csharp.logging-template-malformed",
               "csharp.logging-template-not-static",
               "csharp.lowercase-normalization",
@@ -123833,6 +123853,7 @@
               "csharp.lock-on-weak-identity",
               "csharp.log-forging",
               "csharp.logger-message-delegate-preferred",
+              "csharp.logging-placeholder-name-pascal-case",
               "csharp.logging-template-malformed",
               "csharp.logging-template-not-static",
               "csharp.lowercase-normalization",
@@ -130166,6 +130187,9 @@
             },
             "logger-message-delegate-preferred": {
               "$ref": "#/$defs/ward:csharp~1logger-message-delegate-preferred"
+            },
+            "logging-placeholder-name-pascal-case": {
+              "$ref": "#/$defs/ward:csharp~1logging-placeholder-name-pascal-case"
             },
             "logging-template-malformed": {
               "$ref": "#/$defs/ward:csharp~1logging-template-malformed"

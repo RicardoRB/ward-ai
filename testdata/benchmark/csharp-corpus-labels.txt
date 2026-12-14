@@ -2355,17 +2355,17 @@ ward:csharp/logger-message-delegate-preferred | eshop/src/Ordering.API/Applicati
 ward:csharp/logger-message-delegate-preferred | eshop/src/Ordering.API/Application/Validations/CreateOrderCommandValidator.cs:20 | tp | a logger extension call that formats its message on every run
 ward:csharp/logger-message-delegate-preferred | eshop/src/Ordering.API/Application/Validations/ShipOrderCommandValidator.cs:11 | tp | a logger extension call that formats its message on every run
 ward:csharp/logger-message-delegate-preferred | eshop/src/WebApp/Components/Chatbot/ChatState.cs:173 | tp | a logger extension call that formats its message on every run
-ward:csharp/logging-template-malformed | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Infrastructure/Email/FakeEmailSender.cs:10 | tp | a placeholder named in lower case or by a number
-ward:csharp/logging-template-malformed | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Infrastructure/Email/MimeKitEmailSender.cs:15 | tp | a placeholder named in lower case or by a number
-ward:csharp/logging-template-malformed | clean-architecture/sample/src/NimblePros.SampleToDo.Core/ContributorAggregate/Handlers/ContributorDeletedHandler.cs:22 | tp | a placeholder named in lower case or by a number
-ward:csharp/logging-template-malformed | clean-architecture/sample/src/NimblePros.SampleToDo.Core/ContributorAggregate/Handlers/ContributorNameUpdatedEventLoggingHandler.cs:15 | tp | a placeholder named in lower case or by a number
-ward:csharp/logging-template-malformed | clean-architecture/sample/src/NimblePros.SampleToDo.Core/Services/DeleteContributorService.cs:25 | tp | a placeholder named in lower case or by a number
-ward:csharp/logging-template-malformed | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/Email/FakeEmailSender.cs:15 | tp | a placeholder named in lower case or by a number
-ward:csharp/logging-template-malformed | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/Email/MimeKitEmailSender.cs:15 | tp | a placeholder named in lower case or by a number
-ward:csharp/logging-template-malformed | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/Email/SmtpEmailSender.cs:26 | tp | a placeholder named in lower case or by a number
-ward:csharp/logging-template-malformed | clean-architecture/src/Clean.Architecture.Infrastructure/Email/FakeEmailSender.cs:10 | tp | a placeholder named in lower case or by a number
-ward:csharp/logging-template-malformed | clean-architecture/src/Clean.Architecture.Infrastructure/Email/MimeKitEmailSender.cs:13 | tp | a placeholder named in lower case or by a number
-ward:csharp/logging-template-malformed | eshop/src/Catalog.API/Apis/CatalogApi.cs:323 | tp | a placeholder named in lower case or by a number
-ward:csharp/logging-template-malformed | eshop/src/Identity.API/Quickstart/Account/ExternalController.cs:76 | tp | a placeholder named in lower case or by a number
-ward:csharp/logging-template-malformed | eshop/src/Identity.API/Quickstart/Consent/ConsentController.cs:159 | tp | a placeholder named in lower case or by a number
-ward:csharp/logging-template-malformed | eshop/src/WebApp/Components/Chatbot/ChatState.cs:35 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-placeholder-name-pascal-case | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Infrastructure/Email/FakeEmailSender.cs:10 | tp | a placeholder named in lower case
+ward:csharp/logging-placeholder-name-pascal-case | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Infrastructure/Email/MimeKitEmailSender.cs:15 | tp | a placeholder named in lower case
+ward:csharp/logging-placeholder-name-pascal-case | clean-architecture/sample/src/NimblePros.SampleToDo.Core/ContributorAggregate/Handlers/ContributorDeletedHandler.cs:22 | tp | a placeholder named in lower case
+ward:csharp/logging-placeholder-name-pascal-case | clean-architecture/sample/src/NimblePros.SampleToDo.Core/ContributorAggregate/Handlers/ContributorNameUpdatedEventLoggingHandler.cs:15 | tp | a placeholder named in lower case
+ward:csharp/logging-placeholder-name-pascal-case | clean-architecture/sample/src/NimblePros.SampleToDo.Core/Services/DeleteContributorService.cs:25 | tp | a placeholder named in lower case
+ward:csharp/logging-placeholder-name-pascal-case | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/Email/FakeEmailSender.cs:15 | tp | a placeholder named in lower case
+ward:csharp/logging-placeholder-name-pascal-case | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/Email/MimeKitEmailSender.cs:15 | tp | a placeholder named in lower case
+ward:csharp/logging-placeholder-name-pascal-case | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/Email/SmtpEmailSender.cs:26 | tp | a placeholder named in lower case
+ward:csharp/logging-placeholder-name-pascal-case | clean-architecture/src/Clean.Architecture.Infrastructure/Email/FakeEmailSender.cs:10 | tp | a placeholder named in lower case
+ward:csharp/logging-placeholder-name-pascal-case | clean-architecture/src/Clean.Architecture.Infrastructure/Email/MimeKitEmailSender.cs:13 | tp | a placeholder named in lower case
+ward:csharp/logging-placeholder-name-pascal-case | eshop/src/Catalog.API/Apis/CatalogApi.cs:323 | tp | a placeholder named in lower case
+ward:csharp/logging-placeholder-name-pascal-case | eshop/src/Identity.API/Quickstart/Account/ExternalController.cs:76 | tp | a placeholder named in lower case
+ward:csharp/logging-template-malformed | eshop/src/Identity.API/Quickstart/Consent/ConsentController.cs:159 | tp | a placeholder named by a number
+ward:csharp/logging-placeholder-name-pascal-case | eshop/src/WebApp/Components/Chatbot/ChatState.cs:35 | tp | a placeholder named in lower case

@@ -143,7 +143,20 @@ presets = ["strict"]
 body = '''
 check = "csharp-typed"
 rule = "logging-template-malformed"
-message = "a placeholder of the message template is not a PascalCase name, is a number, or a brace does not belong to a well formed placeholder; name each placeholder and write a literal brace twice"
+message = "a placeholder of the message template is a number, or a brace does not belong to a well formed placeholder; name each placeholder and write a literal brace twice"
+'''
+
+[[rules]]
+id = "ward:csharp/logging-placeholder-name-pascal-case"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "csharp-typed"
+rule = "logging-placeholder-name-pascal-case"
+message = "a named placeholder of the message template does not start with a capital letter; name it in PascalCase, as it becomes a property name of the structured log"
 '''
 
 [[rules]]

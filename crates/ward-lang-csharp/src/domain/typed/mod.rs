@@ -71,6 +71,7 @@ pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
         "identifier-incorrect-suffix" => (&["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"], &[FactKind::Members], incorrect_suffix::find),
         "logger-message-delegate-preferred" => (logging::KINDS, &[FactKind::Type], logging::delegate_preferred),
         "logging-template-not-static" => (logging::KINDS, &[FactKind::Type], logging::template_not_static),
+        "logging-placeholder-name-pascal-case" => (logging::KINDS, &[FactKind::Type], logging::placeholder_not_pascal_case),
         "logging-template-malformed" => (logging::KINDS, &[FactKind::Type], logging::template_malformed),
         "format-argument-count-mismatch" => (logging::KINDS, &[FactKind::Type], logging::argument_count),
         "when-all-or-wait-all-single-task" => (tasks::KINDS, &[FactKind::Type], tasks::single_task),

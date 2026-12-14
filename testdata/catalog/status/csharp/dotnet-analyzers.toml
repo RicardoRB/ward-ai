@@ -99,6 +99,7 @@ literal-argument-name = "implemented"
 literal-as-localized-argument = { status = "planned", issue = "#677" }
 lock-on-weak-identity = "implemented"
 logger-message-delegate-preferred = "implemented"
+logging-placeholder-name-pascal-case = "implemented"
 logging-template-malformed = "implemented"
 logging-template-not-static = "implemented"
 lowercase-normalization = "implemented"
