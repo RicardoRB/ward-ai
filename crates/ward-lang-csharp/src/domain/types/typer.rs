@@ -4,8 +4,8 @@
 //! lambda parameter or a pattern variable, shadows a field, so it is unknown.
 
 mod calls;
+mod constants;
 mod exprs;
-mod literal;
 mod operators;
 
 use super::expr::TypeExpr;
@@ -67,6 +67,8 @@ struct Local<'a> {
     name: String,
     written: Written,
     init: Option<&'a SyntaxNode>,
+    /// Whether it is a `const` local.
+    constant: bool,
 }
 
 /// The names a member declares.
@@ -109,6 +111,7 @@ impl Typer<'_> {
         known.shape = known.shape.take().or(facts.shape);
         known.call = known.call.take().or(facts.call);
         known.members = known.members.take().or(facts.members);
+        known.constant = known.constant.take().or(facts.constant);
     }
 
     fn put_type(&mut self, node: &SyntaxNode, typed: Option<Typed>) {
@@ -167,19 +170,24 @@ impl Typer<'_> {
                 self.put_type(node, typed.clone());
                 self.put_type_of(child(node, "identifier"), typed);
             }
-            "field_declaration" | "property_declaration" | "constant_declaration" => {
+            "field_declaration" | "property_declaration" | "constant_declaration" | "local_constant_declaration" => {
                 let typed = child(node, "type_").and_then(|t| self.written(t, ctx));
                 self.put_type(node, typed.clone());
                 self.put_type_of(child(node, "member_name"), typed.clone());
+                let written = child(node, "type_").and_then(TypeExpr::of);
                 for declarator in node.children.iter().filter(|c| c.kind.ends_with("_declarators")).flat_map(|c| c.children.iter()) {
                     self.put_type(declarator, typed.clone());
                     self.put_type_of(child(declarator, "identifier"), typed.clone());
+                    self.put_declared_constant(declarator, written.as_ref(), ctx);
                 }
             }
             "local_variable_declaration" | "non_ref_local_variable_declaration" => self.local_declaration(node, ctx),
             kind if WRAPPERS.contains(&kind) || EXPRESSIONS.contains(&kind) => {
                 let typed = self.expression(node, ctx, DEPTH);
                 self.put_type(node, typed);
+                if let Some(value) = self.constant(node, ctx) {
+                    self.put(node, SpanFacts { constant: Some(value), ..SpanFacts::default() });
+                }
                 if node.kind == "primary_expression"
                     && node.children.get(1).is_some_and(|open| text(open) == "(")
                     && let Some(resolved) = self.invocation(node, ctx, DEPTH)
@@ -188,6 +196,14 @@ impl Typer<'_> {
                 }
             }
             _ => {}
+        }
+    }
+
+    fn put_declared_constant(&mut self, declarator: &SyntaxNode, written: Option<&TypeExpr>, ctx: Ctx<'_>) {
+        let Some(initializer) = child(declarator, "constant_expression") else { return };
+        let Some(value) = self.declared_constant(initializer, written, ctx) else { return };
+        for node in std::iter::once(declarator).chain(child(declarator, "identifier")) {
+            self.put(node, SpanFacts { constant: Some(value.clone()), ..SpanFacts::default() });
         }
     }
 
@@ -286,6 +302,11 @@ impl Typer<'_> {
 }
 
 impl<'a> MemberCtx<'a> {
+    /// The names of no member: what a field initialiser sees.
+    fn empty() -> Self {
+        Self { params: Vec::new(), locals: Vec::new(), declared: HashMap::new(), method_params: Vec::new(), in_accessor: false }
+    }
+
     fn of(declaration: &'a SyntaxNode) -> Self {
         let mut found = Self { params: Vec::new(), locals: Vec::new(), declared: HashMap::new(), method_params: Vec::new(), in_accessor: false };
         if let Some(body) = child(declaration, "member_body").and_then(|b| b.children.first()) {
@@ -314,11 +335,22 @@ impl<'a> MemberCtx<'a> {
                     name: name_text(declarator),
                     written: if is_var { Written::Var } else { Written::Type(written.clone()) },
                     init: child(declarator, "local_variable_initializer"),
+                    constant: false,
                 });
             }
         }
+        if node.kind == "local_constant_declaration" {
+            self.scan_constants(node);
+        }
         for c in &node.children {
             self.scan(c, node);
+        }
+    }
+
+    fn scan_constants(&mut self, node: &'a SyntaxNode) {
+        let written = child(node, "type_").and_then(TypeExpr::of);
+        for declarator in child(node, "constant_declarators").into_iter().flat_map(|list| children(list, "constant_declarator")) {
+            self.locals.push(Local { name: name_text(declarator), written: Written::Type(written.clone()), init: child(declarator, "constant_expression"), constant: true });
         }
     }
 }

@@ -1,7 +1,8 @@
 //! The types of the expressions that are not names or calls: literals, interpolated strings,
 //! operators, casts, `as`, `typeof`, `nameof`, `default(T)`, `await` and the conditional.
 
-use super::{Ctx, Typer, literal, operators};
+use super::{Ctx, Typer, operators};
+use crate::domain::types::literal;
 use crate::domain::syntax::{child, name_text, text};
 use crate::domain::types::expr::TypeExpr;
 use crate::domain::types::resolve::{Typed, Where, named};

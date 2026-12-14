@@ -5,7 +5,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, SpanFacts};
 use std::sync::Arc;
 use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectSettings};
-use ward_analysis_api::domain::types::{Accessibility, ParameterModifier, TypeRef};
+use ward_analysis_api::domain::types::{Accessibility, ConstantValue, ParameterModifier, TypeRef};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 
 struct Project {
@@ -53,7 +53,7 @@ impl Project {
         let mut node = None;
         find(&self.trees[file], kind, written, &mut node);
         let span = node.unwrap_or_else(|| panic!("no {kind} {written}")).span;
-        let kinds = BTreeSet::from([FactKind::Type, FactKind::Shape, FactKind::Members, FactKind::Call]);
+        let kinds = BTreeSet::from([FactKind::Type, FactKind::Shape, FactKind::Members, FactKind::Call, FactKind::Constant]);
         ward_analysis_api::domain::port::TypeFacts::facts_of(&self.facts, &self.units[file], &[span], &kinds).at(&span).clone()
     }
 
@@ -475,4 +475,69 @@ fn a_call_resolves_when_its_arguments_are_expressions_with_types_and_a_constant_
     assert_eq!(p.facts_at_declarator("K.cs", "five"), None, "an interpolated string also converts to handler types, so it picks no overload");
     assert_eq!(p.type_at("K.cs", "local_variable_declarator", "four=a.Text(n*2)").as_deref(), Some("System.Int32"));
     assert_eq!(p.type_at("K.cs", "local_variable_declarator", "two=a.Text(\"x\"+n)").as_deref(), Some("System.Int32"));
+}
+
+fn constant_at(p: &Project, file: &str, kind: &str, written: &str) -> Option<ConstantValue> {
+    p.facts_at(file, kind, written).constant
+}
+
+#[test]
+fn a_literal_a_constant_name_and_a_concatenation_of_constants_have_a_value() {
+    let source = "class K { const string Head = \"SELECT \"; const string Table = Head + \"* FROM t\"; const int Size = 2 * 8; const double Ratio = 3; const long Big = -Size; string field = \"v\";\n void M(string arg) { const string local = \"q\" + Head; var a = Table; var b = local; var c = Head + arg; var d = field; var e = Size - 1; var f = Ratio; var g = (Size); var h = true; } }";
+    let p = project(&[("K.cs", source)]);
+    let text = |s: &str| Some(ConstantValue::Text(s.to_owned()));
+    assert_eq!(constant_at(&p, "K.cs", "literal", "\"SELECT \""), text("SELECT "));
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "Table"), text("SELECT * FROM t"));
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "local"), text("qSELECT "));
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "Size"), Some(ConstantValue::Long(16)));
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "Ratio"), Some(ConstantValue::Double(3.0)));
+    assert_eq!(constant_at(&p, "K.cs", "unary_expression", "-Size"), Some(ConstantValue::Long(-16)));
+    assert_eq!(constant_at(&p, "K.cs", "shift_expression", "Size-1"), Some(ConstantValue::Long(15)));
+    assert_eq!(constant_at(&p, "K.cs", "parenthesized_expression", "(Size)"), Some(ConstantValue::Long(16)));
+    assert_eq!(constant_at(&p, "K.cs", "literal", "true"), Some(ConstantValue::Bool(true)));
+    assert_eq!(constant_at(&p, "K.cs", "shift_expression", "Head+arg"), None, "a parameter is no constant");
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "field"), None, "a field that is not const is no constant");
+    assert_eq!(constant_at(&p, "K.cs", "constant_declarator", "Size=2*8"), Some(ConstantValue::Long(16)));
+}
+
+#[test]
+fn a_constant_of_another_file_has_its_value_and_a_shadowing_name_has_none() {
+    let files = [
+        ("Keys.cs", "namespace App { public static class Keys { public const string Prefix = \"k:\"; public const int Max = 3; public static readonly string Live = \"x\"; } }"),
+        ("Use.cs", "using App;\nnamespace Other { class U : Base { const string Own = Keys.Prefix + \"a\"; void M(int Max) { var a = Keys.Prefix; var b = Keys.Live; var c = Own; var d = Max; var e = Inherited; var f = Missing.X; } } class Base { protected const string Inherited = \"i\"; } }"),
+    ];
+    let p = project(&files);
+    let key = |written: &str| constant_at(&p, "Use.cs", "primary_expression", written);
+    assert_eq!(key("Keys.Prefix"), Some(ConstantValue::Text("k:".to_owned())));
+    assert_eq!(key("Keys.Live"), None);
+    assert_eq!(key("Missing.X"), None);
+    assert_eq!(constant_at(&p, "Use.cs", "simple_name", "Own"), Some(ConstantValue::Text("k:a".to_owned())));
+    assert_eq!(constant_at(&p, "Use.cs", "simple_name", "Max"), None);
+    assert_eq!(constant_at(&p, "Use.cs", "simple_name", "Inherited"), Some(ConstantValue::Text("i".to_owned())));
+}
+
+#[test]
+fn a_constant_name_that_a_base_outside_the_project_could_hide_is_unknown() {
+    let source = "class K : External { const string A = \"a\"; void M() { var x = B; var y = A; var z = Foreign; } const string B = \"b\"; }";
+    let p = project(&[("K.cs", source)]);
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "A"), Some(ConstantValue::Text("a".to_owned())), "the type's own constant wins over anything inherited");
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "B"), Some(ConstantValue::Text("b".to_owned())));
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "Foreign"), None);
+}
+
+#[test]
+fn an_int_constant_passed_to_a_call_is_not_held_to_int() {
+    let source = "class A { const int Two = 2; int Byte(byte b) => 1; int Text(string s) => 2; int Text(int i) => 3; void N(A a) { a.Byte(Two); a.Text(Two); } }";
+    let p = project(&[("K.cs", source)]);
+    assert_eq!(call(&p, "K.cs", "a.Byte(Two)"), None);
+    assert_eq!(call(&p, "K.cs", "a.Text(Two)").as_deref(), Some("A.Text"));
+}
+
+#[test]
+fn the_digest_follows_a_constant_another_file_reads() {
+    let a = project(&[("Keys.cs", "class Keys { public const string Prefix = \"a\"; }"), ("Use.cs", "class U { string s = Keys.Prefix; }")]);
+    let b = project(&[("Keys.cs", "class Keys { public const string Prefix = \"b\"; }"), ("Use.cs", "class U { string s = Keys.Prefix; }")]);
+    let c = project(&[("Keys.cs", "class Keys { public const string Prefix = \"a\"; }"), ("Use.cs", "class U { string s = \"changed\"; }")]);
+    assert_ne!(digest_of(&a.facts), digest_of(&b.facts));
+    assert_eq!(digest_of(&a.facts), digest_of(&c.facts));
 }

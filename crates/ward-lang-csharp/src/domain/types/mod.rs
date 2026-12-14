@@ -7,6 +7,8 @@
 
 mod bcl;
 mod expr;
+mod consts;
+mod literal;
 mod lookup;
 mod members;
 mod model;
@@ -108,6 +110,7 @@ impl TypeFacts for CSharpTypeFacts {
                     shape: known.shape.clone().filter(|_| kinds.contains(&FactKind::Shape)),
                     members: known.members.clone().filter(|_| kinds.contains(&FactKind::Members)),
                     call: known.call.clone().filter(|_| kinds.contains(&FactKind::Call)),
+                    constant: known.constant.clone().filter(|_| kinds.contains(&FactKind::Constant)),
                     ..SpanFacts::default()
                 };
                 (facts != SpanFacts::default()).then_some((key, facts))

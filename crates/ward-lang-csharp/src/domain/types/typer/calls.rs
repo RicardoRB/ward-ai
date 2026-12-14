@@ -17,7 +17,7 @@ enum Receiver {
 }
 
 /// What a name used on its own is.
-enum NameKind {
+pub(super) enum NameKind {
     Variable,
     NotVariable,
     Unknown,
@@ -81,7 +81,7 @@ impl Typer<'_> {
             "lambda_expression" => child(inner, "anonymous_function_signature").map_or(Arg::Unknown, |signature| Arg::Lambda(parameters(signature))),
             // An interpolated string converts to the types its handlers name as well.
             "interpolated_string_expression" => Arg::Unknown,
-            kind => self.expression(node, ctx, depth).map_or(Arg::Unknown, |typed| constant_argument(kind, typed)),
+            kind => self.expression(node, ctx, depth).map_or(Arg::Unknown, |typed| constant_argument(kind, typed, self.constant(node, ctx).is_some())),
         }
     }
 
@@ -156,8 +156,14 @@ impl Typer<'_> {
         }
     }
 
+    /// Whether a member of the type `owner` or of what it inherits may exist that the project does not show.
+    pub(super) fn owner_is_opaque(&self, owner: &str) -> bool {
+        let index = self.index;
+        index.is_open(owner) || index.ancestors(owner).iter().any(|a| index.decl(a).is_none_or(|d| d.library == Library::Partial)) || index.decl(owner).is_none_or(|d| d.kind == TypeKind::Delegate)
+    }
+
     /// Whether a name used on its own is a variable, a field or something else: a type name.
-    fn name_kind(&self, name: &str, ctx: Ctx<'_>) -> NameKind {
+    pub(super) fn name_kind(&self, name: &str, ctx: Ctx<'_>) -> NameKind {
         let (Some(ty), Some(member)) = (ctx.ty, ctx.member) else { return NameKind::Unknown };
         if member.declared.contains_key(name) || ty.part.primary.contains(&name.to_owned()) {
             return NameKind::Variable;
@@ -167,8 +173,7 @@ impl Typer<'_> {
             if index.variable(owner, name).is_some() {
                 return NameKind::Variable;
             }
-            let hidden = index.is_open(owner) || index.ancestors(owner).iter().any(|a| index.decl(a).is_none_or(|d| d.library == Library::Partial)) || index.decl(owner).is_none_or(|d| d.kind == TypeKind::Delegate);
-            if hidden {
+            if self.owner_is_opaque(owner) {
                 return NameKind::Unknown;
             }
         }
@@ -178,8 +183,8 @@ impl Typer<'_> {
 
 /// An argument of a known type. An expression made of literals and operators may be a constant,
 /// which converts to the narrower integer types when it fits, so an `int` one is not held to `int`.
-fn constant_argument(kind: &str, typed: Typed) -> Arg {
-    let shaped = matches!(kind, "literal" | "shift_expression" | "operator_expression" | "unary_expression" | "parenthesized_expression" | "conditional_expression" | "cast_expression");
+fn constant_argument(kind: &str, typed: Typed, constant: bool) -> Arg {
+    let shaped = constant || matches!(kind, "literal" | "shift_expression" | "operator_expression" | "unary_expression" | "parenthesized_expression" | "conditional_expression" | "cast_expression");
     match typed.ty.name.as_str() {
         "System.Int32" if shaped && typed.ty.array_depth == 0 => Arg::Int,
         "System.Int64" if shaped => Arg::Unknown,
