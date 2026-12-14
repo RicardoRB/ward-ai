@@ -2,6 +2,8 @@
 //! and the calls that resolve to one method. A fact that is unknown makes the check report
 //! nothing. A rule body names one with `check = "csharp-typed"` and `rule = "<name>"`.
 
+mod case_only;
+mod could_be_static;
 mod equatable;
 mod explicit_interface;
 mod operator_alternate;
@@ -10,6 +12,7 @@ mod property_get_method;
 mod tree;
 mod unused_field;
 
+pub(crate) use case_only::identifiers_differ_by_case_only;
 pub(crate) use unused_field::private_field_never_used;
 
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -54,6 +57,7 @@ pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
         "equatable-and-equals-mismatch" => (&["class_declaration", "struct_declaration"], &[FactKind::Shape, FactKind::Members], equatable::find),
         "operator-overload-without-named-alternate" => (&["class_declaration", "struct_declaration"], &[FactKind::Members], operator_alternate::find),
         "property-name-matches-get-method" => (&["class_declaration", "struct_declaration"], &[FactKind::Members], property_get_method::find),
+        "member-could-be-static" => (&["class_declaration"], &[FactKind::Members], could_be_static::find),
         _ => return None,
     };
     Some(Box::new(Typed { message, kinds, facts, find }))

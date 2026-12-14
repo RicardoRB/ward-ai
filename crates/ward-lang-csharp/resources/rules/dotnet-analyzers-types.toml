@@ -67,3 +67,16 @@ check = "csharp-typed"
 rule = "property-name-matches-get-method"
 message = "a method named Get plus the name of this property exists, so the two do the same thing under two names; rename one"
 '''
+
+[[rules]]
+id = "ward:csharp/member-could-be-static"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "member-could-be-static"
+message = "the method uses no instance member of its class; mark it static"
+'''

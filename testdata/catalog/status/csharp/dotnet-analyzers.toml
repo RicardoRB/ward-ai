@@ -84,7 +84,7 @@ identifier-contains-type-name = { status = "planned", issue = "#677" }
 identifier-incorrect-suffix = { status = "planned", issue = "#677" }
 identifier-matches-keyword = { status = "planned", issue = "#677" }
 identifier-underscore = "implemented"
-identifiers-differ-by-case-only = { status = "planned", issue = "#677" }
+identifiers-differ-by-case-only = "implemented"
 ignored-method-result = "implemented"
 immutable-collection-converted-again = { status = "planned", issue = "#677" }
 index-of-contains-comparison = "implemented"
@@ -103,7 +103,7 @@ logging-template-malformed = { status = "planned", issue = "#677" }
 logging-template-not-static = { status = "planned", issue = "#677" }
 lowercase-normalization = "implemented"
 max-response-headers-length = { status = "planned", issue = "#677" }
-member-could-be-static = { status = "planned", issue = "#677" }
+member-could-be-static = "implemented"
 memory-manager-finalizer = { status = "planned", issue = "#677" }
 method-complexity = "implemented"
 method-should-be-event = { status = "planned", issue = "#677" }
