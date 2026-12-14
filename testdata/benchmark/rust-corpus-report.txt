@@ -89,12 +89,14 @@ ward:rust/derivable-impls | findings 0
 ward:rust/derive-ord-xor-partial-ord | findings 0
 ward:rust/derived-hash-with-manual-eq | findings 0
 ward:rust/diverging-sub-expression | findings 0
+ward:rust/doc-broken-link | findings 0
 ward:rust/doc-comment-double-space-linebreaks | findings 0
 ward:rust/doc-include-without-cfg | findings 0
 ward:rust/doc-lazy-continuation | findings 44
 ward:rust/doc-link-with-quotes | findings 0
 ward:rust/doc-nested-refdefs | findings 0
 ward:rust/doc-overindented-list-items | findings 6
+ward:rust/doc-suspicious-footnotes | findings 0
 ward:rust/double-comparisons | findings 0
 ward:rust/double-ended-iterator-last | findings 1
 ward:rust/double-must-use | findings 0
@@ -370,6 +372,7 @@ ward:rust/needless-raw-string-hashes | findings 5
 ward:rust/needless-return | findings 3
 ward:rust/needless-return-with-question-mark | findings 0
 ward:rust/needless-splitn | findings 0
+ward:rust/needless-update | findings 0
 ward:rust/neg-cmp-op-on-partial-ord | findings 0
 ward:rust/neg-multiply | findings 0
 ward:rust/never-loop | findings 0
@@ -560,6 +563,7 @@ ward:rust/trim-split-whitespace | findings 0
 ward:rust/trivial-regex | findings 0
 ward:rust/trivially-copy-pass-by-ref | findings 1
 ward:rust/type-alias-bounds | findings 0
+ward:rust/type-complexity | findings 0
 ward:rust/type-repetition-in-bounds | findings 25
 ward:rust/unauthenticated-cbc | findings 0
 ward:rust/unbuffered-bytes | findings 0

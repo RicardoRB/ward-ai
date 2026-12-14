@@ -132,6 +132,6 @@ impl BuildModelReader for PythonBuildReader {
             }
         }
         let declarations = context.declarations;
-        Ok(BuildModel { declarations, tools: tools(toml, &text, &shown) })
+        Ok(BuildModel { declarations, tools: tools(toml, &text, &shown), ..BuildModel::default() })
     }
 }

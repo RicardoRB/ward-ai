@@ -4,3 +4,8 @@ ward:build/minimum-build-tool-version		build	strict	The build tool is at least t
 ward:build/duplicate-dependency-declaration		build	strict	No dependency is declared twice in one build file.
 ward:build/dependency-convergence		build		Every dependency resolves to one version across the dependency tree.
 ward:build/require-upper-bound		build		No transitive dependency asks for a higher version than the one resolved.
+ward:build/cargo-common-metadata		build		A publishable Cargo crate sets its description, license, repository, keywords and categories.
+ward:build/multiple-crate-versions		build		Cargo.lock holds one version of each crate.
+ward:build/negative-feature-names		build		No Cargo feature is named with a negative prefix such as no- or not-.
+ward:build/redundant-feature-names		build		No Cargo feature is named with a redundant prefix or suffix such as use-, with- or -support.
+ward:build/wildcard-dependencies		build		No Cargo dependency from a registry accepts any version (*).

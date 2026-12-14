@@ -86,7 +86,7 @@ default-instead-of-iter-empty = "implemented"
 default-numeric-fallback = "implemented"
 default-trait-access = "implemented"
 default-union-representation = "implemented"
-definition-in-module-root = { status = "planned", issue = "#682" }
+definition-in-module-root = "implemented"
 deprecated-cfg-attr = "implemented"
 deprecated-semver = "implemented"
 deref-addrof = "implemented"
@@ -96,17 +96,17 @@ derive-ord-xor-partial-ord = "implemented"
 derive-partial-eq-without-eq = "implemented"
 derived-hash-with-manual-eq = "implemented"
 diverging-sub-expression = "implemented"
-doc-broken-link = { status = "planned", issue = "#682" }
+doc-broken-link = "implemented"
 doc-comment-double-space-linebreaks = "implemented"
 doc-include-without-cfg = "implemented"
 doc-lazy-continuation = "implemented"
 doc-link-code = { status = "planned", issue = "#681" }
 doc-link-with-quotes = "implemented"
-doc-markdown = { status = "planned", issue = "#682" }
+doc-markdown = "implemented"
 doc-nested-refdefs = "implemented"
 doc-overindented-list-items = "implemented"
 doc-paragraphs-missing-punctuation = "implemented"
-doc-suspicious-footnotes = { status = "planned", issue = "#682" }
+doc-suspicious-footnotes = "implemented"
 double-comparisons = "implemented"
 double-ended-iterator-last = "implemented"
 double-must-use = "implemented"
@@ -312,7 +312,7 @@ manual-memcpy = "implemented"
 manual-midpoint = "implemented"
 manual-next-back = "implemented"
 manual-non-exhaustive = "implemented"
-manual-noop-waker = { status = "planned", issue = "#682" }
+manual-noop-waker = "implemented"
 manual-ok-err = "implemented"
 manual-ok-or = "implemented"
 manual-option-as-slice = "implemented"
@@ -376,7 +376,7 @@ missing-asserts-for-indexing = "implemented"
 missing-const-for-thread-local = "implemented"
 missing-docs-in-private-items = "implemented"
 missing-errors-doc = "implemented"
-missing-fields-in-debug = { status = "planned", issue = "#682" }
+missing-fields-in-debug = "implemented"
 missing-inline-in-public-items = "implemented"
 missing-panics-doc = "implemented"
 missing-safety-doc = "implemented"
@@ -386,7 +386,7 @@ mistyped-literal-suffixes = "implemented"
 mixed-attributes-style = "implemented"
 mixed-case-hex-literals = "implemented"
 mixed-read-write-in-expression = { status = "planned", issue = "#681" }
-mod-module-files = { status = "planned", issue = "#682" }
+mod-module-files = "implemented"
 module-inception = "implemented"
 module-name-repetitions = "implemented"
 modulo-arithmetic = "implemented"
@@ -395,7 +395,7 @@ multi-assignments = "implemented"
 multiple-bound-locations = "implemented"
 multiple-crate-versions = { status = "planned", issue = "#683" }
 multiple-inherent-impl = "implemented"
-multiple-unsafe-ops-per-block = { status = "planned", issue = "#682" }
+multiple-unsafe-ops-per-block = { status = "planned", issue = "#681" }
 must-use-candidate = "implemented"
 must-use-unit = "implemented"
 mut-from-ref = "implemented"
@@ -432,7 +432,7 @@ needless-return = "implemented"
 needless-return-with-question-mark = "implemented"
 needless-splitn = "implemented"
 needless-type-cast = { status = "planned", issue = "#681" }
-needless-update = { status = "planned", issue = "#682" }
+needless-update = "implemented"
 neg-cmp-op-on-partial-ord = "implemented"
 neg-multiply = "implemented"
 negative-feature-names = { status = "planned", issue = "#683" }
@@ -575,7 +575,7 @@ search-is-some = "implemented"
 seek-from-current = "implemented"
 seek-to-start-instead-of-rewind = "implemented"
 self-named-constructors = "implemented"
-self-named-module-files = { status = "planned", issue = "#682" }
+self-named-module-files = "implemented"
 self-only-used-in-recursion = { status = "planned", issue = "#681" }
 semicolon-if-nothing-returned = "implemented"
 semicolon-inside-block = "implemented"
@@ -591,8 +591,8 @@ should-implement-trait = "implemented"
 should-panic-without-expect = "implemented"
 significant-drop-in-scrutinee = "implemented"
 significant-drop-tightening = { status = "planned", issue = "#681" }
-similar-names = { status = "planned", issue = "#682" }
-single-call-fn = { status = "planned", issue = "#682" }
+similar-names = "implemented"
+single-call-fn = "implemented"
 single-char-add-str = "implemented"
 single-char-lifetime-names = "implemented"
 single-char-pattern = "implemented"
@@ -662,7 +662,7 @@ trivial-regex = "implemented"
 trivially-copy-pass-by-ref = "implemented"
 try-err = "implemented"
 tuple-array-conversions = "implemented"
-type-complexity = { status = "planned", issue = "#682" }
+type-complexity = "implemented"
 type-repetition-in-bounds = "implemented"
 unbuffered-bytes = "implemented"
 unchecked-time-subtraction = "implemented"
@@ -700,7 +700,7 @@ unnecessary-safety-doc = "implemented"
 unnecessary-self-imports = "implemented"
 unnecessary-sort-by = "implemented"
 unnecessary-struct-initialization = "implemented"
-unnecessary-trailing-comma = { status = "planned", issue = "#682" }
+unnecessary-trailing-comma = "implemented"
 unnecessary-unwrap = "implemented"
 unnecessary-unwrap-unchecked = { status = "planned", issue = "#681" }
 unnecessary-wraps = "implemented"

@@ -51,7 +51,7 @@ In the project root and in each module that a build file lists (Maven `<modules>
 | Gradle | `build.gradle`, `build.gradle.kts`, `settings.gradle`, `settings.gradle.kts`, `gradle/libs.versions.toml`, `gradle/wrapper/gradle-wrapper.properties` |
 | Node | `package.json` |
 | Python | `pyproject.toml` (`requirements*.txt` is not read) |
-| Cargo | `Cargo.toml`: `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, `[target.*.…]` and `[workspace.dependencies]` |
+| Cargo | `Cargo.toml`: `[package]`, `[features]`, `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, `[target.*.…]`, `[workspace.package]` and `[workspace.dependencies]`; `Cargo.lock` next to it |
 | .NET | `*.csproj`, `*.fsproj`, `*.vbproj`, `Directory.Packages.props`, `Directory.Build.props` (`PackageReference` and `PackageVersion`; a version that is an MSBuild property is reported as undeterminable) |
 
 The tree is never walked, so a fixture project under `src/test/resources` is not read. A file that
@@ -75,6 +75,11 @@ says the version cannot be determined from the file. A plugin applied without a 
 | `ward:build/duplicate-dependency-declaration` | `strict` | A Maven dependency declared twice with the same group, artifact, type and classifier in one section, or a Cargo crate declared twice in one dependency table (a `package = "…"` rename counts as the crate it names); both Cargo lines are reported; a NuGet package declared twice in one project file under the same `ItemGroup` condition. |
 | `ward:build/dependency-convergence` | `init` on Maven | A package that a module resolves, or that a dependency requests, with more than one version. |
 | `ward:build/require-upper-bound` | `init` on Maven | A Maven package that resolves to a lower version than one a dependency requests. |
+| `ward:build/cargo-common-metadata` | `include` only | A Cargo crate that can be published and lacks `description`, `license` (or `license-file`), `repository`, `keywords` or `categories`; a crate with `publish = false` or `publish = []` is skipped, and a field written as `field.workspace = true` counts when `[workspace.package]` sets it. One finding for each crate, at its `[package]` table. |
+| `ward:build/multiple-crate-versions` | `include` only | A crate that `Cargo.lock` holds in more than one version, reported once at its first entry. The lockfile does not record which kind of dependency pulled a version in, so a duplicate that only a build script or a test needs is reported too. |
+| `ward:build/negative-feature-names` | `include` only | A `[features]` name that starts with `no-`, `no_`, `not-` or `not_`: features add behavior, so a negative name cannot be turned on without removing something. |
+| `ward:build/redundant-feature-names` | `include` only | A `[features]` name that starts with `use-`, `use_`, `with-` or `with_`, or ends with `-support` or `_support`; the prefix or suffix says nothing the feature table does not. |
+| `ward:build/wildcard-dependencies` | `include` only | A Cargo dependency from a registry whose version is `*`, in any dependency table of the manifest or of `[workspace.dependencies]`. A `path` or `git` dependency is not reported. |
 
 ### Lockfiles
 

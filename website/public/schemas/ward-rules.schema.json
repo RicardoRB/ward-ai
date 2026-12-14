@@ -77215,6 +77215,25 @@
         }
       }
     },
+    "ward:rust/definition-in-module-root": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/deprecated-cfg-attr": {
       "type": "object",
       "additionalProperties": false,
@@ -77386,6 +77405,25 @@
         }
       }
     },
+    "ward:rust/doc-broken-link": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/doc-comment-double-space-linebreaks": {
       "type": "object",
       "additionalProperties": false,
@@ -77462,6 +77500,25 @@
         }
       }
     },
+    "ward:rust/doc-markdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/doc-nested-refdefs": {
       "type": "object",
       "additionalProperties": false,
@@ -77501,6 +77558,25 @@
       }
     },
     "ward:rust/doc-paragraphs-missing-punctuation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/doc-suspicious-footnotes": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -81610,6 +81686,25 @@
         }
       }
     },
+    "ward:rust/manual-noop-waker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/manual-ok-err": {
       "type": "object",
       "additionalProperties": false,
@@ -82807,6 +82902,25 @@
         }
       }
     },
+    "ward:rust/missing-fields-in-debug": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/missing-inline-in-public-items": {
       "type": "object",
       "additionalProperties": false,
@@ -82941,6 +83055,25 @@
       }
     },
     "ward:rust/mixed-case-hex-literals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/mod-module-files": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -83777,6 +83910,25 @@
       }
     },
     "ward:rust/needless-splitn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/needless-update": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -86405,6 +86557,25 @@
         }
       }
     },
+    "ward:rust/self-named-module-files": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/semicolon-if-nothing-returned": {
       "type": "object",
       "additionalProperties": false,
@@ -86622,6 +86793,44 @@
       }
     },
     "ward:rust/significant-drop-in-scrutinee": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/similar-names": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/single-call-fn": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -88182,6 +88391,25 @@
         }
       }
     },
+    "ward:rust/type-complexity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/type-repetition-in-bounds": {
       "type": "object",
       "additionalProperties": false,
@@ -88867,6 +89095,25 @@
       }
     },
     "ward:rust/unnecessary-struct-initialization": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/unnecessary-trailing-comma": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -119992,6 +120239,7 @@
               "rust.default-numeric-fallback",
               "rust.default-trait-access",
               "rust.default-union-representation",
+              "rust.definition-in-module-root",
               "rust.deprecated-cfg-attr",
               "rust.deprecated-semver",
               "rust.deref-addrof",
@@ -120001,13 +120249,16 @@
               "rust.derive-partial-eq-without-eq",
               "rust.derived-hash-with-manual-eq",
               "rust.diverging-sub-expression",
+              "rust.doc-broken-link",
               "rust.doc-comment-double-space-linebreaks",
               "rust.doc-include-without-cfg",
               "rust.doc-lazy-continuation",
               "rust.doc-link-with-quotes",
+              "rust.doc-markdown",
               "rust.doc-nested-refdefs",
               "rust.doc-overindented-list-items",
               "rust.doc-paragraphs-missing-punctuation",
+              "rust.doc-suspicious-footnotes",
               "rust.double-comparisons",
               "rust.double-ended-iterator-last",
               "rust.double-must-use",
@@ -120222,6 +120473,7 @@
               "rust.manual-midpoint",
               "rust.manual-next-back",
               "rust.manual-non-exhaustive",
+              "rust.manual-noop-waker",
               "rust.manual-ok-err",
               "rust.manual-ok-or",
               "rust.manual-option-as-slice",
@@ -120285,6 +120537,7 @@
               "rust.missing-docs",
               "rust.missing-docs-in-private-items",
               "rust.missing-errors-doc",
+              "rust.missing-fields-in-debug",
               "rust.missing-inline-in-public-items",
               "rust.missing-panics-doc",
               "rust.missing-safety-doc",
@@ -120293,6 +120546,7 @@
               "rust.mistyped-literal-suffixes",
               "rust.mixed-attributes-style",
               "rust.mixed-case-hex-literals",
+              "rust.mod-module-files",
               "rust.module-inception",
               "rust.module-name-repetitions",
               "rust.modulo-arithmetic",
@@ -120337,6 +120591,7 @@
               "rust.needless-return",
               "rust.needless-return-with-question-mark",
               "rust.needless-splitn",
+              "rust.needless-update",
               "rust.neg-cmp-op-on-partial-ord",
               "rust.neg-multiply",
               "rust.never-loop",
@@ -120473,6 +120728,7 @@
               "rust.seek-to-start-instead-of-rewind",
               "rust.self-assignment",
               "rust.self-named-constructors",
+              "rust.self-named-module-files",
               "rust.semicolon-if-nothing-returned",
               "rust.semicolon-inside-block",
               "rust.semicolon-outside-block",
@@ -120485,6 +120741,8 @@
               "rust.should-implement-trait",
               "rust.should-panic-without-expect",
               "rust.significant-drop-in-scrutinee",
+              "rust.similar-names",
+              "rust.single-call-fn",
               "rust.single-char-add-str",
               "rust.single-char-lifetime-names",
               "rust.single-char-pattern",
@@ -120565,6 +120823,7 @@
               "rust.try-err",
               "rust.tuple-array-conversions",
               "rust.type-alias-bounds",
+              "rust.type-complexity",
               "rust.type-repetition-in-bounds",
               "rust.unauthenticated-cbc",
               "rust.unbuffered-bytes",
@@ -120602,6 +120861,7 @@
               "rust.unnecessary-semicolon",
               "rust.unnecessary-sort-by",
               "rust.unnecessary-struct-initialization",
+              "rust.unnecessary-trailing-comma",
               "rust.unnecessary-unwrap",
               "rust.unnecessary-wraps",
               "rust.unneeded-field-pattern",
@@ -125895,6 +126155,7 @@
               "rust.default-numeric-fallback",
               "rust.default-trait-access",
               "rust.default-union-representation",
+              "rust.definition-in-module-root",
               "rust.deprecated-cfg-attr",
               "rust.deprecated-semver",
               "rust.deref-addrof",
@@ -125904,13 +126165,16 @@
               "rust.derive-partial-eq-without-eq",
               "rust.derived-hash-with-manual-eq",
               "rust.diverging-sub-expression",
+              "rust.doc-broken-link",
               "rust.doc-comment-double-space-linebreaks",
               "rust.doc-include-without-cfg",
               "rust.doc-lazy-continuation",
               "rust.doc-link-with-quotes",
+              "rust.doc-markdown",
               "rust.doc-nested-refdefs",
               "rust.doc-overindented-list-items",
               "rust.doc-paragraphs-missing-punctuation",
+              "rust.doc-suspicious-footnotes",
               "rust.double-comparisons",
               "rust.double-ended-iterator-last",
               "rust.double-must-use",
@@ -126125,6 +126389,7 @@
               "rust.manual-midpoint",
               "rust.manual-next-back",
               "rust.manual-non-exhaustive",
+              "rust.manual-noop-waker",
               "rust.manual-ok-err",
               "rust.manual-ok-or",
               "rust.manual-option-as-slice",
@@ -126188,6 +126453,7 @@
               "rust.missing-docs",
               "rust.missing-docs-in-private-items",
               "rust.missing-errors-doc",
+              "rust.missing-fields-in-debug",
               "rust.missing-inline-in-public-items",
               "rust.missing-panics-doc",
               "rust.missing-safety-doc",
@@ -126196,6 +126462,7 @@
               "rust.mistyped-literal-suffixes",
               "rust.mixed-attributes-style",
               "rust.mixed-case-hex-literals",
+              "rust.mod-module-files",
               "rust.module-inception",
               "rust.module-name-repetitions",
               "rust.modulo-arithmetic",
@@ -126240,6 +126507,7 @@
               "rust.needless-return",
               "rust.needless-return-with-question-mark",
               "rust.needless-splitn",
+              "rust.needless-update",
               "rust.neg-cmp-op-on-partial-ord",
               "rust.neg-multiply",
               "rust.never-loop",
@@ -126376,6 +126644,7 @@
               "rust.seek-to-start-instead-of-rewind",
               "rust.self-assignment",
               "rust.self-named-constructors",
+              "rust.self-named-module-files",
               "rust.semicolon-if-nothing-returned",
               "rust.semicolon-inside-block",
               "rust.semicolon-outside-block",
@@ -126388,6 +126657,8 @@
               "rust.should-implement-trait",
               "rust.should-panic-without-expect",
               "rust.significant-drop-in-scrutinee",
+              "rust.similar-names",
+              "rust.single-call-fn",
               "rust.single-char-add-str",
               "rust.single-char-lifetime-names",
               "rust.single-char-pattern",
@@ -126468,6 +126739,7 @@
               "rust.try-err",
               "rust.tuple-array-conversions",
               "rust.type-alias-bounds",
+              "rust.type-complexity",
               "rust.type-repetition-in-bounds",
               "rust.unauthenticated-cbc",
               "rust.unbuffered-bytes",
@@ -126505,6 +126777,7 @@
               "rust.unnecessary-semicolon",
               "rust.unnecessary-sort-by",
               "rust.unnecessary-struct-initialization",
+              "rust.unnecessary-trailing-comma",
               "rust.unnecessary-unwrap",
               "rust.unnecessary-wraps",
               "rust.unneeded-field-pattern",
@@ -139719,6 +139992,9 @@
             "default-union-representation": {
               "$ref": "#/$defs/ward:rust~1default-union-representation"
             },
+            "definition-in-module-root": {
+              "$ref": "#/$defs/ward:rust~1definition-in-module-root"
+            },
             "deprecated-cfg-attr": {
               "$ref": "#/$defs/ward:rust~1deprecated-cfg-attr"
             },
@@ -139746,6 +140022,9 @@
             "diverging-sub-expression": {
               "$ref": "#/$defs/ward:rust~1diverging-sub-expression"
             },
+            "doc-broken-link": {
+              "$ref": "#/$defs/ward:rust~1doc-broken-link"
+            },
             "doc-comment-double-space-linebreaks": {
               "$ref": "#/$defs/ward:rust~1doc-comment-double-space-linebreaks"
             },
@@ -139758,6 +140037,9 @@
             "doc-link-with-quotes": {
               "$ref": "#/$defs/ward:rust~1doc-link-with-quotes"
             },
+            "doc-markdown": {
+              "$ref": "#/$defs/ward:rust~1doc-markdown"
+            },
             "doc-nested-refdefs": {
               "$ref": "#/$defs/ward:rust~1doc-nested-refdefs"
             },
@@ -139766,6 +140048,9 @@
             },
             "doc-paragraphs-missing-punctuation": {
               "$ref": "#/$defs/ward:rust~1doc-paragraphs-missing-punctuation"
+            },
+            "doc-suspicious-footnotes": {
+              "$ref": "#/$defs/ward:rust~1doc-suspicious-footnotes"
             },
             "double-comparisons": {
               "$ref": "#/$defs/ward:rust~1double-comparisons"
@@ -140409,6 +140694,9 @@
             "manual-non-exhaustive": {
               "$ref": "#/$defs/ward:rust~1manual-non-exhaustive"
             },
+            "manual-noop-waker": {
+              "$ref": "#/$defs/ward:rust~1manual-noop-waker"
+            },
             "manual-ok-err": {
               "$ref": "#/$defs/ward:rust~1manual-ok-err"
             },
@@ -140598,6 +140886,9 @@
             "missing-errors-doc": {
               "$ref": "#/$defs/ward:rust~1missing-errors-doc"
             },
+            "missing-fields-in-debug": {
+              "$ref": "#/$defs/ward:rust~1missing-fields-in-debug"
+            },
             "missing-inline-in-public-items": {
               "$ref": "#/$defs/ward:rust~1missing-inline-in-public-items"
             },
@@ -140621,6 +140912,9 @@
             },
             "mixed-case-hex-literals": {
               "$ref": "#/$defs/ward:rust~1mixed-case-hex-literals"
+            },
+            "mod-module-files": {
+              "$ref": "#/$defs/ward:rust~1mod-module-files"
             },
             "module-inception": {
               "$ref": "#/$defs/ward:rust~1module-inception"
@@ -140753,6 +141047,9 @@
             },
             "needless-splitn": {
               "$ref": "#/$defs/ward:rust~1needless-splitn"
+            },
+            "needless-update": {
+              "$ref": "#/$defs/ward:rust~1needless-update"
             },
             "neg-cmp-op-on-partial-ord": {
               "$ref": "#/$defs/ward:rust~1neg-cmp-op-on-partial-ord"
@@ -141162,6 +141459,9 @@
             "self-named-constructors": {
               "$ref": "#/$defs/ward:rust~1self-named-constructors"
             },
+            "self-named-module-files": {
+              "$ref": "#/$defs/ward:rust~1self-named-module-files"
+            },
             "semicolon-if-nothing-returned": {
               "$ref": "#/$defs/ward:rust~1semicolon-if-nothing-returned"
             },
@@ -141197,6 +141497,12 @@
             },
             "significant-drop-in-scrutinee": {
               "$ref": "#/$defs/ward:rust~1significant-drop-in-scrutinee"
+            },
+            "similar-names": {
+              "$ref": "#/$defs/ward:rust~1similar-names"
+            },
+            "single-call-fn": {
+              "$ref": "#/$defs/ward:rust~1single-call-fn"
             },
             "single-char-add-str": {
               "$ref": "#/$defs/ward:rust~1single-char-add-str"
@@ -141438,6 +141744,9 @@
             "type-alias-bounds": {
               "$ref": "#/$defs/ward:rust~1type-alias-bounds"
             },
+            "type-complexity": {
+              "$ref": "#/$defs/ward:rust~1type-complexity"
+            },
             "type-repetition-in-bounds": {
               "$ref": "#/$defs/ward:rust~1type-repetition-in-bounds"
             },
@@ -141548,6 +141857,9 @@
             },
             "unnecessary-struct-initialization": {
               "$ref": "#/$defs/ward:rust~1unnecessary-struct-initialization"
+            },
+            "unnecessary-trailing-comma": {
+              "$ref": "#/$defs/ward:rust~1unnecessary-trailing-comma"
             },
             "unnecessary-unwrap": {
               "$ref": "#/$defs/ward:rust~1unnecessary-unwrap"
