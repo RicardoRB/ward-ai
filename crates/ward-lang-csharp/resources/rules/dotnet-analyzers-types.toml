@@ -41,3 +41,29 @@ check = "csharp-typed"
 rule = "equatable-and-equals-mismatch"
 message = "the type's Equals(object) and its IEquatable<T> implementation must come together: implement the interface where Equals(object) is overridden, and override Equals(object) where the interface is implemented"
 '''
+
+[[rules]]
+id = "ward:csharp/operator-overload-without-named-alternate"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "operator-overload-without-named-alternate"
+message = "the operator has no method with the name that languages without operator overloading use for it; add one that does the same"
+'''
+
+[[rules]]
+id = "ward:csharp/property-name-matches-get-method"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "property-name-matches-get-method"
+message = "a method named Get plus the name of this property exists, so the two do the same thing under two names; rename one"
+'''

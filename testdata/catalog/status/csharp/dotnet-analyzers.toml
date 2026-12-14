@@ -118,7 +118,7 @@ non-generic-event-handler-delegate = { status = "planned", issue = "#677" }
 null-guard-throw-helper = "implemented"
 obsolete-without-message = "implemented"
 operator-equals-without-equals = "implemented"
-operator-overload-without-named-alternate = { status = "planned", issue = "#677" }
+operator-overload-without-named-alternate = "implemented"
 out-of-range-guard-throw-helper = "implemented"
 out-parameter = "implemented"
 overridable-call-in-constructor = "implemented"
@@ -128,7 +128,7 @@ platform-invoke-outside-native-methods = "implemented"
 private-field-never-used = "implemented"
 process-info-via-environment = "implemented"
 property-assigns-itself = "implemented"
-property-name-matches-get-method = { status = "planned", issue = "#677" }
+property-name-matches-get-method = "implemented"
 protected-member-in-sealed-type = "implemented"
 public-argument-not-validated = { status = "planned", issue = "#1232" }
 public-type-could-be-internal = { status = "planned", issue = "#677" }

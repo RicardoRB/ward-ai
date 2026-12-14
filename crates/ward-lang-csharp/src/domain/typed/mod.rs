@@ -4,7 +4,9 @@
 
 mod equatable;
 mod explicit_interface;
+mod operator_alternate;
 mod overridable_call;
+mod property_get_method;
 mod tree;
 mod unused_field;
 
@@ -50,6 +52,8 @@ pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
         "overridable-call-in-constructor" => (&["class_declaration", "primary_expression"], &[FactKind::Members, FactKind::Call], overridable_call::find),
         "explicit-interface-without-visible-alternative" => (&["class_declaration"], &[FactKind::Members], explicit_interface::find),
         "equatable-and-equals-mismatch" => (&["class_declaration", "struct_declaration"], &[FactKind::Shape, FactKind::Members], equatable::find),
+        "operator-overload-without-named-alternate" => (&["class_declaration", "struct_declaration"], &[FactKind::Members], operator_alternate::find),
+        "property-name-matches-get-method" => (&["class_declaration", "struct_declaration"], &[FactKind::Members], property_get_method::find),
         _ => return None,
     };
     Some(Box::new(Typed { message, kinds, facts, find }))

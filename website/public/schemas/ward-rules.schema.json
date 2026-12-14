@@ -1865,6 +1865,25 @@
         }
       }
     },
+    "ward:csharp/equatable-and-equals-mismatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/event-accessor-order": {
       "type": "object",
       "additionalProperties": false,
@@ -1904,6 +1923,25 @@
       }
     },
     "ward:csharp/excessive-generic-type-parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/explicit-interface-without-visible-alternative": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -3566,6 +3604,25 @@
         }
       }
     },
+    "ward:csharp/overridable-call-in-constructor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/parameter-documentation-name-required": {
       "type": "object",
       "additionalProperties": false,
@@ -3844,6 +3901,25 @@
       }
     },
     "ward:csharp/prefer-predefined-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/private-field-never-used": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -117127,9 +117203,11 @@
               "csharp.enum-underlying-type-not-int",
               "csharp.environment-injection",
               "csharp.equals-without-get-hash-code",
+              "csharp.equatable-and-equals-mismatch",
               "csharp.event-accessor-order",
               "csharp.event-before-after-prefix",
               "csharp.excessive-generic-type-parameters",
+              "csharp.explicit-interface-without-visible-alternative",
               "csharp.expression-injection",
               "csharp.extern-alias-name-lower-case",
               "csharp.field-initialized-to-default",
@@ -117212,6 +117290,7 @@
               "csharp.or-pattern-equality-chain",
               "csharp.out-of-range-guard-throw-helper",
               "csharp.out-parameter",
+              "csharp.overridable-call-in-constructor",
               "csharp.parameter-documentation-name-required",
               "csharp.parameter-documentation-order",
               "csharp.parameter-documentation-required",
@@ -117227,6 +117306,7 @@
               "csharp.platform-invoke-search-paths-missing",
               "csharp.platform-invoke-string-marshaling",
               "csharp.prefer-predefined-type",
+              "csharp.private-field-never-used",
               "csharp.process-corrupted-state-exceptions",
               "csharp.process-info-via-environment",
               "csharp.property-accessor-order",
@@ -123080,9 +123160,11 @@
               "csharp.enum-underlying-type-not-int",
               "csharp.environment-injection",
               "csharp.equals-without-get-hash-code",
+              "csharp.equatable-and-equals-mismatch",
               "csharp.event-accessor-order",
               "csharp.event-before-after-prefix",
               "csharp.excessive-generic-type-parameters",
+              "csharp.explicit-interface-without-visible-alternative",
               "csharp.expression-injection",
               "csharp.extern-alias-name-lower-case",
               "csharp.field-initialized-to-default",
@@ -123165,6 +123247,7 @@
               "csharp.or-pattern-equality-chain",
               "csharp.out-of-range-guard-throw-helper",
               "csharp.out-parameter",
+              "csharp.overridable-call-in-constructor",
               "csharp.parameter-documentation-name-required",
               "csharp.parameter-documentation-order",
               "csharp.parameter-documentation-required",
@@ -123180,6 +123263,7 @@
               "csharp.platform-invoke-search-paths-missing",
               "csharp.platform-invoke-string-marshaling",
               "csharp.prefer-predefined-type",
+              "csharp.private-field-never-used",
               "csharp.process-corrupted-state-exceptions",
               "csharp.process-info-via-environment",
               "csharp.property-accessor-order",
@@ -129234,6 +129318,9 @@
             "equals-without-get-hash-code": {
               "$ref": "#/$defs/ward:csharp~1equals-without-get-hash-code"
             },
+            "equatable-and-equals-mismatch": {
+              "$ref": "#/$defs/ward:csharp~1equatable-and-equals-mismatch"
+            },
             "event-accessor-order": {
               "$ref": "#/$defs/ward:csharp~1event-accessor-order"
             },
@@ -129242,6 +129329,9 @@
             },
             "excessive-generic-type-parameters": {
               "$ref": "#/$defs/ward:csharp~1excessive-generic-type-parameters"
+            },
+            "explicit-interface-without-visible-alternative": {
+              "$ref": "#/$defs/ward:csharp~1explicit-interface-without-visible-alternative"
             },
             "expression-injection": {
               "$ref": "#/$defs/ward:csharp~1expression-injection"
@@ -129489,6 +129579,9 @@
             "out-parameter": {
               "$ref": "#/$defs/ward:csharp~1out-parameter"
             },
+            "overridable-call-in-constructor": {
+              "$ref": "#/$defs/ward:csharp~1overridable-call-in-constructor"
+            },
             "parameter-documentation-name-required": {
               "$ref": "#/$defs/ward:csharp~1parameter-documentation-name-required"
             },
@@ -129533,6 +129626,9 @@
             },
             "prefer-predefined-type": {
               "$ref": "#/$defs/ward:csharp~1prefer-predefined-type"
+            },
+            "private-field-never-used": {
+              "$ref": "#/$defs/ward:csharp~1private-field-never-used"
             },
             "process-corrupted-state-exceptions": {
               "$ref": "#/$defs/ward:csharp~1process-corrupted-state-exceptions"
