@@ -2590,6 +2590,25 @@
         }
       }
     },
+    "ward:csharp/identifiers-differ-by-case-only": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/if-else-assignment-conditional": {
       "type": "object",
       "additionalProperties": false,
@@ -3106,6 +3125,25 @@
         }
       }
     },
+    "ward:csharp/member-could-be-static": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/member-kind-order": {
       "type": "object",
       "additionalProperties": false,
@@ -3529,6 +3567,25 @@
       }
     },
     "ward:csharp/operator-equals-without-equals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/operator-overload-without-named-alternate": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -4015,6 +4072,25 @@
       }
     },
     "ward:csharp/property-expression-body": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/property-name-matches-get-method": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -117239,6 +117315,7 @@
               "csharp.html-injection",
               "csharp.identifier-latin-letters",
               "csharp.identifier-underscore",
+              "csharp.identifiers-differ-by-case-only",
               "csharp.if-else-assignment-conditional",
               "csharp.if-else-return-conditional",
               "csharp.ignored-method-result",
@@ -117265,6 +117342,7 @@
               "csharp.log-forging",
               "csharp.lowercase-normalization",
               "csharp.member-access-order",
+              "csharp.member-could-be-static",
               "csharp.member-kind-order",
               "csharp.method-complexity",
               "csharp.method-expression-body",
@@ -117287,6 +117365,7 @@
               "csharp.one-class-per-file",
               "csharp.one-namespace-per-file",
               "csharp.operator-equals-without-equals",
+              "csharp.operator-overload-without-named-alternate",
               "csharp.or-pattern-equality-chain",
               "csharp.out-of-range-guard-throw-helper",
               "csharp.out-parameter",
@@ -117312,6 +117391,7 @@
               "csharp.property-accessor-order",
               "csharp.property-assigns-itself",
               "csharp.property-expression-body",
+              "csharp.property-name-matches-get-method",
               "csharp.property-summary-accessors",
               "csharp.property-summary-restricted-accessor",
               "csharp.property-value-documentation-required",
@@ -123196,6 +123276,7 @@
               "csharp.html-injection",
               "csharp.identifier-latin-letters",
               "csharp.identifier-underscore",
+              "csharp.identifiers-differ-by-case-only",
               "csharp.if-else-assignment-conditional",
               "csharp.if-else-return-conditional",
               "csharp.ignored-method-result",
@@ -123222,6 +123303,7 @@
               "csharp.log-forging",
               "csharp.lowercase-normalization",
               "csharp.member-access-order",
+              "csharp.member-could-be-static",
               "csharp.member-kind-order",
               "csharp.method-complexity",
               "csharp.method-expression-body",
@@ -123244,6 +123326,7 @@
               "csharp.one-class-per-file",
               "csharp.one-namespace-per-file",
               "csharp.operator-equals-without-equals",
+              "csharp.operator-overload-without-named-alternate",
               "csharp.or-pattern-equality-chain",
               "csharp.out-of-range-guard-throw-helper",
               "csharp.out-parameter",
@@ -123269,6 +123352,7 @@
               "csharp.property-accessor-order",
               "csharp.property-assigns-itself",
               "csharp.property-expression-body",
+              "csharp.property-name-matches-get-method",
               "csharp.property-summary-accessors",
               "csharp.property-summary-restricted-accessor",
               "csharp.property-value-documentation-required",
@@ -129426,6 +129510,9 @@
             "identifier-underscore": {
               "$ref": "#/$defs/ward:csharp~1identifier-underscore"
             },
+            "identifiers-differ-by-case-only": {
+              "$ref": "#/$defs/ward:csharp~1identifiers-differ-by-case-only"
+            },
             "if-else-assignment-conditional": {
               "$ref": "#/$defs/ward:csharp~1if-else-assignment-conditional"
             },
@@ -129504,6 +129591,9 @@
             "member-access-order": {
               "$ref": "#/$defs/ward:csharp~1member-access-order"
             },
+            "member-could-be-static": {
+              "$ref": "#/$defs/ward:csharp~1member-could-be-static"
+            },
             "member-kind-order": {
               "$ref": "#/$defs/ward:csharp~1member-kind-order"
             },
@@ -129569,6 +129659,9 @@
             },
             "operator-equals-without-equals": {
               "$ref": "#/$defs/ward:csharp~1operator-equals-without-equals"
+            },
+            "operator-overload-without-named-alternate": {
+              "$ref": "#/$defs/ward:csharp~1operator-overload-without-named-alternate"
             },
             "or-pattern-equality-chain": {
               "$ref": "#/$defs/ward:csharp~1or-pattern-equality-chain"
@@ -129644,6 +129737,9 @@
             },
             "property-expression-body": {
               "$ref": "#/$defs/ward:csharp~1property-expression-body"
+            },
+            "property-name-matches-get-method": {
+              "$ref": "#/$defs/ward:csharp~1property-name-matches-get-method"
             },
             "property-summary-accessors": {
               "$ref": "#/$defs/ward:csharp~1property-summary-accessors"
