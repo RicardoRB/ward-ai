@@ -10,6 +10,7 @@ pub const CSHARP_RULE_FILES: &[(&str, &str)] = &[
     ("rules/dotnet-code-style.toml", include_str!("../../resources/rules/dotnet-code-style.toml")),
     ("rules/dotnet-style.toml", include_str!("../../resources/rules/dotnet-style.toml")),
     ("rules/duplication-csharp.toml", include_str!("../../resources/rules/duplication-csharp.toml")),
+    ("rules/security-types.toml", include_str!("../../resources/rules/security-types.toml")),
     ("rules/stylecop-documentation.toml", include_str!("../../resources/rules/stylecop-documentation.toml")),
     ("rules/stylecop-maintainability.toml", include_str!("../../resources/rules/stylecop-maintainability.toml")),
     ("rules/stylecop-naming.toml", include_str!("../../resources/rules/stylecop-naming.toml")),

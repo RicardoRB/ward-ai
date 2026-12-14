@@ -1,0 +1,30 @@
+# C# security rules that need the type of a receiver or of an argument: the call or the member must resolve through the
+# type facts of the project, and a type that is unknown reports nothing. Written from the .NET API documentation of the
+# types named in each rule and from the MITRE CWE entries; the CA topics of the .NET security analyzers only say what
+# each id means.
+
+[[rules]]
+id = "ward:csharp/xml-schema-added-by-url"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "xml-schema-added-by-url"
+message = "the schema set downloads this schema from an address, so whoever controls the address controls the schema; add a schema read from a trusted XmlReader instead"
+'''
+
+[[rules]]
+id = "ward:csharp/certificate-added-to-root-store"
+language = "csharp"
+capability = "TYPES"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "certificate-added-to-root-store"
+message = "a certificate added to the root store is trusted for every site and program of the machine or user; add it to a store of its own, or leave trust to the operator"
+'''

@@ -720,6 +720,22 @@ message = "the switch weakens the cryptography of outgoing TLS connections; remo
 '''
 
 [[rules]]
+id = "ward:csharp/security-protocol-selection-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (| #AppContext (primary_expression .. '.' #AppContext)) '.' #SetSwitch) '(' (argument_list (argument String_Literal/^\"Switch\\.System\\.ServiceModel\\.DisableUsingServicePointManagerSecurityProtocols\"$/) ',' (argument 'true')) ')')",
+]
+message = "the switch makes WCF ignore the security protocols chosen for the process and use an older default; remove the call or set the switch to false"
+'''
+
+[[rules]]
 id = "ward:csharp/request-validation-disabled"
 language = "csharp"
 capability = "SYNTAX"

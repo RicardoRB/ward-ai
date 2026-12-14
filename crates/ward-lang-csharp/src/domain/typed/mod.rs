@@ -10,9 +10,11 @@ mod incorrect_suffix;
 mod operator_alternate;
 mod overridable_call;
 mod property_get_method;
+mod root_store_add;
 mod should_be_property;
 mod tree;
 mod unused_field;
+mod xml_schema_by_url;
 
 pub(crate) use tree::{DEFERRED, Member, TypeDecl, type_declarations};
 pub(crate) use case_only::identifiers_differ_by_case_only;
@@ -63,6 +65,8 @@ pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
         "member-could-be-static" => (&["class_declaration"], &[FactKind::Members], could_be_static::find),
         "method-should-be-property" => (&["class_declaration", "struct_declaration"], &[FactKind::Members], should_be_property::find),
         "identifier-incorrect-suffix" => (&["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"], &[FactKind::Members], incorrect_suffix::find),
+        "xml-schema-added-by-url" => (&["primary_expression", "argument_value"], &[FactKind::Type], xml_schema_by_url::find),
+        "certificate-added-to-root-store" => (&["primary_expression", "simple_name", "object_creation_expression"], &[FactKind::Type], root_store_add::find),
         _ => return None,
     };
     Some(Box::new(Typed { message, kinds, facts, find }))
