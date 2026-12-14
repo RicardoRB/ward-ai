@@ -10,7 +10,7 @@ newtonsoft-json | files 941 | not analysed 0
 eshop | files 532 | not analysed 0
 clean-architecture | files 362 | not analysed 0
 fluentvalidation | files 218 | not analysed 0
-rules 296 | not run (need type facts) 0 | findings 45209
+rules 297 | not run (need type facts) 0 | findings 45210
 ward:csharp/abstract-class-public-constructor | findings 7 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/access-modifier-declared | findings 129 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/accessible-field-name-pascal-case | findings 138 | labelled 21 | tp 21 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -181,6 +181,7 @@ ward:csharp/one-namespace-per-file | findings 1 | labelled 1 | tp 1 | fp 0 | un 
 ward:csharp/operator-equals-without-equals | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/or-pattern-equality-chain | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/out-of-range-guard-throw-helper | findings 8 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 8 | low labelled 8 | low tp 0 | fp 8 | un 0 | precision 0 %
+ward:csharp/out-parameter | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/parameter-documentation-name-required | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/parameter-documentation-order | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/parameter-documentation-required | findings 273 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

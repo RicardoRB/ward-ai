@@ -156,6 +156,7 @@ const IDS: &[(&str, &[&str])] = &[
     ("operator-equals-without-equals", &["CA2224"]),
     ("or-pattern-equality-chain", &["IDE0078"]),
     ("out-of-range-guard-throw-helper", &["CA1512"]),
+    ("out-parameter", &["CA1021"]),
     ("parameter-documentation-name-required", &["SA1613"]),
     ("parameter-documentation-order", &["SA1612"]),
     ("parameter-documentation-required", &["SA1611"]),
