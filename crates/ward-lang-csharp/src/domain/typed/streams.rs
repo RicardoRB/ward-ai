@@ -55,10 +55,13 @@ fn reads(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
     if DEFERRED.contains(&node.kind.as_str()) {
         return;
     }
-    if node.kind == "primary_expression" {
-        if let [receiver, dot, name] = node.children.as_slice() && text(dot) == "." && text(name) == "EndOfStream" && is_type(type_of(types, receiver), "System.IO.StreamReader") {
-            found.push(node.span);
-        }
+    if node.kind == "primary_expression"
+        && let [receiver, dot, name] = node.children.as_slice()
+        && text(dot) == "."
+        && text(name) == "EndOfStream"
+        && is_type(type_of(types, receiver), "System.IO.StreamReader")
+    {
+        found.push(node.span);
     }
     node.children.iter().for_each(|c| reads(c, types, found));
 }

@@ -2335,3 +2335,37 @@ ward:csharp/simplifiable-default-expression | newtonsoft-json/Src/Newtonsoft.Jso
 ward:csharp/simplifiable-default-expression | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextWriterAsyncTests.cs:2058 | tp | default(T) where the declared type is the same T
 ward:csharp/simplifiable-default-expression | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextWriterAsyncTests.cs:2065 | tp | default(T) where the declared type is the same T
 ward:csharp/simplifiable-default-expression | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextWriterAsyncTests.cs:2072 | tp | default(T) where the declared type is the same T
+ward:csharp/logger-message-delegate-preferred | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Infrastructure/Data/SeedData.cs:15 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Infrastructure/InfrastructureServiceExtensions.cs:34 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | clean-architecture/sample/src/NimblePros.SampleToDo.Core/ContributorAggregate/Handlers/ContributorDeletedHandler.cs:22 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/Email/MimeKitEmailSender.cs:15 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/Email/SmtpEmailSender.cs:26 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/InfrastructureServiceExtensions.cs:37 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | clean-architecture/sample/src/NimblePros.SampleToDo.Web/Configurations/MediatorConfig.cs:13 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | clean-architecture/sample/src/NimblePros.SampleToDo.Web/Configurations/OptionConfigs.cs:37 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | clean-architecture/src/Clean.Architecture.Infrastructure/Email/FakeEmailSender.cs:10 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | clean-architecture/src/Clean.Architecture.Infrastructure/Email/MimeKitEmailSender.cs:13 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | clean-architecture/src/Clean.Architecture.Web/Configurations/OptionConfigs.cs:33 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | clean-architecture/src/Clean.Architecture.Web/Configurations/ServiceConfigs.cs:28 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | eshop/src/Identity.API/Quickstart/Account/ExternalController.cs:76 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | eshop/src/Identity.API/Quickstart/Consent/ConsentController.cs:159 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | eshop/src/Identity.API/Quickstart/Home/HomeController.cs:32 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | eshop/src/Ordering.API/Apis/OrdersApi.cs:63 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | eshop/src/Ordering.API/Application/Commands/CreateOrderCommandHandler.cs:47 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | eshop/src/Ordering.API/Application/Validations/CreateOrderCommandValidator.cs:20 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | eshop/src/Ordering.API/Application/Validations/ShipOrderCommandValidator.cs:11 | tp | a logger extension call that formats its message on every run
+ward:csharp/logger-message-delegate-preferred | eshop/src/WebApp/Components/Chatbot/ChatState.cs:173 | tp | a logger extension call that formats its message on every run
+ward:csharp/logging-template-malformed | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Infrastructure/Email/FakeEmailSender.cs:10 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-template-malformed | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Infrastructure/Email/MimeKitEmailSender.cs:15 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-template-malformed | clean-architecture/sample/src/NimblePros.SampleToDo.Core/ContributorAggregate/Handlers/ContributorDeletedHandler.cs:22 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-template-malformed | clean-architecture/sample/src/NimblePros.SampleToDo.Core/ContributorAggregate/Handlers/ContributorNameUpdatedEventLoggingHandler.cs:15 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-template-malformed | clean-architecture/sample/src/NimblePros.SampleToDo.Core/Services/DeleteContributorService.cs:25 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-template-malformed | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/Email/FakeEmailSender.cs:15 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-template-malformed | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/Email/MimeKitEmailSender.cs:15 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-template-malformed | clean-architecture/sample/src/NimblePros.SampleToDo.Infrastructure/Email/SmtpEmailSender.cs:26 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-template-malformed | clean-architecture/src/Clean.Architecture.Infrastructure/Email/FakeEmailSender.cs:10 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-template-malformed | clean-architecture/src/Clean.Architecture.Infrastructure/Email/MimeKitEmailSender.cs:13 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-template-malformed | eshop/src/Catalog.API/Apis/CatalogApi.cs:323 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-template-malformed | eshop/src/Identity.API/Quickstart/Account/ExternalController.cs:76 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-template-malformed | eshop/src/Identity.API/Quickstart/Consent/ConsentController.cs:159 | tp | a placeholder named in lower case or by a number
+ward:csharp/logging-template-malformed | eshop/src/WebApp/Components/Chatbot/ChatState.cs:35 | tp | a placeholder named in lower case or by a number
