@@ -61,7 +61,7 @@ enum-without-zero-value = "implemented"
 equality-operator-missing-on-value-type = "implemented"
 equality-operator-on-reference-type = "implemented"
 equals-without-get-hash-code = "implemented"
-equatable-and-equals-mismatch = { status = "planned", issue = "#677" }
+equatable-and-equals-mismatch = "implemented"
 event-before-after-prefix = "implemented"
 exception-in-unexpected-member = { status = "planned", issue = "#677" }
 exception-standard-constructors-missing = { status = "planned", issue = "#677" }
@@ -70,7 +70,7 @@ excessive-class-coupling = { status = "planned", issue = "#677" }
 excessive-generic-type-parameters = "implemented"
 excessive-inheritance-depth = { status = "planned", issue = "#677" }
 expensive-logging-argument = { status = "planned", issue = "#677" }
-explicit-interface-without-visible-alternative = { status = "planned", issue = "#677" }
+explicit-interface-without-visible-alternative = "implemented"
 field-initialized-to-default = "implemented"
 file-program-directive-whitespace = { status = "planned", issue = "#677" }
 file-program-shebang-missing = { status = "planned", issue = "#677" }
@@ -84,7 +84,7 @@ identifier-contains-type-name = "implemented"
 identifier-incorrect-suffix = { status = "planned", issue = "#677" }
 identifier-matches-keyword = { status = "planned", issue = "#677" }
 identifier-underscore = "implemented"
-identifiers-differ-by-case-only = { status = "planned", issue = "#677" }
+identifiers-differ-by-case-only = "implemented"
 ignored-method-result = "implemented"
 immutable-collection-converted-again = { status = "planned", issue = "#677" }
 index-of-contains-comparison = "implemented"
@@ -103,7 +103,7 @@ logging-template-malformed = { status = "planned", issue = "#677" }
 logging-template-not-static = { status = "planned", issue = "#677" }
 lowercase-normalization = "implemented"
 max-response-headers-length = { status = "planned", issue = "#677" }
-member-could-be-static = { status = "planned", issue = "#677" }
+member-could-be-static = "implemented"
 memory-manager-finalizer = { status = "planned", issue = "#677" }
 method-complexity = "implemented"
 method-should-be-event = "implemented"
@@ -118,17 +118,17 @@ non-generic-event-handler-delegate = { status = "planned", issue = "#677" }
 null-guard-throw-helper = "implemented"
 obsolete-without-message = "implemented"
 operator-equals-without-equals = "implemented"
-operator-overload-without-named-alternate = { status = "planned", issue = "#677" }
+operator-overload-without-named-alternate = "implemented"
 out-of-range-guard-throw-helper = "implemented"
 out-parameter = "implemented"
-overridable-call-in-constructor = { status = "planned", issue = "#677" }
+overridable-call-in-constructor = "implemented"
 parameter-name-differs-from-base = { status = "planned", issue = "#677" }
 path-combine-overload-preferred = { status = "planned", issue = "#677" }
 platform-invoke-outside-native-methods = "implemented"
-private-field-never-used = { status = "planned", issue = "#677" }
+private-field-never-used = "implemented"
 process-info-via-environment = "implemented"
 property-assigns-itself = "implemented"
-property-name-matches-get-method = { status = "planned", issue = "#677" }
+property-name-matches-get-method = "implemented"
 protected-member-in-sealed-type = "implemented"
 public-argument-not-validated = { status = "planned", issue = "#1232" }
 public-type-could-be-internal = { status = "planned", issue = "#677" }

@@ -6,6 +6,7 @@
 pub mod taint;
 
 use crate::domain::scan::scan;
+use crate::domain::typed::typed;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::Certainty;
 use ward_analysis_engine::application::rule::{
@@ -27,13 +28,24 @@ fn csharp_scan(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(check))
 }
 
+/// `csharp-typed`: the rule named by the `rule` key of the body, with the `message`.
+fn csharp_typed(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let name = body.required("rule")?;
+    let check = typed(&name, body.required("message")?)
+        .ok_or_else(|| BodyError::Invalid(format!("'rule': no typed C# check is named '{name}'")))?;
+    Ok(BuiltCheck::Unit(check))
+}
+
 impl CheckProvider for CSharpCheckProvider {
     fn name(&self) -> &str {
         "csharp"
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
-        BTreeMap::from([("csharp-scan".to_owned(), CheckFactory::new(csharp_scan))])
+        BTreeMap::from([
+            ("csharp-scan".to_owned(), CheckFactory::new(csharp_scan)),
+            ("csharp-typed".to_owned(), CheckFactory::new(csharp_typed)),
+        ])
     }
 }
 

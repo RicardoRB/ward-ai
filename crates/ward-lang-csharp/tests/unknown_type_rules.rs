@@ -1,15 +1,14 @@
 //! A rule whose decision depends on a type reports nothing for a type it cannot resolve (#1030),
 //! and never a `high` finding. Every C# rule with capability `Types` runs its first violating
 //! fixture with no type facts and must report exactly the positions of `expected-unknown-type.txt`
-//! in its fixture folder (`line:column:low`), or nothing when it has none. No C# rule has the
-//! capability yet, so the test passes until the first one is added; then it guards it.
+//! in its fixture folder (`line:column:low`), or nothing when it has none.
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
 use ward_analysis_engine::application::rule::{
-    CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
+    CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
     parse_modifier_table,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
@@ -39,7 +38,8 @@ fn engine() -> (RuleEngine, Vec<FrontendSupport>) {
     let registry = CheckRegistry::new(csharp_providers()).expect("registry");
     let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(CSharpModifiers(table)));
     let frontend = Arc::new(CSharpFrontend) as Arc<dyn LanguageFrontend>;
-    (RuleEngine::new(Arc::new(matcher)), vec![csharp_support(frontend)])
+    let empty: Arc<dyn TypeFacts> = Arc::new(FixtureTypeFacts::default());
+    (RuleEngine::new(Arc::new(matcher)), vec![csharp_support(frontend).with_type_facts(empty)])
 }
 
 /// The first violating fixture that reports, or `unknown-type.cs` when the folder has one.

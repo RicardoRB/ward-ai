@@ -13,5 +13,6 @@ pub mod scan;
 pub mod scopes;
 mod style;
 pub mod suppression;
-pub mod types;
 pub mod syntax;
+pub mod typed;
+pub mod types;

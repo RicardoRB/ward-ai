@@ -1611,3 +1611,29 @@ rule = "uri-typed-as-string"
 certainty = "low"
 message = "this name says it holds a URI but it is a string; use System.Uri"
 '''
+
+[[rules]]
+id = "ward:csharp/private-field-never-used"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "private-field-never-used"
+message = "the private field is never read or written; remove it"
+'''
+
+[[rules]]
+id = "ward:csharp/identifiers-differ-by-case-only"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "identifiers-differ-by-case-only"
+message = "the identifier differs from another one in this scope only by letter case; languages that ignore case cannot tell them apart"
+'''

@@ -16,11 +16,12 @@ use ward_analysis_engine::application::rule::{
     parse_modifier_table,
 };
 use ward_analysis_engine::domain::check::{ModifierTable, is_generated_source};
-use ward_analysis_engine::domain::rule::{OptionValue, RuleDefinition, apply_options};
+use ward_analysis_engine::domain::rule::{OptionValue, RuleCapability, RuleDefinition, apply_options};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_lang_csharp::application::checks::csharp_providers;
 use ward_lang_csharp::infrastructure::support::csharp_support;
 use ward_lang_csharp::application::CSHARP_RULE_FILES;
+use ward_lang_csharp::domain::types::CSharpTypeFacts;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -87,10 +88,19 @@ fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
     table.iter().map(|(k, v)| (k.clone(), option_value(v))).collect()
 }
 
+/// The supports with the type facts of the project the units of a run make up.
+fn with_project_types(supports: &[FrontendSupport], units: &[SourceUnit]) -> Vec<FrontendSupport> {
+    let facts: Arc<dyn TypeFacts> = Arc::new(CSharpTypeFacts::new());
+    supports.iter().map(|support| support.clone().with_type_facts(Arc::clone(&facts)).for_units(units, &std::collections::BTreeMap::new())).collect()
+}
+
 /// The frontend with the facts of the `types.json` beside the fixture, when it has one.
-fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path) -> Vec<FrontendSupport> {
+fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path, rule: &RuleDefinition, units: &[SourceUnit]) -> Vec<FrontendSupport> {
     let types = file.with_file_name("types.json");
     if !types.is_file() {
+        if rule.capability() == RuleCapability::Types {
+            return with_project_types(&engine.1, units);
+        }
         return engine.1.clone();
     }
     let json = fs::read_to_string(&types).expect("types.json");
@@ -107,7 +117,7 @@ fn positions(
     let name = file.file_name().expect("name").to_string_lossy().into_owned();
     let units = [SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit")];
     let rules = std::slice::from_ref(rule);
-    let supports = supports_for(engine, file);
+    let supports = supports_for(engine, file, rule, &units);
     let result = engine.0.run(&units, &supports, rules);
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err(format!(
@@ -197,7 +207,7 @@ fn every_csharp_rule_matches_its_fixtures() {
             failures.push(format!("{}: {why}", rule.id()));
         }
     }
-    assert_eq!(ran, 318, "every C# rule has fixtures");
+    assert_eq!(ran, 326, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
 }
 
@@ -257,7 +267,8 @@ fn the_corpora_give_the_committed_counts() {
     let mut findings = Vec::new();
     for (name, folder) in projects {
         let units = corpus_units(name, &repository().join("target/corpus/out/csharp").join(folder));
-        let result = engine.0.run(&units, &engine.1, &rules);
+        let supports = with_project_types(&engine.1, &units);
+        let result = engine.0.run(&units, &supports, &rules);
         // `CorpusRun` calls `run` only, so the clone detector of `duplicate-code` reports nothing.
         assert!(result.execution_errors().is_empty(), "{name}: {:?}", result.execution_errors());
         assert!(result.not_run().is_empty(), "{name}: {:?}", result.not_run());

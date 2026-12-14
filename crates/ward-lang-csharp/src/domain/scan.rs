@@ -62,6 +62,8 @@ fn named(name: &str) -> Option<Locator> {
         "property-pattern-simplifiable" => on_tree(style::property_pattern_simplifiable),
         "cref-prefix-in-documentation" => on_tree(style::cref_prefix_in_documentation),
         "duplicate-indexed-element-initialization" => on_tree(style::duplicate_indexed_element_initialization),
+        "identifiers-differ-by-case-only" => on_tree(super::typed::identifiers_differ_by_case_only),
+        "private-field-never-used" => on_tree(super::typed::private_field_never_used),
         other => locator(other),
     }
 }

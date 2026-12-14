@@ -1,0 +1,82 @@
+# C# rules for the .NET code-quality analyzers (CA) that need the types the project declares: the members
+# a type has or inherits, and the method a call resolves to. They read the type facts of the project and
+# report nothing where a type, a base type or a call is unknown. Written from scratch from the .NET
+# documentation of each rule.
+
+[[rules]]
+id = "ward:csharp/overridable-call-in-constructor"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "overridable-call-in-constructor"
+message = "the constructor calls a method that a derived class can override, and it runs before the constructor of the derived class"
+'''
+
+[[rules]]
+id = "ward:csharp/explicit-interface-without-visible-alternative"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "explicit-interface-without-visible-alternative"
+message = "the method implements an interface method explicitly and no public or protected method of the same name exists, so derived classes cannot call it"
+'''
+
+[[rules]]
+id = "ward:csharp/equatable-and-equals-mismatch"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "equatable-and-equals-mismatch"
+message = "the type's Equals(object) and its IEquatable<T> implementation must come together: implement the interface where Equals(object) is overridden, and override Equals(object) where the interface is implemented"
+'''
+
+[[rules]]
+id = "ward:csharp/operator-overload-without-named-alternate"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "operator-overload-without-named-alternate"
+message = "the operator has no method with the name that languages without operator overloading use for it; add one that does the same"
+'''
+
+[[rules]]
+id = "ward:csharp/property-name-matches-get-method"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "property-name-matches-get-method"
+message = "a method named Get plus the name of this property exists, so the two do the same thing under two names; rename one"
+'''
+
+[[rules]]
+id = "ward:csharp/member-could-be-static"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "member-could-be-static"
+message = "the method uses no instance member of its class; mark it static"
+'''
