@@ -24,6 +24,9 @@ fn bundled(path: &str) -> Option<String> {
         "taint/csharp/ward-unsafe-reflection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-unsafe-reflection.toml")),
         "taint/csharp/ward-session-attribute-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-session-attribute-injection.toml")),
         "taint/csharp/ward-unsafe-framework-trust.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-unsafe-framework-trust.toml")),
+        "taint/csharp/ward-html-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-html-injection.toml")),
+        "taint/csharp/ward-xml-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-xml-injection.toml")),
+        "taint/csharp/ward-xaml-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-xaml-injection.toml")),
         _ => return None,
     };
     Some(text.to_owned())

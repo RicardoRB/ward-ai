@@ -388,3 +388,29 @@ shape = [
 ]
 message = "the lambda only passes its parameter on; pass the method itself"
 '''
+
+[[rules]]
+id = "ward:csharp/object-initializer"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "object-initializer"
+message = "set the members in an object initializer instead of assigning them after new"
+'''
+
+[[rules]]
+id = "ward:csharp/inline-out-variable"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "inline-out-variable"
+message = "declare the out variable in the call instead of on a line of its own"
+'''

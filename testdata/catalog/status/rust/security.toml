@@ -34,6 +34,7 @@ hard-coded-ssl-protocols = "not-applicable"
 header-injection = "not-applicable"
 header-splitting = "not-applicable"
 hostname-verification-disabled = "not-applicable"
+html-injection = { status = "planned", issue = "#1084" }
 identity-cipher = "not-applicable"
 insecure-cookie = "implemented"
 insecure-random = "implemented"
@@ -80,5 +81,7 @@ weak-password-hash = "implemented"
 weak-random = "not-applicable"
 weak-tls-protocol = "implemented"
 wildcard-post-message = "not-applicable"
+xaml-injection = "not-applicable"
 xml-external-entities = { status = "planned", issue = "#1084" }
+xml-injection = { status = "planned", issue = "#1084" }
 xpath-injection = "implemented"

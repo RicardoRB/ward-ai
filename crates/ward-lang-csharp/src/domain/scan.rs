@@ -3,7 +3,7 @@
 //! `check = "csharp-scan"` and `rule = "<name>"`.
 
 use super::documentation::{Locator, locator};
-use super::ordering;
+use super::{modern, ordering};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -38,6 +38,8 @@ fn named(name: &str) -> Option<Locator> {
         "static-using-before-namespace" => on_tree(ordering::static_using_before_namespace),
         "block-header-comment" => on_tree(ordering::block_header_comment),
         "multiline-trailing-comma" => on_tree(ordering::missing_trailing_comma),
+        "object-initializer" => on_tree(modern::object_initializer),
+        "inline-out-variable" => on_tree(modern::inline_out_variable),
         other => locator(other),
     }
 }
