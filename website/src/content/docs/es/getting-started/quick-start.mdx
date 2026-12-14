@@ -1,0 +1,62 @@
+---
+title: Inicio rápido
+description: Configura y ejecuta tu primera comprobación con Ward.
+---
+
+## Vídeo de comandos
+
+<iframe
+  style="width: 100%; aspect-ratio: 16 / 9; border: 0;"
+  src="https://www.youtube-nocookie.com/embed/jwjLte2i6ng"
+  title="Ward AI - Commands"
+  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+  allowfullscreen
+></iframe>
+
+Desde un proyecto compatible de Maven, Gradle, TypeScript, JavaScript, Python, Swift o C#, detecta el
+proyecto, crea una configuración y ejecuta los gates:
+
+```bash
+ward detect
+ward init
+ward check
+```
+
+`init` abre un asistente interactivo. Para que tu agente de programación te guíe en la configuración y
+ajuste las reglas a tu código, instala las [agent skills](/integrations/agent-skills/) y pídele que
+configure Ward.
+
+Para una configuración no interactiva, elige un preset o gates concretos:
+
+```bash
+ward init --preset standard --integration none
+ward init --preset strict --integration claude-code
+ward init --integration none --gate tests
+```
+
+Los proyectos Gradle usan `build.gradle` o `build.gradle.kts`; Ward prefiere `./gradlew` y recurre a
+`gradle` cuando no hay wrapper.
+
+Los proyectos TypeScript y JavaScript usan el gestor de paquetes que indica su campo `packageManager`
+o su archivo de bloqueo (npm, pnpm, Yarn o Bun). `init` añade las herramientas que necesita como
+dependencias de desarrollo, ejecuta la instalación y escribe los archivos de configuración de esas
+herramientas:
+
+```bash
+cd my-app
+ward detect   # Language: TypeScript, Build tool: pnpm, Framework: Vue, Node: 22
+ward init --preset strict --integration none
+ward check
+```
+
+Una ejecución correcta termina con un resumen como este:
+
+```text
+Quality Gate: PASSED
+7 passed · 0 failed · 0 skipped
+```
+
+Usa `ward check --format json` para automatizar. El contrato JSON garantiza que stdout contiene solo
+JSON; los diagnósticos van a stderr. Si algo no funciona, ejecuta [`ward doctor`](/commands/doctor/).
+Consulta los [comandos](/commands/check/), los [códigos de salida](/reference/exit-codes/) y
+[CI/CD](/guides/ci-cd/).
