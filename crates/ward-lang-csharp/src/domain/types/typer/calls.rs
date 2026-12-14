@@ -136,7 +136,7 @@ impl Typer<'_> {
         let node = unwrapped(node);
         let value = || self.expression(node, ctx, depth).filter(|typed| typed.decl.is_some()).map(Receiver::Value);
         let as_type = || {
-            let typed = self.index.resolve(&TypeExpr::of(node)?, &self.at(ctx)?)?;
+            let typed = self.index.resolve(&TypeExpr::of(node)?, &Self::at(ctx)?)?;
             typed.decl.is_some().then_some(Receiver::Type(typed))
         };
         match node.kind.as_str() {
@@ -158,7 +158,7 @@ impl Typer<'_> {
     /// Whether a name used on its own is a variable, a field or something else: a type name.
     fn name_kind(&self, name: &str, ctx: Ctx<'_>) -> NameKind {
         let (Some(ty), Some(member)) = (ctx.ty, ctx.member) else { return NameKind::Unknown };
-        if member.declared.contains_key(name) || ty.part.primary.iter().any(|p| p == name) {
+        if member.declared.contains_key(name) || ty.part.primary.contains(&name.to_owned()) {
             return NameKind::Variable;
         }
         let index = self.index;

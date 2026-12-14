@@ -32,12 +32,12 @@ impl ProjectSettings {
     pub fn implicit(&self) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         if self.implicit_usings {
-            let sdk = self.sdk.as_deref().unwrap_or_default();
+            let flavor = self.sdk.as_deref().and_then(|sdk| sdk.rsplit('.').next());
             found.extend(BASE.map(str::to_owned));
-            if sdk.ends_with(".Web") {
+            if flavor == Some("Web") {
                 found.extend(WEB.map(str::to_owned));
             }
-            if sdk.ends_with(".Web") || sdk.ends_with(".Worker") {
+            if matches!(flavor, Some("Web" | "Worker")) {
                 found.extend(HOSTED.map(str::to_owned));
             }
         }

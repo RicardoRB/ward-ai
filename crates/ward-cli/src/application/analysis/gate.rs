@@ -280,7 +280,7 @@ impl QualityGate for AnalysisGate {
         };
         let files = self.toolkit.engine.phase("discovery", || {
             let read = self.sources.read_files(&project.root, &self.toolkit.languages());
-            read.and_then(|found| Ok((found, self.project_files(&project.root)?)))
+            read.and_then(|found| self.project_files(&project.root).map(|manifests| (found, manifests)))
         });
         match files {
             Ok((found, manifests)) => {

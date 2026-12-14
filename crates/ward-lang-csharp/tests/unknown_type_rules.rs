@@ -51,7 +51,7 @@ fn unknown_type_case(directory: &Path) -> PathBuf {
     let mut names: Vec<String> = fs::read_dir(directory)
         .expect("fixture folder")
         .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
-        .filter(|name| name.starts_with("violating") && name.ends_with(".cs"))
+        .filter(|name| name.starts_with("violating") && Path::new(name).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("cs")))
         .collect();
     names.sort();
     let name = names

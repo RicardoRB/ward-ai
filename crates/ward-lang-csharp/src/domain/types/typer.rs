@@ -195,7 +195,7 @@ impl Typer<'_> {
         }
     }
 
-    fn at<'c>(&self, ctx: Ctx<'c>) -> Option<Where<'c>> {
+    fn at<'c>(ctx: Ctx<'c>) -> Option<Where<'c>> {
         let ty = ctx.ty?;
         Some(Where {
             levels: &ty.part.levels,
@@ -208,7 +208,7 @@ impl Typer<'_> {
 
     /// The type a `type_` node writes.
     fn written(&self, node: &SyntaxNode, ctx: Ctx<'_>) -> Option<Typed> {
-        self.index.resolve(&TypeExpr::of(node)?, &self.at(ctx)?)
+        self.index.resolve(&TypeExpr::of(node)?, &Self::at(ctx)?)
     }
 
     /// The type of an expression; `depth` bounds the chain of `var` initialisers.
@@ -264,11 +264,11 @@ impl Typer<'_> {
             return None;
         }
         if params.is_empty() && locals.is_empty() {
-            let hidden = ty.part.primary.iter().any(|p| p == name) || name == "value" && member.in_accessor;
+            let hidden = ty.part.primary.contains(&name.to_owned()) || name == "value" && member.in_accessor;
             return if hidden { None } else { self.field(ty.key, name) };
         }
         let depth = depth.checked_sub(1)?;
-        let at = self.at(ctx)?;
+        let at = Self::at(ctx)?;
         let mut types = params.iter().map(|(_, written)| self.index.resolve(written.as_ref()?, &at)).chain(locals.iter().map(|local| match &local.written {
             Written::Type(written) => self.index.resolve(written.as_ref()?, &at),
             Written::Var => self.expression(local.init?, ctx, depth),

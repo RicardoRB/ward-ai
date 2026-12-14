@@ -39,7 +39,7 @@ fn supertypes(index: &Index, decl: &Decl) -> Option<Vec<TypeRef>> {
     let mut found: Vec<TypeRef> = Vec::new();
     for part in &decl.parts {
         let at = Where { levels: &part.levels, outer: &part.outer, own: None, type_params: &part.type_params, method_params: &[] };
-        let identity = index.identity(decl, part, &[]);
+        let identity = Index::identity(decl, part, &[]);
         for base in &part.bases {
             let typed = index.resolve_with(base.as_ref()?, &at, &identity)?;
             if !found.contains(&typed.ty) {
@@ -102,7 +102,7 @@ fn declared(index: &Index, type_key: &str, decl: &Decl) -> Declared {
 
 pub(super) fn target(index: &Index, type_key: &str, decl: &Decl, part: &Part, member: &Member) -> Option<CallTarget> {
     let at = Where { levels: &part.levels, outer: &part.outer, own: Some(type_key), type_params: &part.type_params, method_params: &member.type_params };
-    let identity = index.identity(decl, part, &member.type_params);
+    let identity = Index::identity(decl, part, &member.type_params);
     let resolve = |written: Option<&super::expr::TypeExpr>| -> Option<Typed> { index.resolve_with(written?, &at, &identity) };
     let parameters = member.params.iter().map(|param| resolve(param.ty.as_ref()).map(|typed| typed.ty)).collect::<Option<Vec<_>>>()?;
     let is_ctor = member.kind == MemberKind::Constructor;

@@ -227,7 +227,7 @@ mod tests {
         let toolkit = bundled_toolkit();
         assert!(toolkit.catalog_errors.is_empty(), "{:?}", toolkit.catalog_errors);
         assert_eq!(providers().iter().filter(|provider| provider.name() == CORE).count(), 1);
-        assert!(CheckRegistry::new(providers()).is_ok());
+        CheckRegistry::new(providers()).expect("the providers register no name twice");
     }
 
     #[test]

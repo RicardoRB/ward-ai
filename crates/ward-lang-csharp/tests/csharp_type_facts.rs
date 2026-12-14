@@ -2,11 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::port::TypeFacts;
 use ward_analysis_api::domain::types::{FactKind, SpanFacts};
 use std::sync::Arc;
 use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectSettings};
-use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_api::domain::types::{Accessibility, ParameterModifier, TypeRef};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 
@@ -29,10 +27,14 @@ fn settings(frameworks: &[&str], implicit: bool) -> ProjectSettings {
     }
 }
 
+fn digest_of(facts: &CSharpTypeFacts) -> String {
+    ward_analysis_api::domain::port::TypeFacts::project_digest(facts)
+}
+
 fn project_with(files: &[(&str, &str)], settings: Vec<ProjectSettings>) -> Project {
     let units: BTreeMap<String, SourceUnit> =
         files.iter().map(|&(path, text)| (path.to_owned(), SourceUnit::new(path, AnalysisLanguage::CSharp, text).expect("unit"))).collect();
-    let trees: BTreeMap<String, SyntaxNode> = units.iter().map(|(path, unit)| (path.clone(), CSharpFrontend.parse(unit).tree)).collect();
+    let trees: BTreeMap<String, SyntaxNode> = units.iter().map(|(path, unit)| (path.clone(), ward_analysis_api::domain::port::LanguageFrontend::parse(&CSharpFrontend, unit).tree)).collect();
     let all: Vec<SourceUnit> = units.values().cloned().collect();
     Project { facts: CSharpTypeFacts::of_with(&all, Arc::new(CSharpFrontend), settings), trees, units }
 }
@@ -52,7 +54,7 @@ impl Project {
         find(&self.trees[file], kind, written, &mut node);
         let span = node.unwrap_or_else(|| panic!("no {kind} {written}")).span;
         let kinds = BTreeSet::from([FactKind::Type, FactKind::Shape, FactKind::Members, FactKind::Call]);
-        self.facts.facts_of(&self.units[file], &[span], &kinds).at(&span).clone()
+        ward_analysis_api::domain::port::TypeFacts::facts_of(&self.facts, &self.units[file], &[span], &kinds).at(&span).clone()
     }
 
     fn type_at(&self, file: &str, kind: &str, written: &str) -> Option<String> {
@@ -121,7 +123,7 @@ impl Project {
         declarator(&self.trees[file], name, &mut found);
         let span = found?.span;
         let kinds = BTreeSet::from([FactKind::Type]);
-        self.facts.facts_of(&self.units[file], &[span], &kinds).at(&span).ty.as_ref().map(|t| t.display())
+        ward_analysis_api::domain::port::TypeFacts::facts_of(&self.facts, &self.units[file], &[span], &kinds).at(&span).ty.as_ref().map(|t| t.display())
     }
 }
 
@@ -186,7 +188,7 @@ fn methods_carry_their_modifiers_and_parameter_passing() {
 
 #[test]
 fn the_digest_follows_what_other_files_read_and_not_the_bodies() {
-    let digest = |files: &[(&str, &str)]| project(files).facts.project_digest();
+    let digest = |files: &[(&str, &str)]| digest_of(&project(files).facts);
     let base = digest(&[("A.cs", "class A { int f; void M() { } }")]);
     assert_eq!(base, digest(&[("A.cs", "class A { int f; void M() { var x = 1; } }")]));
     assert_ne!(base, digest(&[("A.cs", "class A { int f; void M() { } void N() { } }")]));
@@ -235,8 +237,8 @@ fn the_implicit_usings_of_the_project_bring_library_types_in_and_the_digest_foll
     assert_eq!(on.type_at("A.cs", "type_", "Task").as_deref(), Some("System.Threading.Tasks.Task"));
     let off = project_with(&files, vec![settings(&["net8.0"], false)]);
     assert_eq!(off.type_at("A.cs", "type_", "List<int>"), None);
-    assert_ne!(on.facts.project_digest(), off.facts.project_digest());
-    assert_ne!(on.facts.project_digest(), project_with(&files, vec![settings(&["net6.0"], true)]).facts.project_digest());
+    assert_ne!(digest_of(&on.facts), digest_of(&off.facts));
+    assert_ne!(digest_of(&on.facts), digest_of(&project_with(&files, vec![settings(&["net6.0"], true)]).facts));
 }
 
 #[test]

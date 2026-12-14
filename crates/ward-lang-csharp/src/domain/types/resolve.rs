@@ -90,7 +90,7 @@ impl Index {
         let mut bases: Vec<Option<String>> = Vec::new();
         for part in &decl.parts {
             let at = Where { levels: &part.levels, outer: &part.outer, own: None, type_params: &part.type_params, method_params: &[] };
-            let identity = self.identity(decl, part, &[]);
+            let identity = Self::identity(decl, part, &[]);
             for base in &part.bases {
                 let found = base.as_ref().and_then(|written| self.resolve_with(written, &at, &identity)).and_then(|typed| typed.decl);
                 if found.is_none() || !bases.contains(&found) {
@@ -110,7 +110,7 @@ impl Index {
 
     /// The type parameters of a library declaration stand for themselves; a project declaration
     /// binds nothing.
-    pub fn identity(&self, decl: &Decl, part: &Part, method_params: &[String]) -> Vec<(String, Typed)> {
+    pub fn identity(decl: &Decl, part: &Part, method_params: &[String]) -> Vec<(String, Typed)> {
         if decl.library == Library::Project {
             return Vec::new();
         }
@@ -318,7 +318,7 @@ impl Index {
 
     /// The type nested in `owner`, or in a type `owner` inherits from, named `name`.
     fn nested(&self, owner: &str, name: &str, arity: usize, seen: &mut Vec<String>) -> Option<String> {
-        if seen.iter().any(|done| done == owner) {
+        if seen.contains(&owner.to_owned()) {
             return None;
         }
         seen.push(owner.to_owned());
@@ -337,7 +337,7 @@ impl Index {
     }
 
     fn variable_in(&self, owner: &str, name: &str, seen: &mut Vec<String>) -> Option<(&Decl, &Part, &Member)> {
-        if seen.iter().any(|done| done == owner) {
+        if seen.contains(&owner.to_owned()) {
             return None;
         }
         seen.push(owner.to_owned());
@@ -353,7 +353,7 @@ impl Index {
     /// The type of a member of `decl`, read where its part declares it.
     pub fn member_type(&self, key: &str, part: &Part, member: &Member) -> Option<Typed> {
         let at = Where { levels: &part.levels, outer: &part.outer, own: Some(key), type_params: &part.type_params, method_params: &member.type_params };
-        let identity = self.types.get(key).map(|decl| self.identity(decl, part, &member.type_params)).unwrap_or_default();
+        let identity = self.types.get(key).map(|decl| Self::identity(decl, part, &member.type_params)).unwrap_or_default();
         self.resolve_with(member.ty.as_ref()?, &at, &identity)
     }
 

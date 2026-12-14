@@ -190,7 +190,7 @@ impl Index {
             }
             kept.push((signature, cand));
         }
-        kept.into_iter().map(|(_, cand)| cand).collect()
+        kept.into_iter().map(|entry| entry.1).collect()
     }
 
     /// The parameter types of a candidate, its method type parameters standing for themselves.
@@ -210,7 +210,7 @@ impl Index {
         let mut found = Vec::new();
         for (decl_key, decl) in self.extensions.iter().filter_map(|k| self.types.get_key_value(k)) {
             let namespace = decl.name.rsplit_once('.').map_or("", |(ns, _)| ns);
-            if decl.kind != TypeKind::Class || decl.arity != 0 || !decl.mods.contains("static") || !scope.iter().any(|ns| ns == namespace) || !self.is_namespace(namespace) {
+            if decl.kind != TypeKind::Class || decl.arity != 0 || !decl.mods.contains("static") || !scope.contains(&namespace.to_owned()) || !self.is_namespace(namespace) {
                 continue;
             }
             for part in &decl.parts {

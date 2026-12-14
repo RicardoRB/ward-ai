@@ -133,7 +133,7 @@ fn cases(directory: &Path) -> Vec<String> {
     let mut found: Vec<String> = fs::read_dir(directory)
         .expect("fixture folder")
         .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
-        .filter_map(|name| Some(name.strip_prefix("violating-")?.strip_suffix(".cs")?.to_owned()))
+        .filter_map(|name| name.strip_prefix("violating-").and_then(|rest| rest.strip_suffix(".cs")).map(str::to_owned))
         .collect();
     found.sort();
     found.insert(0, String::new());

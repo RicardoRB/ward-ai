@@ -244,7 +244,7 @@ fn member(line: &str, interface: bool) -> Option<(Member, Option<u32>)> {
         None => (signature, None),
     };
     let (name, type_params) = generic(head);
-    let params = args.map(|args| top_level(args).into_iter().enumerate().map(|(at, written)| parameter(written, extension && at == 0)).collect::<Option<Vec<_>>>()).unwrap_or(Some(Vec::new()))?;
+    let params = args.map_or(Some(Vec::new()), |args| top_level(args).into_iter().enumerate().map(|(at, written)| parameter(written, extension && at == 0)).collect::<Option<Vec<_>>>())?;
     let (kind, name) = match kind {
         "m" => (MemberKind::Method, name.to_owned()),
         "p" => (MemberKind::Property, name.to_owned()),
@@ -334,6 +334,6 @@ mod tests {
         let new = parse(table, Framework { min: Some(9), max: Some(9) }).expect("table");
         assert_eq!(new.types["N.A`0"].parts[0].members.len(), 2);
         assert!(new.types.contains_key("N.B`0"));
-        assert!(parse("junk", Framework::default()).is_err());
+        assert_eq!(parse("junk", Framework::default()).expect_err("junk is not a line"), "line 1: unknown line");
     }
 }
