@@ -122,6 +122,15 @@ T System.ArgumentNullException class : System.ArgumentException
   c (string, string)
   c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.ArgumentOutOfRangeException class : System.ArgumentException
+  m ThrowIfEqual<T>(T, T, opt string) -> void [static since=8]
+  m ThrowIfNotEqual<T>(T, T, opt string) -> void [static since=8]
+  m ThrowIfGreaterThan<T>(T, T, opt string) -> void [static since=8]
+  m ThrowIfGreaterThanOrEqual<T>(T, T, opt string) -> void [static since=8]
+  m ThrowIfLessThan<T>(T, T, opt string) -> void [static since=8]
+  m ThrowIfLessThanOrEqual<T>(T, T, opt string) -> void [static since=8]
+  m ThrowIfNegative<T>(T, opt string) -> void [static since=8]
+  m ThrowIfNegativeOrZero<T>(T, opt string) -> void [static since=8]
+  m ThrowIfZero<T>(T, opt string) -> void [static since=8]
   c ()
   c (string)
   c (string, System.Exception)
@@ -650,7 +659,14 @@ T System.Xml.XmlDocument class open : System.Xml.XmlNode
   c ()
   c (System.Xml.XmlNameTable)
   c (System.Xml.XmlImplementation)
-  p XmlResolver
+  p XmlResolver -> System.Xml.XmlResolver [virtual]
+  p DocumentElement -> System.Xml.XmlElement
+  p DocumentType -> System.Xml.XmlDocumentType [virtual]
+  p Implementation -> System.Xml.XmlImplementation
+  p InnerXml -> string [override]
+  p PreserveWhitespace -> bool
+  p NameTable -> System.Xml.XmlNameTable
+  p Schemas -> System.Xml.Schema.XmlSchemaSet
   m Load(System.IO.Stream) -> void [virtual]
   m Load(string) -> void [virtual]
   m Load(System.IO.TextReader) -> void [virtual]
@@ -1003,23 +1019,24 @@ T System.Collections.Concurrent.ConcurrentDictionary<TKey,TValue> class open : S
   c (int, int, System.Collections.Generic.IEqualityComparer<TKey>)
   c (int, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,TValue>>, System.Collections.Generic.IEqualityComparer<TKey>)
   p Comparer -> System.Collections.Generic.IEqualityComparer<TKey>
-  p Count
-  p IsEmpty
-  p Keys
-  p Values
+  p Count -> int
+  p IsEmpty -> bool
+  p Keys -> System.Collections.Generic.ICollection<TKey>
+  p Values -> System.Collections.Generic.ICollection<TValue>
   m AddOrUpdate(TKey, System.Func<TKey,TValue>, System.Func<TKey,TValue,TValue>) -> TValue
   m AddOrUpdate(TKey, TValue, System.Func<TKey,TValue,TValue>) -> TValue
   m AddOrUpdate<TArg>(TKey, System.Func<TKey,TArg,TValue>, System.Func<TKey,TValue,TArg,TValue>, TArg) -> TValue
-  m Clear() -> void
-  m ContainsKey(TKey) -> bool
+  m Clear() -> void [virtual]
+  m ContainsKey(TKey) -> bool [virtual]
   m GetOrAdd(TKey, System.Func<TKey,TValue>) -> TValue
   m GetOrAdd(TKey, TValue) -> TValue
   m GetOrAdd<TArg>(TKey, System.Func<TKey,TArg,TValue>, TArg) -> TValue
   m TryAdd(TKey, TValue) -> bool
-  m TryGetValue(TKey, out TValue) -> bool
+  m TryGetValue(TKey, out TValue) -> bool [virtual]
   m TryRemove(System.Collections.Generic.KeyValuePair<TKey,TValue>) -> bool
   m TryRemove(TKey, out TValue) -> bool
   m TryUpdate(TKey, TValue, TValue) -> bool
+  m ToArray() -> System.Collections.Generic.KeyValuePair<TKey,TValue>[]
 T System.Security.Cryptography.RSAEncryptionPadding class sealed open : System.Object, System.IEquatable<System.Security.Cryptography.RSAEncryptionPadding>
 T System.Security.Cryptography.RSASignaturePadding class sealed open : System.Object, System.IEquatable<System.Security.Cryptography.RSASignaturePadding>
 T System.Security.Cryptography.HashAlgorithmName struct open : System.IEquatable<System.Security.Cryptography.HashAlgorithmName>
@@ -1218,3 +1235,112 @@ T System.Runtime.Serialization.Json.DataContractJsonSerializer class sealed open
   m ReadObject(System.Xml.XmlReader, bool) -> object [override]
   m ReadObject(System.Xml.XmlDictionaryReader) -> object [override]
   m ReadObject(System.Xml.XmlDictionaryReader, bool) -> object [override]
+
+# ---- System.Text ----
+T System.Text.StringBuilder class sealed open : System.Object, System.Runtime.Serialization.ISerializable
+  c ()
+  c (int)
+  c (string)
+  c (int, int)
+  c (string, int)
+  c (string, int, int, int)
+  p Length -> int
+  p MaxCapacity -> int
+  p Capacity -> int
+  m Append(bool) -> System.Text.StringBuilder
+  m Append(byte) -> System.Text.StringBuilder
+  m Append(char) -> System.Text.StringBuilder
+  m Append(char[]) -> System.Text.StringBuilder
+  m Append(decimal) -> System.Text.StringBuilder
+  m Append(double) -> System.Text.StringBuilder
+  m Append(short) -> System.Text.StringBuilder
+  m Append(int) -> System.Text.StringBuilder
+  m Append(long) -> System.Text.StringBuilder
+  m Append(object) -> System.Text.StringBuilder
+  m Append(string) -> System.Text.StringBuilder
+  m Append(sbyte) -> System.Text.StringBuilder
+  m Append(float) -> System.Text.StringBuilder
+  m Append(ushort) -> System.Text.StringBuilder
+  m Append(uint) -> System.Text.StringBuilder
+  m Append(ulong) -> System.Text.StringBuilder
+  m Append(System.ReadOnlyMemory<char>) -> System.Text.StringBuilder [since=8]
+  m Append(System.ReadOnlySpan<char>) -> System.Text.StringBuilder [since=3]
+  m Append(System.Text.StringBuilder) -> System.Text.StringBuilder [since=3]
+  m Append(ref System.Text.StringBuilder.AppendInterpolatedStringHandler) -> System.Text.StringBuilder [since=8]
+  m Append(System.IFormatProvider, ref System.Text.StringBuilder.AppendInterpolatedStringHandler) -> System.Text.StringBuilder [since=8]
+  m Append(char, int) -> System.Text.StringBuilder
+  m Append(char[], int, int) -> System.Text.StringBuilder
+  m Append(string, int, int) -> System.Text.StringBuilder
+  m Append(System.Text.StringBuilder, int, int) -> System.Text.StringBuilder [since=3]
+  m Append(System.Text.Rune) -> System.Text.StringBuilder [since=11]
+  m AppendFormat(string, object) -> System.Text.StringBuilder
+  m AppendFormat(string, params object[]) -> System.Text.StringBuilder
+  m AppendFormat(string, System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=9]
+  m AppendFormat(System.IFormatProvider, string, object) -> System.Text.StringBuilder
+  m AppendFormat(System.IFormatProvider, string, params object[]) -> System.Text.StringBuilder
+  m AppendFormat(System.IFormatProvider, string, System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=9]
+  m AppendFormat(System.IFormatProvider, System.Text.CompositeFormat, params object[]) -> System.Text.StringBuilder [since=8]
+  m AppendFormat(System.IFormatProvider, System.Text.CompositeFormat, System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=8]
+  m AppendFormat(string, object, object) -> System.Text.StringBuilder
+  m AppendFormat(System.IFormatProvider, string, object, object) -> System.Text.StringBuilder
+  m AppendFormat(string, object, object, object) -> System.Text.StringBuilder
+  m AppendFormat(System.IFormatProvider, string, object, object, object) -> System.Text.StringBuilder
+  m AppendFormat<TArg0>(System.IFormatProvider, System.Text.CompositeFormat, TArg0) -> System.Text.StringBuilder [since=8]
+  m AppendFormat<TArg0,TArg1>(System.IFormatProvider, System.Text.CompositeFormat, TArg0, TArg1) -> System.Text.StringBuilder [since=8]
+  m AppendFormat<TArg0,TArg1,TArg2>(System.IFormatProvider, System.Text.CompositeFormat, TArg0, TArg1, TArg2) -> System.Text.StringBuilder [since=8]
+  m AppendJoin(char, params object[]) -> System.Text.StringBuilder [since=3]
+  m AppendJoin(char, System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=9]
+  m AppendJoin(char, System.ReadOnlySpan<string>) -> System.Text.StringBuilder [since=9]
+  m AppendJoin(char, params string[]) -> System.Text.StringBuilder [since=3]
+  m AppendJoin<T>(char, System.Collections.Generic.IEnumerable<T>) -> System.Text.StringBuilder [since=3]
+  m AppendJoin(string, params object[]) -> System.Text.StringBuilder [since=3]
+  m AppendJoin(string, System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=9]
+  m AppendJoin(string, System.ReadOnlySpan<string>) -> System.Text.StringBuilder [since=9]
+  m AppendJoin(string, params string[]) -> System.Text.StringBuilder [since=3]
+  m AppendJoin<T>(string, System.Collections.Generic.IEnumerable<T>) -> System.Text.StringBuilder [since=3]
+  m AppendLine() -> System.Text.StringBuilder
+  m AppendLine(string) -> System.Text.StringBuilder
+  m AppendLine(ref System.Text.StringBuilder.AppendInterpolatedStringHandler) -> System.Text.StringBuilder [since=8]
+  m AppendLine(System.IFormatProvider, ref System.Text.StringBuilder.AppendInterpolatedStringHandler) -> System.Text.StringBuilder [since=8]
+  m Clear() -> System.Text.StringBuilder
+  m CopyTo(int, System.Span<char>, int) -> void [since=3]
+  m CopyTo(int, char[], int, int) -> void
+  m EnsureCapacity(int) -> int
+  m EnumerateRunes() -> System.Text.StringBuilderRuneEnumerator [since=11]
+  m Equals(System.ReadOnlySpan<char>) -> bool [since=3]
+  m Equals(System.Text.StringBuilder) -> bool
+  m GetChunks() -> System.Text.StringBuilder.ChunkEnumerator [since=8]
+  m GetRuneAt(int) -> System.Text.Rune [since=11]
+  m MoveChunks(System.Text.StringBuilder) -> System.Text.StringBuilder [static since=11]
+  m Insert(int, bool) -> System.Text.StringBuilder
+  m Insert(int, byte) -> System.Text.StringBuilder
+  m Insert(int, char) -> System.Text.StringBuilder
+  m Insert(int, char[]) -> System.Text.StringBuilder
+  m Insert(int, decimal) -> System.Text.StringBuilder
+  m Insert(int, double) -> System.Text.StringBuilder
+  m Insert(int, short) -> System.Text.StringBuilder
+  m Insert(int, int) -> System.Text.StringBuilder
+  m Insert(int, long) -> System.Text.StringBuilder
+  m Insert(int, object) -> System.Text.StringBuilder
+  m Insert(int, System.ReadOnlySpan<char>) -> System.Text.StringBuilder [since=8]
+  m Insert(int, sbyte) -> System.Text.StringBuilder
+  m Insert(int, float) -> System.Text.StringBuilder
+  m Insert(int, string) -> System.Text.StringBuilder
+  m Insert(int, System.Text.Rune) -> System.Text.StringBuilder [since=11]
+  m Insert(int, ushort) -> System.Text.StringBuilder
+  m Insert(int, uint) -> System.Text.StringBuilder
+  m Insert(int, ulong) -> System.Text.StringBuilder
+  m Insert(int, string, int) -> System.Text.StringBuilder
+  m Insert(int, char[], int, int) -> System.Text.StringBuilder
+  m Remove(int, int) -> System.Text.StringBuilder
+  m Replace(char, char) -> System.Text.StringBuilder
+  m Replace(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> System.Text.StringBuilder [since=9]
+  m Replace(string, string) -> System.Text.StringBuilder
+  m Replace(System.Text.Rune, System.Text.Rune) -> System.Text.StringBuilder [since=11]
+  m Replace(char, char, int, int) -> System.Text.StringBuilder
+  m Replace(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, int, int) -> System.Text.StringBuilder [since=9]
+  m Replace(string, string, int, int) -> System.Text.StringBuilder
+  m Replace(System.Text.Rune, System.Text.Rune, int, int) -> System.Text.StringBuilder [since=11]
+  m ToString() -> string [override]
+  m ToString(int, int) -> string
+  m TryGetRuneAt(int, out System.Text.Rune) -> bool [since=11]
