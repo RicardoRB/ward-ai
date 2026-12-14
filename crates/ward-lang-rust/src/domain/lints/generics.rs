@@ -165,3 +165,79 @@ fn on_reference(node: &SyntaxNode, lifetime: &str) -> bool {
         && child(node, "lifetime").is_some_and(|l| text(l) == lifetime);
     borrowed || node.children.iter().any(|c| on_reference(c, lifetime))
 }
+
+/// How many places of a signature part take a lifetime that is a name or `&`: each reference, and each lifetime
+/// written in the arguments of a path.
+fn lifetime_places(node: &SyntaxNode) -> usize {
+    let mut tokens = Vec::new();
+    leaves(node, &mut tokens);
+    let references: usize = tokens.iter().map(|t| usize::from(t.kind == "'&'") + 2 * usize::from(t.kind == "'&&'")).sum();
+    references + path_lifetimes(node, None)
+}
+
+/// How many lifetimes, or those that spell `only`, the generic arguments of paths below `node` write.
+fn path_lifetimes(node: &SyntaxNode, only: Option<&str>) -> usize {
+    if node.kind == "genericArgs" {
+        let mut tokens = Vec::new();
+        leaves(node, &mut tokens);
+        return tokens.iter().filter(|t| t.kind == LIFETIME && only.is_none_or(|l| text(t) == l)).count();
+    }
+    node.children.iter().map(|c| path_lifetimes(c, only)).sum()
+}
+
+/// Whether a part of a signature holds a type that hides how it names a lifetime.
+fn has_opaque_type(node: &SyntaxNode) -> bool {
+    matches!(node.kind.as_str(), "implTraitType" | "implTraitTypeOneBound" | "bareFunctionType")
+        || node.children.iter().any(has_opaque_type)
+}
+
+/// A function lifetime that the elision rules would give back as `'_`: it is named once in the inputs, in the
+/// arguments of a path, and at most in the output.
+fn elidable_in_function(function: &SyntaxNode) -> Vec<Found> {
+    let (Some(inputs), Some(generics)) = (child(function, "functionParameters"), child(function, "genericParams")) else {
+        return Vec::new();
+    };
+    let output = child(function, "functionReturnType");
+    if has_opaque_type(function) {
+        return Vec::new();
+    }
+    let params = children(inputs, "functionParam").count() + children(inputs, "selfParam").count();
+    children(generics, "genericParam")
+        .filter_map(|param| child(param, "lifetimeParam"))
+        .filter(|param| param.children.len() == 1)
+        .filter_map(|param| leaf(param, LIFETIME).map(|declared| (param, text(declared))))
+        .filter(|(_, spelled)| {
+            let (named_in, named_out) = (count_tokens(inputs, LIFETIME, spelled), output.map_or(0, |o| count_tokens(o, LIFETIME, spelled)));
+            let one_input_place = named_out == 0 || lifetime_places(inputs) == 1;
+            named_in == 1
+                && count_tokens(function, LIFETIME, spelled) == 1 + named_in + named_out
+                && path_lifetimes(inputs, Some(spelled)) + output.map_or(0, |o| path_lifetimes(o, Some(spelled))) > 0
+                && one_input_place
+                && (named_out == 0 || params == 1)
+        })
+        .map(|(param, _)| Found::sure(param.span))
+        .collect()
+}
+
+/// An impl lifetime that the header names once and the items never use.
+fn elidable_in_impl(block: &SyntaxNode) -> Vec<Found> {
+    let Some(generics) = child(block, "genericParams") else { return Vec::new() };
+    children(generics, "genericParam")
+        .filter_map(|param| child(param, "lifetimeParam"))
+        .filter(|param| param.children.len() == 1)
+        .filter_map(|param| leaf(param, LIFETIME).map(|declared| (param, text(declared))))
+        .filter(|(_, spelled)| {
+            let header = || block.children.iter().filter(|c| c.kind != "associatedItem");
+            let named: usize = header().map(|c| count_tokens(c, LIFETIME, spelled)).sum();
+            named == 2 && count_tokens(block, LIFETIME, spelled) == 2 && !header().any(has_opaque_type)
+        })
+        .map(|(param, _)| Found::sure(param.span))
+        .collect()
+}
+
+pub(super) fn elidable_lifetime_names(root: &SyntaxNode) -> Vec<Found> {
+    owned(root, &["function_", "inherentImpl", "traitImpl"])
+        .into_iter()
+        .flat_map(|(owner, _)| if owner.kind == "function_" { elidable_in_function(owner) } else { elidable_in_impl(owner) })
+        .collect()
+}

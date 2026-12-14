@@ -227,3 +227,58 @@ fn is_camel_case(word: &str) -> bool {
         && stem.chars().filter(|c| c.is_uppercase()).take(2).count() > 1
         && stem.chars().any(char::is_lowercase)
 }
+
+/// The byte ranges of the inline code spans of a line, from the first backtick to the last.
+fn code_spans(line: &str) -> Vec<(usize, usize)> {
+    let mut spans = Vec::new();
+    let mut at = 0;
+    while let Some(found) = line[at..].find('`') {
+        let start = at + found;
+        let ticks = line[start..].chars().take_while(|c| *c == '`').count();
+        let body = start + ticks;
+        match closing(&line[body..], &"`".repeat(ticks)) {
+            Some(end) => {
+                spans.push((start, body + end + ticks));
+                at = body + end + ticks;
+            }
+            None => at = body,
+        }
+    }
+    spans
+}
+
+/// Where a link whose text is the code span `(start, stop)` ends: after its `]`, and after the `(target)` or `[label]`
+/// that follows. `None` when the span is not the whole text of a link.
+fn link_end(line: &str, (start, stop): (usize, usize)) -> Option<usize> {
+    let opened = line[..start].ends_with('[') && !line[..start - 1].ends_with('\\');
+    if !opened || !line[stop..].starts_with(']') {
+        return None;
+    }
+    let after = stop + 1;
+    let closer = match line[after..].chars().next() {
+        Some('(') => ')',
+        Some('[') => ']',
+        _ => return Some(after),
+    };
+    Some(line[after..].find(closer).map_or(after, |at| after + at + 1))
+}
+
+/// A link whose text is code, written against another code span with no space between.
+pub(super) fn doc_link_code(root: &SyntaxNode) -> Vec<Found> {
+    let mut found = Vec::new();
+    for lines in runs(root) {
+        for (index, _) in prose(&lines) {
+            let line = &lines[index].text;
+            let spans = code_spans(line);
+            let adjacent = spans.iter().any(|span| {
+                link_end(line, *span).is_some_and(|end| {
+                    spans.iter().any(|other| other.0 == end || other.1 + 1 == span.0)
+                })
+            });
+            if adjacent {
+                found.push(Found::sure(lines[index].span));
+            }
+        }
+    }
+    found
+}
