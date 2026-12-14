@@ -1,6 +1,7 @@
 //! The declarative checks that only Rust rules use, and the providers a Rust run registers.
 pub mod taint;
 
+use crate::domain::fact_lints as facts;
 use crate::domain::lints;
 use crate::domain::typed::{ForKvMapCheck, GetFirstCheck, LenZeroCheck, MapCloneCheck, RedundantClosureCheck};
 use std::collections::BTreeMap;
@@ -107,6 +108,24 @@ impl CheckProvider for RustCheckProvider {
             ("rust-possible-missing-comma".to_owned(), message_only(lints::possible_missing_comma)),
             ("rust-shadow-unrelated".to_owned(), message_only(lints::shadow_unrelated)),
             ("rust-suspicious-operation-groupings".to_owned(), message_only(lints::suspicious_operation_groupings)),
+            ("rust-cast-enum-constructor".to_owned(), message_only(facts::cast_enum_constructor)),
+            ("rust-rest-pat-in-fully-bound-structs".to_owned(), message_only(facts::rest_pat_in_fully_bound_structs)),
+            ("rust-rest-pattern-accessible-field".to_owned(), message_only(facts::rest_pattern_accessible_field)),
+            ("rust-invalid-regex".to_owned(), message_only(facts::invalid_regex)),
+            ("rust-serde-api-misuse".to_owned(), message_only(facts::serde_api_misuse)),
+            ("rust-unused-async-trait-impl".to_owned(), message_only(facts::unused_async_trait_impl)),
+            ("rust-iter-out-of-bounds".to_owned(), message_only(facts::iter_out_of_bounds)),
+            ("rust-by-ref-peekable-peek".to_owned(), message_only(facts::by_ref_peekable_peek)),
+            ("rust-unnecessary-mut-passed".to_owned(), message_only(facts::unnecessary_mut_passed)),
+            ("rust-let-underscore-future".to_owned(), message_only(facts::let_underscore_future)),
+            ("rust-let-underscore-must-use".to_owned(), message_only(facts::let_underscore_must_use)),
+            ("rust-mismatched-bit-width-type".to_owned(), message_only(facts::mismatched_bit_width_type)),
+            ("rust-invalid-upcast-comparisons".to_owned(), message_only(facts::invalid_upcast_comparisons)),
+            ("rust-volatile-composites".to_owned(), message_only(facts::volatile_composites)),
+            ("rust-coerce-container-to-any".to_owned(), message_only(facts::coerce_container_to_any)),
+            ("rust-unit-arg".to_owned(), message_only(facts::unit_arg)),
+            ("rust-significant-drop-tightening".to_owned(), message_only(facts::significant_drop_tightening)),
+            ("rust-assert-is-empty".to_owned(), message_only(facts::assert_is_empty)),
             (
                 "rust-redundant-closure".to_owned(),
                 message_only(RedundantClosureCheck::boxed),

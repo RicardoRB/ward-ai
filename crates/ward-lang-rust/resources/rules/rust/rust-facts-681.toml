@@ -1,0 +1,219 @@
+# Rust rules that read the type facts of the file and the project (#681): a place is reported only where the facts say
+# what the decision rests on, and nothing where a type or a call target is unknown. Rules of the pedantic, restriction and
+# nursery groups are in no preset.
+
+[[rules]]
+id = "ward:rust/cast-enum-constructor"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-cast-enum-constructor"
+message = "this casts the constructor function of a tuple variant, not a value; build the variant first or cast a unit variant"
+'''
+
+[[rules]]
+id = "ward:rust/rest-pat-in-fully-bound-structs"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-rest-pat-in-fully-bound-structs"
+message = "every field of this struct is named in the pattern, so the `..` hides nothing today and silently ignores the fields added later; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/rest-pattern-accessible-field"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-rest-pattern-accessible-field"
+message = "this `..` leaves out a public field; name the field, or bind it to `_`, so a field added later is not ignored unseen"
+'''
+
+[[rules]]
+id = "ward:rust/invalid-regex"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-invalid-regex"
+message = "this regular expression does not compile and the call fails at run time; fix the pattern"
+'''
+
+[[rules]]
+id = "ward:rust/serde-api-misuse"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-serde-api-misuse"
+message = "this Visitor implements `visit_string` and not `visit_str`; the deserializer calls `visit_str` for borrowed text, so implement `visit_str`"
+'''
+
+[[rules]]
+id = "ward:rust/unused-async-trait-impl"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-unused-async-trait-impl"
+message = "this `async` method of a trait implementation never awaits; make it a plain method that returns a ready future"
+'''
+
+[[rules]]
+id = "ward:rust/iter-out-of-bounds"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-iter-out-of-bounds"
+message = "this takes or skips more elements than the array has, so the call yields nothing or all of them; use a count within the length"
+'''
+
+[[rules]]
+id = "ward:rust/by-ref-peekable-peek"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-by-ref-peekable-peek"
+message = "`peekable()` on `by_ref()` makes a new Peekable each time, and `peek()` consumes the next element of the iterator; make the Peekable once and keep it"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-mut-passed"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-unnecessary-mut-passed"
+message = "this function only reads its argument; pass a shared reference instead of a mutable one"
+'''
+
+[[rules]]
+id = "ward:rust/let-underscore-future"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-let-underscore-future"
+message = "the future of this call is dropped without being polled, so the work never runs; await it or keep it"
+'''
+
+[[rules]]
+id = "ward:rust/let-underscore-must-use"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-let-underscore-must-use"
+message = "the value of this call must be used, and `let _ =` drops it unseen; handle it or say why it is dropped"
+'''
+
+[[rules]]
+id = "ward:rust/mismatched-bit-width-type"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-mismatched-bit-width-type"
+message = "the type named in `BITS` is not the type of the value; use the width of the value's own type"
+'''
+
+[[rules]]
+id = "ward:rust/invalid-upcast-comparisons"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-invalid-upcast-comparisons"
+message = "the value is cast to a wider type and compared to a constant its own type cannot reach, so the result never changes; compare in the narrow type or fix the constant"
+'''
+
+[[rules]]
+id = "ward:rust/volatile-composites"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-volatile-composites"
+message = "a volatile access of an array, tuple or struct is not defined as one access; read or write each primitive field"
+'''
+
+[[rules]]
+id = "ward:rust/coerce-container-to-any"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-coerce-container-to-any"
+message = "this borrows the container as the `dyn Any`, so the type seen at run time is the container's; borrow what it holds, with `.as_ref()` or `&**`"
+'''
+
+[[rules]]
+id = "ward:rust/unit-arg"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "rust-unit-arg"
+message = "this passes a unit value as an argument; run the statement first and call the function without it"
+'''
+
+[[rules]]
+id = "ward:rust/assert-is-empty"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-assert-is-empty"
+message = "a boolean assertion on emptiness does not print the value when it fails; compare the value with an empty one using `assert_eq!` or `assert_ne!`"
+'''
+
+[[rules]]
+id = "ward:rust/significant-drop-tightening"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-significant-drop-tightening"
+message = "this lock guard is last used before the end of the block, so the lock stays held for the statements after it; drop the guard after its last use or end its scope there"
+'''

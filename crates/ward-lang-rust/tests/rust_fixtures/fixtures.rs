@@ -53,6 +53,9 @@ fn positions(
     let name = unit_path(file);
     let mut units = vec![SourceUnit::new(&name, AnalysisLanguage::Rust, &text).expect("unit")];
     units.extend(peers(file));
+    // The files of the fixture are the project, as a check of a real project gives it.
+    let frontends: Vec<FrontendSupport> = engine.1.iter().map(|support| support.for_units(&units, &BTreeMap::new())).collect();
+    let engine = &(engine.0.clone(), frontends);
     let result = engine.0.run(&units, &engine.1, std::slice::from_ref(rule));
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err("not run".to_owned());
