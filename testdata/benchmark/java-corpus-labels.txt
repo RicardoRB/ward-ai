@@ -1014,26 +1014,6 @@ ward:java/equals-null | commons-lang/src/test/java/org/apache/commons/lang3/refl
 ward:java/equals-null | commons-lang/src/test/java/org/apache/commons/lang3/reflect/TypeUtilsTest.java:2283 | tp | equals(null) inside an assertion of the equals contract
 ward:java/equals-null | commons-lang/src/test/java/org/apache/commons/lang3/time/ImmutableTimeZoneTest.java:74 | tp | equals is called with null as its argument
 ward:java/equals-null | commons-lang/src/test/java/org/apache/commons/lang3/util/FluentBitSetTest.java:531 | tp | equals is called with null as its argument
-ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/CharRange.java:137 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/text/ExtendedMessageFormat.java:489 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/text/ExtendedMessageFormat.java:501 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/text/ExtendedMessageFormat.java:523 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/text/StrTokenizer.java:637 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/text/StrTokenizer.java:674 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/time/DateUtils.java:104 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/tuple/ImmutablePair.java:200 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/test/java/org/apache/commons/lang3/ArrayUtilsTest.java:6731 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/AbstractConcurrentInitializerCloseAndExceptionsTest.java:69 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/AbstractConcurrentInitializerCloseAndExceptionsTest.java:71 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/AbstractConcurrentInitializerCloseAndExceptionsTest.java:73 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/test/java/org/apache/commons/lang3/event/EventUtilsTest.java:97 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/test/java/org/apache/commons/lang3/exception/ExceptionUtilsTest.java:199 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/test/java/org/apache/commons/lang3/function/BooleanConsumerTest.java:72 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/test/java/org/apache/commons/lang3/function/ByteConsumerTest.java:74 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/test/java/org/apache/commons/lang3/stream/FailableStreamTest.java:42 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/test/java/org/apache/commons/lang3/stream/FailableStreamTest.java:49 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | commons-lang/src/test/java/org/apache/commons/lang3/text/ExtendedMessageFormatTest.java:64 | tp | an exception is thrown with no message and no cause
-ward:java/exception-throw-should-use-context | spring-data-examples/r2dbc/example/src/main/java/example/springdata/r2dbc/basics/TransactionalService.java:46 | tp | an exception is thrown with no message and no cause
 ward:java/excessive-imports | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDateParser.java:17 | tp | the file has more imports than the limit
 ward:java/excessive-imports | commons-lang/src/test/java/org/apache/commons/lang3/ArrayUtilsTest.java:17 | tp | the file has more imports than the limit
 ward:java/excessive-imports | commons-lang/src/test/java/org/apache/commons/lang3/ClassUtilsTest.java:17 | tp | the file has more imports than the limit
@@ -2697,7 +2677,6 @@ ward:java/redundant-modifier | spring-data-examples/web/querydsl/src/main/java/e
 ward:java/redundant-override | commons-lang/src/test/java/org/apache/commons/lang3/builder/HashCodeBuilderTest.java:100 | tp | the override only calls the method it overrides
 ward:java/redundant-override | commons-lang/src/test/java/org/apache/commons/lang3/builder/HashCodeBuilderTest.java:82 | tp | the override only calls the method it overrides
 ward:java/redundant-this | commons-lang/src/main/java/org/apache/commons/lang3/exception/ContextedException.java:197 | tp | the this qualifier is not needed because no local name hides the member
-ward:java/redundant-this | commons-lang/src/main/java/org/apache/commons/lang3/math/Fraction.java:504 | tp | the this qualifier is not needed because no local name hides the member
 ward:java/redundant-this | commons-lang/src/main/java/org/apache/commons/lang3/mutable/MutableDouble.java:387 | tp | the this qualifier is not needed because no local name hides the member
 ward:java/redundant-this | commons-lang/src/main/java/org/apache/commons/lang3/mutable/MutableShort.java:351 | tp | the this qualifier is not needed because no local name hides the member
 ward:java/redundant-this | commons-lang/src/main/java/org/apache/commons/lang3/text/StrBuilder.java:1904 | tp | the this qualifier is not needed because no local name hides the member
@@ -2705,8 +2684,6 @@ ward:java/redundant-this | commons-lang/src/main/java/org/apache/commons/lang3/t
 ward:java/redundant-this | commons-lang/src/main/java/org/apache/commons/lang3/util/FluentBitSet.java:373 | tp | the this qualifier is not needed because no local name hides the member
 ward:java/redundant-this | commons-lang/src/test/java/org/apache/commons/lang3/builder/EqualsBuilderReflectJreImplementationTest.java:144 | tp | the this qualifier is not needed because no local name hides the member
 ward:java/redundant-this | commons-lang/src/test/java/org/apache/commons/lang3/builder/MultilineRecursiveToStringStyleTest.java:67 | tp | the this qualifier is not needed because no local name hides the member
-ward:java/redundant-this | spring-data-examples/jdbc/basics/src/main/java/example/springdata/jdbc/basics/simpleentity/Category.java:54 | tp | the this qualifier is not needed because no local name hides the member
-ward:java/redundant-this | spring-data-examples/jdbc/jmolecules/src/main/java/example/springdata/jdbc/jmolecules/order/Order.java:51 | tp | the this qualifier is not needed because no local name hides the member
 ward:java/redundant-this | spring-data-examples/jpa/query-by-example/src/test/java/example/springdata/jpa/querybyexample/UserRepositoryIntegrationTests.java:56 | tp | the this qualifier is not needed because no local name hides the member
 ward:java/redundant-this | spring-data-examples/mongodb/query-by-example/src/test/java/example/springdata/mongodb/querybyexample/ContactRepositoryIntegrationTests.java:72 | tp | the this qualifier is not needed because no local name hides the member
 ward:java/redundant-this | spring-data-examples/mongodb/query-by-example/src/test/java/example/springdata/mongodb/querybyexample/MongoOperationsIntegrationTests.java:72 | tp | the this qualifier is not needed because no local name hides the member
@@ -4201,15 +4178,6 @@ ward:java/equals-avoid-null | jsoup/src/test/java/org/jsoup/parser/HtmlTreeBuild
 ward:java/equals-avoid-null | jsoup/src/test/java/org/jsoup/parser/TagSetTest.java:175 | tp | normalName() result calls equals with literal "script" in a lambda
 ward:java/equals-avoid-null | jsoup/src/test/java/org/jsoup/select/CompiledQueryTest.java:120 | tp | local query calls equals with literal ":only-of-type" in a ternary
 ward:java/equals-avoid-null | jsoup/src/test/java/org/jsoup/select/WebDomQueryTest.java:701 | tp | local operator calls equals with literal "=" in a boolean expression
-ward:java/exception-throw-should-use-context | jsoup/src/main/java/org/jsoup/Connection.java:1038 | tp | default method throws UnsupportedOperationException with no message or cause
-ward:java/exception-throw-should-use-context | jsoup/src/main/java/org/jsoup/Connection.java:223 | tp | default method sslContext throws UnsupportedOperationException with no arguments
-ward:java/exception-throw-should-use-context | jsoup/src/main/java/org/jsoup/Connection.java:524 | tp | default method onResponseProgress throws UnsupportedOperationException with no arguments
-ward:java/exception-throw-should-use-context | jsoup/src/main/java/org/jsoup/Connection.java:856 | tp | default method requestBodyStream throws UnsupportedOperationException with no arguments
-ward:java/exception-throw-should-use-context | jsoup/src/main/java/org/jsoup/helper/HttpConnection.java:1356 | tp | else branch throws IllegalStateException with no message
-ward:java/exception-throw-should-use-context | jsoup/src/main/java/org/jsoup/internal/SimpleBufferedInput.java:49 | tp | bounds check throws IndexOutOfBoundsException with no message or offending values
-ward:java/exception-throw-should-use-context | jsoup/src/main/java/org/jsoup/nodes/Attributes.java:494 | tp | iterator next throws NoSuchElementException with no message
-ward:java/exception-throw-should-use-context | jsoup/src/main/java/org/jsoup/parser/StreamParser.java:392 | tp | iterator next throws NoSuchElementException with no message
-ward:java/exception-throw-should-use-context | jsoup/src/test/java/org/jsoup/select/CompiledQueryTest.java:40 | tp | test lambda throws IllegalStateException with no message
 ward:java/excessive-imports | jsoup/src/main/java/org/jsoup/helper/DataUtil.java:1 | tp | DataUtil has 35 imports, above the limit of 30
 ward:java/excessive-imports | jsoup/src/main/java/org/jsoup/helper/HttpConnection.java:1 | tp | HttpConnection has 49 imports, above the limit of 30
 ward:java/excessive-imports | jsoup/src/main/java/org/jsoup/nodes/Element.java:1 | tp | Element has 42 imports, above the limit of 30
@@ -4660,7 +4628,6 @@ ward:java/newline-at-end-of-file | jsoup/src/main/java/org/jsoup/safety/package-
 ward:java/nm-same-simple-name-as-interface | jsoup/src/main/java/org/jsoup/helper/HttpConnection.java:1393 | tp | class KeyVal implements Connection.KeyVal, the same simple name
 ward:java/nm-same-simple-name-as-interface | jsoup/src/main/java/org/jsoup/helper/HttpConnection.java:608 | tp | class Request implements Connection.Request, the same simple name
 ward:java/nm-same-simple-name-as-interface | jsoup/src/main/java/org/jsoup/helper/HttpConnection.java:832 | tp | class Response implements Connection.Response, the same simple name
-ward:java/no-cause-get-message-in-exception-constructor | jsoup/src/main/java/org/jsoup/select/QueryParser.java:79 | tp | SelectorParseException is built from e.getMessage() and the caught exception is dropped
 ward:java/no-clone | jsoup/src/main/java/org/jsoup/nodes/Attribute.java:318 | tp | declares public clone() in Attribute
 ward:java/no-clone | jsoup/src/main/java/org/jsoup/nodes/Attributes.java:648 | tp | declares public clone() in Attributes
 ward:java/no-clone | jsoup/src/main/java/org/jsoup/nodes/CDataNode.java:36 | tp | declares public clone() in CDataNode
@@ -4767,10 +4734,7 @@ ward:java/proper-clone-implementation | jsoup/src/main/java/org/jsoup/select/Nod
 ward:java/public-member-in-non-public-type | spring-petclinic-microservices/spring-petclinic-vets-service/src/main/java/org/springframework/samples/petclinic/vets/web/VetResource.java:46 | tp | method showResourcesVetList is public inside package-private class VetResource
 ward:java/redundant-override | jsoup/src/main/java/org/jsoup/nodes/Node.java:1003 | tp | hashCode only returns super.hashCode, an override that adds nothing (kept as documentation of identity semantics)
 ward:java/redundant-this | jsoup/src/main/java/org/jsoup/parser/Tokeniser.java:65 | tp | this.errors assigned in a constructor whose only parameter is treeBuilder, no local named errors hides the field
-ward:java/redundant-this | spring-petclinic-microservices/spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/model/Owner.java:90 | tp | this.getId() in toString, no local or parameter hides getId so the qualifier is redundant
-ward:java/redundant-this | spring-petclinic-microservices/spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/model/Owner.java:91 | tp | this.getLastName() in toString, no local or parameter hides it so the qualifier is redundant
 ward:java/redundant-this | spring-petclinic-microservices/spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/model/PetType.java:37 | tp | return this.id in getId with no parameter or local named id, qualifier is redundant
-ward:java/redundant-this | spring-petclinic-microservices/spring-petclinic-genai-service/src/main/java/org/springframework/samples/petclinic/genai/VectorStoreController.java:45 | tp | this.webClient assigned in a constructor whose parameters are vectorStore and webClientBuilder, nothing hides the field
 ward:java/reflc-reflection-may-increase-accessibility-of-class | jsoup/src/test/java11/org/jsoup/helper/HttpClientTestAccess.java:94 | tp | Class.forName is called with the method parameter className, a caller-supplied name
 ward:java/regexp-singleline | jsoup/src/main/java/org/jsoup/SerializationException.java:39 | tp | javadoc blank line has trailing whitespace after the asterisk
 ward:java/regexp-singleline | jsoup/src/main/java/org/jsoup/helper/Validate.java:9 | tp | blank line inside the class holds only spaces
@@ -5619,3 +5583,24 @@ ward:java/avoid-object-arrays | commons-lang/src/test/java/org/apache/commons/la
 ward:java/rcn-redundant-nullcheck-would-have-been-a-npe | spring-data-examples/jdbc/howto/schema-generation/src/test/java/example/springdata/jdbc/howto/caching/SchemaGenerationTest.java:131 | tp | varchar.value() is called two lines above the varchar == null check, so the check comes too late
 ward:java/use-concurrent-hash-map | spring-data-examples/jdbc/mybatis/src/main/java/example/springdata/jdbc/mybatis/LegoSet.java:33 | fp | a field of a data entity that one request fills and reads, not state shared between threads
 ward:java/uso-unsafe-object-synchronization | jsoup/src/main/java/org/jsoup/nodes/Element.java:413 | tp | synchronized on the package-private childNodes field, which other classes of the package reach
+ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/AnnotationUtils.java:403 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/RandomUtils.java:85 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/SerializationUtils.java:206 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/StringUtils.java:6229 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/builder/Reflection.java:40 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/concurrent/BackgroundInitializer.java:267 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/concurrent/ConcurrentUtils.java:185 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/concurrent/UncheckedFutureImpl.java:62 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | commons-lang/src/main/java/org/apache/commons/lang3/reflect/FieldUtils.java:600 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/MemoizerCacheTest.java:183 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | commons-lang/src/test/java/org/apache/commons/lang3/function/MethodInvokersFailableFunctionTest.java:68 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | jsoup/src/main/java/org/jsoup/helper/Re2jRegex.java:21 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | jsoup/src/main/java/org/jsoup/nodes/Attribute.java:322 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | jsoup/src/main/java11/org/jsoup/helper/HttpClientExecutor.java:99 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | jsoup/src/test/java/org/jsoup/integration/ConnectIT.java:60 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | jsoup/src/test/java/org/jsoup/integration/SessionIT.java:55 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | jsoup/src/test/java/org/jsoup/integration/netty/NettyProxyServer.java:532 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | jsoup/src/test/java/org/jsoup/integration/netty/NettyProxyServer.java:73 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | jsoup/src/test/java/org/jsoup/parser/HtmlTreeBuilderStateTest.java:31 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/exception-throw-should-use-context | spring-data-examples/mongodb/example/src/main/java/example/springdata/mongodb/converters/AddressJsonConverter.java:48 | tp | the exception thrown in the catch block passes only the caught exception or constants, no other variable of its context
+ward:java/redundant-this | spring-data-examples/rest/security/src/main/java/example/springdata/rest/security/Employee.java:44 | tp | the constructor qualifies a field no local hides, with no required this beside it

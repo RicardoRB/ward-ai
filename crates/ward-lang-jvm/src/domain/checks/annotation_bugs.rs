@@ -178,7 +178,16 @@ pub fn test_method_prefix() -> FindBoxed {
     })
 }
 
-/// A `@TestParameter` that lists one value.
+/// Whether the value of an annotation is one element: a bare value or an array of one.
+fn single_value(value: &SyntaxNode) -> bool {
+    if value.children.iter().any(|c| c.kind == "'{'") {
+        kids(value, "annotationValue").len() == 1
+    } else {
+        true
+    }
+}
+
+/// A `@TestParameter` that lists one value, as `@TestParameter("a")` or `@TestParameter({"a"})`.
 pub fn single_value_test_parameter() -> FindBoxed {
     Box::new(|root, _| {
         visits(root, &|k| k == "annotation")
@@ -186,12 +195,14 @@ pub fn single_value_test_parameter() -> FindBoxed {
             .map(|v| v.node)
             .filter(|a| simple_name(a) == "TestParameter")
             .filter(|a| {
-                let array = kid(a, "annotationFieldValues")
-                    .and_then(|values| kid(values, "annotationFieldValue"))
-                    .and_then(|value| kid(value, "annotationValue"));
-                array.is_some_and(|values| {
-                    values.children.iter().any(|c| c.kind == "'{'") && kids(values, "annotationValue").len() == 1
-                })
+                let Some(values) = kid(a, "annotationFieldValues") else {
+                    return false;
+                };
+                let [field] = kids(values, "annotationFieldValue")[..] else {
+                    return false;
+                };
+                let named = kid(field, "identifier").map(text);
+                named.as_deref().is_none_or(|n| n == "value") && kid(field, "annotationValue").is_some_and(single_value)
             })
             .map(|a| Hit::at(a.span))
             .collect()

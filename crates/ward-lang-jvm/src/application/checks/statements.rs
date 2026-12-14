@@ -20,6 +20,7 @@ use crate::domain::checks::junit_serial;
 use crate::domain::checks::lazy_loops;
 use crate::domain::checks::lifecycle;
 use crate::domain::checks::lock_exposure;
+use crate::domain::checks::unsafe_class;
 use crate::domain::checks::lock_scope;
 use crate::domain::checks::members_misc;
 use crate::domain::checks::more_small;
@@ -494,6 +495,7 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             )
         }),
     ));
+    all.push(("unsafe-class-use".to_owned(), plain(unsafe_class::unsafe_class_use)));
     all.push((
         "unsafe-lock-object".to_owned(),
         plain(lock_exposure::unsafe_lock_object),

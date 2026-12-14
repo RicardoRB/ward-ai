@@ -191,8 +191,12 @@ capability = "SYNTAX"
 severity = "error"
 category = "style"
 presets = ["strict"]
+options.check-methods = { type = "boolean" }
+options.allow-adjacent-to-required-this = { type = "boolean" }
 body = '''
 check = "redundant-this"
+check-methods = false
+allow-adjacent-to-required-this = true
 message = "this. qualifier is redundant; no local name hides the member"
 '''
 

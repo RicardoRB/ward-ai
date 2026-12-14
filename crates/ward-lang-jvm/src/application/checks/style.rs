@@ -1,15 +1,18 @@
 //! The factories of the checks on single statements and expressions of Java.
 use super::typed::{Plain, plain};
-use crate::domain::checks::style_checks;
+use crate::domain::checks::{catch_throws, style_checks};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::CheckFactory;
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     let table: [Plain; 11] = [
-        ("throw-without-context", style_checks::throw_without_context),
         (
-            "cause-message-in-constructor",
-            style_checks::cause_message_in_constructor,
+            "exception-throw-without-context",
+            catch_throws::exception_throw_without_context,
+        ),
+        (
+            "cause-message-of-same-type",
+            catch_throws::cause_message_of_same_type,
         ),
         (
             "unfinal-pattern-variable",

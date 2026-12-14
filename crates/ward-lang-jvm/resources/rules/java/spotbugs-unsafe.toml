@@ -9,14 +9,7 @@ severity = "error"
 category = "security"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["importDeclaration"]
-shape = [
-  "(importDeclaration 'import' (qualifiedName #sun '.' #misc '.' #Unsafe) ';')",
-  "(importDeclaration 'import' (qualifiedName #jdk '.' #internal '.' #misc '.' #Unsafe) ';')",
-  "(importDeclaration 'import' 'static' (qualifiedName #sun '.' #misc '.' #Unsafe ..) ..)",
-  "(importDeclaration 'import' 'static' (qualifiedName #jdk '.' #internal '.' #misc '.' #Unsafe ..) ..)",
-]
+check = "unsafe-class-use"
 message = "Unsafe skips the checks of the JVM; use VarHandle or the foreign function and memory API"
 '''
 

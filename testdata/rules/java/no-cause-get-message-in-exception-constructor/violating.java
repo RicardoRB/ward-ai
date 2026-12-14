@@ -1,24 +1,19 @@
+import java.io.IOException;
+
 class Violating {
-  void run() {
+  void method1() throws IOException {
     try {
-      work();
-    } catch (Exception problem) {
-      throw new IllegalStateException(problem.getMessage());
+      throw new IOException();
+    } catch (IOException ex) {
+      throw new IOException("Error: " + ex.getMessage(), ex);
     }
   }
 
-  void work() {}
-}
-
-class NotAttached {
-  void run() {
+  void method2() throws IOException {
     try {
-      work();
-    } catch (Exception problem) {
-      IllegalStateException wrapped = new IllegalStateException(problem.getMessage());
-      throw wrapped;
+      throw new IOException();
+    } catch (java.io.IOException ex) {
+      throw new IOException(ex.getMessage());
     }
   }
-
-  void work() {}
 }

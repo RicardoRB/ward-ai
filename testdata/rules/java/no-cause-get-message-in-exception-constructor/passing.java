@@ -1,35 +1,47 @@
+import java.io.IOException;
+
 class Passing {
-  void run() {
+  void method1() throws IOException {
     try {
-      work();
-    } catch (Exception problem) {
-      throw new IllegalStateException("work failed", problem);
+      throw new IOException();
+    } catch (IOException ex) {
+      throw new IllegalStateException("Error: " + ex.getMessage(), ex);
     }
   }
 
-  void other(Exception problem) {
-    throw new IllegalStateException(problem.getMessage());
-  }
-
-  void third() {
+  void method2() throws IOException {
     try {
-      work();
-    } catch (Exception problem) {
-      throw new IllegalStateException(problem);
+      throw new IOException();
+    } catch (IOException ex) {
+      throw new IOException("Error processing file", ex);
     }
   }
 
-  void work() {}
-}
-
-class Attached {
-  java.net.URI of(java.net.URL url) throws java.io.IOException {
+  void method3(IOException other) throws IOException {
     try {
-      return url.toURI();
-    } catch (java.net.URISyntaxException problem) {
-      java.net.MalformedURLException wrapped = new java.net.MalformedURLException(problem.getMessage());
-      wrapped.initCause(problem);
-      throw wrapped;
+      throw new IOException();
+    } catch (IOException ex) {
+      throw new IOException(other.getMessage(), ex);
+    }
+  }
+
+  void method4() throws IOException {
+    try {
+      throw new IOException();
+    } catch (IOException | IllegalStateException ex) {
+      throw new IOException(ex.getMessage(), ex);
+    }
+  }
+
+  void method5(IOException ex) throws IOException {
+    throw new IOException(ex.getMessage());
+  }
+
+  void method6() {
+    try {
+      throw new IllegalStateException();
+    } catch (IllegalStateException ex) {
+      throw new IllegalStateException(ex);
     }
   }
 }
