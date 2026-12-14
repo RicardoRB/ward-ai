@@ -8,4 +8,5 @@ pub mod scopes;
 pub mod suppression;
 pub mod test_modules;
 pub mod trees;
+pub mod types;
 pub mod typed;
