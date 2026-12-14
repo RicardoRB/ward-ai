@@ -106,3 +106,146 @@ check = "csharp-typed"
 rule = "identifier-incorrect-suffix"
 message = "the suffix of the type name is reserved for another kind of type; rename the type or derive it from the type the suffix stands for"
 '''
+
+[[rules]]
+id = "ward:csharp/logger-message-delegate-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "logger-message-delegate-preferred"
+message = "the logger call formats its message every time it runs; declare the message once with LoggerMessage and call the generated method"
+'''
+
+[[rules]]
+id = "ward:csharp/logging-template-not-static"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "logging-template-not-static"
+message = "the message template of the logger call is built when it runs, so every call has a different template; write a constant template and pass the values as arguments"
+'''
+
+[[rules]]
+id = "ward:csharp/logging-template-malformed"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "logging-template-malformed"
+message = "a placeholder of the message template is not a PascalCase name, is a number, or a brace does not belong to a well formed placeholder; name each placeholder and write a literal brace twice"
+'''
+
+[[rules]]
+id = "ward:csharp/format-argument-count-mismatch"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "format-argument-count-mismatch"
+message = "the number of arguments differs from the number of placeholders of the message or format string"
+'''
+
+[[rules]]
+id = "ward:csharp/when-all-or-wait-all-single-task"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "when-all-or-wait-all-single-task"
+message = "the call waits for one task only; await the task itself and drop the wrapper"
+'''
+
+[[rules]]
+id = "ward:csharp/configure-await-suppress-throwing-on-task-result"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "configure-await-suppress-throwing-on-task-result"
+message = "SuppressThrowing on a task that returns a value leaves its result unset; await the task as a plain Task instead"
+'''
+
+[[rules]]
+id = "ward:csharp/stream-read-result-ignored"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "stream-read-result-ignored"
+message = "the call can read fewer bytes than asked and its result is dropped; use the count it returns or ReadExactly"
+'''
+
+[[rules]]
+id = "ward:csharp/end-of-stream-in-async-method"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "end-of-stream-in-async-method"
+message = "EndOfStream blocks the thread the method runs on; loop on ReadLineAsync until it returns null"
+'''
+
+[[rules]]
+id = "ward:csharp/span-compared-to-null"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "span-compared-to-null"
+message = "a span is never null, so the comparison tells nothing; test IsEmpty or compare with an empty span"
+'''
+
+[[rules]]
+id = "ward:csharp/span-clear-instead-of-fill"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "span-clear-instead-of-fill"
+message = "Fill with the zero value does what Clear does; call Clear"
+'''
+
+[[rules]]
+id = "ward:csharp/has-flag-wrong-enum-argument"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "has-flag-wrong-enum-argument"
+message = "HasFlag throws when the argument is a value of another enum than the receiver's; pass a value of the same enum"
+'''

@@ -20,7 +20,7 @@ cast-or-of-type-incompatible = { status = "planned", issue = "#677" }
 comparable-operators-missing = { status = "planned", issue = "#677" }
 composite-format-preferred = { status = "planned", issue = "#677" }
 concrete-type-preferred = { status = "planned", issue = "#1232" }
-configure-await-suppress-throwing-on-task-result = { status = "planned", issue = "#677" }
+configure-await-suppress-throwing-on-task-result = "implemented"
 constant-array-argument = "implemented"
 constant-expected-attribute-misuse = { status = "planned", issue = "#677" }
 contains-call-redundant-for-sets = { status = "planned", issue = "#677" }
@@ -50,7 +50,7 @@ empty-finalizer-body = "implemented"
 empty-interface = "implemented"
 empty-string-comparison = "implemented"
 empty-string-guard-throw-helper = "implemented"
-end-of-stream-in-async-method = { status = "planned", issue = "#677" }
+end-of-stream-in-async-method = "implemented"
 enum-flags-attribute-missing = { status = "planned", issue = "#677" }
 enum-flags-attribute-unjustified = { status = "planned", issue = "#677" }
 enum-generic-overload = "implemented"
@@ -74,11 +74,11 @@ explicit-interface-without-visible-alternative = "implemented"
 field-initialized-to-default = "implemented"
 file-program-directive-whitespace = { status = "planned", issue = "#677" }
 file-program-shebang-missing = { status = "planned", issue = "#677" }
-format-argument-count-mismatch = { status = "planned", issue = "#677" }
+format-argument-count-mismatch = "implemented"
 general-exception-catch = "implemented"
 generic-list-exposed = { status = "planned", issue = "#677" }
 generic-math-interface-implementation = { status = "planned", issue = "#677" }
-has-flag-wrong-enum-argument = { status = "planned", issue = "#677" }
+has-flag-wrong-enum-argument = "implemented"
 hex-string-conversion = "implemented"
 identifier-contains-type-name = { status = "planned", issue = "#677" }
 identifier-incorrect-suffix = "implemented"
@@ -98,9 +98,9 @@ linq-call-replaceable-by-property = { status = "planned", issue = "#677" }
 literal-argument-name = "implemented"
 literal-as-localized-argument = { status = "planned", issue = "#677" }
 lock-on-weak-identity = "implemented"
-logger-message-delegate-preferred = { status = "planned", issue = "#677" }
-logging-template-malformed = { status = "planned", issue = "#677" }
-logging-template-not-static = { status = "planned", issue = "#677" }
+logger-message-delegate-preferred = "implemented"
+logging-template-malformed = "implemented"
+logging-template-not-static = "implemented"
 lowercase-normalization = "implemented"
 max-response-headers-length = { status = "planned", issue = "#677" }
 member-could-be-static = "implemented"
@@ -147,8 +147,8 @@ serialization-attribute-missing = { status = "planned", issue = "#677" }
 settable-collection-property = "implemented"
 single-character-string-argument = "implemented"
 span-based-string-concat = { status = "planned", issue = "#677" }
-span-clear-instead-of-fill = { status = "planned", issue = "#677" }
-span-compared-to-null = { status = "planned", issue = "#677" }
+span-clear-instead-of-fill = "implemented"
+span-compared-to-null = "implemented"
 span-instead-of-readonly-span = { status = "planned", issue = "#677" }
 stackalloc-in-loop = "implemented"
 static-field-initialized-in-static-constructor = { status = "planned", issue = "#677" }
@@ -157,7 +157,7 @@ static-holder-type-not-static = { status = "planned", issue = "#677" }
 static-member-on-generic-type = "implemented"
 static-readonly-constant-field = "implemented"
 stream-memory-overload-missing = { status = "planned", issue = "#677" }
-stream-read-result-ignored = { status = "planned", issue = "#677" }
+stream-read-result-ignored = "implemented"
 string-builder-parameter-in-native-call = "implemented"
 string-builder-typed-overload = { status = "planned", issue = "#677" }
 string-compare-equality = "implemented"
@@ -185,6 +185,6 @@ virtual-event-field = "implemented"
 visible-instance-field = "implemented"
 visible-nested-type = "implemented"
 visible-platform-invoke = "implemented"
-when-all-or-wait-all-single-task = { status = "planned", issue = "#677" }
+when-all-or-wait-all-single-task = "implemented"
 write-only-property = "implemented"
 zero-length-array-allocation = "implemented"

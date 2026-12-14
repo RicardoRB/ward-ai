@@ -882,6 +882,25 @@
         }
       }
     },
+    "ward:csharp/configure-await-suppress-throwing-on-task-result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/const-field-name-pascal-case": {
       "type": "object",
       "additionalProperties": false,
@@ -1801,6 +1820,25 @@
         }
       }
     },
+    "ward:csharp/end-of-stream-in-async-method": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/enum-generic-overload": {
       "type": "object",
       "additionalProperties": false,
@@ -2378,6 +2416,25 @@
         }
       }
     },
+    "ward:csharp/format-argument-count-mismatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/general-exception-catch": {
       "type": "object",
       "additionalProperties": false,
@@ -2512,6 +2569,25 @@
       }
     },
     "ward:csharp/hard-coded-ssl-protocols": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/has-flag-wrong-enum-argument": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -3217,6 +3293,63 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:csharp/logger-message-delegate-preferred": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/logging-template-malformed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/logging-template-not-static": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -4978,6 +5111,44 @@
         }
       }
     },
+    "ward:csharp/span-clear-instead-of-fill": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/span-compared-to-null": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/sql-built-from-parameter": {
       "type": "object",
       "additionalProperties": false,
@@ -5195,6 +5366,25 @@
       }
     },
     "ward:csharp/stray-semicolon-statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/stream-read-result-ignored": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -6295,6 +6485,25 @@
       }
     },
     "ward:csharp/weak-tls-protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/when-all-or-wait-all-single-task": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -117514,6 +117723,7 @@
               "csharp.compound-assignment",
               "csharp.conditional-boolean-literals",
               "csharp.conditional-precedence",
+              "csharp.configure-await-suppress-throwing-on-task-result",
               "csharp.const-field-name-pascal-case",
               "csharp.constant-array-argument",
               "csharp.constant-gcm-nonce",
@@ -117561,6 +117771,7 @@
               "csharp.empty-single-line-comment",
               "csharp.empty-string-comparison",
               "csharp.empty-string-guard-throw-helper",
+              "csharp.end-of-stream-in-async-method",
               "csharp.enum-generic-overload",
               "csharp.enum-member-documentation-required",
               "csharp.enum-reserved-member",
@@ -117590,6 +117801,7 @@
               "csharp.file-header-summary-required",
               "csharp.file-name-first-type",
               "csharp.file-scoped-namespace",
+              "csharp.format-argument-count-mismatch",
               "csharp.general-exception-catch",
               "csharp.hard-coded-certificate",
               "csharp.hard-coded-credential",
@@ -117598,6 +117810,7 @@
               "csharp.hard-coded-secret",
               "csharp.hard-coded-security-protocol",
               "csharp.hard-coded-ssl-protocols",
+              "csharp.has-flag-wrong-enum-argument",
               "csharp.header-checking-disabled",
               "csharp.header-injection",
               "csharp.hex-string-conversion",
@@ -117632,6 +117845,9 @@
               "csharp.local-name-camel-case",
               "csharp.lock-on-weak-identity",
               "csharp.log-forging",
+              "csharp.logger-message-delegate-preferred",
+              "csharp.logging-template-malformed",
+              "csharp.logging-template-not-static",
               "csharp.lowercase-normalization",
               "csharp.member-access-order",
               "csharp.member-could-be-static",
@@ -117721,6 +117937,8 @@
               "csharp.simplifiable-default-expression",
               "csharp.single-character-string-argument",
               "csharp.single-line-comment-spacing",
+              "csharp.span-clear-instead-of-fill",
+              "csharp.span-compared-to-null",
               "csharp.sql-built-from-parameter",
               "csharp.sql-injection",
               "csharp.sql-string-formatting",
@@ -117733,6 +117951,7 @@
               "csharp.static-readonly-field-name-pascal-case",
               "csharp.static-using-before-namespace",
               "csharp.stray-semicolon-statement",
+              "csharp.stream-read-result-ignored",
               "csharp.string-builder-parameter-in-native-call",
               "csharp.string-compare-equality",
               "csharp.string-empty-literal",
@@ -117789,6 +118008,7 @@
               "csharp.weak-pbkdf2-hash",
               "csharp.weak-pbkdf2-iterations",
               "csharp.weak-tls-protocol",
+              "csharp.when-all-or-wait-all-single-task",
               "csharp.where-then-terminal-linq",
               "csharp.write-only-property",
               "csharp.xaml-injection",
@@ -123490,6 +123710,7 @@
               "csharp.compound-assignment",
               "csharp.conditional-boolean-literals",
               "csharp.conditional-precedence",
+              "csharp.configure-await-suppress-throwing-on-task-result",
               "csharp.const-field-name-pascal-case",
               "csharp.constant-array-argument",
               "csharp.constant-gcm-nonce",
@@ -123537,6 +123758,7 @@
               "csharp.empty-single-line-comment",
               "csharp.empty-string-comparison",
               "csharp.empty-string-guard-throw-helper",
+              "csharp.end-of-stream-in-async-method",
               "csharp.enum-generic-overload",
               "csharp.enum-member-documentation-required",
               "csharp.enum-reserved-member",
@@ -123566,6 +123788,7 @@
               "csharp.file-header-summary-required",
               "csharp.file-name-first-type",
               "csharp.file-scoped-namespace",
+              "csharp.format-argument-count-mismatch",
               "csharp.general-exception-catch",
               "csharp.hard-coded-certificate",
               "csharp.hard-coded-credential",
@@ -123574,6 +123797,7 @@
               "csharp.hard-coded-secret",
               "csharp.hard-coded-security-protocol",
               "csharp.hard-coded-ssl-protocols",
+              "csharp.has-flag-wrong-enum-argument",
               "csharp.header-checking-disabled",
               "csharp.header-injection",
               "csharp.hex-string-conversion",
@@ -123608,6 +123832,9 @@
               "csharp.local-name-camel-case",
               "csharp.lock-on-weak-identity",
               "csharp.log-forging",
+              "csharp.logger-message-delegate-preferred",
+              "csharp.logging-template-malformed",
+              "csharp.logging-template-not-static",
               "csharp.lowercase-normalization",
               "csharp.member-access-order",
               "csharp.member-could-be-static",
@@ -123697,6 +123924,8 @@
               "csharp.simplifiable-default-expression",
               "csharp.single-character-string-argument",
               "csharp.single-line-comment-spacing",
+              "csharp.span-clear-instead-of-fill",
+              "csharp.span-compared-to-null",
               "csharp.sql-built-from-parameter",
               "csharp.sql-injection",
               "csharp.sql-string-formatting",
@@ -123709,6 +123938,7 @@
               "csharp.static-readonly-field-name-pascal-case",
               "csharp.static-using-before-namespace",
               "csharp.stray-semicolon-statement",
+              "csharp.stream-read-result-ignored",
               "csharp.string-builder-parameter-in-native-call",
               "csharp.string-compare-equality",
               "csharp.string-empty-literal",
@@ -123765,6 +123995,7 @@
               "csharp.weak-pbkdf2-hash",
               "csharp.weak-pbkdf2-iterations",
               "csharp.weak-tls-protocol",
+              "csharp.when-all-or-wait-all-single-task",
               "csharp.where-then-terminal-linq",
               "csharp.write-only-property",
               "csharp.xaml-injection",
@@ -129567,6 +129798,9 @@
             "conditional-precedence": {
               "$ref": "#/$defs/ward:csharp~1conditional-precedence"
             },
+            "configure-await-suppress-throwing-on-task-result": {
+              "$ref": "#/$defs/ward:csharp~1configure-await-suppress-throwing-on-task-result"
+            },
             "const-field-name-pascal-case": {
               "$ref": "#/$defs/ward:csharp~1const-field-name-pascal-case"
             },
@@ -129708,6 +129942,9 @@
             "empty-string-guard-throw-helper": {
               "$ref": "#/$defs/ward:csharp~1empty-string-guard-throw-helper"
             },
+            "end-of-stream-in-async-method": {
+              "$ref": "#/$defs/ward:csharp~1end-of-stream-in-async-method"
+            },
             "enum-generic-overload": {
               "$ref": "#/$defs/ward:csharp~1enum-generic-overload"
             },
@@ -129795,6 +130032,9 @@
             "file-scoped-namespace": {
               "$ref": "#/$defs/ward:csharp~1file-scoped-namespace"
             },
+            "format-argument-count-mismatch": {
+              "$ref": "#/$defs/ward:csharp~1format-argument-count-mismatch"
+            },
             "general-exception-catch": {
               "$ref": "#/$defs/ward:csharp~1general-exception-catch"
             },
@@ -129818,6 +130058,9 @@
             },
             "hard-coded-ssl-protocols": {
               "$ref": "#/$defs/ward:csharp~1hard-coded-ssl-protocols"
+            },
+            "has-flag-wrong-enum-argument": {
+              "$ref": "#/$defs/ward:csharp~1has-flag-wrong-enum-argument"
             },
             "header-checking-disabled": {
               "$ref": "#/$defs/ward:csharp~1header-checking-disabled"
@@ -129920,6 +130163,15 @@
             },
             "log-forging": {
               "$ref": "#/$defs/ward:csharp~1log-forging"
+            },
+            "logger-message-delegate-preferred": {
+              "$ref": "#/$defs/ward:csharp~1logger-message-delegate-preferred"
+            },
+            "logging-template-malformed": {
+              "$ref": "#/$defs/ward:csharp~1logging-template-malformed"
+            },
+            "logging-template-not-static": {
+              "$ref": "#/$defs/ward:csharp~1logging-template-not-static"
             },
             "lowercase-normalization": {
               "$ref": "#/$defs/ward:csharp~1lowercase-normalization"
@@ -130188,6 +130440,12 @@
             "single-line-comment-spacing": {
               "$ref": "#/$defs/ward:csharp~1single-line-comment-spacing"
             },
+            "span-clear-instead-of-fill": {
+              "$ref": "#/$defs/ward:csharp~1span-clear-instead-of-fill"
+            },
+            "span-compared-to-null": {
+              "$ref": "#/$defs/ward:csharp~1span-compared-to-null"
+            },
             "sql-built-from-parameter": {
               "$ref": "#/$defs/ward:csharp~1sql-built-from-parameter"
             },
@@ -130223,6 +130481,9 @@
             },
             "stray-semicolon-statement": {
               "$ref": "#/$defs/ward:csharp~1stray-semicolon-statement"
+            },
+            "stream-read-result-ignored": {
+              "$ref": "#/$defs/ward:csharp~1stream-read-result-ignored"
             },
             "string-builder-parameter-in-native-call": {
               "$ref": "#/$defs/ward:csharp~1string-builder-parameter-in-native-call"
@@ -130391,6 +130652,9 @@
             },
             "weak-tls-protocol": {
               "$ref": "#/$defs/ward:csharp~1weak-tls-protocol"
+            },
+            "when-all-or-wait-all-single-task": {
+              "$ref": "#/$defs/ward:csharp~1when-all-or-wait-all-single-task"
             },
             "where-then-terminal-linq": {
               "$ref": "#/$defs/ward:csharp~1where-then-terminal-linq"
