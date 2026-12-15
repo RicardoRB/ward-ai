@@ -86,29 +86,29 @@ impl<'a> Cursor<'a> {
         Some(head.iter().fold(0, |sum, digit| sum * 10 + u32::from(digit - b'0')))
     }
 
-    fn accept(&mut self, wanted: &[u8]) -> Option<()> {
+    fn expect(&mut self, wanted: &[u8]) -> Option<()> {
         let (first, tail) = self.rest.split_first()?;
         wanted.contains(first).then(|| self.rest = tail)
     }
 
     fn date(&mut self) -> Option<CivilDate> {
         let year = self.digits(YEAR_DIGITS)?;
-        self.accept(b"-")?;
+        self.expect(b"-")?;
         let month = self.digits(PAIR_DIGITS)?;
-        self.accept(b"-")?;
+        self.expect(b"-")?;
         let day = self.digits(PAIR_DIGITS)?;
         CivilDate::new(i32::try_from(year).ok()?, u8::try_from(month).ok()?, u8::try_from(day).ok()?)
     }
 
     fn separator(&mut self) -> Option<()> {
-        self.accept(b"Tt")
+        self.expect(b"Tt")
     }
 
     fn time(&mut self) -> Option<()> {
         (self.digits(PAIR_DIGITS)? <= MAX_HOUR).then_some(())?;
-        self.accept(b":")?;
+        self.expect(b":")?;
         (self.digits(PAIR_DIGITS)? <= MAX_MINUTE_OR_SECOND).then_some(())?;
-        if self.accept(b":").is_some() {
+        if self.expect(b":").is_some() {
             (self.digits(PAIR_DIGITS)? <= MAX_MINUTE_OR_SECOND).then_some(())?;
             self.fraction()?;
         }
@@ -116,7 +116,7 @@ impl<'a> Cursor<'a> {
     }
 
     fn fraction(&mut self) -> Option<()> {
-        if self.accept(b".").is_none() {
+        if self.expect(b".").is_none() {
             return Some(());
         }
         let length = self.rest.iter().take_while(|byte| byte.is_ascii_digit()).count();
@@ -126,14 +126,14 @@ impl<'a> Cursor<'a> {
     }
 
     fn offset(&mut self) -> Option<()> {
-        if self.accept(b"Zz").is_some() {
+        if self.expect(b"Zz").is_some() {
             return Some(());
         }
-        self.accept(b"+-")?;
+        self.expect(b"+-")?;
         (self.digits(PAIR_DIGITS)? <= MAX_OFFSET_HOUR).then_some(())?;
-        self.accept(b":")?;
+        self.expect(b":")?;
         (self.digits(PAIR_DIGITS)? <= MAX_MINUTE_OR_SECOND).then_some(())?;
-        if self.accept(b":").is_some() {
+        if self.expect(b":").is_some() {
             (self.digits(PAIR_DIGITS)? <= MAX_MINUTE_OR_SECOND).then_some(())?;
         }
         Some(())
