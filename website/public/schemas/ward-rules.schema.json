@@ -1091,6 +1091,25 @@
         }
       }
     },
+    "ward:csharp/concrete-type-preferred": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/conditional-boolean-literals": {
       "type": "object",
       "additionalProperties": false,
@@ -1558,6 +1577,25 @@
         }
       }
     },
+    "ward:csharp/dead-conditional-code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/debug-message-required": {
       "type": "object",
       "additionalProperties": false,
@@ -1749,6 +1787,44 @@
       }
     },
     "ward:csharp/disposable-field-owner-not-disposable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/disposable-lost-before-dispose": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/disposable-passed-to-unawaited-task": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -4777,6 +4853,25 @@
         }
       }
     },
+    "ward:csharp/multiple-enumeration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/mutable-static-field-visible": {
       "type": "object",
       "additionalProperties": false,
@@ -5891,6 +5986,25 @@
       }
     },
     "ward:csharp/protected-member-in-sealed-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/public-argument-not-validated": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -7450,6 +7564,25 @@
         }
       }
     },
+    "ward:csharp/task-delay-not-cancelled-after-when-any": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/task-scheduler-not-specified": {
       "type": "object",
       "additionalProperties": false,
@@ -8285,6 +8418,25 @@
       }
     },
     "ward:csharp/utf8-string-literal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/value-task-misuse": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -119876,6 +120028,7 @@
               "csharp.command-injection",
               "csharp.comparable-operators-missing",
               "csharp.compound-assignment",
+              "csharp.concrete-type-preferred",
               "csharp.conditional-boolean-literals",
               "csharp.conditional-precedence",
               "csharp.configure-await-suppress-throwing-on-task-result",
@@ -119900,6 +120053,7 @@
               "csharp.culture-sensitive-case-conversion",
               "csharp.dangerous-call-in-deserialization-callback",
               "csharp.dataset-read-xml-untrusted-input",
+              "csharp.dead-conditional-code",
               "csharp.debug-message-required",
               "csharp.declaration-modifier-order",
               "csharp.deconstructed-variable-declaration",
@@ -119911,6 +120065,8 @@
               "csharp.discouraged-base-type",
               "csharp.disposable-field-not-disposed",
               "csharp.disposable-field-owner-not-disposable",
+              "csharp.disposable-lost-before-dispose",
+              "csharp.disposable-passed-to-unawaited-task",
               "csharp.disposable-type-without-finalizer",
               "csharp.dispose-pattern-incomplete",
               "csharp.dispose-without-base-call",
@@ -120064,6 +120220,7 @@
               "csharp.module-initializer-attribute",
               "csharp.multidimensional-array",
               "csharp.multiline-trailing-comma",
+              "csharp.multiple-enumeration",
               "csharp.mutable-static-field-visible",
               "csharp.namespace-does-not-match-folder",
               "csharp.nan-equality-comparison",
@@ -120122,6 +120279,7 @@
               "csharp.property-value-text-required",
               "csharp.protected-internal-order",
               "csharp.protected-member-in-sealed-type",
+              "csharp.public-argument-not-validated",
               "csharp.public-type-could-be-internal",
               "csharp.public-type-in-global-namespace",
               "csharp.range-indexer-instead-of-as-span",
@@ -120201,6 +120359,7 @@
               "csharp.system-using-first",
               "csharp.target-typed-new",
               "csharp.task-completion-source-options",
+              "csharp.task-delay-not-cancelled-after-when-any",
               "csharp.task-scheduler-not-specified",
               "csharp.template-injection",
               "csharp.thread-static-initializer",
@@ -120244,6 +120403,7 @@
               "csharp.using-outside-namespace",
               "csharp.using-static-alphabetical",
               "csharp.utf8-string-literal",
+              "csharp.value-task-misuse",
               "csharp.var-instead-of-explicit-type",
               "csharp.virtual-event-field",
               "csharp.visible-instance-field",
@@ -125975,6 +126135,7 @@
               "csharp.command-injection",
               "csharp.comparable-operators-missing",
               "csharp.compound-assignment",
+              "csharp.concrete-type-preferred",
               "csharp.conditional-boolean-literals",
               "csharp.conditional-precedence",
               "csharp.configure-await-suppress-throwing-on-task-result",
@@ -125999,6 +126160,7 @@
               "csharp.culture-sensitive-case-conversion",
               "csharp.dangerous-call-in-deserialization-callback",
               "csharp.dataset-read-xml-untrusted-input",
+              "csharp.dead-conditional-code",
               "csharp.debug-message-required",
               "csharp.declaration-modifier-order",
               "csharp.deconstructed-variable-declaration",
@@ -126010,6 +126172,8 @@
               "csharp.discouraged-base-type",
               "csharp.disposable-field-not-disposed",
               "csharp.disposable-field-owner-not-disposable",
+              "csharp.disposable-lost-before-dispose",
+              "csharp.disposable-passed-to-unawaited-task",
               "csharp.disposable-type-without-finalizer",
               "csharp.dispose-pattern-incomplete",
               "csharp.dispose-without-base-call",
@@ -126163,6 +126327,7 @@
               "csharp.module-initializer-attribute",
               "csharp.multidimensional-array",
               "csharp.multiline-trailing-comma",
+              "csharp.multiple-enumeration",
               "csharp.mutable-static-field-visible",
               "csharp.namespace-does-not-match-folder",
               "csharp.nan-equality-comparison",
@@ -126221,6 +126386,7 @@
               "csharp.property-value-text-required",
               "csharp.protected-internal-order",
               "csharp.protected-member-in-sealed-type",
+              "csharp.public-argument-not-validated",
               "csharp.public-type-could-be-internal",
               "csharp.public-type-in-global-namespace",
               "csharp.range-indexer-instead-of-as-span",
@@ -126300,6 +126466,7 @@
               "csharp.system-using-first",
               "csharp.target-typed-new",
               "csharp.task-completion-source-options",
+              "csharp.task-delay-not-cancelled-after-when-any",
               "csharp.task-scheduler-not-specified",
               "csharp.template-injection",
               "csharp.thread-static-initializer",
@@ -126343,6 +126510,7 @@
               "csharp.using-outside-namespace",
               "csharp.using-static-alphabetical",
               "csharp.utf8-string-literal",
+              "csharp.value-task-misuse",
               "csharp.var-instead-of-explicit-type",
               "csharp.virtual-event-field",
               "csharp.visible-instance-field",
@@ -132197,6 +132365,9 @@
             "compound-assignment": {
               "$ref": "#/$defs/ward:csharp~1compound-assignment"
             },
+            "concrete-type-preferred": {
+              "$ref": "#/$defs/ward:csharp~1concrete-type-preferred"
+            },
             "conditional-boolean-literals": {
               "$ref": "#/$defs/ward:csharp~1conditional-boolean-literals"
             },
@@ -132269,6 +132440,9 @@
             "dataset-read-xml-untrusted-input": {
               "$ref": "#/$defs/ward:csharp~1dataset-read-xml-untrusted-input"
             },
+            "dead-conditional-code": {
+              "$ref": "#/$defs/ward:csharp~1dead-conditional-code"
+            },
             "debug-message-required": {
               "$ref": "#/$defs/ward:csharp~1debug-message-required"
             },
@@ -132301,6 +132475,12 @@
             },
             "disposable-field-owner-not-disposable": {
               "$ref": "#/$defs/ward:csharp~1disposable-field-owner-not-disposable"
+            },
+            "disposable-lost-before-dispose": {
+              "$ref": "#/$defs/ward:csharp~1disposable-lost-before-dispose"
+            },
+            "disposable-passed-to-unawaited-task": {
+              "$ref": "#/$defs/ward:csharp~1disposable-passed-to-unawaited-task"
             },
             "disposable-type-without-finalizer": {
               "$ref": "#/$defs/ward:csharp~1disposable-type-without-finalizer"
@@ -132761,6 +132941,9 @@
             "multiline-trailing-comma": {
               "$ref": "#/$defs/ward:csharp~1multiline-trailing-comma"
             },
+            "multiple-enumeration": {
+              "$ref": "#/$defs/ward:csharp~1multiple-enumeration"
+            },
             "mutable-static-field-visible": {
               "$ref": "#/$defs/ward:csharp~1mutable-static-field-visible"
             },
@@ -132934,6 +133117,9 @@
             },
             "protected-member-in-sealed-type": {
               "$ref": "#/$defs/ward:csharp~1protected-member-in-sealed-type"
+            },
+            "public-argument-not-validated": {
+              "$ref": "#/$defs/ward:csharp~1public-argument-not-validated"
             },
             "public-type-could-be-internal": {
               "$ref": "#/$defs/ward:csharp~1public-type-could-be-internal"
@@ -133172,6 +133358,9 @@
             "task-completion-source-options": {
               "$ref": "#/$defs/ward:csharp~1task-completion-source-options"
             },
+            "task-delay-not-cancelled-after-when-any": {
+              "$ref": "#/$defs/ward:csharp~1task-delay-not-cancelled-after-when-any"
+            },
             "task-scheduler-not-specified": {
               "$ref": "#/$defs/ward:csharp~1task-scheduler-not-specified"
             },
@@ -133300,6 +133489,9 @@
             },
             "utf8-string-literal": {
               "$ref": "#/$defs/ward:csharp~1utf8-string-literal"
+            },
+            "value-task-misuse": {
+              "$ref": "#/$defs/ward:csharp~1value-task-misuse"
             },
             "var-instead-of-explicit-type": {
               "$ref": "#/$defs/ward:csharp~1var-instead-of-explicit-type"

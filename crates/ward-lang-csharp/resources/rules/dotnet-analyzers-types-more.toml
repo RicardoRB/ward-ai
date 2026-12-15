@@ -106,3 +106,107 @@ check = "csharp-typed"
 rule = "file-program-shebang-missing"
 message = "this file-based program includes other files but does not start with a #! line, so tools cannot tell it from the files it includes"
 '''
+
+[[rules]]
+id = "ward:csharp/disposable-lost-before-dispose"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "disposable-lost-before-dispose"
+message = "this object is never disposed, or a return or throw before its Dispose call can skip it; wrap it in a using"
+'''
+
+[[rules]]
+id = "ward:csharp/disposable-passed-to-unawaited-task"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "disposable-passed-to-unawaited-task"
+message = "this call starts a task that nothing awaits while it holds a using variable; the using can dispose the object before the task is done"
+'''
+
+[[rules]]
+id = "ward:csharp/multiple-enumeration"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "multiple-enumeration"
+message = "this sequence is walked more than once on one path; each walk runs the query again, so materialize it once with ToList or ToArray"
+'''
+
+[[rules]]
+id = "ward:csharp/public-argument-not-validated"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "public-argument-not-validated"
+message = "this parameter of a visible method is used before anything checks it for null; validate it first, for example with ArgumentNullException.ThrowIfNull"
+'''
+
+[[rules]]
+id = "ward:csharp/dead-conditional-code"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "dead-conditional-code"
+message = "this null check always has the same answer, since the value was created here or an earlier check already returned or threw on null; remove it"
+'''
+
+[[rules]]
+id = "ward:csharp/concrete-type-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "concrete-type-preferred"
+message = "this variable is declared as an interface but always holds one class created here; declare it with the class so calls are not dispatched through the interface"
+'''
+
+[[rules]]
+id = "ward:csharp/value-task-misuse"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "value-task-misuse"
+message = "a ValueTask must be awaited once, straight from the call; do not drop it, block on its result, or await a stored one twice"
+'''
+
+[[rules]]
+id = "ward:csharp/task-delay-not-cancelled-after-when-any"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "task-delay-not-cancelled-after-when-any"
+message = "this race includes a Task.Delay with no cancellation token, so its timer keeps running after another task wins; pass a token and cancel it"
+'''

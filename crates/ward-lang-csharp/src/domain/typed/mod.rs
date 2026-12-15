@@ -3,17 +3,24 @@
 //! nothing. A rule body names one with `check = "csharp-typed"` and `rule = "<name>"`.
 
 mod archive_entry;
+mod argument_null;
+mod body_locals;
+mod body_paths;
 mod callback_calls;
 mod cancellation;
 mod case_only;
 mod collection_expression;
 mod collection_initializer;
 mod collection_other;
+mod concrete_type;
 mod could_be_static;
 mod dataset_graph;
 mod dataset_member;
+mod dead_condition;
 mod disposal;
+mod disposal_flow;
 mod element_cast;
+mod enumeration;
 mod equatable;
 mod event_handler;
 mod exception_constructors;
@@ -79,8 +86,10 @@ mod tuple_names;
 mod unused_field;
 mod unused_value;
 mod validating_reader;
+mod value_task;
 mod value_types;
 mod visible_api;
+mod when_any;
 mod xml_derived_default;
 mod xml_schema_by_url;
 mod xml_without_reader;
@@ -222,6 +231,13 @@ const RULES: &[(&str, Entry)] = &[
     ("internal-type-not-sealed", (reach::KINDS, &[FactKind::Members], reach::not_sealed)),
     ("uninstantiated-internal-class", (reach::KINDS, &[FactKind::Members], reach::uninstantiated)),
     ("type-name-matches-namespace", (reach::KINDS, &[FactKind::Members], reach::named_like_namespace)),
+    ("disposable-lost-before-dispose", (disposal_flow::KINDS, &[FactKind::Type, FactKind::Members], disposal_flow::lost_before_dispose)),
+    ("disposable-passed-to-unawaited-task", (disposal_flow::KINDS, &[FactKind::Type, FactKind::Call], disposal_flow::passed_to_unawaited_task)),
+    ("multiple-enumeration", (enumeration::KINDS, &[FactKind::Type, FactKind::Call], enumeration::find)),
+    ("dead-conditional-code", (dead_condition::KINDS, &[FactKind::Type], dead_condition::find)),
+    ("concrete-type-preferred", (concrete_type::KINDS, &[FactKind::Type, FactKind::Shape, FactKind::Members], concrete_type::find)),
+    ("value-task-misuse", (value_task::KINDS, &[FactKind::Type, FactKind::Call], value_task::find)),
+    ("task-delay-not-cancelled-after-when-any", (when_any::KINDS, &[FactKind::Type], when_any::find)),
     ("sealed-method-for-private-interface", (&["class_declaration"], &[FactKind::Members], private_interface::find)),
 ];
 
@@ -230,6 +246,7 @@ const RULES: &[(&str, Entry)] = &[
 pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
     match name {
         "redundant-nullable-directive" | "unnecessary-nullable-directive" => return Some(Box::new(nullable_directive::NullableDirective { message, unnecessary: name == "unnecessary-nullable-directive" })),
+        "public-argument-not-validated" => return Some(Box::new(argument_null::ArgumentNull { message })),
         "namespace-does-not-match-folder" => return Some(Box::new(namespace_folder::NamespaceFolder { message })),
         _ => {}
     }
