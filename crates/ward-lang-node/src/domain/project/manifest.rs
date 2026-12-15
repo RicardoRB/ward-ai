@@ -156,14 +156,14 @@ impl Cursor {
         false
     }
 
-    fn require(&mut self, c: char) -> Read<()> {
+    fn expect(&mut self, c: char) -> Read<()> {
         self.skip_space();
         if self.eat(c) { Ok(()) } else { Err(Malformed) }
     }
 
     /// Reads a quoted string, decoding its escapes.
     fn string(&mut self) -> Read<String> {
-        self.require(QUOTE)?;
+        self.expect(QUOTE)?;
         let mut out = String::new();
         while !self.at_end() {
             let c = self.peek();
@@ -293,7 +293,7 @@ impl Parser {
                     break;
                 }
             }
-            self.cursor.require('}')?;
+            self.cursor.expect('}')?;
         }
         Ok(Value::Object(members))
     }
@@ -302,7 +302,7 @@ impl Parser {
         self.cursor.skip_space();
         let (line, column) = self.cursor.position();
         let key = self.cursor.string()?;
-        self.cursor.require(':')?;
+        self.cursor.expect(':')?;
         let value = self.value()?;
         Ok(Member {
             key,
@@ -324,7 +324,7 @@ impl Parser {
                     break;
                 }
             }
-            self.cursor.require(']')?;
+            self.cursor.expect(']')?;
         }
         Ok(Value::Array(items))
     }

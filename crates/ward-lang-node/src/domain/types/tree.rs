@@ -141,7 +141,7 @@ impl TokenCursor {
         found
     }
 
-    pub fn require(&mut self, token: &str) {
+    pub fn expect(&mut self, token: &str) {
         if !self.accept(token) {
             self.failed = true;
         }
