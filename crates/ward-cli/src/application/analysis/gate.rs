@@ -289,7 +289,8 @@ impl QualityGate for AnalysisGate {
                 skipped.extend(oversized);
                 let (run, counts) = self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed));
                 let (run, suppressed) = self.honoring(results::with_errors(run, unanalysed), &units);
-                let result = results::with_suppressed(results::result(&self.name, &run, &rules), &suppressed);
+                let result = results::with_fail_on(results::result(&self.name, &run, &rules), self.settings.fail_on);
+                let result = results::with_suppressed(result, &suppressed);
                 results::with_files(result, counts, skipped)
             }
             Err(error) => GateResult { summary: Some(error.0.clone()), stderr: error.0, ..GateResult::new(&self.name, GateStatus::ExecutionError) },

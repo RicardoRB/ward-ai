@@ -47,6 +47,16 @@ pub struct PartialGateConfiguration {
 /// One layer boundary: the layers (`from`) and the layers they must not reach (`forbidden`).
 pub type LayerBoundary = (Vec<String>, Vec<String>);
 
+/// The lowest severity of a finding that fails a `ward` check (`fail-on`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum FailOn {
+    /// Only error findings fail the check; warnings are reported.
+    #[default]
+    Error,
+    /// Warning findings fail the check too.
+    Warning,
+}
+
 /// The keys of a `ward` check that choose its rules.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AnalysisSettings {
@@ -76,6 +86,8 @@ pub struct AnalysisSettings {
     /// `eslint-disable-line <rule>` comment of the project suppresses are listed apart and do not
     /// fail the gate. Defaults to true when the key is absent.
     pub honor_suppressions: bool,
+    /// `fail-on`: the lowest severity of a confident finding that fails the gate.
+    pub fail_on: FailOn,
 }
 
 /// The `report`, `minimum-branches` and `max` keys of a `coverage` or `crap` check.

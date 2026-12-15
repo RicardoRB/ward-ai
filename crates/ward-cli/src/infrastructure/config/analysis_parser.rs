@@ -1,10 +1,10 @@
 //! The keys of a `ward` check: the rules it runs, its architecture tables, and the keys it cannot
 //! run yet.
 
-use crate::domain::config::{AnalysisSettings, LayerBoundary, WardError};
+use crate::domain::config::{AnalysisSettings, FailOn, LayerBoundary, WardError};
 use toml::{Table, Value};
 
-const KEYS: [&str; 12] = [
+const KEYS: [&str; 13] = [
     "uses",
     "enabled",
     "profiles",
@@ -17,14 +17,19 @@ const KEYS: [&str; 12] = [
     "cycles",
     "independence",
     "honor-suppressions",
+    "fail-on",
 ];
 /// Keys the check accepts but the Rust build does not honour; a check that sets one is reported
 /// as not available, never run without it.
 const UNSUPPORTED: [&str; 0] = [];
+const FAIL_ON: &str = "fail-on";
 const RULE_PREFIX: &str = "ward:";
 
 pub fn parse(at: &str, gate_type: &str, gate: &Table) -> Result<AnalysisSettings, WardError> {
     if gate_type != "ward" {
+        if gate.contains_key(FAIL_ON) {
+            return Err(WardError::new(format!("'{at}.{FAIL_ON}' is only supported for the ward check")));
+        }
         return Ok(AnalysisSettings::default());
     }
     if let Some(key) = gate.keys().find(|key| !KEYS.contains(&key.as_str())) {
@@ -45,7 +50,18 @@ pub fn parse(at: &str, gate_type: &str, gate: &Table) -> Result<AnalysisSettings
         named: Vec::new(),
         production_only: false,
         honor_suppressions: honor_suppressions(at, gate)?,
+        fail_on: fail_on(at, gate)?,
     })
+}
+
+/// `fail-on`: `error` (the default) or `warning`.
+fn fail_on(at: &str, gate: &Table) -> Result<FailOn, WardError> {
+    match gate.get(FAIL_ON).map(|value| value.as_str().map(|text| text.trim().to_ascii_lowercase())) {
+        None => Ok(FailOn::Error),
+        Some(Some(text)) if text == "error" => Ok(FailOn::Error),
+        Some(Some(text)) if text == "warning" => Ok(FailOn::Warning),
+        Some(_) => Err(WardError::new(format!("'{at}.{FAIL_ON}' must be one of error and warning"))),
+    }
 }
 
 /// `honor-suppressions`: on unless the check says `false`.
@@ -220,6 +236,17 @@ mod tests {
         assert!(parse("checks.w", "ward", &table("")).unwrap().honor_suppressions);
         assert!(!parse("checks.w", "ward", &table("honor-suppressions = false")).unwrap().honor_suppressions);
         assert_eq!(error("honor-suppressions = \"no\""), "'checks.w.honor-suppressions' must be true or false");
+    }
+
+    #[test]
+    fn fail_on_is_error_unless_the_check_says_warning() {
+        let read = |text: &str| parse("checks.w", "ward", &table(text)).unwrap().fail_on;
+        assert_eq!((read(""), read("fail-on = \"error\""), read("fail-on = \" Warning \"")), (FailOn::Error, FailOn::Error, FailOn::Warning));
+        for value in ["\"note\"", "\"\"", "true"] {
+            assert_eq!(error(&format!("fail-on = {value}")), "'checks.w.fail-on' must be one of error and warning");
+        }
+        let other = parse("checks.p", "pytest", &table("fail-on = \"warning\""));
+        assert_eq!(other.unwrap_err().0, "'checks.p.fail-on' is only supported for the ward check");
     }
 
     #[test]

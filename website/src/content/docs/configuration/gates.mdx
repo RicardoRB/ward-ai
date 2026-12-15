@@ -859,6 +859,19 @@ uses = "ward"
 honor-suppressions = false
 ```
 
+### Failing on warnings
+
+By default a `ward` check fails only on findings of error severity; findings of warning severity are
+reported and the check still passes. `fail-on = "warning"` makes a warning fail the check too. The
+default is `"error"`. Findings Ward is less sure of (low confidence) are listed apart and never fail
+the check, whatever `fail-on` says. Only a `ward` check accepts the key.
+
+```toml
+[checks.ward]
+uses = "ward"
+fail-on = "warning"
+```
+
 ### Java dependency edges
 
 The `ward` gate also resolves Java imports and type names to the project's own source files. An
@@ -1089,7 +1102,7 @@ rules = [
 A file with a syntax error is not checked by these rules. It is reported as an execution error, and
 the gate does not pass. Limits are not keys of the check: a `ward` check accepts only `uses`,
 `enabled`, `profiles`, `rules`, `rules-file`, `architecture-file`, `java-classpath`, `layers`,
-`cycles`, `independence` and `honor-suppressions`. Tune a limit in [`ward-rules.toml`](/configuration/ward-rules/).
+`cycles`, `independence`, `honor-suppressions` and `fail-on`. Tune a limit in [`ward-rules.toml`](/configuration/ward-rules/).
 
 ## Which rule goes in which file
 

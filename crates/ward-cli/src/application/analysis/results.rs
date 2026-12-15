@@ -2,6 +2,7 @@
 //! findings.
 
 use super::suppressed::Suppressed;
+use crate::domain::config::FailOn;
 use crate::domain::finding::{Certainty, Finding, FindingSeverity, FindingStep, GateFindings, GateSection, SuppressedFinding};
 use crate::domain::gate::{FileCounts, GateResult, GateStatus, SkippedFile};
 use std::collections::BTreeMap;
@@ -36,6 +37,17 @@ pub fn result(name: &str, run: &RuleRunResult, rules: &[RuleDefinition]) -> Gate
         sections: sections(run.findings(), rules),
         ..GateResult::new(name, status(run, errors))
     }
+}
+
+/// `result` failing on its confident warnings too when the check says `fail-on = "warning"`.
+/// Findings of low certainty are never counted, so they never fail the gate.
+pub fn with_fail_on(result: GateResult, fail_on: FailOn) -> GateResult {
+    let warnings = result.warnings.unwrap_or(0);
+    log::debug!("event=ward-fail-on level={fail_on:?} warnings={warnings} status={:?}", result.status);
+    if fail_on == FailOn::Warning && warnings > 0 && result.status == GateStatus::Passed {
+        return GateResult { status: GateStatus::Failed, ..result };
+    }
+    result
 }
 
 /// `run` with more execution errors, such as the files that were not analysed.
@@ -248,6 +260,21 @@ mod tests {
         assert_eq!(result.summary.as_deref(), Some("1 rule(s), 0 finding(s)"));
         assert_eq!((result.sections[0].errors, result.findings.low().count(), result.findings.confident().count()), (0, 1, 0));
         assert_eq!(result.findings.items()[0].certainty, Certainty::Low);
+    }
+
+    #[test]
+    fn fail_on_decides_whether_confident_warnings_fail_the_gate() {
+        let rules = [rule("ward:python/a", "naming")];
+        let status = |findings: Vec<AnalysisFinding>, fail_on| with_fail_on(result("ward", &run(findings), &rules), fail_on).status;
+        let warning = || finding("ward:python/a", AnalysisSeverity::Warning, "x.py", 1);
+        let error = || finding("ward:python/a", AnalysisSeverity::Error, "x.py", 2);
+        assert_eq!(status(vec![warning()], FailOn::Error), GateStatus::Passed);
+        assert_eq!(status(vec![warning()], FailOn::Warning), GateStatus::Failed);
+        assert_eq!(status(vec![warning().with_certainty(Certainty::Low)], FailOn::Warning), GateStatus::Passed);
+        assert_eq!(status(Vec::new(), FailOn::Warning), GateStatus::Passed);
+        assert_eq!((status(vec![error()], FailOn::Error), status(vec![error()], FailOn::Warning)), (GateStatus::Failed, GateStatus::Failed));
+        let broken = RuleRunResult::new(vec![warning()], vec![RuleExecutionError { rule_id: None, path: None, reason: "x".to_owned() }], Vec::new());
+        assert_eq!(with_fail_on(result("ward", &broken, &rules), FailOn::Warning).status, GateStatus::ExecutionError);
     }
 
     #[test]
