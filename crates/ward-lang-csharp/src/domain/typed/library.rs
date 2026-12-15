@@ -4,7 +4,8 @@
 
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
+use crate::domain::syntax::{child, has_token};
+use ward_analysis_api::domain::types::{CallTarget, TypeRef, UnitTypeFacts};
 
 /// The node kinds that only wrap the expression they hold.
 const WRAPPERS: [&str; 11] = [
@@ -128,5 +129,46 @@ pub(super) fn is_stringish(node: &SyntaxNode) -> bool {
     match inner.children.as_slice() {
         [left, plus, right] if text(plus) == "+" => is_stringish(left) || is_stringish(right),
         _ => string_literal(inner).is_some() || inner.kind.starts_with("interpolated_"),
+    }
+}
+
+/// A key that is a name, a literal or a chain of members: reading it twice gives the same value.
+pub(super) fn stable_key(key: &SyntaxNode) -> bool {
+    let inner = core(key);
+    match inner.kind.as_str() {
+        "simple_name" | "literal" => true,
+        _ => matches!(inner.children.as_slice(), [receiver, dot, _] if text(dot) == "." && stable_key(receiver)),
+    }
+}
+
+/// The method the call `node` resolves to, when its declaring type is the library type `declaring`.
+pub(super) fn call_of<'t>(types: &'t UnitTypeFacts, node: &SyntaxNode, declaring: &str) -> Option<&'t CallTarget> {
+    types.call_target(&node.span).filter(|t| t.declaring_type.as_ref().is_some_and(|d| d.name == declaring && d.array_depth == 0))
+}
+
+/// The condition and the branch of an `if` that has no `else`.
+pub(super) fn plain_if(node: &SyntaxNode) -> Option<(&SyntaxNode, &SyntaxNode)> {
+    if node.kind != "if_statement" || has_token(node, "else") {
+        return None;
+    }
+    let condition = child(node, "boolean_expression")?.children.first()?;
+    Some((core(condition), child(node, "embedded_statement")?))
+}
+
+/// The operand of `!operand`.
+pub(super) fn negated(node: &SyntaxNode) -> Option<&SyntaxNode> {
+    match node.children.as_slice() {
+        [op, operand] if node.kind == "unary_expression" && op.kind == "logical_negation_operator" => Some(core(operand)),
+        _ => None,
+    }
+}
+
+/// The expression of the one statement a branch holds, with or without braces.
+pub(super) fn sole_expression(branch: &SyntaxNode) -> Option<&SyntaxNode> {
+    match (branch.kind.as_str(), branch.children.as_slice()) {
+        ("expression_statement", [expression, _]) => Some(core(expression)),
+        ("block", [_, list, _]) => sole_expression(list),
+        ("embedded_statement" | "statement" | "statement_list", [only]) => sole_expression(only),
+        _ => None,
     }
 }

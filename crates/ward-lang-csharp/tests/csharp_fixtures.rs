@@ -104,7 +104,12 @@ fn with_project_types(supports: &[FrontendSupport], units: &[SourceUnit], framew
 /// The target framework a case file names with a suffix such as `-net6` or `-net48`.
 fn framework_of(file: &Path) -> Option<&'static str> {
     let stem = file.file_stem()?.to_string_lossy().into_owned();
-    ["net6.0", "net7.0", "net48"].into_iter().find(|moniker| stem.ends_with(&format!("-{}", moniker.trim_end_matches(".0"))))
+    ["net6.0", "net7.0", "net8.0", "net10.0", "net48"].into_iter().find(|moniker| stem.ends_with(&format!("-{}", moniker.trim_end_matches(".0"))))
+}
+
+/// The framework a marker file beside the fixture names: `net10.txt` for .NET 10, `net8.txt` for .NET 8.
+fn marked_framework(file: &Path) -> Option<&'static str> {
+    [("net10.txt", "net10.0"), ("net8.txt", "net8.0")].into_iter().find(|(marker, _)| file.with_file_name(marker).is_file()).map(|(_, moniker)| moniker)
 }
 
 /// The frontend with the facts of the `types.json` beside the fixture, when it has one.
@@ -112,7 +117,7 @@ fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path, rule: 
     let types = file.with_file_name("types.json");
     if !types.is_file() {
         if rule.capability() == RuleCapability::Types {
-            return with_project_types(&engine.1, units, framework_of(file).or_else(|| file.with_file_name("net8.txt").is_file().then_some("net8.0")));
+            return with_project_types(&engine.1, units, framework_of(file).or_else(|| marked_framework(file)));
         }
         return engine.1.clone();
     }
@@ -220,7 +225,7 @@ fn every_csharp_rule_matches_its_fixtures() {
             failures.push(format!("{}: {why}", rule.id()));
         }
     }
-    assert_eq!(ran, 381, "every C# rule has fixtures");
+    assert_eq!(ran, 387, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
 }
 

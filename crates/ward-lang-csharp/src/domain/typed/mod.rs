@@ -2,6 +2,7 @@
 //! and the calls that resolve to one method. A fact that is unknown makes the check report
 //! nothing. A rule body names one with `check = "csharp-typed"` and `rule = "<name>"`.
 
+mod cancellation;
 mod case_only;
 mod could_be_static;
 mod dataset_member;
@@ -13,6 +14,7 @@ mod has_flag;
 mod hierarchy;
 mod incorrect_suffix;
 mod interfaces;
+mod json_parse;
 mod library;
 mod linq;
 mod logging;
@@ -20,10 +22,14 @@ mod memory;
 mod operator_alternate;
 mod overridable_call;
 mod parameter_names;
+mod paths;
 mod pointer_field;
 mod property_get_method;
+mod range_indexer;
+mod regex_calls;
 mod root_store_add;
 mod serialized;
+mod sets;
 mod should_be_property;
 mod spans;
 mod streams;
@@ -121,6 +127,12 @@ const RULES: &[(&str, Entry)] = &[
     ("serialized-type-with-pointer-field", (serialized::KINDS, &[FactKind::Members], pointer_field::find)),
     ("insecure-xml-processing", (&["class_declaration"], &[FactKind::Members], xml_derived_default::find)),
     ("xml-parsed-without-xml-reader", (xml_without_reader::KINDS, &[FactKind::Type], xml_without_reader::find)),
+    ("contains-call-redundant-for-sets", (sets::KINDS, &[FactKind::Type], sets::find)),
+    ("path-combine-overload-preferred", (paths::KINDS, &[FactKind::Type, FactKind::Call], paths::find)),
+    ("json-element-parse-preferred", (json_parse::KINDS, &[FactKind::Type, FactKind::Call], json_parse::find)),
+    ("regex-is-match-before-match", (regex_calls::KINDS, &[FactKind::Type, FactKind::Call], regex_calls::find)),
+    ("cancellation-token-not-forwarded", (cancellation::KINDS, &[FactKind::Type, FactKind::Call], cancellation::find)),
+    ("range-indexer-instead-of-as-span", (range_indexer::KINDS, &[FactKind::Type, FactKind::Call], range_indexer::find)),
 ];
 
 /// The check of the rule called `name`, reporting `message`.

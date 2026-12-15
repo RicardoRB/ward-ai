@@ -111,6 +111,8 @@ ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/Linq
 ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2913 | tp | braceless if assignment
 ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:813 | tp | braceless foreach yield return
 ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:91 | tp | braceless foreach yield return
+ward:csharp/cancellation-token-not-forwarded | clean-architecture/sample/tests/NimblePros.SampleToDo.UnitTests/NoOpMediator.cs:7 | tp | Task.Delay is called without the token the method receives
+ward:csharp/cancellation-token-not-forwarded | clean-architecture/tests/Clean.Architecture.UnitTests/NoOpMediator.cs:7 | tp | Task.Delay is called without the token the method receives
 ward:csharp/cleartext-transport | eshop/src/WebApp/Extensions/Extensions.cs:82 | tp | RequireHttpsMetadata = false on the web app OIDC options
 ward:csharp/cleartext-transport | eshop/src/WebhookClient/Extensions/Extensions.cs:58 | tp | RequireHttpsMetadata = false on the webhook client OIDC options
 ward:csharp/cleartext-transport | eshop/src/eShop.ServiceDefaults/AuthenticationExtensions.cs:39 | tp | RequireHttpsMetadata = false on the JWT bearer options
