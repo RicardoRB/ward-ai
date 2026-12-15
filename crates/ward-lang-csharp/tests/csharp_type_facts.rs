@@ -147,10 +147,10 @@ fn a_name_the_project_cannot_see_through_is_unknown() {
 fn a_type_of_the_library_is_unknown_and_so_is_one_hidden_by_an_inner_using() {
     let p = project(&[
         ("Models.cs", "namespace Shop { public class Order {} }"),
-        ("K.cs", "using System.Text;\nnamespace Shop.App { class K { StringBuilder b; Order o; } }"),
-        ("Hidden.cs", "namespace Shop { namespace App { using System.Text; class H { Order o; } } }"),
+        ("K.cs", "using System.Diagnostics;\nnamespace Shop.App { class K { Stopwatch b; Order o; } }"),
+        ("Hidden.cs", "namespace Shop { namespace App { using System.Diagnostics; class H { Order o; } } }"),
     ]);
-    assert_eq!(p.type_at("K.cs", "type_", "StringBuilder"), None);
+    assert_eq!(p.type_at("K.cs", "type_", "Stopwatch"), None);
     assert_eq!(p.type_at("K.cs", "type_", "Order").as_deref(), Some("Shop.Order"));
     assert_eq!(p.type_at("Hidden.cs", "type_", "Order"), None);
 }
