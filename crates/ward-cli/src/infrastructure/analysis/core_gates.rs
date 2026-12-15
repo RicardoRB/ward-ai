@@ -182,7 +182,7 @@ mod tests {
     }
 
     fn git(dir: &std::path::Path, arguments: &[&str]) {
-        let status = std::process::Command::new("git").args(["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]).args(arguments).current_dir(dir).status();
+        let status = ward_native_gates::infrastructure::process::git_command().args(["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]).args(arguments).current_dir(dir).status();
         assert!(status.is_ok_and(|status| status.success()), "git {arguments:?}");
     }
 

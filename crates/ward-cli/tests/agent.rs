@@ -205,7 +205,7 @@ fn a_hook_event_that_edits_a_minified_looking_file_gets_it_analysed() {
 fn the_turn_end_check_analyses_a_minified_looking_file_the_turn_changed() {
     let repository = minified_looking_project();
     fs::remove_dir(repository.0.join(".git")).expect("fake git dir");
-    let init = Command::new("git").args(["init", "-q"]).current_dir(&repository.0).status();
+    let init = ward_native_gates::infrastructure::process::git_command().args(["init", "-q"]).current_dir(&repository.0).status();
     if !init.is_ok_and(|status| status.success()) {
         return;
     }

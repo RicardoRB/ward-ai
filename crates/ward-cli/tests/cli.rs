@@ -511,7 +511,7 @@ fn loop_ends_with_the_agent_error_or_the_timeout_of_the_agent() {
 #[test]
 fn loop_refuses_a_dirty_working_tree_unless_it_is_allowed() {
     let project = Project::from("loop");
-    let git = Command::new("git").args(["init", "-q"]).current_dir(&project.0).status().expect("git");
+    let git = ward_native_gates::infrastructure::process::git_command().args(["init", "-q"]).current_dir(&project.0).status().expect("git");
     assert!(git.success());
     fs::write(project.0.join("untracked"), "").expect("file");
     let (text, code) = project.normalised(&["loop", "x", "--agent-command", "true"]);

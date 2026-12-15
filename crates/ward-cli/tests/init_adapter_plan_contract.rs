@@ -5,7 +5,6 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use ward_cli::application::init::service::InitService;
@@ -147,7 +146,7 @@ fn the_gradle_build_file_matches_its_plan() {
 #[test]
 fn the_hooks_match_their_plan_beside_a_user_hook_and_after_an_install() {
     let directory = Directory::new();
-    let status = Command::new("git").args(["init", "-q"]).current_dir(&directory.0).status().expect("git init");
+    let status = ward_native_gates::infrastructure::process::git_command().args(["init", "-q"]).current_dir(&directory.0).status().expect("git init");
     assert!(status.success(), "git init");
     directory.write(".git/hooks/pre-commit", "#!/bin/sh\necho user\n");
     let project = Project::new(directory.0.clone(), Language::Java, BuildTool::Maven, Framework::None);

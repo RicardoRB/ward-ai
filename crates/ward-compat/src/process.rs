@@ -29,7 +29,12 @@ impl Run {
 /// # Panics
 /// When the process cannot start, such as a toolchain that is not installed.
 pub fn exec(program: &Path, args: &[&str], dir: &Path, env: &Env) -> Run {
-    let output = Command::new(program)
+    let mut command = Command::new(program);
+    // The hook of a linked worktree exports these; they would send every git of a cell to that repository.
+    for variable in ["GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "GIT_OBJECT_DIRECTORY", "GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_GRAFT_FILE", "GIT_INDEX_FILE", "GIT_NO_REPLACE_OBJECTS", "GIT_REPLACE_REF_BASE", "GIT_PREFIX", "GIT_SHALLOW_FILE", "GIT_COMMON_DIR"] {
+        command.env_remove(variable);
+    }
+    let output = command
         .args(args)
         .current_dir(dir)
         .env_remove("CARGO")

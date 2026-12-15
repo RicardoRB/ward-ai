@@ -37,7 +37,7 @@ impl Directory {
     /// A Git repository with a Cargo package, which init configures without a build tool on PATH.
     fn cargo() -> Directory {
         let dir = Directory::new("cargo");
-        assert!(Command::new("git").args(["init", "-q"]).current_dir(&dir.0).status().expect("git").success());
+        assert!(ward_native_gates::infrastructure::process::git_command().args(["init", "-q"]).current_dir(&dir.0).status().expect("git").success());
         dir.write("Cargo.toml", "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
         dir.write("src/main.rs", "fn main() {}\n");
         dir
@@ -46,7 +46,7 @@ impl Directory {
     /// A Git repository with a Maven project and a fake `mvn` in `bin/`.
     fn maven() -> Directory {
         let dir = Directory::new("maven");
-        assert!(Command::new("git").args(["init", "-q"]).current_dir(&dir.0).status().expect("git").success());
+        assert!(ward_native_gates::infrastructure::process::git_command().args(["init", "-q"]).current_dir(&dir.0).status().expect("git").success());
         dir.write("pom.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\">\n  <modelVersion>4.0.0</modelVersion>\n  <groupId>com.acme</groupId>\n  <artifactId>app</artifactId>\n  <version>1.0.0</version>\n  <properties>\n    <maven.compiler.release>21</maven.compiler.release>\n  </properties>\n</project>\n");
         dir.write("src/main/java/com/acme/app/App.java", "package com.acme.app;\npublic class App {}\n");
         dir.write("bin/mvn", "#!/bin/sh\necho 'Apache Maven 3.9.11 (x)'\necho 'Java version: 25.0.5, vendor: Eclipse Adoptium'\n");
