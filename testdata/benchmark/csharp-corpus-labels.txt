@@ -2807,3 +2807,19 @@ ward:csharp/unused-expression-value | newtonsoft-json/Src/Newtonsoft.Json/JsonRe
 ward:csharp/unused-expression-value | newtonsoft-json/Src/Newtonsoft.Json/Linq/JObject.cs:424 | tp | the call returns a value and the statement drops it
 ward:csharp/unused-expression-value | newtonsoft-json/Src/Newtonsoft.Json/Serialization/MemoryTraceWriter.cs:90 | tp | the call returns a value and the statement drops it
 ward:csharp/unused-expression-value | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ReflectionUtils.cs:211 | tp | the call returns a value and the statement drops it
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataSetConverterTests.cs:141 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataSetConverterTests.cs:164 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataSetConverterTests.cs:208 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataSetConverterTests.cs:270 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataSetConverterTests.cs:467 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataSetConverterTests.cs:48 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataSetConverterTests.cs:93 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataTableConverterTests.cs:210 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataTableConverterTests.cs:258 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataTableConverterTests.cs:403 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataTableConverterTests.cs:494 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataTableConverterTests.cs:510 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataTableConverterTests.cs:58 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataTableConverterTests.cs:603 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DataTableConverterTests.cs:681 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one
+ward:csharp/unsafe-dataset-in-deserialized-graph | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/DeserializeDataSet.cs:63 | tp | Json.NET reads a DataSet or DataTable, or a type that holds one

@@ -10,8 +10,11 @@ sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/
 
 [[rule]]
 name = "information-disclosure-flow"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA3004"]
+cwe = ["CWE-209"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca3004", "https://learn.microsoft.com/en-us/dotnet/api/system.exception.stacktrace", "https://learn.microsoft.com/en-us/dotnet/api/system.exception.message", "https://learn.microsoft.com/en-us/dotnet/api/system.web.httpresponse.write", "https://cwe.mitre.org/data/definitions/209.html"]
 
 [[rule]]
 name = "xml-schema-added-by-url"
@@ -104,18 +107,27 @@ sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/
 
 [[rule]]
 name = "certificate-flows-to-root-store"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA5381"]
+cwe = ["CWE-295"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5381", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509store", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.storename", "https://cwe.mitre.org/data/definitions/295.html"]
 
 [[rule]]
 name = "kdf-iteration-count-from-flow"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA5388"]
+cwe = ["CWE-916"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5388", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.rfc2898derivebytes", "https://cwe.mitre.org/data/definitions/916.html"]
 
 [[rule]]
 name = "archive-entry-path-traversal"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA5389"]
+cwe = ["CWE-22"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5389", "https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.ziparchiveentry.fullname", "https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.zipfileextensions.extracttofile", "https://learn.microsoft.com/en-us/dotnet/api/system.io.path.getfullpath", "https://cwe.mitre.org/data/definitions/22.html"]
 
 [[rule]]
 name = "encryptor-iv-mismatch"
@@ -124,8 +136,11 @@ dotnet-analyzers = ["CA5401", "CA5402"]
 
 [[rule]]
 name = "dataset-read-xml-untrusted-input"
+presets = ["standard", "strict"]
 category = "security"
-dotnet-analyzers = ["CA2350", "CA2351", "CA2361"]
+dotnet-analyzers = ["CA2350", "CA2351"]
+cwe = ["CWE-502"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2350", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2351", "https://learn.microsoft.com/en-us/dotnet/api/system.data.dataset.readxml", "https://learn.microsoft.com/en-us/dotnet/api/system.data.datatable.readxml", "https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/dataset-datatable-dataview/security-guidance", "https://cwe.mitre.org/data/definitions/502.html"]
 
 [[rule]]
 name = "unsafe-dataset-in-serializable-type"
@@ -137,8 +152,11 @@ sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/
 
 [[rule]]
 name = "unsafe-dataset-in-deserialized-graph"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA2354", "CA2355", "CA2356"]
+cwe = ["CWE-502"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2354", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2355", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2356", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.iformatter.deserialize", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.serialization.xmlserializer", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.datacontractserializer", "https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/dataset-datatable-dataview/security-guidance", "https://cwe.mitre.org/data/definitions/502.html"]
 
 [[rule]]
 name = "sealed-method-for-private-interface"
@@ -275,3 +293,8 @@ category = "security"
 dotnet-analyzers = ["CA5376"]
 cwe = ["CWE-319"]
 sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5376", "https://cwe.mitre.org/data/definitions/319.html"]
+
+[[rule]]
+name = "dataset-read-xml-in-generated-class"
+category = "security"
+dotnet-analyzers = ["CA2361"]

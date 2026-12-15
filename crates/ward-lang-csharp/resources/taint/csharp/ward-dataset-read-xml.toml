@@ -1,0 +1,127 @@
+# DataSet and DataTable XML reads of C# code, written for Ward from the System.Data documentation and the .NET guidance on
+# DataSet and DataTable security: ReadXml builds tables, types and constraints from the document it reads, so a document
+# that a request supplies can exhaust memory or choose types. The body of a request is a source here as well as the
+# values of sources.toml, since an action reads a document from it.
+
+
+[[sources]]
+kind = "member"
+name = "Body"
+qualifier = "Request"
+
+[[sources]]
+kind = "member"
+name = "Body"
+qualifier = "request"
+
+[[sources]]
+kind = "member"
+name = "Body"
+receiver = "HttpRequest"
+
+[[sinks]]
+kind = "call"
+name = "ReadXml"
+receiver = "DataSet"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "ReadXml"
+receiver = "DataTable"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "short"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "double"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "decimal"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "byte"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "bool"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "Guid"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt32"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt64"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt16"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDouble"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDecimal"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToBoolean"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToByte"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "Guid"

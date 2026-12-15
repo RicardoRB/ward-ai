@@ -2,12 +2,14 @@
 //! and the calls that resolve to one method. A fact that is unknown makes the check report
 //! nothing. A rule body names one with `check = "csharp-typed"` and `rule = "<name>"`.
 
+mod archive_entry;
 mod callback_calls;
 mod cancellation;
 mod case_only;
 mod collection_expression;
 mod collection_initializer;
 mod could_be_static;
+mod dataset_graph;
 mod dataset_member;
 mod disposal;
 mod element_cast;
@@ -27,6 +29,7 @@ mod hierarchy;
 mod incorrect_suffix;
 mod interfaces;
 mod json_parse;
+mod kdf_iterations;
 mod lambda_types;
 mod library;
 mod linq;
@@ -51,6 +54,7 @@ mod reference_cycle;
 mod regex_calls;
 mod response_headers;
 mod root_store_add;
+mod scope_values;
 mod serialized;
 mod sets;
 mod should_be_property;
@@ -155,6 +159,10 @@ const RULES: &[(&str, Entry)] = &[
     ("collection-expression-preferred", (collection_expression::KINDS, &[FactKind::Type, FactKind::Call], collection_expression::find)),
     ("member-access-this-qualification", (this_qualification::KINDS, &[FactKind::Type, FactKind::Call], this_qualification::find)),
     ("certificate-added-to-root-store", (&["primary_expression", "simple_name", "object_creation_expression"], &[FactKind::Type], root_store_add::find)),
+    ("certificate-flows-to-root-store", (&["primary_expression", "simple_name", "object_creation_expression"], &[FactKind::Type], root_store_add::find_through_local)),
+    ("archive-entry-path-traversal", (archive_entry::KINDS, &[FactKind::Type], archive_entry::find)),
+    ("kdf-iteration-count-from-flow", (kdf_iterations::KINDS, &[FactKind::Type], kdf_iterations::find)),
+    ("unsafe-dataset-in-deserialized-graph", (dataset_graph::KINDS, &[FactKind::Type, FactKind::Members], dataset_graph::find)),
     ("parameter-name-differs-from-base", (&["class_declaration"], &[FactKind::Members], parameter_names::find)),
     ("excessive-inheritance-depth", (&["class_declaration"], &[FactKind::Members], hierarchy::excessive_depth)),
     ("exception-type-not-public", (&["class_declaration"], &[FactKind::Members], hierarchy::exception_not_public)),

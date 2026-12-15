@@ -1,0 +1,381 @@
+# Exception details in the response of C# code, written for Ward from the System.Exception and ASP.NET Core
+# documentation: the message, the stack trace and the text form of an exception name types, files and queries of the
+# program, which tells whoever reads the response where to attack. A variable is typed where the code declares it, as
+# the parameter of a catch clause does, so the exception types below are the ones a catch clause names.
+
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "Exception"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "Exception"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "Exception"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "Exception"
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "ArgumentException"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "ArgumentException"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "ArgumentException"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "ArgumentException"
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "InvalidOperationException"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "InvalidOperationException"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "InvalidOperationException"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "InvalidOperationException"
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "IOException"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "IOException"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "IOException"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "IOException"
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "SqlException"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "SqlException"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "SqlException"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "SqlException"
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "DbException"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "DbException"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "DbException"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "DbException"
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "DbUpdateException"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "DbUpdateException"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "DbUpdateException"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "DbUpdateException"
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "HttpRequestException"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "HttpRequestException"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "HttpRequestException"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "HttpRequestException"
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "FormatException"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "FormatException"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "FormatException"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "FormatException"
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "NullReferenceException"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "NullReferenceException"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "NullReferenceException"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "NullReferenceException"
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "JsonException"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "JsonException"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "JsonException"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "JsonException"
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "TimeoutException"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "TimeoutException"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "TimeoutException"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "TimeoutException"
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "UnauthorizedAccessException"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "UnauthorizedAccessException"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "UnauthorizedAccessException"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "UnauthorizedAccessException"
+
+[[sources]]
+kind = "member"
+name = "StackTrace"
+receiver = "NotSupportedException"
+
+[[sources]]
+kind = "member"
+name = "Message"
+receiver = "NotSupportedException"
+
+[[sources]]
+kind = "member"
+name = "Source"
+receiver = "NotSupportedException"
+
+[[sources]]
+kind = "call"
+name = "ToString"
+receiver = "NotSupportedException"
+
+[[sinks]]
+kind = "call"
+name = "Write"
+qualifier = "Response"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "WriteAsync"
+qualifier = "Response"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Content"
+qualifier = "<none>"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "BadRequest"
+qualifier = "<none>"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Ok"
+qualifier = "<none>"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Problem"
+qualifier = "<none>"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Json"
+qualifier = "<none>"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "StatusCode"
+qualifier = "<none>"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "UnprocessableEntity"
+qualifier = "<none>"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Conflict"
+qualifier = "<none>"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "NotFound"
+qualifier = "<none>"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Text"
+qualifier = "Results"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "BadRequest"
+qualifier = "Results"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Ok"
+qualifier = "Results"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Problem"
+qualifier = "Results"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Json"
+qualifier = "Results"
+arguments = [0]
