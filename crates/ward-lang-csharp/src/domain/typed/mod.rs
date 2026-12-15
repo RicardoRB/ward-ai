@@ -7,10 +7,14 @@ mod collection_expression;
 mod could_be_static;
 mod dataset_member;
 mod disposal;
+mod element_cast;
 mod equatable;
+mod event_handler;
+mod exposed_list;
 mod exception_constructors;
 mod exceptions;
 mod explicit_interface;
+mod file_directive;
 mod format_string;
 mod framework;
 mod has_flag;
@@ -32,6 +36,7 @@ mod pointer_field;
 mod project;
 mod property_get_method;
 mod range_operator;
+mod response_headers;
 mod root_store_add;
 mod serialized;
 mod should_be_property;
@@ -39,6 +44,7 @@ mod spans;
 mod streams;
 mod strings;
 mod switch_enum;
+mod sync_in_async;
 mod tasks;
 mod this_qualification;
 mod tree;
@@ -148,6 +154,12 @@ const RULES: &[(&str, Entry)] = &[
     ("base-class-method-hidden", (&["class_declaration"], &[FactKind::Members], hidden_method::find)),
     ("public-type-could-be-internal", (visible_api::PUBLIC_KINDS, &[FactKind::Members, FactKind::Shape], visible_api::public_in_executable)),
     ("reference-parameter-on-visible-method", (visible_api::REFERENCE_KINDS, &[FactKind::Type, FactKind::Members], visible_api::reference_parameter)),
+    ("dispose-without-suppress-finalize", (disposal::KINDS, &[FactKind::Members, FactKind::Type], disposal::without_suppress_finalize)),
+    ("generic-list-exposed", (exposed_list::KINDS, &[FactKind::Members, FactKind::Type], exposed_list::find)),
+    ("sync-call-in-async-method", (sync_in_async::KINDS, &[FactKind::Type], sync_in_async::find)),
+    ("cast-or-of-type-incompatible", (element_cast::KINDS, &[FactKind::Type], element_cast::find)),
+    ("non-generic-event-handler-delegate", (event_handler::KINDS, &[FactKind::Members, FactKind::Type], event_handler::find)),
+    ("max-response-headers-length", (response_headers::KINDS, &[FactKind::Type, FactKind::Constant], response_headers::find)),
     ("exception-in-unexpected-member", (exceptions::KINDS, &[FactKind::Type, FactKind::Members], exceptions::find)),
 ];
 
@@ -157,6 +169,17 @@ pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
     if name == "redundant-nullable-directive" {
         return Some(Box::new(nullable_directive::NullableDirective { message }));
     }
+    if let Some(which) = file_directive_rule(name) {
+        return Some(Box::new(file_directive::FileDirective { message, which }));
+    }
     let (_, (kinds, facts, find)) = RULES.iter().find(|(rule, _)| *rule == name)?;
     Some(Box::new(Typed { message, kinds, facts, find: *find }))
+}
+
+fn file_directive_rule(name: &str) -> Option<file_directive::Directive> {
+    match name {
+        "file-program-directive-whitespace" => Some(file_directive::Directive::Whitespace),
+        "file-program-shebang-missing" => Some(file_directive::Directive::Shebang),
+        _ => None,
+    }
 }

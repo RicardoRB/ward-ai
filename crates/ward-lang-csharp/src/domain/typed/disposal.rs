@@ -146,3 +146,35 @@ fn takes_one_bool(method: &SyntaxNode) -> bool {
     let Some(list) = child(method, "parameter_list") else { return false };
     matches!(children(list, "parameter").collect::<Vec<_>>().as_slice(), [only] if child(only, "type_").is_some_and(|t| text(t) == "bool"))
 }
+
+/// `dispose-without-suppress-finalize`: the public `Dispose()` of a disposable class that can be
+/// derived from or has a finalizer, with a body that neither calls `GC.SuppressFinalize` nor hands
+/// over to another method of the class by a bare name, nor calls `base`.
+pub(super) fn without_suppress_finalize(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
+    let mut found = Vec::new();
+    for (decl, _) in classes(root, types).filter(|(_, m)| implements_disposable(m)) {
+        let has_finalizer = decl.members.iter().any(|m| m.body.kind == "finalizer_declaration");
+        if decl.mods.contains("sealed") && !has_finalizer {
+            continue;
+        }
+        let disposals = decl.members.iter().filter(|m| plain_dispose(m)).filter(|m| !suppresses_or_defers(m.body));
+        found.extend(disposals.filter_map(|m| child(m.body, "member_name")).map(|name| name.span));
+    }
+    found
+}
+
+/// A public instance `Dispose()` with a body that nothing overrides or hides.
+fn plain_dispose(member: &Member<'_>) -> bool {
+    let no_parameters = child(member.body, "parameter_list").is_none_or(|l| children(l, "parameter").next().is_none());
+    member.body.kind == "method_declaration"
+        && member_name(member) == "Dispose"
+        && no_parameters
+        && member.mods.contains("public")
+        && ["override", "abstract", "static", "extern", "new"].iter().all(|m| !member.mods.contains(*m))
+        && child(member.body, "method_body").is_some()
+}
+
+fn suppresses_or_defers(method: &SyntaxNode) -> bool {
+    let body = child(method, "method_body").map(text).unwrap_or_default();
+    body.contains("SuppressFinalize") || body.contains("base.") || calls_other_method(method)
+}

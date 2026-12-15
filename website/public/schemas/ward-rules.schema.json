@@ -674,6 +674,25 @@
         }
       }
     },
+    "ward:csharp/cast-or-of-type-incompatible": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/cdk-open-security-group": {
       "type": "object",
       "additionalProperties": false,
@@ -1609,6 +1628,25 @@
       }
     },
     "ward:csharp/dispose-without-base-call": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/dispose-without-suppress-finalize": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -2891,6 +2929,44 @@
         }
       }
     },
+    "ward:csharp/file-program-directive-whitespace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/file-program-shebang-missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/file-scoped-namespace": {
       "type": "object",
       "additionalProperties": false,
@@ -2930,6 +3006,25 @@
       }
     },
     "ward:csharp/general-exception-catch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/generic-list-exposed": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -4018,6 +4113,25 @@
         }
       }
     },
+    "ward:csharp/max-response-headers-length": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/member-access-order": {
       "type": "object",
       "additionalProperties": false,
@@ -4327,6 +4441,25 @@
       }
     },
     "ward:csharp/non-generic-collection-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/non-generic-event-handler-delegate": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -6601,6 +6734,25 @@
       }
     },
     "ward:csharp/symbol-and-member-assigned-in-one-statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/sync-call-in-async-method": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -118967,6 +119119,7 @@
               "csharp.cancellation-check-throw-helper",
               "csharp.cancellation-token-not-last",
               "csharp.case-conversion-before-comparison",
+              "csharp.cast-or-of-type-incompatible",
               "csharp.cdk-open-security-group",
               "csharp.cdk-public-bucket",
               "csharp.cdk-unencrypted-storage",
@@ -119016,6 +119169,7 @@
               "csharp.disposable-type-without-finalizer",
               "csharp.dispose-pattern-incomplete",
               "csharp.dispose-without-base-call",
+              "csharp.dispose-without-suppress-finalize",
               "csharp.disposed-guard-throw-helper",
               "csharp.documentation-blank-line",
               "csharp.documentation-default-summary",
@@ -119080,9 +119234,12 @@
               "csharp.file-header-required",
               "csharp.file-header-summary-required",
               "csharp.file-name-first-type",
+              "csharp.file-program-directive-whitespace",
+              "csharp.file-program-shebang-missing",
               "csharp.file-scoped-namespace",
               "csharp.format-argument-count-mismatch",
               "csharp.general-exception-catch",
+              "csharp.generic-list-exposed",
               "csharp.hard-coded-certificate",
               "csharp.hard-coded-credential",
               "csharp.hard-coded-encryption-key",
@@ -119137,6 +119294,7 @@
               "csharp.logging-template-malformed",
               "csharp.logging-template-not-static",
               "csharp.lowercase-normalization",
+              "csharp.max-response-headers-length",
               "csharp.member-access-order",
               "csharp.member-access-this-qualification",
               "csharp.member-could-be-static",
@@ -119154,6 +119312,7 @@
               "csharp.nan-equality-comparison",
               "csharp.negated-pattern-check",
               "csharp.non-generic-collection-type",
+              "csharp.non-generic-event-handler-delegate",
               "csharp.nosql-injection",
               "csharp.null-coalescing-expression",
               "csharp.null-guard-throw-helper",
@@ -119270,6 +119429,7 @@
               "csharp.switch-expression-preferred",
               "csharp.switch-missing-enum-cases",
               "csharp.symbol-and-member-assigned-in-one-statement",
+              "csharp.sync-call-in-async-method",
               "csharp.system-threading-lock-preferred",
               "csharp.system-using-first",
               "csharp.target-typed-new",
@@ -125020,6 +125180,7 @@
               "csharp.cancellation-check-throw-helper",
               "csharp.cancellation-token-not-last",
               "csharp.case-conversion-before-comparison",
+              "csharp.cast-or-of-type-incompatible",
               "csharp.cdk-open-security-group",
               "csharp.cdk-public-bucket",
               "csharp.cdk-unencrypted-storage",
@@ -125069,6 +125230,7 @@
               "csharp.disposable-type-without-finalizer",
               "csharp.dispose-pattern-incomplete",
               "csharp.dispose-without-base-call",
+              "csharp.dispose-without-suppress-finalize",
               "csharp.disposed-guard-throw-helper",
               "csharp.documentation-blank-line",
               "csharp.documentation-default-summary",
@@ -125133,9 +125295,12 @@
               "csharp.file-header-required",
               "csharp.file-header-summary-required",
               "csharp.file-name-first-type",
+              "csharp.file-program-directive-whitespace",
+              "csharp.file-program-shebang-missing",
               "csharp.file-scoped-namespace",
               "csharp.format-argument-count-mismatch",
               "csharp.general-exception-catch",
+              "csharp.generic-list-exposed",
               "csharp.hard-coded-certificate",
               "csharp.hard-coded-credential",
               "csharp.hard-coded-encryption-key",
@@ -125190,6 +125355,7 @@
               "csharp.logging-template-malformed",
               "csharp.logging-template-not-static",
               "csharp.lowercase-normalization",
+              "csharp.max-response-headers-length",
               "csharp.member-access-order",
               "csharp.member-access-this-qualification",
               "csharp.member-could-be-static",
@@ -125207,6 +125373,7 @@
               "csharp.nan-equality-comparison",
               "csharp.negated-pattern-check",
               "csharp.non-generic-collection-type",
+              "csharp.non-generic-event-handler-delegate",
               "csharp.nosql-injection",
               "csharp.null-coalescing-expression",
               "csharp.null-guard-throw-helper",
@@ -125323,6 +125490,7 @@
               "csharp.switch-expression-preferred",
               "csharp.switch-missing-enum-cases",
               "csharp.symbol-and-member-assigned-in-one-statement",
+              "csharp.sync-call-in-async-method",
               "csharp.system-threading-lock-preferred",
               "csharp.system-using-first",
               "csharp.target-typed-new",
@@ -131154,6 +131322,9 @@
             "case-conversion-before-comparison": {
               "$ref": "#/$defs/ward:csharp~1case-conversion-before-comparison"
             },
+            "cast-or-of-type-incompatible": {
+              "$ref": "#/$defs/ward:csharp~1cast-or-of-type-incompatible"
+            },
             "cdk-open-security-group": {
               "$ref": "#/$defs/ward:csharp~1cdk-open-security-group"
             },
@@ -131300,6 +131471,9 @@
             },
             "dispose-without-base-call": {
               "$ref": "#/$defs/ward:csharp~1dispose-without-base-call"
+            },
+            "dispose-without-suppress-finalize": {
+              "$ref": "#/$defs/ward:csharp~1dispose-without-suppress-finalize"
             },
             "disposed-guard-throw-helper": {
               "$ref": "#/$defs/ward:csharp~1disposed-guard-throw-helper"
@@ -131493,6 +131667,12 @@
             "file-name-first-type": {
               "$ref": "#/$defs/ward:csharp~1file-name-first-type"
             },
+            "file-program-directive-whitespace": {
+              "$ref": "#/$defs/ward:csharp~1file-program-directive-whitespace"
+            },
+            "file-program-shebang-missing": {
+              "$ref": "#/$defs/ward:csharp~1file-program-shebang-missing"
+            },
             "file-scoped-namespace": {
               "$ref": "#/$defs/ward:csharp~1file-scoped-namespace"
             },
@@ -131501,6 +131681,9 @@
             },
             "general-exception-catch": {
               "$ref": "#/$defs/ward:csharp~1general-exception-catch"
+            },
+            "generic-list-exposed": {
+              "$ref": "#/$defs/ward:csharp~1generic-list-exposed"
             },
             "hard-coded-certificate": {
               "$ref": "#/$defs/ward:csharp~1hard-coded-certificate"
@@ -131664,6 +131847,9 @@
             "lowercase-normalization": {
               "$ref": "#/$defs/ward:csharp~1lowercase-normalization"
             },
+            "max-response-headers-length": {
+              "$ref": "#/$defs/ward:csharp~1max-response-headers-length"
+            },
             "member-access-order": {
               "$ref": "#/$defs/ward:csharp~1member-access-order"
             },
@@ -131714,6 +131900,9 @@
             },
             "non-generic-collection-type": {
               "$ref": "#/$defs/ward:csharp~1non-generic-collection-type"
+            },
+            "non-generic-event-handler-delegate": {
+              "$ref": "#/$defs/ward:csharp~1non-generic-event-handler-delegate"
             },
             "nosql-injection": {
               "$ref": "#/$defs/ward:csharp~1nosql-injection"
@@ -132062,6 +132251,9 @@
             },
             "symbol-and-member-assigned-in-one-statement": {
               "$ref": "#/$defs/ward:csharp~1symbol-and-member-assigned-in-one-statement"
+            },
+            "sync-call-in-async-method": {
+              "$ref": "#/$defs/ward:csharp~1sync-call-in-async-method"
             },
             "system-threading-lock-preferred": {
               "$ref": "#/$defs/ward:csharp~1system-threading-lock-preferred"
