@@ -2,6 +2,7 @@
 //! and the calls that resolve to one method. A fact that is unknown makes the check report
 //! nothing. A rule body names one with `check = "csharp-typed"` and `rule = "<name>"`.
 
+mod callback_calls;
 mod cancellation;
 mod case_only;
 mod collection_expression;
@@ -32,10 +33,12 @@ mod overridable_call;
 mod parameter_names;
 mod paths;
 mod pointer_field;
+mod private_interface;
 mod project;
 mod property_get_method;
 mod range_indexer;
 mod range_operator;
+mod reference_cycle;
 mod regex_calls;
 mod root_store_add;
 mod serialized;
@@ -49,6 +52,7 @@ mod tasks;
 mod this_qualification;
 mod tree;
 mod unused_field;
+mod validating_reader;
 mod value_types;
 mod visible_api;
 mod xml_derived_default;
@@ -161,6 +165,10 @@ const RULES: &[(&str, Entry)] = &[
     ("regex-is-match-before-match", (regex_calls::KINDS, &[FactKind::Type, FactKind::Call], regex_calls::find)),
     ("cancellation-token-not-forwarded", (cancellation::KINDS, &[FactKind::Type, FactKind::Call], cancellation::find)),
     ("range-indexer-instead-of-as-span", (range_indexer::KINDS, &[FactKind::Type, FactKind::Call], range_indexer::find)),
+    ("dangerous-call-in-deserialization-callback", (callback_calls::KINDS, &[FactKind::Members, FactKind::Call], callback_calls::find)),
+    ("xml-validating-reader-without-xml-reader", (validating_reader::KINDS, &[FactKind::Type], validating_reader::find)),
+    ("reference-cycle-in-deserialized-graph", (serialized::KINDS, &[FactKind::Members], reference_cycle::find)),
+    ("sealed-method-for-private-interface", (&["class_declaration"], &[FactKind::Members], private_interface::find)),
 ];
 
 /// The check of the rule called `name`, reporting `message`.

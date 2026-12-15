@@ -33,13 +33,19 @@ dotnet-analyzers = ["CA5395"]
 
 [[rule]]
 name = "dangerous-call-in-deserialization-callback"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA5360"]
+cwe = ["CWE-502"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5360", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.ideserializationcallback", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.ondeserializedattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.ondeserializingattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assembly.loadfrom", "https://learn.microsoft.com/en-us/dotnet/api/system.io.file.delete", "https://cwe.mitre.org/data/definitions/502.html"]
 
 [[rule]]
 name = "reference-cycle-in-deserialized-graph"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA5362"]
+cwe = ["CWE-835"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5362", "https://cwe.mitre.org/data/definitions/835.html"]
 
 [[rule]]
 name = "xml-parsed-without-xml-reader"
@@ -50,9 +56,17 @@ cwe = ["CWE-611", "CWE-776"]
 sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5366", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5369", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5372", "https://learn.microsoft.com/en-us/dotnet/api/system.data.dataset.readxml", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.serialization.xmlserializer.deserialize", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xpath.xpathdocument.-ctor", "https://cwe.mitre.org/data/definitions/611.html", "https://cwe.mitre.org/data/definitions/776.html"]
 
 [[rule]]
-name = "xml-schema-and-validating-reader-without-xml-reader"
+name = "xml-validating-reader-without-xml-reader"
+presets = ["standard", "strict"]
 category = "security"
-dotnet-analyzers = ["CA5370", "CA5371"]
+dotnet-analyzers = ["CA5370"]
+cwe = ["CWE-611"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5370", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlvalidatingreader.-ctor", "https://cwe.mitre.org/data/definitions/611.html"]
+
+[[rule]]
+name = "xml-schema-read-without-xml-reader"
+category = "security"
+dotnet-analyzers = ["CA5371"]
 
 [[rule]]
 name = "serialized-type-with-pointer-field"
@@ -128,8 +142,11 @@ dotnet-analyzers = ["CA2354", "CA2355", "CA2356"]
 
 [[rule]]
 name = "sealed-method-for-private-interface"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA2119"]
+cwe = ["CWE-668"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2119", "https://cwe.mitre.org/data/definitions/668.html"]
 
 [[rule]]
 name = "schannel-strong-crypto-disabled"

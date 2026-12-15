@@ -1418,6 +1418,25 @@
         }
       }
     },
+    "ward:csharp/dangerous-call-in-deserialization-callback": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/debug-message-required": {
       "type": "object",
       "additionalProperties": false,
@@ -5652,6 +5671,25 @@
         }
       }
     },
+    "ward:csharp/reference-cycle-in-deserialized-graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/reference-equals-null": {
       "type": "object",
       "additionalProperties": false,
@@ -5911,6 +5949,25 @@
       }
     },
     "ward:csharp/schannel-strong-crypto-disabled": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/sealed-method-for-private-interface": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -7981,6 +8038,25 @@
       }
     },
     "ward:csharp/xml-schema-added-by-url": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/xml-validating-reader-without-xml-reader": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -119119,6 +119195,7 @@
               "csharp.cref-prefix-in-documentation",
               "csharp.csrf-protection-disabled",
               "csharp.culture-sensitive-case-conversion",
+              "csharp.dangerous-call-in-deserialization-callback",
               "csharp.debug-message-required",
               "csharp.declaration-modifier-order",
               "csharp.default-value-type-constructor",
@@ -119335,6 +119412,7 @@
               "csharp.redundant-length-argument",
               "csharp.redundant-nullable-directive",
               "csharp.redundant-parentheses",
+              "csharp.reference-cycle-in-deserialized-graph",
               "csharp.reference-equals-null",
               "csharp.reference-equals-on-value-type",
               "csharp.reference-parameter-on-visible-method",
@@ -119349,6 +119427,7 @@
               "csharp.return-documentation-text-required",
               "csharp.rsa-without-padding",
               "csharp.schannel-strong-crypto-disabled",
+              "csharp.sealed-method-for-private-interface",
               "csharp.security-protocol-selection-disabled",
               "csharp.self-assigned-member",
               "csharp.serialized-type-with-pointer-field",
@@ -119454,6 +119533,7 @@
               "csharp.xml-injection",
               "csharp.xml-parsed-without-xml-reader",
               "csharp.xml-schema-added-by-url",
+              "csharp.xml-validating-reader-without-xml-reader",
               "csharp.xpath-injection",
               "csharp.xsl-transform-usage",
               "csharp.xslt-script-enabled",
@@ -125178,6 +125258,7 @@
               "csharp.cref-prefix-in-documentation",
               "csharp.csrf-protection-disabled",
               "csharp.culture-sensitive-case-conversion",
+              "csharp.dangerous-call-in-deserialization-callback",
               "csharp.debug-message-required",
               "csharp.declaration-modifier-order",
               "csharp.default-value-type-constructor",
@@ -125394,6 +125475,7 @@
               "csharp.redundant-length-argument",
               "csharp.redundant-nullable-directive",
               "csharp.redundant-parentheses",
+              "csharp.reference-cycle-in-deserialized-graph",
               "csharp.reference-equals-null",
               "csharp.reference-equals-on-value-type",
               "csharp.reference-parameter-on-visible-method",
@@ -125408,6 +125490,7 @@
               "csharp.return-documentation-text-required",
               "csharp.rsa-without-padding",
               "csharp.schannel-strong-crypto-disabled",
+              "csharp.sealed-method-for-private-interface",
               "csharp.security-protocol-selection-disabled",
               "csharp.self-assigned-member",
               "csharp.serialized-type-with-pointer-field",
@@ -125513,6 +125596,7 @@
               "csharp.xml-injection",
               "csharp.xml-parsed-without-xml-reader",
               "csharp.xml-schema-added-by-url",
+              "csharp.xml-validating-reader-without-xml-reader",
               "csharp.xpath-injection",
               "csharp.xsl-transform-usage",
               "csharp.xslt-script-enabled",
@@ -131394,6 +131478,9 @@
             "culture-sensitive-case-conversion": {
               "$ref": "#/$defs/ward:csharp~1culture-sensitive-case-conversion"
             },
+            "dangerous-call-in-deserialization-callback": {
+              "$ref": "#/$defs/ward:csharp~1dangerous-call-in-deserialization-callback"
+            },
             "debug-message-required": {
               "$ref": "#/$defs/ward:csharp~1debug-message-required"
             },
@@ -132042,6 +132129,9 @@
             "redundant-parentheses": {
               "$ref": "#/$defs/ward:csharp~1redundant-parentheses"
             },
+            "reference-cycle-in-deserialized-graph": {
+              "$ref": "#/$defs/ward:csharp~1reference-cycle-in-deserialized-graph"
+            },
             "reference-equals-null": {
               "$ref": "#/$defs/ward:csharp~1reference-equals-null"
             },
@@ -132083,6 +132173,9 @@
             },
             "schannel-strong-crypto-disabled": {
               "$ref": "#/$defs/ward:csharp~1schannel-strong-crypto-disabled"
+            },
+            "sealed-method-for-private-interface": {
+              "$ref": "#/$defs/ward:csharp~1sealed-method-for-private-interface"
             },
             "security-protocol-selection-disabled": {
               "$ref": "#/$defs/ward:csharp~1security-protocol-selection-disabled"
@@ -132398,6 +132491,9 @@
             },
             "xml-schema-added-by-url": {
               "$ref": "#/$defs/ward:csharp~1xml-schema-added-by-url"
+            },
+            "xml-validating-reader-without-xml-reader": {
+              "$ref": "#/$defs/ward:csharp~1xml-validating-reader-without-xml-reader"
             },
             "xpath-injection": {
               "$ref": "#/$defs/ward:csharp~1xpath-injection"
