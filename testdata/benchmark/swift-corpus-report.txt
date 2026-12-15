@@ -11,7 +11,7 @@ alamofire | files 101 | not analysed 0
 sample-food-truck | files 82 | not analysed 0
 nuke | files 353 | not analysed 0
 swift-argument-parser | files 171 | not analysed 0
-rules 306 | not run (need type facts) 0 | findings 58567
+rules 306 | not run (need type facts) 0 | findings 58451
 ward:swift/abbreviation-as-word-in-name | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/accessibility-trait-for-button | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/annotation-location | findings 73 | labelled 22 | tp 22 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -53,7 +53,7 @@ ward:swift/discouraged-direct-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 
 ward:swift/discouraged-none-name | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/discouraged-object-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/discouraged-optional-boolean | findings 64 | labelled 27 | tp 26 | fp 1 | un 0 | precision 96 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:swift/discouraged-optional-collection | findings 69 | labelled 33 | tp 32 | fp 1 | un 0 | precision 96 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/discouraged-optional-collection | findings 65 | labelled 33 | tp 33 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/duplicate-code | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/duplicate-conditions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/duplicate-enum-cases | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -131,7 +131,7 @@ ward:swift/local-doc-comment | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | pr
 ward:swift/local-final-variable-name | findings 21 | labelled 20 | tp 19 | fp 1 | un 0 | precision 95 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/local-variable-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/lower-acl-than-parent | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:swift/magic-number | findings 5511 | labelled 37 | tp 34 | fp 3 | un 0 | precision 91 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/magic-number | findings 5424 | labelled 35 | tp 35 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/mark | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/method-count | findings 39 | labelled 27 | tp 27 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/missing-docs | findings 313 | labelled 30 | tp 30 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -172,7 +172,7 @@ ward:swift/operator-usage-whitespace | findings 2 | labelled 2 | tp 2 | fp 0 | u
 ward:swift/optional-data-string-conversion | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/optional-enum-case-matching | findings 26 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/orphaned-doc-comment | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:swift/overload-methods-declaration-order | findings 62 | labelled 26 | tp 24 | fp 2 | un 0 | precision 92 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/overload-methods-declaration-order | findings 54 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/overridden-super-call | findings 6 | labelled 6 | tp 6 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/override-in-extension | findings 6 | labelled 6 | tp 6 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/parameter-count | findings 107 | labelled 29 | tp 29 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -181,7 +181,7 @@ ward:swift/pattern-matching-keywords | findings 35 | labelled 20 | tp 20 | fp 0 
 ward:swift/period-spacing | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/prefer-asset-symbols | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/prefer-condition-list | findings 49 | labelled 29 | tp 29 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:swift/prefer-key-path | findings 65 | labelled 21 | tp 20 | fp 1 | un 0 | precision 95 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/prefer-key-path | findings 60 | labelled 21 | tp 21 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/prefer-nimble | findings 3849 | labelled 27 | tp 27 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/prefer-self-in-static-references | findings 240 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/prefer-self-type-over-type-of-self | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -226,7 +226,7 @@ ward:swift/shorthand-operator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | p
 ward:swift/shorthand-optional-binding | findings 45 | labelled 27 | tp 27 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/simplify-boolean-return | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/single-test-class | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:swift/sorted-enum-cases | findings 585 | labelled 35 | tp 33 | fp 2 | un 0 | precision 94 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/sorted-enum-cases | findings 576 | labelled 33 | tp 33 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/sorted-first-last | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/static-operator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/static-over-final-class | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -239,7 +239,7 @@ ward:swift/syntactic-sugar | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | prec
 ward:swift/test-case-accessibility | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/todo-comment | findings 42 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/toggle-bool | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:swift/trailing-closure | findings 306 | labelled 38 | tp 35 | fp 3 | un 0 | precision 92 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/trailing-closure | findings 306 | labelled 32 | tp 32 | fp 0 | un 0 | precision 100 % | low 137 | low labelled 25 | low tp 18 | fp 3 | un 4 | precision 85 %
 ward:swift/trailing-comment | findings 362 | labelled 38 | tp 38 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/trailing-semicolon | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/type-body-length | findings 108 | labelled 32 | tp 32 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -270,7 +270,7 @@ ward:swift/vertical-parameter-alignment-on-call | findings 2 | labelled 2 | tp 2
 ward:swift/void-function-in-ternary | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/void-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/weak-delegate | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:swift/xct-specific-matcher | findings 193 | labelled 21 | tp 19 | fp 2 | un 0 | precision 90 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/xct-specific-matcher | findings 190 | labelled 21 | tp 21 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/xctfail-message | findings 10 | labelled 10 | tp 10 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/yoda-condition | findings 26 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:swift/cleartext-transport | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

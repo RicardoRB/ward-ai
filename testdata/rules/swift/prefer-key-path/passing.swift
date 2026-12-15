@@ -6,3 +6,11 @@ let text = "{ $0.name }"
 // { $0.name }
 let size = state.withLock { $0.size }
 let raw = state.withLockUnchecked { $0.chunks }
+func names(commandStack: [ParsableCommand.Type]) -> [String] {
+    return commandStack.map { $0._commandName }
+}
+struct Help {
+    init(types: [any Command.Type]) {
+        self.names = types.map { $0.name }
+    }
+}

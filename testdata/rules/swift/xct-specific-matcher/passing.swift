@@ -10,3 +10,11 @@ func testOptional() {
     XCTAssertEqual(false, manager?.isReachable)
     XCTAssertNotEqual(error?.isCancelled, false)
 }
+struct Flags {
+    var verbose: Bool?
+}
+func testDeclaredOptional(options: Flags, ok: Bool?) {
+    XCTAssertEqual(options.verbose, false)
+    XCTAssertEqual(true, ok)
+    XCTAssertNotEqual(ok, true)
+}

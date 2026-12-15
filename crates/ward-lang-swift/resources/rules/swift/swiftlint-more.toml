@@ -85,6 +85,12 @@ shape = [
   "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument_list (+ (| (& function_call_argument (! (^ closure_expression))) ',')) (function_call_argument label_identifier ':' closure_expression)) ')'))",
   "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument_list (+ (| (& function_call_argument (! (^ closure_expression))) ',')) (function_call_argument closure_expression)) ')'))",
 ]
+certainty = "low"
+high-shape = [
+  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument label_identifier ':' closure_expression) ')'))",
+  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument closure_expression) ')'))",
+  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument_list (+ (| (& function_call_argument (! (^ closure_expression))) ',')) (function_call_argument closure_expression)) ')'))",
+]
 not-parent-shape = [
   "(postfix_expression .. trailing_closure ..)",
 ]

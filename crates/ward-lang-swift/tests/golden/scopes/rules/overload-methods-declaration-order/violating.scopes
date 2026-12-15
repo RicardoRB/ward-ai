@@ -1,5 +1,6 @@
 module
   class Math @1:8
+  class Pipe @6:13
   class @1:1
     function add @2:10
     function sub @3:10
@@ -14,6 +15,22 @@ module
       parameter a @4:16
       parameter b @4:26
       block @4:41
+  class @6:1
+    function read @7:10
+    class Chunk @8:12
+    function write @11:10
+    function read @12:10
+    function @7:5
+      block @7:17
+    class @8:5
+      function write @9:14
+      function @9:9
+        block @9:22
+    function @11:5
+      block @11:18
+    function @12:5
+      parameter a @12:17
+      block @12:25
 references
   2:33 a read -> function parameter a @2:16
   3:33 a read -> function parameter a @3:16

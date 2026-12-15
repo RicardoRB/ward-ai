@@ -13,6 +13,7 @@ body = '''
 check = "order"
 kinds = ["class_body", "struct_body", "extension_body", "protocol_body"]
 group-by = "function_name"
+group-skip = ["class_declaration", "struct_declaration", "enum_declaration", "extension_declaration", "protocol_declaration"]
 message = "method '{value}' is not declared with its overloads"
 '''
 

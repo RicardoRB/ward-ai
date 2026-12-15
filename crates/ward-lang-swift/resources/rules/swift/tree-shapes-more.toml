@@ -145,6 +145,8 @@ ancestor-kinds = ["postfix_expression"]
 not-ancestor-shape = [
   "(postfix_expression (postfix_expression .. '.' #withLock|withLockUnchecked) ..)",
 ]
+every-ancestor-kinds = ["function_declaration", "initializer_declaration"]
+every-ancestor-not-shape = ["(^ (array_type '[' (^ 'Type') ']'))"]
 message = "use a key path instead of a closure that only reads a property of its argument"
 '''
 

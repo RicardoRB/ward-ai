@@ -1,0 +1,10 @@
+== layout(1)
+graph layout(1)
+B0 [expression@2, expression@3, expression@4, declaration@5, declaration@6, declaration@7] -> B1
+  p:view r:view r:view w:offset r:view w:area w:first w:second
+  s:write width@view:View(1)
+  s:write scale@view:View(1)
+  s:call resize(1)
+  s:member width@view:View(1)
+  s:call make(1)
+B1 [exit]

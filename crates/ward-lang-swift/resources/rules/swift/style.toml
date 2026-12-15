@@ -68,9 +68,10 @@ severity = "error"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "literal"
+check = "forbidden-node"
 kinds = ["numeric_literal"]
-ignore = ["-1", "0", "1", "2", "0.0", "1.0", "2.0"]
+not-shape = ["(numeric_literal (| Decimal_literal/^[012]$/ Floating_point_literal/^[012]\\.0$/))"]
+not-parent-path = "literal>literal_expression>primary_expression>postfix_expression>prefix_expression>expression>initializer>pattern_initializer>pattern_initializer_list>constant_declaration"
 message = "'{value}' is a magic number"
 '''
 

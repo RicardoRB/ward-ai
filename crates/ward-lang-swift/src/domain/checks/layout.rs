@@ -9,7 +9,7 @@ use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 pub fn sorted_enum_cases(root: &SyntaxNode) -> Vec<Span> {
     let mut found = Vec::new();
     for enumeration in descendants(root, "enum_declaration") {
-        if !frozen(enumeration) {
+        if !frozen(enumeration) && !implicit_integer_raw_values(enumeration) {
             check_enum(enumeration, &mut found);
         }
     }
@@ -25,6 +25,25 @@ fn frozen(enumeration: &SyntaxNode) -> bool {
         }
     }
     false
+}
+
+const INTEGER_TYPES: [&str; 10] = [
+    "Int", "Int8", "Int16", "Int32", "Int64", "UInt", "UInt8", "UInt16", "UInt32", "UInt64",
+];
+
+/// An integer-backed enum with a case that has no explicit raw value: the declaration order gives the
+/// raw values, so sorting the cases would change them.
+fn implicit_integer_raw_values(enumeration: &SyntaxNode) -> bool {
+    let integer = descendants(enumeration, "type_inheritance_clause").first().is_some_and(|clause| {
+        leaves(clause)
+            .into_iter()
+            .any(|leaf| token(leaf).is_some_and(|text| INTEGER_TYPES.contains(&text)))
+    });
+    integer
+        && (!descendants(enumeration, "union_style_enum_case").is_empty()
+            || descendants(enumeration, "raw_value_style_enum_case")
+            .into_iter()
+            .any(|case| child(case, "raw_value_assignment").is_none()))
 }
 
 fn check_enum(enumeration: &SyntaxNode, found: &mut Vec<Span>) {

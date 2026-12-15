@@ -146,7 +146,6 @@ ward:swift/discouraged-optional-boolean | alamofire/Tests/TestHelpers.swift:412 
 ward:swift/discouraged-optional-boolean | alamofire/Tests/TestHelpers.swift:443 | tp | a Bool is declared optional (tri-state); claim holds
 ward:swift/discouraged-optional-boolean | alamofire/Tests/TestHelpers.swift:459 | tp | a Bool is declared optional (tri-state); claim holds
 ward:swift/discouraged-optional-boolean | alamofire/Tests/TestHelpers.swift:471 | tp | a Bool is declared optional (tri-state); claim holds
-ward:swift/discouraged-optional-collection | alamofire/Example/Source/AppDelegate.swift:36 | fp | didFinishLaunchingWithOptions is the UIApplicationDelegate requirement; its optional dictionary parameter type is fixed by the protocol
 ward:swift/discouraged-optional-collection | alamofire/Source/Core/AFError.swift:423 | tp | an optional collection is declared where an empty one could stand for no value; claim holds
 ward:swift/discouraged-optional-collection | alamofire/Source/Core/AFError.swift:532 | tp | an optional collection is declared where an empty one could stand for no value; claim holds
 ward:swift/discouraged-optional-collection | alamofire/Source/Features/URLEncodedFormEncoder.swift:554 | tp | an optional collection is declared where an empty one could stand for no value; claim holds
@@ -477,7 +476,6 @@ ward:swift/local-final-variable-name | sample-food-truck/App/General/FlowLayout.
 ward:swift/local-final-variable-name | sample-food-truck/App/General/FlowLayout.swift:37 | tp | local constant whose second character is uppercase (xPos, ySpacing, aURL) does not fit the rule pattern; claim holds
 ward:swift/local-final-variable-name | sample-food-truck/App/Truck/Cards/TruckOrdersCard.swift:125 | tp | local constant whose second character is uppercase (xPos, ySpacing, aURL) does not fit the rule pattern; claim holds
 ward:swift/local-final-variable-name | sample-food-truck/App/Truck/Cards/TruckOrdersCard.swift:126 | tp | local constant whose second character is uppercase (xPos, ySpacing, aURL) does not fit the rule pattern; claim holds
-ward:swift/magic-number | alamofire/Source/Features/MultipartFormData.swift:95 | fp | a `static let` constant whose whole initializer is the number; this is the named constant the rule asks for, so there is nothing left to extract
 ward:swift/magic-number | alamofire/Tests/AuthenticationInterceptorTests.swift:917 | tp | `XCTAssertEqual(originalError.asAFError?.responseCode, 401)` puts a bare number other than -1, 0, 1, 2 inline in a test file
 ward:swift/magic-number | alamofire/Tests/DownloadTests.swift:681 | tp | `let download = session.download(.download(10_000_000))` puts a bare number other than -1, 0, 1, 2 inline in a test file
 ward:swift/magic-number | alamofire/Tests/OfflineRetrierTests.swift:145 | tp | `async let second = session.request(.endpoints(.status(404), ` puts a bare number other than -1, 0, 1, 2 inline in a test file
@@ -495,7 +493,6 @@ ward:swift/magic-number | alamofire/Tests/SessionTests.swift:1413 | tp | `XCTAss
 ward:swift/magic-number | sample-food-truck/App/Store/UnlockFeatureView.swift:96 | tp | `.padding(.top, 30)` puts a bare number other than -1, 0, 1, 2 inline in the food-truck sample app
 ward:swift/magic-number | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Topping.swift:71 | tp | `flavors: FlavorProfile(salty: 1, savory: 1, spicy: 3)` puts a bare number other than -1, 0, 1, 2 inline in the food-truck sample app
 ward:swift/magic-number | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:167 | tp | `grandTotal: 4.78,` puts a bare number other than -1, 0, 1, 2 inline in the food-truck sample app
-ward:swift/magic-number | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:33 | fp | the number is the whole initializer of a local `let totalOrders`, already given a descriptive name, so it is not a magic number in use
 ward:swift/method-count | alamofire/Source/Core/Request.swift:29 | tp | Request is the shared superclass with about 45 methods covering state, delegate callbacks and handlers, a genuinely large type
 ward:swift/method-count | alamofire/Source/Core/Session.swift:30 | tp | Session declares about 44 methods spanning request creation, delegate plumbing and cancellation, a large type
 ward:swift/method-count | alamofire/Source/Features/EventMonitor.swift:225 | tp | type or extension of library source declaring more than 30 functions (event-monitor callback list), over the limit
@@ -752,9 +749,7 @@ ward:swift/optional-data-string-conversion | alamofire/Tests/ResponseSerializati
 ward:swift/optional-data-string-conversion | alamofire/Tests/ResponseSerializationTests.swift:1382 | tp | `String(decoding:as: UTF8.self)` is used on Data, the shape the rule means; the claim holds
 ward:swift/optional-data-string-conversion | alamofire/Tests/TestHelpers.swift:486 | tp | `String(decoding:as: UTF8.self)` is used on Data, the shape the rule means; the claim holds
 ward:swift/overload-methods-declaration-order | alamofire/Source/Core/DownloadRequest.swift:453 | tp | location: reported on the `@discardableResult` line of the second `response` overload (454); it is separated from the `response` at 346 by the private `_response` helper, so the overloads are not together
-ward:swift/overload-methods-declaration-order | alamofire/Source/Core/Session.swift:336 | fp | the reported node is a nested struct declaration, not a method; the rule claims about method overload placement and none is named here
 ward:swift/overload-methods-declaration-order | alamofire/Source/Core/SessionDelegate.swift:171 | tp | `urlSession` overload in the task-delegate extension comes after `attemptServerTrustAuthentication` and `attemptCredentialAuthentication`, apart from the earlier `urlSession` at 95
-ward:swift/overload-methods-declaration-order | alamofire/Source/Core/WebSocketRequest.swift:229 | fp | the class body has only one `close`; the other `close` (line 67) belongs to the nested Event struct, so there are no overloads to group
 ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:140 | tp | protocol requirement `request(_:didResumeTask:)` is separated from the other `request` overloads by `requestDidResume`
 ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:146 | tp | protocol requirement `request(_:didSuspendTask:)` is separated from the other `request` overloads by `requestDidSuspend`
 ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:152 | tp | protocol requirement `request(_:didCancelTask:)` is separated from the other `request` overloads by `requestDidCancel`
@@ -937,8 +932,6 @@ ward:swift/sorted-enum-cases | alamofire/Tests/CacheTests.swift:51 | tp | noCach
 ward:swift/sorted-enum-cases | alamofire/Tests/ServerTrustEvaluatorTests.swift:71 | tp | leafMissingDNSNameAndURI is displaced in the test certificate enum, whose cases have no raw values
 ward:swift/sorted-enum-cases | alamofire/Tests/ServerTrustEvaluatorTests.swift:78 | tp | leafValidDNSNameWithIncorrectIntermediate is displaced in the same test enum
 ward:swift/sorted-enum-cases | sample-food-truck/App/Account/SignUpView.swift:15 | tp | password follows username in a private focus enum; plain cases, so alphabetical order is possible
-ward:swift/sorted-enum-cases | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:193 | fp | OrderStatus is Int-backed and Comparable with implicit raw values, so declaration order (placed, preparing, ready, completed) is the order-lifecycle itself; sorting alphabetically would change the raw values and the comparison
-ward:swift/sorted-enum-cases | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:196 | fp | same OrderStatus: completed is last because the lifecycle and the implicit Int raw values depend on that position
 ward:swift/sorted-first-last | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:182 | tp | sorted(by >).first! sorts the entire collection only to read its maximum, which max(by:) returns directly
 ward:swift/static-over-final-class | alamofire/Source/Core/DownloadRequest.swift:65 | tp | suggestedDownloadDestination is a class func in DownloadRequest, a final class, so static is the right keyword
 ward:swift/summary-javadoc | alamofire/Source/Core/AFError.swift:246 | tp | the summary line "Casts the instance as AFError or returns defaultAFError" has no closing period
@@ -1845,7 +1838,6 @@ ward:swift/local-final-variable-name | nuke/Tests/NukeThreadSafetyTests/ThreadSa
 ward:swift/local-final-variable-name | swift-argument-parser/Sources/ArgumentParser/Usage/UsageGenerator.swift:303 | tp | kSimilarityFloor is a Hungarian k-prefixed constant name, not the Swift convention, a plain similarityFloor would do
 ward:swift/local-final-variable-name | swift-argument-parser/Tools/generate-manual/Extensions/Date+ExpressibleByArgument.swift:25 | tp | leading underscore in the local constant _year, not lowerCamel
 ward:swift/local-final-variable-name | swift-argument-parser/Tools/generate-manual/Extensions/Date+ExpressibleByArgument.swift:33 | tp | leading underscore in the local constant _day, not lowerCamel
-ward:swift/magic-number | nuke/Demo/Integration/NukePixDecoder.swift:134 | fp | the literal only initializes a local `let width`, which is its name; it sits beside height and scale constants, so naming is already done
 ward:swift/magic-number | nuke/Demo/Lab/ScrollStressDemo.swift:113 | tp | `grid.startAutoScroll(speed: 3000, duration: 10) { [weak self` puts a bare number other than -1, 0, 1, 2 inline in a demo app file
 ward:swift/magic-number | nuke/Sources/Nuke/Decoding/AssetType.swift:161 | tp | `if _match([0x42, 0x4D], in: data) { return .bmp }` puts a bare number other than -1, 0, 1, 2 inline in library source
 ward:swift/magic-number | nuke/Tests/NukeTests/AssetTypeSniffingBoundaryTests.swift:103 | tp | `data += Data(repeating: 0x41, count: 32_000_000)` puts a bare number other than -1, 0, 1, 2 inline in a test file
@@ -2195,7 +2187,6 @@ ward:swift/prefer-key-path | nuke/Tests/NukeUITests/NukeUIInternalTests.swift:50
 ward:swift/prefer-key-path | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentDefinition.swift:159 | tp | closure `.map { $0.synopsisString }` only reads one property of its argument, so a key path would do
 ward:swift/prefer-key-path | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentDefinition.swift:164 | tp | closure `.map { $0.synopsisString }` only reads one property of its argument, so a key path would do
 ward:swift/prefer-key-path | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentSet.swift:56 | tp | closure `.map { $0.debugDescription }` only reads one property of its argument, so a key path would do
-ward:swift/prefer-key-path | swift-argument-parser/Sources/ArgumentParser/Usage/HelpCommand.swift:65 | fp | `$0._commandName` reads a static property of each ParsableCommand.Type element; a key path cannot refer to a static member
 ward:swift/prefer-key-path | swift-argument-parser/Sources/ArgumentParser/Usage/UsageGenerator.swift:314 | tp | closure `.flatMap({ $0.names })` only reads one property of its argument, so a key path would do
 ward:swift/prefer-key-path | swift-argument-parser/Sources/ArgumentParser/Usage/UsageGenerator.swift:68 | tp | closure `.map { $0.synopsis }` only reads one property of its argument, so a key path would do
 ward:swift/prefer-key-path | swift-argument-parser/Tests/ArgumentParserEndToEndTests/RepeatingEndToEndTests.swift:336 | tp | closure `wobble.moreNames.map { $0.value }, ["three", "four", "five"]...` only reads one property of its argument, so a key path would do
@@ -2537,10 +2528,8 @@ ward:swift/unused-control-flow-label | swift-argument-parser/Sources/ArgumentPar
 ward:swift/weak-hash | nuke/Sources/Nuke/Internal/Extensions.swift:21 | tp | SHA-1 is a broken hash and the rule asks for a stronger one; the use here is only a file-name key, but the claim of the rule holds
 ward:swift/xct-specific-matcher | swift-argument-parser/Tests/ArgumentParserEndToEndTests/DefaultSubcommandEndToEndTests.swift:205 | tp | verbose is a plain Bool (default false) compared with false
 ward:swift/xct-specific-matcher | swift-argument-parser/Tests/ArgumentParserEndToEndTests/DefaultsEndToEndTests.swift:655 | tp | data is a plain Bool in the flag arguments struct compared with false
-ward:swift/xct-specific-matcher | swift-argument-parser/Tests/ArgumentParserEndToEndTests/FlagsEndToEndTests.swift:132 | fp | optional is declared Bool?, so XCTAssertEqual against false is needed; XCTAssertFalse does not take an optional
 ward:swift/xct-specific-matcher | swift-argument-parser/Tests/ArgumentParserEndToEndTests/FlagsEndToEndTests.swift:49 | tp | extattr is a plain Bool compared with false
 ward:swift/xct-specific-matcher | swift-argument-parser/Tests/ArgumentParserEndToEndTests/FlagsEndToEndTests.swift:56 | tp | comparing extattr2 to nil with XCTAssertEqual; XCTAssertNil states it
-ward:swift/xct-specific-matcher | swift-argument-parser/Tests/ArgumentParserEndToEndTests/FlagsEndToEndTests.swift:89 | fp | extattr2 is declared Bool?, so XCTAssertEqual against false is needed
 ward:swift/xct-specific-matcher | swift-argument-parser/Tests/ArgumentParserEndToEndTests/JoinedEndToEndTests.swift:80 | tp | fdi is a plain Bool compared with true
 ward:swift/xct-specific-matcher | swift-argument-parser/Tests/ArgumentParserEndToEndTests/LongNameWithShortDashEndToEndTests.swift:38 | tp | input is a plain Bool compared with false
 ward:swift/xct-specific-matcher | swift-argument-parser/Tests/ArgumentParserEndToEndTests/LongNameWithShortDashEndToEndTests.swift:69 | tp | force is a plain Bool compared with true
@@ -2710,3 +2699,27 @@ ward:swift/file-name | alamofire/Tests/CombineTests.swift:1 | tp | the file decl
 ward:swift/file-name | nuke/Tests/NukeExtensionsTests/NukeExtensionsTestsHelpers.swift:1 | tp | the only top-level type is ImageViewFixture, which does not give the file its name
 ward:swift/file-name | nuke/Tests/NukeTests/ImageProcessorsTests/CoreImageFilterTests.swift:1 | tp | the only top-level type is ImageProcessorsCoreImageFilterTests, which does not give the file its name
 ward:swift/implicit-return | nuke/Tests/NukeTests/ImageDecoderRegistryTests.swift:49 | tp | closure whose only statement is a return of one expression, so the return can be dropped
+ward:swift/discouraged-optional-collection | swift-argument-parser/Sources/ArgumentParser/Parsable Properties/Flag.swift:586 | tp | a private initializer takes an optional array where an empty array would do
+ward:swift/magic-number | nuke/Tests/NukeUITests/ImageLoaderTests.swift:349 | tp | the width 100 is passed in a call, not named
+ward:swift/prefer-key-path | swift-argument-parser/Sources/ArgumentParser/Parsing/CommandParser.swift:36 | tp | `$0.commandType` reads an instance property of each decoded argument, which a key path expresses
+ward:swift/xct-specific-matcher | swift-argument-parser/Tests/ArgumentParserEndToEndTests/FlagsEndToEndTests.swift:50 | tp | extattr2 compared with nil, which XCTAssertNil states
+ward:swift/xct-specific-matcher | swift-argument-parser/Tests/ArgumentParserEndToEndTests/FlagsEndToEndTests.swift:75 | tp | extattr is a plain Bool compared with false, which XCTAssertFalse states
+ward:swift/trailing-closure | nuke/Sources/Nuke/Caching/Cache.swift:244 | tp | the only argument is a labelled closure, which a trailing closure replaces
+ward:swift/trailing-closure | nuke/Tests/NukeTests/TaskTests.swift:16 | tp | the initializer takes a labelled closure as its only argument; a trailing closure fits
+ward:swift/trailing-closure | nuke/Tests/NukeTests/TaskTests.swift:256 | tp | the initializer takes a labelled closure as its only argument; a trailing closure fits
+ward:swift/trailing-closure | nuke/Tests/NukeUITests/AnimatedImageRepresentableTests.swift:101 | tp | the only argument is a labelled closure, which a trailing closure replaces
+ward:swift/trailing-closure | nuke/Tests/NukeUITests/LazyImageRequestLifecycleTests.swift:429 | tp | the only argument is a labelled closure, which a trailing closure replaces
+ward:swift/trailing-closure | nuke/Tests/NukeUITests/LazyImageRequestLifecycleTests.swift:461 | tp | the only argument is a labelled closure, which a trailing closure replaces
+ward:swift/trailing-closure | swift-argument-parser/Sources/ArgumentParser/Parsable Properties/NameSpecification.swift:143 | tp | `prefix(while:)` takes a closure as its only argument; a trailing closure fits
+ward:swift/trailing-closure | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentDefinition.swift:341 | tp | the closure is the only argument of the enum case, written inside the parentheses
+ward:swift/trailing-closure | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentSet.swift:194 | tp | the closure is the only argument of the enum case, written inside the parentheses
+ward:swift/trailing-closure | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentSet.swift:92 | tp | the closure is the only argument of the enum case, written inside the parentheses
+ward:swift/trailing-closure | swift-argument-parser/Tests/ArgumentParserUnitTests/NameSpecificationTests.swift:137 | tp | `contains(where:)` takes a closure as its only argument; a trailing closure fits
+ward:swift/trailing-closure | swift-argument-parser/Tools/changelog-authors/ChangelogAuthors.swift:83 | tp | `map({ ... })` passes its only argument inside the parentheses
+ward:swift/trailing-closure | nuke/Tests/NukeExtensionsTests/ImageViewExtensionsTests.swift:131 | un | the labelled closure follows other arguments, and the library has an overload whose earlier closure parameter is defaulted, so whether a trailing closure binds to completion depends on overload resolution
+ward:swift/trailing-closure | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineDataFetchSchedulingTests.swift:172 | un | the initializer has a sibling overload that takes a closure under another label, so an unlabelled trailing closure may be ambiguous
+ward:swift/trailing-closure | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineLoadImageTaskTests.swift:437 | un | the initializer has a sibling overload that takes a closure under another label, and the closure body has several statements, so an unlabelled trailing closure may be ambiguous
+ward:swift/trailing-closure | nuke/Tests/NukeTests/ImageRequestContractTests.swift:305 | un | the initializer has a sibling overload that takes a closure under another label, and the closure body has several statements, so an unlabelled trailing closure may be ambiguous
+ward:swift/trailing-closure | nuke/Tests/NukeThreadSafetyTests/CacheContentionTests.swift:153 | tp | the closure is the last parameter of the initializer, so a trailing closure fits
+ward:swift/trailing-closure | nuke/Tests/NukeUITests/LazyImageTests.swift:440 | tp | the labelled closure is the last parameter, so a trailing closure fits
+ward:swift/trailing-closure | swift-argument-parser/Sources/ArgumentParser/Utilities/Tree.swift:59 | tp | `sequence(first:next:)` takes the closure last; a trailing closure fits
