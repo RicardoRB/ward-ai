@@ -19,3 +19,11 @@ class Holder {
 
 val text = "@Foo @Bar class Pair1"
 // @Foo @Bar class Pair1
+
+class Field {
+    @JvmField @Rule
+    val timeout = 5
+
+    @Foo @Bar
+    fun both() {}
+}

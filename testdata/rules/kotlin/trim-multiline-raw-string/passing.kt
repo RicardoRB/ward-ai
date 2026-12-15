@@ -20,3 +20,13 @@ val f = (
         |second
     """
 ).trimMargin()
+val g = """
+    |first
+    |second
+    |""".toHeap()
+fun h() = check(
+    """
+    |first
+    |second
+    """.toHeap(),
+)

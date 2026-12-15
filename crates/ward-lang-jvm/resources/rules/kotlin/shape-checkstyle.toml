@@ -74,6 +74,8 @@ shape = [
   "(propertyDeclaration .. '=' parenthesizedExpression)",
   "(valueArgument parenthesizedExpression)",
 ]
+# `return (` that ends its line cannot lose the parentheses: `return` alone on a line returns nothing.
+not-line-end-token = '\('
 # A line that starts with an infix call ends the statement, so these parentheses hold it together.
 not-line-start-token = "or|and|xor|shl|shr|ushr"
 message = "the parentheses around this whole expression change nothing; remove them"

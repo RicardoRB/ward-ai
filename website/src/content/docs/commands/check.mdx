@@ -391,6 +391,7 @@ that Ward ships and for rule files that extend it.
 | `forbidden-node` | `without-child` | Kinds of which the node must have no direct child. The kind `comment` keeps a commented block out of the findings. |
 | `forbidden-node` | `scope-shape-for` | The kinds of node that `scope-shape` and `not-scope-shape` limit. A node of another kind is not limited by them. Empty means every node. |
 | `forbidden-node` | `not-descendant-shape` | Shapes of which no node below the reported node may have one. |
+| `forbidden-node` | `not-line-end-token` | A pattern that no token of the node may match when that token ends a line, so `return (` followed by a line break keeps its parentheses. |
 | `forbidden-node` | `not-line-start-token` | A pattern that no token of the node may match when that token starts a line, so a line that opens with an infix keyword keeps its parentheses. |
 | `descendant-count` | `exempt-modifiers` | Modifier keywords, such as `actual,external`, that exempt the declaration around a measured node, because something else fixes its signature. |
 | `descendant-count`, `cognitive-complexity` | `except-first-child` | By counted kind, the kind of first child that keeps that node from counting, such as the `else` entry of a Kotlin `when`. |

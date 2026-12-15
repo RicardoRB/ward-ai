@@ -158,7 +158,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
 shape = ["(postfixUnaryExpression (literalConstant (stringLiteral (multiLineStringLiteral .. (multiLineStringContent MultiLineStrText/\\n/) ..))) ..)"]
-not-shape = ["(postfixUnaryExpression literalConstant (postfixUnaryOperation '.' (postfixUnaryExpression #trimIndent|trimMargin ..)) ..)"]
+not-shape = [
+  "(postfixUnaryExpression literalConstant (postfixUnaryOperation '.' (postfixUnaryExpression #trimIndent|trimMargin ..)) ..)",
+  # A string whose lines start with a margin prefix and that a helper call receives: the helper strips it.
+  "(postfixUnaryExpression (literalConstant (stringLiteral (multiLineStringLiteral .. (multiLineStringContent MultiLineStrText/\\n[ \\t]*\\|/) ..))) (postfixUnaryOperation '.' ..) ..)",
+]
 ancestor-kinds = ["postfixUnaryExpression"]
 not-ancestor-shape = ["(postfixUnaryExpression (parenthesizedExpression ..) (postfixUnaryOperation '.' (postfixUnaryExpression #trimIndent|trimMargin ..)) ..)"]
 message = "this raw string spans several lines and keeps the indentation of the source; call trimIndent() or trimMargin() on it"
