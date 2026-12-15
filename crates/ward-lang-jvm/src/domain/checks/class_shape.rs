@@ -7,7 +7,7 @@ use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::builtin_pattern::Builtin;
 
 /// What a class is checked for.
 #[derive(Clone, Copy)]
@@ -106,7 +106,7 @@ fn entry_reuse(class: &SyntaxNode) -> Vec<Hit> {
 
 /// The plain or `this.`-qualified names that return statements of `method` give back; a `return` inside a
 /// string literal is a token of its own kind, not a statement.
-fn returned_names(method: &SyntaxNode, plain: &JavaRegex) -> Vec<String> {
+fn returned_names(method: &SyntaxNode, plain: &Builtin) -> Vec<String> {
     all_descendants(method)
         .into_iter()
         .filter(|n| n.kind == "statement" && n.children.first().is_some_and(|c| c.kind == "'return'"))

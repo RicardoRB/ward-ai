@@ -1,11 +1,11 @@
 //! The `array-range` check: a literal index, offset or length outside a local array.
+use crate::domain::builtin_pattern::Builtin;
 use super::jnodes::kid;
 use super::jsyntax::{assignment_target, assignments};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const EXPRESSION: &str = "expression";
 const INITIALIZER: &str = "variableInitializer";
@@ -37,11 +37,11 @@ impl Mode {
     }
 }
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
-fn declared_length(declarator: &SyntaxNode, new_array: &JavaRegex) -> Option<i64> {
+fn declared_length(declarator: &SyntaxNode, new_array: &Builtin) -> Option<i64> {
     let init = kid(declarator, INITIALIZER)?;
     if let Some(created) = new_array.whole_captures(&text(init)) {
         return created.text(1).parse().ok();
@@ -57,7 +57,7 @@ fn declared_length(declarator: &SyntaxNode, new_array: &JavaRegex) -> Option<i64
     .ok()
 }
 
-fn lengths(body: &SyntaxNode, new_array: &JavaRegex) -> BTreeMap<String, i64> {
+fn lengths(body: &SyntaxNode, new_array: &Builtin) -> BTreeMap<String, i64> {
     let reassigned: BTreeSet<String> = assignments(body)
         .into_iter()
         .map(assignment_target)
@@ -77,12 +77,12 @@ fn lengths(body: &SyntaxNode, new_array: &JavaRegex) -> BTreeMap<String, i64> {
         .collect()
 }
 
-fn literal(node: &SyntaxNode, whole: &JavaRegex) -> Option<i64> {
+fn literal(node: &SyntaxNode, whole: &Builtin) -> Option<i64> {
     let written = text(node);
     (whole.is_whole_match(&written) && written.len() < MAX_DIGITS).then(|| written.parse().ok())?
 }
 
-fn bad_index(node: &SyntaxNode, lengths: &BTreeMap<String, i64>, number: &JavaRegex) -> bool {
+fn bad_index(node: &SyntaxNode, lengths: &BTreeMap<String, i64>, number: &Builtin) -> bool {
     let parts = &node.children;
     if node.kind != EXPRESSION || parts.len() != INDEXED_PARTS || text(&parts[1]) != "[" {
         return false;
@@ -96,7 +96,7 @@ fn bad_transfer(
     node: &SyntaxNode,
     mode: Mode,
     lengths: &BTreeMap<String, i64>,
-    number: &JavaRegex,
+    number: &Builtin,
 ) -> bool {
     let transfer = node.kind == "methodCall"
         && node

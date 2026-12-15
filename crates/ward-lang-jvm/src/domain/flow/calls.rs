@@ -1,18 +1,17 @@
 //! Call arguments, creations and the calls whose result the flow can trust.
 
+use crate::domain::builtin_pattern::Builtin;
 use super::syntax::{all_of, first_of, parts, text};
 use super::types::TypeNames;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) const PRIMITIVE: &str = "<primitive-value>";
 pub(super) const PROPERTY: &str = "<jvm-property>";
 pub(super) const REQUEST_URI: &str = "<undecoded-uri>";
 pub(super) const DECODED_URI: &str = "<decoded-uri>";
-static REQUEST_URI_CALL: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new(r"[\w.]+\.getRequestURI\(\)")
-        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+static REQUEST_URI_CALL: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(r"[\w.]+\.getRequestURI\(\)")
 });
 const STANDARD_KEYS: [&str; 8] = [
     "\"user.dir\"",

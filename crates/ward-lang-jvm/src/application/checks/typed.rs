@@ -43,8 +43,8 @@ pub(super) fn call_finder(body: &RuleBody) -> Result<TypedFind, BodyError> {
         names: body.optional_strings("names")?,
         receiver_types: body.optional_strings("receiver-types")?,
         receiver_array: body.boolean_or("receiver-array", false)?,
-        text: pattern(body, "text")?,
-        spaced_text: pattern(body, "spaced-text")?,
+        text: pattern(body, "text")?.into(),
+        spaced_text: pattern(body, "spaced-text")?.into(),
         ignored: body.boolean_or("ignored", false)?,
         argument_types: body.optional_strings("argument-types")?,
         any_argument_types: body.optional_strings("any-argument-types")?,
@@ -263,6 +263,12 @@ fn inherited_member(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 }
 
 fn misc_checks() -> Vec<(String, CheckFactory)> {
+    let mut all = first_misc_checks();
+    all.extend(second_misc_checks());
+    all
+}
+
+fn first_misc_checks() -> Vec<(String, CheckFactory)> {
     vec![
         (
             "array-receiver-call".to_owned(),
@@ -298,6 +304,11 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
                 class_rules::use_correct_exception_logging,
             ),
         ),
+    ]
+}
+
+fn second_misc_checks() -> Vec<(String, CheckFactory)> {
+    vec![
         (
             "extends-auto-value".to_owned(),
             CheckFactory::new(extends_auto_value),
@@ -484,9 +495,11 @@ fn binary_operand_type(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         operators: body.strings("operators")?,
         types: ranges,
         both: body.boolean_or("both", false)?,
-        skip_non_negative_constants: body.boolean_or("skip-nonnegative-constants", false)?,
         either_operand: body.boolean_or("either-operand", false)?,
-        skip_narrowing_cast: body.boolean_or("skip-narrowing-cast", false)?,
+        skips: operands::Skips {
+            non_negative_constants: body.boolean_or("skip-nonnegative-constants", false)?,
+            narrowing_cast: body.boolean_or("skip-narrowing-cast", false)?,
+        },
     });
     let check = TypedCheck::new(body.required("message")?, operands::binary_need(), find);
     Ok(BuiltCheck::Unit(Box::new(check)))

@@ -86,7 +86,7 @@ fn required(ty: &Type<'_>, field: &Field<'_>) -> bool {
     !field.is_static
         && !field.init
         && !others
-        && non_null(&field.notes, ty.marked, field.primitive)
+        && non_null(&field.notes, ty.marked, field.primitive())
 }
 
 fn initialized_elsewhere(ty: &Type<'_>, name: &str) -> bool {

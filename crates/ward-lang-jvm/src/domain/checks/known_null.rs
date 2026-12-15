@@ -2,10 +2,10 @@
 //! `null` or as a new object and never assigned again, or a variable inside the branch of an `if`
 //! that tests it against `null`. Only a variable that the branch or the rest of its block never
 //! assigns is followed; anything else means no finding.
+use crate::domain::builtin_pattern::Builtin;
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const DOT: &str = ".";
 const NULL: &str = "null";
@@ -53,16 +53,16 @@ enum Use {
     Load,
 }
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 /// The patterns that read the conditions and the declarations.
 struct Patterns {
-    condition: JavaRegex,
-    reversed: JavaRegex,
-    null_init: JavaRegex,
-    nonnull_init: JavaRegex,
+    condition: Builtin,
+    reversed: Builtin,
+    null_init: Builtin,
+    nonnull_init: Builtin,
 }
 
 /// The finder of the `known-null` check; `{value}` is the variable name.

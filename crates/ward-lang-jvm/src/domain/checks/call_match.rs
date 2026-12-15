@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, FactKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{Visit, selects, spaced_text, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::builtin_pattern::Builtin;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
@@ -32,9 +32,9 @@ pub struct Criteria {
     /// Whether the receiver must be an array.
     pub receiver_array: bool,
     /// A pattern found in the compact text of the call.
-    pub text: JavaRegex,
+    pub text: Builtin,
     /// A pattern found in the text of the call with its tokens joined by one space.
-    pub spaced_text: JavaRegex,
+    pub spaced_text: Builtin,
     /// Whether the call must be a statement, so its result is dropped.
     pub ignored: bool,
     /// Qualified names of the type of the first argument.

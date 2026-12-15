@@ -1,17 +1,17 @@
 //! The final fields of a Java file that hold a string literal, or a concatenation of literals, read
 //! as the format of a formatting call. A name that the file declares more than once, as a field, a
 //! parameter or a local variable, is not read, because the call may mean another declaration.
+use crate::domain::builtin_pattern::Builtin;
 use super::jnodes::{kid, modifiers};
 use super::support::all_descendants;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const BODY: &str = "\"((?:[^\"\\\\]|\\\\.)*+)\"";
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 /// Maps the name of each readable constant of the file to the source text of its value.

@@ -4,7 +4,7 @@ use super::support::{Hit, TypedHitFind};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::builtin_pattern::Builtin;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
@@ -20,8 +20,7 @@ const LOGGERS: [&str; 2] = ["org.slf4j.Logger", "org.apache.logging.log4j.Logger
 const LEVELS: [&str; 6] = ["trace", "debug", "info", "warn", "error", "fatal"];
 
 fn is_literal(source: &str) -> bool {
-    JavaRegex::new("^\"(?:[^\"\\\\]|\\\\.)*+\"$")
-        .expect("a valid built-in pattern")
+    Builtin::new("^\"(?:[^\"\\\\]|\\\\.)*+\"$")
         .is_whole_match(source)
 }
 

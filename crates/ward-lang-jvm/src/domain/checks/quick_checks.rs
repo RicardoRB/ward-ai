@@ -1,4 +1,5 @@
 //! Checks on concurrent maps, JDK 8 APIs and AutoValue constructor order.
+use crate::domain::builtin_pattern::Builtin;
 use super::jnodes::{imported, kid, kids, members_of, modifiers, name, resolves};
 use super::members;
 use super::support::{FindBoxed, Hit, TypedHitFind, all_descendants};
@@ -6,11 +7,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 // ---- concurrent-sequence ----
@@ -53,7 +53,7 @@ fn declared_maps(root: &SyntaxNode) -> BTreeSet<String> {
     names
 }
 
-fn map_test(maps: &BTreeSet<String>) -> JavaRegex {
+fn map_test(maps: &BTreeSet<String>) -> Builtin {
     let quoted: Vec<String> = maps.iter().map(|m| format!("\\Q{m}\\E")).collect();
     let map = format!("(?:this\\.)?(?:{})", quoted.join("|"));
     regex(&format!(
@@ -208,7 +208,7 @@ fn accessor(member: &super::jnodes::Member<'_>) -> bool {
             .is_some_and(|t| text(t) != "void")
 }
 
-fn property(accessor: &str, getter: &JavaRegex) -> String {
+fn property(accessor: &str, getter: &Builtin) -> String {
     let Some(found) = getter.captures(accessor) else {
         return accessor.to_owned();
     };

@@ -1,17 +1,17 @@
 //! A getter that is not synchronized while the setter of the same field is.
+use crate::domain::builtin_pattern::Builtin;
 use super::jnodes::{Member, field_names, holder_modifiers, kid, members_of, name};
 use super::jsyntax::{assignment_target, assignments};
 use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const CLASS: &str = "classDeclaration";
 const SYNCHRONIZED: &str = "synchronized";
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn has(member: &Member<'_>, modifier: &str) -> bool {

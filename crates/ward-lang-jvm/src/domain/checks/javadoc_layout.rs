@@ -1,12 +1,11 @@
 //! Checks on where Javadoc text, tags and leading asterisks sit.
+use crate::domain::builtin_pattern::Builtin;
 use super::javadoc::{Row, comment_text, is_javadoc, rows_of, tags_of};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-use ward_analysis_engine::domain::regex::JavaRegex;
-
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn char_index(whole: &str, part: &str) -> usize {

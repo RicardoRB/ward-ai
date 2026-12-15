@@ -1,6 +1,7 @@
 //! Java checks on declarations and the comments around them: a Javadoc tag that contradicts the
 //! method, a suppression with no reason, a type parameter that hides a type, a `main` that the
 //! launcher does not take, a lock on an unrelated class, and a format string kept in a constant.
+use crate::domain::builtin_pattern::Builtin;
 use super::javadoc::{MODIFIER_KINDS, documented_by, is_javadoc, kinds_of, tags_of};
 use super::jnodes::{
     holder_modifiers, imported, kid, kids, members_of, name, parameter_types, simple_name,
@@ -9,7 +10,6 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const TYPE_KINDS: [&str; 5] = [
     "classDeclaration",
@@ -31,8 +31,8 @@ const BODY_KINDS: [&str; 9] = [
     "annotationTypeBody",
 ];
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn is_type(kind: &str) -> bool {
@@ -230,7 +230,7 @@ pub fn lock_on_non_enclosing_class_literal() -> FindBoxed {
 
 const FORMATTERS: [&str; 2] = ["format", "printf"];
 
-fn format_specifier() -> JavaRegex {
+fn format_specifier() -> Builtin {
     regex("%(?:\\d+\\$)?[-#+ 0,(]*\\d*(?:\\.\\d+)?[a-zA-Z]")
 }
 

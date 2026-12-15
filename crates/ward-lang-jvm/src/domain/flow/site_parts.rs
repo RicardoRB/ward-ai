@@ -1,18 +1,18 @@
 //! Small site builders: literals, stores and the formal parameters under a node.
 
+use crate::domain::builtin_pattern::Builtin;
 use super::syntax::text;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
-static WHOLE_LITERAL: LazyLock<JavaRegex> = LazyLock::new(|| {
+static WHOLE_LITERAL: LazyLock<Builtin> = LazyLock::new(|| {
     regex(r#"^"((?:[^"\\]|\\.)*+)"(?:\.(?:getBytes|toCharArray)\((?:[^()]|\([^()]*\))*+\))?$"#)
 });
-static STORE_TARGET: LazyLock<JavaRegex> = LazyLock::new(|| regex(r"^([A-Za-z_$][\w$]*)[.\[].*$"));
+static STORE_TARGET: LazyLock<Builtin> = LazyLock::new(|| regex(r"^([A-Za-z_$][\w$]*)[.\[].*$"));
 
 pub(super) fn formals_in<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
     for child in &node.children {

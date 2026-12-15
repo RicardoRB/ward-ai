@@ -225,12 +225,18 @@ pub fn implicit_functional_interface() -> FindBoxed {
     })
 }
 
+/// Which public fields `visibility-modifier` allows.
+pub struct PublicFields {
+    /// A public final field is allowed.
+    pub final_allowed: bool,
+    /// A public field of an immutable type is allowed.
+    pub immutable_allowed: bool,
+}
+
 /// Which field visibilities `visibility-modifier` allows.
 pub struct FieldVisibility {
-    /// A public final field is allowed.
-    pub public_final: bool,
-    /// A public field of an immutable type is allowed.
-    pub public_immutable: bool,
+    /// The public fields that are allowed.
+    pub public: PublicFields,
     /// A package-private field is allowed.
     pub package_allowed: bool,
     /// A protected field is allowed.
@@ -272,8 +278,8 @@ fn allowed(options: &FieldVisibility, member: &Member<'_>) -> bool {
     }
     if member.has("public") {
         let kind = simple_type_text(member.declaration);
-        return (options.public_final && member.has("final"))
-            || (options.public_immutable
+        return (options.public.final_allowed && member.has("final"))
+            || (options.public.immutable_allowed
                 && !kind.contains('[')
                 && options.immutable_types.contains(&kind));
     }

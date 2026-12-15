@@ -1,22 +1,22 @@
 //! The allow-list guards of Kotlin: an `if` that leaves unless a value is in a constant
 //! collection, and a `require` or `check` of the same; the value counts as clean after them.
 
+use crate::domain::builtin_pattern::Builtin;
 use super::syntax::{child, children, unwrap};
 use std::collections::HashSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::regex::JavaRegex;
 
-static NOT_CONTAINS: LazyLock<JavaRegex> = LazyLock::new(|| regex(r"^! (\w+) \. contains \( (\w+) \)$"));
-static NOT_IN: LazyLock<JavaRegex> = LazyLock::new(|| regex(r"^(\w+) !in (\w+)$"));
-static NEGATED_IN: LazyLock<JavaRegex> = LazyLock::new(|| regex(r"^! \( (\w+) in (\w+) \)$"));
-static CONTAINS: LazyLock<JavaRegex> = LazyLock::new(|| regex(r"^(\w+) \. contains \( (\w+) \)$"));
-static IN: LazyLock<JavaRegex> = LazyLock::new(|| regex(r"^(\w+) in (\w+)$"));
-static REQUIRE: LazyLock<JavaRegex> =
+static NOT_CONTAINS: LazyLock<Builtin> = LazyLock::new(|| regex(r"^! (\w+) \. contains \( (\w+) \)$"));
+static NOT_IN: LazyLock<Builtin> = LazyLock::new(|| regex(r"^(\w+) !in (\w+)$"));
+static NEGATED_IN: LazyLock<Builtin> = LazyLock::new(|| regex(r"^! \( (\w+) in (\w+) \)$"));
+static CONTAINS: LazyLock<Builtin> = LazyLock::new(|| regex(r"^(\w+) \. contains \( (\w+) \)$"));
+static IN: LazyLock<Builtin> = LazyLock::new(|| regex(r"^(\w+) in (\w+)$"));
+static REQUIRE: LazyLock<Builtin> =
     LazyLock::new(|| regex(r"^(?:require|check) \( (.*?)(?: , .*?)? \)(?: \{.*\})?$"));
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 /// The guards over the allow-list collections of a file.
@@ -48,7 +48,7 @@ impl AllowListGuards {
             .or_else(|| self.matched(&IN, condition, false))
     }
 
-    fn matched(&self, pattern: &JavaRegex, text: &str, collection_first: bool) -> Option<String> {
+    fn matched(&self, pattern: &Builtin, text: &str, collection_first: bool) -> Option<String> {
         let found = pattern.whole_captures(text)?;
         let (value, collection) = if collection_first {
             (found.text(2), found.text(1))

@@ -4,13 +4,13 @@
 //! a field; in store mode a method stores a mutable parameter, or a buffer around an array
 //! parameter, in a field. A name that a local or parameter shadows is not told apart, since the
 //! syntax tree does not bind names.
+use crate::domain::builtin_pattern::Builtin;
 use super::jsyntax::{assignment_target, assignment_value, assignments, modifier_texts};
 use super::members::{self, declaration, declaration_of};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const WRAP: &str = "^(?:[\\w.]*\\.)?\\w*Buffer\\.wrap\\((?:this\\.)?(\\w+)(?:,[^()]*)?\\)$";
 const DUPLICATE: &str = "^(?:this\\.)?(\\w+)\\.(?:duplicate|slice)\\(\\)$";
@@ -20,29 +20,38 @@ const EMPTY_ARRAY: &str =
 const RETURN_PARTS: usize = 3;
 const STATIC: &str = "static";
 
+/// How the state of an object escapes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Exposure {
+    /// A parameter is stored in a field.
+    Stored,
+    /// A field is returned.
+    Returned,
+}
+
 /// What a reported method does.
 pub struct Criteria {
-    /// Whether a parameter is stored in a field, instead of a field being returned.
-    pub store: bool,
+    /// Whether a parameter is stored in a field, or a field is returned.
+    pub exposure: Exposure,
     /// Whether the fields are the static ones.
     pub static_fields: bool,
     /// Whether the exposed object is a buffer sharing an array, not the array itself.
     pub buffers: bool,
     /// A pattern the type text of the field or parameter contains.
-    pub types: JavaRegex,
+    pub types: Builtin,
     /// Whether the returning method must be public and static.
     pub public_static_method: bool,
 }
 
 struct Patterns {
-    wrap: JavaRegex,
-    duplicate: JavaRegex,
-    buffer_type: JavaRegex,
-    empty_array: JavaRegex,
+    wrap: Builtin,
+    duplicate: Builtin,
+    buffer_type: Builtin,
+    empty_array: Builtin,
 }
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 /// The finder of the `exposed-state` check; `{value}` is the field.
@@ -61,7 +70,7 @@ fn find(root: &SyntaxNode, criteria: &Criteria, patterns: &Patterns) -> Vec<Hit>
     for visit in visits(root, &|kind| kind == "classDeclaration") {
         let fields = field_types(visit.node, criteria, patterns);
         for member in callable_members(visit.node) {
-            if criteria.store {
+            if criteria.exposure == Exposure::Stored {
                 stores(member, &fields, criteria, patterns, &mut hits);
             } else if returner_meets(member, criteria) {
                 returns(
@@ -126,7 +135,7 @@ fn field_types(
             continue;
         };
         let is_static = modifier_texts(member).iter().any(|m| m == STATIC);
-        let kept = criteria.store || !patterns.empty_array.is_match(&text(field));
+        let kept = (criteria.exposure == Exposure::Stored) || !patterns.empty_array.is_match(&text(field));
         if is_static == criteria.static_fields && kept {
             let ty = type_text(field);
             for name in field_names(field) {

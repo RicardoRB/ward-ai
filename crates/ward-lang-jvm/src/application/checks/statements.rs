@@ -43,156 +43,177 @@ use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody}
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 84] = [
-        (
-            "implicit-functional-interface",
-            design::implicit_functional_interface,
-        ),
-        ("simplify-boolean-expression", branches::simplify_boolean),
-        ("declaration-order", branches::declaration_order),
-        ("unused-private-method", unused::unused_private_method),
-        ("immutable-field", field_design::immutable_field),
-        ("singular-field", field_design::singular_field),
-        ("uninitialized-field", field_design::uninitialized_field),
-        ("static-init-order", fields_misc::static_init_order),
-        ("sync-set-unsync-get", sync_accessor::sync_set_unsync_get),
-        ("put-if-absent-ignored", small_syntax::put_if_absent_ignored),
-        ("concurrent-sequence", quick_checks::concurrent_sequence),
-        ("invalid-param", javadoc::invalid_param),
-        ("inherit-doc", javadoc_more::inherit_doc),
-        ("inline-me", more_small::inline_me),
-        ("exception-flow", class_rules::exception_flow),
-        ("pattern-compile-in-loop", class_rules::pattern_compile_in_loop),
-        ("delegating-override", class_rules::delegating_override),
-        ("dead-store-in-return", class_rules::dead_store_in_return),
-        (
-            "consecutive-appends-should-reuse",
-            class_shape::consecutive_appends,
-        ),
-        ("qualifier-count", class_rules::qualifier_count),
-        ("static-ejb-field", class_rules::static_ejb_field),
-        (
-            "non-runtime-annotation-lookup",
-            more_small::non_runtime_annotation_lookup,
-        ),
-        ("single-line-javadoc", javadoc_layout::single_line_javadoc),
-        (
-            "javadoc-content-location",
-            javadoc_layout::javadoc_content_location,
-        ),
-        (
-            "require-empty-line-before-block-tag-group",
-            javadoc_layout::require_empty_line_before_block_tag_group,
-        ),
-        (
-            "javadoc-leading-asterisk-align",
-            javadoc_layout::javadoc_leading_asterisk_align,
-        ),
-        (
-            "javadoc-missing-leading-asterisk",
-            javadoc_layout::javadoc_missing_leading_asterisk,
-        ),
-        (
-            "javadoc-missing-whitespace-after-asterisk",
-            javadoc_layout::javadoc_missing_whitespace_after_asterisk,
-        ),
-        (
-            "multiline-comment-leading-asterisk-presence",
-            javadoc_layout::multiline_comment_leading_asterisk_presence,
-        ),
-        ("javadoc-method", javadoc::javadoc_method),
-        ("summary-javadoc", javadoc::summary_javadoc),
-        ("invalid-inline-tag", javadoc::invalid_inline_tag),
-        (
-            "invalid-javadoc-position",
-            javadoc::invalid_javadoc_position,
-        ),
-        ("thread-resource", shared_variable::thread_resource),
-        ("auto-value-order", quick_checks::auto_value_order),
-        (
-            "overridable-security-check",
-            small_syntax::overridable_security_check,
-        ),
-        ("assisted-parameters", fields_misc::assisted_parameters),
-        ("junit3-test-not-run", junit_serial::junit3_test_not_run),
-        (
-            "junit-parameter-method",
-            junit_serial::junit_parameter_method,
-        ),
-        (
-            "incompatible-modifiers",
-            junit_serial::incompatible_modifiers,
-        ),
-        ("lazy-initialization", lazy_loops::lazy_initialization),
-        ("loop-condition", lazy_loops::loop_condition),
-        ("private-lambda-field", lazy_loops::private_lambda_field),
-        (
-            "transient-field-not-restored",
-            serialization::transient_field_not_restored,
-        ),
-        (
-            "bad-serializable-field",
-            serialization::bad_serializable_field,
-        ),
-        ("chaining-constructor", lifecycle::chaining_constructor),
-        ("useless-void-method", branches::useless_void_method),
-        ("preserve-stack-trace", branches::preserve_stack_trace),
-        ("array-last-parameter", find::array_last_parameter),
-        ("applet-constructor", find::applet_constructor),
-        ("throws-exception", find::throws_exception),
-        ("jumbled-incrementer", find::jumbled_incrementer),
-        ("overriding-thread-run", find::overriding_thread_run),
-        ("assert-on-parameter", find::assert_on_parameter),
-        ("outer-type-filename", find::outer_type_filename),
-        ("required-modifiers", find::required_modifiers),
-        ("control-body-braces", find::control_body_braces),
-        ("volatile-increment", find::volatile_increment),
-        ("final-parameters", parameters::final_parameters),
-        ("deduplicate-constants", more3::deduplicate_constants),
-        ("array-is-stored-directly", more3::array_is_stored_directly),
-        ("return-empty-collection", more2::return_empty_collection),
-        ("premature-declaration", more2::premature_declaration),
-        ("detached-test-case", classes_more::detached_test_case),
-        ("unshared-boxed-lock", classes_more::unshared_boxed_lock),
-        (
-            "assignment-to-non-final-static",
-            classes_more::assignment_to_non_final_static,
-        ),
-        ("equals-wrong-thing", classes_more::equals_wrong_thing),
-        ("shift-of-sum", shift_of_sum::shift_of_sum),
-        (
-            "inverted-length-guard",
-            inverted_length_guard::inverted_length_guard,
-        ),
-        ("google-right-curly", curly::google_right_curly),
-        ("self-recursive-method", curly::self_recursive_method),
-        ("infinite-recursion", curly::infinite_recursion),
-        ("variable-can-be-inlined", curly::variable_can_be_inlined),
-        (
-            "local-declaration-order",
-            members_misc::local_declaration_order,
-        ),
-        (
-            "synchronized-null-check",
-            members_misc::synchronized_null_check,
-        ),
-        ("constructor-throw", members_misc::constructor_throw),
-        ("entry-set-reuse", members_misc::entry_set_reuse),
-        ("wrong-test-annotation", snippets::wrong_test_annotation),
-        ("annotation-reflection", snippets::annotation_reflection),
-        ("constant-clamp", snippets::constant_clamp),
-        ("bit-mask-comparison", snippets::bit_mask_comparison),
-        ("unused-class-literal", snippets::unused_class_literal),
-        ("final-local-variable", parameters::final_local_variable),
-        (
-            "unnecessary-parentheses",
-            parameters::unnecessary_parentheses,
-        ),
-    ];
-    let mut all: Vec<(String, CheckFactory)> = table
+    let mut all = plain_checks(PLAIN_FIRST);
+    all.extend(plain_checks(PLAIN_SECOND));
+    all.extend(factories_1());
+    all.extend(factories_2());
+    all.extend(factories_3());
+    all.extend(factories_4());
+    all.extend(factories_5());
+    all.extend(factories_6());
+    all.extend(factories_7());
+    all
+}
+
+fn plain_checks<const N: usize>(table: [Plain; N]) -> Vec<(String, CheckFactory)> {
+    table
         .into_iter()
         .map(|(name, build)| (name.to_owned(), plain(build)))
-        .collect();
+        .collect()
+}
+
+const PLAIN_FIRST: [Plain; 42] = [
+    (
+        "implicit-functional-interface",
+        design::implicit_functional_interface,
+    ),
+    ("simplify-boolean-expression", branches::simplify_boolean),
+    ("declaration-order", branches::declaration_order),
+    ("unused-private-method", unused::unused_private_method),
+    ("immutable-field", field_design::immutable_field),
+    ("singular-field", field_design::singular_field),
+    ("uninitialized-field", field_design::uninitialized_field),
+    ("static-init-order", fields_misc::static_init_order),
+    ("sync-set-unsync-get", sync_accessor::sync_set_unsync_get),
+    ("put-if-absent-ignored", small_syntax::put_if_absent_ignored),
+    ("concurrent-sequence", quick_checks::concurrent_sequence),
+    ("invalid-param", javadoc::invalid_param),
+    ("inherit-doc", javadoc_more::inherit_doc),
+    ("inline-me", more_small::inline_me),
+    ("exception-flow", class_rules::exception_flow),
+    ("pattern-compile-in-loop", class_rules::pattern_compile_in_loop),
+    ("delegating-override", class_rules::delegating_override),
+    ("dead-store-in-return", class_rules::dead_store_in_return),
+    (
+        "consecutive-appends-should-reuse",
+        class_shape::consecutive_appends,
+    ),
+    ("qualifier-count", class_rules::qualifier_count),
+    ("static-ejb-field", class_rules::static_ejb_field),
+    (
+        "non-runtime-annotation-lookup",
+        more_small::non_runtime_annotation_lookup,
+    ),
+    ("single-line-javadoc", javadoc_layout::single_line_javadoc),
+    (
+        "javadoc-content-location",
+        javadoc_layout::javadoc_content_location,
+    ),
+    (
+        "require-empty-line-before-block-tag-group",
+        javadoc_layout::require_empty_line_before_block_tag_group,
+    ),
+    (
+        "javadoc-leading-asterisk-align",
+        javadoc_layout::javadoc_leading_asterisk_align,
+    ),
+    (
+        "javadoc-missing-leading-asterisk",
+        javadoc_layout::javadoc_missing_leading_asterisk,
+    ),
+    (
+        "javadoc-missing-whitespace-after-asterisk",
+        javadoc_layout::javadoc_missing_whitespace_after_asterisk,
+    ),
+    (
+        "multiline-comment-leading-asterisk-presence",
+        javadoc_layout::multiline_comment_leading_asterisk_presence,
+    ),
+    ("javadoc-method", javadoc::javadoc_method),
+    ("summary-javadoc", javadoc::summary_javadoc),
+    ("invalid-inline-tag", javadoc::invalid_inline_tag),
+    (
+        "invalid-javadoc-position",
+        javadoc::invalid_javadoc_position,
+    ),
+    ("thread-resource", shared_variable::thread_resource),
+    ("auto-value-order", quick_checks::auto_value_order),
+    (
+        "overridable-security-check",
+        small_syntax::overridable_security_check,
+    ),
+    ("assisted-parameters", fields_misc::assisted_parameters),
+    ("junit3-test-not-run", junit_serial::junit3_test_not_run),
+    (
+        "junit-parameter-method",
+        junit_serial::junit_parameter_method,
+    ),
+    (
+        "incompatible-modifiers",
+        junit_serial::incompatible_modifiers,
+    ),
+    ("lazy-initialization", lazy_loops::lazy_initialization),
+    ("loop-condition", lazy_loops::loop_condition),
+];
+
+const PLAIN_SECOND: [Plain; 42] = [
+    ("private-lambda-field", lazy_loops::private_lambda_field),
+    (
+        "transient-field-not-restored",
+        serialization::transient_field_not_restored,
+    ),
+    (
+        "bad-serializable-field",
+        serialization::bad_serializable_field,
+    ),
+    ("chaining-constructor", lifecycle::chaining_constructor),
+    ("useless-void-method", branches::useless_void_method),
+    ("preserve-stack-trace", branches::preserve_stack_trace),
+    ("array-last-parameter", find::array_last_parameter),
+    ("applet-constructor", find::applet_constructor),
+    ("throws-exception", find::throws_exception),
+    ("jumbled-incrementer", find::jumbled_incrementer),
+    ("overriding-thread-run", find::overriding_thread_run),
+    ("assert-on-parameter", find::assert_on_parameter),
+    ("outer-type-filename", find::outer_type_filename),
+    ("required-modifiers", find::required_modifiers),
+    ("control-body-braces", find::control_body_braces),
+    ("volatile-increment", find::volatile_increment),
+    ("final-parameters", parameters::final_parameters),
+    ("deduplicate-constants", more3::deduplicate_constants),
+    ("array-is-stored-directly", more3::array_is_stored_directly),
+    ("return-empty-collection", more2::return_empty_collection),
+    ("premature-declaration", more2::premature_declaration),
+    ("detached-test-case", classes_more::detached_test_case),
+    ("unshared-boxed-lock", classes_more::unshared_boxed_lock),
+    (
+        "assignment-to-non-final-static",
+        classes_more::assignment_to_non_final_static,
+    ),
+    ("equals-wrong-thing", classes_more::equals_wrong_thing),
+    ("shift-of-sum", shift_of_sum::shift_of_sum),
+    (
+        "inverted-length-guard",
+        inverted_length_guard::inverted_length_guard,
+    ),
+    ("google-right-curly", curly::google_right_curly),
+    ("self-recursive-method", curly::self_recursive_method),
+    ("infinite-recursion", curly::infinite_recursion),
+    ("variable-can-be-inlined", curly::variable_can_be_inlined),
+    (
+        "local-declaration-order",
+        members_misc::local_declaration_order,
+    ),
+    (
+        "synchronized-null-check",
+        members_misc::synchronized_null_check,
+    ),
+    ("constructor-throw", members_misc::constructor_throw),
+    ("entry-set-reuse", members_misc::entry_set_reuse),
+    ("wrong-test-annotation", snippets::wrong_test_annotation),
+    ("annotation-reflection", snippets::annotation_reflection),
+    ("constant-clamp", snippets::constant_clamp),
+    ("bit-mask-comparison", snippets::bit_mask_comparison),
+    ("unused-class-literal", snippets::unused_class_literal),
+    ("final-local-variable", parameters::final_local_variable),
+    (
+        "unnecessary-parentheses",
+        parameters::unnecessary_parentheses,
+    ),
+];
+
+fn factories_1() -> Vec<(String, CheckFactory)> {
+    let mut all = Vec::new();
     all.push((
         "avoid-reassigning-loop-variables".to_owned(),
         CheckFactory::new(|body: &RuleBody| {
@@ -250,8 +271,10 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         CheckFactory::new(|body: &RuleBody| {
             let pattern = body.required("public-member-pattern")?;
             let options = design::FieldVisibility {
-                public_final: body.boolean_or("allow-public-final-fields", false)?,
-                public_immutable: body.boolean_or("allow-public-immutable-fields", false)?,
+                public: design::PublicFields {
+                    final_allowed: body.boolean_or("allow-public-final-fields", false)?,
+                    immutable_allowed: body.boolean_or("allow-public-immutable-fields", false)?,
+                },
                 package_allowed: body.boolean_or("package-allowed", false)?,
                 protected_allowed: body.boolean_or("protected-allowed", false)?,
                 public_member: JavaRegex::new(&pattern)
@@ -262,6 +285,11 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             built(body, design::visibility_modifier(options))
         }),
     ));
+    all
+}
+
+fn factories_2() -> Vec<(String, CheckFactory)> {
+    let mut all = Vec::new();
     all.push((
         "static-initialization".to_owned(),
         CheckFactory::new(|body: &RuleBody| {
@@ -340,6 +368,11 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             )
         }),
     ));
+    all
+}
+
+fn factories_3() -> Vec<(String, CheckFactory)> {
+    let mut all = Vec::new();
     all.push((
         "inner-serializable".to_owned(),
         CheckFactory::new(|body: &RuleBody| {
@@ -367,7 +400,7 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
                 .map_err(|error| BodyError::Invalid(error.to_string()))?;
             built(
                 body,
-                serialization::static_field_writes(body.required("mode")?, types),
+                serialization::static_field_writes(body.required("mode")?, types.into()),
             )
         }),
     ));
@@ -418,6 +451,11 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             )
         }),
     ));
+    all
+}
+
+fn factories_4() -> Vec<(String, CheckFactory)> {
+    let mut all = Vec::new();
     all.push((
         "shared-variable".to_owned(),
         CheckFactory::new(|body: &RuleBody| {
@@ -500,6 +538,11 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         "unsafe-lock-object".to_owned(),
         plain(lock_exposure::unsafe_lock_object),
     ));
+    all
+}
+
+fn factories_5() -> Vec<(String, CheckFactory)> {
+    let mut all = Vec::new();
     all.push((
         "unsafe-view-lock".to_owned(),
         plain(lock_exposure::unsafe_view_lock),
@@ -585,6 +628,11 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             )
         }),
     ));
+    all
+}
+
+fn factories_6() -> Vec<(String, CheckFactory)> {
+    let mut all = Vec::new();
     all.push((
         "ncss".to_owned(),
         CheckFactory::new(|body: &RuleBody| {
@@ -663,6 +711,11 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             built(body, find)
         }),
     ));
+    all
+}
+
+fn factories_7() -> Vec<(String, CheckFactory)> {
+    let mut all = Vec::new();
     all.push((
         "member-named-after-class".to_owned(),
         CheckFactory::new(|body: &RuleBody| {

@@ -10,7 +10,7 @@ use crate::domain::checks::data_class;
 use crate::domain::checks::declaration_facts::Declared;
 use crate::domain::checks::enclosing_method::{self, Criteria as EnclosingCriteria};
 use crate::domain::checks::equals_inheritance::{self, Mode};
-use crate::domain::checks::exposed_state::{self, Criteria};
+use crate::domain::checks::exposed_state::{self, Criteria, Exposure};
 use crate::domain::checks::god_class;
 use crate::domain::checks::import_control;
 use crate::domain::checks::import_order::{self, Order};
@@ -150,10 +150,14 @@ fn annotation_structure(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 fn exposed_state(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let criteria = Criteria {
-        store: body.boolean_or("store", false)?,
+        exposure: if body.boolean_or("store", false)? {
+            Exposure::Stored
+        } else {
+            Exposure::Returned
+        },
         static_fields: body.boolean_or("static", false)?,
         buffers: body.boolean_or("buffers", false)?,
-        types: required_pattern(body, "types")?,
+        types: required_pattern(body, "types")?.into(),
         public_static_method: body.boolean_or("public-static-method", false)?,
     };
     built(body, exposed_state::exposed_state(criteria))

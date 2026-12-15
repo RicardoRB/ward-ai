@@ -4,15 +4,14 @@ use super::{Options, child, function_name, has_modifier, has_token, member_funct
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::builtin_pattern::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const ANY_OR_NULL: &str = "Any?";
 const NOT_EXTENDED: [&str; 4] = ["open", "abstract", "sealed", "enum"];
 
-static THROWABLE_SUPER: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("(?:\\w+\\.)*(?:\\w*Exception|\\w*Error|Throwable)(?:<.*>)?(?:\\(.*\\))?")
-        .expect("a valid built-in pattern")
+static THROWABLE_SUPER: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("(?:\\w+\\.)*(?:\\w*Exception|\\w*Error|Throwable)(?:<.*>)?(?:\\(.*\\))?")
 });
 
 fn class_bodies(root: &SyntaxNode) -> Vec<&SyntaxNode> {

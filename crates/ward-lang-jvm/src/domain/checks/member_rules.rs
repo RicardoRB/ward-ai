@@ -1,5 +1,6 @@
 //! Java checks that read the members of one class: what a class declares against what it says it
 //! is, which fields a constructor or a lock touches, and annotations that do not fit a member.
+use crate::domain::builtin_pattern::Builtin;
 use super::jnodes::{
     field_names, holder_modifiers, imported, kid, kids, members_of, modifiers, name,
     parameter_types, simple_name,
@@ -9,7 +10,6 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaves, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const TYPE_KINDS: [&str; 5] = [
     "classDeclaration",
@@ -29,8 +29,8 @@ const BODIES: [&str; 7] = [
     "enumConstant",
 ];
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn identifier_span(node: &SyntaxNode) -> ward_analysis_api::domain::ir::Span {

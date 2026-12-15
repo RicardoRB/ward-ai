@@ -14,7 +14,7 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_lang_jvm::domain::checks::format_constants;
 use ward_lang_jvm::domain::checks::format_string::format_string;
-use ward_lang_jvm::domain::checks::operands::{BinaryRule, Range, binary_operand_type};
+use ward_lang_jvm::domain::checks::operands::{BinaryRule, Range, Skips, binary_operand_type};
 use ward_lang_jvm::domain::checks::null_flow::{NullDataflowCheck, Pattern};
 use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, finder};
 use ward_lang_jvm::domain::checks::result_checks::vararg_primitive_array;
@@ -47,8 +47,8 @@ fn ignored_result_call_match_skips_void_methods() {
                 names: BTreeSet::new(),
                 receiver_types: BTreeSet::new(),
                 receiver_array: false,
-                text: JavaRegex::new("").expect("pattern"),
-                spaced_text: JavaRegex::new("").expect("pattern"),
+                text: JavaRegex::new("").expect("pattern").into(),
+                spaced_text: JavaRegex::new("").expect("pattern").into(),
                 ignored: true,
                 argument_types: BTreeSet::new(),
                 any_argument_types: BTreeSet::new(),
@@ -92,9 +92,8 @@ fn int_comparison() -> BinaryRule {
         operators: ["==", "!=", "<", ">", "<=", ">="].map(str::to_owned).into(),
         types: BTreeMap::from([("int".to_owned(), range)]),
         both: false,
-        skip_non_negative_constants: false,
         either_operand: false,
-        skip_narrowing_cast: false,
+        skips: Skips { non_negative_constants: false, narrowing_cast: false },
     }
 }
 
@@ -112,17 +111,16 @@ fn signed_byte_or_skips_two_non_negative_constants() {
         operators: ["|".to_owned()].into(),
         types: BTreeMap::from([("byte".to_owned(), Range::default())]),
         both: false,
-        skip_non_negative_constants: true,
         either_operand: true,
-        skip_narrowing_cast: true,
+        skips: Skips { non_negative_constants: true, narrowing_cast: true },
     };
     assert_typed(rule, binary_operand_type(bytes()));
     assert!(passing(rule, binary_operand_type(bytes())).is_empty());
     let mut keeping = bytes();
-    keeping.skip_non_negative_constants = false;
+    keeping.skips.non_negative_constants = false;
     assert!(!passing(rule, binary_operand_type(keeping)).is_empty());
     let mut widening = bytes();
-    widening.skip_narrowing_cast = false;
+    widening.skips.narrowing_cast = false;
     assert!(!passing(rule, binary_operand_type(widening)).is_empty());
 }
 
@@ -181,8 +179,8 @@ fn an_ignored_try_lock_is_reported_like_an_ignored_file_call() {
                     .into(),
                 receiver_types: BTreeSet::new(),
                 receiver_array: false,
-                text: JavaRegex::new("").expect("pattern"),
-                spaced_text: JavaRegex::new("").expect("pattern"),
+                text: JavaRegex::new("").expect("pattern").into(),
+                spaced_text: JavaRegex::new("").expect("pattern").into(),
                 ignored: true,
                 argument_types: BTreeSet::new(),
                 any_argument_types: BTreeSet::new(),

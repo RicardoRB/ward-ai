@@ -5,10 +5,10 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::builtin_pattern::Builtin;
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).expect("a valid built-in pattern")
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 const CONTAINERS: [&str; 4] = [
@@ -191,8 +191,8 @@ fn executed_tokens(statement: &SyntaxNode) -> String {
 fn exit_before_use(
     following: &[&SyntaxNode],
     name: &str,
-    exit: &JavaRegex,
-    throw: &JavaRegex,
+    exit: &Builtin,
+    throw: &Builtin,
 ) -> bool {
     let quoted: String = name
         .chars()

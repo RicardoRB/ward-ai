@@ -28,6 +28,7 @@ impl<'a> Notes<'a> {
     }
 
     /// These notes followed by `more`.
+    #[must_use]
     pub fn merged(&self, more: Vec<&'a SyntaxNode>) -> Self {
         let mut all = self.nodes.clone();
         all.extend(more);

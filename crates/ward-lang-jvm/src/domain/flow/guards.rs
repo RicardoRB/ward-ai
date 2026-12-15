@@ -2,22 +2,22 @@
 //! branch where `"a".equals(value) || "b".equals(value)` holds, the value is one of the listed
 //! ones, which the flow records as a clean write (and, after an exiting `if`, a mark).
 
+use crate::domain::builtin_pattern::Builtin;
 use super::fields::Field;
 use super::syntax::{all_of, is_logical, parts, text, unwrap};
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode, VariableAccess};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const NOT_PARTS: usize = 2;
 pub(super) const NAME: &str = "<allow-listed>";
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
-static COLLECTION: LazyLock<JavaRegex> = LazyLock::new(|| {
+static COLLECTION: LazyLock<Builtin> = LazyLock::new(|| {
     regex(
         r"^(?:Set|List|Collection|SortedSet|NavigableSet|EnumSet|HashSet|LinkedHashSet|TreeSet|ArrayList|ImmutableSet|ImmutableList)(?:<.*>)?$",
     )
@@ -27,25 +27,25 @@ const NAME_PATTERN: &str = r"[A-Za-z_$][\w$]*";
 const PATH: &str = r"[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*";
 
 /// `a.equals(b)` and `a.equalsIgnoreCase(b)` between two literals, names or qualified names.
-static EQUALS: LazyLock<JavaRegex> = LazyLock::new(|| {
+static EQUALS: LazyLock<Builtin> = LazyLock::new(|| {
     regex(&format!(
         r"^((?:{LITERAL}|{PATH}))\.equals(?:IgnoreCase)?\(((?:{LITERAL}|{PATH}))\)$"
     ))
 });
 /// `Set.of("a", B).contains(v)`: the arguments are checked one by one.
-static LISTED: LazyLock<JavaRegex> = LazyLock::new(|| {
+static LISTED: LazyLock<Builtin> = LazyLock::new(|| {
     regex(&format!(
         r"^(?:Set|List|Arrays)\.(?:of|asList)\((.*)\)\.contains\(({NAME_PATTERN})\)$"
     ))
 });
-static ITEM: LazyLock<JavaRegex> = LazyLock::new(|| regex(&format!("{LITERAL}|{PATH}")));
-static STRING: LazyLock<JavaRegex> = LazyLock::new(|| regex(&format!("^{LITERAL}$")));
-static NAME_ONLY: LazyLock<JavaRegex> = LazyLock::new(|| regex(&format!("^{NAME_PATTERN}$")));
-static CONTAINS: LazyLock<JavaRegex> =
+static ITEM: LazyLock<Builtin> = LazyLock::new(|| regex(&format!("{LITERAL}|{PATH}")));
+static STRING: LazyLock<Builtin> = LazyLock::new(|| regex(&format!("^{LITERAL}$")));
+static NAME_ONLY: LazyLock<Builtin> = LazyLock::new(|| regex(&format!("^{NAME_PATTERN}$")));
+static CONTAINS: LazyLock<Builtin> =
     LazyLock::new(|| regex(&format!(r"^({NAME_PATTERN})\.contains\(({NAME_PATTERN})\)$")));
 /// A `case` label that is a constant a string can be: a string literal, or a name that is a constant or an
 /// enum constant.
-static LABEL: LazyLock<JavaRegex> = LazyLock::new(|| {
+static LABEL: LazyLock<Builtin> = LazyLock::new(|| {
     regex(&format!(
         r"^(?:{LITERAL}|{PATH})$"
     ))
