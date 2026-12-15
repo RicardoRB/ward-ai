@@ -152,6 +152,16 @@ ward:csharp/declaration-modifier-order | newtonsoft-json/Src/Newtonsoft.Json/Lin
 ward:csharp/declaration-modifier-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JObject.cs:501 | tp | location: reported on the first attribute line of the member; the member below is declared "public new static", new before static
 ward:csharp/declaration-modifier-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JProperty.cs:379 | tp | "new" is written before "static"; expected access, static, then new
 ward:csharp/declaration-modifier-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JProperty.cs:391 | tp | "new" is written before "static"; expected access, static, then new
+ward:csharp/dispose-without-suppress-finalize | eshop/src/WebApp/Services/BasketState.cs:157 | tp | public Dispose() of an unsealed class that never calls GC.SuppressFinalize and does not defer to another method
+ward:csharp/dispose-without-suppress-finalize | eshop/src/WebApp/Services/OrderStatus/OrderStatusNotificationService.cs:59 | tp | public Dispose() of an unsealed class that never calls GC.SuppressFinalize and does not defer to another method
+ward:csharp/dispose-without-suppress-finalize | eshop/src/WebhookClient/Services/HooksRepository.cs:46 | tp | public Dispose() of an unsealed class that never calls GC.SuppressFinalize and does not defer to another method
+ward:csharp/dispose-without-suppress-finalize | fluentvalidation/src/FluentValidation.Tests/CultureScope.cs:40 | tp | public Dispose() of an unsealed class that never calls GC.SuppressFinalize and does not defer to another method
+ward:csharp/dispose-without-suppress-finalize | fluentvalidation/src/FluentValidation.Tests/LocalisedMessagesTester.cs:36 | tp | public Dispose() of an unsealed class that never calls GC.SuppressFinalize and does not defer to another method
+ward:csharp/dispose-without-suppress-finalize | fluentvalidation/src/FluentValidation.Tests/LocalisedNameTester.cs:32 | tp | public Dispose() of an unsealed class that never calls GC.SuppressFinalize and does not defer to another method
+ward:csharp/dispose-without-suppress-finalize | fluentvalidation/src/FluentValidation.Tests/NameResolutionPluggabilityTester.cs:75 | tp | public Dispose() of an unsealed class that never calls GC.SuppressFinalize and does not defer to another method
+ward:csharp/dispose-without-suppress-finalize | fluentvalidation/src/FluentValidation.Tests/UserSeverityTester.cs:34 | tp | public Dispose() of an unsealed class that never calls GC.SuppressFinalize and does not defer to another method
+ward:csharp/dispose-without-suppress-finalize | fluentvalidation/src/FluentValidation/Internal/TrackingCollection.cs:79 | tp | public Dispose() of an unsealed class that never calls GC.SuppressFinalize and does not defer to another method
+ward:csharp/dispose-without-suppress-finalize | fluentvalidation/src/FluentValidation/Internal/TrackingCollection.cs:94 | tp | public Dispose() of an unsealed class that never calls GC.SuppressFinalize and does not defer to another method
 ward:csharp/documentation-summary-required | eshop/src/Catalog.API/Infrastructure/CatalogContext.cs:3 | tp | doc comment has only <remarks>, no <summary>
 ward:csharp/documentation-summary-required | eshop/src/Identity.API/Data/ApplicationDbContext.cs:3 | tp | doc comment has only <remarks>, no <summary>
 ward:csharp/documentation-summary-required | eshop/src/Ordering.Infrastructure/OrderingContext.cs:5 | tp | doc comment has only <remarks>, no <summary>
@@ -372,6 +382,26 @@ ward:csharp/general-exception-catch | newtonsoft-json/Src/Newtonsoft.Json.Tests/
 ward:csharp/general-exception-catch | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ConvertUtils.cs:413 | tp | bare catch (general exception) with no rethrow
 ward:csharp/general-exception-catch | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ConvertUtils.cs:668 | tp | bare catch (general exception) with no rethrow
 ward:csharp/general-exception-catch | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ExpressionReflectionDelegateFactory.cs:219 | tp | bare catch (general exception) with no rethrow
+ward:csharp/generic-list-exposed | clean-architecture/sample/src/NimblePros.SampleToDo.Web/Configurations/CachingOptions.cs:7 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | eshop/src/Basket.API/Model/CustomerBasket.cs:7 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | eshop/src/ClientApp/Models/Marketing/CampaignRoot.cs:8 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | eshop/src/ClientApp/Models/Orders/Order.cs:46 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | eshop/src/Ordering.API/Application/Models/CustomerBasket.cs:8 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | fluentvalidation/src/FluentValidation.Tests/Person.cs:30 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | fluentvalidation/src/FluentValidation/Results/ValidationResult.cs:40 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | fluentvalidation/src/FluentValidation/TestHelper/ValidationTestException.cs:32 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DiscriminatedUnionConverterTests.cs:183 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/ErrorHandlingAttribute.cs:53 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/PopulateObject.cs:54 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonConvertTest.cs:1606 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/PreserveReferencesHandlingTests.cs:87 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1407 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Foo.cs:38 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/FooRequired.cs:33 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/GeoCoding/Point.cs:32 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/ListTestClass.cs:37 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Name.cs:34 | tp | public member of a public type exposes List<T> in its signature
+ward:csharp/generic-list-exposed | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/RootObject.cs:52 | tp | public member of a public type exposes List<T> in its signature
 ward:csharp/hard-coded-secret | eshop/src/ClientApp/Services/Settings/SettingsService.cs:15 | tp | DefaultClientSecret is the literal "secret" (sample default), a client secret written in code
 ward:csharp/hard-coded-secret | eshop/src/WebApp/Extensions/Extensions.cs:78 | tp | options.ClientSecret = "secret" written in code (sample OIDC client)
 ward:csharp/hard-coded-secret | eshop/src/WebhookClient/Extensions/Extensions.cs:54 | tp | options.ClientSecret = "secret" written in code (sample OIDC client)
@@ -537,6 +567,7 @@ ward:csharp/mutable-static-field-visible | newtonsoft-json/Src/Newtonsoft.Json.T
 ward:csharp/mutable-static-field-visible | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/ContractResolverTests.cs:723 | tp | a public static non-readonly field (public static bool Prop5Specified) in a publicly visible type can be reassigned from anywhere
 ward:csharp/mutable-static-field-visible | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/JsonTextReaderTests/UnmanagedResourceFakingJsonReader.cs:32 | tp | a public static non-readonly field (public static int DisposalCalls) in a publicly visible type can be reassigned from anywhere
 ward:csharp/mutable-static-field-visible | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ExpressionReflectionDelegateFactoryTests.cs:205 | tp | a public static non-readonly field (public static string StringField) in a publicly visible type can be reassigned from anywhere
+ward:csharp/non-generic-event-handler-delegate | newtonsoft-json/Src/Newtonsoft.Json/Schema/ValidationEventHandler.cs:41 | tp | public non-generic delegate returning void with (object, EventArgs-derived) parameters
 ward:csharp/one-class-per-file | eshop/src/Basket.API/Extensions/Extensions.cs:1 | tp | Extensions.cs declares the static Extensions class and the partial IntegrationEventContext class
 ward:csharp/one-class-per-file | eshop/src/Identity.API/Quickstart/Grants/GrantsViewModel.cs:5 | tp | GrantsViewModel.cs declares GrantsViewModel and GrantViewModel
 ward:csharp/one-class-per-file | eshop/src/OrderProcessor/Services/GracePeriodOrdersRepository.cs:1 | tp | file declares IGracePeriodOrdersRepository and the repository class

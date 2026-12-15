@@ -1,0 +1,108 @@
+# C# rules for the .NET code-quality analyzers (CA) read from the type facts of the project: library
+# types and calls that resolve, the members and ancestors of the types it declares, and the `#:`
+# directives of a file-based program. They report nothing where a type is unknown. Written from
+# scratch from the .NET documentation of each rule.
+
+[[rules]]
+id = "ward:csharp/dispose-without-suppress-finalize"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "dispose-without-suppress-finalize"
+message = "the public Dispose() of this class does not call GC.SuppressFinalize, so a finalizer or a derived class's finalizer still runs after the object is disposed"
+'''
+
+[[rules]]
+id = "ward:csharp/generic-list-exposed"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "generic-list-exposed"
+message = "a public or protected member exposes List<T> in its signature; expose a Collection<T>, a ReadOnlyCollection<T> or an interface so the implementation can change"
+'''
+
+[[rules]]
+id = "ward:csharp/sync-call-in-async-method"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "sync-call-in-async-method"
+message = "an async method calls a blocking member that has an asynchronous counterpart; await the asynchronous one instead"
+'''
+
+[[rules]]
+id = "ward:csharp/cast-or-of-type-incompatible"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "cast-or-of-type-incompatible"
+message = "the sequence holds one primitive type and the call asks for another; no such conversion applies to boxed values, so Cast throws and OfType returns an empty sequence"
+'''
+
+[[rules]]
+id = "ward:csharp/non-generic-event-handler-delegate"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "non-generic-event-handler-delegate"
+message = "this delegate has the shape of an event handler; use EventHandler<TEventArgs> instead of declaring a new delegate type"
+'''
+
+[[rules]]
+id = "ward:csharp/max-response-headers-length"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "max-response-headers-length"
+message = "MaxResponseHeadersLength is measured in kilobytes, not bytes; a value above 128 is probably a byte count"
+'''
+
+[[rules]]
+id = "ward:csharp/file-program-directive-whitespace"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "file-program-directive-whitespace"
+message = "this directive value of a file-based program contains whitespace that is not quoted; wrap the value in double quotes"
+'''
+
+[[rules]]
+id = "ward:csharp/file-program-shebang-missing"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "file-program-shebang-missing"
+message = "this file-based program includes other files but does not start with a #! line, so tools cannot tell it from the files it includes"
+'''
