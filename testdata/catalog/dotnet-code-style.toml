@@ -26,7 +26,12 @@ dotnet-code-style = ["IDE0170"]
 [[rule]]
 name = "collection-expression-preferred"
 category = "style"
-dotnet-code-style = ["IDE0300", "IDE0301", "IDE0302", "IDE0303", "IDE0304", "IDE0305", "IDE0306"]
+dotnet-code-style = ["IDE0300", "IDE0301"]
+
+[[rule]]
+name = "collection-expression-other"
+category = "style"
+dotnet-code-style = ["IDE0302", "IDE0303", "IDE0304", "IDE0305", "IDE0306"]
 
 [[rule]]
 name = "static-anonymous-function"
@@ -189,7 +194,12 @@ dotnet-code-style = ["IDE0220", "IDE0221"]
 [[rule]]
 name = "redundant-nullable-directive"
 category = "style"
-dotnet-code-style = ["IDE0240", "IDE0241"]
+dotnet-code-style = ["IDE0240"]
+
+[[rule]]
+name = "unnecessary-nullable-directive"
+category = "style"
+dotnet-code-style = ["IDE0241"]
 
 [[rule]]
 name = "struct-or-member-could-be-readonly"

@@ -34,7 +34,7 @@ fn private_plain(mods: &std::collections::BTreeSet<String>) -> bool {
 }
 
 /// A type is partial, or lies inside one, or says how it is laid out in memory.
-fn partial_or_laid_out(decl: &TypeDecl<'_>, all: &[TypeDecl<'_>]) -> bool {
+pub(super) fn partial_or_laid_out(decl: &TypeDecl<'_>, all: &[TypeDecl<'_>]) -> bool {
     all.iter().any(|d| d.mods.contains("partial") && contains(d.node, decl.node)) || decl.node.children.iter().any(|c| text(c).contains("StructLayout"))
 }
 

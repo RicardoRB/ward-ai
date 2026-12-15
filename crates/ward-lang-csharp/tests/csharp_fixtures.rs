@@ -88,15 +88,32 @@ fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
     table.iter().map(|(k, v)| (k.clone(), option_value(v))).collect()
 }
 
-/// The supports with the type facts of the project the units of a run make up. A fixture folder
-/// that holds a `net8.txt` is a project that targets .NET 8 with the implicit usings, so the calls of
-/// library methods resolve as they do in a real project.
-fn with_project_types(supports: &[FrontendSupport], units: &[SourceUnit], net8: bool) -> Vec<FrontendSupport> {
-    let settings = if net8 {
-        vec![ProjectSettings { target_frameworks: vec!["net8.0".to_owned()], sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, ..ProjectSettings::default() }]
-    } else {
-        Vec::new()
+/// The project a fixture is built in: `project-<case>.txt` or `project.txt` beside it, with the
+/// lines `target=net9.0,net8.0`, `lang=13`, `nullable=enable` and `root=Acme`; else a project that
+/// targets .NET 8 when a `net8.txt` is there; else no project.
+fn fixture_project(file: &Path) -> Vec<ProjectSettings> {
+    let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+    let case = stem.split_once('-').map_or(String::new(), |(_, case)| format!("-{case}"));
+    let written = [format!("project{case}.txt"), "project.txt".to_owned()].iter().find_map(|name| fs::read_to_string(file.with_file_name(name)).ok());
+    let mut settings = ProjectSettings { sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, ..ProjectSettings::default() };
+    let Some(written) = written else {
+        settings.target_frameworks = vec!["net8.0".to_owned()];
+        return if file.with_file_name("net8.txt").is_file() { vec![settings] } else { Vec::new() };
     };
+    for (key, value) in written.lines().filter_map(|line| line.split_once('=')) {
+        match key.trim() {
+            "target" => settings.target_frameworks = value.split(',').map(|v| v.trim().to_owned()).collect(),
+            "lang" => settings.lang_version = Some(value.trim().to_owned()),
+            "nullable" => settings.nullable = Some(value.trim().to_owned()),
+            "root" => settings.root_namespace = Some(value.trim().to_owned()),
+            other => panic!("unknown project key {other}"),
+        }
+    }
+    vec![settings]
+}
+
+/// The supports with the type facts of the project the units of a run make up.
+fn with_project_types(supports: &[FrontendSupport], units: &[SourceUnit], settings: Vec<ProjectSettings>) -> Vec<FrontendSupport> {
     let facts: Arc<dyn TypeFacts> = Arc::new(CSharpTypeFacts::with_settings(settings));
     supports.iter().map(|support| support.clone().with_type_facts(Arc::clone(&facts)).for_units(units, &std::collections::BTreeMap::new())).collect()
 }
@@ -106,7 +123,7 @@ fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path, rule: 
     let types = file.with_file_name("types.json");
     if !types.is_file() {
         if rule.capability() == RuleCapability::Types {
-            return with_project_types(&engine.1, units, file.with_file_name("net8.txt").is_file());
+            return with_project_types(&engine.1, units, fixture_project(file));
         }
         return engine.1.clone();
     }
@@ -214,7 +231,7 @@ fn every_csharp_rule_matches_its_fixtures() {
             failures.push(format!("{}: {why}", rule.id()));
         }
     }
-    assert_eq!(ran, 360, "every C# rule has fixtures");
+    assert_eq!(ran, 368, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
 }
 
@@ -274,7 +291,7 @@ fn the_corpora_give_the_committed_counts() {
     let mut findings = Vec::new();
     for (name, folder) in projects {
         let units = corpus_units(name, &repository().join("target/corpus/out/csharp").join(folder));
-        let supports = with_project_types(&engine.1, &units, true);
+        let supports = with_project_types(&engine.1, &units, vec![ProjectSettings { target_frameworks: vec!["net8.0".to_owned()], sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, ..ProjectSettings::default() }]);
         let result = engine.0.run(&units, &supports, &rules);
         // `CorpusRun` calls `run` only, so the clone detector of `duplicate-code` reports nothing.
         assert!(result.execution_errors().is_empty(), "{name}: {:?}", result.execution_errors());
