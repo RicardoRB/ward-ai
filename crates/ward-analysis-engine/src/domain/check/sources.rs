@@ -11,12 +11,13 @@ pub enum Sources {
     Main,
     /// Test sources only.
     Test,
-    /// Files that are neither test sources nor tool configuration such as `vitest.config.ts`.
+    /// Files that are neither test sources nor files a tool or framework reads by a fixed name
+    /// and shape: `vitest.config.ts`, a Next app route file, a `pages/` or `routes/` file, a story.
     App,
 }
 
 const TEST_PATH: &str = r"(^|/)(test|tests|__tests__|spec|Tests)/|(Test|Tests|Spec)\.(java|kt|swift)$|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[jt]sx?$|(^|/)(populate|seed)(_[^/]*)?\.py$";
-const TOOL_CONFIG: &str = r"(^|/)[^/]+\.config\.[cm]?[jt]s$";
+const TOOL_CONFIG: &str = r"(^|/)[^/]+\.config\.[cm]?[jt]s$|(^|/)app/(.+/)?(page|layout|not-found|loading|error|global-error|template|default|route)\.[jt]sx?$|(^|/)(pages|routes)/|\.stories\.[jt]sx?$";
 
 static TEST: LazyLock<Option<JavaRegex>> = LazyLock::new(|| JavaRegex::new(TEST_PATH).ok());
 static CONFIG: LazyLock<Option<JavaRegex>> = LazyLock::new(|| JavaRegex::new(TOOL_CONFIG).ok());

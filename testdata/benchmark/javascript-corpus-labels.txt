@@ -1129,13 +1129,13 @@ ward:javascript/no-unused-function-parameters | fastify/test/content-parser.test
 ward:javascript/no-unused-function-parameters | fastify/test/decorator.test.js:486 | tp | inject callback reads err but never res
 ward:javascript/no-unused-function-parameters | fastify/test/genReqId.test.js:227 | tp | request id generator declares req and returns a constant
 ward:javascript/no-unused-function-parameters | fastify/test/hooks-async.test.js:219 | tp | route handler only fails the test and reads neither request nor reply
-ward:javascript/no-unused-function-parameters | fastify/test/hooks-async.test.js:764 | fp | the async hook declares (req, done) on purpose: the test checks that Fastify rejects an async hook by its arity, so dropping the unused parameters would change what is tested
 ward:javascript/no-unused-function-parameters | fastify/test/hooks.on-listen.test.js:1068 | tp | async plugin declares o but never reads it; with one parameter Fastify accepts it as well
 ward:javascript/no-unused-function-parameters | fastify/test/hooks.on-listen.test.js:400 | tp | async plugin declares o but never reads it
 ward:javascript/no-unused-function-parameters | fastify/test/hooks.on-ready.test.js:227 | tp | async plugin declares o but never reads it
 ward:javascript/no-unused-function-parameters | fastify/test/hooks.test.js:3168 | tp | hook only returns a rejected promise and reads req, reply and done in no way
 ward:javascript/no-unused-function-parameters | fastify/test/plugin.4.test.js:32 | tp | plugin body is a comment, so opts and done are unused
 ward:javascript/no-unused-function-parameters | fastify/test/reply-error.test.js:653 | tp | handler only throws a constant and reads neither parameter
+ward:javascript/no-unused-function-parameters | fastify/test/route-hooks.test.js:130 | tp | callback never reads res; Fastify does not check this arity
 ward:javascript/no-unused-function-parameters | fastify/test/route-hooks.test.js:164 | tp | inject callback reads err but never res
 ward:javascript/no-use-before-define | express/examples/view-locals/user.js:24 | tp | users is read in a callback at line 24, before its var declaration at line 30
 ward:javascript/no-use-before-define | express/examples/web-service/index.js:37 | tp | apiKeys is read in a middleware before its declaration further down
@@ -1396,17 +1396,17 @@ ward:javascript/prefer-object-spread | fastify/lib/logger-pino.js:34 | tp | merg
 ward:javascript/prefer-object-spread | fastify/lib/request.js:281 | tp | merges two header objects into a fresh literal, spread-able
 ward:javascript/prefer-object-spread | fastify/lib/route.js:165 | tp | `Object.assign({}, options, {...})` rewritable as spread
 ward:javascript/prefer-object-spread | fastify/lib/schema-controller.js:111 | tp | multi-line `Object.assign({}, this.compilersFactory, {...})` rewritable as spread
+ward:javascript/prefer-object-spread | fastify/lib/schemas.js:41 | tp | copies the plain schema store, no __proto__ key can reach it, so spread gives the same result
 ward:javascript/prefer-object-spread | fastify/lib/server.js:173 | tp | `Object.assign({}, listenOptions, {...})` rewritable as spread
 ward:javascript/prefer-object-spread | fastify/test/context-config.test.js:124 | tp | `config: Object.assign({}, schema.config)` shallow copy, spread-able
+ward:javascript/prefer-object-spread | fastify/test/context-config.test.js:132 | tp | copies a plain test config object, spread gives the same result
 ward:javascript/prefer-object-spread | fastify/test/context-config.test.js:26 | tp | `config: Object.assign({}, schema.config)` shallow copy, spread-able
 ward:javascript/prefer-object-spread | fastify/test/context-config.test.js:34 | tp | `config: Object.assign({}, schema.config)` shallow copy, spread-able
+ward:javascript/prefer-object-spread | fastify/test/context-config.test.js:50 | tp | merges a plain config object into a literal, spread gives the same result
 ward:javascript/prefer-object-spread | fastify/test/context-config.test.js:58 | tp | `Object.assign({ url, method }, schema.config)` literal first argument, spread-able
 ward:javascript/prefer-object-spread | fastify/test/context-config.test.js:83 | tp | `config: Object.assign({}, schema.config)` shallow copy, spread-able
 ward:javascript/prefer-object-spread | fastify/test/context-config.test.js:99 | tp | `Object.assign({ url, method }, schema.config)` literal first argument, spread-able
 ward:javascript/prefer-object-spread | fastify/test/internals/request-validate.test.js:246 | tp | `Object.assign({}, defaultSchema)` is a shallow copy handed to the compiler, spread-able
-ward:javascript/prefer-object-spread | fastify/test/proto-poisoning.test.js:131 | tp | Object.assign({}, x) can become a spread here: the test expects undefined, which a spread also gives, so the rule's claim holds
-ward:javascript/prefer-object-spread | fastify/test/proto-poisoning.test.js:37 | tp | Object.assign({}, x) can become a spread here: the test expects undefined, which a spread also gives, so the rule's claim holds
-ward:javascript/prefer-object-spread | fastify/test/proto-poisoning.test.js:59 | fp | this test expects 42, which only Object.assign's `__proto__` setter gives; spread yields undefined, so the swap changes the result
 ward:javascript/prefer-object-spread | fastify/test/schema-serialization.test.js:628 | tp | `Object.assign({ serializer: 'remove me' }, _)` literal merged with each item, spread-able
 ward:javascript/prefer-promise-reject-errors | express/test/app.route.js:160 | tp | `Promise.reject()` with no argument rejects with undefined, not an Error
 ward:javascript/prefer-promise-reject-errors | express/test/app.route.js:93 | tp | `Promise.reject()` with no argument rejects with undefined, not an Error
@@ -1911,7 +1911,6 @@ ward:javascript/sort-keys | fastify/test/trust-proxy.test.js:243 | tp | the keys
 ward:javascript/sort-keys | fastify/test/trust-proxy.test.js:62 | tp | the keys of the object literal are not in alphabetical order
 ward:javascript/sort-vars | express/test/Router.js:7 | tp | the declarators of the var list are not in alphabetical order
 ward:javascript/sort-vars | express/test/res.json.js:5 | tp | the declarators of the var list are not in alphabetical order
-ward:javascript/strict | express/examples/search/public/client.js:1 | fp | browser script loaded by a script tag, no module; the directive is needed there, so 'unnecessary in modules' misreads it
 ward:javascript/strict | express/test/acceptance/auth.js:1 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
 ward:javascript/strict | express/test/acceptance/content-negotiation.js:2 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
 ward:javascript/strict | express/test/acceptance/cookie-sessions.js:2 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
@@ -1920,7 +1919,9 @@ ward:javascript/strict | express/test/acceptance/ejs.js:2 | tp | commonjs file w
 ward:javascript/strict | express/test/acceptance/error-pages.js:2 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
 ward:javascript/strict | express/test/acceptance/error.js:2 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
 ward:javascript/strict | express/test/acceptance/hello-world.js:2 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
+ward:javascript/strict | express/test/acceptance/markdown.js:2 | tp | commonjs file with no use strict directive, where the global form is asked for
 ward:javascript/strict | express/test/acceptance/multi-router.js:1 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
+ward:javascript/strict | express/test/acceptance/mvc.js:2 | tp | commonjs file with no use strict directive, where the global form is asked for
 ward:javascript/strict | express/test/acceptance/params.js:1 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
 ward:javascript/strict | express/test/acceptance/resource.js:1 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
 ward:javascript/strict | express/test/acceptance/route-map.js:2 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
@@ -1929,7 +1930,6 @@ ward:javascript/strict | express/test/acceptance/vhost.js:1 | tp | commonjs file
 ward:javascript/strict | express/test/acceptance/web-service.js:2 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
 ward:javascript/strict | express/test/support/tmpl.js:1 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
 ward:javascript/strict | express/test/support/utils.js:7 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
-ward:javascript/strict | fastify/test/esm/index.test.js:1 | fp | the file only calls dynamic import(), which makes no ES module; it is a commonjs script that needs the directive
 ward:javascript/strict | fastify/test/internals/schema-controller-perf.test.js:1 | tp | commonjs file with no 'use strict' directive, where the global form is asked for
 ward:javascript/variable-declaration-usage-distance | express/lib/application.js:60 | tp | the first use is more than 3 statements below the declaration
 ward:javascript/variable-declaration-usage-distance | fastify/lib/route.js:85 | tp | the first use is more than 3 statements below the declaration

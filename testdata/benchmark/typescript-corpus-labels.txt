@@ -769,12 +769,11 @@ ward:typescript/line-length | zod/packages/zod/src/v4/mini/schemas.ts:2000 | tp 
 ward:typescript/line-length | zod/scripts/triage-signal.ts:68 | tp | one-line doc comment is 104 characters
 ward:typescript/local-final-variable-name | hono/src/helper/accepts/accepts.test.ts:368 | tp | local const SUPPORTED_LANGS in a test is upper snake case, not lowerCamelCase as the rule asks
 ward:typescript/local-final-variable-name | hono/src/jsx/dom/components.test.tsx:235 | tp | const App holds a JSX element value that is only passed to render(); it is not used as a tag, so a camelCase name is possible
-ward:typescript/local-final-variable-name | hono/src/jsx/hooks/dom.test.tsx:622 | fp | forwardRef(...) result is used as <App ref=.../>; JSX only treats a capitalised name as a component, so it cannot be lower camelCase
-ward:typescript/local-final-variable-name | hono/src/jsx/signal/index.test.tsx:1198 | fp | Child is a vi.fn component rendered as <Child />; JSX needs the capital letter, so the rename is impossible
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v3/tests/instanceof.test.ts:16 | tp | local const SubtestSchema holds a schema and is PascalCase; the rule wants lowerCamelCase for const locals
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v3/tests/intersection.test.ts:7 | tp | local const BaseTeacher holds a zod object schema and is PascalCase
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/classic/tests/codec.test.ts:392 | tp | single-letter PascalCase local A holding a codec; not lowerCamelCase
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:683 | tp | local const Cyclic holds a schema value, PascalCase instead of lowerCamelCase
+ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/classic/tests/instance-footprint.test.ts:148 | tp | local const Nested holds a constructor value; PascalCase, no JSX use
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/classic/tests/intersection.test.ts:32 | tp | local const B holds a schema in a test; PascalCase
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/classic/tests/object.test.ts:467 | tp | local const PersonWithMinLastName is a schema value; the same-name type alias is a style choice, a lower name is possible
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/classic/tests/object.test.ts:564 | tp | local const B holds an empty object schema; PascalCase
@@ -785,6 +784,8 @@ ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/locales/fi.t
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/locales/hu.ts:95 | tp | local const _issue starts with an underscore, which the lowerCamelCase pattern rejects
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/locales/ms.ts:18 | tp | local const FormatDictionary is an object lookup table in the Malay locale, PascalCase
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/locales/pl.ts:95 | tp | local const _issue in the Polish locale starts with an underscore; not lowerCamelCase
+ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/locales/sl.ts:55 | tp | local const TypeDictionary is a lookup object, not rendered as JSX; a lower name is possible
+ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/mini/tests/recursive-types.test.ts:156 | tp | local const PickedCategory holds a schema; PascalCase, no JSX use
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/mini/tests/recursive-types.test.ts:218 | tp | local const B holds a recursive schema; PascalCase
 ward:typescript/local-final-variable-name | zod/packages/zod/src/v4/mini/tests/recursive-types.test.ts:72 | tp | local const LL holds a recursive schema; PascalCase
 ward:typescript/local-variable-name | hono/src/middleware/jwk/index.test.ts:16 | tp | module-level const verify_keys is snake_case, neither camelCase nor upper snake
@@ -916,7 +917,6 @@ ward:typescript/missing-switch-default | hono/src/validator/validator.ts:61 | fp
 ward:typescript/missing-switch-default | zod/packages/zod/src/v4/core/compile.ts:1148 | tp | switch on a free-form format string handles two values with no default
 ward:typescript/missing-switch-default | zod/packages/zod/src/v4/core/util.ts:1026 | tp | switch on typeof result lists only number and object, no default; a return follows
 ward:typescript/missing-switch-default | zod/scripts/compile-fuzz.ts:107 | tp | switch on a picked kind string typed as string with no default; the fallback is a return after the switch
-ward:typescript/modified-control-variable | hono/src/helper/html/index.ts:24 | fp | inner loop declares its own i that shadows the outer i; the update clause step here changes the inner loop's own counter, not the outer one (the body change is reported separately at the i-- line)
 ward:typescript/modified-control-variable | hono/src/helper/html/index.ts:47 | tp | children[i--] changes the counter of the enclosing for loop inside its body
 ward:typescript/modified-control-variable | hono/src/jsx/dom/css.ts:38 | tp | i++ inside the outer loop body skips past the opening quote, changing the loop counter
 ward:typescript/modified-control-variable | hono/src/jsx/dom/css.ts:39 | tp | inner for(;;) with no init advances the outer loop's i inside the outer body
@@ -930,7 +930,6 @@ ward:typescript/modified-control-variable | hono/src/router/linear-router/router
 ward:typescript/modified-control-variable | hono/src/router/linear-router/router.ts:76 | tp | pos += part.length changes a variable declared in the for init
 ward:typescript/modified-control-variable | hono/src/router/linear-router/router.ts:93 | tp | pos reassigned in the body; it is declared in the for init
 ward:typescript/modified-control-variable | hono/src/router/reg-exp-router/trie.ts:32 | tp | i++ happens in the replace callback inside the for body; the loop has no update clause, so the body is the only place the counter changes
-ward:typescript/modified-control-variable | hono/src/router/trie-router/node.ts:75 | fp | inner for declares its own i shadowing the outer one; its i++ is the inner loop's own step and nothing in the inner body changes i
 ward:typescript/modified-control-variable | hono/src/utils/html.ts:62 | tp | i-- in the body adds to the header's i-- on the same counter
 ward:typescript/modified-control-variable | zod/packages/bench/compile-vs-arktype.ts:68 | tp | argv[++i] consumes the next argument by incrementing the loop counter in the body
 ward:typescript/modified-control-variable | zod/packages/docs/content/api.test.ts:67 | tp | for (index += 1; ...) advances the outer loop's index inside the outer body
@@ -1132,7 +1131,6 @@ ward:typescript/no-barrel-file | hono/adapters/ant/src/index.ts:6 | tp | the Ant
 ward:typescript/no-barrel-file | hono/adapters/bun/src/index.ts:7 | tp | the Bun adapter entry only re-exports its ssg, websocket and conninfo modules
 ward:typescript/no-barrel-file | hono/adapters/cloudflare-workers/src/index.ts:7 | tp | the Cloudflare adapter entry only re-exports serve-static, websocket and conninfo
 ward:typescript/no-barrel-file | hono/adapters/lambda-edge/src/index.ts:7 | tp | the Lambda@Edge entry only re-exports the handler and conninfo modules and their types
-ward:typescript/no-barrel-file | hono/src/jsx/jsx-runtime.ts:6 | fp | this jsx-runtime file re-exports from jsx-dev-runtime but also defines jsxTemplate, jsxAttr and jsxEscape with real logic, so it is a module with its own code, not a barrel
 ward:typescript/no-barrel-file | hono/src/middleware/jwk/index.ts:1 | tp | the jwk middleware index is a single export-from line, a pure barrel
 ward:typescript/no-barrel-file | hono/src/middleware/jwt/index.ts:4 | tp | the jwt index is made of re-exports plus a type augmentation, no implementation of its own, so it is a barrel
 ward:typescript/no-barrel-file | hono/src/router/smart-router/index.ts:6 | tp | the smart-router index is one export-from line, a pure barrel
@@ -1142,6 +1140,7 @@ ward:typescript/no-barrel-file | zod/packages/zod/src/v4/classic/index.ts:3 | tp
 ward:typescript/no-barrel-file | zod/packages/zod/src/v4/core/index.ts:14 | tp | the core index is a list of export * lines, a barrel
 ward:typescript/no-barrel-file | zod/packages/zod/src/v4/core/index.ts:15 | tp | the core index is a list of export * lines, a barrel
 ward:typescript/no-barrel-file | zod/packages/zod/src/v4/core/index.ts:3 | tp | the core index is a list of export * lines, a barrel
+ward:typescript/no-barrel-file | zod/packages/zod/src/v4/index.ts:2 | tp | only re-exports, no function or class of its own
 ward:typescript/no-barrel-file | zod/packages/zod/src/v4/locales/index.ts:18 | tp | the locales index lists one export-from line per locale, a barrel
 ward:typescript/no-barrel-file | zod/packages/zod/src/v4/locales/index.ts:26 | tp | the locales index lists one export-from line per locale, a barrel
 ward:typescript/no-barrel-file | zod/packages/zod/src/v4/locales/index.ts:27 | tp | the locales index lists one export-from line per locale, a barrel
@@ -1272,12 +1271,12 @@ ward:typescript/no-dangerously-set-inner-html | hono/src/jsx/dom/index.test.tsx:
 ward:typescript/no-dangerously-set-inner-html | hono/src/jsx/index.test.tsx:338 | tp | a test renders a span with dangerouslySetInnerHTML; the prop is what the rule reports
 ward:typescript/no-dangerously-set-inner-html | hono/src/jsx/index.test.tsx:344 | tp | a test element combines dangerouslySetInnerHTML with children; the prop is still used
 ward:typescript/no-dangerously-set-inner-html-with-children | hono/src/jsx/index.test.tsx:344 | tp | the span has both dangerouslySetInnerHTML and the child text Hello, which is exactly the shape the rule names (the test checks it throws)
-ward:typescript/no-default-export | zod/packages/docs/app/not-found.tsx:7 | fp | Next.js app router requires not-found.tsx to default-export its page component, so a named export would break the framework convention
 ward:typescript/no-default-export | zod/packages/docs/components/inkeep-search.tsx:7 | tp | the component is default-exported and imported by name in layout.tsx; nothing in the framework needs the default
 ward:typescript/no-default-export | zod/packages/docs/components/scroller.tsx:7 | tp | the component is default-exported and imported by name in layout.tsx; nothing in the framework needs the default
 ward:typescript/no-default-export | zod/packages/zod/src/v3/benchmarks/primitives.ts:160 | tp | the benchmark module default-exports a suites object that benchmarks/index.ts imports; a named export would work
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/be.ts:184 | tp | the locale module be.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/ckb.ts:136 | tp | the locale module ckb.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
+ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/de.ts:117 | tp | locale module default-exports a function; no framework requires it
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/eo.ts:119 | tp | the locale module eo.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/es.ts:141 | tp | the locale module es.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
 ward:typescript/no-default-export | zod/packages/zod/src/v4/locales/fi.ts:122 | tp | the locale module fi.ts default-exports its factory function and the locales index re-exports it as a named binding; a named export would work
@@ -1377,7 +1376,6 @@ ward:typescript/no-empty-function | zod/packages/zod/src/v3/tests/promise.test.t
 ward:typescript/no-empty-function | zod/packages/zod/src/v4/mini/schemas.ts:1922 | tp | an empty constructor with rest parameters on an abstract class; the rule wants behavior or a comment in the body.
 ward:typescript/no-empty-interface | hono/src/client/types.ts:232 | tp | an exported interface that only extends ClientResponse<unknown> with an empty body; a type alias says the same
 ward:typescript/no-empty-interface | hono/src/helper/websocket/index.ts:111 | tp | an exported interface with no members and no extends, referenced nowhere else in the repo
-ward:typescript/no-empty-interface | hono/src/middleware/language/index.ts:11 | fp | the empty interface sits in a declare module block where it merges LanguageVariables into the existing ContextVariableMap by declaration merging; a type alias cannot merge, so the body must stay empty
 ward:typescript/no-empty-interface | zod/packages/zod/src/v4/classic/coerce.ts:14 | tp | an interface with one extends and an empty body (or only a comment) in coerce.ts:14; a type alias would state the same
 ward:typescript/no-empty-interface | zod/packages/zod/src/v4/classic/schemas.ts:1263 | tp | an interface with one extends and an empty body (or only a comment) in schemas.ts:1263; a type alias would state the same
 ward:typescript/no-empty-interface | zod/packages/zod/src/v4/classic/schemas.ts:1449 | tp | an interface with one extends and an empty body (or only a comment) in schemas.ts:1449; a type alias would state the same
@@ -2095,11 +2093,11 @@ ward:typescript/no-tailwind-arbitrary-value | zod/packages/docs/app/blog/page.ts
 ward:typescript/no-tailwind-arbitrary-value | zod/packages/docs/app/blog/page.tsx:36 | tp | md:text-[42px] and other bracketed values in the class list
 ward:typescript/no-tailwind-arbitrary-value | zod/packages/docs/app/blog/page.tsx:40 | tp | text-[17px] and max-w-[54ch] are arbitrary values
 ward:typescript/no-tailwind-arbitrary-value | zod/packages/docs/app/not-found.tsx:11 | tp | min-h-[60vh] is an arbitrary value
-ward:typescript/no-tailwind-arbitrary-value | zod/packages/docs/components/accordion.tsx:22 | fp | the only brackets are group-data-[state=open]/accordion:rotate-90, a data-attribute variant selector, not a value that bypasses the theme tokens
 ward:typescript/no-tailwind-arbitrary-value | zod/packages/docs/components/accordion.tsx:28 | tp | max-h-[--height] and animate-[collapse-out_200ms_...] are arbitrary values
 ward:typescript/no-tailwind-arbitrary-value | zod/packages/docs/components/blog-feed.tsx:14 | tp | bg-[var(--ui-color)] and text-[10px] are arbitrary values
 ward:typescript/no-tailwind-arbitrary-value | zod/packages/docs/components/blog-toc.tsx:103 | tp | bg-[var(--ui-color)] and transition-[transform,height] are arbitrary values
 ward:typescript/no-tailwind-arbitrary-value | zod/packages/docs/components/featured.tsx:21 | tp | h-[320px] is an arbitrary value
+ward:typescript/no-tailwind-arbitrary-value | zod/packages/docs/components/featured.tsx:22 | tp | h-[320px] is an arbitrary length value
 ward:typescript/no-tailwind-arbitrary-value | zod/packages/docs/components/featured.tsx:24 | tp | max-h-[300px] is an arbitrary value
 ward:typescript/no-tailwind-arbitrary-value | zod/packages/docs/components/sidebar-item.tsx:25 | tp | mb-[-1px] and bg-[#00000010] are arbitrary values, including raw hex colors
 ward:typescript/no-tailwind-arbitrary-value | zod/packages/docs/components/themed-image.tsx:43 | tp | max-w-[65%] is an arbitrary value
@@ -2187,13 +2185,12 @@ ward:typescript/no-undefined | zod/packages/zod/src/v4/classic/tests/prototypes.
 ward:typescript/no-undefined | zod/packages/zod/src/v4/classic/tests/registries.test.ts:36 | tp | passes undefined as an argument
 ward:typescript/no-undefined | zod/packages/zod/src/v4/core/json-schema-processors.ts:455 | tp | compares against the undefined global
 ward:typescript/no-undefined | zod/packages/zod/src/v4/core/tests/compile.test.ts:929 | tp | passes undefined as an argument
-ward:typescript/no-underscore-dangle | hono/adapters/cloudflare-workers/src/utils.ts:2 | fp | __STATIC_CONTENT is a global that the Cloudflare Workers runtime injects under exactly this name, so the ambient declaration cannot be renamed
-ward:typescript/no-underscore-dangle | hono/adapters/cloudflare-workers/src/utils.ts:3 | fp | __STATIC_CONTENT_MANIFEST is a runtime-injected global name; the declare must match it
 ward:typescript/no-underscore-dangle | hono/src/jsx/dom/hooks/index.test.tsx:114 | tp | destructured local _setCount with a leading underscore
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/compile.ts:20 | tp | member access on the project's own _zod field
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v3/tests/all-errors.test.ts:107 | tp | catch parameter _error with a leading underscore
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v3/types.ts:101 | tp | this._error private-style field with a leading underscore
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v3/types.ts:1016 | tp | this._getOrReturnCtx, an underscore-prefixed method of the project
+ward:typescript/no-underscore-dangle | zod/packages/zod/src/v3/types.ts:4082 | tp | method named _parse starts with an underscore
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/classic/coerce.ts:26 | tp | core._coercedDate, an underscore-prefixed export of the project
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/classic/schemas.ts:1223 | tp | core._number, an underscore-prefixed export of the project
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/classic/schemas.ts:1241 | tp | core._int, an underscore-prefixed export of the project
@@ -2203,6 +2200,7 @@ ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/classic/schemas.t
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/classic/tests/template-literal.test.ts:552 | tp | bigone._zod member access in a test
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/core/errors.ts:352 | tp | object literal key _errors with a leading underscore
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/core/schemas.ts:1853 | tp | inst._zod member access
+ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/core/schemas.ts:2609 | tp | member _zod starts with an underscore
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/core/schemas.ts:4026 | tp | interface property _zod with a leading underscore
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/core/to-json-schema.ts:288 | tp | local const _result with a leading underscore
 ward:typescript/no-underscore-dangle | zod/packages/zod/src/v4/locales/ro.ts:109 | tp | location: reported at a use of the local const _issue rather than its declaration; the name does start with an underscore
@@ -3479,7 +3477,6 @@ ward:typescript/use-static-response-methods | hono/src/middleware/cors/index.tes
 ward:typescript/use-static-response-methods | hono/src/middleware/cors/index.test.ts:132 | tp | same shape as the previous route, no init
 ward:typescript/use-static-response-methods | hono/src/middleware/mount/index.test.ts:26 | tp | mount test builds a JSON response with an explicit header; Response.json would honor the explicit header
 ward:typescript/use-static-response-methods | hono/src/middleware/mount/index.test.ts:413 | tp | mount test builds a JSON body response with a content-type header, Response.json can do it
-ward:typescript/use-static-response-methods | hono/src/middleware/pretty-json/index.ts:64 | fp | the body is pretty-printed with JSON.stringify(obj, null, space); Response.json cannot indent, so the replacement is impossible
 ward:typescript/use-static-response-methods | hono/src/utils/jwt/jwt.test.ts:1601 | tp | test fetch mock returns JSON.stringify keys with a json header, Response.json is equivalent
 ward:typescript/use-test-hooks-in-order | hono/adapters/ant/test/serve-static.test.ts:8 | tp | location: reported on the first statement of the describe body; afterAll is declared before beforeEach, which is out of order
 ward:typescript/use-test-hooks-in-order | hono/src/helper/dev/index.test.ts:130 | tp | location: reported on the first statement of the describe body; afterAll comes before beforeEach, out of order
@@ -3557,18 +3554,18 @@ ward:typescript/visibility-modifier | hono/src/client/fetch-result-please.ts:62 
 ward:typescript/visibility-modifier | hono/src/context.ts:353 | tp | readonly public field errorHandler on Context; no interface forces it public
 ward:typescript/visibility-modifier | hono/src/helper/factory/index.ts:372 | tp | public arrow-function field createHandlers on a class, no explicit private
 ward:typescript/visibility-modifier | hono/src/hono-base.ts:311 | tp | public arrow-function field notFound on the Hono class
-ward:typescript/visibility-modifier | hono/src/jsx/base.ts:305 | tp | public field key on JSXNode; the HtmlEscaped interface only requires isEscaped
-ward:typescript/visibility-modifier | hono/src/router/reg-exp-router/router.ts:89 | fp | RegExpRouter implements Router<T>, which declares match, so the member must stay public
 ward:typescript/visibility-modifier | zod/packages/bench/safe.ts:6 | tp | parameter property declared public on a bench helper class
 ward:typescript/visibility-modifier | zod/packages/zod/src/v3/ZodError.ts:276 | tp | static create field is not readonly and has no private modifier
 ward:typescript/visibility-modifier | zod/packages/zod/src/v3/types.ts:1329 | tp | static create field is not readonly and has no private modifier
 ward:typescript/visibility-modifier | zod/packages/zod/src/v3/types.ts:2173 | tp | static create field is not readonly and has no private modifier
+ward:typescript/visibility-modifier | zod/packages/zod/src/v3/types.ts:2614 | tp | public field nonstrict with no interface involved
 ward:typescript/visibility-modifier | zod/packages/zod/src/v3/types.ts:2880 | tp | static create field is not readonly and has no private modifier
 ward:typescript/visibility-modifier | zod/packages/zod/src/v3/types.ts:321 | tp | public alias field spa on the schema class
 ward:typescript/visibility-modifier | zod/packages/zod/src/v3/types.ts:3942 | tp | public alias field validate on ZodFunction
 ward:typescript/visibility-modifier | zod/packages/zod/src/v3/types.ts:3985 | tp | static create field is not readonly and has no private modifier
 ward:typescript/visibility-modifier | zod/packages/zod/src/v3/types.ts:4080 | tp | public field _cache on ZodEnum, not private
 ward:typescript/visibility-modifier | zod/packages/zod/src/v3/types.ts:4160 | tp | static create alias is not readonly and has no private modifier
+ward:typescript/visibility-modifier | zod/packages/zod/src/v3/types.ts:4442 | tp | static create field is not readonly and has no private modifier
 ward:typescript/visibility-modifier | zod/packages/zod/src/v3/types.ts:4502 | tp | static create field is not readonly and has no private modifier
 ward:typescript/visibility-modifier | zod/packages/zod/src/v3/types.ts:4586 | tp | static create field is not readonly and has no private modifier
 ward:typescript/visibility-modifier | zod/packages/zod/src/v4/classic/tests/error.test.ts:986 | tp | public parameter property on a test helper class

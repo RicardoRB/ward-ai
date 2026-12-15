@@ -643,6 +643,8 @@ every-ancestor-not-shape = [
 shape = [
   "$n:Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
 ]
+ancestor-kinds = ["variableStatement"]
+not-ancestor-shape = ["(variableStatement .. 'declare' ..)"]
 message = "the name starts or ends with an underscore"
 '''
 
@@ -684,6 +686,7 @@ kinds = ["singleExpression"]
 shape = [
   "(singleExpression (singleExpression (singleExpression #Object) '.' (identifierName #assign)) (arguments '(' (argumentList (argument objectLiteral) ',' ..) ')'))",
 ]
+not-root-shape = ["(^ (| StringLiteral/__proto__/ Identifier/^__proto__$/))"]
 message = "use object spread instead of Object.assign with an object literal first argument"
 '''
 
@@ -700,6 +703,7 @@ kinds = ["singleExpression"]
 shape = [
   "(singleExpression (singleExpression (singleExpression #Object) '.' (identifierName #assign)) (arguments '(' (argument objectLiteral) ',' ..))",
 ]
+not-root-shape = ["(^ (| StringLiteral/__proto__/ Identifier/^__proto__$/))"]
 message = "use object spread instead of Object.assign with an object literal first argument"
 '''
 

@@ -385,7 +385,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["jsxAttribute"]
 shape = [
-  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/[A-Za-z0-9]-\\[[^\\]]+\\]/))",
+  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/[A-Za-z0-9]-\\[[^\\]]+\\](?![^\\s]*:)/))",
 ]
 message = "a class with an arbitrary value (square brackets) bypasses the design tokens of the theme; use a theme value"
 '''
@@ -401,7 +401,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["jsxAttribute"]
 shape = [
-  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/[A-Za-z0-9]-\\[[^\\]]+\\]/))",
+  "(jsxAttribute JsxIdentifier/^(className|class)$/ '=' (jsxAttributeValue JsxStringLiteral/[A-Za-z0-9]-\\[[^\\]]+\\](?![^\\s]*:)/))",
 ]
 message = "a class with an arbitrary value (square brackets) bypasses the design tokens of the theme; use a theme value"
 '''

@@ -798,6 +798,8 @@ shape = [
 not-shape = [
   "(interfaceDeclaration .. (interfaceExtendsClause 'extends' (classOrInterfaceTypeList _ ',' ..)) ..)",
 ]
+ancestor-kinds = ["namespaceDeclaration"]
+not-ancestor-shape = ["(namespaceDeclaration .. 'declare' ..)"]
 message = "an empty interface is the same as {}; remove it or add members"
 '''
 
