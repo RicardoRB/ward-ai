@@ -21,7 +21,7 @@ mod typer;
 mod usage;
 
 pub use bcl::Framework;
-pub use settings::ProjectSettings;
+pub use settings::{ProjectFlag, ProjectFlags, ProjectSettings};
 
 use read::Declared;
 use resolve::Index;
@@ -83,7 +83,7 @@ impl CSharpTypeFacts {
             sources.push(assembly::Source { path: unit.path().to_owned(), attributes: assembly::written(&tree, unit.text()) });
             declared.read_file(unit.path(), &tree, &owner.map(ProjectSettings::implicit).unwrap_or_default());
         }
-        declared.usage.internals_visible |= settings.iter().any(|project| project.internals_visible);
+        declared.usage.internals_visible |= settings.iter().any(|project| project.flags.has(ProjectFlag::InternalsVisible));
         let index = Index::build(declared, settings::combined(&frameworks));
         let assembly = assembly::gaps(&sources, &settings);
         Self { settings, project: Some(Project { index, frontend, tables: Mutex::new(HashMap::new()) }), assembly }

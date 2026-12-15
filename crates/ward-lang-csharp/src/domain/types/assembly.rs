@@ -4,7 +4,7 @@
 //! attribute of the project's `AssemblyInfo.cs`, or at the start of the first source file in path
 //! order when the project has none.
 
-use super::settings::{ProjectSettings, owner};
+use super::settings::{ProjectFlag, ProjectSettings, owner};
 use crate::domain::syntax::{child, children, text};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -79,8 +79,8 @@ fn missing(project: &ProjectSettings, files: &[&Source]) -> Vec<String> {
     let has = |name: &str| files.iter().flat_map(|s| s.attributes.iter()).any(|a| a == name) || project.assembly_attributes.iter().any(|a| simple(a) == name);
     let generates = project.generate_assembly_info;
     let version = generates == Some(false) && !has("AssemblyVersion");
-    let language = project.has_resources && !has("NeutralResourcesLanguage") && match generates {
-        Some(true) => !project.neutral_language,
+    let language = project.flags.has(ProjectFlag::HasResources) && !has("NeutralResourcesLanguage") && match generates {
+        Some(true) => !project.flags.has(ProjectFlag::NeutralLanguage),
         other => other == Some(false),
     };
     [("CLSCompliant", !has("CLSCompliant")), ("ComVisible", !has("ComVisible")), ("AssemblyVersion", version), ("NeutralResourcesLanguage", language)]
@@ -93,6 +93,7 @@ fn missing(project: &ProjectSettings, files: &[&Source]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::types::ProjectFlags;
 
     fn project(generates: Option<bool>) -> ProjectSettings {
         ProjectSettings { generate_assembly_info: generates, ..ProjectSettings::default() }
@@ -119,9 +120,9 @@ mod tests {
         assert!(gaps(&files, &[project(Some(false))]).values().next().is_some_and(|m| m == &["AssemblyVersion"]), "a classic project writes the version itself");
         assert!(gaps(&files, &[project(Some(true))]).is_empty());
         assert!(gaps(&files, &[project(None)]).is_empty());
-        let resources = ProjectSettings { has_resources: true, ..project(Some(true)) };
+        let resources = ProjectSettings { flags: ProjectFlags::default().with(ProjectFlag::HasResources, true), ..project(Some(true)) };
         assert_eq!(gaps(&files, std::slice::from_ref(&resources))["a.cs"], ["NeutralResourcesLanguage"]);
-        let neutral = ProjectSettings { neutral_language: true, ..resources.clone() };
+        let neutral = ProjectSettings { flags: resources.flags.with(ProjectFlag::NeutralLanguage, true), ..resources.clone() };
         assert!(gaps(&files, &[neutral]).is_empty());
         let added = ProjectSettings { assembly_attributes: vec!["System.Resources.NeutralResourcesLanguage".to_owned()], ..resources.clone() };
         assert!(gaps(&files, &[added]).is_empty());

@@ -6,6 +6,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 use ward_analysis_api::domain::api::{
+    ApiModifier,
     ApiLocation, ApiSurfaceReader, ApiType, ApiTypeParameter, ApiTypeRef,
 };
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
@@ -64,11 +65,11 @@ fn dump(types: &[ApiType]) -> String {
                 lower(&member.kind),
                 member.name,
                 lower(&member.visibility),
-                member.is_static,
-                member.is_final,
-                member.is_abstract,
-                member.is_default,
-                member.is_varargs,
+                member.modifiers.has(ApiModifier::Static),
+                member.modifiers.has(ApiModifier::Final),
+                member.modifiers.has(ApiModifier::Abstract),
+                member.modifiers.has(ApiModifier::Default),
+                member.modifiers.has(ApiModifier::Varargs),
                 type_parameters(&member.type_parameters),
                 parameters.join(", "),
                 type_ref(&member.type_ref),

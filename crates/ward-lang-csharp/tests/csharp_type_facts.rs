@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, SpanFacts};
 use std::sync::Arc;
-use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectSettings};
+use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectFlag, ProjectFlags, ProjectSettings};
 use ward_analysis_api::domain::types::{Accessibility, ConstantValue, ParameterModifier, TypeKind, TypeRef};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 
@@ -22,7 +22,7 @@ fn settings(frameworks: &[&str], implicit: bool) -> ProjectSettings {
     ProjectSettings {
         target_frameworks: frameworks.iter().map(|f| (*f).to_owned()).collect(),
         sdk: Some("Microsoft.NET.Sdk".to_owned()),
-        implicit_usings: implicit,
+        flags: ProjectFlags::default().with(ProjectFlag::ImplicitUsings, implicit),
         ..ProjectSettings::default()
     }
 }

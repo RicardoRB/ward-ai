@@ -13,6 +13,39 @@ pub enum ApiMemberKind {
     Field,
 }
 
+/// A modifier of a member.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ApiModifier {
+    /// Static.
+    Static = 1,
+    /// Final.
+    Final = 2,
+    /// Abstract.
+    Abstract = 4,
+    /// A default method of an interface.
+    Default = 8,
+    /// The last parameter is variadic.
+    Varargs = 16,
+}
+
+/// The set of modifiers of a member.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ApiModifiers(u8);
+
+impl ApiModifiers {
+    /// The set with `modifier` added when `on` holds.
+    #[must_use]
+    pub const fn with(self, modifier: ApiModifier, on: bool) -> Self {
+        if on { Self(self.0 | modifier as u8) } else { self }
+    }
+
+    /// Whether `modifier` is in the set.
+    #[must_use]
+    pub const fn has(self, modifier: ApiModifier) -> bool {
+        self.0 & modifier as u8 != 0
+    }
+}
+
 /// A parameter of a method or constructor.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ApiParameter {
@@ -31,16 +64,8 @@ pub struct ApiMember {
     pub name: String,
     /// The visibility.
     pub visibility: ApiVisibility,
-    /// Whether it is static.
-    pub is_static: bool,
-    /// Whether it is final.
-    pub is_final: bool,
-    /// Whether it is abstract.
-    pub is_abstract: bool,
-    /// Whether it is a default method of an interface.
-    pub is_default: bool,
-    /// Whether the last parameter is variadic.
-    pub is_varargs: bool,
+    /// The modifiers the member has.
+    pub modifiers: ApiModifiers,
     /// The type parameters of a method.
     pub type_parameters: Vec<ApiTypeParameter>,
     /// The parameters.
@@ -110,13 +135,13 @@ impl ApiMember {
 
     fn modifiers(&self) -> Vec<&'static str> {
         [
-            (self.is_static, "static"),
-            (self.is_final, "final"),
-            (self.is_abstract, "abstract"),
-            (self.is_default, "default"),
+            (ApiModifier::Static, "static"),
+            (ApiModifier::Final, "final"),
+            (ApiModifier::Abstract, "abstract"),
+            (ApiModifier::Default, "default"),
         ]
         .into_iter()
-        .filter_map(|(on, word)| on.then_some(word))
+        .filter_map(|(modifier, word)| self.modifiers.has(modifier).then_some(word))
         .collect()
     }
 
@@ -129,7 +154,7 @@ impl ApiMember {
                 format!("{}{default}", parameter.type_ref.text)
             })
             .collect();
-        if self.is_varargs
+        if self.modifiers.has(ApiModifier::Varargs)
             && let Some(last) = texts.last_mut()
             && let Some(base) = last.strip_suffix("[]")
         {
