@@ -100,9 +100,10 @@ pub fn lint(ward: &Path, rule_id: &str, file: &Path) -> io::Result<Vec<String>> 
         .collect())
 }
 
-/// The findings of the `openapi-diff` check when `base.yaml` is the last commit and `revision` the
-/// working tree, as `id<TAB>method<TAB>path`; method and path are empty for a finding that is not
-/// about an operation.
+/// The findings of the `openapi-diff` check, as `id<TAB>method<TAB>path`.
+///
+/// `base.yaml` is the last commit and `revision` the working tree; method and path are empty for a
+/// finding that is not about an operation.
 ///
 /// # Errors
 /// When the scratch project cannot be written, git fails or the check did not run to a result.
