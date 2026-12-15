@@ -86,8 +86,8 @@ fn first_group(pattern: &str, text: &str) -> Option<String> {
 /// The Android Gradle Plugin version a build script applies, else the one the version catalog names.
 fn android_plugin_version(root: &Path) -> Option<String> {
     let direct = "com\\.android\\.(?:application|library)[\"']\\s*\\)?\\s*version\\s*\\(?\\s*[\"']([0-9][^\"']*)[\"']";
-    let scripts = directories_below(root, MODULE_DEPTH).into_iter().filter_map(|dir| ["build.gradle.kts", "build.gradle"].iter().map(|name| dir.join(name)).find(|file| file.is_file()));
-    if let Some(version) = scripts.filter_map(|script| first_group(direct, &fs::read_to_string(script).unwrap_or_default())).next() {
+    let mut scripts = directories_below(root, MODULE_DEPTH).into_iter().filter_map(|dir| ["build.gradle.kts", "build.gradle"].iter().map(|name| dir.join(name)).find(|file| file.is_file()));
+    if let Some(version) = scripts.find_map(|script| first_group(direct, &fs::read_to_string(script).unwrap_or_default())) {
         return Some(version);
     }
     let catalog = fs::read_to_string(root.join("gradle/libs.versions.toml")).ok()?;

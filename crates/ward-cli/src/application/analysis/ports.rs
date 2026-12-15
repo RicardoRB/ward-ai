@@ -40,9 +40,10 @@ pub trait SourceUnits {
     /// Fails when the project cannot be listed.
     fn read(&self, root: &Path, languages: &[AnalysisLanguage]) -> Result<Vec<SourceUnit>, WardError>;
 
-    /// The same, without reading a file over the read limit of its language
-    /// (`oversize::read_limit`): it is listed in `too_large` instead. The default reads everything,
-    /// and sets apart the units whose text is over that limit.
+    /// The same, but a file over the read limit of its language is listed in `too_large`, not read.
+    ///
+    /// The limit is `oversize::read_limit`. The default reads everything, and sets apart the units
+    /// whose text is over that limit.
     ///
     /// # Errors
     /// Fails when the project cannot be listed.

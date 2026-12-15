@@ -345,7 +345,7 @@ impl Scanner<'_> {
     /// The arguments of the annotation at `(`, by attribute; `value` for an unnamed one.
     fn arguments(&mut self) -> BTreeMap<String, Vec<Tok>> {
         let start = self.at + 1;
-        let mut nesting = 0usize;
+        let mut nesting = 0_usize;
         let mut end = self.toks.len();
         for (offset, token) in self.toks[self.at..].iter().enumerate() {
             match token.tok {
@@ -456,7 +456,7 @@ impl Scanner<'_> {
 
 fn split_arguments(toks: &[Token]) -> BTreeMap<String, Vec<Tok>> {
     let mut args = BTreeMap::new();
-    let mut nesting = 0usize;
+    let mut nesting = 0_usize;
     let mut current: Vec<Tok> = Vec::new();
     for token in toks.iter().map(|token| &token.tok).chain(std::iter::once(&Tok::Punct(','))) {
         match token {
@@ -676,7 +676,7 @@ mod tests {
         );
         assert_eq!(found.len(), 3, "{found:?}");
         assert!(found.iter().any(|line| line.starts_with("C.kt") && line.contains("unknown")), "{found:?}");
-        assert!(found.iter().filter(|line| line.contains("value \"click\"")).count() == 2, "{found:?}");
+        assert_eq!(found.iter().filter(|line| line.contains("value \"click\"")).count(), 2, "{found:?}");
     }
 
     #[test]

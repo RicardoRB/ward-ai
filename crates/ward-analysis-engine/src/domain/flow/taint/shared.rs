@@ -232,29 +232,15 @@ impl FileShared {
     /// part `alone` builds for the same file from `alone_related`, the graphs read for it alone.
     #[cfg(any(test, feature = "verify-shared"))]
     pub fn verify(&self, path: &str, graphs: &[ControlFlowGraph], related: &RelatedGraphs, alone: &Self, alone_related: &RelatedGraphs) {
-        let differs = |part: &str| panic!("shared taint part `{part}` of {path} differs from the part built for the file alone");
-        if !related.iter().eq(alone_related.iter()) {
-            differs("related graphs");
-        }
-        if self.known(graphs, related) != alone.known(graphs, alone_related) {
-            differs("known methods");
-        }
-        if self.sites(graphs, related) != alone.sites(graphs, alone_related) {
-            differs("site names");
-        }
-        if self.bound(graphs, related) != alone.bound(graphs, alone_related) {
-            differs("bound types");
-        }
-        if self.declared(graphs, related) != alone.declared(graphs, alone_related) {
-            differs("declared methods");
-        }
+        let same = |part: &str, equal: bool| assert!(equal, "shared taint part `{part}` of {path} differs from the part built for the file alone");
+        same("related graphs", related.iter().eq(alone_related.iter()));
+        same("known methods", self.known(graphs, related) == alone.known(graphs, alone_related));
+        same("site names", self.sites(graphs, related) == alone.sites(graphs, alone_related));
+        same("bound types", self.bound(graphs, related) == alone.bound(graphs, alone_related));
+        same("declared methods", self.declared(graphs, related) == alone.declared(graphs, alone_related));
         let reached = |reach: &BTreeMap<String, LocalMethod>| reach.iter().map(|(key, method)| (key.clone(), method.graph.clone())).collect::<Vec<_>>();
-        if reached(self.reach(graphs, related)) != reached(alone.reach(graphs, alone_related)) {
-            differs("reached methods");
-        }
-        if self.facts(graphs, related) != alone.facts(graphs, alone_related) {
-            differs("reached method facts");
-        }
+        same("reached methods", reached(self.reach(graphs, related)) == reached(alone.reach(graphs, alone_related)));
+        same("reached method facts", self.facts(graphs, related) == alone.facts(graphs, alone_related));
     }
 
     /// How many times a shared part was built for this file, or for its component by this file.

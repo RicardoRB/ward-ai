@@ -1,15 +1,15 @@
 //! The modules a Gradle build script declares, as `group:name`: string coordinates, map notation
 //! and `libs.` aliases of the version catalog.
 
-use regex::Regex;
+use crate::infrastructure::pattern::Pattern;
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::LazyLock;
 use toml::{Table, Value};
 
-static COORDINATE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"["']([A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+)(?::[^"'\s]*)?["']"#).expect("coordinate pattern"));
-static MAP_NOTATION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"group\s*[:=]\s*["']([^"']+)["']\s*,\s*name\s*[:=]\s*["']([^"']+)["']"#).expect("map pattern"));
-static ALIAS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\blibs\.([A-Za-z0-9_.]+)").expect("alias pattern"));
+static COORDINATE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"["']([A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+)(?::[^"'\s]*)?["']"#));
+static MAP_NOTATION: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"group\s*[:=]\s*["']([^"']+)["']\s*,\s*name\s*[:=]\s*["']([^"']+)["']"#));
+static ALIAS: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\blibs\.([A-Za-z0-9_.]+)"));
 
 pub struct GradleDeclarations {
     catalog: HashMap<String, String>,
@@ -65,6 +65,11 @@ fn module(value: &Value) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn its_patterns_compile() {
+        assert!(COORDINATE.compiled() && MAP_NOTATION.compiled() && ALIAS.compiled());
+    }
     use std::fs;
 
     #[test]

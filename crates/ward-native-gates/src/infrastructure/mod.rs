@@ -7,6 +7,7 @@ pub mod dependency;
 pub mod license;
 pub mod process;
 pub mod vulnerability;
+pub mod pattern;
 pub mod xml;
 pub mod secrets;
 pub mod coverage;

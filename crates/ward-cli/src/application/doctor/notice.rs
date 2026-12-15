@@ -15,8 +15,18 @@ pub struct UpdateHost {
     pub ci: bool,
     /// `WARD_NO_UPDATE_CHECK` is set and not empty.
     pub opted_out: bool,
-    /// The notice names `install.ps1` instead of `install.sh`.
-    pub windows: bool,
+    /// Which installer the notice names.
+    pub platform: Platform,
+}
+
+/// The installer a notice names: `install.sh`, or `install.ps1` on Windows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Platform {
+    /// `install.sh`.
+    #[default]
+    Unix,
+    /// `install.ps1`.
+    Windows,
 }
 
 /// Whether a newer release exists, from the cache when the last lookup is younger than a day.
@@ -52,7 +62,7 @@ impl UpdateNotice {
             }
             None => self.look_up(now, running),
         };
-        (latest > running).then(|| format!("ward: {}", outdated(latest, running, self.host.windows)))
+        (latest > running).then(|| format!("ward: {}", outdated(latest, running, self.host.platform == Platform::Windows)))
     }
 
     fn skip(&self, development: bool) -> Option<&'static str> {
@@ -127,7 +137,7 @@ mod tests {
         let (line, run) = notice("0.12.4", Some("v0.13.0"), None, interactive());
         assert_eq!(line.as_deref(), Some("ward: v0.13.0 is available (you have v0.12.4). Update: curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh"));
         assert_eq!(*run.stored.borrow(), Some(CachedCheck { checked_at: NOW, latest: "0.13.0".to_owned() }));
-        let windows = UpdateHost { windows: true, ..interactive() };
+        let windows = UpdateHost { platform: Platform::Windows, ..interactive() };
         assert!(notice("0.12.4", Some("v0.13.0"), None, windows).0.is_some_and(|line| line.ends_with("Update: irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex")));
     }
 

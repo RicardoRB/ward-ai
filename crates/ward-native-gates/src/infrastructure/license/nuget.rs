@@ -6,7 +6,7 @@
 use crate::domain::dependency::Dependency;
 use crate::domain::license::{DeclaredLicense, LicenseLookup, LicenseMetadata, Reason};
 use crate::domain::project::Project;
-use regex::Regex;
+use crate::infrastructure::pattern::Pattern;
 use std::fs;
 use std::path::PathBuf;
 
@@ -38,8 +38,8 @@ impl LicenseMetadata for NugetLicenseMetadata {
 }
 
 fn declared(nuspec: &str) -> LicenseLookup {
-    let license = Regex::new(r"(?s)<license\b([^>]*)>([^<]*)</license>").expect("valid pattern");
-    let kind = Regex::new(r#"type\s*=\s*["']([^"']*)["']"#).expect("valid pattern");
+    let license = Pattern::new(r"(?s)<license\b([^>]*)>([^<]*)</license>");
+    let kind = Pattern::new(r#"type\s*=\s*["']([^"']*)["']"#);
     let Some(found) = license.captures(nuspec) else {
         return LicenseLookup::missing(Reason::NoLicenseDeclared, "the nuspec declares no license element");
     };

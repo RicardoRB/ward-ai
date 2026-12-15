@@ -6,15 +6,16 @@ use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 
-static JAVADOC_REFERENCE: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new(r"(?:\{@(?:link|linkplain|value)|@see|@throws|@exception)\s+((?:[\w.$]+)?(?:#[\w$]+(?:\([^)]*\))?)?)").expect("valid pattern"));
-static KDOC_REFERENCE: LazyLock<JavaRegex> = LazyLock::new(|| JavaRegex::new(r"\[([\w.$]+)]").expect("valid pattern"));
+// A pattern that fails to compile is `None` and matches nothing; `the_patterns_compile` guards them.
+static JAVADOC_REFERENCE: LazyLock<Option<JavaRegex>> =
+    LazyLock::new(|| JavaRegex::new(r"(?:\{@(?:link|linkplain|value)|@see|@throws|@exception)\s+((?:[\w.$]+)?(?:#[\w$]+(?:\([^)]*\))?)?)").ok());
+static KDOC_REFERENCE: LazyLock<Option<JavaRegex>> = LazyLock::new(|| JavaRegex::new(r"\[([\w.$]+)]").ok());
 /// The operator and delegate names Kotlin calls without naming them.
-static CONVENTION_NAME: LazyLock<JavaRegex> = LazyLock::new(|| {
+static CONVENTION_NAME: LazyLock<Option<JavaRegex>> = LazyLock::new(|| {
     JavaRegex::new(
         "getValue|setValue|provideDelegate|component\\d+|plus|minus|times|div|rem|mod|rangeTo|rangeUntil|unaryPlus|unaryMinus|not|inc|dec|get|set|contains|invoke|iterator|hasNext|next|compareTo|equals|assign|plusAssign|minusAssign|timesAssign|divAssign|remAssign",
     )
-    .expect("valid pattern")
+    .ok()
 });
 
 /// The check, for the Java grammar or (with `kotlin`) the Kotlin one.
@@ -63,9 +64,9 @@ impl UnreferencedNameCheck {
         if !comment.starts_with("/**") {
             return;
         }
-        add_references(&JAVADOC_REFERENCE, comment, used);
+        add_references(JAVADOC_REFERENCE.as_ref(), comment, used);
         if self.kotlin {
-            add_references(&KDOC_REFERENCE, comment, used);
+            add_references(KDOC_REFERENCE.as_ref(), comment, used);
         }
     }
 
@@ -83,7 +84,8 @@ impl UnreferencedNameCheck {
     }
 }
 
-fn add_references(pattern: &JavaRegex, comment: &str, used: &mut BTreeSet<String>) {
+fn add_references(pattern: Option<&JavaRegex>, comment: &str, used: &mut BTreeSet<String>) {
+    let Some(pattern) = pattern else { return };
     for captures in pattern.captures_all(comment) {
         used.extend(captures.text(1).split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).map(str::to_owned));
     }
@@ -97,7 +99,7 @@ impl RuleCheck for UnreferencedNameCheck {
             .filter_map(|visit| {
                 let name = self.last_name(visit.node)?;
                 let star = leaves(visit.node).iter().any(|leaf| leaf.fields.get("text").is_some_and(|t| t == "*"));
-                let convention = self.kotlin && CONVENTION_NAME.is_whole_match(&name);
+                let convention = self.kotlin && CONVENTION_NAME.as_ref().is_some_and(|pattern| pattern.is_whole_match(&name));
                 (!used.contains(&name) && !star && !convention).then(|| RuleMatch::at(visit.node.span, self.message.replace("{value}", &name).replace("{max}", "")))
             })
             .collect()
@@ -108,6 +110,11 @@ impl RuleCheck for UnreferencedNameCheck {
 mod tests {
     use super::*;
     use ward_analysis_api::domain::ir::{AnalysisLanguage, Span};
+
+    #[test]
+    fn the_patterns_compile() {
+        assert!(JAVADOC_REFERENCE.is_some() && KDOC_REFERENCE.is_some() && CONVENTION_NAME.is_some());
+    }
 
     fn at(line: usize) -> Span {
         Span::new(line, 1, line, 2, 0, 1).expect("span")

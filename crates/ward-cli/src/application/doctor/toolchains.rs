@@ -133,13 +133,13 @@ fn swift(project: &Project, facts: &EnvironmentFacts, ports: &ToolchainPorts) ->
         findings.push(executable(facts, "xcodebuild"));
         findings.push(executable(facts, "xcrun"));
     }
-    findings.push(if !ports.xcode.mac_os() {
-        Finding::warning("platform", "Ward verifies Swift projects on macOS only.")
-    } else {
+    findings.push(if ports.xcode.mac_os() {
         match ports.xcode.xcode_version() {
             None => Finding::warning("xcode", "Could not read the Xcode version."),
             Some(version) => xcode_incompatibility(&version).map_or_else(|| Finding::ok("xcode", &format!("Xcode {version} selected.")), |message| Finding::error("xcode", &message)),
         }
+    } else {
+        Finding::warning("platform", "Ward verifies Swift projects on macOS only.")
     });
     match project.build_tool {
         BuildTool::Tuist | BuildTool::XcodeGen => findings.push(unsupported(project.build_tool)),

@@ -31,7 +31,11 @@ struct Problems {
 
 impl Problems {
     fn add(&mut self, table: &str, key: &str, detail: &str) {
-        let place = [table, key].iter().filter(|part| !part.is_empty()).map(|part| format!(" {part}")).collect::<String>();
+        let place = [table, key].iter().filter(|part| !part.is_empty()).fold(String::new(), |mut place, part| {
+            place.push(' ');
+            place.push_str(part);
+            place
+        });
         let separator = if place.is_empty() { " " } else { ": " };
         self.messages.push(format!("{}:{place}{separator}{detail}", self.file));
     }

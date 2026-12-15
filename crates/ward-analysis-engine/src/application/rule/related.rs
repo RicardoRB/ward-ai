@@ -103,7 +103,7 @@ impl Related {
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
-        let ids: BTreeMap<String, u32> = names.iter().cloned().zip(0u32..).collect();
+        let ids: BTreeMap<String, u32> = names.iter().cloned().zip(0_u32..).collect();
         let mut next = vec![Vec::new(); names.len()];
         let mut previous = vec![Vec::new(); names.len()];
         for edge in &found {
@@ -317,13 +317,11 @@ impl Related {
 
     /// The files that the unit at `path` depends on and that parsed, with their trees, in path
     /// order.
-    pub(super) fn files_of(&self, path: &str) -> Arc<Vec<Arc<RelatedFile>>> {
-        Arc::new(
-            self.closure_at(path)
-                .iter()
-                .filter_map(|other| self.trees[*other as usize].clone())
-                .collect(),
-        )
+    pub(super) fn files_of(&self, path: &str) -> Arc<[Arc<RelatedFile>]> {
+        self.closure_at(path)
+            .iter()
+            .filter_map(|other| self.trees[*other as usize].clone())
+            .collect()
     }
 
     /// The graphs of the files that the unit at `path` depends on, in path order, and the parts
@@ -413,7 +411,7 @@ impl Bits {
 
     /// Adds `file`; whether it was missing.
     fn insert(&mut self, file: u32) -> bool {
-        let (word, bit) = (file as usize / 64, 1u64 << (file % 64));
+        let (word, bit) = (file as usize / 64, 1_u64 << (file % 64));
         let missing = self.0[word] & bit == 0;
         self.0[word] |= bit;
         missing

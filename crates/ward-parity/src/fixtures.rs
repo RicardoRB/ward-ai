@@ -147,18 +147,8 @@ fn tree_files(root: &Path, prefix: &Path, out: &mut Vec<(String, PathBuf)>) {
     }
 }
 
-/// The cases of `rules/<language>/<name>`: every `violating[-case]` and its `passing[-case]`.
-fn rule_cases(language: &str, dir: &Path, cases: &mut Vec<Case>, skipped: &mut Vec<Skipped>) {
-    let name = file_name(dir);
-    let rule = format!("{language}/{name}");
-    if dir.join("types.json").is_file() {
-        skipped.push(Skipped {
-            rule,
-            reason: NO_TYPE_FACTS,
-        });
-        return;
-    }
-    let mut suffixes = vec![String::new()];
+/// The suffixes of the fixture variants of a rule: none, then one for each `violating-<case>` file.
+fn variant_suffixes(dir: &Path) -> Vec<String> {
     let mut extra: Vec<String> = fs::read_dir(dir)
         .map(|entries| {
             entries
@@ -175,7 +165,49 @@ fn rule_cases(language: &str, dir: &Path, cases: &mut Vec<Case>, skipped: &mut V
         .unwrap_or_default();
     extra.sort();
     extra.dedup();
+    let mut suffixes = vec![String::new()];
     suffixes.extend(extra);
+    suffixes
+}
+
+/// The files that go with a fixture besides its own: the project tree and the `violating_*` companions.
+fn tree_and_companions(dir: &Path, kind: &str) -> Vec<(String, PathBuf)> {
+    let mut files = Vec::new();
+    let project = if kind == "passing" && dir.join("passing-project").is_dir() {
+        "passing-project"
+    } else {
+        "project"
+    };
+    tree_files(&dir.join(project), Path::new(""), &mut files);
+    for companion in fs::read_dir(dir).into_iter().flatten().filter_map(Result::ok) {
+        let n = file_name(&companion.path());
+        if n.starts_with("violating_") {
+            files.push((n, companion.path()));
+        }
+    }
+    files
+}
+
+fn gate_of(language: &str) -> Gate {
+    match language {
+        "secrets" => Gate::Secrets,
+        "openapi" => Gate::OpenApi,
+        _ => Gate::Rules,
+    }
+}
+
+/// The cases of `rules/<language>/<name>`: every `violating[-case]` and its `passing[-case]`.
+fn rule_cases(language: &str, dir: &Path, cases: &mut Vec<Case>, skipped: &mut Vec<Skipped>) {
+    let name = file_name(dir);
+    let rule = format!("{language}/{name}");
+    if dir.join("types.json").is_file() {
+        skipped.push(Skipped {
+            rule,
+            reason: NO_TYPE_FACTS,
+        });
+        return;
+    }
+    let suffixes = variant_suffixes(dir);
     let secrets = language == "secrets";
     for suffix in suffixes {
         let options =
@@ -190,23 +222,7 @@ fn rule_cases(language: &str, dir: &Path, cases: &mut Vec<Case>, skipped: &mut V
             } else {
                 unit_name(dir, &base, &file, language)
             };
-            let mut files = Vec::new();
-            let project = if kind == "passing" && dir.join("passing-project").is_dir() {
-                "passing-project"
-            } else {
-                "project"
-            };
-            tree_files(&dir.join(project), Path::new(""), &mut files);
-            for companion in fs::read_dir(dir)
-                .into_iter()
-                .flatten()
-                .filter_map(Result::ok)
-            {
-                let n = file_name(&companion.path());
-                if n.starts_with("violating_") {
-                    files.push((n, companion.path()));
-                }
-            }
+            let mut files = tree_and_companions(dir, kind);
             // knip rules report on the project's package.json, not on the unit file.
             let only_file = (!files.is_empty() && !name.starts_with("knip-")).then(|| unit.clone());
             files.push((unit.clone(), file));
@@ -216,11 +232,7 @@ fn rule_cases(language: &str, dir: &Path, cases: &mut Vec<Case>, skipped: &mut V
                 Vec::new()
             };
             cases.push(Case {
-                gate: match language {
-                    "secrets" => Gate::Secrets,
-                    "openapi" => Gate::OpenApi,
-                    _ => Gate::Rules,
-                },
+                gate: gate_of(language),
                 rule: rule.clone(),
                 label: base,
                 group: language.to_owned(),

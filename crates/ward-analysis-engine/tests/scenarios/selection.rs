@@ -168,11 +168,11 @@ fn the_shape_of_the_file_is_checked() {
 #[test]
 fn conflict_lines_skip_comments_and_blank_lines() {
     let pairs = parse_conflicts("# pairs\n\nward:java/a | ward:java/no-a | one wants it, the other not\n");
-    assert_eq!(pairs, [RuleConflict::new("ward:java/a", "ward:java/no-a", "one wants it, the other not")]);
+    assert_eq!(pairs.as_deref(), Ok(&[RuleConflict::new("ward:java/a", "ward:java/no-a", "one wants it, the other not")][..]));
 }
 
 #[test]
-#[should_panic(expected = "expected 'first | second | reason'")]
 fn a_conflict_line_without_a_reason_is_refused() {
-    let _ = parse_conflicts("ward:java/a | ward:java/no-a\n");
+    let error = parse_conflicts("ward:java/a | ward:java/no-a\n").unwrap_err();
+    assert!(error.contains("expected 'first | second | reason'"), "{error}");
 }

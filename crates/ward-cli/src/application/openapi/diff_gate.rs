@@ -76,7 +76,10 @@ impl OpenApiDiffGate {
     }
 
     fn report(&self, base: OpenApiDocument, revision: OpenApiDocument) -> GateResult {
-        let found = breaking::run(&DocumentPair::new(base, revision, self.ports.clock.today()));
+        let Some(today) = self.ports.clock.today() else {
+            return self.stopped(GateStatus::ExecutionError, "the system clock holds no date Ward can read".to_owned());
+        };
+        let found = breaking::run(&DocumentPair::new(base, revision, today));
         log::info!("event=openapi-diff-done gate={} findings={}", self.name, found.len());
         let findings: Vec<Finding> = found.iter().map(|breaking| self.finding(breaking)).collect();
         let count = findings.len();
@@ -162,8 +165,8 @@ mod tests {
     struct Today;
 
     impl Clock for Today {
-        fn today(&self) -> CivilDate {
-            CivilDate::new(2026, 11, 12).expect("date")
+        fn today(&self) -> Option<CivilDate> {
+            CivilDate::new(2026, 11, 12)
         }
     }
 

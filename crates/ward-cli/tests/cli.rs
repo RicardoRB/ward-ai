@@ -88,8 +88,8 @@ fn normalise(text: &str, root: &Path) -> String {
 fn without_file_counts(text: &str) -> String {
     let patterns = [
         r#",\s*"files":\{"analysed":\d+,"fromCache":\d+,"skipped":\d+,"skippedByReason":\{[^}]*\}\}"#,
-        r#"(?m)^[A-Za-z][^\n:]*: \d+ file\(s\) analysed[^\n]*\n"#,
-        r#", \d+ file\(s\) analysed, \d+ read from the cache(, \d+ skipped \([^)]*\))?"#,
+        r"(?m)^[A-Za-z][^\n:]*: \d+ file\(s\) analysed[^\n]*\n",
+        r", \d+ file\(s\) analysed, \d+ read from the cache(, \d+ skipped \([^)]*\))?",
     ];
     patterns.iter().fold(text.to_owned(), |text, pattern| regex::Regex::new(pattern).expect("pattern").replace_all(&text, "").into_owned())
 }

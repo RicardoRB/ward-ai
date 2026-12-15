@@ -56,7 +56,7 @@ impl<'a> Wizard<'a> {
         self.console.interactive()
     }
 
-    pub fn expect(&mut self, questions: usize) {
+    pub fn add_questions(&mut self, questions: usize) {
         self.known += questions;
     }
 

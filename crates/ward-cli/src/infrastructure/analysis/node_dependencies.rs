@@ -215,13 +215,11 @@ fn read(file: &Path) -> Map<String, Value> {
     let Ok(text) = fs::read_to_string(file) else {
         return Map::new();
     };
-    match serde_json::from_str::<Value>(&plain(&text)) {
-        Ok(Value::Object(map)) => map,
-        _ => {
-            log::warn!("event=node-manifest outcome=unreadable file={}", file.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()));
-            Map::new()
-        }
+    if let Ok(Value::Object(map)) = serde_json::from_str::<Value>(&plain(&text)) {
+        return map;
     }
+    log::warn!("event=node-manifest outcome=unreadable file={}", file.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()));
+    Map::new()
 }
 
 /// JSONC text as plain JSON: comments and trailing commas removed, strings kept.

@@ -1,23 +1,23 @@
 //! The package locations a `Package.swift` or an Xcode project declares.
 
 use super::locations::normalize;
-use regex::Regex;
+use crate::infrastructure::pattern::Pattern;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
-static PACKAGE_CALL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\.package\s*\(").expect("call pattern"));
-static URL_ARGUMENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"\.package\s*\(\s*(?:name:\s*"[^"]*"\s*,\s*)?url:\s*"([^"]+)""#).expect("url pattern"));
-static PATH_ARGUMENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"\.package\s*\(\s*(?:name:\s*"[^"]*"\s*,\s*)?path:\s*"[^"]+""#).expect("path pattern"));
-static REPOSITORY_URL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"repositoryURL\s*=\s*"([^"]+)""#).expect("repository pattern"));
+static PACKAGE_CALL: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\.package\s*\("));
+static URL_ARGUMENT: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"\.package\s*\(\s*(?:name:\s*"[^"]*"\s*,\s*)?url:\s*"([^"]+)""#));
+static PATH_ARGUMENT: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"\.package\s*\(\s*(?:name:\s*"[^"]*"\s*,\s*)?path:\s*"[^"]+""#));
+static REPOSITORY_URL: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"repositoryURL\s*=\s*"([^"]+)""#));
 
 /// The remote packages of a `Package.swift`; a `.package` call whose location is not a string
 /// literal cannot be matched to a pin and is an error.
 pub fn package_swift(source: &str) -> Result<BTreeSet<String>, String> {
     let code = without_comments(source);
     let locations: BTreeSet<String> = URL_ARGUMENT.captures_iter(&code).map(|found| normalize(&found[1])).collect();
-    let urls = URL_ARGUMENT.find_iter(&code).count();
-    let literals = urls + PATH_ARGUMENT.find_iter(&code).count();
-    if PACKAGE_CALL.find_iter(&code).count() == literals {
+    let urls = URL_ARGUMENT.count(&code);
+    let literals = urls + PATH_ARGUMENT.count(&code);
+    if PACKAGE_CALL.count(&code) == literals {
         Ok(locations)
     } else {
         Err("a .package dependency has an argument that is not a string literal, so it cannot be matched to a pin".to_owned())
@@ -63,6 +63,11 @@ pub fn pbxproj(source: &str) -> BTreeSet<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn its_patterns_compile() {
+        assert!(PACKAGE_CALL.compiled() && URL_ARGUMENT.compiled() && PATH_ARGUMENT.compiled() && REPOSITORY_URL.compiled());
+    }
 
     #[test]
     fn remote_packages_are_read_and_local_ones_and_comments_are_not_locations() {

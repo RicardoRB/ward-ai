@@ -164,7 +164,13 @@ mod tests {
 
     #[test]
     fn lines_that_average_two_hundred_characters_of_code_are_a_bundle_without_one_long_line() {
-        let wrapped: String = (0..60).map(|row| format!("{}\n", (0..6).map(|i| format!("var a{row}_{i}=function(e,t){{return e+t}};")).collect::<String>())).collect();
+        let wrapped: String = (0..60)
+            .map(|row| {
+                let line = (0..6).map(|i| format!("var a{row}_{i}=function(e,t){{return e+t}};")).collect::<Vec<_>>().concat();
+                format!("{line}\n")
+            })
+            .collect::<Vec<_>>()
+            .concat();
         assert!(wrapped.lines().all(|line| line.len() < LONG_LINE) && wrapped.len() > AVERAGE_MIN_BYTES);
         assert!(minified_text(&wrapped));
     }

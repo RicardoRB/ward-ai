@@ -5,7 +5,7 @@
 
 use crate::domain::project::{BuildTool, Project, ProjectNameReader};
 use crate::infrastructure::xml;
-use regex::Regex;
+use crate::infrastructure::pattern::Pattern;
 use std::fs;
 use std::path::Path;
 
@@ -30,12 +30,13 @@ impl ProjectNameReader for BuildFileProjectName {
 }
 
 fn filled(name: &str) -> Option<String> {
-    Some(name.to_owned()).filter(|name| !name.trim().is_empty())
+    (!name.trim().is_empty()).then(|| name.to_owned())
 }
 
 fn maven(pom: &Path) -> Option<String> {
     let root = xml::parse(&fs::read_to_string(pom).ok()?).ok()?;
-    Some(root.child_text("artifactId").to_owned()).filter(|name| !name.is_empty())
+    let name = root.child_text("artifactId");
+    (!name.is_empty()).then(|| name.to_owned())
 }
 
 fn gradle(root: &Path) -> Option<String> {
@@ -81,7 +82,7 @@ fn cargo(root: &Path) -> Option<String> {
 }
 
 fn swift(root: &Path) -> Option<String> {
-    let package = Regex::new(r#"Package\s*\(\s*name:\s*"([^"]+)""#).expect("valid pattern");
+    let package = Pattern::new(r#"Package\s*\(\s*name:\s*"([^"]+)""#);
     let text = fs::read_to_string(root.join("Package.swift")).ok()?;
     package.captures(&text).map(|found| found[1].to_owned())
 }

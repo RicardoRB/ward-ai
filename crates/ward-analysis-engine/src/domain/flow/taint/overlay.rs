@@ -138,7 +138,7 @@ impl Overlay {
         let at = entries as usize;
         let side = self.base.sides.get(at).map(|side| (side, side.lookup.candidates(site)));
         let layer = self.layer.get(at).map_or(&[][..], Vec::as_slice).iter();
-        let last = if matches!(entries, Entries::Sources) { self.last.iter() } else { [].iter() };
+        let last = if matches!(entries, Entries::Sources) { self.last.iter() } else { self.last[..0].iter() };
         Matches { site, side, members: &self.members, layer, base_next: None, layer_next: None, last }
     }
 
@@ -305,7 +305,7 @@ mod tests {
 
     #[test]
     fn the_overlay_reads_what_the_flat_list_of_the_same_entries_reads() {
-        for seed in 1..=200u64 {
+        for seed in 1..=200_u64 {
             let mut random = Seeded(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
             // keys in ascending order; each gives 0-2 sink entries over three names and two owners
             let keys: Vec<String> = (0..24).map(|number| format!("K{number:02}")).collect();

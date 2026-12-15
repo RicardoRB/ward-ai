@@ -24,8 +24,9 @@ fn escape(c: char) -> String {
     }
 }
 
-/// Compiles an `exclude-paths` glob into a regex over a project-relative path with `/`. The regex
-/// must match the whole path, so a caller only asks `is_match`.
+/// Compiles an `exclude-paths` glob into a regex over a project-relative path with `/`.
+///
+/// The regex must match the whole path, so a caller only asks `is_match`.
 /// `*` matches within a directory, `**` across directories, `?` one character and `{a,b}` either
 /// text; character classes are not supported.
 ///
@@ -36,8 +37,9 @@ pub fn exclude_glob(glob: &str) -> Result<JavaRegex, InvalidArgument> {
     compile(glob, &mut None)
 }
 
-/// Like [`exclude_glob`], but `{name}` (a name with no comma) captures one folder or file name, and
-/// a second `{name}` of the same glob must repeat it. The names come in the order of their first
+/// Like [`exclude_glob`], but `{name}` (a name with no comma) captures one folder or file name.
+///
+/// A second `{name}` of the same glob must repeat it. The names come in the order of their first
 /// use, which is the order of the regex groups.
 ///
 /// # Errors

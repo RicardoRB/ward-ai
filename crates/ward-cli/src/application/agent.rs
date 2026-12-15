@@ -93,11 +93,11 @@ pub trait NativeHookProtocol {
 /// Installs, refreshes and removes agent integrations in the project containing a path.
 pub struct IntegrationService {
     detector: Rc<dyn ProjectInspection>,
-    integrations: Rc<Vec<Box<dyn AgentIntegration>>>,
+    integrations: Rc<[Box<dyn AgentIntegration>]>,
 }
 
 impl IntegrationService {
-    pub fn new(detector: Rc<dyn ProjectInspection>, integrations: Rc<Vec<Box<dyn AgentIntegration>>>) -> IntegrationService {
+    pub fn new(detector: Rc<dyn ProjectInspection>, integrations: Rc<[Box<dyn AgentIntegration>]>) -> IntegrationService {
         IntegrationService { detector, integrations }
     }
 

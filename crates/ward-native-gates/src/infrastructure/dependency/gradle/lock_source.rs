@@ -6,12 +6,12 @@ use super::{lockfiles, modules};
 use crate::domain::dependency::{DependencyInventory, DependencySource, Ecosystem, InventoryError, ModuleDependencies, PackageId};
 use crate::domain::module_builder::ModuleBuilder;
 use crate::domain::project::Project;
-use regex::Regex;
+use crate::infrastructure::pattern::Pattern;
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-static LOCK_ALL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"lockAllConfigurations\s*\(\s*\)").expect("lock-all pattern"));
+static LOCK_ALL: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"lockAllConfigurations\s*\(\s*\)"));
 const CONVENTION_SUFFIXES: [&str; 4] = [".kts", ".gradle", ".kt", ".groovy"];
 
 /// The Gradle inventory of a gate that never starts Gradle: the lockfiles, or an error that names
@@ -96,6 +96,11 @@ fn module_of(project: &Project, module: &str, declarations: &GradleDeclarations)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn its_patterns_compile() {
+        assert!(LOCK_ALL.compiled());
+    }
     use crate::domain::project::BuildTool;
     use std::fs;
 

@@ -54,7 +54,7 @@ pub struct InitService {
     environment: Box<dyn InitEnvironment>,
     files: Box<dyn InitFiles>,
     sections: Box<dyn OwnedSectionGeneration>,
-    integrations: Rc<Vec<Box<dyn AgentIntegration>>>,
+    integrations: Rc<[Box<dyn AgentIntegration>]>,
     /// The Ward release a CI workflow installs.
     version: String,
     hooks: Box<dyn QualityHooks>,
@@ -76,7 +76,7 @@ struct Applied {
 }
 
 impl InitService {
-    pub fn new(setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)>, environment: Box<dyn InitEnvironment>, files: Box<dyn InitFiles>, sections: Box<dyn OwnedSectionGeneration>, integrations: Rc<Vec<Box<dyn AgentIntegration>>>, hooks: Box<dyn QualityHooks>, discovery: Rc<dyn ProjectDiscovery>) -> InitService {
+    pub fn new(setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)>, environment: Box<dyn InitEnvironment>, files: Box<dyn InitFiles>, sections: Box<dyn OwnedSectionGeneration>, integrations: Rc<[Box<dyn AgentIntegration>]>, hooks: Box<dyn QualityHooks>, discovery: Rc<dyn ProjectDiscovery>) -> InitService {
         InitService { setups, environment, files, sections, integrations, version: "dev".to_owned(), hooks, discovery, configurations: None }
     }
 
@@ -445,7 +445,7 @@ impl InitService {
         };
         let mut changes = vec![PlannedFileChange { file, action, details: self.notes(project, selection)? }];
         for adapter in self.adapters(selection) {
-            changes.extend(adapter.plan(project.install_root(adapter.installs_at_repository_root()), &Self::request(project, adapter, selection.prompt_hook))?);
+            changes.extend(adapter.plan(project.install_root(adapter.installs_at_repository_root()), &Self::request(project, adapter, selection.agent_files.prompt_hook))?);
         }
         if selection.quality_hooks {
             changes.extend(self.hooks.plan(project, &HookPlacement::default()));
@@ -499,7 +499,7 @@ impl InitService {
             sections.push(ci::workflow(project, gates, &facts));
         }
         sections.push(OwnedSection { file: project.root.join(".gitignore"), begin: GITIGNORE_BEGIN.to_owned(), end: GITIGNORE_END.to_owned(), body: gitignore(project, gates), whole_file: false });
-        if selection.agent_rules {
+        if selection.agent_files.rules {
             let owned: Vec<String> = self.rule_files(project, selection.preset, gates).into_iter().filter(|(_, action)| *action == FileAction::PreserveUserOwned).map(|(target, _)| relative(&project.root, target.file())).collect();
             sections.push(agent_rules::section(project, gates, selection.preset, &owned));
         }
@@ -528,7 +528,7 @@ impl InitService {
         let mut applied = Applied::default();
         let outcome = self.apply(project, selection, &gates, &mut applied, approve).and_then(|mut result| {
             let architecture = self.architecture(project, selection)?;
-            self.files.write(&file, &configuration(&gates, selection.preset, project, &architecture, selection.prompt_hook))?;
+            self.files.write(&file, &configuration(&gates, selection.preset, project, &architecture, selection.agent_files.prompt_hook))?;
             result.file = file.clone();
             result.overwritten = overwrite;
             Ok(result)
@@ -553,7 +553,7 @@ impl InitService {
     fn apply(&self, project: &Project, selection: &InitSelection, gates: &[GateOption], applied: &mut Applied, approve: Approval) -> Result<InitResult, String> {
         let mut result = InitResult::default();
         for adapter in self.adapters(selection) {
-            let mut installed = adapter.integrate(project.install_root(adapter.installs_at_repository_root()), &Self::request(project, adapter, selection.prompt_hook))?;
+            let mut installed = adapter.integrate(project.install_root(adapter.installs_at_repository_root()), &Self::request(project, adapter, selection.agent_files.prompt_hook))?;
             installed.capabilities = adapter.capabilities().to_vec();
             applied.integrations.push((adapter.id().to_owned(), installed.status));
             let conflict = installed.status == IntegrationStatus::Conflict;

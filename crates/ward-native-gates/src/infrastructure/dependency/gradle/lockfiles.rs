@@ -1,12 +1,12 @@
 //! `gradle.lockfile` and the legacy `gradle/dependency-locks/*.lockfile` of one project.
 
 use crate::domain::dependency::{DependencyScope, InventoryError};
-use regex::Regex;
+use crate::infrastructure::pattern::Pattern;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-static LOCK_LINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([^:=\s]+):([^:=\s]+):([^=\s]+)(?:=(.*))?$").expect("lock line pattern"));
+static LOCK_LINE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^([^:=\s]+):([^:=\s]+):([^=\s]+)(?:=(.*))?$"));
 const LOCKFILE: &str = "gradle.lockfile";
 const LEGACY: &str = "gradle/dependency-locks";
 
@@ -88,6 +88,11 @@ fn scope_of(name: &str) -> DependencyScope {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn its_patterns_compile() {
+        assert!(LOCK_LINE.compiled());
+    }
     use std::fs;
 
     fn project(files: &[(&str, &str)]) -> PathBuf {

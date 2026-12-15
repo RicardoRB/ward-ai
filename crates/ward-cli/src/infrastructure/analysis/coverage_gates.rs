@@ -338,7 +338,7 @@ mod tests {
         let decisions = "decisions=if_stmt,while_stmt,for_stmt,except_clause,case_block,comp_for,comp_if,if_stmt>elif,and_test>and,or_test>or,test>if;";
         assert!(rules.contains("nested=funcdef,classdef,lambdef; ") && rules.contains(decisions));
         let all: Vec<&str> = DECISIONS.iter().chain(&TOKEN_DECISIONS).copied().collect();
-        assert_eq!(decisions.trim_start_matches("decisions=").trim_end_matches(';').split(',').collect::<Vec<_>>().len(), all.len());
+        assert_eq!(decisions.trim_start_matches("decisions=").trim_end_matches(';').split(',').count(), all.len());
     }
 
     fn project(name: &str) -> (Project, PathBuf) {
@@ -425,7 +425,7 @@ mod tests {
         let source = "class A {\n  int Risky(int a) {\n    if (a > 0 && a < 9) { return 1; }\n    return 2;\n  }\n  int P { get { if (Flag) { return 1; } return 2; } }\n  int Simple() { return 1; }\n  void Outer() {\n    int Local(int b) { if (b > 0) { return 1; } return 2; }\n    Local(1);\n  }\n}\n";
         assert!(std::fs::write(dir.join("A.cs"), source).is_ok());
         std::thread::sleep(Duration::from_millis(1100));
-        let lines = |hits: [(u32, u32); 7]| hits.iter().map(|(number, hits)| format!("<line number=\"{number}\" hits=\"{hits}\"/>")).collect::<String>();
+        let lines = |hits: [(u32, u32); 7]| hits.iter().map(|(number, hits)| format!("<line number=\"{number}\" hits=\"{hits}\"/>")).collect::<Vec<_>>().concat();
         let report = format!("<?xml version=\"1.0\"?><coverage><packages><package><classes><class filename=\"A.cs\"><lines>{}</lines></class></classes></package></packages></coverage>", lines([(3, 0), (4, 0), (6, 0), (7, 1), (8, 0), (9, 0), (10, 0)]));
         assert!(std::fs::write(dir.join("coverage.cobertura.xml"), report).is_ok());
         let mut crap = GateConfiguration { gate_type: "crap".to_owned(), ..GateConfiguration::simple("crap", true, &[]) };

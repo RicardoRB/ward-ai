@@ -299,13 +299,7 @@ fn gradle_edit(project: &Project, selected: &[&str], findings: &[Finding], warni
     let kotlin = is_kotlin(&file);
     let mut edit = Edit::read(file, "Gradle")?;
     edit.warnings.extend(warning);
-    let mut sorted = selected.to_vec();
-    sorted.sort_unstable();
-    for gate in sorted {
-        if let Some(reason) = unavailable(findings, BuildTool::Gradle, gate) {
-            edit.warnings.push(format!("{gate} omitted: {reason}"));
-        }
-    }
+    warn_unavailable(&mut edit, selected, findings);
     let placed: Vec<&str> = selected.iter().copied().filter(|gate| unavailable(findings, BuildTool::Gradle, gate).is_none()).collect();
     let version = |tool: &str| finding(findings, tool).and_then(|found| found.selected.clone()).or_else(|| GRADLE_CATALOG.iter().rev().find(|row| row.tool == tool).map(|row| row.version.to_owned())).unwrap_or_default();
     let kotlin_modules = gradle_kotlin_modules(&project.root);
@@ -313,21 +307,7 @@ fn gradle_edit(project: &Project, selected: &[&str], findings: &[Finding], warni
     let module_gates: Vec<&str> = if kotlin_modules.is_empty() { Vec::new() } else { placed.iter().copied().filter(|gate| MODULE_GATES.contains(gate)).collect() };
     let root_gates: Vec<&str> = if root_jvm || module_gates.is_empty() { placed.clone() } else { placed.iter().copied().filter(|gate| !module_gates.contains(gate)).collect() };
     log::info!("event=gradle-module-placement modules={} root={}", kotlin_modules.len(), if root_jvm { "yes" } else { "no" });
-    let mut declarations = Vec::new();
-    for (gate, id, versioned) in gradle::PLUGINS {
-        if edit.content.contains(id) {
-            continue;
-        }
-        if root_gates.contains(&gate) {
-            let pinned = if versioned { version(id) } else { String::new() };
-            declarations.push(gradle::declaration(kotlin, id, &pinned));
-            record(&mut edit, id, &pinned);
-        } else if module_gates.contains(&gate) && versioned {
-            let pinned = version(id);
-            declarations.push(gradle::module_declaration(kotlin, id, &pinned));
-            record(&mut edit, id, &pinned);
-        }
-    }
+    let declarations = declare_plugins(&mut edit, kotlin, (&root_gates, &module_gates), &version);
     edit.content = gradle::add_plugins(&edit.content, &declarations);
     append_blocks(&mut edit, &root_gates, &version);
     for module in &kotlin_modules {
@@ -340,6 +320,37 @@ fn gradle_edit(project: &Project, selected: &[&str], findings: &[Finding], warni
         edit.warnings.push(NO_KOTLIN_MODULE.to_owned());
     }
     Ok(edit)
+}
+
+/// A warning for each selected gate that the build cannot run, in gate order.
+fn warn_unavailable(edit: &mut Edit, selected: &[&str], findings: &[Finding]) {
+    let mut sorted = selected.to_vec();
+    sorted.sort_unstable();
+    for gate in sorted {
+        if let Some(reason) = unavailable(findings, BuildTool::Gradle, gate) {
+            edit.warnings.push(format!("{gate} omitted: {reason}"));
+        }
+    }
+}
+
+/// The plugin declarations for the root and for the modules; the plugins the script has are kept.
+fn declare_plugins(edit: &mut Edit, kotlin: bool, (root_gates, module_gates): (&[&str], &[&str]), version: &dyn Fn(&str) -> String) -> Vec<String> {
+    let mut declarations = Vec::new();
+    for (gate, id, versioned) in gradle::PLUGINS {
+        if edit.content.contains(id) {
+            continue;
+        }
+        if root_gates.contains(&gate) {
+            let pinned = if versioned { version(id) } else { String::new() };
+            declarations.push(gradle::declaration(kotlin, id, &pinned));
+            record(edit, id, &pinned);
+        } else if module_gates.contains(&gate) && versioned {
+            let pinned = version(id);
+            declarations.push(gradle::module_declaration(kotlin, id, &pinned));
+            record(edit, id, &pinned);
+        }
+    }
+    declarations
 }
 
 fn is_kotlin(script: &Path) -> bool {
