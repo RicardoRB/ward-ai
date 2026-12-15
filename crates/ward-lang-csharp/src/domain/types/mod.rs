@@ -7,6 +7,8 @@
 
 mod bcl;
 mod expr;
+mod consts;
+mod literal;
 mod lookup;
 mod members;
 mod model;
@@ -24,7 +26,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, PoisonError};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts};
-use ward_analysis_api::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
+use ward_analysis_api::domain::types::{FactKind, ProjectProperties, SpanFacts, TypeRef, UnitTypeFacts};
 
 type Table = Arc<HashMap<String, SpanFacts>>;
 
@@ -108,6 +110,7 @@ impl TypeFacts for CSharpTypeFacts {
                     shape: known.shape.clone().filter(|_| kinds.contains(&FactKind::Shape)),
                     members: known.members.clone().filter(|_| kinds.contains(&FactKind::Members)),
                     call: known.call.clone().filter(|_| kinds.contains(&FactKind::Call)),
+                    constant: known.constant.clone().filter(|_| kinds.contains(&FactKind::Constant)),
                     ..SpanFacts::default()
                 };
                 (facts != SpanFacts::default()).then_some((key, facts))
@@ -121,6 +124,16 @@ impl TypeFacts for CSharpTypeFacts {
     }
 
     fn project_digest(&self) -> String {
-        self.project.as_ref().map(|project| project.index.digest()).unwrap_or_default()
+        // What a rule reads of the project file is part of what a result depends on.
+        self.project.as_ref().map(|project| format!("{}|{:?}", project.index.digest(), self.settings)).unwrap_or_default()
+    }
+
+    fn project_properties(&self, unit: &SourceUnit) -> Option<ProjectProperties> {
+        settings::owner(&self.settings, unit.path()).map(ProjectSettings::properties)
+    }
+
+    fn reference_conversion(&self, from: &TypeRef, to: &TypeRef) -> Option<bool> {
+        let index = &self.project.as_ref()?.index;
+        index.reference_conversion(&index.typed_of(from), &index.typed_of(to))
     }
 }

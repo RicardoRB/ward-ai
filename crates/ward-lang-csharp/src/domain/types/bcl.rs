@@ -252,7 +252,7 @@ fn member(line: &str, interface: bool) -> Option<(Member, Option<u32>)> {
         _ => return None,
     };
     let bodyless = interface && kind == MemberKind::Method;
-    Some((Member { kind, name, mods, ty, params, type_params, attributes: Vec::new(), bodyless }, since))
+    Some((Member { kind, name, mods, ty, params, type_params, attributes: Vec::new(), bodyless, value: None }, since))
 }
 
 fn parameter(written: &str, is_this: bool) -> Option<Param> {

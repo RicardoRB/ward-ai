@@ -1,6 +1,6 @@
 //! The facts a type resolver can give about a span.
 
-use super::refs::{TypeRef, TypeShape};
+use super::refs::{TypeKind, TypeRef, TypeShape};
 use std::collections::BTreeMap;
 
 /// A kind of fact to ask for.
@@ -35,6 +35,22 @@ pub enum ConstantValue {
     Long(i64),
     /// A floating point number.
     Double(f64),
+}
+
+/// What the project file that builds a source file says about how it is built; a value the
+/// project does not write is none.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ProjectProperties {
+    /// The target framework monikers.
+    pub target_frameworks: Vec<String>,
+    /// The language version, as written.
+    pub lang_version: Option<String>,
+    /// The nullable context (`enable`, `disable`, `warnings`, `annotations`), as written.
+    pub nullable: Option<String>,
+    /// The root namespace: the one the project writes, else its file name.
+    pub root_namespace: Option<String>,
+    /// The output type (`Exe`, `Library`, `WinExe`), as written.
+    pub output_type: Option<String>,
 }
 
 /// Who can see a member, as C# declares it.
@@ -128,6 +144,8 @@ pub struct CallTarget {
     pub is_sealed: Option<bool>,
     /// How each parameter is passed; empty when unknown or all by value.
     pub parameter_modifiers: Vec<Option<ParameterModifier>>,
+    /// The name of each parameter, in the order of `parameters`; empty when the names are not known.
+    pub parameter_names: Vec<String>,
 }
 
 /// The members of a type and what it inherits.
@@ -141,6 +159,11 @@ pub struct TypeMembers {
     pub fields: Vec<FieldRef>,
     /// The supertypes, all the way up.
     pub ancestors: Vec<TypeRef>,
+    /// The kind of each of `ancestors`, in the same order; empty when the language does not give them.
+    pub ancestor_kinds: Vec<TypeKind>,
+    /// The direct base class with its type arguments; none for an interface, for the root class,
+    /// and where the language does not give it.
+    pub base_class: Option<TypeRef>,
     /// The annotations of the type.
     pub annotations: Vec<String>,
     /// The methods the type inherits.

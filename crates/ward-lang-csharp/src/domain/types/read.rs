@@ -1,6 +1,7 @@
 //! Reads the declarations of the C# files of a project: namespaces (block and file scoped),
 //! usings, types with their base lists and members.
 
+use super::consts;
 use super::expr::TypeExpr;
 use super::model::{Decl, Level, Library, Member, MemberKind, Param, Part, Using, join, key};
 use crate::domain::syntax::{child, children, has_token, name, name_text, text};
@@ -129,6 +130,7 @@ impl Declared {
                 type_params: Vec::new(),
                 attributes: Vec::new(),
                 bodyless: false,
+                value: None,
             }));
         }
         for param in child(shape, "primary_parameters").and_then(|list| child(list, "parameter_list")).into_iter().flat_map(|list| children(list, "parameter")) {
@@ -207,7 +209,7 @@ fn attributes(declaration: &SyntaxNode) -> Vec<String> {
 }
 
 fn property(name: &str, ty: Option<TypeExpr>, mods: BTreeSet<String>) -> Member {
-    Member { kind: MemberKind::Property, name: name.to_owned(), mods, ty, params: Vec::new(), type_params: Vec::new(), attributes: Vec::new(), bodyless: false }
+    Member { kind: MemberKind::Property, name: name.to_owned(), mods, ty, params: Vec::new(), type_params: Vec::new(), attributes: Vec::new(), bodyless: false, value: None }
 }
 
 /// The members `body`, the body of the member declaration `declaration`, declares.
@@ -217,7 +219,7 @@ fn member(declaration: &SyntaxNode, body: &SyntaxNode, interface: bool) -> Vec<M
         mods.insert("public".to_owned());
     }
     let attributes = attributes(declaration);
-    let base = |kind, name: String, ty| Member { kind, name, mods: mods.clone(), ty, params: Vec::new(), type_params: Vec::new(), attributes: attributes.clone(), bodyless: false };
+    let base = |kind, name: String, ty| Member { kind, name, mods: mods.clone(), ty, params: Vec::new(), type_params: Vec::new(), attributes: attributes.clone(), bodyless: false, value: None };
     match body.kind.as_str() {
         "method_declaration" => method(body, base(MemberKind::Method, String::new(), None)).into_iter().collect(),
         "constructor_declaration" if !mods.contains("static") => {
@@ -231,11 +233,12 @@ fn member(declaration: &SyntaxNode, body: &SyntaxNode, interface: bool) -> Vec<M
             body.children
                 .iter()
                 .filter(|list| list.kind.ends_with("_declarators"))
-                .flat_map(|list| list.children.iter().filter_map(|declarator| self::name(declarator).map(text)))
-                .map(|field| {
+                .flat_map(|list| list.children.iter().filter_map(|declarator| Some((self::name(declarator).map(text)?, declarator))))
+                .map(|(field, declarator)| {
                     let mut found = base(MemberKind::Field, field, ty.clone());
                     if constant {
-                        found.mods.insert("static".to_owned());
+                        found.mods.extend(["static".to_owned(), "const".to_owned()]);
+                        found.value = child(declarator, "constant_expression").and_then(consts::of);
                     }
                     found
                 })

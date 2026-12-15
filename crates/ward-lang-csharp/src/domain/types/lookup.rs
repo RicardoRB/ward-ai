@@ -386,6 +386,36 @@ impl Index {
         Fit::Maybe
     }
 
+    /// Whether an implicit identity or reference conversion takes `from` to `to`: false only when
+    /// both are known and every supertype of `from` is, none when that cannot be told. A value type,
+    /// an array, a delegate, a nullable and a type parameter convert by other conversions, so they
+    /// are not answered here except for the identity.
+    pub fn reference_conversion(&self, from: &Typed, to: &Typed) -> Option<bool> {
+        if from.ty == to.ty {
+            return Some(true);
+        }
+        if from.ty.array_depth > 0 || to.ty.array_depth > 0 {
+            return None;
+        }
+        let (from_decl, to_decl) = (self.types.get(from.decl.as_ref()?)?, self.types.get(to.decl.as_ref()?)?);
+        if from.ty.primitive || from_decl.is_value_type() {
+            return Some(false);
+        }
+        if to.ty.primitive || to_decl.is_value_type() {
+            return Some(false);
+        }
+        if from_decl.kind == TypeKind::Delegate {
+            return None;
+        }
+        let chain = self.chain(from)?;
+        let same_definition = |entry: &&Typed| entry.ty.name == to.ty.name && entry.ty.arguments.len() == to.ty.arguments.len();
+        match chain.iter().find(same_definition) {
+            Some(entry) if entry.ty == to.ty => Some(true),
+            Some(_) => None,
+            None => self.chain_settled(&chain).then_some(false),
+        }
+    }
+
     fn chain_settled(&self, chain: &[Typed]) -> bool {
         chain.iter().all(|entry| entry.decl.as_deref().is_some_and(|k| self.settled_decl(k)))
     }

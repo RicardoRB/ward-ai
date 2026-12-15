@@ -4,6 +4,9 @@
 //! lambda parameter or a pattern variable, shadows a field, so it is unknown.
 
 mod calls;
+mod constants;
+mod exprs;
+mod operators;
 
 use super::expr::TypeExpr;
 use super::members::{key_of, members, shape};
@@ -12,13 +15,13 @@ use super::lookup::Resolved;
 use super::resolve::{Index, Typed, Where};
 use crate::domain::syntax::{child, children, name_text, text};
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{SpanFacts, TypeMembers, UnitTypeFacts};
 
 const SHAPES: [&str; 6] = ["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "delegate_declaration"];
-const WRAPPERS: [&str; 10] = [
+const WRAPPERS: [&str; 11] = [
     "expression",
     "non_assignment_expression",
     "conditional_expression",
@@ -26,9 +29,23 @@ const WRAPPERS: [&str; 10] = [
     "shift_expression",
     "range_expression",
     "unary_expression",
+    "non_sign_unary_expression",
     "primary_expression",
     "argument_value",
     "constant_expression",
+];
+/// The other nodes that get the type of the expression they are.
+const EXPRESSIONS: [&str; 10] = [
+    "simple_name",
+    "this_access",
+    "object_creation_expression",
+    "literal",
+    "interpolated_string_expression",
+    "parenthesized_expression",
+    "cast_expression",
+    "typeof_expression",
+    "default_value_expression",
+    "await_expression",
 ];
 /// The parents of an identifier that uses a name; any other parent declares one.
 const USES: [&str; 3] = ["simple_name", "namespace_or_type_name", "primary_expression"];
@@ -50,6 +67,8 @@ struct Local<'a> {
     name: String,
     written: Written,
     init: Option<&'a SyntaxNode>,
+    /// Whether it is a `const` local.
+    constant: bool,
 }
 
 /// The names a member declares.
@@ -76,11 +95,15 @@ pub(super) struct Typer<'a> {
     /// The calls resolved, by span, so that a chain of calls is read once.
     calls: RefCell<HashMap<String, Resolved>>,
     shared: HashMap<String, Option<Arc<TypeMembers>>>,
+    /// The spans of the expressions read, so that a chain of nodes with one span is read once.
+    seen: HashSet<Span>,
+    /// The types the keywords name, by keyword.
+    keywords: RefCell<HashMap<String, Option<Typed>>>,
 }
 
 /// The facts by span key of the file `path`.
 pub(super) fn facts_of_file(index: &Index, path: &str, tree: &SyntaxNode) -> HashMap<String, SpanFacts> {
-    let mut typer = Typer { index, path, out: HashMap::new(), calls: RefCell::new(HashMap::new()), shared: HashMap::new() };
+    let mut typer = Typer { index, path, out: HashMap::new(), calls: RefCell::new(HashMap::new()), shared: HashMap::new(), seen: HashSet::new(), keywords: RefCell::new(HashMap::new()) };
     typer.visit(tree, Ctx { ty: None, member: None });
     typer.out
 }
@@ -92,6 +115,7 @@ impl Typer<'_> {
         known.shape = known.shape.take().or(facts.shape);
         known.call = known.call.take().or(facts.call);
         known.members = known.members.take().or(facts.members);
+        known.constant = known.constant.take().or(facts.constant);
     }
 
     fn put_type(&mut self, node: &SyntaxNode, typed: Option<Typed>) {
@@ -150,27 +174,46 @@ impl Typer<'_> {
                 self.put_type(node, typed.clone());
                 self.put_type_of(child(node, "identifier"), typed);
             }
-            "field_declaration" | "property_declaration" | "constant_declaration" => {
+            "field_declaration" | "property_declaration" | "constant_declaration" | "local_constant_declaration" => {
                 let typed = child(node, "type_").and_then(|t| self.written(t, ctx));
                 self.put_type(node, typed.clone());
                 self.put_type_of(child(node, "member_name"), typed.clone());
+                let written = child(node, "type_").and_then(TypeExpr::of);
                 for declarator in node.children.iter().filter(|c| c.kind.ends_with("_declarators")).flat_map(|c| c.children.iter()) {
                     self.put_type(declarator, typed.clone());
                     self.put_type_of(child(declarator, "identifier"), typed.clone());
+                    self.put_declared_constant(declarator, written.as_ref(), ctx);
                 }
             }
             "local_variable_declaration" | "non_ref_local_variable_declaration" => self.local_declaration(node, ctx),
-            kind if WRAPPERS.contains(&kind) || matches!(kind, "simple_name" | "this_access" | "object_creation_expression") => {
-                let typed = self.expression(node, ctx, DEPTH);
-                self.put_type(node, typed);
-                if node.kind == "primary_expression"
-                    && node.children.get(1).is_some_and(|open| text(open) == "(")
-                    && let Some(resolved) = self.invocation(node, ctx, DEPTH)
-                {
-                    self.put(node, SpanFacts { call: Some(resolved.target), ..SpanFacts::default() });
-                }
-            }
+            kind if WRAPPERS.contains(&kind) || EXPRESSIONS.contains(&kind) => self.expression_facts(node, ctx),
             _ => {}
+        }
+    }
+
+    /// The type, the value and the call of an expression. A wrapper has the span of what it wraps,
+    /// so the type and the value are read once, for the outermost of a chain of nodes with one span.
+    fn expression_facts(&mut self, node: &SyntaxNode, ctx: Ctx<'_>) {
+        if self.seen.insert(node.span) {
+            let typed = self.expression(node, ctx, DEPTH);
+            self.put_type(node, typed);
+            if let Some(value) = self.constant(node, ctx) {
+                self.put(node, SpanFacts { constant: Some(value), ..SpanFacts::default() });
+            }
+        }
+        if node.kind == "primary_expression"
+            && node.children.get(1).is_some_and(|open| text(open) == "(")
+            && let Some(resolved) = self.invocation(node, ctx, DEPTH)
+        {
+            self.put(node, SpanFacts { call: Some(resolved.target), ..SpanFacts::default() });
+        }
+    }
+
+    fn put_declared_constant(&mut self, declarator: &SyntaxNode, written: Option<&TypeExpr>, ctx: Ctx<'_>) {
+        let Some(initializer) = child(declarator, "constant_expression") else { return };
+        let Some(value) = self.declared_constant(initializer, written, ctx) else { return };
+        for node in std::iter::once(declarator).chain(child(declarator, "identifier")) {
+            self.put(node, SpanFacts { constant: Some(value.clone()), ..SpanFacts::default() });
         }
     }
 
@@ -221,10 +264,11 @@ impl Typer<'_> {
             "this_access" => self.index.plain(ctx.ty?.key),
             "simple_name" => self.variable(&name_text(node), ctx, depth),
             "object_creation_expression" => self.written(child(node, "type_")?, ctx),
+            "primary_expression" if Self::is_nameof(node) => self.keyword("string"),
             "primary_expression" if node.children.get(1).is_some_and(|open| text(open) == "(") => self.invocation(node, ctx, depth)?.returns,
             "primary_expression" => self.member_access(node, ctx, depth),
             "literal" => self.literal(node),
-            _ => None,
+            _ => self.composite(node, ctx, depth),
         }
     }
 
@@ -236,17 +280,6 @@ impl Typer<'_> {
         }
         let owner = self.expression(receiver, ctx, depth)?;
         self.index.member_of(&owner, &text(member))
-    }
-
-    /// The type of a string, character or boolean literal.
-    fn literal(&self, node: &SyntaxNode) -> Option<Typed> {
-        let written = match (node.children.as_slice(), text(node).as_str()) {
-            ([only], _) if only.kind.contains("String_Literal") => "string",
-            ([only], _) if only.kind == "Character_Literal" => "char",
-            (_, "true" | "false") => "bool",
-            _ => return None,
-        };
-        self.index.resolve(&TypeExpr::from_text(written)?, &Where { levels: &[], outer: &[], own: None, type_params: &[], method_params: &[] })
     }
 
     fn field(&self, owner: &str, name: &str) -> Option<Typed> {
@@ -279,6 +312,11 @@ impl Typer<'_> {
 }
 
 impl<'a> MemberCtx<'a> {
+    /// The names of no member: what a field initialiser sees.
+    fn empty() -> Self {
+        Self { params: Vec::new(), locals: Vec::new(), declared: HashMap::new(), method_params: Vec::new(), in_accessor: false }
+    }
+
     fn of(declaration: &'a SyntaxNode) -> Self {
         let mut found = Self { params: Vec::new(), locals: Vec::new(), declared: HashMap::new(), method_params: Vec::new(), in_accessor: false };
         if let Some(body) = child(declaration, "member_body").and_then(|b| b.children.first()) {
@@ -307,11 +345,22 @@ impl<'a> MemberCtx<'a> {
                     name: name_text(declarator),
                     written: if is_var { Written::Var } else { Written::Type(written.clone()) },
                     init: child(declarator, "local_variable_initializer"),
+                    constant: false,
                 });
             }
         }
+        if node.kind == "local_constant_declaration" {
+            self.scan_constants(node);
+        }
         for c in &node.children {
             self.scan(c, node);
+        }
+    }
+
+    fn scan_constants(&mut self, node: &'a SyntaxNode) {
+        let written = child(node, "type_").and_then(TypeExpr::of);
+        for declarator in child(node, "constant_declarators").into_iter().flat_map(|list| children(list, "constant_declarator")) {
+            self.locals.push(Local { name: name_text(declarator), written: Written::Type(written.clone()), init: child(declarator, "constant_expression"), constant: true });
         }
     }
 }

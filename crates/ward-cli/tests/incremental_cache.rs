@@ -340,6 +340,35 @@ fn csharp_warm_and_cold_runs_agree_after_every_edit() {
     );
 }
 
+const CSHARP_KEYS: &str = "namespace Shop;\n\npublic static class Keys\n{\n    public const string Prefix = \"a:\";\n\n    public static int Size() => 1;\n}\n";
+
+/// A `const` another file reads is a declaration of the project: editing its value re-keys the
+/// files that may read it, and editing only a body does not.
+#[test]
+fn csharp_constant_declared_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[
+        ("Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n"),
+        ("Keys.cs", CSHARP_KEYS),
+        ("Use.cs", "namespace Shop;\n\npublic class Use\n{\n    private string key = Keys.Prefix + \"x\";\n}\n"),
+        ("Shell.cs", CSHARP_BASE),
+    ]);
+    // A rule that reads type facts is selected, so the project digest is part of the key.
+    for (path, text) in &configuration("**/*.cs", "csharp.command-injection\", \"csharp.member-could-be-static") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    let body = CSHARP_KEYS.replace("=> 1", "=> 2");
+    let value = CSHARP_KEYS.replace("a:", "b:");
+    for (name, text, analysed) in [("body", body.as_str(), Some(1)), ("value", value.as_str(), Some(3)), ("restored", CSHARP_KEYS, None)] {
+        warm.write("Keys.cs", text);
+        let (found, count) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found, base, "{name}: the findings do not depend on the constant");
+        assert!(analysed.is_none_or(|expected| expected == count), "{name}: {count} files analysed");
+    }
+}
+
 const RUST_MAIN: &str = "mod shell;\nmod other;\n\nfn main() {\n    shell::run(std::env::args().nth(1).unwrap());\n}\n\nfn direct() {\n    let program = std::env::args().nth(2).unwrap();\n    std::process::Command::new(program).status().unwrap();\n}\n";
 const RUST_BASE: &str = "use std::process::Command;\n\npub fn run(text: String) {\n    let line = text;\n    Command::new(line).status().unwrap();\n}\n";
 

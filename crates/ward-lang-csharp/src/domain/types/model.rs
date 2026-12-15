@@ -33,6 +33,23 @@ pub(super) enum MemberKind {
     Property,
 }
 
+/// The value of a `const` initializer, as far as its syntax says: names are looked up where it is used.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Const {
+    Text(String),
+    Bool(bool),
+    Long(i64),
+    /// The bits of the number.
+    Double(u64),
+    /// A name used on its own.
+    Name(String),
+    /// `A.B.C`: the names of a type and then of a constant.
+    Path(Vec<String>),
+    /// `+`, `-` or `*` of two constants.
+    Op(char, Box<Const>, Box<Const>),
+    Neg(Box<Const>),
+}
+
 /// A parameter of a method.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Param {
@@ -69,6 +86,8 @@ pub(super) struct Member {
     pub attributes: Vec<String>,
     /// Whether the method has no body.
     pub bodyless: bool,
+    /// The value of a `const` field, when its initializer is one this reads.
+    pub value: Option<Const>,
 }
 
 /// One declaration of a type: a partial type has several.

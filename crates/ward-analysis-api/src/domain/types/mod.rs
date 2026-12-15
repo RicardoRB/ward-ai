@@ -5,7 +5,7 @@ mod nullness;
 mod refs;
 mod unit;
 
-pub use facts::{Accessibility, CallTarget, ConstantValue, FactKind, FieldRef, ParameterModifier, SpanFacts, TypeComponent, TypeMembers};
+pub use facts::{Accessibility, CallTarget, ConstantValue, FactKind, FieldRef, ParameterModifier, ProjectProperties, SpanFacts, TypeComponent, TypeMembers};
 pub use nullness::{Nullness, nullness_of};
 pub use refs::{TypeKind, TypeRef, TypeShape};
 pub use unit::UnitTypeFacts;

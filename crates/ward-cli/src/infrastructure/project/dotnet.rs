@@ -61,7 +61,8 @@ fn members(dir: &Path) -> HashSet<PathBuf> {
 }
 
 /// What the `.csproj` files below `root`, and a `Directory.Build.props` in `root`, say about the
-/// code: the target frameworks, the language version and the implicit usings. A value that
+/// code: the target frameworks, the language version, the nullable context, the root namespace, the output
+/// type and the implicit usings. A value that
 /// MSBuild computes (`$(...)`) is not read. The folders are relative to `root`.
 pub fn project_settings(root: &Path) -> Vec<ProjectSettings> {
     let inherited = fs::read_to_string(root.join("Directory.Build.props")).map(|text| read_settings(&text)).unwrap_or_default();
@@ -69,19 +70,26 @@ pub fn project_settings(root: &Path) -> Vec<ProjectSettings> {
     folders.push(root.to_path_buf());
     folders.sort();
     folders.dedup();
-    let found: Vec<ProjectSettings> = folders.iter().filter_map(|folder| project_file(folder).map(|text| settings_of(root, folder, &inherited, &text))).collect();
+    let found: Vec<ProjectSettings> = folders.iter().filter_map(|folder| project_file(folder).map(|(name, text)| settings_of(root, folder, &inherited, &name, &text))).collect();
     log::debug!("event=dotnet-project-settings projects={}", found.len());
     found
 }
 
-/// The text of the first `.csproj` of `folder`.
-fn project_file(folder: &Path) -> Option<String> {
+/// The name without the extension and the text of the first `.csproj` of `folder`.
+fn project_file(folder: &Path) -> Option<(String, String)> {
     let mut names: Vec<PathBuf> = fs::read_dir(folder).ok()?.flatten().map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|extension| extension == "csproj")).collect();
     names.sort();
-    fs::read_to_string(names.first()?).ok()
+    let first = names.first()?;
+    Some((first.file_stem()?.to_string_lossy().into_owned(), fs::read_to_string(first).ok()?))
 }
 
-fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, text: &str) -> ProjectSettings {
+/// The namespace MSBuild derives from a project file name: anything that is no part of an identifier becomes `_`.
+fn default_root_namespace(file_name: &str) -> String {
+    let clean: String = file_name.chars().map(|c| if c.is_alphanumeric() || c == '_' || c == '.' { c } else { '_' }).collect();
+    if clean.starts_with(|c: char| c.is_ascii_digit()) { format!("_{clean}") } else { clean }
+}
+
+fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, file_name: &str, text: &str) -> ProjectSettings {
     let own = read_settings(text);
     let sdk = Regex::new(r#"<Project[^>]*\sSdk\s*=\s*"([^"]+)""#).expect("sdk pattern").captures(text).map(|found| found[1].to_owned());
     let relative = folder.strip_prefix(root).map(|path| path.to_string_lossy().replace('\\', "/")).unwrap_or_default();
@@ -89,6 +97,9 @@ fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, text: &s
         directory: relative,
         target_frameworks: if own.target_frameworks.is_empty() { inherited.target_frameworks.clone() } else { own.target_frameworks },
         lang_version: own.lang_version.or_else(|| inherited.lang_version.clone()),
+        nullable: own.nullable.or_else(|| inherited.nullable.clone()),
+        root_namespace: own.root_namespace.or_else(|| inherited.root_namespace.clone()).or_else(|| Some(default_root_namespace(file_name))),
+        output_type: own.output_type.or_else(|| inherited.output_type.clone()),
         sdk,
         implicit_usings: if text.contains("<ImplicitUsings") { own.implicit_usings } else { inherited.implicit_usings },
         usings: own.usings,
@@ -110,6 +121,9 @@ fn read_settings(text: &str) -> ProjectSettings {
     ProjectSettings {
         target_frameworks: frameworks,
         lang_version: property("LangVersion"),
+        nullable: property("Nullable"),
+        root_namespace: property("RootNamespace"),
+        output_type: property("OutputType"),
         implicit_usings: property("ImplicitUsings").is_some_and(|value| matches!(value.to_ascii_lowercase().as_str(), "enable" | "true")),
         usings: items("Include"),
         removed_usings: items("Remove"),
@@ -124,21 +138,33 @@ mod tests {
     #[test]
     fn the_target_language_and_implicit_usings_are_read_from_the_project_text() {
         let text = r#"<Project Sdk="Microsoft.NET.Sdk.Web"><PropertyGroup><TargetFrameworks>net8.0;net48</TargetFrameworks><LangVersion>12</LangVersion><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup><Using Include="My.Ns" /><Using Remove="System.Net.Http"/></ItemGroup></Project>"#;
-        let found = settings_of(Path::new("/r"), Path::new("/r/src/App"), &ProjectSettings::default(), text);
+        let found = settings_of(Path::new("/r"), Path::new("/r/src/App"), &ProjectSettings::default(), "My-App", text);
         assert_eq!(found.directory, "src/App");
         assert_eq!(found.target_frameworks, ["net8.0", "net48"]);
         assert_eq!(found.lang_version.as_deref(), Some("12"));
         assert_eq!(found.sdk.as_deref(), Some("Microsoft.NET.Sdk.Web"));
         assert!(found.implicit_usings);
+        assert_eq!(found.root_namespace.as_deref(), Some("My_App"), "the file name, made an identifier");
+        assert_eq!((found.nullable, found.output_type), (None, None));
         assert_eq!((found.usings, found.removed_usings), (vec!["My.Ns".to_owned()], vec!["System.Net.Http".to_owned()]));
     }
 
     #[test]
     fn a_computed_value_is_not_read_and_the_props_file_gives_the_defaults() {
         let inherited = read_settings("<Project><PropertyGroup><TargetFramework>net6.0</TargetFramework><ImplicitUsings>true</ImplicitUsings></PropertyGroup></Project>");
-        let own = settings_of(Path::new("/r"), Path::new("/r"), &inherited, "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+        let own = settings_of(Path::new("/r"), Path::new("/r"), &inherited, "Shop", "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
         assert_eq!((own.target_frameworks.clone(), own.implicit_usings, own.directory.as_str()), (vec!["net6.0".to_owned()], true, ""));
-        let computed = settings_of(Path::new("/r"), Path::new("/r"), &ProjectSettings::default(), "<Project><PropertyGroup><TargetFramework>$(Tfm)</TargetFramework><ImplicitUsings>disable</ImplicitUsings></PropertyGroup></Project>");
+        let computed = settings_of(Path::new("/r"), Path::new("/r"), &ProjectSettings::default(), "Shop", "<Project><PropertyGroup><TargetFramework>$(Tfm)</TargetFramework><ImplicitUsings>disable</ImplicitUsings></PropertyGroup></Project>");
         assert!(computed.target_frameworks.is_empty() && !computed.implicit_usings);
+    }
+
+    #[test]
+    fn the_nullable_context_the_root_namespace_and_the_output_type_are_read_and_inherited() {
+        let inherited = read_settings("<Project><PropertyGroup><Nullable>enable</Nullable><OutputType>Library</OutputType></PropertyGroup></Project>");
+        let plain = settings_of(Path::new("/r"), Path::new("/r"), &inherited, "2Shop", "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+        assert_eq!((plain.nullable.as_deref(), plain.output_type.as_deref(), plain.root_namespace.as_deref()), (Some("enable"), Some("Library"), Some("_2Shop")));
+        let own = "<Project><PropertyGroup><Nullable>disable</Nullable><OutputType>Exe</OutputType><RootNamespace>Acme.Shop</RootNamespace></PropertyGroup></Project>";
+        let written = settings_of(Path::new("/r"), Path::new("/r"), &inherited, "Shop", own);
+        assert_eq!((written.nullable.as_deref(), written.output_type.as_deref(), written.root_namespace.as_deref()), (Some("disable"), Some("Exe"), Some("Acme.Shop")));
     }
 }

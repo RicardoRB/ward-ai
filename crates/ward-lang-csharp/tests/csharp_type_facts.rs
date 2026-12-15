@@ -5,7 +5,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, SpanFacts};
 use std::sync::Arc;
 use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectSettings};
-use ward_analysis_api::domain::types::{Accessibility, ParameterModifier, TypeRef};
+use ward_analysis_api::domain::types::{Accessibility, ConstantValue, ParameterModifier, TypeKind, TypeRef};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 
 struct Project {
@@ -53,7 +53,7 @@ impl Project {
         let mut node = None;
         find(&self.trees[file], kind, written, &mut node);
         let span = node.unwrap_or_else(|| panic!("no {kind} {written}")).span;
-        let kinds = BTreeSet::from([FactKind::Type, FactKind::Shape, FactKind::Members, FactKind::Call]);
+        let kinds = BTreeSet::from([FactKind::Type, FactKind::Shape, FactKind::Members, FactKind::Call, FactKind::Constant]);
         ward_analysis_api::domain::port::TypeFacts::facts_of(&self.facts, &self.units[file], &[span], &kinds).at(&span).clone()
     }
 
@@ -179,6 +179,7 @@ fn methods_carry_their_modifiers_and_parameter_passing() {
     assert_eq!(m.accessibility, Some(Accessibility::Public));
     assert_eq!((m.is_virtual, m.is_override, m.is_sealed), (Some(true), Some(false), Some(false)));
     assert!(m.is_varargs);
+    assert_eq!(m.parameter_names, ["a", "b", "c"]);
     assert_eq!(m.parameter_modifiers, [Some(ParameterModifier::Ref), Some(ParameterModifier::Out), Some(ParameterModifier::Params)]);
     let s = &members.methods[1];
     assert_eq!(s.accessibility, Some(Accessibility::ProtectedInternal));
@@ -371,4 +372,252 @@ fn a_conversion_operator_keeps_a_call_from_being_ruled_out() {
     let p = project(&files);
     assert_eq!(call(&p, "A.cs", "F(m)"), None, "Money may convert to either");
     assert_eq!(call(&p, "A.cs", "F(s)").as_deref(), Some("P.F"));
+}
+
+fn locals(p: &Project, names: &[(&str, Option<&str>)]) {
+    for (name, expected) in names {
+        assert_eq!(p.facts_at_declarator("K.cs", name).as_deref(), *expected, "{name}");
+    }
+}
+
+const LITERALS: &str = "class K { void M(object x, int a) { var s = $\"a{a}\"; var n = 0x1F; var l = 5L; var f = 1.5f; var d = 2.0; var m = 3m; var u = 7u; var ul = 7UL; var big = 4294967296; var c = 'c'; var b = true; var z = null; var str = @\"raw\"; var bin = 0b101; var dd = default; } }";
+
+#[test]
+fn every_literal_form_has_its_specification_type_and_null_has_none() {
+    let p = project(&[("K.cs", LITERALS)]);
+    locals(
+        &p,
+        &[
+            ("s", Some("System.String")),
+            ("n", Some("System.Int32")),
+            ("l", Some("System.Int64")),
+            ("f", Some("System.Single")),
+            ("d", Some("System.Double")),
+            ("m", Some("System.Decimal")),
+            ("u", Some("System.UInt32")),
+            ("ul", Some("System.UInt64")),
+            ("big", Some("System.Int64")),
+            ("c", Some("System.Char")),
+            ("b", Some("System.Boolean")),
+            ("z", None),
+            ("str", Some("System.String")),
+            ("bin", Some("System.Int32")),
+            ("dd", None),
+        ],
+    );
+    assert_eq!(p.type_at("K.cs", "literal", "0x1F").as_deref(), Some("System.Int32"));
+}
+
+#[test]
+fn casts_as_typeof_nameof_default_and_the_conditional_give_the_type_they_name() {
+    let source = "namespace N { class O {} class K { void M(object x, int a, bool k) { var cast = (O)x; var asx = x as O; var ty = typeof(int); var nm = nameof(a); var df = default(O); var same = k ? 1 : 2; var mixed = k ? 1 : 2L; var par = (a); var nul = x as int?; } } }";
+    let p = project(&[("K.cs", source)]);
+    locals(
+        &p,
+        &[
+            ("cast", Some("N.O")),
+            ("asx", Some("N.O")),
+            ("ty", Some("System.Type")),
+            ("nm", Some("System.String")),
+            ("df", Some("N.O")),
+            ("same", Some("System.Int32")),
+            ("mixed", None),
+            ("par", Some("System.Int32")),
+            ("nul", Some("System.Nullable")),
+        ],
+    );
+}
+
+#[test]
+fn operators_follow_the_numeric_promotions_and_string_concatenation_needs_known_operands() {
+    let source = "class K { string name; void M(int a, long b, byte c, double d, string s, object o, bool k, uint u) { var sum = a + 2; var wide = b * 2; var small = c + c; var real = a / d; var cat = s + a; var cat2 = \"x\" + s; var cmp = a < b; var eq = s == \"q\"; var logic = k && a > 1; var neg = -a; var not = !k; var bit = a & 3; var shl = b << 2; var tester = o is string; var u2 = u + 1; var unknown = s + missing; var sub = u - a; var negu = -u; } }";
+    let p = project(&[("K.cs", source)]);
+    locals(
+        &p,
+        &[
+            ("sum", Some("System.Int32")),
+            ("wide", Some("System.Int64")),
+            ("small", Some("System.Int32")),
+            ("real", Some("System.Double")),
+            ("cat", Some("System.String")),
+            ("cat2", Some("System.String")),
+            ("cmp", Some("System.Boolean")),
+            ("eq", Some("System.Boolean")),
+            ("logic", Some("System.Boolean")),
+            ("neg", Some("System.Int32")),
+            ("not", Some("System.Boolean")),
+            ("bit", Some("System.Int32")),
+            ("shl", Some("System.Int64")),
+            ("tester", Some("System.Boolean")),
+            ("u2", None),
+            ("unknown", None),
+            ("sub", None),
+            ("negu", None),
+        ],
+    );
+}
+
+#[test]
+fn an_enum_combined_with_itself_keeps_its_type_and_await_gives_the_result_of_a_task() {
+    let source = "using System.Threading.Tasks;\nnamespace N { enum F { A = 1, B = 2 } class K { Task<string> Name() => null; Task Done() => null; ValueTask<int> Count() => default; async Task M() { var both = F.A | F.B; var n = await Name(); var c = await Count(); var d = await Done(); } } }";
+    let p = project_with(&[("K.cs", source)], net8());
+    locals(&p, &[("n", Some("System.String")), ("c", Some("System.Int32")), ("d", None), ("both", None)]);
+}
+
+#[test]
+fn a_call_resolves_when_its_arguments_are_expressions_with_types_and_a_constant_int_is_not_held_to_int() {
+    let source = "class A { int Byte(byte b) => 1; int Text(string s) => 2; int Text(int i) => 3; void N(A a, int n) { var one = a.Byte(1 + 2); var onet = a.Text(1 + 2); var two = a.Text(\"x\" + n); var three = a.Text((string)null); var four = a.Text(n * 2); var five = a.Text($\"{n}\"); } }";
+    let p = project(&[("K.cs", source)]);
+    assert_eq!(call(&p, "K.cs", "a.Byte(1+2)"), None, "whether a constant fits a byte depends on its value");
+    assert_eq!(call(&p, "K.cs", "a.Text(1+2)").as_deref(), Some("A.Text"));
+    assert_eq!(call(&p, "K.cs", "a.Text(\"x\"+n)").as_deref(), Some("A.Text"));
+    assert_eq!(call(&p, "K.cs", "a.Text((string)null)").as_deref(), Some("A.Text"));
+    assert_eq!(call(&p, "K.cs", "a.Text(n*2)").as_deref(), Some("A.Text"));
+    assert_eq!(p.facts_at_declarator("K.cs", "five"), None, "an interpolated string also converts to handler types, so it picks no overload");
+    assert_eq!(p.type_at("K.cs", "local_variable_declarator", "four=a.Text(n*2)").as_deref(), Some("System.Int32"));
+    assert_eq!(p.type_at("K.cs", "local_variable_declarator", "two=a.Text(\"x\"+n)").as_deref(), Some("System.Int32"));
+}
+
+fn constant_at(p: &Project, file: &str, kind: &str, written: &str) -> Option<ConstantValue> {
+    p.facts_at(file, kind, written).constant
+}
+
+#[test]
+fn a_literal_a_constant_name_and_a_concatenation_of_constants_have_a_value() {
+    let source = "class K { const string Head = \"SELECT \"; const string Table = Head + \"* FROM t\"; const int Size = 2 * 8; const double Ratio = 3; const long Big = -Size; string field = \"v\";\n void M(string arg) { const string local = \"q\" + Head; var a = Table; var b = local; var c = Head + arg; var d = field; var e = Size - 1; var f = Ratio; var g = (Size); var h = true; } }";
+    let p = project(&[("K.cs", source)]);
+    let text = |s: &str| Some(ConstantValue::Text(s.to_owned()));
+    assert_eq!(constant_at(&p, "K.cs", "literal", "\"SELECT \""), text("SELECT "));
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "Table"), text("SELECT * FROM t"));
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "local"), text("qSELECT "));
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "Size"), Some(ConstantValue::Long(16)));
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "Ratio"), Some(ConstantValue::Double(3.0)));
+    assert_eq!(constant_at(&p, "K.cs", "unary_expression", "-Size"), Some(ConstantValue::Long(-16)));
+    assert_eq!(constant_at(&p, "K.cs", "shift_expression", "Size-1"), Some(ConstantValue::Long(15)));
+    assert_eq!(constant_at(&p, "K.cs", "parenthesized_expression", "(Size)"), Some(ConstantValue::Long(16)));
+    assert_eq!(constant_at(&p, "K.cs", "literal", "true"), Some(ConstantValue::Bool(true)));
+    assert_eq!(constant_at(&p, "K.cs", "shift_expression", "Head+arg"), None, "a parameter is no constant");
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "field"), None, "a field that is not const is no constant");
+    assert_eq!(constant_at(&p, "K.cs", "constant_declarator", "Size=2*8"), Some(ConstantValue::Long(16)));
+}
+
+#[test]
+fn a_constant_of_another_file_has_its_value_and_a_shadowing_name_has_none() {
+    let files = [
+        ("Keys.cs", "namespace App { public static class Keys { public const string Prefix = \"k:\"; public const int Max = 3; public static readonly string Live = \"x\"; } }"),
+        ("Use.cs", "using App;\nnamespace Other { class U : Base { const string Own = Keys.Prefix + \"a\"; void M(int Max) { var a = Keys.Prefix; var b = Keys.Live; var c = Own; var d = Max; var e = Inherited; var f = Missing.X; } } class Base { protected const string Inherited = \"i\"; } }"),
+    ];
+    let p = project(&files);
+    let key = |written: &str| constant_at(&p, "Use.cs", "primary_expression", written);
+    assert_eq!(key("Keys.Prefix"), Some(ConstantValue::Text("k:".to_owned())));
+    assert_eq!(key("Keys.Live"), None);
+    assert_eq!(key("Missing.X"), None);
+    assert_eq!(constant_at(&p, "Use.cs", "simple_name", "Own"), Some(ConstantValue::Text("k:a".to_owned())));
+    assert_eq!(constant_at(&p, "Use.cs", "simple_name", "Max"), None);
+    assert_eq!(constant_at(&p, "Use.cs", "simple_name", "Inherited"), Some(ConstantValue::Text("i".to_owned())));
+}
+
+#[test]
+fn a_constant_name_that_a_base_outside_the_project_could_hide_is_unknown() {
+    let source = "class K : External { const string A = \"a\"; void M() { var x = B; var y = A; var z = Foreign; } const string B = \"b\"; }";
+    let p = project(&[("K.cs", source)]);
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "A"), Some(ConstantValue::Text("a".to_owned())), "the type's own constant wins over anything inherited");
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "B"), Some(ConstantValue::Text("b".to_owned())));
+    assert_eq!(constant_at(&p, "K.cs", "simple_name", "Foreign"), None);
+}
+
+#[test]
+fn an_int_constant_passed_to_a_call_is_not_held_to_int() {
+    let source = "class A { const int Two = 2; int Byte(byte b) => 1; int Text(string s) => 2; int Text(int i) => 3; void N(A a) { a.Byte(Two); a.Text(Two); } }";
+    let p = project(&[("K.cs", source)]);
+    assert_eq!(call(&p, "K.cs", "a.Byte(Two)"), None);
+    assert_eq!(call(&p, "K.cs", "a.Text(Two)").as_deref(), Some("A.Text"));
+}
+
+#[test]
+fn the_digest_follows_a_constant_another_file_reads() {
+    let a = project(&[("Keys.cs", "class Keys { public const string Prefix = \"a\"; }"), ("Use.cs", "class U { string s = Keys.Prefix; }")]);
+    let b = project(&[("Keys.cs", "class Keys { public const string Prefix = \"b\"; }"), ("Use.cs", "class U { string s = Keys.Prefix; }")]);
+    let c = project(&[("Keys.cs", "class Keys { public const string Prefix = \"a\"; }"), ("Use.cs", "class U { string s = \"changed\"; }")]);
+    assert_ne!(digest_of(&a.facts), digest_of(&b.facts));
+    assert_eq!(digest_of(&a.facts), digest_of(&c.facts));
+}
+
+fn named(name: &str) -> TypeRef {
+    TypeRef::of(name).expect("name")
+}
+
+fn generic(name: &str, arguments: &[&str]) -> TypeRef {
+    TypeRef { arguments: arguments.iter().map(|a| named(a)).collect(), ..named(name) }
+}
+
+fn converts(p: &Project, from: &TypeRef, to: &TypeRef) -> Option<bool> {
+    ward_analysis_api::domain::port::TypeFacts::reference_conversion(&p.facts, from, to)
+}
+
+const HIERARCHY: &str = "namespace N { interface IA {} interface IB : IA {} class Root {} class Mid : Root, IB {} class Leaf : Mid {} sealed class Other {} struct S : IA {} class Cut : External {} }";
+
+#[test]
+fn the_base_class_and_the_kind_of_each_ancestor_are_given() {
+    let p = project(&[("H.cs", HIERARCHY)]);
+    let members = |written: &str| p.facts_at("H.cs", "class_declaration", written).members.expect("members");
+    let leaf = members("classLeaf:Mid{}");
+    assert_eq!(leaf.base_class.as_ref().map(|t| t.name.as_str()), Some("N.Mid"));
+    let kinds: Vec<_> = leaf.ancestors.iter().zip(&leaf.ancestor_kinds).map(|(t, k)| (t.name.clone(), *k)).collect();
+    assert!(kinds.contains(&("N.IA".to_owned(), TypeKind::Interface)) && kinds.contains(&("N.Root".to_owned(), TypeKind::Class)), "{kinds:?}");
+    assert_eq!(leaf.ancestors.len(), leaf.ancestor_kinds.len());
+    assert_eq!(members("classRoot{}").base_class.as_ref().map(|t| t.name.as_str()), Some("System.Object"));
+    assert_eq!(members("classMid:Root,IB{}").base_class.as_ref().map(|t| t.name.as_str()), Some("N.Root"));
+    let interface = p.facts_at("H.cs", "interface_declaration", "interfaceIB:IA{}").members.expect("members");
+    assert_eq!(interface.base_class, None);
+    assert!(p.facts_at("H.cs", "class_declaration", "classCut:External{}").members.is_none(), "an unknown base hides the chain");
+}
+
+#[test]
+fn an_implicit_reference_conversion_is_decided_only_when_every_type_on_the_way_is_known() {
+    let p = project_with(&[("H.cs", HIERARCHY)], net8());
+    let leaf = named("N.Leaf");
+    assert_eq!(converts(&p, &leaf, &named("N.Root")), Some(true));
+    assert_eq!(converts(&p, &leaf, &named("N.IA")), Some(true), "through the interface of a base");
+    assert_eq!(converts(&p, &leaf, &named("System.Object")), Some(true));
+    assert_eq!(converts(&p, &leaf, &leaf), Some(true));
+    assert_eq!(converts(&p, &named("N.Root"), &leaf), Some(false), "a downcast is not implicit");
+    assert_eq!(converts(&p, &leaf, &named("N.Other")), Some(false));
+    assert_eq!(converts(&p, &named("N.S"), &named("N.IA")), Some(false), "boxing is no reference conversion");
+    assert_eq!(converts(&p, &named("N.Leaf"), &named("N.Cut")), Some(false));
+    assert_eq!(converts(&p, &named("N.Cut"), &named("N.Root")), None, "the base of Cut is not declared");
+    assert_eq!(converts(&p, &leaf, &named("N.Missing")), None);
+    assert_eq!(converts(&p, &generic("System.Collections.Generic.List", &["N.Leaf"]), &generic("System.Collections.Generic.IEnumerable", &["N.Root"])), None, "the variance of the argument is not read");
+    assert_eq!(converts(&p, &generic("System.Collections.Generic.List", &["N.Leaf"]), &generic("System.Collections.Generic.IEnumerable", &["N.Leaf"])), Some(true));
+    let array = TypeRef { array_depth: 1, ..leaf.clone() };
+    assert_eq!(converts(&p, &array, &named("N.Root")), None);
+}
+
+#[test]
+fn a_resolved_call_names_its_parameters_and_a_library_call_does_not() {
+    let source = "using System.Collections.Generic;\nclass A { int Own(int count, string label) => 1; void N(A a, List<int> list) { a.Own(1, \"x\"); list.Add(2); } }";
+    let p = project_with(&[("K.cs", source)], net8());
+    let own = p.facts_at("K.cs", "primary_expression", "a.Own(1,\"x\")").call.expect("call");
+    assert_eq!(own.parameter_names, ["count", "label"]);
+    let add = p.facts_at("K.cs", "primary_expression", "list.Add(2)").call.expect("call");
+    assert!(add.parameter_names.is_empty(), "the library table has no parameter names");
+}
+
+#[test]
+fn a_file_sees_the_properties_of_the_project_that_builds_it_and_the_digest_follows_them() {
+    let build = |nullable: &str| {
+        let mut app = settings(&["net8.0"], true);
+        app.directory = "src/App".to_owned();
+        app.lang_version = Some("12".to_owned());
+        app.nullable = Some(nullable.to_owned());
+        app.root_namespace = Some("Acme.App".to_owned());
+        app.output_type = Some("Exe".to_owned());
+        project_with(&[("src/App/P.cs", "class P {}"), ("tools/T.cs", "class T {}")], vec![app])
+    };
+    let enabled = build("enable");
+    let found = ward_analysis_api::domain::port::TypeFacts::project_properties(&enabled.facts, &enabled.units["src/App/P.cs"]).expect("the project of the file");
+    assert_eq!(found.target_frameworks, ["net8.0"]);
+    assert_eq!((found.lang_version.as_deref(), found.nullable.as_deref(), found.root_namespace.as_deref(), found.output_type.as_deref()), (Some("12"), Some("enable"), Some("Acme.App"), Some("Exe")));
+    assert_eq!(ward_analysis_api::domain::port::TypeFacts::project_properties(&enabled.facts, &enabled.units["tools/T.cs"]), None, "a file outside every project has none");
+    assert_ne!(digest_of(&enabled.facts), digest_of(&build("disable").facts));
 }
