@@ -51,6 +51,8 @@ pub struct ProjectProperties {
     pub root_namespace: Option<String>,
     /// The output type (`Exe`, `Library`, `WinExe`), as written.
     pub output_type: Option<String>,
+    /// The folder of the project relative to the analysed root, with `/`; empty for the root.
+    pub directory: String,
 }
 
 /// Who can see a member, as C# declares it.

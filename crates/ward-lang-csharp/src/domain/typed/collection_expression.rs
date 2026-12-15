@@ -34,16 +34,21 @@ pub(super) fn find(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
 }
 
 fn declarations(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
-    let declared = match node.kind.as_str() {
-        "local_variable_declaration" => child(node, "local_variable_type").and_then(|t| child(t, "type_")).map(|t| (t, "local_variable_declarator", "local_variable_initializer")),
-        "field_declaration" => child(node, "type_").zip(child(node, "variable_declarators")).map(|(t, _)| (t, "variable_declarator", "variable_initializer")),
-        _ => None,
-    };
-    if let Some((ty, declarator, initializer)) = declared && collection_type(ty, types) {
-        let holders: Vec<&SyntaxNode> = if node.kind == "field_declaration" { child(node, "variable_declarators").map(|d| children(d, declarator).collect()).unwrap_or_default() } else { children(node, declarator).collect() };
-        found.extend(holders.into_iter().filter_map(|d| child(d, initializer)).filter_map(replaceable));
+    if let Some((ty, initializers)) = declared_initializers(node) && collection_type(ty, types) {
+        found.extend(initializers.into_iter().filter_map(replaceable));
     }
     node.children.iter().for_each(|c| declarations(c, types, found));
+}
+
+/// The written type of a local or field declaration and the initializers of what it declares.
+pub(super) fn declared_initializers(node: &SyntaxNode) -> Option<(&SyntaxNode, Vec<&SyntaxNode>)> {
+    let (ty, declarator, initializer) = match node.kind.as_str() {
+        "local_variable_declaration" => (child(node, "local_variable_type").and_then(|t| child(t, "type_"))?, "local_variable_declarator", "local_variable_initializer"),
+        "field_declaration" => (child(node, "type_")?, "variable_declarator", "variable_initializer"),
+        _ => return None,
+    };
+    let holders: Vec<&SyntaxNode> = if node.kind == "field_declaration" { children(child(node, "variable_declarators")?, declarator).collect() } else { children(node, declarator).collect() };
+    Some((ty, holders.into_iter().filter_map(|d| child(d, initializer)).collect()))
 }
 
 /// Whether the written type is a one-dimensional array or one of the collection types.

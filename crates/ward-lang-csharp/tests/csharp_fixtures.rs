@@ -89,7 +89,8 @@ fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
 }
 
 /// The project a fixture is built in: `project-<case>.txt` or `project.txt` beside it, with the
-/// lines `target=net9.0,net8.0`, `lang=13`, `nullable=enable` and `root=Acme`; else, for a case file
+/// lines `target=net9.0,net8.0`, `lang=13`, `nullable=enable`, `root=Acme` and `folder=Models/Sub` (the
+/// folder of the file below the project, which is the folder of the fixtures); else, for a case file
 /// named `<case>-net6.cs` or `<case>-net48.cs`, a project that targets that framework; else a project
 /// that targets .NET 8 when a `net8.txt` is there; else no project. An `exe.txt` beside it makes the
 /// project build an executable.
@@ -113,10 +114,19 @@ fn fixture_project(file: &Path) -> Vec<ProjectSettings> {
             "lang" => settings.lang_version = Some(value.trim().to_owned()),
             "nullable" => settings.nullable = Some(value.trim().to_owned()),
             "root" => settings.root_namespace = Some(value.trim().to_owned()),
+            "folder" => {}
             other => panic!("unknown project key {other}"),
         }
     }
     vec![settings]
+}
+
+/// The folder below the project that the project file of a fixture gives its file.
+fn fixture_folder(file: &Path) -> Option<String> {
+    let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+    let case = stem.split_once('-').map_or(String::new(), |(_, case)| format!("-{case}"));
+    let written = [format!("project{case}.txt"), "project.txt".to_owned()].iter().find_map(|name| fs::read_to_string(file.with_file_name(name)).ok())?;
+    written.lines().filter_map(|line| line.split_once('=')).find(|(key, _)| key.trim() == "folder").map(|(_, value)| value.trim().to_owned())
 }
 
 /// The supports with the type facts of the project the units of a run make up.
@@ -152,6 +162,7 @@ fn positions(
 ) -> Result<Vec<String>, String> {
     let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let name = file.file_name().expect("name").to_string_lossy().into_owned();
+    let name = fixture_folder(file).map_or(name.clone(), |folder| format!("{folder}/{name}"));
     let units = [SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit")];
     let rules = std::slice::from_ref(rule);
     let supports = supports_for(engine, file, rule, &units);
@@ -244,8 +255,26 @@ fn every_csharp_rule_matches_its_fixtures() {
             failures.push(format!("{}: {why}", rule.id()));
         }
     }
-    assert_eq!(ran, 397, "every C# rule has fixtures");
+    assert_eq!(ran, 407, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
+}
+
+/// The folders of each corpus whose project files write `<Nullable>enable</Nullable>` themselves or through a
+/// `Directory.Build.props`; every other file builds with the nullable context off.
+fn nullable_folders(corpus: &str) -> Vec<&'static str> {
+    match corpus {
+        "newtonsoft-json" => vec!["Src/Newtonsoft.Json", "Src/Newtonsoft.Json.FuzzTests"],
+        "eshop" => ["tests/Application.UnitTests", "tests/Webhooks.FunctionalTests", "tests/eShop.AppHost.UnitTests", "tests/Basket.FunctionalTests", "tests/ClientApp.UnitTests", "src/HybridApp", "src/WebAppComponents", "src/eShop.AppHost", "src/WebApp", "src/WebhookClient", "src/eShop.ServiceDefaults", "src/Catalog.API"].to_vec(),
+        "clean-architecture" => vec![""],
+        _ => Vec::new(),
+    }
+}
+
+/// The projects of a corpus: one that targets .NET 8 for every file, and one for each folder that enables the nullable context.
+fn corpus_settings(corpus: &str) -> Vec<ProjectSettings> {
+    let base = ProjectSettings { target_frameworks: vec!["net8.0".to_owned()], sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, ..ProjectSettings::default() };
+    let nullable = nullable_folders(corpus).into_iter().map(|folder| ProjectSettings { directory: [corpus, folder].iter().filter(|part| !part.is_empty()).copied().collect::<Vec<_>>().join("/"), nullable: Some("enable".to_owned()), ..base.clone() });
+    std::iter::once(base.clone()).chain(nullable).collect()
 }
 
 /// The `.cs` files below `root`, as units named `<corpus>/<path from root>`.
@@ -304,7 +333,7 @@ fn the_corpora_give_the_committed_counts() {
     let mut findings = Vec::new();
     for (name, folder) in projects {
         let units = corpus_units(name, &repository().join("target/corpus/out/csharp").join(folder));
-        let supports = with_project_types(&engine.1, &units, vec![ProjectSettings { target_frameworks: vec!["net8.0".to_owned()], sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, ..ProjectSettings::default() }]);
+        let supports = with_project_types(&engine.1, &units, corpus_settings(name));
         let result = engine.0.run(&units, &supports, &rules);
         // `CorpusRun` calls `run` only, so the clone detector of `duplicate-code` reports nothing.
         assert!(result.execution_errors().is_empty(), "{name}: {:?}", result.execution_errors());
