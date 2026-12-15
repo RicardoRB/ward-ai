@@ -12,6 +12,9 @@ pub(super) fn oas3_schema(document: &OpenApiDocument) -> Vec<OpenApiFinding> {
     } else {
         BundledSchemas::oas30()
     };
+    let Some(schema) = schema else {
+        return Vec::new();
+    };
     let resolver = BundledSchemas::resolver();
     let Ok(errors) = JsonSchemaValidator::new(Dialect::Draft2020, true, &resolver)
         .validate(&schema, document.root())

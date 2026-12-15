@@ -58,6 +58,9 @@ impl<'a> SchemaProblems<'a> {
         } else {
             (Dialect::Draft4, BundledSchemas::json_schema_draft4())
         };
+        let Some(meta) = meta else {
+            return String::new();
+        };
         let problems = JsonSchemaValidator::new(dialect, false, &resolver)
             .without_formats()
             .validate(&meta, schema)

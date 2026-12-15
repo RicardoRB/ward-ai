@@ -73,8 +73,9 @@ impl fmt::Display for UnresolvedReference {
 
 impl std::error::Error for UnresolvedReference {}
 
-/// A JSON Schema validator over the nodes of a document that reports the errors the way ajv 8
-/// does: the same keyword order, the same messages, and, unless `all_errors` is set, only the
+/// A JSON Schema validator over the nodes of a document, with the errors of ajv 8.
+///
+/// It reports the errors the way ajv 8 does: the same keyword order, the same messages, and, unless `all_errors` is set, only the
 /// first failing keyword of each schema. It reads draft 4 (the schemas of OpenAPI 3.0) and draft
 /// 2020-12 (OpenAPI 3.1).
 ///
