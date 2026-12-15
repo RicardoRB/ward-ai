@@ -167,7 +167,7 @@ shape = [
   "(function_ .. 'fn' NON_KEYWORD_IDENTIFIER/^(is|to)_[a-z0-9_]*$/ '(' (functionParameters (selfParam (shorthandSelf 'self')) ..) ..)",
 ]
 high-shape = [
-  "(function_ .. 'fn' NON_KEYWORD_IDENTIFIER/^from_[a-z0-9_]*$/ '(' (functionParameters (selfParam ..) ..) ..)",
+  "(function_ .. 'fn' NON_KEYWORD_IDENTIFIER/^from_[a-z0-9_]*$/ '(' (functionParameters (selfParam (shorthandSelf ..)) ..) ..)",
   "(function_ .. 'fn' NON_KEYWORD_IDENTIFIER/^into_[a-z0-9_]*$/ '(' (functionParameters (selfParam (shorthandSelf '&' ..)) ..) ..)",
   "(function_ .. 'fn' NON_KEYWORD_IDENTIFIER/^as_[a-z0-9_]*$/ '(' (functionParameters (selfParam (shorthandSelf 'self')) ..) ..)",
 ]

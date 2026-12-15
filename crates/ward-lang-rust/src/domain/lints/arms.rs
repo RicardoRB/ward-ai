@@ -42,10 +42,31 @@ fn arms(node: &SyntaxNode) -> Vec<Arm> {
 
 fn scan(arms: &[Arm], found: &mut Vec<Found>) {
     for (index, arm) in arms.iter().enumerate() {
-        let Some(earlier) = arms[..index].iter().find(|e| same(e, arm)) else { continue };
+        let Some(at) = arms[..index].iter().position(|e| same(e, arm)) else { continue };
+        let earlier = &arms[at];
         let binds = binds(&arm.pattern) || binds(&earlier.pattern);
-        found.push(if binds { Found::unsure(arm.span) } else { Found::sure(arm.span) });
+        let blocked = arms[at + 1..index].iter().any(|between| between.body != arm.body && may_overlap(&between.pattern, &arm.pattern));
+        found.push(if binds || blocked { Found::unsure(arm.span) } else { Found::sure(arm.span) });
     }
+}
+
+/// The path or literal a pattern starts with, up to its first bracket, bar or space.
+fn head(pattern: &str) -> &str {
+    pattern.split(['(', '{', '[', '|', ' ']).next().unwrap_or_default()
+}
+
+/// Whether `pattern` names `head` as one of its alternatives or parts.
+fn mentions(pattern: &str, head: &str) -> bool {
+    pattern.split(['|', ' ', '(', ')', '{', '}', ',', '&', '@']).any(|word| word == head)
+}
+
+/// Whether two patterns may match one value: a pattern that starts with a bracket or a name is a catch-all of its
+/// kind, and two constructors overlap when one names the other. A later arm that overlaps an arm between it and the
+/// arm it equals cannot join the earlier one without changing which arm a value reaches.
+fn may_overlap(first: &str, second: &str) -> bool {
+    let (left, right) = (head(first), head(second));
+    let open = |h: &str| h.is_empty() || h.starts_with(|c: char| c.is_lowercase() || c == '_');
+    open(left) || open(right) || mentions(first, right) || mentions(second, left)
 }
 
 fn same(earlier: &Arm, arm: &Arm) -> bool {

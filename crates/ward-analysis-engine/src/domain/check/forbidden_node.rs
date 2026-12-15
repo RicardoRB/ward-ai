@@ -2,7 +2,7 @@
 use super::node_filter::NodeFilter;
 use super::rule_check::RuleCheck;
 use super::shape::Shape;
-use super::walk::{Visit, first_leaf, leaf_text, leaves, spaced_text, text};
+use super::walk::{COMMENT_KIND, Visit, first_leaf, leaf_text, leaves, spaced_text, text};
 use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleMatch;
 use std::collections::BTreeSet;
@@ -578,7 +578,8 @@ impl Position {
         }
         let siblings = &chain[at - 1].children;
         let own = siblings.iter().position(|s| std::ptr::eq(s, chain[at]));
-        let next = own.and_then(|n| siblings.get(n + 1));
+        // A comment between two items belongs to neither: the sibling that counts is the next node that is not one.
+        let next = own.and_then(|n| siblings[n + 1..].iter().find(|s| s.kind != COMMENT_KIND));
         next.and_then(first_leaf)
             .is_none_or(|first| !self.not_next_tokens.contains(leaf_text(first)))
             && next.is_none_or(|after| {

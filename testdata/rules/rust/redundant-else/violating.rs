@@ -17,3 +17,17 @@ pub fn skip(items: &[u32]) {
         }
     }
 }
+
+pub fn chain(items: &[u32], limit: u32) -> u32 {
+    let mut total = 0;
+    for item in items {
+        if *item == 0 {
+            return total;
+        } else if *item > limit {
+            break;
+        } else {
+            total += item;
+        }
+    }
+    total
+}

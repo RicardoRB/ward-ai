@@ -26,3 +26,10 @@ mod windows_tests {
     #[test]
     fn works_on_windows() {}
 }
+
+/// A second test module with its own documentation.
+#[cfg(test)]
+mod contract_tests {
+    #[test]
+    fn works_again() {}
+}

@@ -48,3 +48,16 @@ pub fn both_leave(value: u32) -> u32 {
 pub fn described() -> &'static str {
 	"if a { return 1; } else { go(); }"
 }
+pub fn scan(text: &[char], quote: char) -> usize {
+	let mut at = 0;
+	while at < text.len() {
+		if text[at] == '\\' {
+			at += 2;
+		} else if text[at] == quote {
+			return at + 1;
+		} else {
+			at += 1;
+		}
+	}
+	text.len()
+}

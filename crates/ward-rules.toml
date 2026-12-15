@@ -7,3 +7,15 @@ languages = ["rust"]
 # Owner decision (#1237, 2026-12-15): lifetimes like 'a are the Rust convention; descriptive lifetime names are not required here.
 exclude = ["rust.single-char-lifetime-names"]
 
+
+# The layer test of ward-architecture reads the Rust crates under ward-architecture/fixtures as input data: each one
+# breaks a layer rule on purpose and holds imports and items nothing uses, so the rules that read a crate for what it
+# leaves unused skip that folder (#1237).
+[rules.rust.unused-imports]
+exclude-paths = ["ward-architecture/fixtures/**"]
+
+[rules.rust.dead-code]
+exclude-paths = ["ward-architecture/fixtures/**"]
+
+[rules.rust.missing-docs]
+exclude-paths = ["ward-architecture/fixtures/**"]

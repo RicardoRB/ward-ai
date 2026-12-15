@@ -67,6 +67,9 @@ shape = [
 not-shape = [
   "(ifExpression 'if' _ _ 'else' (blockExpression '{' (statements .. (expressionStatement (expression 'return'|'break'|'continue' ..) ';')) '}'))",
 ]
+not-parent-shape = [
+  "(& (ifExpression 'if' _ _ 'else' (ifExpression ..)) (! (ifExpression 'if' _ (blockExpression '{' (statements .. (expressionStatement (expression 'return'|'break'|'continue' ..) ';')) '}') ..)))",
+]
 message = "the if block always leaves, so the else is not needed; move its body after the if"
 '''
 

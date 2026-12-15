@@ -7,3 +7,9 @@ fn show(name: &str, count: u32) -> String {
   let _ = (inner, note);
   line
 }
+
+fn aligned(label: &str) -> String {
+  let padded = format!("{:<10}{}", format!("{label}:"), 1);
+  let limited = format!("{:.3}", format!("{label}"));
+  padded + &limited
+}

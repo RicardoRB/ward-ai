@@ -30,3 +30,15 @@ struct Holder<'a> {
 fn text_of<'p>(holder: &'p Holder<'_>) -> &'p str {
   holder.text
 }
+
+struct Access<'a> {
+  node: &'a str,
+}
+
+pub fn access<'a>(node: &'a str) -> Access<'a> {
+  Access { node }
+}
+
+pub fn lifetime_of_a_path<'a>(items: &'a [u32]) -> Parser<'a> {
+  Parser { source: "" }
+}

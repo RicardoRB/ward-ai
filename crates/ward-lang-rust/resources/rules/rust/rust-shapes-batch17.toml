@@ -430,8 +430,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["ifExpression"]
 shape = [
-  "(ifExpression 'if' (expression $s@chain '.' #starts_with '(' (callParams (expression (literalExpression STRING_LITERAL))) ')') (blockExpression '{' (^ (expression $s '[' (expression _ '..') ']')) '}') ..)",
-  "(ifExpression 'if' (expression $s@chain '.' #ends_with '(' (callParams (expression (literalExpression STRING_LITERAL))) ')') (blockExpression '{' (^ (expression $s '[' (expression '..' _) ']')) '}') ..)",
+  "(ifExpression 'if' (expression $s:NON_KEYWORD_IDENTIFIER '.' #starts_with '(' (callParams (expression (literalExpression STRING_LITERAL))) ')') (blockExpression '{' (^ (expression $s '[' (expression (| INTEGER_LITERAL (expression _ '.' #len '(' ')')) '..') ']')) '}') ..)",
+  "(ifExpression 'if' (expression $s:NON_KEYWORD_IDENTIFIER '.' #ends_with '(' (callParams (expression (literalExpression STRING_LITERAL))) ')') (blockExpression '{' (^ (expression $s '[' (expression '..' (expression (expression $s '.' #len '(' ')') '-' INTEGER_LITERAL)) ']')) '}') ..)",
 ]
 message = "the branch cuts the checked prefix or suffix off by index; call strip_prefix or strip_suffix and use the rest it returns"
 '''

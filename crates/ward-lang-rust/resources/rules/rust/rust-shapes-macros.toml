@@ -17,6 +17,13 @@ shape = [
   "(macroInvocationSemi #assert|debug_assert '!' '(' (expression _ (comparisonOperator '!=') _) (| ')' ',') ..)",
   "(macroInvocation #assert|debug_assert '!' (delimTokenTree '(' (expression _ (comparisonOperator '!=') _) (| ')' ',') ..))",
 ]
+high-shape = [
+  "(macroInvocationSemi #assert|debug_assert '!' '(' (expression _ (comparisonOperator '=='|'!=') INTEGER_LITERAL|STRING_LITERAL|CHAR_LITERAL) (| ')' ',') ..)",
+  "(macroInvocationSemi #assert|debug_assert '!' '(' (expression INTEGER_LITERAL|STRING_LITERAL|CHAR_LITERAL (comparisonOperator '=='|'!=') _) (| ')' ',') ..)",
+  "(macroInvocation #assert|debug_assert '!' (delimTokenTree '(' (expression _ (comparisonOperator '=='|'!=') INTEGER_LITERAL|STRING_LITERAL|CHAR_LITERAL) (| ')' ',') ..))",
+  "(macroInvocation #assert|debug_assert '!' (delimTokenTree '(' (expression INTEGER_LITERAL|STRING_LITERAL|CHAR_LITERAL (comparisonOperator '=='|'!=') _) (| ')' ',') ..))",
+]
+certainty = "low"
 message = "the assertion holds a comparison; use assert_eq or assert_ne so a failure prints both values"
 '''
 
@@ -33,6 +40,10 @@ kinds = ["macroInvocationSemi", "macroInvocation"]
 shape = [
   "(macroInvocationSemi #format|print|println|eprint|eprintln|write|writeln|panic|format_args '!' '(' .. (expression (macroInvocation #format '!' ..)) (| ',' ')') ..)",
   "(macroInvocation #format|print|println|eprint|eprintln|write|writeln|panic|format_args '!' (delimTokenTree '(' .. (expression (macroInvocation #format '!' ..)) (| ',' ')') ..))",
+]
+not-shape = [
+  "(macroInvocationSemi .. '(' .. STRING_LITERAL/\\{[^{}]*:[^{}]*\\}/ ..)",
+  "(macroInvocation .. (delimTokenTree '(' .. STRING_LITERAL/\\{[^{}]*:[^{}]*\\}/ ..))",
 ]
 message = "an inner format builds a string only for the outer macro to format it again; pass the inner arguments to the outer macro"
 '''
