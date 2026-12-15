@@ -57,6 +57,14 @@ impl TypeExpr {
         Self::parse(&tokens)
     }
 
+    /// The last name of a dotted type name; none for a keyword.
+    pub fn last_name(&self) -> Option<&str> {
+        match &self.head {
+            Head::Path(segments) => segments.last().map(|segment| segment.name.as_str()),
+            Head::Keyword(..) => None,
+        }
+    }
+
     /// A type named by one identifier.
     pub fn named(name: &str) -> Self {
         Self { head: Head::Path(vec![Segment { name: name.to_owned(), args: Vec::new() }]), nullable: false, arrays: 0 }

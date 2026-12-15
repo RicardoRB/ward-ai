@@ -6,9 +6,10 @@ use super::bcl::{self, Framework};
 use super::expr::{Head, Segment, TypeExpr};
 use super::model::{Decl, Level, Library, Member, MemberKind, Part, Using, join, key};
 use super::read::Declared;
+use super::usage::Usage;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Mutex;
-use ward_analysis_api::domain::types::TypeRef;
+use ward_analysis_api::domain::types::{TypeReach, TypeRef};
 
 /// A resolved type: how it is named, and the declaration when the project declares it.
 #[derive(Debug, Clone, PartialEq)]
@@ -55,6 +56,11 @@ pub(super) struct Index {
     framework: Framework,
     global_usings: Vec<Using>,
     sites: BTreeMap<(String, usize), (String, usize)>,
+    usage: Usage,
+    /// The keys of the project types that another project type derives from.
+    bases: BTreeSet<String>,
+    /// The last names of the bases of project types that no declaration answers.
+    unresolved_bases: BTreeSet<String>,
 }
 
 impl Index {
@@ -75,6 +81,9 @@ impl Index {
             framework,
             global_usings: declared.global_usings,
             sites: declared.sites,
+            usage: declared.usage,
+            bases: BTreeSet::new(),
+            unresolved_bases: BTreeSet::new(),
         };
         index.extensions = index.types.iter().filter(|(_, decl)| decl.parts.iter().any(|part| part.members.iter().any(|m| m.params.first().is_some_and(|p| p.is_this)))).map(|(k, _)| k.clone()).collect();
         index.constants = index.types.values().flat_map(|decl| decl.parts.iter().flat_map(|part| part.members.iter())).filter(|member| member.mods.contains("const")).map(|member| member.name.clone()).collect();
@@ -87,7 +96,16 @@ impl Index {
                 }
             }
         }
+        index.read_bases();
         index
+    }
+
+    fn read_bases(&mut self) {
+        let project = || self.types.values().filter(|decl| decl.library == Library::Project);
+        let bases = project().flat_map(|decl| decl.bases.iter().flatten().cloned()).collect();
+        let unresolved = project().filter(|decl| decl.has_unresolved_base()).flat_map(|decl| decl.parts.iter().flat_map(|part| part.bases.iter().flatten())).filter_map(|written| written.last_name().map(str::to_owned)).collect();
+        self.bases = bases;
+        self.unresolved_bases = unresolved;
     }
 
     fn bases_of(&self, decl: &Decl) -> Vec<Option<String>> {
@@ -109,7 +127,7 @@ impl Index {
     /// usings and the framework the library types are taken from.
     pub fn digest(&self) -> String {
         let own: BTreeMap<&String, &Decl> = self.types.iter().filter(|(_, decl)| decl.library == Library::Project).collect();
-        format!("{own:?}|{:?}|{:?}|{:?}", self.namespaces, self.global_usings, self.framework)
+        format!("{own:?}|{:?}|{:?}|{:?}|{:?}", self.namespaces, self.global_usings, self.framework, self.usage)
     }
 
     /// The type parameters of a library declaration stand for themselves; a project declaration
@@ -379,6 +397,19 @@ impl Index {
             }
         }
         found
+    }
+
+    /// What the whole project shows of the type `key` when the project declares it.
+    pub fn reach(&self, key: &str) -> Option<TypeReach> {
+        let decl = self.types.get(key).filter(|decl| decl.library == Library::Project)?;
+        let simple = decl.name.rsplit('.').next().unwrap_or_default();
+        let derived = self.bases.contains(key) || self.unresolved_bases.contains(simple);
+        Some(TypeReach {
+            derived,
+            constructed: self.usage.may_construct(simple),
+            internals_visible: self.usage.internals_visible,
+            named_like_framework_namespace: self.library_namespaces.iter().filter(|namespace| namespace.starts_with("System")).any(|namespace| namespace.rsplit('.').next().is_some_and(|last| last.eq_ignore_ascii_case(simple))),
+        })
     }
 
     /// Whether the declaration or one of its ancestors has a base the project does not declare.

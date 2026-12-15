@@ -104,6 +104,7 @@ fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, file_nam
         implicit_usings: if text.contains("<ImplicitUsings") { own.implicit_usings } else { inherited.implicit_usings },
         usings: own.usings,
         removed_usings: own.removed_usings,
+        internals_visible: own.internals_visible || inherited.internals_visible,
     }
 }
 
@@ -127,6 +128,7 @@ fn read_settings(text: &str) -> ProjectSettings {
         implicit_usings: property("ImplicitUsings").is_some_and(|value| matches!(value.to_ascii_lowercase().as_str(), "enable" | "true")),
         usings: items("Include"),
         removed_usings: items("Remove"),
+        internals_visible: text.contains("<InternalsVisibleTo"),
         ..ProjectSettings::default()
     }
 }

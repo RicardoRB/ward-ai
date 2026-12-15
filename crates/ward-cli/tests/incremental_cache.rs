@@ -369,6 +369,33 @@ fn csharp_constant_declared_in_another_file_is_part_of_the_cache_key() {
     }
 }
 
+/// What the project does with an internal class, read from the bodies and the base lists of other
+/// files, is part of the cache key: a derived class or a `new` in another file silences a finding of
+/// this file, and removing it brings the finding back.
+#[test]
+fn csharp_use_of_a_class_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[
+        ("Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n"),
+        ("Lonely.cs", "namespace Shop;\n\ninternal class Lonely\n{\n}\n"),
+        ("Other.cs", "namespace Shop;\n\ninternal sealed class Other\n{\n}\n"),
+    ]);
+    for (path, text) in &configuration("**/*.cs", "csharp.internal-type-not-sealed\", \"csharp.uninstantiated-internal-class") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(base.len() >= 2, "the lone class is reported by both rules: {base:?}");
+    let derived = "namespace Shop;\n\ninternal sealed class Other : Lonely\n{\n}\n";
+    let created = "namespace Shop;\n\ninternal sealed class Other\n{\n    public object Make() => new Lonely();\n}\n";
+    let friend = "using System.Runtime.CompilerServices;\n\n[assembly: InternalsVisibleTo(\"Shop.Tests\")]\n\nnamespace Shop;\n\ninternal sealed class Other\n{\n}\n";
+    for (name, text, quieter) in [("derived", derived, true), ("created", created, true), ("friend", friend, true), ("restored", "namespace Shop;\n\ninternal sealed class Other\n{\n}\n", false)] {
+        warm.write("Other.cs", text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len() < base.len(), quieter, "{name}: {found:?}");
+    }
+}
+
 const RUST_MAIN: &str = "mod shell;\nmod other;\n\nfn main() {\n    shell::run(std::env::args().nth(1).unwrap());\n}\n\nfn direct() {\n    let program = std::env::args().nth(2).unwrap();\n    std::process::Command::new(program).status().unwrap();\n}\n";
 const RUST_BASE: &str = "use std::process::Command;\n\npub fn run(text: String) {\n    let line = text;\n    Command::new(line).status().unwrap();\n}\n";
 

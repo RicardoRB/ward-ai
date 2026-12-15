@@ -1679,3 +1679,42 @@ check = "csharp-scan"
 rule = "identifier-matches-keyword"
 message = "the name is a reserved word of Visual Basic, so code written in that language cannot use it without escaping; choose another name"
 '''
+
+[[rules]]
+id = "ward:csharp/serialization-attribute-missing"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "serialization-attribute-missing"
+message = "this public type implements ISerializable but is not marked [Serializable], so the runtime does not treat it as serializable"
+'''
+
+[[rules]]
+id = "ward:csharp/excessive-class-coupling"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "excessive-class-coupling"
+message = "this type or member names too many distinct types, which makes it hard to maintain; split it so that each part depends on fewer types"
+'''
+
+[[rules]]
+id = "ward:csharp/unmaintainable-code"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "unmaintainable-code"
+message = "the maintainability index of this method is below 10; split it into smaller methods"
+'''

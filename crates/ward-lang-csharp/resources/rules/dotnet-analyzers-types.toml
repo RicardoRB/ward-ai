@@ -665,3 +665,43 @@ check = "csharp-typed"
 rule = "range-indexer-instead-of-as-span"
 message = "the copy exists only to be converted to a span or memory; slice AsSpan or AsMemory instead"
 '''
+
+[[rules]]
+id = "ward:csharp/internal-type-not-sealed"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "internal-type-not-sealed"
+message = "no type of the project derives from this internal class, so it can be sealed"
+'''
+
+[[rules]]
+id = "ward:csharp/uninstantiated-internal-class"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "uninstantiated-internal-class"
+message = "nothing in the project creates an instance of this internal class; remove it or use it"
+'''
+
+[[rules]]
+id = "ward:csharp/type-name-matches-namespace"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+certainty = "low"
+body = '''
+check = "csharp-typed"
+rule = "type-name-matches-namespace"
+message = "the name of this public type is also the name of a namespace of the framework; rename it so that users of the library are not confused"
+'''

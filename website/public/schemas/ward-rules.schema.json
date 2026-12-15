@@ -2689,6 +2689,25 @@
         }
       }
     },
+    "ward:csharp/excessive-class-coupling": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/excessive-generic-type-parameters": {
       "type": "object",
       "additionalProperties": false,
@@ -4011,6 +4030,25 @@
         "pattern": {
           "type": "string",
           "description": "A regular expression."
+        }
+      }
+    },
+    "ward:csharp/internal-type-not-sealed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -6456,6 +6494,25 @@
         }
       }
     },
+    "ward:csharp/serialization-attribute-missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/serialized-type-with-pointer-field": {
       "type": "object",
       "additionalProperties": false,
@@ -7689,6 +7746,25 @@
         }
       }
     },
+    "ward:csharp/type-name-matches-namespace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/type-name-pascal-case": {
       "type": "object",
       "additionalProperties": false,
@@ -7827,6 +7903,44 @@
       }
     },
     "ward:csharp/unbound-generic-in-nameof": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/uninstantiated-internal-class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/unmaintainable-code": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -119844,6 +119958,7 @@
               "csharp.exception-in-unexpected-member",
               "csharp.exception-standard-constructors-missing",
               "csharp.exception-type-not-public",
+              "csharp.excessive-class-coupling",
               "csharp.excessive-generic-type-parameters",
               "csharp.excessive-inheritance-depth",
               "csharp.explicit-interface-without-visible-alternative",
@@ -119911,6 +120026,7 @@
               "csharp.insecure-random",
               "csharp.insecure-xml-processing",
               "csharp.interface-name-prefix",
+              "csharp.internal-type-not-sealed",
               "csharp.interpolation-to-string",
               "csharp.invalid-format-string",
               "csharp.javascript-serializer-type-resolver",
@@ -120036,6 +120152,7 @@
               "csharp.sealed-method-for-private-interface",
               "csharp.security-protocol-selection-disabled",
               "csharp.self-assigned-member",
+              "csharp.serialization-attribute-missing",
               "csharp.serialized-type-with-pointer-field",
               "csharp.server-side-request-forgery",
               "csharp.session-attribute-injection",
@@ -120099,6 +120216,7 @@
               "csharp.tuple-element-names-required",
               "csharp.tuple-swap-preferred",
               "csharp.tuple-syntax",
+              "csharp.type-name-matches-namespace",
               "csharp.type-name-pascal-case",
               "csharp.type-parameter-documentation-name-required",
               "csharp.type-parameter-documentation-order",
@@ -120107,6 +120225,8 @@
               "csharp.type-parameter-name-prefix",
               "csharp.unauthenticated-cbc",
               "csharp.unbound-generic-in-nameof",
+              "csharp.uninstantiated-internal-class",
+              "csharp.unmaintainable-code",
               "csharp.unnecessary-discard",
               "csharp.unnecessary-nullable-directive",
               "csharp.unsafe-dataset-in-deserialized-graph",
@@ -125937,6 +126057,7 @@
               "csharp.exception-in-unexpected-member",
               "csharp.exception-standard-constructors-missing",
               "csharp.exception-type-not-public",
+              "csharp.excessive-class-coupling",
               "csharp.excessive-generic-type-parameters",
               "csharp.excessive-inheritance-depth",
               "csharp.explicit-interface-without-visible-alternative",
@@ -126004,6 +126125,7 @@
               "csharp.insecure-random",
               "csharp.insecure-xml-processing",
               "csharp.interface-name-prefix",
+              "csharp.internal-type-not-sealed",
               "csharp.interpolation-to-string",
               "csharp.invalid-format-string",
               "csharp.javascript-serializer-type-resolver",
@@ -126129,6 +126251,7 @@
               "csharp.sealed-method-for-private-interface",
               "csharp.security-protocol-selection-disabled",
               "csharp.self-assigned-member",
+              "csharp.serialization-attribute-missing",
               "csharp.serialized-type-with-pointer-field",
               "csharp.server-side-request-forgery",
               "csharp.session-attribute-injection",
@@ -126192,6 +126315,7 @@
               "csharp.tuple-element-names-required",
               "csharp.tuple-swap-preferred",
               "csharp.tuple-syntax",
+              "csharp.type-name-matches-namespace",
               "csharp.type-name-pascal-case",
               "csharp.type-parameter-documentation-name-required",
               "csharp.type-parameter-documentation-order",
@@ -126200,6 +126324,8 @@
               "csharp.type-parameter-name-prefix",
               "csharp.unauthenticated-cbc",
               "csharp.unbound-generic-in-nameof",
+              "csharp.uninstantiated-internal-class",
+              "csharp.unmaintainable-code",
               "csharp.unnecessary-discard",
               "csharp.unnecessary-nullable-directive",
               "csharp.unsafe-dataset-in-deserialized-graph",
@@ -132317,6 +132443,9 @@
             "exception-type-not-public": {
               "$ref": "#/$defs/ward:csharp~1exception-type-not-public"
             },
+            "excessive-class-coupling": {
+              "$ref": "#/$defs/ward:csharp~1excessive-class-coupling"
+            },
             "excessive-generic-type-parameters": {
               "$ref": "#/$defs/ward:csharp~1excessive-generic-type-parameters"
             },
@@ -132517,6 +132646,9 @@
             },
             "interface-name-prefix": {
               "$ref": "#/$defs/ward:csharp~1interface-name-prefix"
+            },
+            "internal-type-not-sealed": {
+              "$ref": "#/$defs/ward:csharp~1internal-type-not-sealed"
             },
             "interpolation-to-string": {
               "$ref": "#/$defs/ward:csharp~1interpolation-to-string"
@@ -132893,6 +133025,9 @@
             "self-assigned-member": {
               "$ref": "#/$defs/ward:csharp~1self-assigned-member"
             },
+            "serialization-attribute-missing": {
+              "$ref": "#/$defs/ward:csharp~1serialization-attribute-missing"
+            },
             "serialized-type-with-pointer-field": {
               "$ref": "#/$defs/ward:csharp~1serialized-type-with-pointer-field"
             },
@@ -133082,6 +133217,9 @@
             "tuple-syntax": {
               "$ref": "#/$defs/ward:csharp~1tuple-syntax"
             },
+            "type-name-matches-namespace": {
+              "$ref": "#/$defs/ward:csharp~1type-name-matches-namespace"
+            },
             "type-name-pascal-case": {
               "$ref": "#/$defs/ward:csharp~1type-name-pascal-case"
             },
@@ -133105,6 +133243,12 @@
             },
             "unbound-generic-in-nameof": {
               "$ref": "#/$defs/ward:csharp~1unbound-generic-in-nameof"
+            },
+            "uninstantiated-internal-class": {
+              "$ref": "#/$defs/ward:csharp~1uninstantiated-internal-class"
+            },
+            "unmaintainable-code": {
+              "$ref": "#/$defs/ward:csharp~1unmaintainable-code"
             },
             "unnecessary-discard": {
               "$ref": "#/$defs/ward:csharp~1unnecessary-discard"
