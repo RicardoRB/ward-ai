@@ -15,3 +15,12 @@ function count(items: string[]): number {
   }
   return total;
 }
+function shadowed(rows: string[][]): number {
+  let total = 0;
+  for (let i = 0, len = rows.length; i < len; i++) {
+    for (let i = 0, len = rows[0].length; i < len; i++) {
+      total += i;
+    }
+  }
+  return total;
+}

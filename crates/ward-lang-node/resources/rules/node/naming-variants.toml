@@ -164,12 +164,13 @@ scope-shape = [
   "(functionBody ..)",
 ]
 shape = [
-  "(variableDeclaration (identifierOrKeyWord (identifier Identifier)) ..)",
+  "(variableDeclaration (identifierOrKeyWord (identifier $n:Identifier)) ..)",
 ]
 not-shape = [
   "(variableDeclaration (identifierOrKeyWord (identifier Identifier/^[a-z][a-zA-Z0-9]*$/)) ..)",
   "(variableDeclaration (identifierOrKeyWord (identifier Identifier/^[A-Z][a-zA-Z0-9]*$/)) .. '=' (singleExpression anonymousFunction))",
 ]
+not-scope-shape = ["(^ (jsxElementName $n))"]
 message = "a const local variable is named in lowerCamelCase"
 '''
 

@@ -10,3 +10,10 @@ function skip(items: string[]): void {
     j = j - 1;
   }
 }
+function inner(rows: string[][]): void {
+  for (let i = 0; i < rows.length; i++) {
+    for (let j = 0; j < rows[i].length; j++) {
+      i++;
+    }
+  }
+}

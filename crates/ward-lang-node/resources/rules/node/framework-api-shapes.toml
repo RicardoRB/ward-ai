@@ -125,7 +125,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 shape = [
-  "(singleExpression 'new' #Response (arguments '(' (argumentList (argument (singleExpression (singleExpression #JSON '.' #stringify) (arguments ..))) ..) ')'))",
+  "(singleExpression 'new' #Response (arguments '(' (argumentList (argument (singleExpression (singleExpression #JSON '.' #stringify) (arguments '(' (argumentList (argument ..)) ')'))) ..) ')'))",
 ]
 message = "Response.json builds the body and sets the content type; use it instead of new Response(JSON.stringify(...))"
 '''
@@ -141,7 +141,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
 shape = [
-  "(singleExpression 'new' #Response (arguments '(' (argument (singleExpression (singleExpression #JSON '.' #stringify) (arguments ..))) ..))",
+  "(singleExpression 'new' #Response (arguments '(' (argument (singleExpression (singleExpression #JSON '.' #stringify) (arguments '(' (argument ..) ')'))) ..))",
 ]
 message = "Response.json builds the body and sets the content type; use it instead of new Response(JSON.stringify(...))"
 '''

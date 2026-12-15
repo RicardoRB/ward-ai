@@ -318,6 +318,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["exportStatement"]
 shape = ["(exportStatement 'export' (exportFromBlock .. (importFrom ..) ..) ..)"]
+not-root-shape = ["(^ (| (functionDeclaration ..) (arrowFunctionDeclaration ..) (classDeclaration ..)))"]
 message = "re-exporting from another module makes this file a barrel; import from the source module instead"
 '''
 
@@ -332,6 +333,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["exportStatement"]
 shape = ["(exportStatement 'export' (exportFromBlock .. (importFrom ..) ..) ..)"]
+not-root-shape = ["(^ (| (functionDeclaration ..) (arrowFunctionDeclaration ..) (classDeclaration ..)))"]
 message = "re-exporting from another module makes this file a barrel; import from the source module instead"
 '''
 

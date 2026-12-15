@@ -287,6 +287,10 @@ fn sources_limit_the_files_a_check_reads() {
         [(4, 1)]
     );
     assert_eq!(hits_in("a.config.ts", &["call"], "sources = \"app\"\n"), []);
+    for path in ["app/not-found.tsx", "web/app/blog/page.tsx", "src/pages/index.ts", "routes/home.tsx", "A.stories.tsx"] {
+        assert_eq!(hits_in(path, &["call"], "sources = \"app\"\n"), [], "{path}");
+    }
+    assert_eq!(hits_in("src/app.ts", &["call"], "sources = \"app\"\n"), [(4, 1)]);
     assert_eq!(hits_in("A.java", &["call"], "sources = \"test\"\n"), []);
 }
 

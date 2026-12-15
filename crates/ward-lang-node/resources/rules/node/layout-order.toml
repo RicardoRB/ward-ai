@@ -345,6 +345,8 @@ not-shape = [
   "(propertyMemberDeclaration (propertyMemberBase .. 'readonly' .. 'static' ..) ..)",
 ]
 not-parent-shape = ["(classElement decoratorList ..)"]
+ancestor-kinds = ["classDeclaration", "classExpression"]
+not-ancestor-shape = ["(classDeclaration .. (implementsClause ..) ..)", "(classExpression .. (implementsClause ..) ..)"]
 message = "keep the field private and reach it through a method or accessor"
 '''
 

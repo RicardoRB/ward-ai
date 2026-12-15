@@ -821,7 +821,6 @@ ward:typescript/no-await-in-loop | test/promise.ts:929 | tp | await got(...).jso
 ward:typescript/no-await-in-loop | test/response-parse.ts:1144 | tp | await request inside the for-of loop over cookie jars in the test body
 ward:typescript/no-await-in-loop | test/response-parse.ts:661 | tp | await promise.json() inside a for-of loop over values
 ward:typescript/no-await-in-loop | test/response-parse.ts:663 | tp | await promise.text() inside a for-of loop over values
-ward:typescript/no-barrel-file | source/core/index.ts:178 | tp | the file only re-exports other modules
 ward:typescript/no-barrel-file | source/index.ts:15 | tp | the file only re-exports other modules
 ward:typescript/no-barrel-file | source/index.ts:16 | tp | the file only re-exports other modules
 ward:typescript/no-barrel-file | source/index.ts:17 | tp | the file only re-exports other modules
@@ -1741,7 +1740,6 @@ ward:typescript/visibility-modifier | source/core/errors.ts:52 | tp | the member
 ward:typescript/visibility-modifier | source/core/index.ts:344 | tp | the member has no explicit visibility modifier
 ward:typescript/visibility-modifier | source/core/index.ts:347 | tp | the member has no explicit visibility modifier
 ward:typescript/visibility-modifier | source/core/timed-out.ts:38 | tp | the member has no explicit visibility modifier
-ward:typescript/visibility-modifier | source/core/utils/dns-cache.ts:218 | tp | the member has no explicit visibility modifier
 ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:1204 | tp | the member has no explicit visibility modifier
 ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:1210 | tp | the member has no explicit visibility modifier
 ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:571 | tp | the member has no explicit visibility modifier
@@ -1749,6 +1747,7 @@ ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:590 | tp
 ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:595 | tp | the member has no explicit visibility modifier
 ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:600 | tp | the member has no explicit visibility modifier
 ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:672 | tp | the member has no explicit visibility modifier
+ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:676 | tp | the member has no explicit visibility modifier
 ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:675 | tp | the member has no explicit visibility modifier
 ward:typescript/visibility-modifier | source/core/utils/http2-client.ts:677 | tp | the member has no explicit visibility modifier
 ward:typescript/weak-key-size | test/create.ts:254 | tp | an RSA key of 512 bits is generated, for a test
