@@ -92,6 +92,7 @@ struct Keys {
     exempt: Vec<Vec<String>>,
     exempt_names: BTreeSet<String>,
     exempt_type_aliases: bool,
+    exempt_callbacks: bool,
 }
 
 /// What a measurement found at a node.
@@ -152,19 +153,25 @@ impl MetricCheck {
         node: &'t SyntaxNode,
         method: bool,
         ancestors: &mut Vec<&'t SyntaxNode>,
+        callbacks: &BTreeSet<String>,
         found: &mut Vec<RuleMatch>,
     ) {
         for target in &self.targets {
-            if node.kind == target.kind && !self.exempt(ancestors) {
+            if node.kind == target.kind && !self.exempt(ancestors) && !self.is_callback(node, callbacks) {
                 found.extend(self.check(node, target, method).map(|v| self.report(&v)));
             }
         }
         let in_class = in_class_body(node, method);
         ancestors.push(node);
         for child in &node.children {
-            self.collect(child, in_class, ancestors, found);
+            self.collect(child, in_class, ancestors, callbacks, found);
         }
         ancestors.pop();
+    }
+
+    /// A function a call of the file takes as an argument has the signature its caller fixes.
+    fn is_callback(&self, node: &SyntaxNode, callbacks: &BTreeSet<String>) -> bool {
+        self.keys.exempt_callbacks && callbacks.contains(&name_of(node, &self.keys.name))
     }
 
     fn exempt(&self, ancestors: &[&SyntaxNode]) -> bool {
@@ -289,7 +296,8 @@ impl MetricCheck {
 impl RuleCheck for MetricCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         let mut found = Vec::new();
-        self.collect(root, false, &mut Vec::new(), &mut found);
+        let callbacks = if self.keys.exempt_callbacks { super::callback_names(root) } else { BTreeSet::new() };
+        self.collect(root, false, &mut Vec::new(), &callbacks, &mut found);
         found
     }
 }
@@ -337,6 +345,7 @@ fn keys_of(pairs: &BTreeMap<String, String>) -> Keys {
         exempt: paths(get("exempt")),
         exempt_names: set(get("exempt-names")),
         exempt_type_aliases: get("exempt-type-aliases") == "true",
+        exempt_callbacks: get("exempt-callbacks") == "true",
     }
 }
 

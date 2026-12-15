@@ -5,3 +5,10 @@ def configure(name, enabled: bool):
 class Client:
     def connect(self, secure: bool = False):
         pass
+
+
+def toggle(name, enabled: bool):
+    return enabled
+
+
+run(toggle)

@@ -9,7 +9,7 @@ use crate::domain::flow::{Aliases, import_aliases};
 use crate::domain::syntax::{identifier, is_identifier};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{Visit, leaves, text};
+use ward_analysis_engine::domain::check::{Visit, callback_names, leaves, text};
 
 // ---- calls ----
 
@@ -457,11 +457,14 @@ fn boolean_parameters(
     root: &SyntaxNode,
     wanted: impl Fn(&SyntaxNode, &SyntaxNode) -> bool,
 ) -> Vec<Hit> {
+    // A function handed to a call as an argument is a callback: its caller fixes the positional signature.
+    let callbacks = callback_names(root);
     of_kinds(root, &["funcdef"])
         .into_iter()
         .filter(|v| {
             let name = v.node.children.iter().find(|c| c.kind == "name").map(identifier).unwrap_or_default();
-            !(name.starts_with("__") && name.ends_with("__")) && !super::helpers::property_accessor(&v.ancestors) && !super::helpers::decorated_with(&v.ancestors, "override")
+            !callbacks.contains(&name)
+                && !(name.starts_with("__") && name.ends_with("__")) && !super::helpers::property_accessor(&v.ancestors) && !super::helpers::decorated_with(&v.ancestors, "override")
         })
         .flat_map(|v| {
             positional_parameters(v.node)
