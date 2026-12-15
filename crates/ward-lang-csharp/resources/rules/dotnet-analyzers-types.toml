@@ -262,3 +262,133 @@ check = "csharp-typed"
 rule = "has-flag-wrong-enum-argument"
 message = "HasFlag throws when the argument is a value of another enum than the receiver's; pass a value of the same enum"
 '''
+
+[[rules]]
+id = "ward:csharp/string-builder-typed-overload"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "string-builder-typed-overload"
+message = "the call converts a primitive to text only for StringBuilder to append the text; pass the value itself to the typed overload"
+'''
+
+[[rules]]
+id = "ward:csharp/span-based-string-concat"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "span-based-string-concat"
+message = "Substring copies each piece before the concatenation copies it again; concatenate AsSpan slices with string.Concat"
+'''
+
+[[rules]]
+id = "ward:csharp/reference-equals-on-value-type"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "reference-equals-on-value-type"
+message = "a value type is boxed into a new object for each argument, so ReferenceEquals is never true; compare the values with Equals or =="
+'''
+
+[[rules]]
+id = "ward:csharp/throw-if-null-value-type-argument"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "throw-if-null-value-type-argument"
+message = "a value type is never null and a nullable struct is boxed by this call; drop the check or test HasValue"
+'''
+
+[[rules]]
+id = "ward:csharp/block-copy-count-in-elements"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "block-copy-count-in-elements"
+message = "BlockCopy counts bytes, and the array's Length counts elements wider than a byte; multiply by the element size"
+'''
+
+[[rules]]
+id = "ward:csharp/linq-call-replaceable-by-property"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "linq-call-replaceable-by-property"
+message = "the type answers this with a property or an indexer, with no enumeration; use Length, Count, IsEmpty or the indexer"
+'''
+
+[[rules]]
+id = "ward:csharp/immutable-collection-converted-again"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "immutable-collection-converted-again"
+message = "the value is already this immutable collection, so the conversion copies it again or returns it unchanged; use it directly"
+'''
+
+[[rules]]
+id = "ward:csharp/as-parallel-in-foreach"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "as-parallel-in-foreach"
+message = "foreach runs on one thread and takes the parallel query's results one by one, so AsParallel only adds cost; iterate the source or use ForAll"
+'''
+
+[[rules]]
+id = "ward:csharp/dictionary-try-get-value-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "dictionary-try-get-value-preferred"
+message = "the key is looked up twice; call TryGetValue once"
+'''
+
+[[rules]]
+id = "ward:csharp/stream-memory-overload-missing"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "stream-memory-overload-missing"
+message = "the Memory overload avoids the array copy of this one; call it with AsMemory, and override both when deriving from Stream"
+'''

@@ -366,6 +366,25 @@
         }
       }
     },
+    "ward:csharp/as-parallel-in-foreach": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/async-method-without-await": {
       "type": "object",
       "additionalProperties": false,
@@ -504,6 +523,25 @@
       }
     },
     "ward:csharp/base-type-name-suffix": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/block-copy-count-in-elements": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -1381,6 +1419,25 @@
       }
     },
     "ward:csharp/dictionary-keys-contains": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/dictionary-try-get-value-preferred": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -3084,6 +3141,25 @@
         }
       }
     },
+    "ward:csharp/immutable-collection-converted-again": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/include-documentation-attributes": {
       "type": "object",
       "additionalProperties": false,
@@ -3415,6 +3491,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:csharp/linq-call-replaceable-by-property": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -5044,6 +5139,25 @@
         }
       }
     },
+    "ward:csharp/reference-equals-on-value-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/regex-injection": {
       "type": "object",
       "additionalProperties": false,
@@ -5453,6 +5567,25 @@
         }
       }
     },
+    "ward:csharp/span-based-string-concat": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/span-clear-instead-of-fill": {
       "type": "object",
       "additionalProperties": false,
@@ -5764,6 +5897,25 @@
         }
       }
     },
+    "ward:csharp/stream-memory-overload-missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/stream-read-result-ignored": {
       "type": "object",
       "additionalProperties": false,
@@ -5784,6 +5936,25 @@
       }
     },
     "ward:csharp/string-builder-parameter-in-native-call": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/string-builder-typed-overload": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -6095,6 +6266,25 @@
       }
     },
     "ward:csharp/throw-expression-preferred": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/throw-if-null-value-type-argument": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -118172,6 +118362,7 @@
               "csharp.argument-exception-message-as-name",
               "csharp.arithmetic-precedence",
               "csharp.array-property",
+              "csharp.as-parallel-in-foreach",
               "csharp.async-method-without-await",
               "csharp.attribute-argument-without-accessor",
               "csharp.attribute-list-split",
@@ -118180,6 +118371,7 @@
               "csharp.auto-property-preferred",
               "csharp.await-without-configure-await",
               "csharp.base-type-name-suffix",
+              "csharp.block-copy-count-in-elements",
               "csharp.block-header-comment",
               "csharp.braces-required",
               "csharp.cancellation-check-throw-helper",
@@ -118225,6 +118417,7 @@
               "csharp.delegate-parentheses",
               "csharp.destructor-summary-standard-text",
               "csharp.dictionary-keys-contains",
+              "csharp.dictionary-try-get-value-preferred",
               "csharp.dispose-without-base-call",
               "csharp.disposed-guard-throw-helper",
               "csharp.documentation-blank-line",
@@ -118310,6 +118503,7 @@
               "csharp.if-else-assignment-conditional",
               "csharp.if-else-return-conditional",
               "csharp.ignored-method-result",
+              "csharp.immutable-collection-converted-again",
               "csharp.include-documentation-attributes",
               "csharp.index-from-end",
               "csharp.index-of-contains-comparison",
@@ -118327,6 +118521,7 @@
               "csharp.jwt-without-verification",
               "csharp.lambda-expression-body",
               "csharp.ldap-injection",
+              "csharp.linq-call-replaceable-by-property",
               "csharp.literal-argument-name",
               "csharp.literal-suffix-notation",
               "csharp.local-function-instead-of-lambda",
@@ -118410,6 +118605,7 @@
               "csharp.redundant-length-argument",
               "csharp.redundant-parentheses",
               "csharp.reference-equals-null",
+              "csharp.reference-equals-on-value-type",
               "csharp.regex-injection",
               "csharp.regex-single-use-allocation",
               "csharp.region-directive",
@@ -118430,6 +118626,7 @@
               "csharp.simplifiable-default-expression",
               "csharp.single-character-string-argument",
               "csharp.single-line-comment-spacing",
+              "csharp.span-based-string-concat",
               "csharp.span-clear-instead-of-fill",
               "csharp.span-compared-to-null",
               "csharp.sql-built-from-parameter",
@@ -118446,8 +118643,10 @@
               "csharp.static-readonly-field-name-pascal-case",
               "csharp.static-using-before-namespace",
               "csharp.stray-semicolon-statement",
+              "csharp.stream-memory-overload-missing",
               "csharp.stream-read-result-ignored",
               "csharp.string-builder-parameter-in-native-call",
+              "csharp.string-builder-typed-overload",
               "csharp.string-compare-equality",
               "csharp.string-empty-literal",
               "csharp.string-format-without-provider",
@@ -118464,6 +118663,7 @@
               "csharp.thread-static-initializer",
               "csharp.thread-static-instance-field",
               "csharp.throw-expression-preferred",
+              "csharp.throw-if-null-value-type-argument",
               "csharp.throw-in-finally",
               "csharp.tls-verification-disabled",
               "csharp.token-validation-disabled",
@@ -124184,6 +124384,7 @@
               "csharp.argument-exception-message-as-name",
               "csharp.arithmetic-precedence",
               "csharp.array-property",
+              "csharp.as-parallel-in-foreach",
               "csharp.async-method-without-await",
               "csharp.attribute-argument-without-accessor",
               "csharp.attribute-list-split",
@@ -124192,6 +124393,7 @@
               "csharp.auto-property-preferred",
               "csharp.await-without-configure-await",
               "csharp.base-type-name-suffix",
+              "csharp.block-copy-count-in-elements",
               "csharp.block-header-comment",
               "csharp.braces-required",
               "csharp.cancellation-check-throw-helper",
@@ -124237,6 +124439,7 @@
               "csharp.delegate-parentheses",
               "csharp.destructor-summary-standard-text",
               "csharp.dictionary-keys-contains",
+              "csharp.dictionary-try-get-value-preferred",
               "csharp.dispose-without-base-call",
               "csharp.disposed-guard-throw-helper",
               "csharp.documentation-blank-line",
@@ -124322,6 +124525,7 @@
               "csharp.if-else-assignment-conditional",
               "csharp.if-else-return-conditional",
               "csharp.ignored-method-result",
+              "csharp.immutable-collection-converted-again",
               "csharp.include-documentation-attributes",
               "csharp.index-from-end",
               "csharp.index-of-contains-comparison",
@@ -124339,6 +124543,7 @@
               "csharp.jwt-without-verification",
               "csharp.lambda-expression-body",
               "csharp.ldap-injection",
+              "csharp.linq-call-replaceable-by-property",
               "csharp.literal-argument-name",
               "csharp.literal-suffix-notation",
               "csharp.local-function-instead-of-lambda",
@@ -124422,6 +124627,7 @@
               "csharp.redundant-length-argument",
               "csharp.redundant-parentheses",
               "csharp.reference-equals-null",
+              "csharp.reference-equals-on-value-type",
               "csharp.regex-injection",
               "csharp.regex-single-use-allocation",
               "csharp.region-directive",
@@ -124442,6 +124648,7 @@
               "csharp.simplifiable-default-expression",
               "csharp.single-character-string-argument",
               "csharp.single-line-comment-spacing",
+              "csharp.span-based-string-concat",
               "csharp.span-clear-instead-of-fill",
               "csharp.span-compared-to-null",
               "csharp.sql-built-from-parameter",
@@ -124458,8 +124665,10 @@
               "csharp.static-readonly-field-name-pascal-case",
               "csharp.static-using-before-namespace",
               "csharp.stray-semicolon-statement",
+              "csharp.stream-memory-overload-missing",
               "csharp.stream-read-result-ignored",
               "csharp.string-builder-parameter-in-native-call",
+              "csharp.string-builder-typed-overload",
               "csharp.string-compare-equality",
               "csharp.string-empty-literal",
               "csharp.string-format-without-provider",
@@ -124476,6 +124685,7 @@
               "csharp.thread-static-initializer",
               "csharp.thread-static-instance-field",
               "csharp.throw-expression-preferred",
+              "csharp.throw-if-null-value-type-argument",
               "csharp.throw-in-finally",
               "csharp.tls-verification-disabled",
               "csharp.token-validation-disabled",
@@ -130245,6 +130455,9 @@
             "array-property": {
               "$ref": "#/$defs/ward:csharp~1array-property"
             },
+            "as-parallel-in-foreach": {
+              "$ref": "#/$defs/ward:csharp~1as-parallel-in-foreach"
+            },
             "async-method-without-await": {
               "$ref": "#/$defs/ward:csharp~1async-method-without-await"
             },
@@ -130268,6 +130481,9 @@
             },
             "base-type-name-suffix": {
               "$ref": "#/$defs/ward:csharp~1base-type-name-suffix"
+            },
+            "block-copy-count-in-elements": {
+              "$ref": "#/$defs/ward:csharp~1block-copy-count-in-elements"
             },
             "block-header-comment": {
               "$ref": "#/$defs/ward:csharp~1block-header-comment"
@@ -130403,6 +130619,9 @@
             },
             "dictionary-keys-contains": {
               "$ref": "#/$defs/ward:csharp~1dictionary-keys-contains"
+            },
+            "dictionary-try-get-value-preferred": {
+              "$ref": "#/$defs/ward:csharp~1dictionary-try-get-value-preferred"
             },
             "dispose-without-base-call": {
               "$ref": "#/$defs/ward:csharp~1dispose-without-base-call"
@@ -130659,6 +130878,9 @@
             "ignored-method-result": {
               "$ref": "#/$defs/ward:csharp~1ignored-method-result"
             },
+            "immutable-collection-converted-again": {
+              "$ref": "#/$defs/ward:csharp~1immutable-collection-converted-again"
+            },
             "include-documentation-attributes": {
               "$ref": "#/$defs/ward:csharp~1include-documentation-attributes"
             },
@@ -130709,6 +130931,9 @@
             },
             "ldap-injection": {
               "$ref": "#/$defs/ward:csharp~1ldap-injection"
+            },
+            "linq-call-replaceable-by-property": {
+              "$ref": "#/$defs/ward:csharp~1linq-call-replaceable-by-property"
             },
             "literal-argument-name": {
               "$ref": "#/$defs/ward:csharp~1literal-argument-name"
@@ -130959,6 +131184,9 @@
             "reference-equals-null": {
               "$ref": "#/$defs/ward:csharp~1reference-equals-null"
             },
+            "reference-equals-on-value-type": {
+              "$ref": "#/$defs/ward:csharp~1reference-equals-on-value-type"
+            },
             "regex-injection": {
               "$ref": "#/$defs/ward:csharp~1regex-injection"
             },
@@ -131019,6 +131247,9 @@
             "single-line-comment-spacing": {
               "$ref": "#/$defs/ward:csharp~1single-line-comment-spacing"
             },
+            "span-based-string-concat": {
+              "$ref": "#/$defs/ward:csharp~1span-based-string-concat"
+            },
             "span-clear-instead-of-fill": {
               "$ref": "#/$defs/ward:csharp~1span-clear-instead-of-fill"
             },
@@ -131067,11 +131298,17 @@
             "stray-semicolon-statement": {
               "$ref": "#/$defs/ward:csharp~1stray-semicolon-statement"
             },
+            "stream-memory-overload-missing": {
+              "$ref": "#/$defs/ward:csharp~1stream-memory-overload-missing"
+            },
             "stream-read-result-ignored": {
               "$ref": "#/$defs/ward:csharp~1stream-read-result-ignored"
             },
             "string-builder-parameter-in-native-call": {
               "$ref": "#/$defs/ward:csharp~1string-builder-parameter-in-native-call"
+            },
+            "string-builder-typed-overload": {
+              "$ref": "#/$defs/ward:csharp~1string-builder-typed-overload"
             },
             "string-compare-equality": {
               "$ref": "#/$defs/ward:csharp~1string-compare-equality"
@@ -131120,6 +131357,9 @@
             },
             "throw-expression-preferred": {
               "$ref": "#/$defs/ward:csharp~1throw-expression-preferred"
+            },
+            "throw-if-null-value-type-argument": {
+              "$ref": "#/$defs/ward:csharp~1throw-if-null-value-type-argument"
             },
             "throw-in-finally": {
               "$ref": "#/$defs/ward:csharp~1throw-in-finally"

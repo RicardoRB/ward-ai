@@ -6,10 +6,13 @@ mod case_only;
 mod could_be_static;
 mod equatable;
 mod explicit_interface;
+mod framework;
 mod has_flag;
 mod incorrect_suffix;
 mod library;
+mod linq;
 mod logging;
+mod memory;
 mod operator_alternate;
 mod overridable_call;
 mod property_get_method;
@@ -17,9 +20,11 @@ mod root_store_add;
 mod should_be_property;
 mod spans;
 mod streams;
+mod strings;
 mod tasks;
 mod tree;
 mod unused_field;
+mod value_types;
 mod xml_schema_by_url;
 
 pub(crate) use tree::{DEFERRED, Member, TypeDecl, type_declarations};
@@ -85,6 +90,16 @@ const RULES: &[(&str, Entry)] = &[
     ("span-clear-instead-of-fill", (spans::KINDS, &[FactKind::Type], spans::fill_with_zero)),
     ("has-flag-wrong-enum-argument", (has_flag::KINDS, &[FactKind::Type], has_flag::find)),
     ("xml-schema-added-by-url", (&["primary_expression", "argument_value"], &[FactKind::Type], xml_schema_by_url::find)),
+    ("string-builder-typed-overload", (strings::KINDS, &[FactKind::Type], strings::builder_typed_overload)),
+    ("span-based-string-concat", (strings::KINDS, &[FactKind::Type], strings::span_concat)),
+    ("reference-equals-on-value-type", (value_types::KINDS, &[FactKind::Type, FactKind::Shape], value_types::reference_equals)),
+    ("throw-if-null-value-type-argument", (value_types::KINDS, &[FactKind::Type, FactKind::Shape], value_types::throw_if_null)),
+    ("block-copy-count-in-elements", (value_types::KINDS, &[FactKind::Type], value_types::block_copy_count)),
+    ("linq-call-replaceable-by-property", (linq::KINDS, &[FactKind::Type], linq::property_instead_of_linq)),
+    ("immutable-collection-converted-again", (linq::KINDS, &[FactKind::Type], linq::immutable_converted_again)),
+    ("as-parallel-in-foreach", (linq::KINDS, &[FactKind::Type], linq::as_parallel_in_foreach)),
+    ("dictionary-try-get-value-preferred", (linq::KINDS, &[FactKind::Type], linq::contains_key_then_read)),
+    ("stream-memory-overload-missing", (memory::KINDS, &[FactKind::Type, FactKind::Members], memory::find)),
     ("certificate-added-to-root-store", (&["primary_expression", "simple_name", "object_creation_expression"], &[FactKind::Type], root_store_add::find)),
 ];
 
