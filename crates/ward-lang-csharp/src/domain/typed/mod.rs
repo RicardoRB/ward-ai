@@ -4,10 +4,13 @@
 
 mod case_only;
 mod could_be_static;
+mod disposal;
+mod exceptions;
 mod equatable;
 mod exception_constructors;
 mod explicit_interface;
 mod has_flag;
+mod hidden_method;
 mod hierarchy;
 mod incorrect_suffix;
 mod interfaces;
@@ -25,6 +28,7 @@ mod tasks;
 mod tree;
 mod unused_field;
 mod value_types;
+mod visible_api;
 mod xml_schema_by_url;
 
 pub(crate) use tree::{DEFERRED, Member, TypeDecl, type_declarations};
@@ -100,6 +104,14 @@ const RULES: &[(&str, Entry)] = &[
     ("exception-standard-constructors-missing", (&["class_declaration"], &[FactKind::Members], exception_constructors::find)),
     ("comparable-operators-missing", (&["class_declaration", "struct_declaration"], &[FactKind::Shape, FactKind::Members], interfaces::comparable_operators_missing)),
     ("non-generic-collection-type", (&["class_declaration", "struct_declaration"], &[FactKind::Members], interfaces::non_generic_collection)),
+    ("disposable-field-owner-not-disposable", (disposal::KINDS, &[FactKind::Members, FactKind::Type], disposal::owner_not_disposable)),
+    ("disposable-field-not-disposed", (disposal::KINDS, &[FactKind::Members, FactKind::Type], disposal::field_not_disposed)),
+    ("disposable-type-without-finalizer", (disposal::KINDS, &[FactKind::Members, FactKind::Type], disposal::without_finalizer)),
+    ("dispose-pattern-incomplete", (&["class_declaration"], &[FactKind::Shape], disposal::pattern_incomplete)),
+    ("base-class-method-hidden", (&["class_declaration"], &[FactKind::Members], hidden_method::find)),
+    ("public-type-could-be-internal", (visible_api::PUBLIC_KINDS, &[FactKind::Members, FactKind::Shape], visible_api::public_in_executable)),
+    ("reference-parameter-on-visible-method", (visible_api::REFERENCE_KINDS, &[FactKind::Type, FactKind::Members], visible_api::reference_parameter)),
+    ("exception-in-unexpected-member", (exceptions::KINDS, &[FactKind::Type, FactKind::Members], exceptions::find)),
 ];
 
 /// The check of the rule called `name`, reporting `message`.

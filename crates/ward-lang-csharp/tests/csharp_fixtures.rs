@@ -91,9 +91,9 @@ fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
 /// The supports with the type facts of the project the units of a run make up. A fixture folder
 /// that holds a `net8.txt` is a project that targets .NET 8 with the implicit usings, so the calls of
 /// library methods resolve as they do in a real project.
-fn with_project_types(supports: &[FrontendSupport], units: &[SourceUnit], net8: bool) -> Vec<FrontendSupport> {
+fn with_project_types(supports: &[FrontendSupport], units: &[SourceUnit], net8: bool, exe: bool) -> Vec<FrontendSupport> {
     let settings = if net8 {
-        vec![ProjectSettings { target_frameworks: vec!["net8.0".to_owned()], sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, ..ProjectSettings::default() }]
+        vec![ProjectSettings { target_frameworks: vec!["net8.0".to_owned()], sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, output_type: exe.then(|| "Exe".to_owned()), ..ProjectSettings::default() }]
     } else {
         Vec::new()
     };
@@ -106,7 +106,7 @@ fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path, rule: 
     let types = file.with_file_name("types.json");
     if !types.is_file() {
         if rule.capability() == RuleCapability::Types {
-            return with_project_types(&engine.1, units, file.with_file_name("net8.txt").is_file());
+            return with_project_types(&engine.1, units, file.with_file_name("net8.txt").is_file(), file.with_file_name("exe.txt").is_file());
         }
         return engine.1.clone();
     }
@@ -214,7 +214,7 @@ fn every_csharp_rule_matches_its_fixtures() {
             failures.push(format!("{}: {why}", rule.id()));
         }
     }
-    assert_eq!(ran, 369, "every C# rule has fixtures");
+    assert_eq!(ran, 377, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
 }
 
@@ -274,7 +274,7 @@ fn the_corpora_give_the_committed_counts() {
     let mut findings = Vec::new();
     for (name, folder) in projects {
         let units = corpus_units(name, &repository().join("target/corpus/out/csharp").join(folder));
-        let supports = with_project_types(&engine.1, &units, true);
+        let supports = with_project_types(&engine.1, &units, true, false);
         let result = engine.0.run(&units, &supports, &rules);
         // `CorpusRun` calls `run` only, so the clone detector of `duplicate-code` reports nothing.
         assert!(result.execution_errors().is_empty(), "{name}: {:?}", result.execution_errors());

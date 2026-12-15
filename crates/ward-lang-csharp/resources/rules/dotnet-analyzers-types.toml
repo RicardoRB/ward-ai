@@ -379,3 +379,107 @@ check = "csharp-typed"
 rule = "non-generic-collection-type"
 message = "this collection implements only the non-generic IEnumerable; implement IEnumerable<T> too so generic collections and LINQ can use it"
 '''
+
+[[rules]]
+id = "ward:csharp/disposable-field-owner-not-disposable"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "disposable-field-owner-not-disposable"
+message = "this class creates a disposable field but does not implement IDisposable, so nothing can release the field; implement IDisposable and dispose the field"
+'''
+
+[[rules]]
+id = "ward:csharp/disposable-field-not-disposed"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "disposable-field-not-disposed"
+message = "this disposable field is created by the class, but the dispose method never mentions it; dispose it there"
+'''
+
+[[rules]]
+id = "ward:csharp/disposable-type-without-finalizer"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "disposable-type-without-finalizer"
+message = "this disposable type holds a raw handle in a field but declares no finalizer; add one that releases the handle"
+'''
+
+[[rules]]
+id = "ward:csharp/dispose-pattern-incomplete"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "dispose-pattern-incomplete"
+message = "this unsealed class implements IDisposable without a protected virtual Dispose(bool); add one so derived classes can release their own resources"
+'''
+
+[[rules]]
+id = "ward:csharp/base-class-method-hidden"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "base-class-method-hidden"
+message = "this method takes object where an inherited method of the same name takes a more specific type, so calls with that type reach this one; rename it or override the base method"
+'''
+
+[[rules]]
+id = "ward:csharp/public-type-could-be-internal"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "public-type-could-be-internal"
+message = "this type is public in an executable project, where nothing outside the assembly can use it; make it internal"
+'''
+
+[[rules]]
+id = "ward:csharp/reference-parameter-on-visible-method"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "reference-parameter-on-visible-method"
+message = "this parameter is passed by reference on a method that callers outside the assembly can reach; return the value, or a type that holds the values, instead"
+'''
+
+[[rules]]
+id = "ward:csharp/exception-in-unexpected-member"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "exception-in-unexpected-member"
+message = "this member is not expected to throw; return a result instead, or throw one of the exception types allowed here"
+'''

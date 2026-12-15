@@ -503,6 +503,25 @@
         }
       }
     },
+    "ward:csharp/base-class-method-hidden": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/base-type-name-suffix": {
       "type": "object",
       "additionalProperties": false,
@@ -1437,6 +1456,82 @@
         }
       }
     },
+    "ward:csharp/disposable-field-not-disposed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/disposable-field-owner-not-disposable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/disposable-type-without-finalizer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/dispose-pattern-incomplete": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/dispose-without-base-call": {
       "type": "object",
       "additionalProperties": false,
@@ -2227,6 +2322,25 @@
       }
     },
     "ward:csharp/event-before-after-prefix": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/exception-in-unexpected-member": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -5040,6 +5154,25 @@
         }
       }
     },
+    "ward:csharp/public-type-could-be-internal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/public-type-in-global-namespace": {
       "type": "object",
       "additionalProperties": false,
@@ -5216,6 +5349,25 @@
       }
     },
     "ward:csharp/reference-equals-on-value-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/reference-parameter-on-visible-method": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -118426,6 +118578,7 @@
               "csharp.attribute-usage-missing",
               "csharp.auto-property-preferred",
               "csharp.await-without-configure-await",
+              "csharp.base-class-method-hidden",
               "csharp.base-type-name-suffix",
               "csharp.block-header-comment",
               "csharp.braces-required",
@@ -118474,6 +118627,10 @@
               "csharp.destructor-summary-standard-text",
               "csharp.dictionary-keys-contains",
               "csharp.discouraged-base-type",
+              "csharp.disposable-field-not-disposed",
+              "csharp.disposable-field-owner-not-disposable",
+              "csharp.disposable-type-without-finalizer",
+              "csharp.dispose-pattern-incomplete",
               "csharp.dispose-without-base-call",
               "csharp.disposed-guard-throw-helper",
               "csharp.documentation-blank-line",
@@ -118515,6 +118672,7 @@
               "csharp.equatable-and-equals-mismatch",
               "csharp.event-accessor-order",
               "csharp.event-before-after-prefix",
+              "csharp.exception-in-unexpected-member",
               "csharp.exception-standard-constructors-missing",
               "csharp.exception-type-not-public",
               "csharp.excessive-generic-type-parameters",
@@ -118657,6 +118815,7 @@
               "csharp.property-value-text-required",
               "csharp.protected-internal-order",
               "csharp.protected-member-in-sealed-type",
+              "csharp.public-type-could-be-internal",
               "csharp.public-type-in-global-namespace",
               "csharp.readonly-field-name-pascal-case",
               "csharp.readonly-field-order",
@@ -118667,6 +118826,7 @@
               "csharp.redundant-parentheses",
               "csharp.reference-equals-null",
               "csharp.reference-equals-on-value-type",
+              "csharp.reference-parameter-on-visible-method",
               "csharp.regex-injection",
               "csharp.regex-single-use-allocation",
               "csharp.region-directive",
@@ -124451,6 +124611,7 @@
               "csharp.attribute-usage-missing",
               "csharp.auto-property-preferred",
               "csharp.await-without-configure-await",
+              "csharp.base-class-method-hidden",
               "csharp.base-type-name-suffix",
               "csharp.block-header-comment",
               "csharp.braces-required",
@@ -124499,6 +124660,10 @@
               "csharp.destructor-summary-standard-text",
               "csharp.dictionary-keys-contains",
               "csharp.discouraged-base-type",
+              "csharp.disposable-field-not-disposed",
+              "csharp.disposable-field-owner-not-disposable",
+              "csharp.disposable-type-without-finalizer",
+              "csharp.dispose-pattern-incomplete",
               "csharp.dispose-without-base-call",
               "csharp.disposed-guard-throw-helper",
               "csharp.documentation-blank-line",
@@ -124540,6 +124705,7 @@
               "csharp.equatable-and-equals-mismatch",
               "csharp.event-accessor-order",
               "csharp.event-before-after-prefix",
+              "csharp.exception-in-unexpected-member",
               "csharp.exception-standard-constructors-missing",
               "csharp.exception-type-not-public",
               "csharp.excessive-generic-type-parameters",
@@ -124682,6 +124848,7 @@
               "csharp.property-value-text-required",
               "csharp.protected-internal-order",
               "csharp.protected-member-in-sealed-type",
+              "csharp.public-type-could-be-internal",
               "csharp.public-type-in-global-namespace",
               "csharp.readonly-field-name-pascal-case",
               "csharp.readonly-field-order",
@@ -124692,6 +124859,7 @@
               "csharp.redundant-parentheses",
               "csharp.reference-equals-null",
               "csharp.reference-equals-on-value-type",
+              "csharp.reference-parameter-on-visible-method",
               "csharp.regex-injection",
               "csharp.regex-single-use-allocation",
               "csharp.region-directive",
@@ -130539,6 +130707,9 @@
             "await-without-configure-await": {
               "$ref": "#/$defs/ward:csharp~1await-without-configure-await"
             },
+            "base-class-method-hidden": {
+              "$ref": "#/$defs/ward:csharp~1base-class-method-hidden"
+            },
             "base-type-name-suffix": {
               "$ref": "#/$defs/ward:csharp~1base-type-name-suffix"
             },
@@ -130683,6 +130854,18 @@
             "discouraged-base-type": {
               "$ref": "#/$defs/ward:csharp~1discouraged-base-type"
             },
+            "disposable-field-not-disposed": {
+              "$ref": "#/$defs/ward:csharp~1disposable-field-not-disposed"
+            },
+            "disposable-field-owner-not-disposable": {
+              "$ref": "#/$defs/ward:csharp~1disposable-field-owner-not-disposable"
+            },
+            "disposable-type-without-finalizer": {
+              "$ref": "#/$defs/ward:csharp~1disposable-type-without-finalizer"
+            },
+            "dispose-pattern-incomplete": {
+              "$ref": "#/$defs/ward:csharp~1dispose-pattern-incomplete"
+            },
             "dispose-without-base-call": {
               "$ref": "#/$defs/ward:csharp~1dispose-without-base-call"
             },
@@ -130805,6 +130988,9 @@
             },
             "event-before-after-prefix": {
               "$ref": "#/$defs/ward:csharp~1event-before-after-prefix"
+            },
+            "exception-in-unexpected-member": {
+              "$ref": "#/$defs/ward:csharp~1exception-in-unexpected-member"
             },
             "exception-standard-constructors-missing": {
               "$ref": "#/$defs/ward:csharp~1exception-standard-constructors-missing"
@@ -131232,6 +131418,9 @@
             "protected-member-in-sealed-type": {
               "$ref": "#/$defs/ward:csharp~1protected-member-in-sealed-type"
             },
+            "public-type-could-be-internal": {
+              "$ref": "#/$defs/ward:csharp~1public-type-could-be-internal"
+            },
             "public-type-in-global-namespace": {
               "$ref": "#/$defs/ward:csharp~1public-type-in-global-namespace"
             },
@@ -131261,6 +131450,9 @@
             },
             "reference-equals-on-value-type": {
               "$ref": "#/$defs/ward:csharp~1reference-equals-on-value-type"
+            },
+            "reference-parameter-on-visible-method": {
+              "$ref": "#/$defs/ward:csharp~1reference-parameter-on-visible-method"
             },
             "regex-injection": {
               "$ref": "#/$defs/ward:csharp~1regex-injection"

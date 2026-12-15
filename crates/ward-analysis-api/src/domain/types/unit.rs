@@ -1,6 +1,6 @@
 //! The type facts of one file, looked up by span.
 
-use super::facts::{CallTarget, ConstantValue, SpanFacts, TypeMembers};
+use super::facts::{CallTarget, ConstantValue, ProjectProperties, SpanFacts, TypeMembers};
 use super::nullness::{Nullness, nullness_of};
 use super::refs::{TypeRef, TypeShape};
 use crate::domain::ir::Span;
@@ -24,11 +24,12 @@ static UNKNOWN: SpanFacts = SpanFacts {
 #[derive(Debug, Clone, Default)]
 pub struct UnitTypeFacts {
     facts: Arc<BTreeMap<String, SpanFacts>>,
+    project: Option<Arc<ProjectProperties>>,
 }
 
 impl PartialEq for UnitTypeFacts {
     fn eq(&self, other: &Self) -> bool {
-        self.facts == other.facts
+        self.facts == other.facts && self.project == other.project
     }
 }
 
@@ -36,7 +37,21 @@ impl UnitTypeFacts {
     /// Facts by key.
     #[must_use]
     pub fn new(facts: BTreeMap<String, SpanFacts>) -> Self {
-        Self { facts: Arc::new(facts) }
+        Self { facts: Arc::new(facts), project: None }
+    }
+
+    /// These facts, knowing how the project that builds the file is built.
+    #[must_use]
+    pub fn with_project(mut self, project: Option<ProjectProperties>) -> Self {
+        self.project = project.map(Arc::new);
+        self
+    }
+
+    /// What the project that builds the file says about how it is built, when the file belongs to
+    /// one and the language reads it; a check that depends on it reports nothing without it.
+    #[must_use]
+    pub fn project(&self) -> Option<&ProjectProperties> {
+        self.project.as_deref()
     }
 
     /// Whether no span has any fact: the resolver gave nothing, or the language has none.

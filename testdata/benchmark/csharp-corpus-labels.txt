@@ -2567,3 +2567,22 @@ ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.T
 ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/PreserveReferencesHandlingTests.cs:493 | tp | the declared type repeats the constructor or cast type
 ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:175 | tp | the declared type repeats the constructor or cast type
 ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:506 | tp | the declared type repeats the constructor or cast type
+ward:csharp/dispose-pattern-incomplete | fluentvalidation/src/FluentValidation.Tests/CascadingFailuresTester.cs:28 | tp | an unsealed public class lists IDisposable and declares no Dispose(bool)
+ward:csharp/dispose-pattern-incomplete | fluentvalidation/src/FluentValidation.Tests/CultureScope.cs:24 | tp | an unsealed public class lists IDisposable and declares no Dispose(bool)
+ward:csharp/dispose-pattern-incomplete | fluentvalidation/src/FluentValidation.Tests/LocalisedMessagesTester.cs:29 | tp | an unsealed public class lists IDisposable and declares no Dispose(bool)
+ward:csharp/dispose-pattern-incomplete | fluentvalidation/src/FluentValidation.Tests/LocalisedNameTester.cs:27 | tp | an unsealed public class lists IDisposable and declares no Dispose(bool)
+ward:csharp/dispose-pattern-incomplete | fluentvalidation/src/FluentValidation.Tests/NameResolutionPluggabilityTester.cs:8 | tp | an unsealed public class lists IDisposable and declares no Dispose(bool)
+ward:csharp/dispose-pattern-incomplete | fluentvalidation/src/FluentValidation.Tests/UserSeverityTester.cs:26 | tp | an unsealed public class lists IDisposable and declares no Dispose(bool)
+ward:csharp/dispose-pattern-incomplete | newtonsoft-json/Src/Newtonsoft.Json.Tests/Schema/PerformanceTests.cs:149 | tp | an unsealed public class lists IDisposable and declares no Dispose(bool)
+ward:csharp/exception-in-unexpected-member | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/ErrorHandlingAttribute.cs:59 | tp | a property getter throws a general exception
+ward:csharp/exception-in-unexpected-member | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/SerializationTests.cs:303 | tp | a property getter throws a general exception
+ward:csharp/exception-in-unexpected-member | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2587 | tp | an indexer getter throws NotImplementedException, which is not an allowed type
+ward:csharp/exception-in-unexpected-member | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/CollectionClassAttributeDerived.cs:59 | tp | a property getter throws NotImplementedException
+ward:csharp/exception-in-unexpected-member | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/CollectionClassAttributeDerived.cs:64 | tp | a property getter throws NotImplementedException
+ward:csharp/exception-in-unexpected-member | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/ListErrorObject.cs:45 | tp | a property getter throws a general exception
+ward:csharp/exception-in-unexpected-member | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/PersonError.cs:46 | tp | a property getter throws a general exception
+ward:csharp/exception-in-unexpected-member | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/SerializationEventTestObject.cs:56 | tp | a property getter throws a general exception
+ward:csharp/exception-in-unexpected-member | newtonsoft-json/Src/Newtonsoft.Json/JsonValidatingReader.cs:194 | tp | a property getter throws a reader exception
+ward:csharp/exception-in-unexpected-member | newtonsoft-json/Src/Newtonsoft.Json/JsonValidatingReader.cs:259 | tp | a property getter throws ArgumentOutOfRangeException, allowed only from an indexer
+ward:csharp/exception-in-unexpected-member | newtonsoft-json/Src/Newtonsoft.Json/Linq/JObject.cs:641 | tp | a property getter throws NotImplementedException
+ward:csharp/exception-in-unexpected-member | newtonsoft-json/Src/Newtonsoft.Json/Linq/JProperty.cs:123 | tp | an indexer getter throws IndexOutOfRangeException, which is not an allowed type
