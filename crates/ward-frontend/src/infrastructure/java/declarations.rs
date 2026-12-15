@@ -1,6 +1,6 @@
 //! Class, method and constructor declarations.
 
-use super::builder::{B, ch, is_annotation};
+use super::builder::{B, absent, ch, is_annotation};
 use super::node::{J, r};
 use tree_sitter::Node;
 
@@ -63,7 +63,9 @@ impl B<'_, '_> {
         match m.kind() {
             "field_declaration" => {
                 let k = ch(m);
-                let ty = m.child_by_field_name("type").unwrap();
+                let Some(ty) = m.child_by_field_name("type") else {
+                    return absent();
+                };
                 r(
                     "fieldDeclaration",
                     vec![
@@ -94,7 +96,9 @@ impl B<'_, '_> {
         let mut tparams = None;
         let mut c = Vec::new();
         let mut pending = Vec::new();
-        let ty = m.child_by_field_name("type").unwrap();
+        let Some(ty) = m.child_by_field_name("type") else {
+            return (None, Vec::new());
+        };
         for k in ch(m) {
             match k.kind() {
                 "modifiers" => {}

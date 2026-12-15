@@ -1,6 +1,6 @@
 //! Field access, calls, creators and lambdas.
 
-use super::builder::{B, ch, is_annotation};
+use super::builder::{B, absent, ch, is_annotation};
 use super::node::{J, r};
 use tree_sitter::Node;
 
@@ -15,8 +15,12 @@ impl B<'_, '_> {
 
     pub(super) fn field_access(&self, n: Node) -> J {
         let k = ch(n);
-        let obj = n.child_by_field_name("object").unwrap();
-        let field = n.child_by_field_name("field").unwrap();
+        let Some(obj) = n.child_by_field_name("object") else {
+            return absent();
+        };
+        let Some(field) = n.child_by_field_name("field") else {
+            return absent();
+        };
         let mut c = vec![self.left(obj)];
         if k.len() == 5 {
             // object . super . field
@@ -36,8 +40,13 @@ impl B<'_, '_> {
 
     pub(super) fn method_invocation(&self, n: Node) -> J {
         let k = ch(n);
-        let name = n.child_by_field_name("name").unwrap();
-        let args = self.arguments(n.child_by_field_name("arguments").unwrap());
+        let Some(name) = n.child_by_field_name("name") else {
+            return absent();
+        };
+        let Some(args) = n.child_by_field_name("arguments") else {
+            return absent();
+        };
+        let args = self.arguments(args);
         let Some(obj) = n.child_by_field_name("object") else {
             return r(
                 "expression",
@@ -106,9 +115,16 @@ impl B<'_, '_> {
 
     pub(super) fn object_creation(&self, n: Node) -> J {
         let k = ch(n);
-        let new_at = k.iter().position(|x| x.kind() == "new").unwrap();
-        let ty = n.child_by_field_name("type").unwrap();
-        let args = self.arguments(n.child_by_field_name("arguments").unwrap());
+        let Some(new_at) = k.iter().position(|x| x.kind() == "new") else {
+            return absent();
+        };
+        let Some(ty) = n.child_by_field_name("type") else {
+            return absent();
+        };
+        let Some(args) = n.child_by_field_name("arguments") else {
+            return absent();
+        };
+        let args = self.arguments(args);
         let body = k
             .iter()
             .find(|x| x.kind() == "class_body")
@@ -188,7 +204,9 @@ impl B<'_, '_> {
 
     pub(super) fn array_creation(&self, n: Node) -> J {
         let k = ch(n);
-        let ty = n.child_by_field_name("type").unwrap();
+        let Some(ty) = n.child_by_field_name("type") else {
+            return absent();
+        };
         let mut creator = Vec::new();
         let mut rest = Vec::new();
         let mut seen = false;

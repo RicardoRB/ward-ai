@@ -282,13 +282,14 @@ impl B<'_, '_> {
             _ => Vec::new(),
         };
         // Type arguments right before the arguments belong to `new`.
-        let mut type_args = Vec::new();
-        if matches!(all.back(), Some(Item::Post(Op::Instantiation, _)))
-            && all.len() > 1
-            && let Some(Item::Post(_, tokens)) = all.pop_back()
-        {
-            type_args = tokens;
-        }
+        let type_args = match all.pop_back() {
+            Some(Item::Post(Op::Instantiation, tokens)) if all.front().is_some() => tokens,
+            Some(other) => {
+                all.push_back(other);
+                Vec::new()
+            }
+            None => Vec::new(),
+        };
         head.push(self.climb(&mut all, 0));
         head.extend(type_args);
         head.extend(args);

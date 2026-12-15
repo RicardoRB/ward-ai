@@ -85,7 +85,7 @@ fn a_flow_hook_declaration_is_a_function_named_after_hook() {
     assert_eq!(names, ["useFoo", "useItem", "useLocal"]);
     let ordinary = "// @flow\nconst hook = (x) => x;\nhook(1);\n";
     assert!(nodes("m.js", ordinary, "functionDeclaration").is_empty());
-    assert!(texts("m.js", ordinary, "Identifier").iter().filter(|t| *t == "hook").count() == 2);
+    assert_eq!(texts("m.js", ordinary, "Identifier").iter().filter(|t| *t == "hook").count(), 2);
     rejected("m.js", "// @flow\nhook 1;\n");
 }
 

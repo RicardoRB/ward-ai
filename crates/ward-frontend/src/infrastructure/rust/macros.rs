@@ -49,11 +49,10 @@ impl B<'_, '_> {
     pub(super) fn macro_invocation(&self, n: Node) -> J {
         let mut out = self.macro_head(n);
         if let Some(tt) = self.token_tree_of(n) {
-            let mut delim = self.delim_token_tree(tt);
-            if let Some(args) = self.arguments_of(n, tt) {
-                delim = r("delimTokenTree", args);
-            }
-            out.push(delim);
+            out.push(match self.arguments_of(n, tt) {
+                Some(args) => r("delimTokenTree", args),
+                None => self.delim_token_tree(tt),
+            });
         }
         r("macroInvocation", out)
     }

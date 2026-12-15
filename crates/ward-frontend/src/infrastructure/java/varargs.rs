@@ -108,13 +108,15 @@ fn skip_literal(chars: &[char], from: usize) -> usize {
     while j < chars.len() {
         if chars[j] == '\\' {
             j += 2;
-        } else if block && chars[j..].starts_with(&['"', '"', '"']) {
-            return j + 3;
-        } else if !block && chars[j] == quote {
-            return j + 1;
-        } else {
-            j += 1;
+            continue;
         }
+        if block && chars[j..].starts_with(&['"', '"', '"']) {
+            return j + 3;
+        }
+        if !block && chars[j] == quote {
+            return j + 1;
+        }
+        j += 1;
     }
     chars.len()
 }

@@ -1,6 +1,6 @@
 //! Parameters and variables.
 
-use super::builder::{B, ch, is_annotation};
+use super::builder::{B, absent, ch, is_annotation};
 use super::node::{J, r};
 use tree_sitter::Node;
 
@@ -172,7 +172,9 @@ impl B<'_, '_> {
     pub(super) fn local_var(&self, n: Node) -> (J, J) {
         let k = ch(n);
         let mut c: Vec<J> = self.mods(n).into_iter().map(|m| self.varmod(m)).collect();
-        let ty = n.child_by_field_name("type").unwrap();
+        let Some(ty) = n.child_by_field_name("type") else {
+            return (absent(), absent());
+        };
         let decls: Vec<Node> = k
             .iter()
             .copied()

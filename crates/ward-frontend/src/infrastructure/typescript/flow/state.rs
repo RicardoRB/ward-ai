@@ -39,11 +39,19 @@ impl Frame {
     }
 }
 
+/// The function or component header being read.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Header {
+    /// Its parameters are still to come.
+    pub(super) pending: bool,
+    /// It is a component header, not a function's.
+    pub(super) component: bool,
+}
+
 /// The scan state.
 pub(super) struct State {
     frames: Vec<Frame>,
-    pub(super) header_pending: bool,
-    pub(super) component_pending: bool,
+    pub(super) header: Header,
     pub(super) class_pending: bool,
     class_depth: usize,
     pub(super) declaring: bool,
@@ -56,8 +64,7 @@ impl State {
     pub(super) fn new() -> Self {
         Self {
             frames: vec![Frame::of(FrameKind::Brace)],
-            header_pending: false,
-            component_pending: false,
+            header: Header::default(),
             class_pending: false,
             class_depth: 0,
             declaring: false,

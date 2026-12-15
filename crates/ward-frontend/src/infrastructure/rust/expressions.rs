@@ -165,12 +165,11 @@ impl B<'_, '_> {
 
     fn borrow(&self, n: Node) -> J {
         let i = self.idx(n.start_byte());
-        let mut node = n;
-        if self.kind(i) == "'&&'"
-            && let Some(inner) = field(n, "value").filter(|v| v.kind() == "reference_expression")
-        {
-            node = inner;
-        }
+        let node = if self.kind(i) == "'&&'" {
+            field(n, "value").filter(|v| v.kind() == "reference_expression").unwrap_or(n)
+        } else {
+            n
+        };
         let mut out = vec![self.tok(i)];
         if let Some(v) = field(node, "value") {
             let (from, to) = (self.idx(self.toks[i].end), self.idx(v.start_byte()));

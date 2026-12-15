@@ -236,11 +236,11 @@ impl B<'_, '_> {
 
     fn reference_type(&self, n: Node) -> J {
         let i = self.idx(n.start_byte());
-        let mut node = n;
-        if self.kind(i) == "'&&'"
-            && let Some(inner) = field(n, "type").filter(|t| t.kind() == "reference_type") {
-                node = inner;
-            }
+        let node = if self.kind(i) == "'&&'" {
+            field(n, "type").filter(|t| t.kind() == "reference_type").unwrap_or(n)
+        } else {
+            n
+        };
         let mut out = vec![self.tok(i)];
         for c in ch(node) {
             match c.kind() {

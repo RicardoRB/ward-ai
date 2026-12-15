@@ -1,6 +1,6 @@
 //! Expressions.
 
-use super::builder::{B, ch};
+use super::builder::{B, absent, ch};
 use super::node::{J, r};
 use tree_sitter::Node;
 
@@ -140,7 +140,9 @@ impl B<'_, '_> {
         if let Some(p) = n.child_by_field_name("pattern") {
             c.push(self.pattern(p));
         } else {
-            let ty = n.child_by_field_name("right").unwrap();
+            let Some(ty) = n.child_by_field_name("right") else {
+                return absent();
+            };
             match n.child_by_field_name("name") {
                 // `typeType` is the first alternative and its classType loop takes the name
                 // as one more typeIdentifier, so ANTLR never reaches `pattern` here.
@@ -156,7 +158,7 @@ impl B<'_, '_> {
                     ) =>
                 {
                     let J::R(_, mut tt) = self.type_type(ty) else {
-                        unreachable!()
+                        return absent();
                     };
                     if let Some(J::R(_, coit)) = tt.last_mut()
                         && let Some(J::R(_, ct)) = coit.last_mut()

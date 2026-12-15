@@ -78,22 +78,7 @@ impl B<'_, '_> {
                     for p in ch(c) {
                         match p.kind() {
                             "{" | "}" | "," => children.push(self.lit(p)),
-                            "pair" => {
-                                let mut a = Vec::new();
-                                for q in ch(p) {
-                                    match q.kind() {
-                                        ":" => a.push(self.lit(q)),
-                                        "string" if field(p, "value") == Some(q) => {
-                                            a.push(self.t(q))
-                                        }
-                                        _ if field(p, "key") == Some(q) => {
-                                            a.push(self.module_export_name(q));
-                                        }
-                                        _ => {}
-                                    }
-                                }
-                                children.push(r("importAttribute", a));
-                            }
+                            "pair" => children.push(self.import_attribute(p)),
                             _ => {}
                         }
                     }
@@ -102,6 +87,31 @@ impl B<'_, '_> {
             }
         }
         r("importAttributes", children)
+    }
+
+    fn import_attribute(&self, p: Node) -> J {
+        let mut a = Vec::new();
+        for q in ch(p) {
+            match q.kind() {
+                ":" => a.push(self.lit(q)),
+                "string" if field(p, "value") == Some(q) => a.push(self.t(q)),
+                _ if field(p, "key") == Some(q) => a.push(self.module_export_name(q)),
+                _ => {}
+            }
+        }
+        r("importAttribute", a)
+    }
+
+    /// `* as name` of an import or an export.
+    fn namespace_alias(&self, c: Node) -> J {
+        let ns = ch(c)
+            .into_iter()
+            .map(|p| match p.kind() {
+                "*" | "as" => self.lit(p),
+                _ => self.identifier_name(p),
+            })
+            .collect();
+        r("importNamespace", ns)
     }
 
     fn import_clause(&self, n: Node) -> Vec<J> {
@@ -121,16 +131,7 @@ impl B<'_, '_> {
         }
         for c in &parts {
             match c.kind() {
-                "namespace_import" => {
-                    let mut ns = Vec::new();
-                    for p in ch(*c) {
-                        match p.kind() {
-                            "*" | "as" => ns.push(self.lit(p)),
-                            _ => ns.push(self.identifier_name(p)),
-                        }
-                    }
-                    out.push(r("importNamespace", ns));
-                }
+                "namespace_import" => out.push(self.namespace_alias(*c)),
                 "named_imports" => out.push(self.module_items(*c, "importModuleItems")),
                 _ => {}
             }
@@ -231,30 +232,18 @@ impl B<'_, '_> {
         if let Some(at) = self.masked_type_before_star(export, &parts) {
             children.push(r("typeOnlyModifier", vec![self.tk("'type'", at, at + 4)]));
         }
+        children.push(r("exportFromBlock", self.export_from_block(n, &parts)));
+        children.push(self.eos_at(n.end_byte()));
+        statement(r("exportStatement", children))
+    }
+
+    fn export_from_block(&self, n: Node, parts: &[Node]) -> Vec<J> {
         let mut block = Vec::new();
         let mut from = None;
-        for c in &parts {
+        for c in parts {
             match c.kind() {
-                "*" => {
-                    let mut ns = vec![self.lit(*c)];
-                    if let Some(sib) = c.next_sibling().filter(|s| s.kind() == "as") {
-                        ns.push(self.lit(sib));
-                        if let Some(name) = sib.next_sibling() {
-                            ns.push(self.identifier_name(name));
-                        }
-                    }
-                    block.push(r("importNamespace", ns));
-                }
-                "namespace_export" => {
-                    let mut ns = Vec::new();
-                    for p in ch(*c) {
-                        match p.kind() {
-                            "*" | "as" => ns.push(self.lit(p)),
-                            _ => ns.push(self.identifier_name(p)),
-                        }
-                    }
-                    block.push(r("importNamespace", ns));
-                }
+                "*" => block.push(self.export_star(*c)),
+                "namespace_export" => block.push(self.namespace_alias(*c)),
                 "export_clause" => block.push(self.module_items(*c, "exportModuleItems")),
                 "from" => from = Some(*c),
                 _ => {}
@@ -262,18 +251,24 @@ impl B<'_, '_> {
         }
         if let Some(f) = from {
             let mut imp = vec![self.lit(f)];
-            if let Some(s) = field(n, "source") {
-                imp.push(self.t(s));
-            }
+            imp.extend(field(n, "source").map(|s| self.t(s)));
             block.push(r("importFrom", imp));
         }
         if let Some(attrs) = parts.iter().find(|c| c.kind() == "import_attribute") {
             block.push(self.import_attributes(*attrs));
         }
         block.push(self.eos(n));
-        children.push(r("exportFromBlock", block));
-        children.push(self.eos_at(n.end_byte()));
-        statement(r("exportStatement", children))
+        block
+    }
+
+    /// `*` of `export * from "m"`, with the `as name` that follows it.
+    fn export_star(&self, c: Node) -> J {
+        let mut ns = vec![self.lit(c)];
+        if let Some(sib) = c.next_sibling().filter(|s| s.kind() == "as") {
+            ns.push(self.lit(sib));
+            ns.extend(sib.next_sibling().map(|name| self.identifier_name(name)));
+        }
+        r("importNamespace", ns)
     }
 
     /// The offset of the `type` of `export type *`, which the parser read as spaces (see
@@ -407,35 +402,36 @@ impl B<'_, '_> {
         for c in ch(n) {
             match c.kind() {
                 "declare" | "const" | "enum" => children.push(self.lit(c)),
-                "enum_body" => {
-                    let parts = ch(c);
-                    children.push(self.lit(parts[0]));
-                    let inner = &parts[1..parts.len() - 1];
-                    if !inner.is_empty() {
-                        let mut list = Vec::new();
-                        let mut trailing = None;
-                        for (i, p) in inner.iter().enumerate() {
-                            if p.kind() == "," {
-                                if i == inner.len() - 1 {
-                                    trailing = Some(self.lit(*p));
-                                } else {
-                                    list.push(self.lit(*p));
-                                }
-                            } else {
-                                list.push(self.enum_member(*p));
-                            }
-                        }
-                        let mut body = vec![r("enumMemberList", list)];
-                        body.extend(trailing);
-                        children.push(r("enumBody", body));
-                    }
-                    children.push(self.lit(parts[parts.len() - 1]));
-                }
+                "enum_body" => children.extend(self.enum_body(c)),
                 _ if field(n, "name") == Some(c) => children.push(self.identifier(c)),
                 _ => {}
             }
         }
         r("enumDeclaration", children)
+    }
+
+    fn enum_body(&self, c: Node) -> Vec<J> {
+        let parts = ch(c);
+        let mut out = vec![self.lit(parts[0])];
+        let inner = &parts[1..parts.len() - 1];
+        if !inner.is_empty() {
+            let mut list = Vec::new();
+            let mut trailing = None;
+            for (i, p) in inner.iter().enumerate() {
+                if p.kind() != "," {
+                    list.push(self.enum_member(*p));
+                } else if i == inner.len() - 1 {
+                    trailing = Some(self.lit(*p));
+                } else {
+                    list.push(self.lit(*p));
+                }
+            }
+            let mut body = vec![r("enumMemberList", list)];
+            body.extend(trailing);
+            out.push(r("enumBody", body));
+        }
+        out.push(self.lit(parts[parts.len() - 1]));
+        out
     }
 
     fn enum_member(&self, n: Node) -> J {

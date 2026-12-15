@@ -1,6 +1,6 @@
 //! The compilation unit: package, imports, modules and type declarations.
 
-use super::builder::{B, ch, is_annotation, is_decl};
+use super::builder::{B, absent, ch, is_annotation, is_decl};
 use super::node::{J, r};
 use tree_sitter::Node;
 
@@ -9,55 +9,12 @@ impl B<'_, '_> {
         let k = ch(root);
         let eof = J::T(self.eof());
         if k.iter().any(|n| n.kind() == "module_declaration") {
-            let mut c: Vec<J> = Vec::new();
-            for n in &k {
-                c.push(if n.kind() == "import_declaration" {
-                    self.import(*n)
-                } else {
-                    self.module(*n)
-                });
-            }
-            return r("compilationunit", vec![r("modularCompulationUnit", c), eof]);
+            return r("compilationunit", vec![r("modularCompulationUnit", self.modular_items(&k)), eof]);
         }
         let compact = k.iter().any(|n| {
             !(is_decl(*n) || matches!(n.kind(), "package_declaration" | "import_declaration" | ";"))
         });
-        let mut c = Vec::new();
-        for n in k {
-            c.push(match n.kind() {
-                "package_declaration" => {
-                    let mut p = Vec::new();
-                    for x in ch(n) {
-                        p.push(match x.kind() {
-                            "package" | ";" => self.t(x),
-                            _ if is_annotation(x) => self.annotation(x),
-                            _ => self.qualified_name(x),
-                        });
-                    }
-                    r("packageDeclaration", p)
-                }
-                "import_declaration" => self.import(n),
-                ";" => self.t(n),
-                _ if is_decl(n) => self.type_declaration(n),
-                "local_variable_declaration" => {
-                    let k = ch(n);
-                    let mut c: Vec<J> =
-                        self.mods(n).into_iter().map(|m| self.modifier(m)).collect();
-                    let ty = n.child_by_field_name("type").unwrap();
-                    let field = r(
-                        "fieldDeclaration",
-                        vec![
-                            self.type_type(ty),
-                            self.declarators(&k),
-                            self.t(k[k.len() - 1]),
-                        ],
-                    );
-                    c.push(r("memberDeclaration", vec![field]));
-                    r("classBodyDeclaration", c)
-                }
-                _ => self.class_body_decl(n),
-            });
-        }
+        let mut c: Vec<J> = k.into_iter().map(|n| self.unit_item(n)).collect();
         c.push(eof);
         r(
             if compact {
@@ -67,6 +24,60 @@ impl B<'_, '_> {
             },
             c,
         )
+    }
+
+    fn modular_items(&self, k: &[Node]) -> Vec<J> {
+        k.iter()
+            .map(|n| {
+                if n.kind() == "import_declaration" {
+                    self.import(*n)
+                } else {
+                    self.module(*n)
+                }
+            })
+            .collect()
+    }
+
+    fn unit_item(&self, n: Node) -> J {
+        match n.kind() {
+            "package_declaration" => self.package_declaration(n),
+            "import_declaration" => self.import(n),
+            ";" => self.t(n),
+            _ if is_decl(n) => self.type_declaration(n),
+            "local_variable_declaration" => self.top_level_field(n),
+            _ => self.class_body_decl(n),
+        }
+    }
+
+    fn package_declaration(&self, n: Node) -> J {
+        let p = ch(n)
+            .into_iter()
+            .map(|x| match x.kind() {
+                "package" | ";" => self.t(x),
+                _ if is_annotation(x) => self.annotation(x),
+                _ => self.qualified_name(x),
+            })
+            .collect();
+        r("packageDeclaration", p)
+    }
+
+    /// A field written at the top of a compact unit.
+    fn top_level_field(&self, n: Node) -> J {
+        let k = ch(n);
+        let mut c: Vec<J> = self.mods(n).into_iter().map(|m| self.modifier(m)).collect();
+        let Some(ty) = n.child_by_field_name("type") else {
+            return absent();
+        };
+        let field = r(
+            "fieldDeclaration",
+            vec![
+                self.type_type(ty),
+                self.declarators(&k),
+                self.t(k[k.len() - 1]),
+            ],
+        );
+        c.push(r("memberDeclaration", vec![field]));
+        r("classBodyDeclaration", c)
     }
 
     pub(super) fn import(&self, n: Node) -> J {

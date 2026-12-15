@@ -35,7 +35,9 @@ fn case_patterns<'t>(k: &[Node<'t>]) -> Option<Vec<Node<'t>>> {
 
 impl B<'_, '_> {
     pub(super) fn switch_as_expression(&self, s: Node) -> bool {
-        let body = s.child_by_field_name("body").unwrap();
+        let Some(body) = s.child_by_field_name("body") else {
+            return false;
+        };
         let groups: Vec<Node> = ch(body)
             .into_iter()
             .filter(|g| g.kind() != "{" && g.kind() != "}")
@@ -93,8 +95,10 @@ impl B<'_, '_> {
                 c.push(r("switchBlockStatementGroup", std::mem::take(&mut gc)));
             }
         }
-        let body = s.child_by_field_name("body").unwrap();
-        c.push(self.t(ch(body).last().copied().unwrap()));
+        let Some(body) = s.child_by_field_name("body") else {
+            return;
+        };
+        c.extend(ch(body).last().map(|&last| self.t(last)));
     }
 
     pub(super) fn old_label(&self, l: Node) -> J {
@@ -161,8 +165,10 @@ impl B<'_, '_> {
                 c.push(r("switchLabeledRule", rc));
             }
         }
-        let body = s.child_by_field_name("body").unwrap();
-        c.push(self.t(ch(body).last().copied().unwrap()));
+        let Some(body) = s.child_by_field_name("body") else {
+            return Vec::new();
+        };
+        c.extend(ch(body).last().map(|&last| self.t(last)));
         c
     }
 

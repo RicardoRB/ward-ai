@@ -9,71 +9,49 @@ impl B<'_, '_> {
     pub(super) fn jsx(&self, n: Node) -> J {
         match n.kind() {
             "jsx_self_closing_element" => r("jsxElement", vec![self.jsx_self_closing(n)]),
-            "jsx_element" => {
-                let open = field(n, "open_tag");
-                let fragment = open.is_some_and(|o| field(o, "name").is_none());
-                let mut children = Vec::new();
-                let parts = ch(n);
-                let mut pos = None;
-                for c in &parts {
-                    if Some(*c) == open {
-                        if fragment {
-                            let tokens = ch(*c);
-                            children.push(self.tk(
-                                "JsxOpenLt",
-                                tokens[0].start_byte(),
-                                tokens[0].end_byte(),
-                            ));
-                            if let Some(gt) = tokens.last() {
-                                children.push(self.tk("JsxTagEnd", gt.start_byte(), gt.end_byte()));
-                            }
-                        } else {
-                            children.push(self.jsx_opening(*c));
-                        }
-                        pos = Some(c.end_byte());
-                        continue;
-                    }
-                    if c.kind() == "jsx_closing_element" {
-                        self.jsx_text_gap(pos, c.start_byte(), &mut children);
-                        if fragment {
-                            let tokens = ch(*c);
-                            children.push(self.tk(
-                                "'</'",
-                                tokens[0].start_byte(),
-                                tokens[0].end_byte(),
-                            ));
-                            if let Some(gt) = tokens.last() {
-                                children.push(self.tk(
-                                    "JsxClosingTagEnd",
-                                    gt.start_byte(),
-                                    gt.end_byte(),
-                                ));
-                            }
-                        } else {
-                            children.push(self.jsx_closing(*c));
-                        }
-                        pos = None;
-                        continue;
-                    }
-                    // A bare `&` that tree-sitter cannot read as an entity is text as well.
-                    if c.kind() == "jsx_text"
-                        || c.kind() == "html_character_reference"
-                        || c.is_error()
-                    {
-                        continue;
-                    }
-                    self.jsx_text_gap(pos, c.start_byte(), &mut children);
-                    children.push(self.jsx_child(*c));
-                    pos = Some(c.end_byte());
-                }
-                if fragment {
-                    r("jsxElement", vec![r("jsxFragment", children)])
-                } else {
-                    r("jsxElement", children)
-                }
-            }
+            "jsx_element" => self.jsx_full_element(n),
             _ => r("jsxElement", vec![self.t(n)]),
         }
+    }
+
+    fn jsx_full_element(&self, n: Node) -> J {
+        let open = field(n, "open_tag");
+        let fragment = open.is_some_and(|o| field(o, "name").is_none());
+        let mut children = Vec::new();
+        let mut pos = None;
+        for c in &ch(n) {
+            if Some(*c) == open {
+                children.extend(if fragment { self.jsx_fragment_open(*c) } else { vec![self.jsx_opening(*c)] });
+                pos = Some(c.end_byte());
+            } else if c.kind() == "jsx_closing_element" {
+                self.jsx_text_gap(pos, c.start_byte(), &mut children);
+                children.extend(if fragment { self.jsx_fragment_close(*c) } else { vec![self.jsx_closing(*c)] });
+                pos = None;
+            } else if !is_jsx_text(*c) {
+                self.jsx_text_gap(pos, c.start_byte(), &mut children);
+                children.push(self.jsx_child(*c));
+                pos = Some(c.end_byte());
+            }
+        }
+        if fragment {
+            r("jsxElement", vec![r("jsxFragment", children)])
+        } else {
+            r("jsxElement", children)
+        }
+    }
+
+    fn jsx_fragment_open(&self, c: Node) -> Vec<J> {
+        let tokens = ch(c);
+        let mut out = vec![self.tk("JsxOpenLt", tokens[0].start_byte(), tokens[0].end_byte())];
+        out.extend(tokens.last().map(|gt| self.tk("JsxTagEnd", gt.start_byte(), gt.end_byte())));
+        out
+    }
+
+    fn jsx_fragment_close(&self, c: Node) -> Vec<J> {
+        let tokens = ch(c);
+        let mut out = vec![self.tk("'</'", tokens[0].start_byte(), tokens[0].end_byte())];
+        out.extend(tokens.last().map(|gt| self.tk("JsxClosingTagEnd", gt.start_byte(), gt.end_byte())));
+        out
     }
 
     /// The text between two children: one `JsxText` token, as the lexer reads `~[{<]+`.
@@ -222,4 +200,10 @@ impl B<'_, '_> {
         }
         r("jsxAttribute", vec![r("jsxSpreadAttribute", children)])
     }
+}
+
+/// Text that the gap between two children already covers: a bare `&` that tree-sitter cannot read
+/// as an entity is text as well.
+fn is_jsx_text(c: Node) -> bool {
+    c.kind() == "jsx_text" || c.kind() == "html_character_reference" || c.is_error()
 }
