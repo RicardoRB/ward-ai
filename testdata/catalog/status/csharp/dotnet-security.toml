@@ -13,7 +13,7 @@ hard-coded-certificate = "implemented"
 hard-coded-encryption-key = "implemented"
 header-checking-disabled = "implemented"
 information-disclosure-flow = { status = "planned", issue = "#1232" }
-insecure-xml-processing = { status = "planned", issue = "#678" }
+insecure-xml-processing = "implemented"
 javascript-serializer-type-resolver = "implemented"
 kdf-iteration-count-from-flow = { status = "planned", issue = "#1232" }
 platform-invoke-search-paths-missing = "implemented"
@@ -24,16 +24,17 @@ request-validation-disabled = "implemented"
 schannel-strong-crypto-disabled = "implemented"
 sealed-method-for-private-interface = { status = "planned", issue = "#678" }
 security-protocol-selection-disabled = "implemented"
-serialized-type-with-pointer-field = { status = "planned", issue = "#678" }
+serialized-type-with-pointer-field = "implemented"
 shared-access-signature-over-http = "implemented"
 token-validator-always-true = "implemented"
 unsafe-dataset-in-deserialized-graph = { status = "planned", issue = "#1232" }
-unsafe-dataset-in-serializable-type = { status = "planned", issue = "#678" }
+unsafe-dataset-in-serializable-type = "implemented"
 unsafe-dll-search-path = "implemented"
 view-state-user-key-missing = { status = "planned", issue = "#678" }
 weak-pbkdf2-hash = "implemented"
 weak-pbkdf2-iterations = "implemented"
-xml-parsed-without-xml-reader = { status = "planned", issue = "#678" }
+xml-parsed-without-xml-reader = "implemented"
 xml-schema-added-by-url = "implemented"
+xml-schema-and-validating-reader-without-xml-reader = { status = "planned", issue = "#678" }
 xsl-transform-usage = "implemented"
 xslt-script-enabled = "implemented"

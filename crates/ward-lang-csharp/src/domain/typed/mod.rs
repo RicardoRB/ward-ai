@@ -4,6 +4,7 @@
 
 mod case_only;
 mod could_be_static;
+mod dataset_member;
 mod equatable;
 mod explicit_interface;
 mod has_flag;
@@ -12,15 +13,19 @@ mod library;
 mod logging;
 mod operator_alternate;
 mod overridable_call;
+mod pointer_field;
 mod property_get_method;
 mod root_store_add;
+mod serialized;
 mod should_be_property;
 mod spans;
 mod streams;
 mod tasks;
 mod tree;
 mod unused_field;
+mod xml_derived_default;
 mod xml_schema_by_url;
+mod xml_without_reader;
 
 pub(crate) use tree::{DEFERRED, Member, TypeDecl, type_declarations};
 pub(crate) use case_only::identifiers_differ_by_case_only;
@@ -86,6 +91,10 @@ const RULES: &[(&str, Entry)] = &[
     ("has-flag-wrong-enum-argument", (has_flag::KINDS, &[FactKind::Type], has_flag::find)),
     ("xml-schema-added-by-url", (&["primary_expression", "argument_value"], &[FactKind::Type], xml_schema_by_url::find)),
     ("certificate-added-to-root-store", (&["primary_expression", "simple_name", "object_creation_expression"], &[FactKind::Type], root_store_add::find)),
+    ("unsafe-dataset-in-serializable-type", (serialized::KINDS, &[FactKind::Members], dataset_member::find)),
+    ("serialized-type-with-pointer-field", (serialized::KINDS, &[FactKind::Members], pointer_field::find)),
+    ("insecure-xml-processing", (&["class_declaration"], &[FactKind::Members], xml_derived_default::find)),
+    ("xml-parsed-without-xml-reader", (xml_without_reader::KINDS, &[FactKind::Type], xml_without_reader::find)),
 ];
 
 /// The check of the rule called `name`, reporting `message`.

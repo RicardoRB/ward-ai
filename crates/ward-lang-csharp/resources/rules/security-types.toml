@@ -28,3 +28,55 @@ check = "csharp-typed"
 rule = "certificate-added-to-root-store"
 message = "a certificate added to the root store is trusted for every site and program of the machine or user; add it to a store of its own, or leave trust to the operator"
 '''
+
+[[rules]]
+id = "ward:csharp/xml-parsed-without-xml-reader"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "xml-parsed-without-xml-reader"
+message = "the library builds the reader for this stream, text reader or path, so the call cannot prohibit document type definitions; create an XmlReader with DTD processing prohibited and pass that"
+'''
+
+[[rules]]
+id = "ward:csharp/serialized-type-with-pointer-field"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "serialized-type-with-pointer-field"
+message = "a pointer in a serializable type is written and read back as an address, so crafted data can aim it anywhere; keep the pointer out of the serialized state, mark it NonSerialized or make it static"
+'''
+
+[[rules]]
+id = "ward:csharp/unsafe-dataset-in-serializable-type"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "unsafe-dataset-in-serializable-type"
+message = "a serialized member of type DataSet or DataTable lets untrusted data build arbitrary objects or exhaust resources when it is deserialized; serialize plain data types instead, or keep this member out of the serialized state"
+'''
+
+[[rules]]
+id = "ward:csharp/insecure-xml-processing"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "insecure-xml-processing"
+message = "a class derived from XmlDocument or XmlTextReader keeps the default resolver unless its constructor replaces it, so documents can pull external resources; set XmlResolver to null in every constructor"
+'''

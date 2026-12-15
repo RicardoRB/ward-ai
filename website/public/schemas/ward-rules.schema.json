@@ -3274,6 +3274,25 @@
         }
       }
     },
+    "ward:csharp/insecure-xml-processing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/interface-name-prefix": {
       "type": "object",
       "additionalProperties": false,
@@ -5283,6 +5302,25 @@
         }
       }
     },
+    "ward:csharp/serialized-type-with-pointer-field": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/server-side-request-forgery": {
       "type": "object",
       "additionalProperties": false,
@@ -6444,6 +6482,25 @@
         }
       }
     },
+    "ward:csharp/unsafe-dataset-in-serializable-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/unsafe-dll-search-path": {
       "type": "object",
       "additionalProperties": false,
@@ -7084,6 +7141,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:csharp/xml-parsed-without-xml-reader": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -118320,6 +118396,7 @@
               "csharp.inline-out-variable",
               "csharp.insecure-cookie",
               "csharp.insecure-random",
+              "csharp.insecure-xml-processing",
               "csharp.interface-name-prefix",
               "csharp.interpolation-to-string",
               "csharp.javascript-serializer-type-resolver",
@@ -118422,6 +118499,7 @@
               "csharp.schannel-strong-crypto-disabled",
               "csharp.security-protocol-selection-disabled",
               "csharp.self-assigned-member",
+              "csharp.serialized-type-with-pointer-field",
               "csharp.server-side-request-forgery",
               "csharp.session-attribute-injection",
               "csharp.settable-collection-property",
@@ -118481,6 +118559,7 @@
               "csharp.type-parameter-name-prefix",
               "csharp.unauthenticated-cbc",
               "csharp.unbound-generic-in-nameof",
+              "csharp.unsafe-dataset-in-serializable-type",
               "csharp.unsafe-dll-search-path",
               "csharp.unsafe-framework-trust",
               "csharp.unsafe-reflection",
@@ -118513,6 +118592,7 @@
               "csharp.xaml-injection",
               "csharp.xml-external-entities",
               "csharp.xml-injection",
+              "csharp.xml-parsed-without-xml-reader",
               "csharp.xml-schema-added-by-url",
               "csharp.xpath-injection",
               "csharp.xsl-transform-usage",
@@ -124332,6 +124412,7 @@
               "csharp.inline-out-variable",
               "csharp.insecure-cookie",
               "csharp.insecure-random",
+              "csharp.insecure-xml-processing",
               "csharp.interface-name-prefix",
               "csharp.interpolation-to-string",
               "csharp.javascript-serializer-type-resolver",
@@ -124434,6 +124515,7 @@
               "csharp.schannel-strong-crypto-disabled",
               "csharp.security-protocol-selection-disabled",
               "csharp.self-assigned-member",
+              "csharp.serialized-type-with-pointer-field",
               "csharp.server-side-request-forgery",
               "csharp.session-attribute-injection",
               "csharp.settable-collection-property",
@@ -124493,6 +124575,7 @@
               "csharp.type-parameter-name-prefix",
               "csharp.unauthenticated-cbc",
               "csharp.unbound-generic-in-nameof",
+              "csharp.unsafe-dataset-in-serializable-type",
               "csharp.unsafe-dll-search-path",
               "csharp.unsafe-framework-trust",
               "csharp.unsafe-reflection",
@@ -124525,6 +124608,7 @@
               "csharp.xaml-injection",
               "csharp.xml-external-entities",
               "csharp.xml-injection",
+              "csharp.xml-parsed-without-xml-reader",
               "csharp.xml-schema-added-by-url",
               "csharp.xpath-injection",
               "csharp.xsl-transform-usage",
@@ -130689,6 +130773,9 @@
             "insecure-random": {
               "$ref": "#/$defs/ward:csharp~1insecure-random"
             },
+            "insecure-xml-processing": {
+              "$ref": "#/$defs/ward:csharp~1insecure-xml-processing"
+            },
             "interface-name-prefix": {
               "$ref": "#/$defs/ward:csharp~1interface-name-prefix"
             },
@@ -130995,6 +131082,9 @@
             "self-assigned-member": {
               "$ref": "#/$defs/ward:csharp~1self-assigned-member"
             },
+            "serialized-type-with-pointer-field": {
+              "$ref": "#/$defs/ward:csharp~1serialized-type-with-pointer-field"
+            },
             "server-side-request-forgery": {
               "$ref": "#/$defs/ward:csharp~1server-side-request-forgery"
             },
@@ -131172,6 +131262,9 @@
             "unbound-generic-in-nameof": {
               "$ref": "#/$defs/ward:csharp~1unbound-generic-in-nameof"
             },
+            "unsafe-dataset-in-serializable-type": {
+              "$ref": "#/$defs/ward:csharp~1unsafe-dataset-in-serializable-type"
+            },
             "unsafe-dll-search-path": {
               "$ref": "#/$defs/ward:csharp~1unsafe-dll-search-path"
             },
@@ -131267,6 +131360,9 @@
             },
             "xml-injection": {
               "$ref": "#/$defs/ward:csharp~1xml-injection"
+            },
+            "xml-parsed-without-xml-reader": {
+              "$ref": "#/$defs/ward:csharp~1xml-parsed-without-xml-reader"
             },
             "xml-schema-added-by-url": {
               "$ref": "#/$defs/ward:csharp~1xml-schema-added-by-url"
