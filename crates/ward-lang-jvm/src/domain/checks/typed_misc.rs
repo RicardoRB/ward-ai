@@ -1,5 +1,5 @@
 //! Small typed checks: calls on arrays, ignored results, enum use, logging and cookies.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::name;
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants, descendants};
 use std::collections::BTreeSet;

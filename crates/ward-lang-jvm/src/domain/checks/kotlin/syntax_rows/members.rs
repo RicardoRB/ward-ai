@@ -4,7 +4,7 @@ use super::{Options, child, function_name, has_modifier, has_token, member_funct
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const ANY_OR_NULL: &str = "Any?";

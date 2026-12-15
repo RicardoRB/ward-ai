@@ -16,6 +16,8 @@ verify-shared = []
 ward-analysis-api = { path = "../ward-analysis-api" }
 # Java regex semantics (#1038): every rule pattern goes through `java_compat` before it compiles.
 fancy-regex = "0.16"
+# The built-in patterns of the language crates that need no Java semantics.
+regex = "1"
 # Rule files and `ward-rules.toml`; `preserve_order` keeps the order of the tables, which the
 # problem messages follow.
 toml = { version = "1", features = ["preserve_order"] }

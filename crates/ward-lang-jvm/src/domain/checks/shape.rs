@@ -1,5 +1,5 @@
 //! More Java checks that read only the shape of the tree.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::members;
 use super::support::{Find, FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;

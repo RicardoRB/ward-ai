@@ -6,18 +6,18 @@ use crate::domain::checks::lint::text::{has_token, last, nodes_of, text_of};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, TypeRef, UnitTypeFacts};
-use crate::domain::pattern::Pattern;
+use ward_analysis_engine::domain::regex::Builtin;
 
 const FUNCTION_DECLARATION: &str = "functionDeclaration";
 const ARROW_FUNCTION: &str = "arrowFunctionDeclaration";
 const FUNCTIONS: [&str; 3] = [FUNCTION_DECLARATION, ARROW_FUNCTION, "anonymousFunction"];
 
-static VOID_ANNOTATION: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new(":\\s*void"));
-static PROMISE_RESULT: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new("=>\\s*Promise\\b"));
-static VOID_RESULT: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new("=>\\s*void$"));
+static VOID_ANNOTATION: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new(":\\s*void"));
+static PROMISE_RESULT: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("=>\\s*Promise\\b"));
+static VOID_RESULT: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("=>\\s*void$"));
 
 /// Every promise that flows into a void return of the unit.
 pub(super) fn void_promises<'a>(

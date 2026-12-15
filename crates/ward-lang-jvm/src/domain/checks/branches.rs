@@ -1,5 +1,5 @@
 //! Java checks on `switch` groups and boolean expressions.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{kid, kids, name};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;

@@ -1,5 +1,5 @@
 //! Java checks on the shape of classes: constructors, equals, loggers, injection.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{
     annotation_texts, array_names, field_names, imported, is_object, kid, members_of, methods_of,
     modifiers, name, parameter_types, resolves, simple_name,

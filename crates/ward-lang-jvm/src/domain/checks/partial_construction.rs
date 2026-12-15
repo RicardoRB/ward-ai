@@ -1,7 +1,7 @@
 //! Double-checked locking on a volatile field that publishes a partly built object: inside the
 //! inner null test, the field is assigned and then used again, by a field store or an array
 //! store through it, before the lock is released. Primitive and `String` fields are skipped.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, members_of};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;

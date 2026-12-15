@@ -1,7 +1,7 @@
 //! Java checks on declarations and the comments around them: a Javadoc tag that contradicts the
 //! method, a suppression with no reason, a type parameter that hides a type, a `main` that the
 //! launcher does not take, a lock on an unrelated class, and a format string kept in a constant.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::javadoc::{MODIFIER_KINDS, documented_by, is_javadoc, kinds_of, tags_of};
 use super::jnodes::{
     holder_modifiers, imported, kid, kids, members_of, name, parameter_types, simple_name,

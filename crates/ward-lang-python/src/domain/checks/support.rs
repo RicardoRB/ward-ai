@@ -2,7 +2,7 @@
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{FlowView, RuleCheck, ScopeView, UnitViews};
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// A place a check found; `{value}` in the rule message becomes `value`.

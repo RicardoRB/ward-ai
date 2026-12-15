@@ -9,21 +9,21 @@ use super::syntax::spaced;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use crate::domain::pattern::{Pattern, pattern};
+use ward_analysis_engine::domain::regex::Builtin;
 
-static NAMED: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("import\\s*(?:type\\s*)?\\{([^}]*)}\\s*from\\s*['\"]([^'\"]+)['\"]"));
-static DEFAULT: LazyLock<Pattern> = LazyLock::new(|| {
-    pattern("import\\s*(?:type\\s*)?(\\w+)\\s*(?:,\\s*\\{[^}]*}\\s*)?from\\s*['\"]([^'\"]+)['\"]")
+static NAMED: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("import\\s*(?:type\\s*)?\\{([^}]*)}\\s*from\\s*['\"]([^'\"]+)['\"]"));
+static DEFAULT: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("import\\s*(?:type\\s*)?(\\w+)\\s*(?:,\\s*\\{[^}]*}\\s*)?from\\s*['\"]([^'\"]+)['\"]")
 });
-static NAMESPACE: LazyLock<Pattern> = LazyLock::new(|| {
-    pattern("import\\s*(?:type\\s*)?\\*\\s*as\\s*(\\w+)\\s*from\\s*['\"]([^'\"]+)['\"]")
+static NAMESPACE: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("import\\s*(?:type\\s*)?\\*\\s*as\\s*(\\w+)\\s*from\\s*['\"]([^'\"]+)['\"]")
 });
-static REQUIRE: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("^(\\w+)\\s*=\\s*require\\s*\\(\\s*['\"]([^'\"]+)['\"]\\s*\\)"));
-static REQUIRE_DESTRUCTURED: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("^\\{([^}]*)}\\s*=\\s*require\\s*\\(\\s*['\"]([^'\"]+)['\"]\\s*\\)"));
-static TYPE_ONLY: LazyLock<Pattern> = LazyLock::new(|| pattern("^type\\s+"));
+static REQUIRE: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^(\\w+)\\s*=\\s*require\\s*\\(\\s*['\"]([^'\"]+)['\"]\\s*\\)"));
+static REQUIRE_DESTRUCTURED: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^\\{([^}]*)}\\s*=\\s*require\\s*\\(\\s*['\"]([^'\"]+)['\"]\\s*\\)"));
+static TYPE_ONLY: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("^type\\s+"));
 
 /// The imports of one file.
 #[derive(Debug, Clone, Default)]

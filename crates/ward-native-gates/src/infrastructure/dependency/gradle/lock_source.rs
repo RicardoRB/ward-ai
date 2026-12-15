@@ -6,12 +6,12 @@ use super::{lockfiles, modules};
 use crate::domain::dependency::{DependencyInventory, DependencySource, Ecosystem, InventoryError, ModuleDependencies, PackageId};
 use crate::domain::module_builder::ModuleBuilder;
 use crate::domain::project::Project;
-use crate::infrastructure::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-static LOCK_ALL: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"lockAllConfigurations\s*\(\s*\)"));
+static LOCK_ALL: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"lockAllConfigurations\s*\(\s*\)"));
 const CONVENTION_SUFFIXES: [&str; 4] = [".kts", ".gradle", ".kt", ".groovy"];
 
 /// The Gradle inventory of a gate that never starts Gradle: the lockfiles, or an error that names

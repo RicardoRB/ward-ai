@@ -1,5 +1,5 @@
 //! Navigation helpers over Java declarations that several checks share.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::members;
 use super::support::all_descendants;
 use std::collections::BTreeSet;

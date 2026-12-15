@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
-use crate::domain::pattern::Pattern;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const EXPRESSION: &str = "singleExpression";
@@ -267,12 +267,12 @@ const MERGEABLE: [(&str, &str); 4] = [
     ("functionDeclaration", "function"),
 ];
 
-static GLOBAL: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new("^(declare)?global\\b"));
-static AMBIENT_MODULE: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new("^(declare)?module[\"']"));
-static DEFINITION_FILE: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new("\\.d\\.([cm]?ts|.*\\.ts)$")
+static GLOBAL: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^(declare)?global\\b"));
+static AMBIENT_MODULE: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^(declare)?module[\"']"));
+static DEFINITION_FILE: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("\\.d\\.([cm]?ts|.*\\.ts)$")
 });
 
 /// Reports the TypeScript namespaces of typescript-eslint's `no-namespace`. A global augmentation
@@ -466,8 +466,8 @@ impl RuleCheck for ThisAliasCheck {
     }
 }
 
-static ARRAY: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new("(Readonly)?Array<.*>"));
+static ARRAY: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("(Readonly)?Array<.*>"));
 
 /// Reports the `any` keyword of a type, but not in a rest parameter array when allowed.
 #[derive(Debug, Clone)]

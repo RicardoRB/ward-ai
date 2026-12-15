@@ -8,7 +8,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::rule::FactNeed;
 use ward_analysis_engine::domain::check::{text, visits};
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 
 const CLASS: &str = "classDeclaration";
 

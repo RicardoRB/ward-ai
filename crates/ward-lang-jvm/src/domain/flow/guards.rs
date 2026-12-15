@@ -2,7 +2,7 @@
 //! branch where `"a".equals(value) || "b".equals(value)` holds, the value is one of the listed
 //! ones, which the flow records as a clean write (and, after an exiting `if`, a mark).
 
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::fields::Field;
 use super::syntax::{all_of, is_logical, parts, text, unwrap};
 use std::collections::HashSet;

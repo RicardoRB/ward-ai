@@ -1,6 +1,6 @@
 //! Strings built from a constant host and a query: concatenations and `format` calls.
 
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::syntax::{parts, text};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};

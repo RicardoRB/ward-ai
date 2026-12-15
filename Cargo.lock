@@ -695,6 +695,7 @@ version = "0.13.0"
 dependencies = [
  "fancy-regex",
  "log",
+ "regex",
  "serde_json",
  "toml",
  "ward-analysis-api",

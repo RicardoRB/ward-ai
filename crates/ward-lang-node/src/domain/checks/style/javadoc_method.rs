@@ -7,21 +7,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
-use crate::domain::pattern::Pattern;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 use crate::domain::syntax::text;
 
-static PARAM: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new("@param\\s+(?:\\{[^}]*\\}\\s*)?\\[?([A-Za-z_$][\\w$]*)")
+static PARAM: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("@param\\s+(?:\\{[^}]*\\}\\s*)?\\[?([A-Za-z_$][\\w$]*)")
 });
 /// A block that declares a type (`@callback`, `@typedef`) documents no function below it.
-static TYPE_BLOCK: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new("@(?:callback|typedef)\\b"));
-static TYPE_TAG: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new("@type\\b"));
-static RETURN: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new("@returns?\\b"));
+static TYPE_BLOCK: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("@(?:callback|typedef)\\b"));
+static TYPE_TAG: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("@type\\b"));
+static RETURN: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("@returns?\\b"));
 
 const METHODS: [&str; 3] = [
     "functionDeclaration",

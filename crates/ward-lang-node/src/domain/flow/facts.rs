@@ -12,24 +12,24 @@ use crate::domain::syntax::text;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use crate::domain::pattern::{Pattern, pattern};
+use ward_analysis_engine::domain::regex::Builtin;
 
-static COLLECTION: LazyLock<Pattern> = LazyLock::new(|| {
-    pattern(
+static COLLECTION: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(
         "^(?:const|let|var)([A-Za-z_$][\\w$]*)(?::[^=]+)?=(?:null|new(?:Map|Set)(?:<.*>)?\\(\\));?$",
     )
 });
-static CACHE: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("^(?:const|let|var)([A-Za-z_$][\\w$]*)(?::[^=]+)?=\\{\\};?$"));
-static TABLE: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("^(?:export)?const([\\w$]+)(?::[^=]+)?=(.+?);?$"));
-static STRINGS: LazyLock<Pattern> = LazyLock::new(|| pattern("'[^']*'|\"[^\"]*\"|`[^`$]*`"));
-static KEYS: LazyLock<Pattern> = LazyLock::new(|| pattern("[A-Za-z_$][\\w$]*(?=:)"));
-static WORDS: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("new(?:Map|Set)|true|false|null|undefined"));
-static IDENTIFIER: LazyLock<Pattern> = LazyLock::new(|| pattern("[A-Za-z_$]"));
-static SHAPE: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("^(?:new(?:Map|Set))?[\\[{(].*[\\]})]$"));
+static CACHE: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^(?:const|let|var)([A-Za-z_$][\\w$]*)(?::[^=]+)?=\\{\\};?$"));
+static TABLE: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^(?:export)?const([\\w$]+)(?::[^=]+)?=(.+?);?$"));
+static STRINGS: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("'[^']*'|\"[^\"]*\"|`[^`$]*`"));
+static KEYS: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("[A-Za-z_$][\\w$]*(?=:)"));
+static WORDS: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("new(?:Map|Set)|true|false|null|undefined"));
+static IDENTIFIER: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("[A-Za-z_$]"));
+static SHAPE: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^(?:new(?:Map|Set))?[\\[{(].*[\\]})]$"));
 
 const METHODS: [&str; 8] = [
     "has", "get", "keys", "values", "entries", "delete", "clear", "set",
@@ -161,7 +161,7 @@ fn is_table(value: &str) -> bool {
 }
 
 /// `text` with every match of `pattern` replaced, like `Matcher#replaceAll` with a plain string.
-pub(super) fn replace_all(pattern: &Pattern, text: &str, with: &str) -> String {
+pub(super) fn replace_all(pattern: &Builtin, text: &str, with: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::new();
     let mut last = 0;

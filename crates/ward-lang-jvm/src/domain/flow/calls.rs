@@ -1,6 +1,6 @@
 //! Call arguments, creations and the calls whose result the flow can trust.
 
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::syntax::{all_of, first_of, parts, text};
 use super::types::TypeNames;
 use std::sync::LazyLock;

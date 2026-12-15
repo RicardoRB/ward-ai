@@ -1,7 +1,7 @@
 //! The allow-list guards of Kotlin: an `if` that leaves unless a value is in a constant
 //! collection, and a `require` or `check` of the same; the value counts as clean after them.
 
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::syntax::{child, children, unwrap};
 use std::collections::HashSet;
 use std::sync::LazyLock;

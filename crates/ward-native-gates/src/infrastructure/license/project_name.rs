@@ -5,7 +5,7 @@
 
 use crate::domain::project::{BuildTool, Project, ProjectNameReader};
 use crate::infrastructure::xml;
-use crate::infrastructure::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::fs;
 use std::path::Path;
 
@@ -82,7 +82,7 @@ fn cargo(root: &Path) -> Option<String> {
 }
 
 fn swift(root: &Path) -> Option<String> {
-    let package = Pattern::new(r#"Package\s*\(\s*name:\s*"([^"]+)""#);
+    let package = StdBuiltin::new(r#"Package\s*\(\s*name:\s*"([^"]+)""#);
     let text = fs::read_to_string(root.join("Package.swift")).ok()?;
     package.captures(&text).map(|found| found[1].to_owned())
 }

@@ -1,5 +1,5 @@
 //! Small checks: InlineMe bodies, non-runtime annotation lookups and AutoValue subclasses.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{annotation_simple_name, annotation_texts, kid, kids, members_of, name};
 use super::members;
 use super::support::{FindBoxed, Hit, TypedHitFind};

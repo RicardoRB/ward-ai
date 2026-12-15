@@ -1,7 +1,7 @@
 //! A comparison of a value with `Integer.MIN_VALUE` or `Integer.MAX_VALUE` that is always true or
 //! always false. When the value is a name declared `long`, `float` or `double`, or a cast to one
 //! of them, the comparison is a real range check and is not reported.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::declared_types::declared_type;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::{text, visits};

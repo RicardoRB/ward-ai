@@ -1,5 +1,5 @@
 //! Checks on the type of a lock or of the operands of an identity comparison.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::support::TypedFind;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;

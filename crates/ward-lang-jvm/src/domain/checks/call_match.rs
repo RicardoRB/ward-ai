@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, FactKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{Visit, selects, spaced_text, text, visits};
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";

@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, TypeMembers, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const OBJECT: &str = "java.lang.Object";

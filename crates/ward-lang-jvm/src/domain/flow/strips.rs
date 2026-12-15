@@ -1,6 +1,6 @@
 //! Calls that strip every line break from a string: `replace` and `replaceAll` chains.
 
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use std::sync::LazyLock;
 use ward_analysis_engine::domain::regex::JavaRegex;
 

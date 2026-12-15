@@ -3,7 +3,7 @@
 //!
 //! shortcut: only appends of a string literal to the variable count, by the literal's written
 //! length; other appends count as nothing and nested blocks are not searched.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::{text, visits};
 

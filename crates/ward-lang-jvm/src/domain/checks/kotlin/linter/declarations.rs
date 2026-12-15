@@ -4,7 +4,7 @@ use crate::domain::checks::kotlin::support::{expression, file_start, statements,
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, Visit, leaves, text, visits};
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const PROPERTY: &str = "propertyDeclaration";

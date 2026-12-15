@@ -12,19 +12,19 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{
     ControlFlowBuilder, FlowSite, FlowSiteKind, SyntaxNode, VariableAccess,
 };
-use crate::domain::pattern::Pattern;
+use ward_analysis_engine::domain::regex::Builtin;
 
 const RETURNED: &str = "<returned>";
 const NAME: &str = "([A-Za-z_$][\\w$]*)";
 
-static MEMBER_TEST: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new(&format!("^{NAME}\\.has\\({NAME}\\)$"))
+static MEMBER_TEST: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(&format!("^{NAME}\\.has\\({NAME}\\)$"))
 });
-static RETURN_NAME: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new(&format!("^return{NAME};?$"))
+static RETURN_NAME: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(&format!("^return{NAME};?$"))
 });
-static RETURN_NULL: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new("^return(?:null|undefined)?;?$")
+static RETURN_NULL: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("^return(?:null|undefined)?;?$")
 });
 
 /// The return marks of one body.

@@ -2,15 +2,15 @@
 //! their `-r` includes and the `# via` notes that tell a transitive package from a declared one.
 
 use super::names::normalize;
-use crate::infrastructure::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::HashSet;
 use crate::domain::path::normalized;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-static PIN: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(?:===|==)\s*([^\s,;*]+)$"));
-static HASH: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\s--hash[= ]\S+"));
-static INCLUDE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^(?:-r|--requirement|-c|--constraint)\s*=?\s*(\S+)$"));
+static PIN: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(?:===|==)\s*([^\s,;*]+)$"));
+static HASH: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"\s--hash[= ]\S+"));
+static INCLUDE: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"^(?:-r|--requirement|-c|--constraint)\s*=?\s*(\S+)$"));
 const VIA: &str = "via";
 
 #[derive(Debug, Clone, PartialEq, Eq)]

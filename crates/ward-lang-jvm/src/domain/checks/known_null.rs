@@ -2,7 +2,7 @@
 //! `null` or as a new object and never assigned again, or a variable inside the branch of an `if`
 //! that tests it against `null`. Only a variable that the branch or the rest of its block never
 //! assigns is followed; anything else means no finding.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};

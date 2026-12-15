@@ -7,9 +7,9 @@ mod returns;
 
 pub use checks::{ForKvMapCheck, GetFirstCheck, LenZeroCheck, MapCloneCheck, RedundantClosureCheck};
 
-use super::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 
 /// A pattern written with Java's ASCII `\w`, which the `regex` crate reads as Unicode.
-pub(crate) fn ascii(pattern: &str) -> Pattern {
-    Pattern::new(&pattern.replace(r"\w", "[0-9A-Za-z_]"))
+pub(crate) fn ascii(pattern: &str) -> StdBuiltin {
+    StdBuiltin::new(&pattern.replace(r"\w", "[0-9A-Za-z_]"))
 }

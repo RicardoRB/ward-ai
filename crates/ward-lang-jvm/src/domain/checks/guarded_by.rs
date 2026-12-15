@@ -1,5 +1,5 @@
 //! Access to a `@GuardedBy` field from a method that holds no lock.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{
     Member, annotation_simple_name, annotation_texts, field_names, holder_modifiers, members_of,
 };

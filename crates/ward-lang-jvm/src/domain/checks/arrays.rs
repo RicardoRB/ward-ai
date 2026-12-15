@@ -1,5 +1,5 @@
 //! The `array-range` check: a literal index, offset or length outside a local array.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::kid;
 use super::jsyntax::{assignment_target, assignments};
 use super::support::{FindBoxed, Hit, all_descendants};

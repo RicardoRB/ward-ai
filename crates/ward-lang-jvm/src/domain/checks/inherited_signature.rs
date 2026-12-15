@@ -1,7 +1,7 @@
 //! A method that looks like an override but takes parameter types of the same names from other
 //! packages, and a singleton that is cloneable only through a superclass. It reports nothing when
 //! the member facts are unknown.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{kid, name};
 use super::jsyntax::{class_members, method_of};
 use super::support::{TypedFind, descendants};

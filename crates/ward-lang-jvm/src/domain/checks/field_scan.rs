@@ -1,5 +1,5 @@
 //! Which fields each method reads and writes, under which lock, and which methods can run with none.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, holder_modifiers, imported, kid, members_of, resolves};
 use super::members;
 use super::support::all_descendants;

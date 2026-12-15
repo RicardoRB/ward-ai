@@ -1,5 +1,5 @@
 //! Checks on serializable classes and on the fields servlet-like classes keep.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, holder_modifiers};
 use super::jsyntax::{assignment_target, assignments};
 use super::members::{self, FIELD};

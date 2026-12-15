@@ -5,12 +5,12 @@ use super::support::{falls_off_end, first_leaf, graph_of, graphs_of, leaf_text, 
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, UnitViews};
-use crate::domain::pattern::Pattern;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// The array methods whose callback must return a value (`forEach` must not).
-static TARGET_METHODS: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new(
+static TARGET_METHODS: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(
         "every|filter|find(Last)?(Index)?|flatMap|forEach|map|reduce(Right)?|some|sort|toSorted",
     )
 });

@@ -1,6 +1,5 @@
 //! Domain layer: no I/O, depends on nothing above it.
 
-pub mod builtin_pattern;
 pub mod checks;
 pub mod digest;
 pub mod dependency;

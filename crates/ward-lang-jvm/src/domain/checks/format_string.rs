@@ -1,5 +1,5 @@
 //! The `format-string` check: a format literal against the arguments given for it.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::call_match::call_arguments;
 use super::format_constants;
 use super::support::{Hit, TypedHitFind};

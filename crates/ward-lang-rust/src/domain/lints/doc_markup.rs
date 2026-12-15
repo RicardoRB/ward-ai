@@ -5,22 +5,22 @@
 use super::Found;
 use super::doc_sections::{doc_runs, visit_siblings};
 use crate::domain::trees::text;
-use crate::domain::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// A link whose target starts on this line and has no closing parenthesis on it.
-static OPEN_TARGET: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"\[[^\]]*\]\([^)"'\s][^)"']*$"#));
+static OPEN_TARGET: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r#"\[[^\]]*\]\([^)"'\s][^)"']*$"#));
 /// A footnote reference `[^1]`, and the colon of a definition after it.
-static FOOTNOTE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\[\^(\d+)\](:?)"));
+static FOOTNOTE: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"\[\^(\d+)\](:?)"));
 /// The label of a footnote definition at the start of a line.
-static DEFINITION: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^\s*\[\^(\d+)\]:"));
+static DEFINITION: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"^\s*\[\^(\d+)\]:"));
 /// A link target in parentheses after the text of a link, and a reference definition.
-static TARGET: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\]\([^)]*\)|<[^>\s]*>"));
-static HTTP_LINK: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new(r"\[[^\]]*\]\(https?://[^)]*\)"));
-static REFERENCE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^\s*\[[^\]]+\]:"));
+static TARGET: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"\]\([^)]*\)|<[^>\s]*>"));
+static HTTP_LINK: LazyLock<StdBuiltin> =
+    LazyLock::new(|| StdBuiltin::new(r"\[[^\]]*\]\(https?://[^)]*\)"));
+static REFERENCE: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"^\s*\[[^\]]+\]:"));
 
 /// Names that look like items and are written in plain text, and the words of the Markdown a camel-case word is.
 const PLAIN_NAMES: [&str; 39] = [
@@ -160,7 +160,7 @@ pub(super) fn doc_suspicious_footnotes(root: &SyntaxNode) -> Vec<Found> {
             .filter_map(|line| DEFINITION.captures(&line.text).and_then(|c| c.get(1)).map(|m| m.as_str()))
             .collect();
         for (index, line) in prose(&lines) {
-            let missing = FOOTNOTE.captures_all(&line).into_iter().any(|c| {
+            let missing = FOOTNOTE.captures_iter(&line).any(|c| {
                 let start = c.get(0).map_or(0, |whole| whole.start());
                 let escaped = line[..start].ends_with('\\');
                 !escaped && c[2].is_empty() && !defined.contains(&c[1])

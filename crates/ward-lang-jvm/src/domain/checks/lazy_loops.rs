@@ -1,5 +1,5 @@
 //! Lazy initialization, loops whose condition cannot change, and private lambda fields.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::holder_modifiers;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;

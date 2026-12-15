@@ -4,7 +4,7 @@ use super::support::{TypedFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::types::{CallTarget, FactKind};
 use ward_analysis_engine::domain::check::{text, visits};
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 /// What `repeated-call-argument` reads.

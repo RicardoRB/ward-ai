@@ -1,5 +1,5 @@
 //! Small checks over blocks and methods: ignored `putIfAbsent`, overridable security checks, static calls through instances.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{Member, holder_modifiers, kid, kids, members_of, name};
 use super::members;
 use super::support::{FindBoxed, Hit, TypedHitFind, all_descendants};

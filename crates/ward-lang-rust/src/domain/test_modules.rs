@@ -1,16 +1,16 @@
 //! Finds the files that a `#[cfg(test)] mod x;` declaration makes test code.
-use super::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SourceUnit;
 
-static MODULE: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new(
+static MODULE: LazyLock<StdBuiltin> = LazyLock::new(|| {
+    StdBuiltin::new(
         r"((?:#\[[^\]]*\]\s*)*)(?:pub(?:\([^)]*\))?\s+)?mod\s+([A-Za-z_][A-Za-z_0-9]*)\s*;",
     )
 });
-static PATH_ATTRIBUTE: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new(r#"#\[path\s*=\s*"([^"]*)"\s*\]"#));
+static PATH_ATTRIBUTE: LazyLock<StdBuiltin> =
+    LazyLock::new(|| StdBuiltin::new(r#"#\[path\s*=\s*"([^"]*)"\s*\]"#));
 const CFG_TEST: &str = "#[cfg(test)]";
 const MODULE_ROOTS: [&str; 3] = ["lib.rs", "main.rs", "mod.rs"];
 
@@ -54,7 +54,7 @@ fn declared(path: &str, source: &str, test_only: bool) -> Vec<String> {
         format!("{directory}{}/", name.strip_suffix(".rs").unwrap_or(name))
     };
     let mut found = Vec::new();
-    for module in MODULE.captures_all(source) {
+    for module in MODULE.captures_iter(source) {
         let attributes = &module[1];
         if test_only && !attributes.contains(CFG_TEST) {
             continue;

@@ -1,5 +1,5 @@
 //! Java checks on constructors, loops, catch branches and parameters.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{annotation_simple_name, holder_modifiers, kid, kids, members_of, name};
 use super::jsyntax::{annotations_of, assignment_target, is_assignment, type_modifiers, types};
 use super::members;
