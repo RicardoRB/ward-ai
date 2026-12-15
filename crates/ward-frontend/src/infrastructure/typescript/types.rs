@@ -725,24 +725,9 @@ impl B<'_, '_> {
 
     fn import_type_parts(&self, n: Node, out: &mut Vec<J>) {
         match n.kind() {
-            "member_expression" => {
-                for c in ch(n) {
-                    if c.kind() == "." {
-                        out.push(self.lit(c));
-                    } else if field(n, "object") == Some(c) {
-                        self.import_type_parts(c, out);
-                    } else {
-                        out.push(self.identifier_name(c));
-                    }
-                }
-            }
+            "member_expression" => self.import_member_parts(n, out),
             "nested_type_identifier" | "nested_identifier" => self.import_nested_parts(n, out),
-            "call_expression" => {
-                out.push(self.tk("'import'", n.start_byte(), n.start_byte() + 6));
-                if let Some(args) = field(n, "arguments") {
-                    out.extend(ch(args).into_iter().map(|c| if c.is_named() { self.t(c) } else { self.lit(c) }));
-                }
-            }
+            "call_expression" => self.import_call_parts(n, out),
             "generic_type" => {
                 if let Some(name) = field(n, "name") {
                     self.import_type_parts(name, out);
@@ -760,6 +745,25 @@ impl B<'_, '_> {
                     }
                 }
             }
+        }
+    }
+
+    fn import_member_parts(&self, n: Node, out: &mut Vec<J>) {
+        for c in ch(n) {
+            if c.kind() == "." {
+                out.push(self.lit(c));
+            } else if field(n, "object") == Some(c) {
+                self.import_type_parts(c, out);
+            } else {
+                out.push(self.identifier_name(c));
+            }
+        }
+    }
+
+    fn import_call_parts(&self, n: Node, out: &mut Vec<J>) {
+        out.push(self.tk("'import'", n.start_byte(), n.start_byte() + 6));
+        if let Some(args) = field(n, "arguments") {
+            out.extend(ch(args).into_iter().map(|c| if c.is_named() { self.t(c) } else { self.lit(c) }));
         }
     }
 
