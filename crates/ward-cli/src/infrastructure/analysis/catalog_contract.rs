@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 25] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 285] = [
+const OPT_IN_ONLY: [&str; 287] = [
     // Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
     "ward:kotlin/class-data-abstraction-coupling",
     "ward:kotlin/double-mutability-for-collection",
@@ -114,6 +114,9 @@ const OPT_IN_ONLY: [&str; 285] = [
     "ward:csharp/empty-string-comparison",
     "ward:csharp/null-guard-throw-helper",
     "ward:csharp/utf8-string-literal",
+    // parentheses-unnecessary asks to drop the parentheses that parentheses-precedence, in the strict preset, asks for; var-instead-of-explicit-type asks for var where target-typed-new, in the strict preset, asks for new()
+    "ward:csharp/parentheses-unnecessary",
+    "ward:csharp/var-instead-of-explicit-type",
     // incorrect-blank-line-before-class asks for the blank line that blank-line-before-class, in the strict preset, forbids
     "ward:python/incorrect-blank-line-before-class",
     // the import and API rules of a project list its own modules and calls, so none is on until a ward-rules.toml gives the list

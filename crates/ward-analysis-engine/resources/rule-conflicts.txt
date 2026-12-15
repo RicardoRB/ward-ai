@@ -26,3 +26,5 @@ ward:typescript/import-order | ward:typescript/custom-import-order | one sorts e
 ward:javascript/import-order | ward:javascript/custom-import-order | one sorts every import by module name, the other puts packages before relative paths
 ward:rust/implicit-return | ward:rust/needless-return | one asks for an explicit return at the end of a function, the other forbids it
 ward:python/incorrect-blank-line-before-class | ward:python/blank-line-before-class | one asks for a blank line between the class header and its docstring, the other forbids it
+ward:csharp/parentheses-precedence | ward:csharp/parentheses-unnecessary | one asks for parentheses around operators of mixed precedence, the other forbids parentheses that the precedence makes redundant
+ward:csharp/target-typed-new | ward:csharp/var-instead-of-explicit-type | both report an explicit type next to a constructor call of the same type; one asks for new(), the other for var
