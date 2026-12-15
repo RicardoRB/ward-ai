@@ -221,3 +221,9 @@ fn a_semicolon_ends_the_else_branch_of_a_when() {
     let tree = tree_of(text).unwrap();
     assert_eq!(tree.matches("whenEntry").count(), 2, "{tree}");
 }
+
+#[test]
+fn a_companion_object_is_its_own_node() {
+    let tree = tree_of("class A {\n    companion object Named : B {\n        val x = 1\n    }\n}\n").expect("parses");
+    assert!(tree.contains("companionObject"), "{tree}");
+}

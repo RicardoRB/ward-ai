@@ -46,7 +46,7 @@ mod tests {
     }
 
     fn relative(root: &Path, members: Option<Vec<PathBuf>>) -> Vec<String> {
-        let mut found: Vec<String> = members.unwrap_or_default().iter().map(|dir| dir.strip_prefix(root).expect("below root").display().to_string()).collect();
+        let mut found: Vec<String> = members.unwrap_or_default().iter().map(|dir| dir.strip_prefix(root).expect("below root").display().to_string().replace('\\', "/")).collect();
         found.sort();
         found
     }

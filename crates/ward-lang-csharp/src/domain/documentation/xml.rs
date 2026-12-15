@@ -40,14 +40,11 @@ impl Element {
 
     /// The first character of the text of the element, or `None` when an element comes first.
     pub(super) fn first_character(&self) -> Option<char> {
-        for part in &self.content {
-            match part {
-                Content::Text(text) if text.trim().is_empty() => {}
-                Content::Text(text) => return text.trim_start().chars().next(),
-                Content::Element(_) => return None,
-            }
+        // Parsing merges adjacent text, so blank text is followed only by an element or the end: both give None.
+        match self.content.first() {
+            Some(Content::Text(text)) => text.trim_start().chars().next(),
+            _ => None,
         }
-        None
     }
 
     /// Whether the element holds text other than blanks, or another element.
@@ -257,6 +254,13 @@ mod tests {
         for bad in ["<a>", "<a></b>", "</a>", "<a b=c/>", "x < y", "a & b", "<a b=\"1/>"] {
             assert!(parse(bad).is_none(), "{bad}");
         }
+    }
+
+    #[test]
+    fn the_first_character_skips_leading_blanks_and_stops_at_an_element() {
+        let content = parse("<a>  Text</a><b> <c/>x</b><d>  </d>").unwrap_or_default();
+        let found: Vec<Option<char>> = elements(&content).iter().map(|e| e.first_character()).collect();
+        assert_eq!(found, [Some('T'), None, None]);
     }
 
     #[test]

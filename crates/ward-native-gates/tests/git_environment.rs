@@ -34,7 +34,8 @@ fn git_of_the_project_folder_wins_over_the_repository_variables() {
     let mut command = Command::new("git");
     command.args(["rev-parse", "--absolute-git-dir"]).current_dir(&project).env("GIT_DIR", hook.join(".git"));
     let top = isolate_git(&mut command).output().expect("git");
-    assert_eq!(String::from_utf8_lossy(&top.stdout).trim(), project.join(".git").to_string_lossy());
+    let found = fs::canonicalize(String::from_utf8_lossy(&top.stdout).trim()).expect("git dir");
+    assert_eq!(found, fs::canonicalize(project.join(".git")).expect("project git dir"));
 }
 
 #[test]
