@@ -210,3 +210,81 @@ check = "csharp-typed"
 rule = "task-delay-not-cancelled-after-when-any"
 message = "this race includes a Task.Delay with no cancellation token, so its timer keeps running after another task wins; pass a token and cancel it"
 '''
+
+[[rules]]
+id = "ward:csharp/int-ptr-operator-behavior-change"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "int-ptr-operator-behavior-change"
+message = "IntPtr and UIntPtr have built-in operators since .NET 7, so this expression now throws on overflow in a checked context, or no longer throws in an unchecked one; use nint or nuint, or wrap it in the checked or unchecked context that keeps the old result"
+'''
+
+[[rules]]
+id = "ward:csharp/memory-manager-finalizer"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "memory-manager-finalizer"
+message = "a MemoryManager hands out spans of its memory, and a finalizer can free that memory while a span is still in use; remove the finalizer and release the memory in Dispose"
+'''
+
+[[rules]]
+id = "ward:csharp/search-values-not-cached"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "search-values-not-cached"
+message = "this search of a span for a fixed set of more than five values builds its lookup on each call; create the set once with SearchValues.Create in a static readonly field and pass that"
+'''
+
+[[rules]]
+id = "ward:csharp/span-instead-of-readonly-span"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "span-instead-of-readonly-span"
+message = "this parameter only reads the data it points to; declare it as ReadOnlySpan<T> or ReadOnlyMemory<T> so callers can pass data they must not change"
+'''
+
+[[rules]]
+id = "ward:csharp/string-comparison-kind"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "csharp-typed"
+rule = "string-comparison-kind"
+message = "this string comparison does not state how to compare: pass StringComparison.Ordinal or OrdinalIgnoreCase, or the culture comparison the text needs, and do not use an invariant-culture comparison for equality"
+'''
+
+[[rules]]
+id = "ward:csharp/uri-argument-passed-as-string"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "csharp-typed"
+rule = "uri-argument-passed-as-string"
+message = "this request method has an overload that takes a Uri, and the address is passed as a string that is parsed again at the call; build a Uri once and pass it"
+'''

@@ -4086,6 +4086,25 @@
         }
       }
     },
+    "ward:csharp/int-ptr-operator-behavior-change": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/interface-name-prefix": {
       "type": "object",
       "additionalProperties": false,
@@ -4382,6 +4401,25 @@
         }
       }
     },
+    "ward:csharp/literal-as-localized-argument": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/literal-suffix-notation": {
       "type": "object",
       "additionalProperties": false,
@@ -4660,6 +4698,25 @@
       }
     },
     "ward:csharp/member-kind-order": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/memory-manager-finalizer": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -6570,6 +6627,25 @@
         }
       }
     },
+    "ward:csharp/search-values-not-cached": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/security-protocol-selection-disabled": {
       "type": "object",
       "additionalProperties": false,
@@ -6874,6 +6950,25 @@
       }
     },
     "ward:csharp/span-compared-to-null": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/span-instead-of-readonly-span": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -7280,6 +7375,25 @@
       }
     },
     "ward:csharp/string-compare-equality": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/string-comparison-kind": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -8304,6 +8418,25 @@
       }
     },
     "ward:csharp/unused-expression-value": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/uri-argument-passed-as-string": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -120181,6 +120314,7 @@
               "csharp.insecure-cookie",
               "csharp.insecure-random",
               "csharp.insecure-xml-processing",
+              "csharp.int-ptr-operator-behavior-change",
               "csharp.interface-name-prefix",
               "csharp.internal-type-not-sealed",
               "csharp.interpolation-to-string",
@@ -120196,6 +120330,7 @@
               "csharp.linq-call-replaceable-by-property",
               "csharp.linq-type-check-and-cast",
               "csharp.literal-argument-name",
+              "csharp.literal-as-localized-argument",
               "csharp.literal-suffix-notation",
               "csharp.local-function-instead-of-lambda",
               "csharp.local-name-camel-case",
@@ -120211,6 +120346,7 @@
               "csharp.member-access-this-qualification",
               "csharp.member-could-be-static",
               "csharp.member-kind-order",
+              "csharp.memory-manager-finalizer",
               "csharp.method-complexity",
               "csharp.method-expression-body",
               "csharp.method-should-be-event",
@@ -120308,6 +120444,7 @@
               "csharp.rsa-without-padding",
               "csharp.schannel-strong-crypto-disabled",
               "csharp.sealed-method-for-private-interface",
+              "csharp.search-values-not-cached",
               "csharp.security-protocol-selection-disabled",
               "csharp.self-assigned-member",
               "csharp.serialization-attribute-missing",
@@ -120324,6 +120461,7 @@
               "csharp.span-based-string-concat",
               "csharp.span-clear-instead-of-fill",
               "csharp.span-compared-to-null",
+              "csharp.span-instead-of-readonly-span",
               "csharp.sql-built-from-parameter",
               "csharp.sql-injection",
               "csharp.sql-string-formatting",
@@ -120345,6 +120483,7 @@
               "csharp.string-builder-parameter-in-native-call",
               "csharp.string-builder-typed-overload",
               "csharp.string-compare-equality",
+              "csharp.string-comparison-kind",
               "csharp.string-empty-literal",
               "csharp.string-format-without-provider",
               "csharp.string-search-without-comparison",
@@ -120397,6 +120536,7 @@
               "csharp.untrusted-deserialization",
               "csharp.untrusted-redirect",
               "csharp.unused-expression-value",
+              "csharp.uri-argument-passed-as-string",
               "csharp.uri-typed-as-string",
               "csharp.using-alias-alphabetical",
               "csharp.using-namespace-alphabetical",
@@ -126288,6 +126428,7 @@
               "csharp.insecure-cookie",
               "csharp.insecure-random",
               "csharp.insecure-xml-processing",
+              "csharp.int-ptr-operator-behavior-change",
               "csharp.interface-name-prefix",
               "csharp.internal-type-not-sealed",
               "csharp.interpolation-to-string",
@@ -126303,6 +126444,7 @@
               "csharp.linq-call-replaceable-by-property",
               "csharp.linq-type-check-and-cast",
               "csharp.literal-argument-name",
+              "csharp.literal-as-localized-argument",
               "csharp.literal-suffix-notation",
               "csharp.local-function-instead-of-lambda",
               "csharp.local-name-camel-case",
@@ -126318,6 +126460,7 @@
               "csharp.member-access-this-qualification",
               "csharp.member-could-be-static",
               "csharp.member-kind-order",
+              "csharp.memory-manager-finalizer",
               "csharp.method-complexity",
               "csharp.method-expression-body",
               "csharp.method-should-be-event",
@@ -126415,6 +126558,7 @@
               "csharp.rsa-without-padding",
               "csharp.schannel-strong-crypto-disabled",
               "csharp.sealed-method-for-private-interface",
+              "csharp.search-values-not-cached",
               "csharp.security-protocol-selection-disabled",
               "csharp.self-assigned-member",
               "csharp.serialization-attribute-missing",
@@ -126431,6 +126575,7 @@
               "csharp.span-based-string-concat",
               "csharp.span-clear-instead-of-fill",
               "csharp.span-compared-to-null",
+              "csharp.span-instead-of-readonly-span",
               "csharp.sql-built-from-parameter",
               "csharp.sql-injection",
               "csharp.sql-string-formatting",
@@ -126452,6 +126597,7 @@
               "csharp.string-builder-parameter-in-native-call",
               "csharp.string-builder-typed-overload",
               "csharp.string-compare-equality",
+              "csharp.string-comparison-kind",
               "csharp.string-empty-literal",
               "csharp.string-format-without-provider",
               "csharp.string-search-without-comparison",
@@ -126504,6 +126650,7 @@
               "csharp.untrusted-deserialization",
               "csharp.untrusted-redirect",
               "csharp.unused-expression-value",
+              "csharp.uri-argument-passed-as-string",
               "csharp.uri-typed-as-string",
               "csharp.using-alias-alphabetical",
               "csharp.using-namespace-alphabetical",
@@ -132824,6 +132971,9 @@
             "insecure-xml-processing": {
               "$ref": "#/$defs/ward:csharp~1insecure-xml-processing"
             },
+            "int-ptr-operator-behavior-change": {
+              "$ref": "#/$defs/ward:csharp~1int-ptr-operator-behavior-change"
+            },
             "interface-name-prefix": {
               "$ref": "#/$defs/ward:csharp~1interface-name-prefix"
             },
@@ -132869,6 +133019,9 @@
             "literal-argument-name": {
               "$ref": "#/$defs/ward:csharp~1literal-argument-name"
             },
+            "literal-as-localized-argument": {
+              "$ref": "#/$defs/ward:csharp~1literal-as-localized-argument"
+            },
             "literal-suffix-notation": {
               "$ref": "#/$defs/ward:csharp~1literal-suffix-notation"
             },
@@ -132913,6 +133066,9 @@
             },
             "member-kind-order": {
               "$ref": "#/$defs/ward:csharp~1member-kind-order"
+            },
+            "memory-manager-finalizer": {
+              "$ref": "#/$defs/ward:csharp~1memory-manager-finalizer"
             },
             "method-complexity": {
               "$ref": "#/$defs/ward:csharp~1method-complexity"
@@ -133205,6 +133361,9 @@
             "sealed-method-for-private-interface": {
               "$ref": "#/$defs/ward:csharp~1sealed-method-for-private-interface"
             },
+            "search-values-not-cached": {
+              "$ref": "#/$defs/ward:csharp~1search-values-not-cached"
+            },
             "security-protocol-selection-disabled": {
               "$ref": "#/$defs/ward:csharp~1security-protocol-selection-disabled"
             },
@@ -133252,6 +133411,9 @@
             },
             "span-compared-to-null": {
               "$ref": "#/$defs/ward:csharp~1span-compared-to-null"
+            },
+            "span-instead-of-readonly-span": {
+              "$ref": "#/$defs/ward:csharp~1span-instead-of-readonly-span"
             },
             "sql-built-from-parameter": {
               "$ref": "#/$defs/ward:csharp~1sql-built-from-parameter"
@@ -133315,6 +133477,9 @@
             },
             "string-compare-equality": {
               "$ref": "#/$defs/ward:csharp~1string-compare-equality"
+            },
+            "string-comparison-kind": {
+              "$ref": "#/$defs/ward:csharp~1string-comparison-kind"
             },
             "string-empty-literal": {
               "$ref": "#/$defs/ward:csharp~1string-empty-literal"
@@ -133471,6 +133636,9 @@
             },
             "unused-expression-value": {
               "$ref": "#/$defs/ward:csharp~1unused-expression-value"
+            },
+            "uri-argument-passed-as-string": {
+              "$ref": "#/$defs/ward:csharp~1uri-argument-passed-as-string"
             },
             "uri-typed-as-string": {
               "$ref": "#/$defs/ward:csharp~1uri-typed-as-string"
