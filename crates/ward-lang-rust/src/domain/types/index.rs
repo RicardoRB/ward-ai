@@ -18,8 +18,8 @@ pub(super) struct FnSig {
     pub has_self: bool,
     /// The declared return type; `()` when none is written; unknown when it names a generic.
     pub ret: Option<TypeRef>,
-    pub is_async: bool,
-    pub is_unsafe: bool,
+    /// The `async` and `unsafe` qualifiers the function declares, in that order.
+    pub qualifiers: Vec<&'static str>,
     pub must_use: bool,
 }
 
@@ -215,7 +215,7 @@ impl Index {
         let typed: Vec<Option<TypeRef>> = params.map(|list| all(list, "functionParam").into_iter().map(|param| find(param, "type_").and_then(|ty| lower::lower(self, ty, scope))).collect()).unwrap_or_default();
         let qualifiers: Vec<String> = child(function, "functionQualifiers").map(|q| q.children.iter().map(text).collect()).unwrap_or_default();
         let ret = child(function, "functionReturnType").map_or_else(|| Some(plain("()")), |ret| child(ret, "type_").and_then(|ty| lower::lower(self, ty, scope)));
-        FnSig { params: typed, has_self: params.is_some_and(|list| child(list, "selfParam").is_some()), ret, is_async: qualifiers.iter().any(|q| q == "async"), is_unsafe: qualifiers.iter().any(|q| q == "unsafe"), must_use: false }
+        FnSig { params: typed, has_self: params.is_some_and(|list| child(list, "selfParam").is_some()), ret, qualifiers: ["async", "unsafe"].into_iter().filter(|word| qualifiers.iter().any(|q| q == word)).collect(), must_use: false }
     }
 
     fn read_impl(&mut self, block: &Impl<'_>) {

@@ -6,5 +6,6 @@ mod fixtures;
 mod corpus;
 mod dependency;
 mod security;
+mod sharing;
 mod api_compat;
 mod unknown_types;

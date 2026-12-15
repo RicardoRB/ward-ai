@@ -73,19 +73,41 @@ pub(super) fn method(receiver: &TypeRef, name: &str) -> Option<TypeRef> {
     if owner.starts_with("NonZero") {
         return (name == "get").then(|| non_zero_value(receiver)).flatten();
     }
+    collection_method(owner, name).or_else(|| text_method(owner, name)).or_else(|| unwrap_method(receiver, name))
+}
+
+fn collection_method(owner: &str, name: &str) -> Option<TypeRef> {
+    if !is_collection(owner) {
+        return None;
+    }
     match name {
-        "len" if is_collection(owner) || is_text(owner) => Some(plain("usize")),
-        "is_empty" if is_collection(owner) || is_text(owner) => Some(plain("bool")),
-        "iter" if is_collection(owner) => Some(plain("Iter")),
-        "iter_mut" if is_collection(owner) => Some(plain("IterMut")),
-        "into_iter" if is_collection(owner) => Some(plain("IntoIter")),
-        "chars" if is_text(owner) => Some(plain("Chars")),
-        "bytes" if is_text(owner) => Some(plain("Bytes")),
-        "lines" if is_text(owner) => Some(plain("Lines")),
-        "to_string" if is_text(owner) => Some(plain("String")),
-        "unwrap" | "expect" | "unwrap_or_default" if matches!(owner, "Option" | "Result") => receiver.arguments.first().cloned(),
+        "len" => Some(plain("usize")),
+        "is_empty" => Some(plain("bool")),
+        "iter" => Some(plain("Iter")),
+        "iter_mut" => Some(plain("IterMut")),
+        "into_iter" => Some(plain("IntoIter")),
         _ => None,
     }
+}
+
+fn text_method(owner: &str, name: &str) -> Option<TypeRef> {
+    if !is_text(owner) {
+        return None;
+    }
+    match name {
+        "len" => Some(plain("usize")),
+        "is_empty" => Some(plain("bool")),
+        "chars" => Some(plain("Chars")),
+        "bytes" => Some(plain("Bytes")),
+        "lines" => Some(plain("Lines")),
+        "to_string" => Some(plain("String")),
+        _ => None,
+    }
+}
+
+fn unwrap_method(receiver: &TypeRef, name: &str) -> Option<TypeRef> {
+    let unwraps = matches!(name, "unwrap" | "expect" | "unwrap_or_default") && matches!(receiver.name.as_str(), "Option" | "Result");
+    if unwraps { receiver.arguments.first().cloned() } else { None }
 }
 
 fn iterator_method(receiver: &TypeRef, name: &str) -> Option<TypeRef> {
