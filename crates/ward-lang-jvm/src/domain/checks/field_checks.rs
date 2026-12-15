@@ -79,7 +79,7 @@ fn null_only(accesses: &FieldAccesses<'_>) -> Vec<Hit> {
     for field in &accesses.fields {
         let uses = accesses.accesses_to(&field.name);
         let writes_value = uses.iter().any(|u| u.usage == Use::Write)
-            || (field.initializer.is_set() && !(field.initializer == Initializer::Null));
+            || field.initializer == Initializer::Value;
         let writes_null =
             (field.initializer == Initializer::Null) || uses.iter().any(|u| u.usage == Use::WriteNull);
         if eligible(field) && writes_null && !writes_value && !reads(field, accesses).is_empty() {

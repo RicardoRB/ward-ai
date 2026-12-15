@@ -213,570 +213,570 @@ const PLAIN_SECOND: [Plain; 42] = [
 ];
 
 fn factories_1() -> Vec<(String, CheckFactory)> {
-    let mut all = Vec::new();
-    all.push((
-        "avoid-reassigning-loop-variables".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let modes = (
-                body.string_or("for-reassign", "deny")?,
-                body.string_or("foreach-reassign", "deny")?,
-            );
-            built(
-                body,
-                find::avoid_reassigning_loop_variables(modes.0, modes.1),
-            )
-        }),
-    ));
-    all.push((
-        "magic-number".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let mut ignored = Vec::new();
-            for number in body.optional_strings("ignore-numbers")? {
-                let parsed = numbers::value(&number)
-                    .ok_or_else(|| BodyError::Invalid(format!("'{number}' is not a number")))?;
-                ignored.push(parsed.abs());
-            }
-            let options = numbers::MagicOptions {
-                ignored,
-                fields: body.boolean_or("ignore-field-declaration", false)?,
-                annotations: body.boolean_or("ignore-annotation", false)?,
-                hash_code: body.boolean_or("ignore-hash-code-method", false)?,
-            };
-            built(body, numbers::magic_number(options))
-        }),
-    ));
-    all.push((
-        "array-range".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let name = body.required("mode")?;
-            let mode = arrays::Mode::named(&name)
-                .ok_or_else(|| BodyError::Invalid(format!("unknown array-range mode '{name}'")))?;
-            built(body, arrays::array_range(mode))
-        }),
-    ));
-    all.push((
-        "design-for-extension".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let phrase = body.required("required-javadoc-phrase")?;
-            let phrase =
-                JavaRegex::new(&phrase).map_err(|error| BodyError::Invalid(error.to_string()))?;
-            built(
-                body,
-                design::design_for_extension(body.optional_strings("ignored-annotations")?, phrase),
-            )
-        }),
-    ));
-    all.push((
-        "visibility-modifier".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let pattern = body.required("public-member-pattern")?;
-            let options = design::FieldVisibility {
-                public: design::PublicFields {
-                    final_allowed: body.boolean_or("allow-public-final-fields", false)?,
-                    immutable_allowed: body.boolean_or("allow-public-immutable-fields", false)?,
-                },
-                package_allowed: body.boolean_or("package-allowed", false)?,
-                protected_allowed: body.boolean_or("protected-allowed", false)?,
-                public_member: JavaRegex::new(&pattern)
-                    .map_err(|error| BodyError::Invalid(error.to_string()))?,
-                ignored_annotations: body.optional_strings("ignore-annotation-canonical-names")?,
-                immutable_types: body.optional_strings("immutable-class-canonical-names")?,
-            };
-            built(body, design::visibility_modifier(options))
-        }),
-    ));
-    all
+    vec![
+        (
+            "avoid-reassigning-loop-variables".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let modes = (
+                    body.string_or("for-reassign", "deny")?,
+                    body.string_or("foreach-reassign", "deny")?,
+                );
+                built(
+                    body,
+                    find::avoid_reassigning_loop_variables(modes.0, modes.1),
+                )
+            }),
+        ),
+        (
+            "magic-number".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let mut ignored = Vec::new();
+                for number in body.optional_strings("ignore-numbers")? {
+                    let parsed = numbers::value(&number)
+                        .ok_or_else(|| BodyError::Invalid(format!("'{number}' is not a number")))?;
+                    ignored.push(parsed.abs());
+                }
+                let options = numbers::MagicOptions {
+                    ignored,
+                    fields: body.boolean_or("ignore-field-declaration", false)?,
+                    annotations: body.boolean_or("ignore-annotation", false)?,
+                    hash_code: body.boolean_or("ignore-hash-code-method", false)?,
+                };
+                built(body, numbers::magic_number(options))
+            }),
+        ),
+        (
+            "array-range".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let name = body.required("mode")?;
+                let mode = arrays::Mode::named(&name)
+                    .ok_or_else(|| BodyError::Invalid(format!("unknown array-range mode '{name}'")))?;
+                built(body, arrays::array_range(mode))
+            }),
+        ),
+        (
+            "design-for-extension".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let phrase = body.required("required-javadoc-phrase")?;
+                let phrase =
+                    JavaRegex::new(&phrase).map_err(|error| BodyError::Invalid(error.to_string()))?;
+                built(
+                    body,
+                    design::design_for_extension(body.optional_strings("ignored-annotations")?, phrase),
+                )
+            }),
+        ),
+        (
+            "visibility-modifier".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let pattern = body.required("public-member-pattern")?;
+                let options = design::FieldVisibility {
+                    public: design::PublicFields {
+                        final_allowed: body.boolean_or("allow-public-final-fields", false)?,
+                        immutable_allowed: body.boolean_or("allow-public-immutable-fields", false)?,
+                    },
+                    package_allowed: body.boolean_or("package-allowed", false)?,
+                    protected_allowed: body.boolean_or("protected-allowed", false)?,
+                    public_member: JavaRegex::new(&pattern)
+                        .map_err(|error| BodyError::Invalid(error.to_string()))?,
+                    ignored_annotations: body.optional_strings("ignore-annotation-canonical-names")?,
+                    immutable_types: body.optional_strings("immutable-class-canonical-names")?,
+                };
+                built(body, design::visibility_modifier(options))
+            }),
+        ),
+    ]
 }
 
 fn factories_2() -> Vec<(String, CheckFactory)> {
-    let mut all = Vec::new();
-    all.push((
-        "static-initialization".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let mode = body.required("mode")?;
-            let circular = match mode.as_str() {
-                "circular" => true,
-                "superclass-uses-subclass" => false,
-                other => {
-                    return Err(BodyError::Invalid(format!(
-                        "unknown static-initialization mode '{other}'"
-                    )));
-                }
-            };
-            built(body, initialization::static_initialization(circular))
-        }),
-    ));
-    all.push((
-        "proper-logger".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let names = lifecycle::LoggerNames {
-                class: body.string_or("logger-class", "org.apache.commons.logging.Log")?,
-                static_name: body.string_or("static-logger-name", "LOG")?,
-                instance_name: body.string_or("logger-name", "log")?,
-            };
-            built(body, lifecycle::proper_logger(names))
-        }),
-    ));
-    all.push((
-        "unused-private-field".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let unread = match body.required("mode")?.as_str() {
-                "unread" => true,
-                "unused" => false,
-                other => {
-                    return Err(BodyError::Invalid(format!(
-                        "unknown unused-private-field mode '{other}'"
-                    )));
-                }
-            };
-            built(body, unused::unused_private_field(unread))
-        }),
-    ));
-    all.push((
-        "field-access".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let name = body.required("mode")?;
-            let mode = field_checks::Mode::named(&name)
-                .ok_or_else(|| BodyError::Invalid(format!("unknown field-access mode '{name}'")))?;
-            built(body, field_checks::field_access(mode))
-        }),
-    ));
-    all.push((
-        "synchronized-on-updated-field".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                field_checks::synchronized_on_updated_field(
-                    body.boolean_or("guarding-only", false)?,
-                ),
-            )
-        }),
-    ));
-    all.push((
-        "super-constructor-read".to_owned(),
-        CheckFactory::new(|body: &RuleBody| built(body, field_checks::super_constructor_read())),
-    ));
-    all.push((
-        "servlet-field".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                serialization::servlet_field(
-                    body.boolean_or("struts", false)?,
-                    body.boolean_or("mutable", false)?,
-                ),
-            )
-        }),
-    ));
-    all
+    vec![
+        (
+            "static-initialization".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let mode = body.required("mode")?;
+                let circular = match mode.as_str() {
+                    "circular" => true,
+                    "superclass-uses-subclass" => false,
+                    other => {
+                        return Err(BodyError::Invalid(format!(
+                            "unknown static-initialization mode '{other}'"
+                        )));
+                    }
+                };
+                built(body, initialization::static_initialization(circular))
+            }),
+        ),
+        (
+            "proper-logger".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let names = lifecycle::LoggerNames {
+                    class: body.string_or("logger-class", "org.apache.commons.logging.Log")?,
+                    static_name: body.string_or("static-logger-name", "LOG")?,
+                    instance_name: body.string_or("logger-name", "log")?,
+                };
+                built(body, lifecycle::proper_logger(names))
+            }),
+        ),
+        (
+            "unused-private-field".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let unread = match body.required("mode")?.as_str() {
+                    "unread" => true,
+                    "unused" => false,
+                    other => {
+                        return Err(BodyError::Invalid(format!(
+                            "unknown unused-private-field mode '{other}'"
+                        )));
+                    }
+                };
+                built(body, unused::unused_private_field(unread))
+            }),
+        ),
+        (
+            "field-access".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let name = body.required("mode")?;
+                let mode = field_checks::Mode::named(&name)
+                    .ok_or_else(|| BodyError::Invalid(format!("unknown field-access mode '{name}'")))?;
+                built(body, field_checks::field_access(mode))
+            }),
+        ),
+        (
+            "synchronized-on-updated-field".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    field_checks::synchronized_on_updated_field(
+                        body.boolean_or("guarding-only", false)?,
+                    ),
+                )
+            }),
+        ),
+        (
+            "super-constructor-read".to_owned(),
+            CheckFactory::new(|body: &RuleBody| built(body, field_checks::super_constructor_read())),
+        ),
+        (
+            "servlet-field".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    serialization::servlet_field(
+                        body.boolean_or("struts", false)?,
+                        body.boolean_or("mutable", false)?,
+                    ),
+                )
+            }),
+        ),
+    ]
 }
 
 fn factories_3() -> Vec<(String, CheckFactory)> {
-    let mut all = Vec::new();
-    all.push((
-        "inner-serializable".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                serialization::inner_serializable(body.boolean_or("outer-serializable", false)?),
-            )
-        }),
-    ));
-    all.push((
-        "hidden-field".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let options = hidden_field::HiddenOptions {
-                ignore_constructor_parameter: body
-                    .boolean_or("ignore-constructor-parameter", false)?,
-                ignore_setter: body.boolean_or("ignore-setter", false)?,
-            };
-            built(body, hidden_field::hidden_field(options))
-        }),
-    ));
-    all.push((
-        "static-field-writes".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let types = JavaRegex::new(&body.string_or("types", "")?)
-                .map_err(|error| BodyError::Invalid(error.to_string()))?;
-            built(
-                body,
-                serialization::static_field_writes(body.required("mode")?, types.into()),
-            )
-        }),
-    ));
-    all.push((
-        "lazy-static-init".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let name = body.required("mode")?;
-            let mode = concurrency::LazyMode::named(&name).ok_or_else(|| {
-                BodyError::Invalid(format!("unknown lazy-static-init mode '{name}'"))
-            })?;
-            built(body, concurrency::lazy_static_init(mode))
-        }),
-    ));
-    all.push((
-        "wait-context".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let name = body.required("mode")?;
-            let mode = concurrency::WaitMode::named(&name)
-                .ok_or_else(|| BodyError::Invalid(format!("unknown wait-context mode '{name}'")))?;
-            built(body, concurrency::wait_context(mode))
-        }),
-    ));
-    all.push((
-        "serial-constructor".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                junit_serial::serial_constructor(body.required("mode")? == "externalizable"),
-            )
-        }),
-    ));
-    all.push((
-        "sealed-field-use".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let name = body.required("mode")?;
-            let usage = fields_misc::Use::named(&name).ok_or_else(|| {
-                BodyError::Invalid(format!("unknown sealed-field-use mode '{name}'"))
-            })?;
-            built(body, fields_misc::sealed_field_use(usage))
-        }),
-    ));
-    all.push((
-        "static-write-from-instance".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                fields_misc::static_write_from_instance(body.required("mode")? == "locked"),
-            )
-        }),
-    ));
-    all
+    vec![
+        (
+            "inner-serializable".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    serialization::inner_serializable(body.boolean_or("outer-serializable", false)?),
+                )
+            }),
+        ),
+        (
+            "hidden-field".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let options = hidden_field::HiddenOptions {
+                    ignore_constructor_parameter: body
+                        .boolean_or("ignore-constructor-parameter", false)?,
+                    ignore_setter: body.boolean_or("ignore-setter", false)?,
+                };
+                built(body, hidden_field::hidden_field(options))
+            }),
+        ),
+        (
+            "static-field-writes".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let types = JavaRegex::new(&body.string_or("types", "")?)
+                    .map_err(|error| BodyError::Invalid(error.to_string()))?;
+                built(
+                    body,
+                    serialization::static_field_writes(body.required("mode")?, types.into()),
+                )
+            }),
+        ),
+        (
+            "lazy-static-init".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let name = body.required("mode")?;
+                let mode = concurrency::LazyMode::named(&name).ok_or_else(|| {
+                    BodyError::Invalid(format!("unknown lazy-static-init mode '{name}'"))
+                })?;
+                built(body, concurrency::lazy_static_init(mode))
+            }),
+        ),
+        (
+            "wait-context".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let name = body.required("mode")?;
+                let mode = concurrency::WaitMode::named(&name)
+                    .ok_or_else(|| BodyError::Invalid(format!("unknown wait-context mode '{name}'")))?;
+                built(body, concurrency::wait_context(mode))
+            }),
+        ),
+        (
+            "serial-constructor".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    junit_serial::serial_constructor(body.required("mode")? == "externalizable"),
+                )
+            }),
+        ),
+        (
+            "sealed-field-use".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let name = body.required("mode")?;
+                let usage = fields_misc::Use::named(&name).ok_or_else(|| {
+                    BodyError::Invalid(format!("unknown sealed-field-use mode '{name}'"))
+                })?;
+                built(body, fields_misc::sealed_field_use(usage))
+            }),
+        ),
+        (
+            "static-write-from-instance".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    fields_misc::static_write_from_instance(body.required("mode")? == "locked"),
+                )
+            }),
+        ),
+    ]
 }
 
 fn factories_4() -> Vec<(String, CheckFactory)> {
-    let mut all = Vec::new();
-    all.push((
-        "shared-variable".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let mode = body.required("mode")?;
-            let mode = shared_variable::Mode::named(&mode).ok_or_else(|| {
-                BodyError::Invalid(format!("unknown shared-variable mode {mode}"))
-            })?;
-            built(body, shared_variable::shared_variable(mode))
-        }),
-    ));
-    all.push((
-        "class-shape".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let mode = body.required("mode")?;
-            let mode = class_shape::Mode::named(&mode)
-                .ok_or_else(|| BodyError::Invalid(format!("unknown class-shape mode {mode}")))?;
-            built(body, class_shape::class_shape(mode))
-        }),
-    ));
-    all.push((
-        "covariant-compare-to".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                class_shape::covariant_compare_to(body.boolean_or("abstract-class", false)?),
-            )
-        }),
-    ));
-    all.push((
-        "guarded-by".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                guarded_by::guarded_by(body.boolean_or("skip-private", false)?),
-            )
-        }),
-    ));
-    all.push((
-        "javadoc-tag-continuation-indentation".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                javadoc::tag_continuation_indentation(body.integer("offset")?),
-            )
-        }),
-    ));
-    all.push((
-        "non-empty-atclause-description".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                javadoc::non_empty_atclause_description(
-                    body.strings("javadoc-tokens")?.into_iter().collect(),
-                ),
-            )
-        }),
-    ));
-    all.push((
-        "atclause-order".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let kinds = body
-                .optional_strings("target")?
-                .into_iter()
-                .map(|token| javadoc_kind(&token))
-                .collect();
-            let modifiers = body.strings("modifiers")?.into_iter().collect();
-            built(
-                body,
-                javadoc::atclause_order(
-                    kinds,
-                    modifiers,
-                    // The list is an order, so it is read as written, not sorted.
-                    if body.contains("tag-order") { body.string_list("tag-order")? } else { Vec::new() },
-                ),
-            )
-        }),
-    ));
-    all.push(("unsafe-class-use".to_owned(), plain(unsafe_class::unsafe_class_use)));
-    all.push((
-        "unsafe-lock-object".to_owned(),
-        plain(lock_exposure::unsafe_lock_object),
-    ));
-    all
+    vec![
+        (
+            "shared-variable".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let mode = body.required("mode")?;
+                let mode = shared_variable::Mode::named(&mode).ok_or_else(|| {
+                    BodyError::Invalid(format!("unknown shared-variable mode {mode}"))
+                })?;
+                built(body, shared_variable::shared_variable(mode))
+            }),
+        ),
+        (
+            "class-shape".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let mode = body.required("mode")?;
+                let mode = class_shape::Mode::named(&mode)
+                    .ok_or_else(|| BodyError::Invalid(format!("unknown class-shape mode {mode}")))?;
+                built(body, class_shape::class_shape(mode))
+            }),
+        ),
+        (
+            "covariant-compare-to".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    class_shape::covariant_compare_to(body.boolean_or("abstract-class", false)?),
+                )
+            }),
+        ),
+        (
+            "guarded-by".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    guarded_by::guarded_by(body.boolean_or("skip-private", false)?),
+                )
+            }),
+        ),
+        (
+            "javadoc-tag-continuation-indentation".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    javadoc::tag_continuation_indentation(body.integer("offset")?),
+                )
+            }),
+        ),
+        (
+            "non-empty-atclause-description".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    javadoc::non_empty_atclause_description(
+                        body.strings("javadoc-tokens")?.into_iter().collect(),
+                    ),
+                )
+            }),
+        ),
+        (
+            "atclause-order".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let kinds = body
+                    .optional_strings("target")?
+                    .into_iter()
+                    .map(|token| javadoc_kind(&token))
+                    .collect();
+                let modifiers = body.strings("modifiers")?.into_iter().collect();
+                built(
+                    body,
+                    javadoc::atclause_order(
+                        kinds,
+                        modifiers,
+                        // The list is an order, so it is read as written, not sorted.
+                        if body.contains("tag-order") { body.string_list("tag-order")? } else { Vec::new() },
+                    ),
+                )
+            }),
+        ),
+        ("unsafe-class-use".to_owned(), plain(unsafe_class::unsafe_class_use)),
+        (
+            "unsafe-lock-object".to_owned(),
+            plain(lock_exposure::unsafe_lock_object),
+        ),
+    ]
 }
 
 fn factories_5() -> Vec<(String, CheckFactory)> {
-    let mut all = Vec::new();
-    all.push((
-        "unsafe-view-lock".to_owned(),
-        plain(lock_exposure::unsafe_view_lock),
-    ));
-    all.push((
-        "lock-scope-call".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let call = JavaRegex::new(&body.required("call")?)
-                .map_err(|error| BodyError::Invalid(error.to_string()))?;
-            let presence = |key: &str| -> Result<lock_scope::Presence, BodyError> {
-                let name = body.string_or(key, "any")?;
-                lock_scope::Presence::named(&name)
-                    .ok_or_else(|| BodyError::Invalid(format!("unknown {key} presence {name}")))
-            };
-            built(
-                body,
-                lock_scope::lock_scope_call(call, presence("lock")?, presence("loop")?),
-            )
-        }),
-    ));
-    all.push((
-        "javadoc-paragraph".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                javadoc_layout::javadoc_paragraph(body.boolean_or("markdown", false)?),
-            )
-        }),
-    ));
-    all.push((
-        "missing-deprecated".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let find = javadoc_more::missing_deprecated(
-                &body.required("tag")?,
-                body.required("annotation")?,
-                body.boolean_or("methods-only", false)?,
-            );
-            built(body, find)
-        }),
-    ));
-    all.push((
-        "npath".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                npath::npath(u64::try_from(body.integer("max")?).unwrap_or(u64::MAX)),
-            )
-        }),
-    ));
-    all.push((
-        "package-coupling".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                accessors::package_coupling(body.optional_strings("packages")?),
-            )
-        }),
-    ));
-    all.push((
-        "accessor-method-generation".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                accessors::accessor_method_generation(body.integer("java-release")?),
-            )
-        }),
-    ));
-    all.push((
-        "scheduled-pool-without-core-threads".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                classes_more::scheduled_pool_without_core_threads(body.integer("java-release")?),
-            )
-        }),
-    ));
-    all.push((
-        "accessor-class-generation".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                accessors::accessor_class_generation(body.integer("java-release")?),
-            )
-        }),
-    ));
-    all
+    vec![
+        (
+            "unsafe-view-lock".to_owned(),
+            plain(lock_exposure::unsafe_view_lock),
+        ),
+        (
+            "lock-scope-call".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let call = JavaRegex::new(&body.required("call")?)
+                    .map_err(|error| BodyError::Invalid(error.to_string()))?;
+                let presence = |key: &str| -> Result<lock_scope::Presence, BodyError> {
+                    let name = body.string_or(key, "any")?;
+                    lock_scope::Presence::named(&name)
+                        .ok_or_else(|| BodyError::Invalid(format!("unknown {key} presence {name}")))
+                };
+                built(
+                    body,
+                    lock_scope::lock_scope_call(call, presence("lock")?, presence("loop")?),
+                )
+            }),
+        ),
+        (
+            "javadoc-paragraph".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    javadoc_layout::javadoc_paragraph(body.boolean_or("markdown", false)?),
+                )
+            }),
+        ),
+        (
+            "missing-deprecated".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let find = javadoc_more::missing_deprecated(
+                    &body.required("tag")?,
+                    body.required("annotation")?,
+                    body.boolean_or("methods-only", false)?,
+                );
+                built(body, find)
+            }),
+        ),
+        (
+            "npath".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    npath::npath(u64::try_from(body.integer("max")?).unwrap_or(u64::MAX)),
+                )
+            }),
+        ),
+        (
+            "package-coupling".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    accessors::package_coupling(body.optional_strings("packages")?),
+                )
+            }),
+        ),
+        (
+            "accessor-method-generation".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    accessors::accessor_method_generation(body.integer("java-release")?),
+                )
+            }),
+        ),
+        (
+            "scheduled-pool-without-core-threads".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    classes_more::scheduled_pool_without_core_threads(body.integer("java-release")?),
+                )
+            }),
+        ),
+        (
+            "accessor-class-generation".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    accessors::accessor_class_generation(body.integer("java-release")?),
+                )
+            }),
+        ),
+    ]
 }
 
 fn factories_6() -> Vec<(String, CheckFactory)> {
-    let mut all = Vec::new();
-    all.push((
-        "ncss".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let limit = |key: &str| -> Result<usize, BodyError> { body.integer(key) };
-            built(
-                body,
-                class_rules::ncss(
-                    limit("method-maximum")?,
-                    limit("class-maximum")?,
-                    limit("file-maximum")?,
-                ),
-            )
-        }),
-    ));
-    all.push((
-        "fall-through".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                branches::fall_through(body.boolean_or("check-last-group", false)?),
-            )
-        }),
-    ));
-    all.push((
-        "if-literal".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                find::if_literal(body.optional_strings("ignore-magic-numbers")?),
-            )
-        }),
-    ));
-    all.push((
-        "equals-avoid-null".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                find::equals_avoid_null(body.boolean_or("ignore-equals-ignore-case", false)?),
-            )
-        }),
-    ));
-    all.push((
-        "boolean-operators".to_owned(),
-        with_limit("max", find::boolean_operators),
-    ));
-    all.push((
-        "unused-formal-parameter".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                parameters::unused_formal_parameter(body.boolean_or("check-all", false)?),
-            )
-        }),
-    ));
-    all.push((
-        "method-count".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let limits = parameters::MethodLimits {
-                total: body.integer("max-total")?,
-                private: body.integer("max-private")?,
-                package: body.integer("max-package")?,
-                protected: body.integer("max-protected")?,
-                public: body.integer("max-public")?,
-            };
-            built(body, parameters::method_count(limits))
-        }),
-    ));
-    all.push((
-        "unit-test-lifecycle".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let find = snippets::unit_test_lifecycle(
-                body.required("method")?,
-                body.strings("annotations")?.into_iter().collect(),
-                body.boolean_or("junit4-only", false)?,
-            );
-            built(body, find)
-        }),
-    ));
-    all
+    vec![
+        (
+            "ncss".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let limit = |key: &str| -> Result<usize, BodyError> { body.integer(key) };
+                built(
+                    body,
+                    class_rules::ncss(
+                        limit("method-maximum")?,
+                        limit("class-maximum")?,
+                        limit("file-maximum")?,
+                    ),
+                )
+            }),
+        ),
+        (
+            "fall-through".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    branches::fall_through(body.boolean_or("check-last-group", false)?),
+                )
+            }),
+        ),
+        (
+            "if-literal".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    find::if_literal(body.optional_strings("ignore-magic-numbers")?),
+                )
+            }),
+        ),
+        (
+            "equals-avoid-null".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    find::equals_avoid_null(body.boolean_or("ignore-equals-ignore-case", false)?),
+                )
+            }),
+        ),
+        (
+            "boolean-operators".to_owned(),
+            with_limit("max", find::boolean_operators),
+        ),
+        (
+            "unused-formal-parameter".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    parameters::unused_formal_parameter(body.boolean_or("check-all", false)?),
+                )
+            }),
+        ),
+        (
+            "method-count".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let limits = parameters::MethodLimits {
+                    total: body.integer("max-total")?,
+                    private: body.integer("max-private")?,
+                    package: body.integer("max-package")?,
+                    protected: body.integer("max-protected")?,
+                    public: body.integer("max-public")?,
+                };
+                built(body, parameters::method_count(limits))
+            }),
+        ),
+        (
+            "unit-test-lifecycle".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let find = snippets::unit_test_lifecycle(
+                    body.required("method")?,
+                    body.strings("annotations")?.into_iter().collect(),
+                    body.boolean_or("junit4-only", false)?,
+                );
+                built(body, find)
+            }),
+        ),
+    ]
 }
 
 fn factories_7() -> Vec<(String, CheckFactory)> {
-    let mut all = Vec::new();
-    all.push((
-        "member-named-after-class".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let fields = match body.required("member")?.as_str() {
-                "field" => true,
-                "method" => false,
-                other => {
-                    return Err(BodyError::Invalid(format!(
-                        "member must be field or method: {other}"
-                    )));
-                }
-            };
-            built(body, members_misc::member_named_after_class(fields))
-        }),
-    ));
-    all.push((
-        "left-curly".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                curly::left_curly(body.boolean_or("ignore-enums", false)?),
-            )
-        }),
-    ));
-    all.push((
-        "right-curly".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let alone = match body.required("option")?.as_str() {
-                "alone" => true,
-                "same" => false,
-                other => {
-                    return Err(BodyError::Invalid(format!(
-                        "option must be same or alone, not {other}"
-                    )));
-                }
-            };
-            built(body, curly::right_curly(alone))
-        }),
-    ));
-    all.push((
-        "equals-hash-code".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            let kinds = body.optional_strings("kinds")?;
-            built(
-                body,
-                more2::equals_hash_code(kinds, body.boolean_or("at-type", false)?),
-            )
-        }),
-    ));
-    all.push((
-        "overload-methods-declaration-order".to_owned(),
-        CheckFactory::new(|body: &RuleBody| {
-            built(
-                body,
-                more3::overload_methods_declaration_order(
-                    body.boolean_or("order-by-increasing-parameter-count", false)?,
-                ),
-            )
-        }),
-    ));
-    all
+    vec![
+        (
+            "member-named-after-class".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let fields = match body.required("member")?.as_str() {
+                    "field" => true,
+                    "method" => false,
+                    other => {
+                        return Err(BodyError::Invalid(format!(
+                            "member must be field or method: {other}"
+                        )));
+                    }
+                };
+                built(body, members_misc::member_named_after_class(fields))
+            }),
+        ),
+        (
+            "left-curly".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    curly::left_curly(body.boolean_or("ignore-enums", false)?),
+                )
+            }),
+        ),
+        (
+            "right-curly".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let alone = match body.required("option")?.as_str() {
+                    "alone" => true,
+                    "same" => false,
+                    other => {
+                        return Err(BodyError::Invalid(format!(
+                            "option must be same or alone, not {other}"
+                        )));
+                    }
+                };
+                built(body, curly::right_curly(alone))
+            }),
+        ),
+        (
+            "equals-hash-code".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let kinds = body.optional_strings("kinds")?;
+                built(
+                    body,
+                    more2::equals_hash_code(kinds, body.boolean_or("at-type", false)?),
+                )
+            }),
+        ),
+        (
+            "overload-methods-declaration-order".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    more3::overload_methods_declaration_order(
+                        body.boolean_or("order-by-increasing-parameter-count", false)?,
+                    ),
+                )
+            }),
+        ),
+    ]
 }
 
 fn javadoc_kind(token: &str) -> String {
