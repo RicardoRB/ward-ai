@@ -31,7 +31,12 @@ dotnet-code-style = ["IDE0300", "IDE0301"]
 [[rule]]
 name = "collection-expression-other"
 category = "style"
-dotnet-code-style = ["IDE0302", "IDE0303", "IDE0304", "IDE0305", "IDE0306"]
+dotnet-code-style = ["IDE0302", "IDE0303", "IDE0306"]
+
+[[rule]]
+name = "collection-expression-builder"
+category = "style"
+dotnet-code-style = ["IDE0304", "IDE0305"]
 
 [[rule]]
 name = "static-anonymous-function"
@@ -189,7 +194,12 @@ dotnet-code-style = ["IDE0210"]
 [[rule]]
 name = "hidden-explicit-cast"
 category = "style"
-dotnet-code-style = ["IDE0220", "IDE0221"]
+dotnet-code-style = ["IDE0220"]
+
+[[rule]]
+name = "hidden-explicit-cast-in-source"
+category = "style"
+dotnet-code-style = ["IDE0221"]
 
 [[rule]]
 name = "redundant-nullable-directive"

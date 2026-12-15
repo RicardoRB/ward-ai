@@ -65,6 +65,8 @@ const TREE_SCANS: &[(&str, TreeScan)] = &[
     ("duplicate-indexed-element-initialization", style::duplicate_indexed_element_initialization),
     ("identifiers-differ-by-case-only", super::typed::identifiers_differ_by_case_only),
     ("global-suppress-message-invalid", super::typed::invalid_global_suppression),
+    ("explicit-tuple-name", super::typed::explicit_name),
+    ("deconstructed-variable-declaration", super::typed::deconstructed),
     ("private-field-never-used", super::typed::private_field_never_used),
     ("identifier-matches-keyword", super::idioms::identifier_matches_keyword),
     ("string-builder-parameter-in-native-call", super::idioms::string_builder_parameter_in_native_call),
