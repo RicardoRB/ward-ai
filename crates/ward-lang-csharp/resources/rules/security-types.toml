@@ -197,3 +197,94 @@ check = "csharp-typed"
 rule = "dataset-read-xml-in-generated-class"
 message = "this generated typed data set reads XML through a DataSet, so crafted XML can exhaust resources or build objects of its own; never read it from untrusted input, or check the data is signed first"
 '''
+
+[[rules]]
+id = "ward:csharp/account-shared-access-signature"
+language = "csharp"
+capability = "TYPES"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "account-shared-access-signature"
+message = "a shared access signature built with AccountSasBuilder grants access across the services of the whole storage account and cannot be bound to a stored access policy; sign a service signature for the one container or blob instead, preferably with a user delegation key"
+'''
+
+[[rules]]
+id = "ward:csharp/shared-access-signature-without-policy"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "shared-access-signature-without-policy"
+message = "this blob signature is signed with the account key and carries no stored access policy identifier, so it cannot be revoked before it expires except by rotating the key; set Identifier to a policy of the container, or sign with a user delegation key"
+'''
+
+[[rules]]
+id = "ward:csharp/action-missing-antiforgery"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "action-missing-antiforgery"
+message = "this action handles a request that changes data but neither it nor its controller validates an antiforgery token, so another site can submit the request for a signed-in user; add ValidateAntiForgeryToken to the action or AutoValidateAntiforgeryToken to the controller"
+'''
+
+[[rules]]
+id = "ward:csharp/action-missing-http-verb"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "action-missing-http-verb"
+message = "this action changes data but names no HTTP verb, so a link or a cross-site request can reach it with GET or any other method; mark it with HttpPost, HttpPut, HttpPatch or HttpDelete"
+'''
+
+[[rules]]
+id = "ward:csharp/encryptor-iv-mismatch"
+language = "csharp"
+capability = "TYPES"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "encryptor-iv-mismatch"
+message = "the initialization vector of this encryptor is a constant, so it is the same for every message and equal plaintexts give equal ciphertexts; generate a fresh random vector for each message and store it with the ciphertext"
+'''
+
+[[rules]]
+id = "ward:csharp/view-state-user-key-missing"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "view-state-user-key-missing"
+message = "this page never sets ViewStateUserKey, so a forged view state posted from another site is accepted for a signed-in user; set it to a value that is unique to the user session in OnInit or Page_Init"
+'''
+
+[[rules]]
+id = "ward:csharp/xml-schema-read-without-xml-reader"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "xml-schema-read-without-xml-reader"
+message = "XmlSchema.Read reads this stream or text reader with a reader the library builds, so the call cannot prohibit document type definitions; create an XmlReader with DTD processing prohibited and pass that"
+'''

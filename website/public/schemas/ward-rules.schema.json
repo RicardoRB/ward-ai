@@ -252,6 +252,63 @@
         }
       }
     },
+    "ward:csharp/account-shared-access-signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/action-missing-antiforgery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/action-missing-http-verb": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/alias-using-last": {
       "type": "object",
       "additionalProperties": false,
@@ -2550,6 +2607,25 @@
       }
     },
     "ward:csharp/empty-string-guard-throw-helper": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/encryptor-iv-mismatch": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -7059,6 +7135,25 @@
         }
       }
     },
+    "ward:csharp/shared-access-signature-without-policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/simple-property-accessor": {
       "type": "object",
       "additionalProperties": false,
@@ -8854,6 +8949,25 @@
         }
       }
     },
+    "ward:csharp/view-state-user-key-missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/virtual-event-field": {
       "type": "object",
       "additionalProperties": false,
@@ -9268,6 +9382,25 @@
       }
     },
     "ward:csharp/xml-schema-added-by-url": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/xml-schema-read-without-xml-reader": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -120365,6 +120498,9 @@
               "csharp.access-modifier-declared",
               "csharp.accessible-field-name-pascal-case",
               "csharp.accessor-expression-body",
+              "csharp.account-shared-access-signature",
+              "csharp.action-missing-antiforgery",
+              "csharp.action-missing-http-verb",
               "csharp.alias-using-last",
               "csharp.anonymous-member-name-inferrable",
               "csharp.anonymous-method-delegate",
@@ -120484,6 +120620,7 @@
               "csharp.empty-single-line-comment",
               "csharp.empty-string-comparison",
               "csharp.empty-string-guard-throw-helper",
+              "csharp.encryptor-iv-mismatch",
               "csharp.end-of-stream-in-async-method",
               "csharp.enum-flags-attribute-missing",
               "csharp.enum-flags-attribute-unjustified",
@@ -120713,6 +120850,7 @@
               "csharp.session-attribute-injection",
               "csharp.settable-collection-property",
               "csharp.shared-access-signature-over-http",
+              "csharp.shared-access-signature-without-policy",
               "csharp.simple-property-accessor",
               "csharp.simple-using-statement",
               "csharp.simplifiable-default-expression",
@@ -120805,6 +120943,7 @@
               "csharp.utf8-string-literal",
               "csharp.value-task-misuse",
               "csharp.var-instead-of-explicit-type",
+              "csharp.view-state-user-key-missing",
               "csharp.virtual-event-field",
               "csharp.visible-instance-field",
               "csharp.visible-nested-type",
@@ -120827,6 +120966,7 @@
               "csharp.xml-injection",
               "csharp.xml-parsed-without-xml-reader",
               "csharp.xml-schema-added-by-url",
+              "csharp.xml-schema-read-without-xml-reader",
               "csharp.xml-validating-reader-without-xml-reader",
               "csharp.xpath-injection",
               "csharp.xsl-transform-usage",
@@ -126492,6 +126632,9 @@
               "csharp.access-modifier-declared",
               "csharp.accessible-field-name-pascal-case",
               "csharp.accessor-expression-body",
+              "csharp.account-shared-access-signature",
+              "csharp.action-missing-antiforgery",
+              "csharp.action-missing-http-verb",
               "csharp.alias-using-last",
               "csharp.anonymous-member-name-inferrable",
               "csharp.anonymous-method-delegate",
@@ -126611,6 +126754,7 @@
               "csharp.empty-single-line-comment",
               "csharp.empty-string-comparison",
               "csharp.empty-string-guard-throw-helper",
+              "csharp.encryptor-iv-mismatch",
               "csharp.end-of-stream-in-async-method",
               "csharp.enum-flags-attribute-missing",
               "csharp.enum-flags-attribute-unjustified",
@@ -126840,6 +126984,7 @@
               "csharp.session-attribute-injection",
               "csharp.settable-collection-property",
               "csharp.shared-access-signature-over-http",
+              "csharp.shared-access-signature-without-policy",
               "csharp.simple-property-accessor",
               "csharp.simple-using-statement",
               "csharp.simplifiable-default-expression",
@@ -126932,6 +127077,7 @@
               "csharp.utf8-string-literal",
               "csharp.value-task-misuse",
               "csharp.var-instead-of-explicit-type",
+              "csharp.view-state-user-key-missing",
               "csharp.virtual-event-field",
               "csharp.visible-instance-field",
               "csharp.visible-nested-type",
@@ -126954,6 +127100,7 @@
               "csharp.xml-injection",
               "csharp.xml-parsed-without-xml-reader",
               "csharp.xml-schema-added-by-url",
+              "csharp.xml-schema-read-without-xml-reader",
               "csharp.xml-validating-reader-without-xml-reader",
               "csharp.xpath-injection",
               "csharp.xsl-transform-usage",
@@ -132656,6 +132803,15 @@
             "accessor-expression-body": {
               "$ref": "#/$defs/ward:csharp~1accessor-expression-body"
             },
+            "account-shared-access-signature": {
+              "$ref": "#/$defs/ward:csharp~1account-shared-access-signature"
+            },
+            "action-missing-antiforgery": {
+              "$ref": "#/$defs/ward:csharp~1action-missing-antiforgery"
+            },
+            "action-missing-http-verb": {
+              "$ref": "#/$defs/ward:csharp~1action-missing-http-verb"
+            },
             "alias-using-last": {
               "$ref": "#/$defs/ward:csharp~1alias-using-last"
             },
@@ -133012,6 +133168,9 @@
             },
             "empty-string-guard-throw-helper": {
               "$ref": "#/$defs/ward:csharp~1empty-string-guard-throw-helper"
+            },
+            "encryptor-iv-mismatch": {
+              "$ref": "#/$defs/ward:csharp~1encryptor-iv-mismatch"
             },
             "end-of-stream-in-async-method": {
               "$ref": "#/$defs/ward:csharp~1end-of-stream-in-async-method"
@@ -133700,6 +133859,9 @@
             "shared-access-signature-over-http": {
               "$ref": "#/$defs/ward:csharp~1shared-access-signature-over-http"
             },
+            "shared-access-signature-without-policy": {
+              "$ref": "#/$defs/ward:csharp~1shared-access-signature-without-policy"
+            },
             "simple-property-accessor": {
               "$ref": "#/$defs/ward:csharp~1simple-property-accessor"
             },
@@ -133976,6 +134138,9 @@
             "var-instead-of-explicit-type": {
               "$ref": "#/$defs/ward:csharp~1var-instead-of-explicit-type"
             },
+            "view-state-user-key-missing": {
+              "$ref": "#/$defs/ward:csharp~1view-state-user-key-missing"
+            },
             "virtual-event-field": {
               "$ref": "#/$defs/ward:csharp~1virtual-event-field"
             },
@@ -134041,6 +134206,9 @@
             },
             "xml-schema-added-by-url": {
               "$ref": "#/$defs/ward:csharp~1xml-schema-added-by-url"
+            },
+            "xml-schema-read-without-xml-reader": {
+              "$ref": "#/$defs/ward:csharp~1xml-schema-read-without-xml-reader"
             },
             "xml-validating-reader-without-xml-reader": {
               "$ref": "#/$defs/ward:csharp~1xml-validating-reader-without-xml-reader"

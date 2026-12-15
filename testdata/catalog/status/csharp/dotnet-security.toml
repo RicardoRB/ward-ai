@@ -1,15 +1,14 @@
 # Status of the dotnet-security rows in csharp: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
-
-account-shared-access-signature = { status = "planned", issue = "#678" }
-action-missing-antiforgery = { status = "planned", issue = "#678" }
-action-missing-http-verb = { status = "planned", issue = "#678" }
+account-shared-access-signature = "implemented"
+action-missing-antiforgery = "implemented"
+action-missing-http-verb = "implemented"
 archive-entry-path-traversal = "implemented"
 certificate-added-to-root-store = "implemented"
 certificate-flows-to-root-store = "implemented"
 dangerous-call-in-deserialization-callback = "implemented"
 dataset-read-xml-in-generated-class = "implemented"
 dataset-read-xml-untrusted-input = "implemented"
-encryptor-iv-mismatch = { status = "planned", issue = "#678" }
+encryptor-iv-mismatch = "implemented"
 hard-coded-certificate = "implemented"
 hard-coded-encryption-key = "implemented"
 header-checking-disabled = "implemented"
@@ -27,16 +26,17 @@ sealed-method-for-private-interface = "implemented"
 security-protocol-selection-disabled = "implemented"
 serialized-type-with-pointer-field = "implemented"
 shared-access-signature-over-http = "implemented"
+shared-access-signature-without-policy = "implemented"
 token-validator-always-true = "implemented"
 unsafe-dataset-in-deserialized-graph = "implemented"
 unsafe-dataset-in-serializable-type = "implemented"
 unsafe-dll-search-path = "implemented"
-view-state-user-key-missing = { status = "planned", issue = "#678" }
+view-state-user-key-missing = "implemented"
 weak-pbkdf2-hash = "implemented"
 weak-pbkdf2-iterations = "implemented"
 xml-parsed-without-xml-reader = "implemented"
 xml-schema-added-by-url = "implemented"
-xml-schema-read-without-xml-reader = { status = "planned", issue = "#678" }
+xml-schema-read-without-xml-reader = "implemented"
 xml-validating-reader-without-xml-reader = "implemented"
 xsl-transform-usage = "implemented"
 xslt-script-enabled = "implemented"
