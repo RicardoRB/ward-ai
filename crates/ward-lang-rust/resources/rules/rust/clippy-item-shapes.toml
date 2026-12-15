@@ -324,5 +324,6 @@ ancestor-shape = [
 not-root-shape = [
   "(^ (function_ .. 'fn' #is_empty ..))",
 ]
+certainty = "low"
 message = "the type has a public len but no is_empty; add is_empty"
 '''

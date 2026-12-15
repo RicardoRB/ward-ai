@@ -1058,6 +1058,21 @@ ward:rust/manual-assert-eq | tokio/tokio/tests/sync_once_cell.rs:55 | tp | `asse
 ward:rust/manual-assert-eq | tokio/tokio/tests/sync_once_cell.rs:69 | tp | `assert!(count == 1)` is assert_eq
 ward:rust/manual-assert-eq | tokio/tokio/tests/sync_once_cell.rs:80 | tp | `assert!(count == 0)` is assert_eq
 ward:rust/manual-assert-eq | tokio/tokio/tests/sync_once_cell.rs:83 | tp | `assert!(count == 1)` is assert_eq
+ward:rust/manual-assert-eq | tokio/tokio/src/io/util/buf_reader.rs:137 | tp | `debug_assert!(*pos == *cap)` compares two usize, so it is debug_assert_eq
+ward:rust/manual-assert-eq | tokio/tokio/src/io/util/buf_writer.rs:185 | tp | `debug_assert!(total_written != 0)` compares to a literal, so it is debug_assert_ne
+ward:rust/manual-assert-eq | tokio/tokio/src/runtime/context/current.rs:53 | tp | `assert!(depth != usize::MAX, msg)` compares two usize, so it is assert_ne
+ward:rust/manual-assert-eq | tokio/tokio/src/sync/broadcast.rs:956 | tp | `assert!(rx_cnt != MAX_RECEIVERS, msg)` compares two usize, so it is assert_ne
+ward:rust/manual-assert-eq | tokio/tokio/src/sync/mpsc/block.rs:139 | tp | `debug_assert!(offset(..) == 0)` compares a usize to a literal, so it is debug_assert_eq
+ward:rust/manual-assert-eq | tokio/tokio/src/sync/rwlock.rs:379 | tp | `assert!(max_reads != 0, msg)` compares to a literal, so it is assert_ne with the same message
+ward:rust/manual-assert-eq | tokio/tokio/src/sync/task/atomic_waker.rs:324 | tp | `debug_assert!(old_state == WAKING)` compares two usize, so it is debug_assert_eq
+ward:rust/manual-assert-eq | tokio/tokio/tests/buffered.rs:49 | un | the two values come from a thread join; their type is not visible, so Debug for assert_eq cannot be confirmed
+ward:rust/manual-assert-eq | tokio/tokio/tests/io_buf_writer.rs:405 | tp | `assert!(w.buffer() == &msg[..])` compares two byte slices, so it is assert_eq
+ward:rust/manual-assert-eq | tokio/tokio/tests/io_buf_writer.rs:462 | tp | `assert!(.. == &msg[..10])` compares two byte slices, so it is assert_eq
+ward:rust/manual-assert-eq | tokio/tokio/tests/io_buf_writer.rs:463 | tp | `assert!(w.buffer() == &msg[10..])` compares two byte slices, so it is assert_eq
+ward:rust/manual-assert-eq | tokio/tokio/tests/io_buf_writer.rs:490 | tp | `assert!(n != 0)` compares to a literal, so it is assert_ne
+ward:rust/manual-assert-eq | tokio/tokio/tests/sync_once_cell.rs:45 | tp | `assert!(load(..) == 1)` compares to a literal, so it is assert_eq
+ward:rust/manual-assert-eq | tokio/tokio/tests/sync_once_cell.rs:66 | tp | `assert!(count == 0)` compares to a literal, so it is assert_eq
+ward:rust/manual-assert-eq | tokio/tokio/tests/sync_set_once.rs:127 | tp | `assert!(result_first != result_two)` compares two bools, so it is assert_ne
 ward:rust/manual-bit-width | tokio/tokio/src/runtime/scheduler/multi_thread/queue.rs:589 | tp | `mem::size_of::<UnsignedShort>() * 8` where UnsignedShort is an alias of u32/u16, so UnsignedShort::BITS
 ward:rust/manual-bit-width | tokio/tokio/src/runtime/scheduler/multi_thread/queue.rs:596 | tp | same size_of * 8 on an unsigned alias, BITS states it
 ward:rust/manual-bit-width | tokio/tokio/src/runtime/task/core.rs:592 | fp | `8 * size_of::<*const ()>()` counts words of a cache line, not bits of an unsigned integer; pointer types have no BITS
@@ -1145,6 +1160,8 @@ ward:rust/match-same-arms | tokio/tokio-macros/src/select.rs:67 | fp | `Wild(_un
 ward:rust/match-same-arms | tokio/tokio/src/sync/mpsc/error.rs:43 | tp | `Full(val)` and `Closed(val)` both bind T, joinable
 ward:rust/match-same-arms | tokio/tokio/tests/uds_datagram.rs:328 | tp | `(_, Some(ENOBUFS)) => break` repeats `(WouldBlock, _) => break`, joinable
 ward:rust/match-same-arms | zoxide/src/cmd/mod.rs:24 | fp | each Cmd variant holds a different command struct, bindings cannot be joined
+ward:rust/match-same-arms | ripgrep/crates/ignore/src/lib.rs:219 | tp | `Glob{..} => None` repeats the `Loop{..} => None` arm; the `Io(ref err)` arm in between does not overlap, joinable
+ward:rust/match-same-arms | tokio/tokio/src/runtime/park.rs:242 | tp | `PARKED => {}` repeats the `NOTIFIED => {}` arm next to it, joinable
 ward:rust/needless-raw-string-hashes | ripgrep/crates/core/flags/defs.rs:2920 | tp | `r#"` multi-line help text contains no double quote, so the hashes are not needed
 ward:rust/needless-raw-string-hashes | ripgrep/crates/core/flags/defs.rs:5294 | tp | `r#"` multi-line text with no double quote before its terminator
 ward:rust/needless-raw-string-hashes | ripgrep/crates/core/flags/defs.rs:5995 | tp | `r#"` multi-line text with no double quote before its terminator

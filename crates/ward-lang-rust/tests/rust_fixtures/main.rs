@@ -1,5 +1,6 @@
 //! The Rust rules against the committed fixtures.
 
+mod certainty;
 mod common;
 mod fixtures;
 mod corpus;

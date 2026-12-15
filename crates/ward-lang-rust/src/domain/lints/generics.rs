@@ -126,18 +126,66 @@ pub(super) fn duplicate_underscore_argument(root: &SyntaxNode) -> Vec<Found> {
 }
 
 /// A function whose only generic parameter is a lifetime that one reference parameter and the returned type name:
-/// the elision rules give the output that lifetime, so the parameter can go.
+/// the elision rules give the output that lifetime, so the parameter can go. A lifetime the output spells inside the
+/// arguments of a path (`Parser<'a>`) is left alone: dropping it needs `'_`, which is another lint.
+/// The finding is sure only when no input type can hide a second lifetime (`&'a Doc` where `Doc<'x>` has one).
 pub(super) fn needless_lifetimes(root: &SyntaxNode) -> Vec<Found> {
+    let declared = declared_types(root);
     owned(root, &["function_"])
         .into_iter()
-        .filter_map(|(function, _)| needless_lifetime(function))
+        .filter_map(|(function, _)| needless_lifetime(function, &declared))
         .collect()
 }
 
-fn needless_lifetime(function: &SyntaxNode) -> Option<Found> {
+/// Types that carry no lifetime parameter, whatever the file declares about them.
+const WITHOUT_LIFETIME: [&str; 29] = [
+    "str", "bool", "char", "u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize", "f32",
+    "f64", "String", "Vec", "Option", "Result", "Box", "Rc", "Arc", "HashMap", "HashSet", "BTreeMap", "BTreeSet", "VecDeque",
+];
+
+/// The types the file declares, each with whether it takes a lifetime parameter.
+fn declared_types(root: &SyntaxNode) -> Vec<(String, bool)> {
+    let mut found = Vec::new();
+    declarations(root, &mut found);
+    found
+}
+
+fn declarations(node: &SyntaxNode, found: &mut Vec<(String, bool)>) {
+    if matches!(node.kind.as_str(), "structStruct" | "tupleStruct" | "enumeration" | "union_" | "typeAlias" | "trait_")
+        && let Some(ident) = child(node, "identifier")
+    {
+        let lifetime = child(node, "genericParams").is_some_and(|generics| leaf(generics, LIFETIME).is_some());
+        found.push((name(ident), lifetime));
+    }
+    node.children.iter().for_each(|c| declarations(c, found));
+}
+
+/// Whether every type an input names is known to take no lifetime.
+fn inputs_hide_no_lifetime(node: &SyntaxNode, declared: &[(String, bool)]) -> bool {
+    let known = |segment: &SyntaxNode| {
+        child(segment, "pathIdentSegment")
+            .and_then(|path| child(path, "identifier"))
+            .map(name)
+            .is_some_and(|spelled| {
+                WITHOUT_LIFETIME.contains(&spelled.as_str())
+                    || declared.iter().any(|(declared_name, lifetime)| *declared_name == spelled && !lifetime)
+            })
+    };
+    (node.kind != "typePathSegment" || known(node)) && node.children.iter().all(|c| inputs_hide_no_lifetime(c, declared))
+}
+
+/// How many times `lifetime` is written as an argument of a path below `node`.
+fn lifetime_arguments(node: &SyntaxNode, lifetime: &str) -> usize {
+    if node.kind == "genericArgsLifetimes" {
+        return count_tokens(node, LIFETIME, lifetime);
+    }
+    node.children.iter().map(|c| lifetime_arguments(c, lifetime)).sum()
+}
+
+fn needless_lifetime(function: &SyntaxNode, declared: &[(String, bool)]) -> Option<Found> {
     let generics = child(function, "genericParams")?;
-    let mut declared = children(generics, "genericParam");
-    let only = declared.next().filter(|_| declared.next().is_none())?;
+    let mut declared_params = children(generics, "genericParam");
+    let only = declared_params.next().filter(|_| declared_params.next().is_none())?;
     let spelled = text(leaf(child(only, "lifetimeParam")?, LIFETIME)?);
     let inputs = child(function, "functionParameters")?;
     let output = child(function, "functionReturnType")?;
@@ -146,10 +194,13 @@ fn needless_lifetime(function: &SyntaxNode) -> Option<Found> {
         && named(function, 3)
         && named(inputs, 1)
         && named(output, 1)
+        && lifetime_arguments(output, &spelled) == 0
         && count_tokens(inputs, "'&'", "&") == 1
         && only_lifetime_of(inputs)
         && on_reference(inputs, &spelled);
-    elidable.then(|| Found::sure(only.span))
+    elidable.then(|| {
+        if inputs_hide_no_lifetime(inputs, declared) { Found::sure(only.span) } else { Found::unsure(only.span) }
+    })
 }
 
 /// Whether the inputs spell one lifetime and nothing else that elides one, such as `'_`: a second input lifetime stops the elision.
