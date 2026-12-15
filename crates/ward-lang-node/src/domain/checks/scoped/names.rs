@@ -129,12 +129,19 @@ impl ViewedCheck for NamespaceAccessCheck {
 
 /// Reports each function or arrow parameter that nothing reads and that no later parameter reads
 /// either (after-used, so `(key, value) => value` is accepted), except the parameters of an
-/// overload signature. A name that starts with `_` is left alone, and with `ignore_rest_siblings`
-/// every destructured parameter is skipped.
+/// overload signature and those of an `async` function whose last parameter is `done`, which
+/// Fastify counts to reject the hook. A name that starts with `_` is left alone, and with
+/// `ignore_rest_siblings` every destructured parameter is skipped.
 #[derive(Debug, Clone)]
 pub struct UnusedParameterCheck {
     ignore_rest_siblings: bool,
     message: String,
+}
+
+/// Whether the function that starts at `start` is declared `async`, as the text around it says.
+fn is_async_at(text: &str, start: usize) -> bool {
+    text.get(start..).is_some_and(|rest| rest.starts_with("async"))
+        || text.get(..start).is_some_and(|before| before.trim_end().ends_with("async"))
 }
 
 impl UnusedParameterCheck {
@@ -164,11 +171,14 @@ impl UnusedParameterCheck {
     }
 
     /// After-used: a plain parameter followed by a used parameter is left alone.
-    fn reported<'b>(&self, bindings: &'b [Binding], scopes: &UnitScopes) -> Vec<&'b Binding> {
+    fn reported<'b>(&self, bindings: &'b [Binding], scopes: &UnitScopes, asynchronous: bool) -> Vec<&'b Binding> {
         let parameters: Vec<&Binding> = bindings
             .iter()
             .filter(|binding| binding.kind == BindingKind::Parameter)
             .collect();
+        if asynchronous && parameters.last().is_some_and(|last| last.name == "done") {
+            return Vec::new();
+        }
         let last_used = parameters
             .iter()
             .filter(|binding| Self::read(binding, scopes))
@@ -186,14 +196,14 @@ impl UnusedParameterCheck {
 }
 
 impl ViewedCheck for UnusedParameterCheck {
-    fn scoped(&self, _root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
+    fn scoped(&self, _root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
         let scopes = view.scopes();
         let mut found: Vec<RuleMatch> = scopes
             .scopes()
             .iter()
             .filter(|scope| matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda))
             .filter(|scope| !scope.open)
-            .flat_map(|scope| self.reported(&scope.bindings, scopes))
+            .flat_map(|scope| self.reported(&scope.bindings, scopes, is_async_at(unit.text(), scope.span.start_offset())))
             .map(|binding| RuleMatch::at(binding.declaration, fill(&self.message, &binding.name)))
             .collect();
         sort_by_start(&mut found);

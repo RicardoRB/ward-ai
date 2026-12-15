@@ -1,5 +1,1 @@
 # False positives of the JavaScript corpus run that are known and open (none left): rule | file:line | reason | #issue (#1031).
-ward:javascript/no-unused-function-parameters | fastify/test/hooks-async.test.js:764 | the async hook declares (req, done) on purpose: the test checks that Fastify rejects an async hook by its arity, so dropping the unused parameters would change what is tested | #1243
-ward:javascript/prefer-object-spread | fastify/test/proto-poisoning.test.js:59 | this test expects 42, which only Object.assign's `__proto__` setter gives; spread yields undefined, so the swap changes the result | #1243
-ward:javascript/strict | express/examples/search/public/client.js:1 | browser script loaded by a script tag, no module; the directive is needed there, so 'unnecessary in modules' misreads it | #1243
-ward:javascript/strict | fastify/test/esm/index.test.js:1 | the file only calls dynamic import(), which makes no ES module; it is a commonjs script that needs the directive | #1243

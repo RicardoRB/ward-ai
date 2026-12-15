@@ -78,17 +78,22 @@ impl StrictDirectiveCheck {
         Self { mode, messages }
     }
 
-    /// Walks a source. A source with an import or export is a module, and so is any file that is
-    /// not commonjs (a `.cjs` file, or one that calls `require(` or reads `module.exports`); a commonjs source follows the mode, with `safe` read as `global`.
+    /// Walks a source. A source with an import or export is a module; a `.cjs` file, or one that
+    /// calls `require(` or reads `module.exports`, is a commonjs script that follows the mode
+    /// (`safe` read as `global`). Any other source may be a module or a script (a browser script,
+    /// or a file whose only import is a dynamic `import()`), so `safe` reports nothing there.
     fn walk(&self, root: &SyntaxNode, commonjs_path: bool) -> Vec<RuleMatch> {
-        let commonjs = (commonjs_path || uses_commonjs(root)) && !is_module(root);
-        let effective = commonjs.then(|| {
-            if self.mode == StrictMode::Safe {
-                StrictMode::Global
-            } else {
-                self.mode
-            }
-        });
+        let module = is_module(root);
+        let commonjs = (commonjs_path || uses_commonjs(root)) && !module;
+        let effective = if module {
+            None
+        } else if commonjs && self.mode == StrictMode::Safe {
+            Some(StrictMode::Global)
+        } else if commonjs || self.mode != StrictMode::Safe {
+            Some(self.mode)
+        } else {
+            return Vec::new();
+        };
         let mut walk = DirectiveWalk {
             check: self,
             effective,

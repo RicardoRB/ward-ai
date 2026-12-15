@@ -92,6 +92,25 @@ fn changes(node: &SyntaxNode, names: &[String]) -> bool {
     }
 }
 
+/// The changes of `names` below `node`; a classic `for` loop that declares a name of its own
+/// shadows it, so that loop (header and body) changes its own counter, not this one.
+fn changes_below(node: &SyntaxNode, names: &[String], found: &mut Vec<Span>) {
+    if node.kind == SINGLE && changes(node, names) {
+        found.push(node.span);
+    }
+    let inner = (node.kind == "iterationStatement").then(|| for_header(node)).flatten();
+    let remaining: Vec<String> = match &inner {
+        Some(header) => names.iter().filter(|name| !header.names.contains(name)).cloned().collect(),
+        None => names.to_vec(),
+    };
+    if remaining.is_empty() {
+        return;
+    }
+    for part in &node.children {
+        changes_below(part, &remaining, found);
+    }
+}
+
 /// A change of the variable a classic `for` loop declares, made in the body of the loop.
 #[must_use]
 pub fn modified_control_variable(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
@@ -99,14 +118,11 @@ pub fn modified_control_variable(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<S
         .into_iter()
         .filter_map(|visit| {
             let header = for_header(visit.node)?;
-            Some(
-                body_nodes(visit.node)
-                    .iter()
-                    .flat_map(|body| visits(body, &|kind| kind == SINGLE))
-                    .filter(|inner| changes(inner.node, &header.names))
-                    .map(|inner| inner.node.span)
-                    .collect::<Vec<_>>(),
-            )
+            let mut found = Vec::new();
+            for body in body_nodes(visit.node) {
+                changes_below(body, &header.names, &mut found);
+            }
+            Some(found)
         })
         .flatten()
         .collect()
