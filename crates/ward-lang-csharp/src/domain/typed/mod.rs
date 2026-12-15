@@ -7,6 +7,7 @@ mod cancellation;
 mod case_only;
 mod collection_expression;
 mod collection_initializer;
+mod collection_other;
 mod could_be_static;
 mod dataset_member;
 mod disposal;
@@ -18,6 +19,7 @@ mod exceptions;
 mod explicit_interface;
 mod exposed_list;
 mod file_directive;
+mod foreach_cast;
 mod format_string;
 mod framework;
 mod has_flag;
@@ -27,6 +29,7 @@ mod hierarchy;
 mod incorrect_suffix;
 mod interfaces;
 mod json_parse;
+mod labeled_jump;
 mod lambda_types;
 mod library;
 mod linq;
@@ -43,6 +46,7 @@ mod paths;
 mod pointer_field;
 mod private_interface;
 mod project;
+mod property_accessor;
 mod property_get_method;
 mod range_indexer;
 mod range_operator;
@@ -64,6 +68,7 @@ mod sync_in_async;
 mod tasks;
 mod this_qualification;
 mod tree;
+mod tuple_names;
 mod unused_field;
 mod unused_value;
 mod validating_reader;
@@ -76,6 +81,7 @@ mod xml_without_reader;
 pub(crate) use tree::{DEFERRED, Member, TypeDecl, type_declarations};
 pub(crate) use case_only::identifiers_differ_by_case_only;
 pub(crate) use suppress_message::invalid_global_suppression;
+pub(crate) use tuple_names::{deconstructed, explicit_name};
 pub(crate) use unused_field::{count, mentions, private_field_never_used};
 
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -196,6 +202,10 @@ const RULES: &[(&str, Entry)] = &[
     ("dangerous-call-in-deserialization-callback", (callback_calls::KINDS, &[FactKind::Members, FactKind::Call], callback_calls::find)),
     ("xml-validating-reader-without-xml-reader", (validating_reader::KINDS, &[FactKind::Type], validating_reader::find)),
     ("reference-cycle-in-deserialized-graph", (serialized::KINDS, &[FactKind::Members], reference_cycle::find)),
+    ("collection-expression-other", (collection_other::KINDS, &[FactKind::Type], collection_other::find)),
+    ("simple-property-accessor", (property_accessor::KINDS, &[FactKind::Members], property_accessor::find)),
+    ("hidden-explicit-cast", (foreach_cast::KINDS, &[FactKind::Type], foreach_cast::find)),
+    ("labeled-jump-statement", (labeled_jump::KINDS, &[FactKind::Members], labeled_jump::find)),
     ("sealed-method-for-private-interface", (&["class_declaration"], &[FactKind::Members], private_interface::find)),
 ];
 

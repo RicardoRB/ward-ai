@@ -937,3 +937,81 @@ check = "csharp-scan"
 rule = "global-suppress-message-invalid"
 message = "the global suppression has a scope the compiler does not know, or a target in the legacy format; fix the scope or write a documentation ID target"
 '''
+
+[[rules]]
+id = "ward:csharp/collection-expression-other"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "collection-expression-other"
+message = "a collection expression says the same; write the elements in square brackets, or `[]` for an empty collection"
+'''
+
+[[rules]]
+id = "ward:csharp/simple-property-accessor"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "simple-property-accessor"
+message = "the accessor only reads or writes the backing field; leave its body out and write an automatic accessor"
+'''
+
+[[rules]]
+id = "ward:csharp/hidden-explicit-cast"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "hidden-explicit-cast"
+message = "the compiler casts each element to the declared type without saying so; iterate over `Cast<T>()` to write the cast"
+'''
+
+[[rules]]
+id = "ward:csharp/labeled-jump-statement"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "labeled-jump-statement"
+message = "a labeled break or continue leaves the nested loops without a goto; label the outer loop and jump to it"
+'''
+
+[[rules]]
+id = "ward:csharp/explicit-tuple-name"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "explicit-tuple-name"
+message = "the tuple element has a name; use it instead of ItemN"
+'''
+
+[[rules]]
+id = "ward:csharp/deconstructed-variable-declaration"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "deconstructed-variable-declaration"
+message = "the tuple is only read by element name; deconstruct it into a variable per element"
+'''
