@@ -9843,3 +9843,11 @@ T Azure.Storage.Sas.BlobSasBuilder class external all : System.Object
   m ToSasQueryParameters(Azure.Storage.StorageSharedKeyCredential) -> Azure.Storage.Sas.SasQueryParameters
   m ToSasQueryParameters(Azure.Storage.Blobs.Models.UserDelegationKey, string, out string) -> Azure.Storage.Sas.SasQueryParameters
   m ToSasQueryParameters(Azure.Storage.Blobs.Models.UserDelegationKey, string) -> Azure.Storage.Sas.SasQueryParameters
+T System.Web.Mvc.ControllerBase class external abstract open : System.Object
+T System.Web.Mvc.Controller class external abstract open : System.Web.Mvc.ControllerBase
+T Azure.Storage.StorageSharedKeyCredential class external open : System.Object
+  c (string, string)
+  p AccountName -> string
+T Azure.Storage.Blobs.Models.UserDelegationKey class external open : System.Object
+T Azure.Storage.Sas.SasQueryParameters class external open : System.Object
+  m ToString() -> string [override]

@@ -26,13 +26,19 @@ sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/
 
 [[rule]]
 name = "action-missing-antiforgery"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA3147", "CA5391"]
+cwe = ["CWE-352"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca3147", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5391", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.validateantiforgerytokenattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.web.mvc.controller?view=aspnet-mvc-5.2", "https://learn.microsoft.com/en-us/dotnet/api/system.web.mvc.controllerbase?view=aspnet-mvc-5.2", "https://cwe.mitre.org/data/definitions/352.html"]
 
 [[rule]]
 name = "action-missing-http-verb"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA5395"]
+cwe = ["CWE-352"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5395", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.validateantiforgerytokenattribute", "https://cwe.mitre.org/data/definitions/352.html"]
 
 [[rule]]
 name = "dangerous-call-in-deserialization-callback"
@@ -68,8 +74,11 @@ sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/
 
 [[rule]]
 name = "xml-schema-read-without-xml-reader"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA5371"]
+cwe = ["CWE-611"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5371", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.schema.xmlschema.read", "https://cwe.mitre.org/data/definitions/611.html"]
 
 [[rule]]
 name = "serialized-type-with-pointer-field"
@@ -81,13 +90,19 @@ sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/
 
 [[rule]]
 name = "view-state-user-key-missing"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA5368"]
+cwe = ["CWE-352"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5368", "https://learn.microsoft.com/en-us/dotnet/api/system.web.ui.page.viewstateuserkey", "https://cwe.mitre.org/data/definitions/352.html"]
 
 [[rule]]
 name = "account-shared-access-signature"
+presets = ["standard", "strict"]
 category = "security"
-dotnet-analyzers = ["CA5375", "CA5377"]
+dotnet-analyzers = ["CA5375"]
+cwe = ["CWE-732"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5375", "https://learn.microsoft.com/en-us/dotnet/api/azure.storage.sas.accountsasbuilder", "https://cwe.mitre.org/data/definitions/732.html"]
 
 [[rule]]
 name = "security-protocol-selection-disabled"
@@ -131,8 +146,11 @@ sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/
 
 [[rule]]
 name = "encryptor-iv-mismatch"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA5401", "CA5402"]
+cwe = ["CWE-329", "CWE-1204"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5401", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5402", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.symmetricalgorithm.createencryptor", "https://cwe.mitre.org/data/definitions/329.html", "https://cwe.mitre.org/data/definitions/1204.html"]
 
 [[rule]]
 name = "dataset-read-xml-untrusted-input"
@@ -298,3 +316,11 @@ sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/
 name = "dataset-read-xml-in-generated-class"
 category = "security"
 dotnet-analyzers = ["CA2361"]
+
+[[rule]]
+name = "shared-access-signature-without-policy"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5377"]
+cwe = ["CWE-284"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5377", "https://learn.microsoft.com/en-us/dotnet/api/azure.storage.sas.blobsasbuilder.identifier", "https://cwe.mitre.org/data/definitions/284.html"]

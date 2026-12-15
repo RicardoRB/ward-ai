@@ -20,6 +20,7 @@ mod dead_condition;
 mod disposal;
 mod disposal_flow;
 mod element_cast;
+mod encryptor_iv;
 mod enumeration;
 mod equatable;
 mod event_handler;
@@ -48,6 +49,7 @@ mod lock_object;
 mod logging;
 mod memory;
 mod metrics;
+mod mvc;
 mod namespace_folder;
 mod nullable_directive;
 mod operator_alternate;
@@ -74,6 +76,7 @@ mod sets;
 mod should_be_property;
 mod spans;
 mod static_function;
+mod storage_sas;
 mod streams;
 mod strings;
 mod suppress_message;
@@ -87,11 +90,13 @@ mod unused_field;
 mod unused_value;
 mod validating_reader;
 mod value_task;
+mod view_state_key;
 mod value_types;
 mod visible_api;
 mod when_any;
 mod xml_derived_default;
 mod xml_schema_by_url;
+mod xml_schema_read;
 mod xml_without_reader;
 
 pub(crate) use tree::{DEFERRED, Member, TypeDecl, type_declarations};
@@ -238,6 +243,13 @@ const RULES: &[(&str, Entry)] = &[
     ("concrete-type-preferred", (concrete_type::KINDS, &[FactKind::Type, FactKind::Shape, FactKind::Members], concrete_type::find)),
     ("value-task-misuse", (value_task::KINDS, &[FactKind::Type, FactKind::Call], value_task::find)),
     ("task-delay-not-cancelled-after-when-any", (when_any::KINDS, &[FactKind::Type], when_any::find)),
+    ("account-shared-access-signature", (storage_sas::KINDS, &[FactKind::Type], storage_sas::account_signature)),
+    ("shared-access-signature-without-policy", (storage_sas::KINDS, &[FactKind::Type, FactKind::Call], storage_sas::without_policy)),
+    ("action-missing-antiforgery", (mvc::KINDS, &[FactKind::Members], mvc::missing_antiforgery)),
+    ("action-missing-http-verb", (mvc::KINDS, &[FactKind::Members], mvc::missing_verb)),
+    ("encryptor-iv-mismatch", (encryptor_iv::KINDS, &[FactKind::Type, FactKind::Call], encryptor_iv::find)),
+    ("view-state-user-key-missing", (view_state_key::KINDS, &[FactKind::Members], view_state_key::find)),
+    ("xml-schema-read-without-xml-reader", (xml_schema_read::KINDS, &[FactKind::Type, FactKind::Call], xml_schema_read::find)),
     ("sealed-method-for-private-interface", (&["class_declaration"], &[FactKind::Members], private_interface::find)),
 ];
 
