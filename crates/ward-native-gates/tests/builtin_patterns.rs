@@ -20,11 +20,7 @@ fn every_built_in_pattern_compiles() {
     sources(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
     let patterns: Vec<String> = files
         .iter()
-        .flat_map(|text| {
-            ["StdBuiltin::new"]
-                .into_iter()
-                .flat_map(move |constructor| literal_arguments(text, constructor))
-        })
+        .flat_map(|text| literal_arguments(text, "StdBuiltin::new"))
         .collect();
     assert!(!patterns.is_empty(), "no built-in pattern was found");
     let broken: Vec<&String> = patterns.iter().filter(|pattern| regex::Regex::new(pattern).is_err()).collect();

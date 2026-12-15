@@ -8,3 +8,5 @@ enabled = true
 uses = "ward"
 profiles = ["default", "pre-commit", "pre-push", "ci"]
 rules-file = "ward-rules.toml"
+# Warnings fail the gate too, so every finding on Ward's own code is fixed when it appears (#1237).
+fail-on = "warning"
