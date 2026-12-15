@@ -51,6 +51,8 @@ pub(super) struct Index {
     constants: BTreeSet<String>,
     /// The namespaces of the library table, which lists only some of their types.
     library_namespaces: BTreeSet<String>,
+    /// Those of them that the shared .NET libraries have, and not only a NuGet package or .NET Framework.
+    framework_namespaces: BTreeSet<String>,
     /// The type names of the library namespaces the table lists in full.
     names: BTreeMap<String, BTreeSet<String>>,
     framework: Framework,
@@ -77,6 +79,7 @@ impl Index {
             constants: BTreeSet::new(),
             namespaces: declared.namespaces,
             library_namespaces: library.namespaces,
+            framework_namespaces: library.framework_namespaces,
             names: library.names,
             framework,
             global_usings: declared.global_usings,
@@ -408,7 +411,7 @@ impl Index {
             derived,
             constructed: self.usage.may_construct(simple),
             internals_visible: self.usage.internals_visible,
-            named_like_framework_namespace: self.library_namespaces.iter().filter(|namespace| namespace.starts_with("System")).any(|namespace| namespace.rsplit('.').next().is_some_and(|last| last.eq_ignore_ascii_case(simple))),
+            named_like_framework_namespace: self.framework_namespaces.iter().filter(|namespace| namespace.starts_with("System")).any(|namespace| namespace.rsplit('.').next().is_some_and(|last| last.eq_ignore_ascii_case(simple))),
         })
     }
 

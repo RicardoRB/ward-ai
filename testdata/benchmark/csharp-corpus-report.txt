@@ -171,7 +171,7 @@ ward:csharp/file-program-shebang-missing | findings 0 | labelled 0 | tp 0 | fp 0
 ward:csharp/file-scoped-namespace | findings 940 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 940 | low labelled 22 | low tp 2 | fp 20 | un 0 | precision 9 %
 ward:csharp/format-argument-count-mismatch | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/general-exception-catch | findings 45 | labelled 24 | tp 24 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:csharp/generic-list-exposed | findings 49 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/generic-list-exposed | findings 50 | labelled 21 | tp 21 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/global-suppress-message-invalid | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/hard-coded-certificate | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/hard-coded-credential | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -308,7 +308,7 @@ ward:csharp/property-value-documentation-required | findings 242 | labelled 20 |
 ward:csharp/property-value-text-required | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/protected-internal-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/protected-member-in-sealed-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:csharp/public-argument-not-validated | findings 142 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/public-argument-not-validated | findings 143 | labelled 21 | tp 21 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/public-type-could-be-internal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/public-type-in-global-namespace | findings 14 | labelled 14 | tp 14 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/range-indexer-instead-of-as-span | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -425,7 +425,7 @@ ward:csharp/unsafe-reflection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | p
 ward:csharp/unsealed-public-attribute | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/untrusted-deserialization | findings 54 | labelled 32 | tp 32 | fp 0 | un 0 | precision 100 % | low 22 | low labelled 22 | low tp 22 | fp 0 | un 0 | precision 100 %
 ward:csharp/untrusted-redirect | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:csharp/unused-expression-value | findings 427 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/unused-expression-value | findings 471 | labelled 25 | tp 25 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/uri-typed-as-string | findings 47 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 47 | low labelled 20 | low tp 20 | fp 0 | un 0 | precision 100 %
 ward:csharp/using-alias-alphabetical | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/using-namespace-alphabetical | findings 394 | labelled 22 | tp 22 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -461,4 +461,4 @@ ward:csharp/xpath-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | pre
 ward:csharp/xsl-transform-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/xslt-script-enabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/zero-length-array-allocation | findings 27 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 27 | low labelled 20 | low tp 8 | fp 12 | un 0 | precision 40 %
-rules 451 | not run (need type facts) 0 | findings 53066
+rules 451 | not run (need type facts) 0 | findings 53112

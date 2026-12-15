@@ -259,9 +259,9 @@ fn a_namespace_the_table_lists_in_full_settles_an_inner_using_only_through_net8(
 
 #[test]
 fn a_library_type_the_table_lacks_but_a_listed_namespace_has_is_unknown() {
-    let files = [("A.cs", "using System.Collections.Generic;\nclass A { PriorityQueue<int, int> q; SortedSet<int> s; }")];
+    let files = [("A.cs", "using System.Collections.Generic;\nclass A { PriorityQueue<int, int> q; Stack<int> s; }")];
     let p = project_with(&files, vec![settings(&["net8.0"], false)]);
-    assert_eq!(p.type_at("A.cs", "type_", "SortedSet<int>"), None);
+    assert_eq!(p.type_at("A.cs", "type_", "Stack<int>"), None);
     assert_eq!(p.type_at("A.cs", "type_", "PriorityQueue<int,int>"), None);
 }
 
@@ -349,6 +349,14 @@ fn an_extension_method_resolves_through_the_usings_with_the_type_arguments_of_th
     assert_eq!(call(&project_with(&[("A.cs", &unknown)], net8()), "A.cs", "l.Any()"), None, "an unknown namespace may add extension methods");
     let without = source.replace("using System.Linq;", "");
     assert_eq!(call(&project_with(&[("A.cs", &without)], vec![settings(&["net8.0"], false)]), "A.cs", "l.Any()"), None, "System.Linq is not in scope");
+}
+
+#[test]
+fn a_class_receiver_is_decided_by_its_own_members_and_not_by_the_interfaces_it_implements() {
+    let source = "using System.Collections.Generic;\nclass A { void N(List<string> l, IList<string> i, string s) { l.Add(s); i.Add(s); } }";
+    let p = project_with(&[("A.cs", source)], net8());
+    assert_eq!(call(&p, "A.cs", "l.Add(s)").as_deref(), Some("System.Collections.Generic.List.Add"), "IList.Add(object) is not a rival of List<T>.Add");
+    assert_eq!(call(&p, "A.cs", "i.Add(s)").as_deref(), Some("System.Collections.Generic.ICollection.Add"), "an interface receiver still reads the interfaces");
 }
 
 #[test]

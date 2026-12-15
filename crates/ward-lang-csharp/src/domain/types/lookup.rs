@@ -148,11 +148,28 @@ impl Index {
     }
 
     /// The methods called `name` in `chain`, nearest first, with those another one hides left out.
-    /// None when a field or property of that name could be called instead.
+    /// A class or struct receiver is decided by its own members and its base classes' (an
+    /// interface member it implements is not a competing overload); the interfaces are looked at
+    /// only for an interface receiver, or when the classes have no method of that name (a default
+    /// interface method). None when a field or property of that name could be called instead.
     pub fn methods_named<'a>(&'a self, chain: &[Typed], name: &str) -> Option<Vec<Cand<'a>>> {
+        let interface_receiver = chain.first().and_then(|t| t.decl.as_ref()).and_then(|k| self.types.get(k)).is_some_and(|d| d.kind == TypeKind::Interface);
+        if !interface_receiver {
+            let own = self.collect_methods(chain, name, true)?;
+            if !own.is_empty() {
+                return Some(self.without_hidden(own));
+            }
+        }
+        Some(self.without_hidden(self.collect_methods(chain, name, false)?))
+    }
+
+    fn collect_methods<'a>(&'a self, chain: &[Typed], name: &str, skip_interfaces: bool) -> Option<Vec<Cand<'a>>> {
         let mut found: Vec<Cand<'a>> = Vec::new();
         for (at, entry) in chain.iter().enumerate() {
             let (decl_key, decl) = entry.decl.as_deref().and_then(|k| self.types.get_key_value(k))?;
+            if skip_interfaces && decl.kind == TypeKind::Interface {
+                continue;
+            }
             for part in &decl.parts {
                 let bindings = self.part_bindings(decl, part, entry)?;
                 for member in part.members.iter().filter(|m| m.name == name) {
@@ -167,7 +184,7 @@ impl Index {
                 }
             }
         }
-        Some(self.without_hidden(found))
+        Some(found)
     }
 
     /// Whether a field or property can be called: its type is a delegate, or is not known.
@@ -195,10 +212,15 @@ impl Index {
 
     /// The parameter types of a candidate, its method type parameters standing for themselves.
     fn parameters(&self, cand: &Cand<'_>) -> Option<Vec<Typed>> {
+        self.parameter_slots(cand).into_iter().collect()
+    }
+
+    /// Each parameter type of a candidate, none for one that cannot be resolved.
+    fn parameter_slots(&self, cand: &Cand<'_>) -> Vec<Option<Typed>> {
         let mut bindings = cand.bindings.clone();
         bindings.extend(cand.member.type_params.iter().map(|name| (name.clone(), Typed { ty: named(name), decl: None })));
         let at = Where { levels: &cand.part.levels, outer: &cand.part.outer, own: Some(cand.key), type_params: &cand.part.type_params, method_params: &cand.member.type_params };
-        cand.member.params.iter().map(|param| self.resolve_with(param.ty.as_ref()?, &at, &bindings)).collect()
+        cand.member.params.iter().map(|param| param.ty.as_ref().and_then(|written| self.resolve_with(written, &at, &bindings))).collect()
     }
 
     /// The extension methods called `name` that the namespaces `scope` bring in. None when a
@@ -282,23 +304,30 @@ impl Index {
     fn apply(&self, cand: &Cand<'_>, args: &[Arg]) -> Applied {
         let none = Applied { fit: Fit::No, exact: false, binds: Vec::new() };
         let member = cand.member;
-        let Some(params) = self.parameters(cand) else { return Applied { fit: Fit::Maybe, exact: false, binds: Vec::new() } };
         let passed_by_reference = member.params.iter().any(|p| matches!(p.modifier, Some(ParameterModifier::Ref | ParameterModifier::Out)));
         let variadic = member.params.last().is_some_and(|p| p.modifier == Some(ParameterModifier::Params));
         let required = member.params.iter().filter(|p| !p.optional && p.modifier != Some(ParameterModifier::Params)).count();
-        if passed_by_reference || args.len() < required || (args.len() > params.len() && !variadic) {
+        // The arity rules an overload out before its parameter types are read: one of another arity
+        // is not a rival even when a type of its parameters is unknown.
+        if passed_by_reference || args.len() < required || (args.len() > member.params.len() && !variadic) {
             return none;
         }
+        let params = self.parameter_slots(cand);
         let normal = args.len() == params.len() && !variadic;
         let mut applied = Applied { fit: Fit::Yes, exact: normal && member.type_params.is_empty(), binds: Vec::new() };
         for (at, arg) in args.iter().enumerate() {
             let method_params = &member.type_params;
             let fit = match params.get(at) {
-                Some(param) if variadic && at == params.len() - 1 => self.fit(param, arg, method_params, &mut applied.binds).max(self.fit_element(param, arg, method_params, &mut applied.binds)),
-                Some(param) => self.fit(param, arg, method_params, &mut applied.binds),
-                None => params.last().map_or(Fit::No, |last| self.fit_element(last, arg, method_params, &mut applied.binds)),
+                Some(Some(param)) if variadic && at == params.len() - 1 => self.fit(param, arg, method_params, &mut applied.binds).max(self.fit_element(param, arg, method_params, &mut applied.binds)),
+                Some(Some(param)) => self.fit(param, arg, method_params, &mut applied.binds),
+                Some(None) => Fit::Maybe,
+                None => match params.last() {
+                    Some(Some(last)) => self.fit_element(last, arg, method_params, &mut applied.binds),
+                    Some(None) => Fit::Maybe,
+                    None => Fit::No,
+                },
             };
-            applied.exact &= matches!(arg, Arg::Known(known) if params.get(at).is_some_and(|param| param.ty == known.ty));
+            applied.exact &= matches!(arg, Arg::Known(known) if params.get(at).and_then(Option::as_ref).is_some_and(|param| param.ty == known.ty));
             applied.fit = applied.fit.min(fit);
             if fit == Fit::No {
                 return none;

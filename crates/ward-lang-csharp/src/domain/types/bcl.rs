@@ -77,6 +77,8 @@ fn major(moniker: &str) -> Option<u32> {
 pub(super) struct Bcl {
     pub types: BTreeMap<String, Decl>,
     pub namespaces: BTreeSet<String>,
+    /// The namespaces of the shared .NET libraries: those a type not marked `external` or an `N` line names.
+    pub framework_namespaces: BTreeSet<String>,
     /// The type names of the namespaces whose content the table lists in full.
     pub names: BTreeMap<String, BTreeSet<String>>,
 }
@@ -127,9 +129,13 @@ pub(super) fn parse(table: &str, framework: Framework) -> Result<Bcl, String> {
 
 fn finish(bcl: &mut Bcl, found: Option<(String, Decl)>) {
     let Some((type_key, decl)) = found else { return };
+    let external = decl.mods.contains("external");
     let mut prefix = decl.name.as_str();
     while let Some((parent, _)) = prefix.rsplit_once('.') {
         bcl.namespaces.insert(parent.to_owned());
+        if !external {
+            bcl.framework_namespaces.insert(parent.to_owned());
+        }
         prefix = parent;
     }
     bcl.types.insert(type_key, decl);
@@ -138,6 +144,7 @@ fn finish(bcl: &mut Bcl, found: Option<(String, Decl)>) {
 fn namespace(bcl: &mut Bcl, rest: &str, framework: Framework) {
     let (name, names) = rest.split_once('=').map_or((rest, None), |(name, names)| (name, Some(names)));
     bcl.namespaces.insert(name.trim().to_owned());
+    bcl.framework_namespaces.insert(name.trim().to_owned());
     if let Some(names) = names.filter(|_| framework.overloads_settled()) {
         bcl.names.insert(name.trim().to_owned(), names.split_whitespace().map(str::to_owned).collect());
     }
