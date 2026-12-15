@@ -141,7 +141,8 @@ impl TokenCursor {
         found
     }
 
-    pub fn expect(&mut self, token: &str) {
+    // Named require, not expect: expect-used cannot see from another file that this is not Option::expect until Rust type facts land (#1248).
+    pub fn require(&mut self, token: &str) {
         if !self.accept(token) {
             self.failed = true;
         }

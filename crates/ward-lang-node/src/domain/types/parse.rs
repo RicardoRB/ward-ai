@@ -85,7 +85,7 @@ impl TyParser {
         }
         self.cursor.skip(1);
         let inner = self.ty();
-        self.cursor.expect(")");
+        self.cursor.require(")");
         inner
     }
 
@@ -114,18 +114,18 @@ impl TyParser {
 
     fn signature(&mut self, arrow: &str) -> Sig {
         let type_params = self.type_params();
-        self.cursor.expect("(");
+        self.cursor.require("(");
         let mut params = Vec::new();
         while !self.cursor.has_failed() && !self.cursor.at(")") {
             if let Some(param) = self.param() {
                 params.push(param);
             }
             if !self.cursor.at(")") {
-                self.cursor.expect(",");
+                self.cursor.require(",");
             }
         }
-        self.cursor.expect(")");
-        self.cursor.expect(arrow);
+        self.cursor.require(")");
+        self.cursor.require(arrow);
         let returns = self.return_type();
         Sig { type_params, params, returns }
     }
@@ -201,7 +201,7 @@ impl TyParser {
                 self.cursor.accept(",");
             }
         }
-        self.cursor.expect("}");
+        self.cursor.require("}");
         if self.cursor.has_failed() { TsType::Unknown } else { TsType::Obj(members) }
     }
 
@@ -224,7 +224,7 @@ impl TyParser {
         if self.cursor.at("(") || self.cursor.at("<") {
             return self.callable(name, all);
         }
-        self.cursor.expect(":");
+        self.cursor.require(":");
         let ty = self.ty();
         Member::new(name, ty, Vec::new(), all, Vec::new())
     }
@@ -250,8 +250,8 @@ impl TyParser {
                 self.cursor.fail();
             }
         }
-        self.cursor.expect("]");
-        self.cursor.expect(":");
+        self.cursor.require("]");
+        self.cursor.require(":");
         let ty = self.ty();
         Member::new("[]", ty, Vec::new(), flags, Vec::new())
     }
@@ -267,10 +267,10 @@ impl TyParser {
             elements.push(self.ty());
             self.cursor.accept("?");
             if !self.cursor.at("]") {
-                self.cursor.expect(",");
+                self.cursor.require(",");
             }
         }
-        self.cursor.expect("]");
+        self.cursor.require("]");
         if self.cursor.has_failed() { TsType::Unknown } else { TsType::Tuple(elements) }
     }
 
@@ -287,10 +287,10 @@ impl TyParser {
             while !self.cursor.has_failed() && !self.cursor.at(">") {
                 args.push(self.ty());
                 if !self.cursor.at(">") {
-                    self.cursor.expect(",");
+                    self.cursor.require(",");
                 }
             }
-            self.cursor.expect(">");
+            self.cursor.require(">");
         }
         args
     }
