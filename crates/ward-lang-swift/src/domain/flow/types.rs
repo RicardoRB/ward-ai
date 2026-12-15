@@ -67,7 +67,8 @@ fn created(initializer: &SyntaxNode) -> Option<String> {
     let call = child(child(expression, "prefix_expression")?, "postfix_expression")?;
     match call.children.as_slice() {
         [callee, clause] if clause.kind == "function_call_argument_clause" => {
-            Some(text(callee)).filter(|name| is_type_name(name))
+            let name = text(callee);
+            is_type_name(&name).then_some(name)
         }
         _ => None,
     }

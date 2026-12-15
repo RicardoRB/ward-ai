@@ -121,9 +121,17 @@ fn object_literal<'x>(term: &Term<'x>) -> Option<&'x SyntaxNode> {
     (inner.len() == 1 && inner[0].kind == "objectLiteral").then(|| inner[0])
 }
 
-/// The value of the property `name` of the object literal a term is; `Some(None)` when the literal
-/// has no such key, `None` when the term is no literal or a key cannot be read.
-pub(super) fn property<'x>(object: &Term<'x>, name: &str) -> Option<Option<&'x SyntaxNode>> {
+/// What an object literal holds under a key.
+pub(super) enum Held<'x> {
+    /// The value of the property.
+    Value(&'x SyntaxNode),
+    /// The literal has no such key.
+    Absent,
+}
+
+/// The value of the property `name` of the object literal a term is; `None` when the term is no
+/// literal or a key cannot be read.
+pub(super) fn property<'x>(object: &Term<'x>, name: &str) -> Option<Held<'x>> {
     let literal = object_literal(object)?;
     let mut found = None;
     for child in &literal.children {
@@ -137,7 +145,7 @@ pub(super) fn property<'x>(object: &Term<'x>, name: &str) -> Option<Option<&'x S
             found = Some(child);
         }
     }
-    Some(found.map(property_value))
+    Some(found.map_or(Held::Absent, |child| Held::Value(property_value(child))))
 }
 
 /// The values of the properties of the object literal a term is.

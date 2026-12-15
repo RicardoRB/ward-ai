@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::pattern::Pattern;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const EXPRESSION: &str = "singleExpression";
@@ -267,12 +267,12 @@ const MERGEABLE: [(&str, &str); 4] = [
     ("functionDeclaration", "function"),
 ];
 
-static GLOBAL: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("^(declare)?global\\b").expect("the global pattern"));
-static AMBIENT_MODULE: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("^(declare)?module[\"']").expect("the module pattern"));
-static DEFINITION_FILE: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("\\.d\\.([cm]?ts|.*\\.ts)$").expect("the definition file pattern")
+static GLOBAL: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new("^(declare)?global\\b"));
+static AMBIENT_MODULE: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new("^(declare)?module[\"']"));
+static DEFINITION_FILE: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::new("\\.d\\.([cm]?ts|.*\\.ts)$")
 });
 
 /// Reports the TypeScript namespaces of typescript-eslint's `no-namespace`. A global augmentation
@@ -466,8 +466,8 @@ impl RuleCheck for ThisAliasCheck {
     }
 }
 
-static ARRAY: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("(Readonly)?Array<.*>").expect("the array pattern"));
+static ARRAY: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new("(Readonly)?Array<.*>"));
 
 /// Reports the `any` keyword of a type, but not in a rest parameter array when allowed.
 #[derive(Debug, Clone)]

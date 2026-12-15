@@ -138,7 +138,7 @@ impl<'u> Collector<'u> {
                 collections: collections(tree),
                 caches: object_caches(tree),
                 never: Arc::new(NeverCalls::of(tree, project)),
-                rewritten: Arc::new(rewritten_params(tree)),
+                rewritten: Arc::from(rewritten_params(tree)),
             },
             graphs: Vec::new(),
             failures: Vec::new(),

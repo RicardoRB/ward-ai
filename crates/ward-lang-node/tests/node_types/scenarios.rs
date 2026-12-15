@@ -96,6 +96,7 @@ pub struct TypeProject {
 }
 
 impl TypeProject {
+    #[must_use]
     pub fn file(mut self, path: &str, text: &str) -> Self {
         Arc::get_mut(&mut self.files).expect("files are added before the first query").files.insert(path.to_owned(), text.to_owned());
         self

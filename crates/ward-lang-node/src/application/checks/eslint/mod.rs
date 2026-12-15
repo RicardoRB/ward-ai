@@ -19,6 +19,7 @@ use crate::domain::checks::eslint::strict::{
 };
 use crate::domain::checks::eslint::strings::{NamedCaptureGroupCheck, UselessConcatCheck};
 use crate::domain::checks::eslint::this_use::{ClassMethodsUseThisCheck, ExtraBindCheck};
+use crate::domain::flags::Flags;
 use crate::domain::checks::eslint::unused::{UnusedExpressionsCheck, UnusedExpressionsOptions};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
@@ -83,13 +84,17 @@ fn promise_reject(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 }
 
 fn unused_expressions(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let options = UnusedExpressionsOptions {
-        allow_short_circuit: flag(body, "allow-short-circuit")?,
-        allow_ternary: flag(body, "allow-ternary")?,
-        allow_tagged_templates: flag(body, "allow-tagged-templates")?,
-        enforce_for_jsx: flag(body, "enforce-for-jsx")?,
-        ignore_directives: flag(body, "ignore-directives")?,
-    };
+    let flags = Flags::read(
+        &[
+            ("allow-short-circuit", UnusedExpressionsOptions::ALLOW_SHORT_CIRCUIT, false),
+            ("allow-ternary", UnusedExpressionsOptions::ALLOW_TERNARY, false),
+            ("allow-tagged-templates", UnusedExpressionsOptions::ALLOW_TAGGED_TEMPLATES, false),
+            ("enforce-for-jsx", UnusedExpressionsOptions::ENFORCE_FOR_JSX, false),
+            ("ignore-directives", UnusedExpressionsOptions::IGNORE_DIRECTIVES, false),
+        ],
+        |key, default| body.boolean_or(key, default),
+    )?;
+    let options = UnusedExpressionsOptions::new(flags);
     unit(UnusedExpressionsCheck::new(
         options,
         body.required(MESSAGE)?,

@@ -38,7 +38,9 @@ fn read_all() -> Registry {
     let mut by_id = HashMap::new();
     for (name, text) in FILES {
         let file = format!("{DIRECTORY}{name}");
-        let root = parse_doc_node(&file, text).expect("a bundled schema is valid JSON");
+        let Ok(root) = parse_doc_node(&file, text) else {
+            continue;
+        };
         if let Some(id) = declared_id(&root) {
             by_id.insert(id, root.clone());
         }
@@ -51,12 +53,8 @@ fn declared_id(root: &DocNode) -> Option<String> {
     root.string("$id").or_else(|| root.string("id")).map(str::to_owned)
 }
 
-fn bundled(name: &str) -> DocNode {
-    REGISTRY
-        .by_file
-        .get(&format!("{DIRECTORY}{name}"))
-        .expect("a bundled schema is registered")
-        .clone()
+fn bundled(name: &str) -> Option<DocNode> {
+    REGISTRY.by_file.get(&format!("{DIRECTORY}{name}")).cloned()
 }
 
 /// The JSON Schemas of OpenAPI documents that ship with Ward.
@@ -65,25 +63,25 @@ pub struct BundledSchemas;
 impl BundledSchemas {
     /// The schema of OpenAPI 3.0 documents.
     #[must_use]
-    pub fn oas30() -> DocNode {
+    pub fn oas30() -> Option<DocNode> {
         bundled("oas-3.0.json")
     }
 
     /// The schema of OpenAPI 3.1 documents.
     #[must_use]
-    pub fn oas31() -> DocNode {
+    pub fn oas31() -> Option<DocNode> {
         bundled("oas-3.1.json")
     }
 
     /// The JSON Schema 2020-12 meta-schema, which a schema of OpenAPI 3.1 must satisfy.
     #[must_use]
-    pub fn json_schema_2020() -> DocNode {
+    pub fn json_schema_2020() -> Option<DocNode> {
         bundled("json-schema-2020-12.json")
     }
 
     /// The JSON Schema draft 4 meta-schema, which a schema of OpenAPI 3.0 must satisfy.
     #[must_use]
-    pub fn json_schema_draft4() -> DocNode {
+    pub fn json_schema_draft4() -> Option<DocNode> {
         bundled("json-schema-draft-04.json")
     }
 

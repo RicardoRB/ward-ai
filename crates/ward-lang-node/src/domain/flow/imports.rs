@@ -9,25 +9,21 @@ use super::syntax::spaced;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::pattern::{Pattern, pattern};
 
-fn pattern(text: &str) -> JavaRegex {
-    JavaRegex::new(text).expect("an import pattern")
-}
-
-static NAMED: LazyLock<JavaRegex> =
+static NAMED: LazyLock<Pattern> =
     LazyLock::new(|| pattern("import\\s*(?:type\\s*)?\\{([^}]*)}\\s*from\\s*['\"]([^'\"]+)['\"]"));
-static DEFAULT: LazyLock<JavaRegex> = LazyLock::new(|| {
+static DEFAULT: LazyLock<Pattern> = LazyLock::new(|| {
     pattern("import\\s*(?:type\\s*)?(\\w+)\\s*(?:,\\s*\\{[^}]*}\\s*)?from\\s*['\"]([^'\"]+)['\"]")
 });
-static NAMESPACE: LazyLock<JavaRegex> = LazyLock::new(|| {
+static NAMESPACE: LazyLock<Pattern> = LazyLock::new(|| {
     pattern("import\\s*(?:type\\s*)?\\*\\s*as\\s*(\\w+)\\s*from\\s*['\"]([^'\"]+)['\"]")
 });
-static REQUIRE: LazyLock<JavaRegex> =
+static REQUIRE: LazyLock<Pattern> =
     LazyLock::new(|| pattern("^(\\w+)\\s*=\\s*require\\s*\\(\\s*['\"]([^'\"]+)['\"]\\s*\\)"));
-static REQUIRE_DESTRUCTURED: LazyLock<JavaRegex> =
+static REQUIRE_DESTRUCTURED: LazyLock<Pattern> =
     LazyLock::new(|| pattern("^\\{([^}]*)}\\s*=\\s*require\\s*\\(\\s*['\"]([^'\"]+)['\"]\\s*\\)"));
-static TYPE_ONLY: LazyLock<JavaRegex> = LazyLock::new(|| pattern("^type\\s+"));
+static TYPE_ONLY: LazyLock<Pattern> = LazyLock::new(|| pattern("^type\\s+"));
 
 /// The imports of one file.
 #[derive(Debug, Clone, Default)]

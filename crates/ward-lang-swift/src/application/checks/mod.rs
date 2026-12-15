@@ -181,102 +181,110 @@ impl CheckProvider for SwiftCheckProvider {
             .chain(UNIT_FINDERS.iter().map(|(name, find)| ((*name).to_owned(), unit_finder(*find))))
             .chain(VALUE_FINDERS.iter().map(|(name, mark, find)| ((*name).to_owned(), value_finder(mark, *find))))
             .collect();
-        checks.insert(
-            "swift-final-test-case".to_owned(),
-            CheckFactory::new(|body| {
-                let message = body.required("message")?;
-                Ok(BuiltCheck::Project(Box::new(FinalTestCase { message })))
-            }),
-        );
-        checks.insert(
-            "swift-unused-parameter".to_owned(),
-            CheckFactory::new(|body| {
-                let message = body.required("message")?;
-                Ok(BuiltCheck::Unit(Box::new(UnusedParameterCheck::new(message, scoped::plain_function))))
-            }),
-        );
-        checks.insert(
-            "swift-unused-closure-parameter".to_owned(),
-            CheckFactory::new(|body| {
-                let message = body.required("message")?;
-                Ok(BuiltCheck::Unit(Box::new(UnusedClosureParameter { message })))
-            }),
-        );
-        checks.insert(
-            "swift-async-without-await".to_owned(),
-            CheckFactory::new(|body| {
-                let message = body.required("message")?;
-                Ok(BuiltCheck::Project(Box::new(AsyncWithoutAwait { message })))
-            }),
-        );
-        checks.insert(
-            "swift-no-magic-numbers".to_owned(),
-            CheckFactory::new(|body| {
-                let mut ignore = Vec::new();
-                for entry in body.optional_strings("ignore-numbers")? {
-                    let number = entry.parse::<f64>().map_err(|_| BodyError::Invalid(format!("'ignore-numbers' entry '{entry}' is not a number")))?;
-                    ignore.push(number);
-                }
-                let parents = body.optional_strings("test-parent-classes")?;
-                let message = body.required("message")?;
-                Ok(BuiltCheck::Unit(Box::new(NoMagicNumbers::new(&ignore, parents, message))))
-            }),
-        );
-        checks.insert(
-            "swift-typesafe-array-init".to_owned(),
-            CheckFactory::new(|body| {
-                let message = body.required("message")?;
-                Ok(BuiltCheck::Unit(Box::new(TypesafeArrayInit { message })))
-            }),
-        );
-        checks.insert(
-            "swift-hidden-field".to_owned(),
-            CheckFactory::new(|body| {
-                let message = body.required("message")?;
-                Ok(BuiltCheck::Unit(Box::new(HiddenField { message })))
-            }),
-        );
-        checks.insert(
-            "swift-capture-variable".to_owned(),
-            CheckFactory::new(|body| {
-                let message = body.required("message")?;
-                Ok(BuiltCheck::Unit(Box::new(CaptureVariable { message })))
-            }),
-        );
-        checks.insert(
-            "swift-variable-distance".to_owned(),
-            CheckFactory::new(|body| {
-                let max = body.integer("max")?;
-                let message = body.required("message")?;
-                Ok(BuiltCheck::Unit(Box::new(VariableDistanceCheck::new(max, message))))
-            }),
-        );
-        checks.insert(
-            "swift-weak-random".to_owned(),
-            CheckFactory::new(|body| {
-                let message = body.required("message")?;
-                Ok(BuiltCheck::Unit(Box::new(WeakRandom { message })))
-            }),
-        );
-        checks.insert(
-            "swift-deployment-target".to_owned(),
-            CheckFactory::new(|body| {
-                let message = body.required("message")?;
-                let mut targets = BTreeMap::new();
-                for platform in ["iOS", "macOS", "tvOS", "watchOS"] {
-                    let key = format!("{}-deployment-target", platform.to_lowercase());
-                    if let Some(value) = body.string(&key)? {
-                        targets.insert(platform.to_owned(), value);
-                    }
-                }
-                Ok(BuiltCheck::Unit(Box::new(DeploymentTarget {
-                    message,
-                    targets,
-                })))
-            }),
-        );
+        register_project_checks(&mut checks);
+        register_unit_checks(&mut checks);
         checks
     }
+}
+
+fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
+    checks.insert(
+        "swift-final-test-case".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Project(Box::new(FinalTestCase { message })))
+        }),
+    );
+    checks.insert(
+        "swift-unused-parameter".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(UnusedParameterCheck::new(message, scoped::plain_function))))
+        }),
+    );
+    checks.insert(
+        "swift-unused-closure-parameter".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(UnusedClosureParameter { message })))
+        }),
+    );
+    checks.insert(
+        "swift-async-without-await".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Project(Box::new(AsyncWithoutAwait { message })))
+        }),
+    );
+    checks.insert(
+        "swift-no-magic-numbers".to_owned(),
+        CheckFactory::new(|body| {
+            let mut ignore = Vec::new();
+            for entry in body.optional_strings("ignore-numbers")? {
+                let number = entry.parse::<f64>().map_err(|_| BodyError::Invalid(format!("'ignore-numbers' entry '{entry}' is not a number")))?;
+                ignore.push(number);
+            }
+            let parents = body.optional_strings("test-parent-classes")?;
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(NoMagicNumbers::new(&ignore, parents, message))))
+        }),
+    );
+}
+
+fn register_unit_checks(checks: &mut BTreeMap<String, CheckFactory>) {
+    checks.insert(
+        "swift-typesafe-array-init".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(TypesafeArrayInit { message })))
+        }),
+    );
+    checks.insert(
+        "swift-hidden-field".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(HiddenField { message })))
+        }),
+    );
+    checks.insert(
+        "swift-capture-variable".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(CaptureVariable { message })))
+        }),
+    );
+    checks.insert(
+        "swift-variable-distance".to_owned(),
+        CheckFactory::new(|body| {
+            let max = body.integer("max")?;
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(VariableDistanceCheck::new(max, message))))
+        }),
+    );
+    checks.insert(
+        "swift-weak-random".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Unit(Box::new(WeakRandom { message })))
+        }),
+    );
+    checks.insert(
+        "swift-deployment-target".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            let mut targets = BTreeMap::new();
+            for platform in ["iOS", "macOS", "tvOS", "watchOS"] {
+                let key = format!("{}-deployment-target", platform.to_lowercase());
+                if let Some(value) = body.string(&key)? {
+                    targets.insert(platform.to_owned(), value);
+                }
+            }
+            Ok(BuiltCheck::Unit(Box::new(DeploymentTarget {
+                message,
+                targets,
+            })))
+        }),
+    );
 }
 
 /// Every provider a run over Swift files registers: the shared checks, then the Swift ones.

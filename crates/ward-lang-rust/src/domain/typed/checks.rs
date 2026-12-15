@@ -5,7 +5,8 @@ use super::locals;
 use super::names::{SEQUENCE, UNKNOWN, classify, declared_text, element, impl_type, is_impl};
 use super::returns::{ReceiverTypes, ReturnTypes};
 use crate::domain::trees::{child, children, find, name, text};
-use regex::{Captures, Regex};
+use super::super::pattern::Pattern;
+use regex::Captures;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -142,7 +143,7 @@ impl<T: Target> Walk<'_, T> {
 /// Reports an expression whose text matches one of the patterns, group 1 the receiver name and
 /// group 2 its field path, when the receiver is typed as `accepts` wants.
 struct ReceiverTarget {
-    patterns: Vec<&'static LazyLock<Regex>>,
+    patterns: Vec<&'static LazyLock<Pattern>>,
     accepts: fn(&Receiver, &Captures) -> bool,
 }
 
@@ -159,19 +160,19 @@ impl Target for ReceiverTarget {
     }
 }
 
-static GET_FIRST: LazyLock<Regex> =
+static GET_FIRST: LazyLock<Pattern> =
     LazyLock::new(|| ascii(r"^([A-Za-z_]\w*)((?:\.\w+)*)\.get\(0\)$"));
 const LEN: &str = r"([A-Za-z_]\w*)((?:\.\w+)*)\.len\(\)";
-static LEN_FIRST: LazyLock<Regex> =
+static LEN_FIRST: LazyLock<Pattern> =
     LazyLock::new(|| ascii(&format!("^{LEN}(?:==0|!=0|>0|>=1|<1)$")));
-static ZERO_FIRST: LazyLock<Regex> = LazyLock::new(|| ascii(&format!("^0(?:==|!=|<){LEN}$")));
+static ZERO_FIRST: LazyLock<Pattern> = LazyLock::new(|| ascii(&format!("^0(?:==|!=|<){LEN}$")));
 // Java's `\3` and `\4` back references, which the `regex` crate lacks, are checked by `same_item`.
-static MAP_CLONE: LazyLock<Regex> = LazyLock::new(|| {
+static MAP_CLONE: LazyLock<Pattern> = LazyLock::new(|| {
     ascii(
         r"^([A-Za-z_]\w*)((?:\.\w+)*)\.iter\(\)\.map\((?:Clone::clone|ToOwned::to_owned|\|(\w+)\|\*(\w+)|\|(\w+)\|(\w+)\.clone\(\))\)$",
     )
 });
-static TYPE_PARAMETER: LazyLock<Regex> = LazyLock::new(|| ascii(r"^[A-Z]$"));
+static TYPE_PARAMETER: LazyLock<Pattern> = LazyLock::new(|| ascii(r"^[A-Z]$"));
 const WITH_IS_EMPTY: [&str; 7] = [
     SEQUENCE, "String", "str", "HashMap", "HashSet", "BTreeMap", "BTreeSet",
 ];
@@ -249,9 +250,9 @@ impl MapCloneCheck {
     }
 }
 
-static KEY_OR_VALUE_ONLY: LazyLock<Regex> =
+static KEY_OR_VALUE_ONLY: LazyLock<Pattern> =
     LazyLock::new(|| ascii(r"^\((?:_,[A-Za-z]\w*|[A-Za-z]\w*,_)\)$"));
-static MAP_SOURCE: LazyLock<Regex> = LazyLock::new(|| {
+static MAP_SOURCE: LazyLock<Pattern> = LazyLock::new(|| {
     ascii(r"^(?:&(?:mut)?\*?([A-Za-z_]\w*)((?:\.\w+)*)|([A-Za-z_]\w*)((?:\.\w+)*)\.(?:iter|iter_mut)\(\))$")
 });
 const MAPS: [&str; 2] = ["HashMap", "BTreeMap"];
@@ -283,9 +284,9 @@ impl Target for KvMapTarget {
 }
 
 const CALLEE: &str = r"([A-Za-z_]\w*)";
-static ANNOTATED: LazyLock<Regex> =
+static ANNOTATED: LazyLock<Pattern> =
     LazyLock::new(|| ascii(&format!(r"^\|(\w+):([^|]+)\|{CALLEE}\((\w+)\)$")));
-static ITEM: LazyLock<Regex> = LazyLock::new(|| {
+static ITEM: LazyLock<Pattern> = LazyLock::new(|| {
     ascii(&format!(
         r"^([A-Za-z_]\w*)\.(iter|into_iter)\(\)\.(?:map|for_each|filter_map|flat_map|any|all)\(\|(\w+)\|{CALLEE}\((\w+)\)\)$"
     ))

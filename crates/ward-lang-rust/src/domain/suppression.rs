@@ -8,22 +8,21 @@
 //! rules: a test runs the programs and reads the files that it names itself.
 use super::test_modules;
 use super::trees::{child, name, text};
-use regex::Regex;
+use super::pattern::Pattern;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{AnalysisFinding, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{FindingSuppression, ProjectHides, SuppressionDeclared};
 
-static STRING: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#""(?:\\.|[^"\\])*""#).expect("string pattern"));
-static LEVEL: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^#!?\[(?:allow|expect)\((.*)\)\]$").expect("level pattern"));
-static TEST_ATTRIBUTE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^#\[(?:cfg\(test\)|(?:[A-Za-z_][A-Za-z_0-9]*::)*test(?:\(.*\))?)\]$")
-        .expect("test pattern")
+static STRING: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new(r#""(?:\\.|[^"\\])*""#));
+static LEVEL: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new(r"^#!?\[(?:allow|expect)\((.*)\)\]$"));
+static TEST_ATTRIBUTE: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::new(r"^#\[(?:cfg\(test\)|(?:[A-Za-z_][A-Za-z_0-9]*::)*test(?:\(.*\))?)\]$")
 });
-static CFG_ALL: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^#\[cfg\(\s*all\((.*)\)\s*\)\]$").expect("cfg pattern"));
+static CFG_ALL: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new(r"^#\[cfg\(\s*all\((.*)\)\s*\)\]$"));
 const TESTS_DIRECTORY: &str = "tests";
 const TESTS_FILE: &str = "tests.rs";
 /// The lint of the output that a program file, a build script, an example or a binary, writes as its job.

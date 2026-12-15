@@ -14,22 +14,29 @@ const MAX_MONTH: usize = 12;
 const SECOND_GROUP: usize = 3;
 const ZONE_GROUP: usize = 5;
 
-fn compile(pattern: &str) -> JavaRegex {
-    JavaRegex::new(pattern).expect("a bundled format pattern is valid")
+/// A bundled pattern; `None` when it does not compile, which accepts every text of its format.
+type Format = LazyLock<Option<JavaRegex>>;
+
+fn compile(pattern: &str) -> Option<JavaRegex> {
+    JavaRegex::new(pattern).ok()
 }
 
-static DATE: LazyLock<JavaRegex> = LazyLock::new(|| compile(r#"^(\d{4})-(\d{2})-(\d{2})\z"#));
-static TIME: LazyLock<JavaRegex> = LazyLock::new(|| compile(r#"(?i)^(\d{2}):(\d{2}):(\d{2})(\.\d+)?(z|[+-]\d{2}(?::?\d{2})?)?\z"#));
-static DATE_TIME: LazyLock<JavaRegex> = LazyLock::new(|| compile(r#"(?is)^(.*?)[t ](.*)\z"#));
-static URI: LazyLock<JavaRegex> = LazyLock::new(|| compile(r#"(?i)^[a-z][a-z0-9+.-]*:(?:\/?\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:]|%[0-9a-f]{2})*@)?(?:\[(?:(?:[0-9a-f:.]+)|v[0-9a-f]+\.[a-z0-9\-._~!$&'()*+,;=:]+)\]|(?:[a-z0-9\-._~!$&'()*+,;=]|%[0-9a-f]{2})*)(?::\d*)?(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*|\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)?|(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)(?:\?(?:[a-z0-9\-._~!$&'()*+,;=:@\/?]|%[0-9a-f]{2})*)?(?:#(?:[a-z0-9\-._~!$&'()*+,;=:@\/?]|%[0-9a-f]{2})*)?\z"#));
-static URI_REFERENCE: LazyLock<JavaRegex> = LazyLock::new(|| compile(r#"(?i)^(?:[a-z][a-z0-9+.-]*:)?(?:\/?\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:]|%[0-9a-f]{2})*@)?(?:\[(?:(?:[0-9a-f:.]+)|v[0-9a-f]+\.[a-z0-9\-._~!$&'()*+,;=:]+)\]|(?:[a-z0-9\-._~!$&'()*+,;=]|%[0-9a-f]{2})*)(?::\d*)?(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*|\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)?|(?:[a-z0-9\-._~!$&'()*+,;=@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)?(?:\?(?:[a-z0-9\-._~!$&'()*+,;=:@\/?]|%[0-9a-f]{2})*)?(?:#(?:[a-z0-9\-._~!$&'()*+,;=:@\/?]|%[0-9a-f]{2})*)?\z"#));
-static EMAIL: LazyLock<JavaRegex> = LazyLock::new(|| compile(r#"(?i)^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\z"#));
-static HOSTNAME: LazyLock<JavaRegex> = LazyLock::new(|| compile(r#"(?i)^(?=.{1,253}\.?\z)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[-0-9a-z]{0,61}[0-9a-z])?)*\.?\z"#));
-static IPV4: LazyLock<JavaRegex> = LazyLock::new(|| compile(r#"^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\z"#));
-static IPV6: LazyLock<JavaRegex> = LazyLock::new(|| compile(r#"(?i)^((([0-9a-f]{1,4}:){7}([0-9a-f]{1,4}|:))|(([0-9a-f]{1,4}:){6}(:[0-9a-f]{1,4}|((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|:))|(([0-9a-f]{1,4}:){5}(((:[0-9a-f]{1,4}){1,2})|:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|:))|(([0-9a-f]{1,4}:){4}(((:[0-9a-f]{1,4}){1,3})|((:[0-9a-f]{1,4})?:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){3}(((:[0-9a-f]{1,4}){1,4})|((:[0-9a-f]{1,4}){0,2}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){2}(((:[0-9a-f]{1,4}){1,5})|((:[0-9a-f]{1,4}){0,3}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){1}(((:[0-9a-f]{1,4}){1,6})|((:[0-9a-f]{1,4}){0,4}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(:(((:[0-9a-f]{1,4}){1,7})|((:[0-9a-f]{1,4}){0,5}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:)))(%.+)?\z"#));
-static UUID: LazyLock<JavaRegex> = LazyLock::new(|| compile(r#"(?i)^(?:urn:uuid:)?[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z"#));
-static BYTE: LazyLock<JavaRegex> = LazyLock::new(|| compile(r#"^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\z"#));
-static JSON_POINTER: LazyLock<JavaRegex> = LazyLock::new(|| compile(r#"^(?:\/(?:[^~/]|~0|~1)*)*\z"#));
+fn accepts(format: &Format, text: &str) -> bool {
+    format.as_ref().is_none_or(|pattern| pattern.is_match(text))
+}
+
+static DATE: Format = LazyLock::new(|| compile(r"^(\d{4})-(\d{2})-(\d{2})\z"));
+static TIME: Format = LazyLock::new(|| compile(r"(?i)^(\d{2}):(\d{2}):(\d{2})(\.\d+)?(z|[+-]\d{2}(?::?\d{2})?)?\z"));
+static DATE_TIME: Format = LazyLock::new(|| compile(r"(?is)^(.*?)[t ](.*)\z"));
+static URI: Format = LazyLock::new(|| compile(r"(?i)^[a-z][a-z0-9+.-]*:(?:\/?\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:]|%[0-9a-f]{2})*@)?(?:\[(?:(?:[0-9a-f:.]+)|v[0-9a-f]+\.[a-z0-9\-._~!$&'()*+,;=:]+)\]|(?:[a-z0-9\-._~!$&'()*+,;=]|%[0-9a-f]{2})*)(?::\d*)?(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*|\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)?|(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)(?:\?(?:[a-z0-9\-._~!$&'()*+,;=:@\/?]|%[0-9a-f]{2})*)?(?:#(?:[a-z0-9\-._~!$&'()*+,;=:@\/?]|%[0-9a-f]{2})*)?\z"));
+static URI_REFERENCE: Format = LazyLock::new(|| compile(r"(?i)^(?:[a-z][a-z0-9+.-]*:)?(?:\/?\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:]|%[0-9a-f]{2})*@)?(?:\[(?:(?:[0-9a-f:.]+)|v[0-9a-f]+\.[a-z0-9\-._~!$&'()*+,;=:]+)\]|(?:[a-z0-9\-._~!$&'()*+,;=]|%[0-9a-f]{2})*)(?::\d*)?(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*|\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)?|(?:[a-z0-9\-._~!$&'()*+,;=@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)?(?:\?(?:[a-z0-9\-._~!$&'()*+,;=:@\/?]|%[0-9a-f]{2})*)?(?:#(?:[a-z0-9\-._~!$&'()*+,;=:@\/?]|%[0-9a-f]{2})*)?\z"));
+static EMAIL: Format = LazyLock::new(|| compile(r"(?i)^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\z"));
+static HOSTNAME: Format = LazyLock::new(|| compile(r"(?i)^(?=.{1,253}\.?\z)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[-0-9a-z]{0,61}[0-9a-z])?)*\.?\z"));
+static IPV4: Format = LazyLock::new(|| compile(r"^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\z"));
+static IPV6: Format = LazyLock::new(|| compile(r"(?i)^((([0-9a-f]{1,4}:){7}([0-9a-f]{1,4}|:))|(([0-9a-f]{1,4}:){6}(:[0-9a-f]{1,4}|((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|:))|(([0-9a-f]{1,4}:){5}(((:[0-9a-f]{1,4}){1,2})|:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|:))|(([0-9a-f]{1,4}:){4}(((:[0-9a-f]{1,4}){1,3})|((:[0-9a-f]{1,4})?:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){3}(((:[0-9a-f]{1,4}){1,4})|((:[0-9a-f]{1,4}){0,2}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){2}(((:[0-9a-f]{1,4}){1,5})|((:[0-9a-f]{1,4}){0,3}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){1}(((:[0-9a-f]{1,4}){1,6})|((:[0-9a-f]{1,4}){0,4}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(:(((:[0-9a-f]{1,4}){1,7})|((:[0-9a-f]{1,4}){0,5}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:)))(%.+)?\z"));
+static UUID: Format = LazyLock::new(|| compile(r"(?i)^(?:urn:uuid:)?[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z"));
+static BYTE: Format = LazyLock::new(|| compile(r"^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\z"));
+static JSON_POINTER: Format = LazyLock::new(|| compile(r"^(?:\/(?:[^~/]|~0|~1)*)*\z"));
 
 /// Tells whether `text` is valid for `format`; an unknown format accepts anything.
 pub(super) fn valid(format: &str, text: &str) -> bool {
@@ -37,15 +44,15 @@ pub(super) fn valid(format: &str, text: &str) -> bool {
         "date" => date(text),
         "time" => time(text),
         "date-time" => date_time(text),
-        "uri" => URI.is_match(text),
-        "uri-reference" => URI_REFERENCE.is_match(text),
-        "email" => EMAIL.is_match(text),
-        "hostname" => HOSTNAME.is_match(text),
-        "ipv4" => IPV4.is_match(text),
-        "ipv6" => IPV6.is_match(text),
-        "uuid" => UUID.is_match(text),
-        "byte" => BYTE.is_match(text),
-        "json-pointer" => JSON_POINTER.is_match(text),
+        "uri" => accepts(&URI, text),
+        "uri-reference" => accepts(&URI_REFERENCE, text),
+        "email" => accepts(&EMAIL, text),
+        "hostname" => accepts(&HOSTNAME, text),
+        "ipv4" => accepts(&IPV4, text),
+        "ipv6" => accepts(&IPV6, text),
+        "uuid" => accepts(&UUID, text),
+        "byte" => accepts(&BYTE, text),
+        "json-pointer" => accepts(&JSON_POINTER, text),
         "regex" => JavaRegex::new(text).is_ok(),
         _ => true,
     }
@@ -56,7 +63,7 @@ fn number(captures: &ward_analysis_engine::domain::regex::Captures, group: usize
 }
 
 fn date(text: &str) -> bool {
-    let Some(found) = DATE.captures(text) else {
+    let Some(found) = DATE.as_ref().and_then(|pattern| pattern.captures(text)) else {
         return false;
     };
     let year = number(&found, 1);
@@ -78,7 +85,7 @@ fn leap(year: u32) -> bool {
 }
 
 fn time(text: &str) -> bool {
-    TIME.captures(text).is_some_and(|found| {
+    TIME.as_ref().and_then(|pattern| pattern.captures(text)).is_some_and(|found| {
         number(&found, 1) <= MAX_HOUR
             && number(&found, 2) <= MAX_MINUTE
             && number(&found, SECOND_GROUP) <= MAX_SECOND
@@ -88,6 +95,7 @@ fn time(text: &str) -> bool {
 
 fn date_time(text: &str) -> bool {
     DATE_TIME
-        .captures(text)
+        .as_ref()
+        .and_then(|pattern| pattern.captures(text))
         .is_some_and(|found| date(found.text(1)) && time(found.text(2)))
 }

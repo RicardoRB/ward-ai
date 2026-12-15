@@ -5,22 +5,22 @@
 use super::Found;
 use super::doc_sections::{doc_runs, visit_siblings};
 use crate::domain::trees::text;
-use regex::Regex;
+use crate::domain::pattern::Pattern;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// A link whose target starts on this line and has no closing parenthesis on it.
-static OPEN_TARGET: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"\[[^\]]*\]\([^)"'\s][^)"']*$"#).expect("link pattern"));
+static OPEN_TARGET: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"\[[^\]]*\]\([^)"'\s][^)"']*$"#));
 /// A footnote reference `[^1]`, and the colon of a definition after it.
-static FOOTNOTE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\^(\d+)\](:?)").expect("footnote pattern"));
+static FOOTNOTE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\[\^(\d+)\](:?)"));
 /// The label of a footnote definition at the start of a line.
-static DEFINITION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*\[\^(\d+)\]:").expect("definition pattern"));
+static DEFINITION: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^\s*\[\^(\d+)\]:"));
 /// A link target in parentheses after the text of a link, and a reference definition.
-static TARGET: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\]\([^)]*\)|<[^>\s]*>").expect("target pattern"));
-static HTTP_LINK: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\[[^\]]*\]\(https?://[^)]*\)").expect("external link pattern"));
-static REFERENCE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*\[[^\]]+\]:").expect("reference pattern"));
+static TARGET: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\]\([^)]*\)|<[^>\s]*>"));
+static HTTP_LINK: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new(r"\[[^\]]*\]\(https?://[^)]*\)"));
+static REFERENCE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^\s*\[[^\]]+\]:"));
 
 /// Names that look like items and are written in plain text, and the words of the Markdown a camel-case word is.
 const PLAIN_NAMES: [&str; 39] = [
@@ -71,18 +71,22 @@ fn prose(lines: &[DocLine]) -> Vec<(usize, String)> {
         let indent = line.text.len() - trimmed.len();
         if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
             fenced = !fenced;
-        } else if fenced {
+            after_blank = false;
             continue;
-        } else if trimmed.is_empty() {
+        }
+        if fenced {
+            continue;
+        }
+        if trimmed.is_empty() {
             after_blank = true;
             continue;
-        } else if indent >= 4 && after_blank && !in_list {
+        }
+        if indent >= 4 && after_blank && !in_list {
             continue;
-        } else {
-            in_list = if after_blank && indent == 0 { is_item(trimmed) } else { in_list || is_item(trimmed) };
-            if !trimmed.starts_with('>') && !REFERENCE.is_match(trimmed) {
-                kept.push((index, without_code(&line.text)));
-            }
+        }
+        in_list = if after_blank && indent == 0 { is_item(trimmed) } else { in_list || is_item(trimmed) };
+        if !trimmed.starts_with('>') && !REFERENCE.is_match(trimmed) {
+            kept.push((index, without_code(&line.text)));
         }
         after_blank = false;
     }
@@ -156,7 +160,7 @@ pub(super) fn doc_suspicious_footnotes(root: &SyntaxNode) -> Vec<Found> {
             .filter_map(|line| DEFINITION.captures(&line.text).and_then(|c| c.get(1)).map(|m| m.as_str()))
             .collect();
         for (index, line) in prose(&lines) {
-            let missing = FOOTNOTE.captures_iter(&line).any(|c| {
+            let missing = FOOTNOTE.captures_all(&line).into_iter().any(|c| {
                 let start = c.get(0).map_or(0, |whole| whole.start());
                 let escaped = line[..start].ends_with('\\');
                 !escaped && c[2].is_empty() && !defined.contains(&c[1])

@@ -7,36 +7,32 @@
 
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::pattern::{Pattern, pattern};
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).expect("a valid config pattern")
-}
-
-static IMPORT_HELPERS: LazyLock<JavaRegex> =
+static IMPORT_HELPERS: LazyLock<Pattern> =
     LazyLock::new(|| pattern("\"importHelpers\"\\s*:\\s*true"));
-static EXTENDS: LazyLock<JavaRegex> =
+static EXTENDS: LazyLock<Pattern> =
     LazyLock::new(|| pattern("\"extends\"\\s*:\\s*(\\[[^\\]]*\\]|\"[^\"]*\")"));
-static PLUGINS: LazyLock<JavaRegex> =
+static PLUGINS: LazyLock<Pattern> =
     LazyLock::new(|| pattern("\"plugins\"\\s*:\\s*\\[([^\\]]*)\\]"));
-static PLUGIN_NAME: LazyLock<JavaRegex> =
+static PLUGIN_NAME: LazyLock<Pattern> =
     LazyLock::new(|| pattern("\"name\"\\s*:\\s*\"([^\"]+)\""));
-static JSX_IMPORT_SOURCE: LazyLock<JavaRegex> =
+static JSX_IMPORT_SOURCE: LazyLock<Pattern> =
     LazyLock::new(|| pattern("\"jsxImportSource\"\\s*:\\s*\"([^\"]+)\""));
 /// The package of an Angular builder, as `"builder": "@angular/build:application"`.
-static BUILDER: LazyLock<JavaRegex> = LazyLock::new(|| pattern("\"builder\"\\s*:\\s*\"([^\":]+):"));
+static BUILDER: LazyLock<Pattern> = LazyLock::new(|| pattern("\"builder\"\\s*:\\s*\"([^\":]+):"));
 /// The packages a tsconfig `types` list names.
-static TYPES: LazyLock<JavaRegex> = LazyLock::new(|| pattern("\"types\"\\s*:\\s*\\[([^\\]]*)\\]"));
+static TYPES: LazyLock<Pattern> = LazyLock::new(|| pattern("\"types\"\\s*:\\s*\\[([^\\]]*)\\]"));
 /// The stylesheet at-rules that load a package: `@import "x"`, `@plugin "x"`, `@config "x"`.
-static STYLE_PACKAGE: LazyLock<JavaRegex> =
+static STYLE_PACKAGE: LazyLock<Pattern> =
     LazyLock::new(|| pattern("@(?:import|plugin|config)\\s+(?:url\\()?[\"']([^\"']+)[\"']"));
 /// The module of an `import` line of an MDX document.
-static MDX_IMPORT: LazyLock<JavaRegex> =
+static MDX_IMPORT: LazyLock<Pattern> =
     LazyLock::new(|| pattern("(?m)^import\\s[^\\n]*[\"']([^\"'\\n]+)[\"']"));
 /// A quoted value of a config.
-pub(super) static QUOTED: LazyLock<JavaRegex> = LazyLock::new(|| pattern("[\"']([^\"'\\s]+)[\"']"));
+pub(super) static QUOTED: LazyLock<Pattern> = LazyLock::new(|| pattern("[\"']([^\"'\\s]+)[\"']"));
 /// A gate command string in `ward.toml`, as `command = "npx astro check"`.
-static GATE_COMMAND: LazyLock<JavaRegex> =
+static GATE_COMMAND: LazyLock<Pattern> =
     LazyLock::new(|| pattern("command\\s*=\\s*\"([^\"]*)\""));
 
 const ASTRO: &str = "astro";
@@ -127,7 +123,7 @@ fn package_of(specifier: &str) -> String {
 }
 
 /// The first group of every match of `pattern` in `text`.
-pub(super) fn all_matches(pattern: &JavaRegex, text: &str) -> Vec<String> {
+pub(super) fn all_matches(pattern: &Pattern, text: &str) -> Vec<String> {
     pattern
         .captures_all(text)
         .iter()
@@ -135,7 +131,7 @@ pub(super) fn all_matches(pattern: &JavaRegex, text: &str) -> Vec<String> {
         .collect()
 }
 
-fn first_group(pattern: &JavaRegex, text: &str) -> Option<String> {
+fn first_group(pattern: &Pattern, text: &str) -> Option<String> {
     pattern.captures(text).map(|found| found.text(1).to_owned())
 }
 

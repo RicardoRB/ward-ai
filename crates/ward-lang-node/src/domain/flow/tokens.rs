@@ -43,7 +43,7 @@ impl<'t> Tokens<'t> {
     /// The text that each `*` of `words` matched from `start`, when every other word matches.
     pub(super) fn matches(&self, start: isize, words: &[&str]) -> Option<Vec<&'t str>> {
         let mut captured = Vec::new();
-        for (offset, word) in (0isize..).zip(words) {
+        for (offset, word) in (0_isize..).zip(words) {
             let token = self.text(start + offset);
             if *word == "*" {
                 captured.push(token);

@@ -120,7 +120,7 @@ fn pointers_read_nested_values() {
 #[test]
 fn bundled_schemas_are_found_and_followed() {
     let resolver = BundledSchemas::resolver();
-    let schema = BundledSchemas::oas30();
+    let schema = BundledSchemas::oas30().expect("the bundled OAS 3.0 schema");
     let valid = parse_doc_node(
         "doc.yaml",
         "openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths: {}\n",
@@ -138,17 +138,17 @@ fn bundled_schemas_are_found_and_followed() {
         .expect("resolved");
     assert!(!errors.is_empty());
 
-    let meta = BundledSchemas::json_schema_2020();
+    let meta = BundledSchemas::json_schema_2020().expect("the bundled meta-schema");
     let errors = JsonSchemaValidator::new(Dialect::Draft2020, true, &resolver)
         .validate(&meta, &node("{type: 5}"))
         .expect("resolved");
     assert!(!errors.is_empty());
-    let draft4 = BundledSchemas::json_schema_draft4();
+    let draft4 = BundledSchemas::json_schema_draft4().expect("the bundled draft 4 schema");
     let errors = JsonSchemaValidator::new(Dialect::Draft4, true, &resolver)
         .validate(&draft4, &node("{type: string}"))
         .expect("resolved");
     assert!(errors.is_empty(), "{errors:?}");
-    assert!(!BundledSchemas::oas31().entries.is_empty());
+    assert!(!BundledSchemas::oas31().expect("the bundled OAS 3.1 schema").entries.is_empty());
 }
 
 #[test]
@@ -160,7 +160,7 @@ fn an_openapi_31_document_follows_dynamic_references() {
     )
     .expect("valid yaml");
     let errors = JsonSchemaValidator::new(Dialect::Draft2020, true, &resolver)
-        .validate(&BundledSchemas::oas31(), &document)
+        .validate(&BundledSchemas::oas31().expect("the bundled OAS 3.1 schema"), &document)
         .expect("resolved");
     assert!(!errors.is_empty());
 }

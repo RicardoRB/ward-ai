@@ -51,19 +51,17 @@ fn is_integer(plain: &str) -> bool {
 fn is_float(plain: &str) -> bool {
     let text: Vec<char> = plain.chars().collect();
     let rest = unsigned(&text);
-    let after_mantissa = match rest.first() {
-        Some('.') => {
-            let count = digits(&rest[1..], |c| c.is_ascii_digit());
-            if count == 0 { return false } else { 1 + count }
-        }
-        _ => {
-            let whole = digits(rest, |c| c.is_ascii_digit());
-            if whole == 0 { return false }
-            if rest.get(whole) == Some(&'.') {
-                whole + 1 + digits(&rest[whole + 1..], |c| c.is_ascii_digit())
-            } else {
-                whole
-            }
+    let after_mantissa = if rest.first() == Some(&'.') {
+        let count = digits(&rest[1..], |c| c.is_ascii_digit());
+        if count == 0 { return false }
+        1 + count
+    } else {
+        let whole = digits(rest, |c| c.is_ascii_digit());
+        if whole == 0 { return false }
+        if rest.get(whole) == Some(&'.') {
+            whole + 1 + digits(&rest[whole + 1..], |c| c.is_ascii_digit())
+        } else {
+            whole
         }
     };
     let exponent = &rest[after_mantissa..];

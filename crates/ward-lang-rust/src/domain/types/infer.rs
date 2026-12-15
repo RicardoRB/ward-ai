@@ -527,14 +527,14 @@ fn must_use_type(index: &Index, ty: Option<&TypeRef>) -> bool {
 }
 
 fn target(index: &Index, declaring: Option<TypeRef>, function: &str, sig: &FnSig) -> CallTarget {
-    let flags = [(sig.must_use || must_use_type(index, sig.ret.as_ref()), "must_use"), (sig.is_async, "async"), (sig.is_unsafe, "unsafe")];
+    let must_use = (sig.must_use || must_use_type(index, sig.ret.as_ref())).then_some("must_use");
     CallTarget {
         declaring_type: declaring,
         name: function.to_owned(),
         parameters: sig.params.iter().map(|p| p.clone().unwrap_or_else(|| plain("_"))).collect(),
         return_type: sig.ret.clone(),
         is_static: !sig.has_self,
-        annotations: flags.iter().filter(|(on, _)| *on).map(|(_, label)| (*label).to_owned()).collect(),
+        annotations: must_use.into_iter().chain(sig.qualifiers.iter().copied()).map(str::to_owned).collect(),
         ..CallTarget::default()
     }
 }

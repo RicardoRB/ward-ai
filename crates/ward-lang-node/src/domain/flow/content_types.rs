@@ -6,26 +6,22 @@ use super::shapes::plain_site;
 use crate::domain::syntax::text;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, SyntaxNode};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::pattern::{Pattern, pattern};
 
-fn pattern(text: &str) -> JavaRegex {
-    JavaRegex::new(text).expect("a content type pattern")
-}
-
-static JSON_TYPE: LazyLock<JavaRegex> = LazyLock::new(|| {
+static JSON_TYPE: LazyLock<Pattern> = LazyLock::new(|| {
     pattern("^['\"`](?:json|application/(?:[\\w.+-]+\\+)?json)(?:;[^'\"`]*)?['\"`]$")
 });
-static PLAIN_TYPE: LazyLock<JavaRegex> =
+static PLAIN_TYPE: LazyLock<Pattern> =
     LazyLock::new(|| pattern("^['\"`]text/plain(?:;[^'\"`]*)?['\"`]$"));
-static PLAIN_SHORT: LazyLock<JavaRegex> = LazyLock::new(|| pattern("^['\"`](?:text|txt)['\"`]$"));
-static TYPE_HEADER: LazyLock<JavaRegex> =
+static PLAIN_SHORT: LazyLock<Pattern> = LazyLock::new(|| pattern("^['\"`](?:text|txt)['\"`]$"));
+static TYPE_HEADER: LazyLock<Pattern> =
     LazyLock::new(|| pattern("(?i)^['\"`]content-type['\"`]$"));
-static OPTIONS_HEADER: LazyLock<JavaRegex> =
+static OPTIONS_HEADER: LazyLock<Pattern> =
     LazyLock::new(|| pattern("(?i)^['\"`]x-content-type-options['\"`]$"));
-static NOSNIFF_VALUE: LazyLock<JavaRegex> = LazyLock::new(|| pattern("(?i)^['\"`]nosniff['\"`]$"));
-static TYPE_FIELD: LazyLock<JavaRegex> =
+static NOSNIFF_VALUE: LazyLock<Pattern> = LazyLock::new(|| pattern("(?i)^['\"`]nosniff['\"`]$"));
+static TYPE_FIELD: LazyLock<Pattern> =
     LazyLock::new(|| pattern("(?i)['\"`]?content-type['\"`]?:([^,}]*)"));
-static OPTIONS_FIELD: LazyLock<JavaRegex> =
+static OPTIONS_FIELD: LazyLock<Pattern> =
     LazyLock::new(|| pattern("(?i)['\"`]?x-content-type-options['\"`]?:['\"`]nosniff['\"`]"));
 
 const JSON: &str = "json";

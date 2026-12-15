@@ -331,17 +331,7 @@ fn a_swift_types_rule_reports_nothing_but_listed_low_findings_when_the_type_is_u
     for rule in rules().into_iter().filter(|rule| rule.capability() == RuleCapability::Types) {
         checked += 1;
         let directory = fixtures_of(&rule);
-        let own = directory.join("unknown-type.swift");
-        let (file, suffix) = if own.is_file() {
-            (own, String::new())
-        } else {
-            let suffix = cases(&directory)
-                .into_iter()
-                .map(|case| if case.is_empty() { case } else { format!("-{case}") })
-                .find(|suffix| !expected(&directory, suffix).is_empty())
-                .expect("a violating fixture that reports");
-            (directory.join(format!("violating{suffix}.swift")), suffix)
-        };
+        let (file, suffix) = unknown_type_input(&directory);
         let text = fs::read_to_string(&file).expect("fixture");
         let unit = SourceUnit::new(unit_name(&file), AnalysisLanguage::Swift, &text).expect("unit");
         let configured = apply_options(&rule, &options_of(&directory, &suffix)).expect("options");
@@ -356,24 +346,47 @@ fn a_swift_types_rule_reports_nothing_but_listed_low_findings_when_the_type_is_u
         found.sort();
         found.dedup();
         let expectation = directory.join("expected-unknown-type.txt");
-        if write && found.is_empty() {
-            let _ = fs::remove_file(&expectation);
-        } else if write && found.iter().all(|line| line.ends_with(":low")) {
-            fs::write(&expectation, found.join("\n") + "\n").expect("write the expectation");
-        }
-        match fs::read_to_string(&expectation) {
-            Err(_) if found.is_empty() => {}
-            Err(_) => failures.push(format!("{}: reports {found:?} with no input type and no expected-unknown-type.txt", rule.id())),
-            Ok(text) => {
-                let wanted: Vec<String> = text.lines().filter(|line| !line.trim().is_empty()).map(str::to_owned).collect();
-                if wanted.is_empty() || wanted.iter().any(|line| !line.ends_with(":low")) {
-                    failures.push(format!("{}: expected-unknown-type.txt holds a line that is not line:column:low", rule.id()));
-                } else if wanted != found {
-                    failures.push(format!("{}: {found:?} != {wanted:?}", rule.id()));
-                }
-            }
-        }
+        write_unknown_type_expectation(write, &expectation, &found);
+        failures.extend(unknown_type_failure(rule.id(), &found, &expectation));
     }
     assert!(checked > 0);
     assert!(failures.is_empty(), "{} of {checked}:\n{}", failures.len(), failures.join("\n"));
+}
+
+/// The fixture a rule runs on with no type fact, and the suffix of its case.
+fn unknown_type_input(directory: &Path) -> (PathBuf, String) {
+    let own = directory.join("unknown-type.swift");
+    if own.is_file() {
+        return (own, String::new());
+    }
+    let suffix = cases(directory)
+        .into_iter()
+        .map(|case| if case.is_empty() { case } else { format!("-{case}") })
+        .find(|suffix| !expected(directory, suffix).is_empty())
+        .expect("a violating fixture that reports");
+    (directory.join(format!("violating{suffix}.swift")), suffix)
+}
+
+fn write_unknown_type_expectation(write: bool, expectation: &Path, found: &[String]) {
+    if write && found.is_empty() {
+        let _ = fs::remove_file(expectation);
+    } else if write && found.iter().all(|line| line.ends_with(":low")) {
+        fs::write(expectation, found.join("\n") + "\n").expect("write the expectation");
+    }
+}
+
+/// Why the findings of a rule with no type fact differ from its expectation file, if they do.
+fn unknown_type_failure(id: &str, found: &[String], expectation: &Path) -> Option<String> {
+    let Ok(text) = fs::read_to_string(expectation) else {
+        return (!found.is_empty())
+            .then(|| format!("{id}: reports {found:?} with no input type and no expected-unknown-type.txt"));
+    };
+    let wanted: Vec<String> = text.lines().filter(|line| !line.trim().is_empty()).map(str::to_owned).collect();
+    if wanted.is_empty() || wanted.iter().any(|line| !line.ends_with(":low")) {
+        Some(format!("{id}: expected-unknown-type.txt holds a line that is not line:column:low"))
+    } else if wanted != found {
+        Some(format!("{id}: {found:?} != {wanted:?}"))
+    } else {
+        None
+    }
 }

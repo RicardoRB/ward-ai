@@ -4,12 +4,12 @@ use super::shapes::is_member;
 use crate::domain::syntax::{parts, text};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::pattern::Pattern;
 
-static COERCION: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("\\b(?:Number|parseInt|parseFloat)\\(").expect("the coercion pattern"));
-static WRITE: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("\\.params\\.([A-Za-z_$][\\w$]*)\\s*=[^=]").expect("the write pattern"));
+static COERCION: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new("\\b(?:Number|parseInt|parseFloat)\\("));
+static WRITE: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new("\\.params\\.([A-Za-z_$][\\w$]*)\\s*=[^=]"));
 
 /// The names `n` such that a `.param(...)` call has a callback that converts a value with Number,
 /// parseInt or parseFloat and assigns `.params.n`, each with the span of the function around that

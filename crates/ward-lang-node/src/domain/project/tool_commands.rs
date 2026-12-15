@@ -296,7 +296,7 @@ mod tests {
     fn a_mocha_command_loads_the_files_of_its_folders() {
         let paths: BTreeSet<String> = ["test/a.js", "test/sub/b.js", "other/c.js"].into_iter().map(str::to_owned).collect();
         let flat = vec![command("", "mocha --reporter spec test/")];
-        assert_eq!(test_folders(&flat, &paths), ["test/a.js".to_owned()].into_iter().collect());
+        assert_eq!(test_folders(&flat, &paths), BTreeSet::from(["test/a.js".to_owned()]));
         let deep = vec![command("", "mocha --recursive test")];
         assert_eq!(test_folders(&deep, &paths).len(), 2);
         assert!(test_folders(&[command("", "node test/")], &paths).is_empty());
@@ -304,7 +304,7 @@ mod tests {
 
     #[test]
     fn a_workspace_command_names_a_source_through_its_parent() {
-        let paths: BTreeSet<String> = ["tools/x.ts".to_owned()].into_iter().collect();
+        let paths: BTreeSet<String> = BTreeSet::from(["tools/x.ts".to_owned()]);
         let commands = vec![command("pkg", "tsx --config=../tools/x.ts ../../out.ts")];
         assert_eq!(sources(&commands, &paths), paths);
         assert_eq!(resolve_from("pkg", "../../out.ts"), "pkg/../../out.ts");

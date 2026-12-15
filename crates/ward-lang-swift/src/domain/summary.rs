@@ -32,12 +32,12 @@ static PLAIN_FUNCTION_HEADER: LazyLock<Option<JavaRegex>> =
 static PLAIN_VARIABLE_HEADER: LazyLock<Option<JavaRegex>> = LazyLock::new(|| JavaRegex::new(r"\s*((private|fileprivate|internal|static|final)\s+)*var\s*").ok());
 static PLAIN_PROTOCOL_HEADER: LazyLock<Option<JavaRegex>> = LazyLock::new(|| JavaRegex::new(r"\s*((private|fileprivate|internal)\s+)?protocol\s*").ok());
 
-fn finds(pattern: &Option<JavaRegex>, text: &str) -> bool {
-    pattern.as_ref().is_some_and(|pattern| pattern.is_match(text))
+fn finds(pattern: Option<&JavaRegex>, text: &str) -> bool {
+    pattern.is_some_and(|pattern| pattern.is_match(text))
 }
 
-fn whole(pattern: &Option<JavaRegex>, text: &str) -> bool {
-    pattern.as_ref().is_some_and(|pattern| pattern.is_whole_match(text))
+fn whole(pattern: Option<&JavaRegex>, text: &str) -> bool {
+    pattern.is_some_and(|pattern| pattern.is_whole_match(text))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -164,7 +164,7 @@ fn declare(node: &SyntaxNode, scope: &str, unit: &SourceUnit, found: &mut Collec
     };
     let qualified = if scope.is_empty() { text_of(name) } else { format!("{scope}.{}", text_of(name)) };
     found.types.push(symbol(qualified.clone(), name.span, ""));
-    if finds(&PUBLIC_HEADER, &header(node, name, unit)) {
+    if finds(PUBLIC_HEADER.as_ref(), &header(node, name, unit)) {
         found.publics.push(symbol(qualified.clone(), name.span, "public:type"));
     }
     qualified
@@ -175,7 +175,7 @@ fn declare_protocol(node: &SyntaxNode, unit: &SourceUnit, found: &mut Collected)
         return;
     };
     found.declared_names.insert(name.span);
-    if whole(&PLAIN_PROTOCOL_HEADER, &header(node, name, unit)) {
+    if whole(PLAIN_PROTOCOL_HEADER.as_ref(), &header(node, name, unit)) {
         found.protocol_names.insert(name.span);
     }
 }
@@ -227,7 +227,7 @@ fn declare_function(node: &SyntaxNode, context: Context, unit: &SourceUnit, foun
     if context != Context::Local {
         add_public(node, name, unit, "public:function", found);
     }
-    if context != Context::Blocked && whole(&PLAIN_FUNCTION_HEADER, &header) {
+    if context != Context::Blocked && whole(PLAIN_FUNCTION_HEADER.as_ref(), &header) {
         found.functions.push(symbol(text_of(name), name.span, "function"));
     } else {
         found.fixed_names.insert(text_of(name));
@@ -242,7 +242,7 @@ fn declare_property(node: &SyntaxNode, unit: &SourceUnit, found: &mut Collected)
     found.declared_names.insert(name.span);
     add_public(node, name, unit, "public:property", found);
     let rest = slice(unit, name.span.start_offset(), node.span.end_offset());
-    if whole(&PLAIN_VARIABLE_HEADER, &header(node, name, unit)) && !rest.contains('{') {
+    if whole(PLAIN_VARIABLE_HEADER.as_ref(), &header(node, name, unit)) && !rest.contains('{') {
         found.properties.push(symbol(text_of(name), name.span, "property"));
     }
 }
@@ -265,7 +265,7 @@ fn typed_public_property(node: &SyntaxNode, unit: &SourceUnit, found: &mut Colle
 }
 
 fn add_public(node: &SyntaxNode, name: &SyntaxNode, unit: &SourceUnit, kind: &str, found: &mut Collected) {
-    if finds(&PUBLIC_HEADER, &header(node, name, unit)) {
+    if finds(PUBLIC_HEADER.as_ref(), &header(node, name, unit)) {
         found.publics.push(symbol(text_of(name), name.span, kind));
     }
 }

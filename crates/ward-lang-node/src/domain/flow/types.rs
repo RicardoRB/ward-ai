@@ -15,12 +15,12 @@ pub(super) struct NodeTypes {
     imports: Arc<NodeImports>,
     declared: HashMap<String, String>,
     parameters: HashSet<String>,
-    rewritten: Arc<Vec<(Span, String)>>,
+    rewritten: Arc<[(Span, String)]>,
 }
 
 impl NodeTypes {
     /// The types of a body of a file with `imports`.
-    pub(super) fn new(imports: Arc<NodeImports>, rewritten: Arc<Vec<(Span, String)>>) -> Self {
+    pub(super) fn new(imports: Arc<NodeImports>, rewritten: Arc<[(Span, String)]>) -> Self {
         Self {
             imports,
             rewritten,

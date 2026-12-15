@@ -5,18 +5,18 @@ use super::ascii;
 use super::names::{UNKNOWN, classify, declared_text, element, of_creation};
 use super::returns::ReturnTypes;
 use crate::domain::trees::{child, find, is_token, name, text};
-use regex::Regex;
+use super::super::pattern::Pattern;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-static SUFFIX: LazyLock<Regex> = LazyLock::new(|| {
+static SUFFIX: LazyLock<Pattern> = LazyLock::new(|| {
     ascii(r"(\?|\.unwrap\(\)|\.unwrap_or_default\(\)|\.expect\([^()]*\))$")
 });
-static CALL: LazyLock<Regex> = LazyLock::new(|| ascii(r"^(?:(\w+)\.)?(\w+)\([^()]*\)$"));
-static ITEMS: LazyLock<Regex> =
+static CALL: LazyLock<Pattern> = LazyLock::new(|| ascii(r"^(?:(\w+)\.)?(\w+)\([^()]*\)$"));
+static ITEMS: LazyLock<Pattern> =
     LazyLock::new(|| ascii(r"^&?(?:mut)?(\w+)(?:\.(?:iter|iter_mut|into_iter)\(\))?$"));
-static CLOSURE: LazyLock<Regex> =
+static CLOSURE: LazyLock<Pattern> =
     LazyLock::new(|| ascii(r"^(\w+)\.(?:iter|iter_mut|into_iter)\(\)\.\w+\(\|&?(\w+)\|"));
 
 /// The type of each parameter and local of `function` whose type is stated, by name. A name that

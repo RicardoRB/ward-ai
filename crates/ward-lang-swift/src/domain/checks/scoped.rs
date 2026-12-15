@@ -22,17 +22,17 @@ fn compile(pattern: &str) -> Option<Regex> {
     Regex::new(&ascii).ok()
 }
 
-fn looking_at(pattern: &Option<Regex>, scope: &Scope, unit: &SourceUnit) -> bool {
+fn looking_at(pattern: Option<&Regex>, scope: &Scope, unit: &SourceUnit) -> bool {
     let text = unit.text();
     let start = utf8_offset(text, scope.span.start_offset());
-    start <= text.len() && pattern.as_ref().is_some_and(|pattern| pattern.is_match(&text[start..]))
+    start <= text.len() && pattern.is_some_and(|pattern| pattern.is_match(&text[start..]))
 }
 
 /// Whether the function's declaration starts with a keyword and no attribute, for
 /// `swift-unused-parameter`.
 #[must_use]
 pub fn plain_function(function: &Scope, unit: &SourceUnit) -> bool {
-    looking_at(&PLAIN_FUNCTION, function, unit)
+    looking_at(PLAIN_FUNCTION.as_ref(), function, unit)
 }
 
 /// `swift-unused-closure-parameter`: a closure parameter that is never read and not named `_…`.
@@ -113,7 +113,7 @@ fn static_members(root: &SyntaxNode) -> Vec<(usize, usize)> {
 fn hides(binding: &Binding, scope: &Scope, scopes: &UnitScopes, unit: &SourceUnit) -> bool {
     let parameter = binding.kind == BindingKind::Parameter;
     let local = parameter || matches!(binding.kind, BindingKind::Variable | BindingKind::Constant);
-    let initializer = scope.kind == ScopeKind::Function && looking_at(&INITIALIZER, scope, unit);
+    let initializer = scope.kind == ScopeKind::Function && looking_at(INITIALIZER.as_ref(), scope, unit);
     local && !(parameter && initializer) && has_member(scope, &binding.name, scopes)
 }
 
