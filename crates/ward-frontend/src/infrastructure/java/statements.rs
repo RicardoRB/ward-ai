@@ -1,6 +1,6 @@
 //! Statements.
 
-use super::builder::{B, ch, is_decl};
+use super::builder::{B, absent, ch, is_decl};
 use super::node::{J, r};
 use tree_sitter::Node;
 
@@ -87,12 +87,18 @@ impl B<'_, '_> {
 
     pub(super) fn constructor_call(&self, s: Node) -> J {
         let k = ch(s);
-        let args = s.child_by_field_name("arguments").unwrap();
+        let Some(args) = s.child_by_field_name("arguments") else {
+            return absent();
+        };
         let semi = self.t(k[k.len() - 1]);
         let e = match s.child_by_field_name("object") {
             Some(obj) => {
-                let ctor = s.child_by_field_name("constructor").unwrap();
-                let dot = k.iter().find(|x| x.kind() == ".").copied().unwrap();
+                let Some(ctor) = s.child_by_field_name("constructor") else {
+                    return absent();
+                };
+                let Some(dot) = k.iter().find(|x| x.kind() == ".").copied() else {
+                    return absent();
+                };
                 // `methodCall` comes before `SUPER superSuffix` among the member alternatives.
                 r(
                     "expression",
@@ -104,7 +110,9 @@ impl B<'_, '_> {
                 )
             }
             None => {
-                let ctor = s.child_by_field_name("constructor").unwrap();
+                let Some(ctor) = s.child_by_field_name("constructor") else {
+                    return absent();
+                };
                 r(
                     "expression",
                     vec![r("methodCall", vec![self.t(ctor), self.arguments(args)])],
@@ -254,9 +262,15 @@ impl B<'_, '_> {
 
     pub(super) fn enhanced_for(&self, s: Node, c: &mut Vec<J>) {
         let k = ch(s);
-        let ty = s.child_by_field_name("type").unwrap();
-        let value = s.child_by_field_name("value").unwrap();
-        let body = s.child_by_field_name("body").unwrap();
+        let Some(ty) = s.child_by_field_name("type") else {
+            return;
+        };
+        let Some(value) = s.child_by_field_name("value") else {
+            return;
+        };
+        let Some(body) = s.child_by_field_name("body") else {
+            return;
+        };
         c.push(self.t(k[0]));
         c.push(self.t(k[1]));
         let mut e: Vec<J> = self.mods(s).into_iter().map(|m| self.varmod(m)).collect();
@@ -276,11 +290,15 @@ impl B<'_, '_> {
             }
         }
         e.push(r("variableDeclaratorId", id));
-        let colon = k.iter().find(|x| x.kind() == ":").copied().unwrap();
+        let Some(colon) = k.iter().find(|x| x.kind() == ":").copied() else {
+            return;
+        };
         e.push(self.t(colon));
         e.push(self.ex(value));
         c.push(r("forControl", vec![r("enhancedForControl", e)]));
-        let close = k.iter().rev().find(|x| x.kind() == ")").copied().unwrap();
+        let Some(close) = k.iter().rev().find(|x| x.kind() == ")").copied() else {
+            return;
+        };
         c.push(self.t(close));
         c.push(self.statement(body));
     }
@@ -347,7 +365,9 @@ impl B<'_, '_> {
         };
         let mut c: Vec<J> = self.mods(y).into_iter().map(|m| self.varmod(m)).collect();
         let var = self.src.text(ty) == "var";
-        let value = y.child_by_field_name("value").unwrap();
+        let Some(value) = y.child_by_field_name("value") else {
+            return absent();
+        };
         let mut id = Vec::new();
         for z in ch(y) {
             match z.kind() {

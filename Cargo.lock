@@ -738,6 +738,7 @@ dependencies = [
 name = "ward-compat"
 version = "0.13.0"
 dependencies = [
+ "log",
  "rustix",
  "serde_json",
  "toml",

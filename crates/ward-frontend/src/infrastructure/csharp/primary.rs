@@ -353,27 +353,9 @@ impl B<'_, '_> {
         for &c in &parts {
             match c.kind() {
                 "{" => out.push(self.t(c)),
-                "}" => {
-                    if !list.is_empty() {
-                        let kind = if object {
-                            "member_initializer_list"
-                        } else {
-                            "element_initializer_list"
-                        };
-                        out.push(r(kind, std::mem::take(&mut list)));
-                    }
-                    out.push(self.t(c));
-                }
                 "," if list.len() % 2 == 1 && !is_last_comma(&parts, c) => list.push(self.t(c)),
-                "," => {
-                    if !list.is_empty() {
-                        let kind = if object {
-                            "member_initializer_list"
-                        } else {
-                            "element_initializer_list"
-                        };
-                        out.push(r(kind, std::mem::take(&mut list)));
-                    }
+                "}" | "," => {
+                    flush_initializer_list(object, &mut list, &mut out);
                     out.push(self.t(c));
                 }
                 _ if object => list.push(self.member_initializer(c)),
@@ -444,14 +426,13 @@ impl B<'_, '_> {
             let mut fixed = Vec::new();
             let mut rank = Vec::new();
             for j in out {
-                match j {
-                    J::T(ref t) if matches!(t.kind.as_str(), "'['" | "']'" | "','") => {
-                        rank.push(j);
-                        if matches!(rank.last(), Some(J::T(t)) if t.kind == "']'") {
-                            fixed.push(r("rank_specifier", std::mem::take(&mut rank)));
-                        }
-                    }
-                    other => fixed.push(other),
+                if !matches!(&j, J::T(t) if matches!(t.kind.as_str(), "'['" | "']'" | "','")) {
+                    fixed.push(j);
+                    continue;
+                }
+                rank.push(j);
+                if matches!(rank.last(), Some(J::T(t)) if t.kind == "']'") {
+                    fixed.push(r("rank_specifier", std::mem::take(&mut rank)));
                 }
             }
             out = fixed;
@@ -771,6 +752,19 @@ pub(super) fn unroll<'t>(n: Node<'t>, ops: &mut Vec<Op<'t>>) -> Node<'t> {
 
 fn dependent(op: Option<&Op>) -> bool {
     matches!(op, Some(Op::Member(..) | Op::Invoke(_) | Op::Index(_)))
+}
+
+/// Closes the pending list of a braced initializer as a node of its own.
+fn flush_initializer_list(object: bool, list: &mut Vec<J>, out: &mut Vec<J>) {
+    if list.is_empty() {
+        return;
+    }
+    let kind = if object {
+        "member_initializer_list"
+    } else {
+        "element_initializer_list"
+    };
+    out.push(r(kind, std::mem::take(list)));
 }
 
 fn is_last_comma(parts: &[Node], comma: Node) -> bool {

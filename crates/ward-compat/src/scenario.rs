@@ -3,6 +3,7 @@
 
 use crate::project::Project;
 use crate::report::Report;
+use std::io;
 use std::path::Path;
 
 /// How the coverage scenario takes its file back out of the project.
@@ -35,9 +36,12 @@ pub fn assert_caught(seeded: &Report, expected: &[String], accepted: &[&str]) {
 
 /// Adds only `untested` and checks that `coverage` (the gate's name) fails with a finding that
 /// names each text of `findings`; then takes the files back out.
-pub fn assert_untested_fails_coverage(project: &Project, coverage: &str, untested: &Path, fixture: &Path, findings: &[&str], cleanup: Cleanup) {
-    project.copy_in(untested);
-    let (run, report) = project.check();
+///
+/// # Errors
+/// When the project cannot be copied into, checked or cleaned up.
+pub fn assert_untested_fails_coverage(project: &Project, coverage: &str, untested: &Path, fixture: &Path, findings: &[&str], cleanup: Cleanup) -> io::Result<()> {
+    project.copy_in(untested)?;
+    let (run, report) = project.check()?;
     assert_eq!(report.status(coverage), Some("FAILED"), "{coverage} with an untested file\n{}", run.output());
     for text in findings {
         assert!(run.stdout.contains(text), "coverage finding lacks {text:?}\n{}", run.stdout);
@@ -57,7 +61,7 @@ pub fn run_cells<T>(selection: &str, cells: &[T], label: impl Fn(&T) -> String, 
     assert!(!cells.is_empty(), "no row of the matrix is for {selection}");
     let mut failed = Vec::new();
     for item in cells {
-        eprintln!("== cell {}", label(item));
+        log::info!("== cell {}", label(item));
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cell(item))).is_err() {
             failed.push(label(item));
         }

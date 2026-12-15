@@ -5,7 +5,7 @@
 use super::lexer::{Channel, Token, lex};
 use super::lookahead::Stream;
 use super::parser::{Failure, Node, Parser, RuleNode};
-use super::grammar::GRAMMAR;
+use super::grammar::Grammar;
 use crate::infrastructure::source::{Tok, span_between, token_span};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
@@ -78,13 +78,17 @@ fn view(text: &str) -> FormatView {
         .collect();
     let lexed = errors.iter().map(|error| error.line).min();
     let stream = Stream::new(all, text);
-    let (parsed, rules) = match Parser::new(&stream).parse() {
-        Ok(root) => {
+    let (parsed, rules) = match Parser::new(&stream).and_then(|parser| {
+        let grammar = parser.grammar();
+        parser.parse().map(|root| (grammar, root))
+    }) {
+        Ok((grammar, root)) => {
             let mut rules = Vec::new();
-            rule_lines(&root, &stream, &mut rules);
+            rule_lines(grammar, &root, &stream, &mut rules);
             (None, rules)
         }
         Err(Failure::Syntax(p) | Failure::TooDeep(p)) => (Some(stream.lt(p, 1).line), Vec::new()),
+        Err(Failure::Grammar) => (Some(1), Vec::new()),
     };
     let error_line = match (lexed, parsed) {
         (Some(a), Some(b)) => Some(a.min(b)),
@@ -93,11 +97,11 @@ fn view(text: &str) -> FormatView {
     FormatView { error_line, tokens, rules }
 }
 
-fn rule_lines(node: &RuleNode, stream: &Stream, out: &mut Vec<(String, usize)>) {
-    out.push((GRAMMAR.rules[node.rule].name.clone(), stream.lt(node.start, 1).line));
+fn rule_lines(grammar: &Grammar, node: &RuleNode, stream: &Stream, out: &mut Vec<(String, usize)>) {
+    out.push((grammar.rules[node.rule].name.clone(), stream.lt(node.start, 1).line));
     for child in &node.children {
         if let Node::Rule(rule) = child {
-            rule_lines(rule, stream, out);
+            rule_lines(grammar, rule, stream, out);
         }
     }
 }
@@ -108,10 +112,13 @@ fn parse_text(text: &str) -> Result<SyntaxNode, Rejected> {
         return Err((error.line, error.column, "syntax error"));
     }
     let stream = Stream::new(tokens, text);
-    match Parser::new(&stream).parse() {
-        Ok(root) => Ok(Mapper { stream: &stream, next: 0 }.rule(&root)),
+    let parser = Parser::new(&stream).map_err(|_| (1, 1, "the Swift grammar cannot be read"))?;
+    let grammar = parser.grammar();
+    match parser.parse() {
+        Ok(root) => Ok(Mapper { grammar, stream: &stream, next: 0 }.rule(&root)),
         Err(Failure::Syntax(p)) => Err(place(&stream, p, "syntax error")),
         Err(Failure::TooDeep(p)) => Err(place(&stream, p, "syntax nests too deeply to parse")),
+        Err(Failure::Grammar) => Err((1, 1, "the Swift grammar cannot be read")),
     }
 }
 
@@ -134,6 +141,7 @@ fn tok(token: &Token) -> Tok {
 }
 
 struct Mapper<'s> {
+    grammar: &'s Grammar,
     stream: &'s Stream,
     /// The next token of the whole stream whose comment is not placed yet.
     next: usize,
@@ -154,7 +162,7 @@ impl Mapper<'_> {
             });
         }
         SyntaxNode {
-            kind: GRAMMAR.rules[node.rule].kind.clone(),
+            kind: self.grammar.rules[node.rule].kind.clone(),
             span: self.span(node),
             fields: ward_analysis_api::domain::ir::Fields::default(),
             children,

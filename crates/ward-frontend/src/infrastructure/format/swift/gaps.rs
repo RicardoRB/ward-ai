@@ -72,30 +72,41 @@ fn access(src: &Source, previous: &Tk, token: &Tk, between: &str, operand_end: b
         return Some(Spacing::None);
     }
     if text == "." {
-        return Some(if !between.is_empty() && (tokens::starts_dot_operator(src, token) || tokens::starts_range_before_member(src, token)) {
-            Spacing::Space
-        } else if prev == "}" {
-            Spacing::Keep
-        } else if operand_end {
-            Spacing::None
-        } else {
-            Spacing::Space
-        });
+        return Some(dot(src, (prev, token), between, operand_end));
     }
     if prev == "." {
         return Some(Spacing::None);
     }
     if matches!(text, "(" | "[") {
-        let callee = operand_end
-            || (prev.starts_with('#') && prev.chars().count() > 1)
-            || (prev == ">" && between.is_empty());
-        return Some(if callee { Spacing::None } else { Spacing::Space });
+        return Some(bracket(prev, between, operand_end));
     }
-    POSTFIX.contains(&text).then(|| {
-        let operand = tokens::is_operand_end(src, Some(previous)) || prev == "}";
-        let attached = (operand && between.is_empty()) || tokens::is_keyword_mark(Some(previous), token);
-        if attached { Spacing::None } else { Spacing::Space }
-    })
+    POSTFIX.contains(&text).then(|| postfix(src, previous, token, between))
+}
+
+/// The spacing before a `.`.
+fn dot(src: &Source, (prev, token): (&str, &Tk), between: &str, operand_end: bool) -> Spacing {
+    if !between.is_empty() && (tokens::starts_dot_operator(src, token) || tokens::starts_range_before_member(src, token)) {
+        Spacing::Space
+    } else if prev == "}" {
+        Spacing::Keep
+    } else if operand_end {
+        Spacing::None
+    } else {
+        Spacing::Space
+    }
+}
+
+/// The spacing before a `(` or `[`: none when it opens a call or a subscript.
+fn bracket(prev: &str, between: &str, operand_end: bool) -> Spacing {
+    let callee = operand_end || (prev.starts_with('#') && prev.chars().count() > 1) || (prev == ">" && between.is_empty());
+    if callee { Spacing::None } else { Spacing::Space }
+}
+
+/// The spacing before a postfix operator.
+fn postfix(src: &Source, previous: &Tk, token: &Tk, between: &str) -> Spacing {
+    let operand = tokens::is_operand_end(src, Some(previous)) || previous.text == "}";
+    let attached = (operand && between.is_empty()) || tokens::is_keyword_mark(Some(previous), token);
+    if attached { Spacing::None } else { Spacing::Space }
 }
 
 fn opening(previous: &Tk, token: &Tk) -> Option<Spacing> {

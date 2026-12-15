@@ -56,9 +56,14 @@ impl Grammar {
     }
 }
 
-/// The grammar, read once.
-pub(crate) static GRAMMAR: LazyLock<Grammar> =
-    LazyLock::new(|| read(include_str!("SwiftParser.g4")).expect("SwiftParser.g4 reads"));
+static GRAMMAR: LazyLock<Result<Grammar, String>> =
+    LazyLock::new(|| read(include_str!("SwiftParser.g4")));
+
+/// The grammar, read once; `None` when the embedded `SwiftParser.g4` does not read (the tests of
+/// this module fail then).
+pub(crate) fn grammar() -> Option<&'static Grammar> {
+    GRAMMAR.as_ref().ok()
+}
 
 #[derive(Debug, Clone, PartialEq)]
 enum T {
@@ -203,7 +208,7 @@ impl Reader {
         self.peek() == Some(&T::Punct(c))
     }
 
-    fn expect(&mut self, c: char) -> Result<(), String> {
+    fn eat(&mut self, c: char) -> Result<(), String> {
         if self.punct(c) {
             self.at += 1;
             Ok(())
@@ -301,9 +306,9 @@ fn read(text: &str) -> Result<Grammar, String> {
             }
             T::Word(name) => {
                 reader.at += 1;
-                reader.expect(':')?;
+                reader.eat(':')?;
                 let alts = reader.alternatives()?;
-                reader.expect(';')?;
+                reader.eat(';')?;
                 raw.push((name, alts));
             }
             other => return Err(format!("unexpected {other:?} at token {}", reader.at)),
@@ -510,14 +515,16 @@ fn follow_sets(rules: &[Rule], size: usize) -> Vec<Set> {
 
 #[cfg(test)]
 mod tests {
-    use super::GRAMMAR;
+    use super::{grammar, read};
 
     #[test]
     fn reads_every_rule_of_the_grammar() {
-        assert!(GRAMMAR.rules.len() > 300, "{}", GRAMMAR.rules.len());
-        let postfix = &GRAMMAR.rules[GRAMMAR.rule("postfix_expression")];
+        let grammar = grammar().expect("SwiftParser.g4 reads");
+        assert!(grammar.rules.len() > 300, "{}", grammar.rules.len());
+        let postfix = &grammar.rules[grammar.rule("postfix_expression")];
         assert_eq!(postfix.alts.len(), 2);
         assert!(postfix.suffixes.len() > 10);
-        assert_eq!(GRAMMAR.rules[GRAMMAR.rule("expression__condition")].kind, "expression");
+        assert_eq!(grammar.rules[grammar.rule("expression__condition")].kind, "expression");
+        assert!(read(include_str!("SwiftParser.g4")).is_ok());
     }
 }

@@ -53,7 +53,7 @@ fn spectral_reported(install: &Path, id: &str, file: &Path) -> Vec<String> {
     let binary = install.join("node_modules/.bin/spectral");
     let ruleset = install.join(RULESET);
     let args = ["lint", "-r", &ruleset.to_string_lossy(), "-f", "json", "--ignore-unknown-format", &file.to_string_lossy()];
-    let run = exec(&binary, &args, install, &Env::new());
+    let run = exec(&binary, &args, install, &Env::new()).expect("exec");
     let results: Value = serde_json::from_str(&run.stdout).unwrap_or_else(|e| panic!("spectral on {}: {e}\n{}\n{}", file.display(), run.stdout, run.stderr));
     results.as_array().expect("an array").iter().filter(|result| result["code"] == id).map(|result| {
         let start = &result["range"]["start"];
@@ -75,7 +75,7 @@ fn positions(lines: &[String]) -> Vec<String> {
 /// (Spectral reports the passing fixture) or `ward-extra` (only the binary reports it).
 fn difference(install: &Path, rule: &(String, String), file: &Path) -> &'static str {
     let reported = spectral_reported(install, &rule.1, file);
-    let ours = sorted(openapi::lint(&ward_binary(), &format!("ward:openapi/{}", rule.0), file));
+    let ours = sorted(openapi::lint(&ward_binary().expect("ward_binary"), &format!("ward:openapi/{}", rule.0), file).expect("lint"));
     if file.file_name().is_some_and(|n| n.to_string_lossy().starts_with("passing")) {
         return match (reported.is_empty(), ours.is_empty()) {
             (false, _) => "tool-extra",
@@ -123,8 +123,8 @@ fn the_binary_gives_the_committed_spectral_parity_report() {
     let committed = directory("parity/spectral-report.txt");
     let text = fs::read_to_string(&committed).expect("the committed report");
     if std::env::var("WARD_PARITY_WRITE").is_ok_and(|v| v == "1") {
-        let header: String = text.lines().filter(|l| l.starts_with('#')).map(|l| format!("{l}\n")).collect();
-        fs::write(&committed, header + &lines.iter().map(|l| format!("{l}\n")).collect::<String>()).expect("write the report");
+        let header: String = text.lines().filter(|l| l.starts_with('#')).flat_map(|l| [l, "\n"]).collect();
+        fs::write(&committed, header + &lines.iter().flat_map(|l| [l.as_str(), "\n"]).collect::<String>()).expect("write the report");
         return;
     }
     let expected: Vec<String> = text.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).map(str::to_owned).collect();
@@ -134,7 +134,7 @@ fn the_binary_gives_the_committed_spectral_parity_report() {
 /// The error-level results of oasdiff on a pair as `id<TAB>method<TAB>path`.
 fn oasdiff_results(oasdiff: &str, folder: &Path) -> BTreeSet<String> {
     let args = ["breaking", "-f", "json", "--fail-on", "ERR", "base.yaml", "revision.yaml"];
-    let run = exec(Path::new(oasdiff), &args, folder, &Env::new());
+    let run = exec(Path::new(oasdiff), &args, folder, &Env::new()).expect("exec");
     if run.stdout.trim().is_empty() {
         return BTreeSet::new();
     }
@@ -170,7 +170,7 @@ fn breaking_folders() -> Vec<PathBuf> {
 }
 
 fn ours(folder: &Path) -> BTreeSet<String> {
-    openapi::breaking(&ward_binary(), folder, "revision.yaml").into_iter().collect()
+    openapi::breaking(&ward_binary().expect("ward_binary"), folder, "revision.yaml").expect("breaking").into_iter().collect()
 }
 
 fn assert_listed(differences: &BTreeSet<String>) {
@@ -218,7 +218,7 @@ fn the_binary_reports_the_recorded_spectral_messages() {
             let suffix = case.trim_start_matches("violating").trim_end_matches(".yaml");
             let recorded = if case.starts_with("violating") { fs::read_to_string(folder.join(format!("messages{suffix}.txt"))).unwrap_or_default() } else { String::new() };
             let expected = sorted(recorded.lines().filter(|l| !l.is_empty()).map(str::to_owned).collect());
-            if sorted(openapi::lint(&ward_binary(), &format!("ward:openapi/{name}"), &file)) != expected {
+            if sorted(openapi::lint(&ward_binary().expect("ward_binary"), &format!("ward:openapi/{name}"), &file).expect("lint")) != expected {
                 wrong.push(format!("{name}/{case}"));
             }
         }

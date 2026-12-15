@@ -80,10 +80,10 @@ impl Stripper<'_> {
 
     fn paren_frame(&mut self, at: isize) -> Frame {
         let previous = self.blanker.previous(at);
-        if self.state.header_pending {
-            let component = self.state.component_pending;
-            self.state.header_pending = false;
-            self.state.component_pending = false;
+        if self.state.header.pending {
+            let component = self.state.header.component;
+            self.state.header.pending = false;
+            self.state.header.component = false;
             return Frame::new(FrameKind::Params, false, component);
         }
         if self.is_method(at, previous) {

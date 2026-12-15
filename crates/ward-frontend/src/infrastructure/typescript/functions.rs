@@ -416,35 +416,8 @@ impl B<'_, '_> {
     /// `propertyAssignment` of an object literal.
     pub(super) fn property_assignment(&self, n: Node) -> J {
         match n.kind() {
-            "pair" | "pair_pattern" => {
-                let mut children = Vec::new();
-                for c in ch(n) {
-                    match c.kind() {
-                        ":" => children.push(self.lit(c)),
-                        _ if field(n, "key") == Some(c) => children.push(self.property_name(c)),
-                        _ if field(n, "value") == Some(c) => children.push(self.pattern_expr(c)),
-                        _ => {}
-                    }
-                }
-                r("propertyAssignment", children)
-            }
-            "object_assignment_pattern" => {
-                let mut children = Vec::new();
-                for c in ch(n) {
-                    match c.kind() {
-                        "=" => children.push(self.lit(c)),
-                        _ if field(n, "left") == Some(c) => children.push(self.property_name(c)),
-                        _ if field(n, "right") == Some(c) => children.push(self.expr(c)),
-                        _ => {}
-                    }
-                }
-                if self.ts() {
-                    r("propertyAssignment", children)
-                } else {
-                    // JavaScript has no `name = value` member: it is a shorthand assignment.
-                    r("propertyAssignment", vec![self.pattern_expr_assign(n)])
-                }
-            }
+            "pair" | "pair_pattern" => self.pair_assignment(n),
+            "object_assignment_pattern" => self.object_assignment(n),
             "shorthand_property_identifier" | "shorthand_property_identifier_pattern" => {
                 if self.ts() {
                     r("propertyAssignment", vec![self.identifier_or_keyword(n)])
@@ -463,6 +436,36 @@ impl B<'_, '_> {
             "method_definition" => self.object_method(n),
             _ => r("propertyAssignment", vec![self.expr(n)]),
         }
+    }
+
+    fn pair_assignment(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                ":" => children.push(self.lit(c)),
+                _ if field(n, "key") == Some(c) => children.push(self.property_name(c)),
+                _ if field(n, "value") == Some(c) => children.push(self.pattern_expr(c)),
+                _ => {}
+            }
+        }
+        r("propertyAssignment", children)
+    }
+
+    fn object_assignment(&self, n: Node) -> J {
+        if !self.ts() {
+            // JavaScript has no `name = value` member: it is a shorthand assignment.
+            return r("propertyAssignment", vec![self.pattern_expr_assign(n)]);
+        }
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "=" => children.push(self.lit(c)),
+                _ if field(n, "left") == Some(c) => children.push(self.property_name(c)),
+                _ if field(n, "right") == Some(c) => children.push(self.expr(c)),
+                _ => {}
+            }
+        }
+        r("propertyAssignment", children)
     }
 
     fn pattern_expr_assign(&self, n: Node) -> J {

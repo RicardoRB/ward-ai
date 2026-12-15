@@ -138,12 +138,9 @@ impl P {
                 return Some(());
             }
             c.truncate(mark);
-            match items.pop() {
-                Some((_, _, true)) => {}
-                _ => {
-                    self.pos = start;
-                    return None;
-                }
+            if !matches!(items.pop(), Some((_, _, true))) {
+                self.pos = start;
+                return None;
             }
         }
     }

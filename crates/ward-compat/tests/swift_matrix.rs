@@ -31,7 +31,7 @@ fn matrix(name: &str) -> PathBuf {
 #[test]
 fn every_cell_inits_checks_and_catches_every_violation() {
     let Some(xcode) = ward_compat::selected("WARD_MATRIX_SWIFT") else { return };
-    let rows = csv::load("swift-matrix/cells.csv");
+    let rows = csv::load("swift-matrix/cells.csv").expect("load");
     let cells = csv::with_fixture(csv::with_value(&rows, 0, &xcode), 3, csv::fixture_filter().as_deref());
     scenario::run_cells(&xcode, &cells, |row| label(row), |row| run_cell(row));
 }
@@ -47,20 +47,20 @@ fn developer_dir(xcode: &str) -> String {
 fn run_cell(row: &Row) {
     let (xcode, preset, name) = (row.col(0), row.col(2), row.col(3));
     let env = Env::from([("DEVELOPER_DIR".to_owned(), developer_dir(xcode))]);
-    let project = Project::new(&ward_compat::ward_binary(), env);
-    let version = project.run("xcodebuild", &["-version"]);
+    let project = Project::new(&ward_compat::ward_binary().expect("ward_binary"), env).expect("new");
+    let version = project.run("xcodebuild", &["-version"]).expect("run");
     let reported = version.stdout.lines().next().unwrap_or("").trim().to_owned();
     assert_eq!(reported, format!("Xcode {xcode}"), "Xcode selected for cell {xcode}, from:\n{}", version.output());
-    project.copy_in(&fixture(name));
+    project.copy_in(&fixture(name)).expect("copy_in");
 
-    project.init(&["--preset", preset, "--architecture", ARCHITECTURE, "--integration", "none", "--yes"]);
-    let (_, clean) = project.check();
+    project.init(&["--preset", preset, "--architecture", ARCHITECTURE, "--integration", "none", "--yes"]).expect("init");
+    let (_, clean) = project.check().expect("check");
     scenario::assert_clean(&clean);
 
     let untested = matrix("coverage").join(name);
-    scenario::assert_untested_fails_coverage(&project, "swift-coverage", &untested, &fixture(name), &["Line coverage"], Cleanup::Restore);
-    tree::copy(&matrix("violations").join(name), project.dir());
-    let (run, seeded) = project.check();
+    scenario::assert_untested_fails_coverage(&project, "swift-coverage", &untested, &fixture(name), &["Line coverage"], Cleanup::Restore).expect("assert_untested_fails_coverage");
+    tree::copy(&matrix("violations").join(name), project.dir()).expect("copy");
+    let (run, seeded) = project.check().expect("check");
     assert!(run.stdout.contains("ward:architecture/layers"), "seeded layer violation reported by ward:architecture/layers\n{}", run.stdout);
     scenario::assert_caught(&seeded, &gates_to_fail(&clean, preset), &["FAILED"]);
 }
@@ -74,7 +74,7 @@ fn gates_to_fail(clean: &ward_compat::report::Report, preset: &str) -> Vec<Strin
 
 #[test]
 fn every_row_names_a_fixture_with_its_violations_and_coverage_trees() {
-    for row in csv::load("swift-matrix/cells.csv") {
+    for row in csv::load("swift-matrix/cells.csv").expect("load") {
         for folder in [fixture(row.col(3)), matrix("violations").join(row.col(3)), matrix("coverage").join(row.col(3))] {
             assert!(folder.is_dir(), "{} of {}", folder.display(), label(&row));
         }
@@ -83,8 +83,8 @@ fn every_row_names_a_fixture_with_its_violations_and_coverage_trees() {
 
 #[test]
 fn every_xcode_of_the_cells_has_a_runner() {
-    let xcodes = csv::load("swift-matrix/xcodes.csv");
-    for row in csv::load("swift-matrix/cells.csv") {
+    let xcodes = csv::load("swift-matrix/xcodes.csv").expect("load");
+    for row in csv::load("swift-matrix/cells.csv").expect("load") {
         assert_eq!(csv::with_value(&xcodes, 0, row.col(0)).len(), 1, "xcodes.csv row for Xcode {}", row.col(0));
     }
 }

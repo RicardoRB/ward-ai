@@ -18,7 +18,13 @@ pub mod report;
 pub mod scenario;
 pub mod tree;
 
-use std::path::PathBuf;
+use std::io;
+use std::path::{Path, PathBuf};
+
+/// `error` with `path` in its message, as the driver that reads or writes it reports it.
+pub(crate) fn at(path: &Path, error: &io::Error) -> io::Error {
+    io::Error::new(error.kind(), format!("{}: {error}", path.display()))
+}
 
 /// The shared test data of the repository.
 pub fn testdata() -> PathBuf {
@@ -27,13 +33,15 @@ pub fn testdata() -> PathBuf {
 
 /// The Ward binary a driver runs: the file `WARD_BINARY` names.
 ///
-/// # Panics
+/// # Errors
 /// When the variable is unset or does not name an existing file.
-pub fn ward_binary() -> PathBuf {
-    let named = std::env::var("WARD_BINARY").expect("WARD_BINARY names the ward binary to run");
-    let path = std::path::absolute(&named).expect("an absolute binary path");
-    assert!(path.is_file(), "WARD_BINARY={named} is not a file; build it with cargo build --release -p ward-cli");
-    path
+pub fn ward_binary() -> io::Result<PathBuf> {
+    let named = std::env::var("WARD_BINARY").map_err(|_| io::Error::other("WARD_BINARY names the ward binary to run"))?;
+    let path = std::path::absolute(&named)?;
+    if !path.is_file() {
+        return Err(io::Error::other(format!("WARD_BINARY={named} is not a file; build it with cargo build --release -p ward-cli")));
+    }
+    Ok(path)
 }
 
 /// The value of the variable that selects what a matrix driver runs, or `None` (the driver is
@@ -42,7 +50,7 @@ pub fn selected(variable: &str) -> Option<String> {
     match std::env::var(variable) {
         Ok(value) if !value.trim().is_empty() => Some(value.trim().to_owned()),
         _ => {
-            eprintln!("skipped: set {variable} (and WARD_BINARY) to run this driver");
+            log::info!("skipped: set {variable} (and WARD_BINARY) to run this driver");
             None
         }
     }

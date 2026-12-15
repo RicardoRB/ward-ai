@@ -40,21 +40,16 @@ impl B<'_, '_> {
             };
         }
         let (vis, body) = self.vis_item_parts(k, kind);
-        match kind {
-            "item" => {
-                let mut out = vis.into_iter().collect::<Vec<_>>();
-                out.push(body);
-                vec![r("visItem", out)]
-            }
-            _ => {
-                let mut out: Vec<J> = vis.into_iter().collect();
-                if kind == "externalItem" {
-                    out.extend(self.safety(k));
-                }
-                out.push(body);
-                out
-            }
+        let mut out: Vec<J> = vis.into_iter().collect();
+        if kind == "item" {
+            out.push(body);
+            return vec![r("visItem", out)];
         }
+        if kind == "externalItem" {
+            out.extend(self.safety(k));
+        }
+        out.push(body);
+        out
     }
 
     /// `macroInvocationSemi` or `macroRulesDefinition` of an item position, or `None`.

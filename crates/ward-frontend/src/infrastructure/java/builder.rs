@@ -49,6 +49,12 @@ pub(super) fn ch(n: Node) -> Vec<Node> {
         .collect()
 }
 
+/// The node that stands for a required child a tree without parse errors always has; a tree with
+/// errors is refused before the shape pass, so it is never built.
+pub(super) fn absent() -> J {
+    r("absent", Vec::new())
+}
+
 pub(super) fn is_annotation(n: Node) -> bool {
     matches!(n.kind(), "marker_annotation" | "annotation")
 }

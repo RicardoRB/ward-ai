@@ -256,8 +256,9 @@ fn generic_name_follows(rest: &str) -> bool {
 }
 
 impl JavaScriptFrontend {
-    /// The shaped tree of `text`, or the place of the first syntax error, read as the Java
-    /// `JavaScriptSessions` reads it: a file marked `@flow` is parsed without its Flow type syntax,
+    /// The shaped tree of `text`, or the place of the first syntax error.
+    ///
+    /// It is read as the Java `JavaScriptSessions` reads it: a file marked `@flow` is parsed without its Flow type syntax,
     /// which keeps every position. A file without the pragma is parsed as written; only when that
     /// fails is it tried again without type syntax, and that tree is kept only if it has no syntax
     /// error.

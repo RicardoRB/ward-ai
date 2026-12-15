@@ -26,7 +26,7 @@ fn matrix(name: &str) -> PathBuf {
 #[test]
 fn every_cell_inits_checks_and_catches_every_violation() {
     let Some(sdk) = ward_compat::selected("WARD_MATRIX_CSHARP") else { return };
-    let rows = csv::load("csharp-matrix/cells.csv");
+    let rows = csv::load("csharp-matrix/cells.csv").expect("load");
     let cells = csv::with_fixture(csv::with_value(&rows, 0, &sdk), 2, csv::fixture_filter().as_deref());
     scenario::run_cells(&sdk, &cells, |row| label(row), |row| run_cell(row));
 }
@@ -37,35 +37,35 @@ fn label(row: &Row) -> String {
 
 fn run_cell(row: &Row) {
     let (sdk, preset, name) = (row.col(0), row.col(1), row.col(2));
-    let project = Project::new(&ward_compat::ward_binary(), Env::new());
-    project.write("global.json", &edits::global_json(sdk));
-    let version = project.run("dotnet", &["--version"]).stdout;
+    let project = Project::new(&ward_compat::ward_binary().expect("ward_binary"), Env::new()).expect("new");
+    project.write("global.json", &edits::global_json(sdk)).expect("write");
+    let version = project.run("dotnet", &["--version"]).expect("run").stdout;
     assert!(version.starts_with(&format!("{sdk}.")), "the SDK on the PATH is {version}, not {sdk}");
-    project.copy_in(&fixture(name));
+    project.copy_in(&fixture(name)).expect("copy_in");
     for file in PROJECTS {
-        project.write(file, &edits::with_target_framework(&project.read(file), &format!("net{sdk}.0")));
+        project.write(file, &edits::with_target_framework(&project.read(file).expect("read"), &format!("net{sdk}.0"))).expect("write");
     }
     // The formatter and the gates read .gitignore through Git, as they do in a real project.
-    project.git_init();
+    project.git_init().expect("git_init");
 
-    project.init(&["--preset", preset, "--integration", "none", "--yes"]);
-    let restored = project.run("dotnet", &["tool", "restore"]);
+    project.init(&["--preset", preset, "--integration", "none", "--yes"]).expect("init");
+    let restored = project.run("dotnet", &["tool", "restore"]).expect("run");
     assert_eq!(restored.status, 0, "dotnet tool restore\n{}", restored.output());
-    let (_, clean) = project.check();
+    let (_, clean) = project.check().expect("check");
     scenario::assert_clean(&clean);
 
     let untested = matrix("coverage").join(name);
-    scenario::assert_untested_fails_coverage(&project, "coverage", &untested, &fixture(name), &["Line coverage", "is below"], Cleanup::Remove);
-    tree::copy(&matrix("violations").join(name), project.dir());
-    let (_, seeded) = project.check();
+    scenario::assert_untested_fails_coverage(&project, "coverage", &untested, &fixture(name), &["Line coverage", "is below"], Cleanup::Remove).expect("assert_untested_fails_coverage");
+    tree::copy(&matrix("violations").join(name), project.dir()).expect("copy");
+    let (_, seeded) = project.check().expect("check");
     scenario::assert_caught(&seeded, &scenario::gates_to_fail(&clean, &NOT_VIOLATED), &["FAILED"]);
-    tree::copy(&matrix("violations").join(format!("{name}-compile-error")), project.dir());
-    scenario::assert_caught(&project.check().1, &["dotnet-build".to_owned()], &["FAILED"]);
+    tree::copy(&matrix("violations").join(format!("{name}-compile-error")), project.dir()).expect("copy");
+    scenario::assert_caught(&project.check().expect("check").1, &["dotnet-build".to_owned()], &["FAILED"]);
 }
 
 #[test]
 fn every_row_names_a_fixture_with_its_violation_coverage_and_compile_error_trees() {
-    for row in csv::load("csharp-matrix/cells.csv") {
+    for row in csv::load("csharp-matrix/cells.csv").expect("load") {
         let name = row.col(2);
         for folder in [fixture(name), matrix("violations").join(name), matrix("violations").join(format!("{name}-compile-error")), matrix("coverage").join(name)] {
             assert!(folder.is_dir(), "{} of {}", folder.display(), label(&row));

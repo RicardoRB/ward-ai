@@ -236,26 +236,7 @@ impl B<'_, '_> {
 
     fn flat_type(&self, n: Node, out: &mut VecDeque<T>) {
         match n.kind() {
-            "union_type" | "intersection_type" => {
-                let union = n.kind() == "union_type";
-                let parts = ch(n);
-                let leading = parts.first().is_some_and(|c| !c.is_named());
-                for (i, c) in parts.iter().enumerate() {
-                    if !c.is_named() {
-                        if i == 0 && leading {
-                            continue;
-                        }
-                        let tok = self.lit(*c);
-                        out.push_back(if union {
-                            T::Union(tok)
-                        } else {
-                            T::Intersection(tok)
-                        });
-                    } else {
-                        self.flat_type(*c, out);
-                    }
-                }
-            }
+            "union_type" | "intersection_type" => self.flat_operator_type(n, out),
             "array_type" => {
                 let parts = ch(n);
                 self.flat_type(parts[0], out);
@@ -264,14 +245,10 @@ impl B<'_, '_> {
             "lookup_type" => {
                 let parts = ch(n);
                 self.flat_type(parts[0], out);
-                let mut tokens = Vec::new();
-                for c in &parts[1..] {
-                    if c.is_named() {
-                        tokens.push(self.primary_type(*c));
-                    } else {
-                        tokens.push(self.lit(*c));
-                    }
-                }
+                let tokens = parts[1..]
+                    .iter()
+                    .map(|c| if c.is_named() { self.primary_type(*c) } else { self.lit(*c) })
+                    .collect();
                 out.push_back(T::Array(tokens));
             }
             "index_type_query" => {
@@ -289,6 +266,21 @@ impl B<'_, '_> {
                 }
             }
             _ => out.push_back(T::Atom(self.primary_children(n))),
+        }
+    }
+
+    /// A union or an intersection: its operands and the operators between them.
+    fn flat_operator_type(&self, n: Node, out: &mut VecDeque<T>) {
+        let union = n.kind() == "union_type";
+        let parts = ch(n);
+        let leading = parts.first().is_some_and(|c| !c.is_named());
+        for (i, c) in parts.iter().enumerate() {
+            if c.is_named() {
+                self.flat_type(*c, out);
+            } else if i != 0 || !leading {
+                let tok = self.lit(*c);
+                out.push_back(if union { T::Union(tok) } else { T::Intersection(tok) });
+            }
         }
     }
 
@@ -630,37 +622,35 @@ impl B<'_, '_> {
     }
 
     /// `tupleElementType`: `Ellipsis? (identifier '?'? ':')? type_ '?'?`.
+    /// A tuple element with a name: `name?: T`, `...rest: T[]`.
+    fn named_tuple_element(&self, n: Node, children: &mut Vec<J>) {
+        if let Some(name) = field(n, "name").or_else(|| field(n, "pattern")) {
+            if name.kind() == "rest_pattern" {
+                let parts = ch(name);
+                children.push(self.lit(parts[0]));
+                children.extend(parts.get(1).map(|id| self.identifier(*id)));
+            } else {
+                children.push(self.identifier(name));
+            }
+        }
+        for c in ch(n) {
+            match c.kind() {
+                "?" => children.push(self.lit(c)),
+                "type_annotation" => {
+                    for p in ch(c).into_iter().filter(|p| p.is_named()) {
+                        children.push(self.lit_colon(c));
+                        children.push(self.type_(p));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
     fn tuple_element(&self, n: Node) -> J {
         let mut children = Vec::new();
         match n.kind() {
-            "optional_parameter" | "required_parameter" => {
-                let name = field(n, "name").or_else(|| field(n, "pattern"));
-                if let Some(name) = name {
-                    if name.kind() == "rest_pattern" {
-                        let parts = ch(name);
-                        children.push(self.lit(parts[0]));
-                        if let Some(id) = parts.get(1) {
-                            children.push(self.identifier(*id));
-                        }
-                    } else {
-                        children.push(self.identifier(name));
-                    }
-                }
-                for c in ch(n) {
-                    match c.kind() {
-                        "?" => children.push(self.lit(c)),
-                        "type_annotation" => {
-                            for p in ch(c) {
-                                if p.is_named() {
-                                    children.push(self.lit_colon(c));
-                                    children.push(self.type_(p));
-                                }
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-            }
+            "optional_parameter" | "required_parameter" => self.named_tuple_element(n, &mut children),
             "optional_type" => {
                 let parts = ch(n);
                 children.push(self.type_(parts[0]));
@@ -735,42 +725,9 @@ impl B<'_, '_> {
 
     fn import_type_parts(&self, n: Node, out: &mut Vec<J>) {
         match n.kind() {
-            "member_expression" => {
-                for c in ch(n) {
-                    if c.kind() == "." {
-                        out.push(self.lit(c));
-                    } else if field(n, "object") == Some(c) {
-                        self.import_type_parts(c, out);
-                    } else {
-                        out.push(self.identifier_name(c));
-                    }
-                }
-            }
-            "nested_type_identifier" | "nested_identifier" => {
-                for c in ch(n) {
-                    if c.kind() == "." {
-                        out.push(self.lit(c));
-                    } else if c.child_count() == 0 && self.masked_import(c) {
-                        self.masked_import_type(c, out);
-                    } else if c.kind().starts_with("nested_") {
-                        self.import_type_parts(c, out);
-                    } else {
-                        out.push(self.identifier_name(c));
-                    }
-                }
-            }
-            "call_expression" => {
-                out.push(self.tk("'import'", n.start_byte(), n.start_byte() + 6));
-                if let Some(args) = field(n, "arguments") {
-                    for c in ch(args) {
-                        if c.is_named() {
-                            out.push(self.t(c));
-                        } else {
-                            out.push(self.lit(c));
-                        }
-                    }
-                }
-            }
+            "member_expression" => self.import_member_parts(n, out),
+            "nested_type_identifier" | "nested_identifier" => self.import_nested_parts(n, out),
+            "call_expression" => self.import_call_parts(n, out),
             "generic_type" => {
                 if let Some(name) = field(n, "name") {
                     self.import_type_parts(name, out);
@@ -787,6 +744,39 @@ impl B<'_, '_> {
                         out.push(self.lit(c));
                     }
                 }
+            }
+        }
+    }
+
+    fn import_member_parts(&self, n: Node, out: &mut Vec<J>) {
+        for c in ch(n) {
+            if c.kind() == "." {
+                out.push(self.lit(c));
+            } else if field(n, "object") == Some(c) {
+                self.import_type_parts(c, out);
+            } else {
+                out.push(self.identifier_name(c));
+            }
+        }
+    }
+
+    fn import_call_parts(&self, n: Node, out: &mut Vec<J>) {
+        out.push(self.tk("'import'", n.start_byte(), n.start_byte() + 6));
+        if let Some(args) = field(n, "arguments") {
+            out.extend(ch(args).into_iter().map(|c| if c.is_named() { self.t(c) } else { self.lit(c) }));
+        }
+    }
+
+    fn import_nested_parts(&self, n: Node, out: &mut Vec<J>) {
+        for c in ch(n) {
+            if c.kind() == "." {
+                out.push(self.lit(c));
+            } else if c.child_count() == 0 && self.masked_import(c) {
+                self.masked_import_type(c, out);
+            } else if c.kind().starts_with("nested_") {
+                self.import_type_parts(c, out);
+            } else {
+                out.push(self.identifier_name(c));
             }
         }
     }
@@ -948,34 +938,9 @@ impl B<'_, '_> {
                     out.push(self.lit(*c));
                 }
                 "]" => out.push(self.lit(*c)),
-                "mapped_type_clause" => {
-                    for p in ch(*c) {
-                        match p.kind() {
-                            "in" | "as" => out.push(self.lit(p)),
-                            _ if field(*c, "name") == Some(p) => out.push(self.identifier(p)),
-                            _ if p.is_named() => out.push(self.type_(p)),
-                            _ => {}
-                        }
-                    }
-                }
-                "opting_type_annotation"
-                | "omitting_type_annotation"
-                | "adding_type_annotation" => {
-                    // `?:`, `-?:` or `+?:`: the optional marker, then the annotation.
-                    let text = self.src.text(*c);
-                    let s = c.start_byte();
-                    let q = text.find('?').unwrap_or(0);
-                    let mut opt = Vec::new();
-                    if q > 0 {
-                        opt.push(self.tk(&format!("'{}'", &text[..1]), s, s + 1));
-                    }
-                    opt.push(self.tk("'?'", s + q, s + q + 1));
-                    out.push(r("mappedTypeOptional", opt));
-                    let mut ann = vec![self.tk("':'", s + q + 1, s + q + 2)];
-                    if let Some(t) = named(*c).first() {
-                        ann.push(self.type_(*t));
-                    }
-                    out.push(r("typeAnnotation", ann));
+                "mapped_type_clause" => self.mapped_clause(*c, &mut out),
+                "opting_type_annotation" | "omitting_type_annotation" | "adding_type_annotation" => {
+                    self.mapped_optional(*c, &mut out);
                 }
                 "type_annotation" => out.push(self.type_annotation(*c)),
                 "?" => out.push(r("mappedTypeOptional", vec![self.lit(*c)])),
@@ -983,6 +948,33 @@ impl B<'_, '_> {
             }
         }
         out
+    }
+
+    fn mapped_clause(&self, c: Node, out: &mut Vec<J>) {
+        for p in ch(c) {
+            match p.kind() {
+                "in" | "as" => out.push(self.lit(p)),
+                _ if field(c, "name") == Some(p) => out.push(self.identifier(p)),
+                _ if p.is_named() => out.push(self.type_(p)),
+                _ => {}
+            }
+        }
+    }
+
+    /// `?:`, `-?:` or `+?:`: the optional marker, then the annotation.
+    fn mapped_optional(&self, c: Node, out: &mut Vec<J>) {
+        let text = self.src.text(c);
+        let s = c.start_byte();
+        let q = text.find('?').unwrap_or(0);
+        let mut opt = Vec::new();
+        if q > 0 {
+            opt.push(self.tk(&format!("'{}'", &text[..1]), s, s + 1));
+        }
+        opt.push(self.tk("'?'", s + q, s + q + 1));
+        out.push(r("mappedTypeOptional", opt));
+        let mut ann = vec![self.tk("':'", s + q + 1, s + q + 2)];
+        ann.extend(named(c).first().map(|t| self.type_(*t)));
+        out.push(r("typeAnnotation", ann));
     }
 
     fn type_member(&self, n: Node) -> J {
