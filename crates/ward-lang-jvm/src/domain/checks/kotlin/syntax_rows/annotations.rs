@@ -19,6 +19,9 @@ struct Placed<'a> {
     annotation: &'a SyntaxNode,
     /// Whether the token after the annotation is on the line where the annotation ends.
     same_line: bool,
+    /// Whether the first node after the annotations of the list, the modifier or the declaration
+    /// keyword, is on the line where the annotation ends.
+    with_declaration: bool,
     /// How many annotations the declaration has.
     siblings: usize,
 }
@@ -38,9 +41,11 @@ fn placed(root: &SyntaxNode) -> Vec<Placed<'_>> {
                 continue;
             };
             let Some(annotation) = child(&list.children[index], "annotation") else { continue };
+            let declared = list.children[index + 1..].iter().find(|c| c.kind != NEWLINE && c.kind != "annotations").or(after);
             found.push(Placed {
                 annotation,
                 same_line: next.span.start_line() == annotation.span.end_line(),
+                with_declaration: declared.is_some_and(|d| d.span.start_line() == annotation.span.end_line()),
                 siblings: annotated.len(),
             });
         }
@@ -54,7 +59,7 @@ fn placed(root: &SyntaxNode) -> Vec<Placed<'_>> {
 pub fn annotation_location(root: &SyntaxNode, options: &Options) -> Vec<RuleMatch> {
     placed(root)
         .into_iter()
-        .filter(|p| p.same_line && (p.siblings > 1 || child(p.annotation, "valueArguments").is_some()))
+        .filter(|p| p.with_declaration && (p.siblings > 1 || child(p.annotation, "valueArguments").is_some()))
         .map(|p| RuleMatch::at(p.annotation.span, options.say("")))
         .collect()
 }

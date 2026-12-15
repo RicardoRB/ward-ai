@@ -71,10 +71,17 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["callSuffix"]
+kinds = ["postfixUnaryExpression"]
+# Without the signature of the callee a lambda argument may stand before another parameter, so the
+# finding is certain only for the standard functions that take the lambda last.
+certainty = "low"
 shape = [
-  "(callSuffix (valueArguments '(' (valueArgument functionLiteral) RPAREN))",
-  "(callSuffix (valueArguments '(' .. ',' (valueArgument functionLiteral) RPAREN))",
+  "(postfixUnaryExpression _ (postfixUnaryOperation (callSuffix (valueArguments '(' (valueArgument functionLiteral) RPAREN))) ..)",
+  "(postfixUnaryExpression _ (postfixUnaryOperation (callSuffix (valueArguments '(' .. ',' (valueArgument functionLiteral) RPAREN))) ..)",
+]
+high-shape = [
+  "(postfixUnaryExpression #map|mapIndexed|mapNotNull|flatMap|filter|filterNot|forEach|forEachIndexed|onEach|any|all|none|count|first|firstOrNull|last|find|sortedBy|sortedByDescending|sumOf|groupBy|associate|associateBy|associateWith|partition|takeWhile|dropWhile|let|run|apply|also|with|use|repeat|fold|foldIndexed|reduce|lazy|runCatching|buildList|buildString|synchronized (postfixUnaryOperation (callSuffix (valueArguments '(' (valueArgument functionLiteral) RPAREN))) ..)",
+  "(postfixUnaryExpression #map|mapIndexed|mapNotNull|flatMap|filter|filterNot|forEach|forEachIndexed|onEach|any|all|none|count|first|firstOrNull|last|find|sortedBy|sortedByDescending|sumOf|groupBy|associate|associateBy|associateWith|partition|takeWhile|dropWhile|let|run|apply|also|with|use|repeat|fold|foldIndexed|reduce|lazy|runCatching|buildList|buildString|synchronized (postfixUnaryOperation (callSuffix (valueArguments '(' .. ',' (valueArgument functionLiteral) RPAREN))) ..)",
 ]
 message = "the last argument is a lambda inside the parentheses; write it after them as a trailing lambda"
 '''

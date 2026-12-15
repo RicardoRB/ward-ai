@@ -2,11 +2,4 @@
 ward:kotlin/insecure-random | kotlinx-serialization/benchmark/src/jmh/kotlin/kotlinx/benchmarks/json/RoundtripStringEncodingBenchmark.kt:31 | a seeded Random that only fills benchmark input; nothing depends on it being unpredictable | #1238
 ward:kotlin/insecure-random | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/Dynamic.kt:297 | a Random that makes test data for an echo endpoint; it protects nothing | #1238
 ward:kotlin/insecure-random | ktor-samples/httpbin/src/main/kotlin/io/ktor/samples/httpbin/Dynamic.kt:81 | a Random that makes test data for an echo endpoint; it protects nothing | #1238
-ward:kotlin/javadoc-type | kotlinx-serialization/formats/hocon/src/main/kotlin/kotlinx/serialization/hocon/Hocon.kt:45 | the bracket form of a param tag names the parameter and is valid KDoc | #1238
 ward:kotlin/named-arguments | ktor-samples/structured-logging/src/main/kotlin/io/ktor/samples/structuredlogging/StructuredLogging.kt:145 | the call forwards the arguments of an overridden logger method in order | #1238
-ward:kotlin/no-name-shadowing | kotlinx-serialization/formats/hocon/src/main/kotlin/kotlinx/serialization/hocon/Hocon.kt:305 | the name is a local value that does not shadow an outer one in that scope | #1238
-ward:kotlin/no-name-shadowing | moshi/moshi-kotlin-codegen/src/main/java/com/squareup/moshi/kotlin/codegen/apt/metadata.kt:242 | the lambda parameter does not hide a name that is in use there | #1238
-ward:kotlin/trim-multiline-raw-string | okio/okio/src/jvmTest/kotlin/okio/internal/PriorityQueueTest.kt:178 | a raw string with a margin prefix that a helper strips | #1238
-ward:kotlin/unnecessary-braces-around-trailing-lambda | ktor-samples/chat/src/frontendMain/kotlin/main.kt:22 | the lambda is the second argument, so it cannot be moved out of the parentheses | #1238
-ward:kotlin/annotation-location | okio/okio/src/jvmTest/kotlin/okio/PipeKotlinTest.kt:35 | the annotations stand on a line of their own above the declaration | #1238
-ward:kotlin/unnecessary-parentheses | okio/okio/src/commonMain/kotlin/okio/internal/ByteString.kt:168 | the parentheses wrap a multi-line condition after return | #1238

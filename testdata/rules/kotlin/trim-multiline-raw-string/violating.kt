@@ -10,3 +10,11 @@ fun f(): String {
         two
     """
 }
+val bare = """
+    |first
+    |second
+    """
+val lines = """
+    one
+    two
+    """.lines()

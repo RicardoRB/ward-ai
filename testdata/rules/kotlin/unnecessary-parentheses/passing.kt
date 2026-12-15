@@ -20,3 +20,10 @@ fun joined(data: LongArray, pos: Int): Long {
             or (v and 0xffL)
         )
 }
+
+fun checked(offset: Int, size: Int, other: Int): Boolean {
+    return (
+        offset >= 0 && offset <= size &&
+            other >= 0
+        )
+}

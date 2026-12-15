@@ -185,7 +185,7 @@ fn shadows_outer(binding: &Binding, scope: &Scope, scopes: &UnitScopes) -> bool 
             return false;
         }
         if outer.bindings.iter().any(|other| {
-            other.declaration.start_offset() < binding.declaration.start_offset()
+            other.visible_from <= binding.declaration.start_offset()
                 && other.name == binding.name
                 && VALUE_KINDS.contains(&other.kind)
         }) {

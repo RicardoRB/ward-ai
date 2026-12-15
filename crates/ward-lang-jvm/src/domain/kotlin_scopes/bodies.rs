@@ -35,6 +35,7 @@ impl Walk {
         {
             flags.insert(BindingFlag::Const);
         }
+        self.visible_from = Some(node.span.end_offset());
         for part in &node.children {
             if part.kind == VARIABLE_DECLARATION {
                 self.declare(simple(part), kind, initialized, &flags);
@@ -45,6 +46,7 @@ impl Walk {
                 }
             }
         }
+        self.visible_from = None;
     }
 
     /// The scope around the class body when a member property is initialized with a plain read of

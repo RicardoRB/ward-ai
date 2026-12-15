@@ -214,6 +214,11 @@ fn constructor_parameter_names(class: &SyntaxNode) -> Vec<&str> {
         .collect()
 }
 
+/// The name a `@param` tag gives: its first word, without the brackets of `@param [name]`.
+fn param_name(description: &str) -> &str {
+    first_word(description).trim_matches(|c| c == '[' || c == ']')
+}
+
 /// Each `@param` tag in the KDoc of a class that names neither a type parameter nor a parameter of
 /// its primary constructor, and each type parameter the KDoc leaves without a tag.
 #[must_use]
@@ -228,13 +233,13 @@ pub fn kdoc_type_param(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> 
         let declared = [type_parameters.clone(), constructor_parameter_names(visit.node)].concat();
         let tags: Vec<_> = tags_of(kdoc).into_iter().filter(|t| t.name == PARAM).collect();
         for tag in &tags {
-            let name = first_word(&tag.description);
+            let name = param_name(&tag.description);
             if !name.is_empty() && !declared.contains(&name) {
                 matches.push(RuleMatch::at(tag.span, with_value(message, &format!("unknown tag for '{name}'"))));
             }
         }
         for name in type_parameters {
-            if !tags.iter().any(|t| first_word(&t.description) == name) {
+            if !tags.iter().any(|t| param_name(&t.description) == name) {
                 matches.push(RuleMatch::at(kdoc.span, with_value(message, &format!("no tag for '{name}'"))));
             }
         }

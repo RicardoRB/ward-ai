@@ -14,3 +14,9 @@ fun f(xs: List<Int>, run: (Int) -> Int) {
 fun plus(a: Int, b: Int) = a + b
 
 fun apply(callback: (Int) -> Int) = callback(1)
+
+fun listen(type: String, callback: (Int) -> Unit, capture: Boolean = false) {}
+
+fun register() {
+    listen("click", { println(it) })
+}
