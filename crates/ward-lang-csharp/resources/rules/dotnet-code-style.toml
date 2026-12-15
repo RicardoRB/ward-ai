@@ -807,3 +807,133 @@ check = "csharp-typed"
 rule = "redundant-nullable-directive"
 message = "the directive repeats the nullable context already in force; remove it"
 '''
+
+[[rules]]
+id = "ward:csharp/namespace-does-not-match-folder"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "namespace-does-not-match-folder"
+message = "the namespace is not the root namespace of the project followed by the folders of the file; rename the namespace or move the file"
+'''
+
+[[rules]]
+id = "ward:csharp/unnecessary-nullable-directive"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "unnecessary-nullable-directive"
+message = "the directive changes the nullable context for no code that follows; remove it"
+'''
+
+[[rules]]
+id = "ward:csharp/collection-initializer-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "collection-initializer-preferred"
+message = "the elements added right after the creation can go in a collection initializer"
+'''
+
+[[rules]]
+id = "ward:csharp/implicitly-typed-lambda"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "implicitly-typed-lambda"
+message = "the delegate type already gives the parameter types; leave them out of the lambda"
+'''
+
+[[rules]]
+id = "ward:csharp/linq-type-check-and-cast"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "linq-type-check-and-cast"
+message = "a type check followed by a cast of the same type is what OfType does; call OfType"
+'''
+
+[[rules]]
+id = "ward:csharp/struct-or-member-could-be-readonly"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "struct-or-member-could-be-readonly"
+message = "the struct, or this member of it, changes no state; mark it readonly"
+'''
+
+[[rules]]
+id = "ward:csharp/static-local-function"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "static-local-function"
+message = "the local function uses nothing from the method around it; mark it static"
+'''
+
+[[rules]]
+id = "ward:csharp/static-anonymous-function"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "static-anonymous-function"
+message = "the function uses nothing from the method around it; mark it static"
+'''
+
+[[rules]]
+id = "ward:csharp/unused-expression-value"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "dead-code"
+presets = []
+body = '''
+check = "csharp-typed"
+rule = "unused-expression-value"
+message = "the call returns a value that the statement drops; use it, or assign it to a discard"
+'''
+
+[[rules]]
+id = "ward:csharp/global-suppress-message-invalid"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "global-suppress-message-invalid"
+message = "the global suppression has a scope the compiler does not know, or a target in the legacy format; fix the scope or write a documentation ID target"
+'''

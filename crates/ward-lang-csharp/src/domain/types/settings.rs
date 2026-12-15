@@ -69,6 +69,7 @@ impl ProjectSettings {
             nullable: self.nullable.clone(),
             root_namespace: self.root_namespace.clone(),
             output_type: self.output_type.clone(),
+            directory: self.directory.clone(),
         }
     }
 

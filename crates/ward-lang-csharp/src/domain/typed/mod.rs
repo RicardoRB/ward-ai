@@ -6,6 +6,7 @@ mod callback_calls;
 mod cancellation;
 mod case_only;
 mod collection_expression;
+mod collection_initializer;
 mod could_be_static;
 mod dataset_member;
 mod disposal;
@@ -26,11 +27,14 @@ mod hierarchy;
 mod incorrect_suffix;
 mod interfaces;
 mod json_parse;
+mod lambda_types;
 mod library;
 mod linq;
+mod linq_cast;
 mod lock_object;
 mod logging;
 mod memory;
+mod namespace_folder;
 mod nullable_directive;
 mod operator_alternate;
 mod overridable_call;
@@ -42,6 +46,7 @@ mod project;
 mod property_get_method;
 mod range_indexer;
 mod range_operator;
+mod readonly_struct;
 mod reference_cycle;
 mod regex_calls;
 mod response_headers;
@@ -50,14 +55,17 @@ mod serialized;
 mod sets;
 mod should_be_property;
 mod spans;
+mod static_function;
 mod streams;
 mod strings;
+mod suppress_message;
 mod switch_enum;
 mod sync_in_async;
 mod tasks;
 mod this_qualification;
 mod tree;
 mod unused_field;
+mod unused_value;
 mod validating_reader;
 mod value_types;
 mod visible_api;
@@ -67,6 +75,7 @@ mod xml_without_reader;
 
 pub(crate) use tree::{DEFERRED, Member, TypeDecl, type_declarations};
 pub(crate) use case_only::identifiers_differ_by_case_only;
+pub(crate) use suppress_message::invalid_global_suppression;
 pub(crate) use unused_field::{count, mentions, private_field_never_used};
 
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -170,6 +179,13 @@ const RULES: &[(&str, Entry)] = &[
     ("cast-or-of-type-incompatible", (element_cast::KINDS, &[FactKind::Type], element_cast::find)),
     ("non-generic-event-handler-delegate", (event_handler::KINDS, &[FactKind::Members, FactKind::Type], event_handler::find)),
     ("max-response-headers-length", (response_headers::KINDS, &[FactKind::Type, FactKind::Constant], response_headers::find)),
+    ("static-local-function", (static_function::KINDS, &[FactKind::Members], static_function::local_functions)),
+    ("static-anonymous-function", (static_function::KINDS, &[FactKind::Members], static_function::anonymous_functions)),
+    ("implicitly-typed-lambda", (lambda_types::KINDS, &[FactKind::Type], lambda_types::find)),
+    ("linq-type-check-and-cast", (linq_cast::KINDS, &[FactKind::Type], linq_cast::find)),
+    ("collection-initializer-preferred", (collection_initializer::KINDS, &[FactKind::Type], collection_initializer::find)),
+    ("struct-or-member-could-be-readonly", (readonly_struct::KINDS, &[FactKind::Members], readonly_struct::find)),
+    ("unused-expression-value", (unused_value::KINDS, &[FactKind::Type, FactKind::Call], unused_value::find)),
     ("exception-in-unexpected-member", (exceptions::KINDS, &[FactKind::Type, FactKind::Members], exceptions::find)),
     ("contains-call-redundant-for-sets", (sets::KINDS, &[FactKind::Type], sets::find)),
     ("path-combine-overload-preferred", (paths::KINDS, &[FactKind::Type, FactKind::Call], paths::find)),
@@ -186,8 +202,10 @@ const RULES: &[(&str, Entry)] = &[
 /// The check of the rule called `name`, reporting `message`.
 #[must_use]
 pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
-    if name == "redundant-nullable-directive" {
-        return Some(Box::new(nullable_directive::NullableDirective { message }));
+    match name {
+        "redundant-nullable-directive" | "unnecessary-nullable-directive" => return Some(Box::new(nullable_directive::NullableDirective { message, unnecessary: name == "unnecessary-nullable-directive" })),
+        "namespace-does-not-match-folder" => return Some(Box::new(namespace_folder::NamespaceFolder { message })),
+        _ => {}
     }
     if let Some(which) = file_directive_rule(name) {
         return Some(Box::new(file_directive::FileDirective { message, which }));

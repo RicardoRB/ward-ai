@@ -1,3 +1,5 @@
+//! `redundant-nullable-directive` and `unnecessary-nullable-directive`.
+//!
 //! `redundant-nullable-directive`: a `#nullable enable` that follows another `enable` with no
 //! `disable` between, or that the project already has in force, and a `#nullable restore`
 //! at a place that already has the context of the project. The project must write its nullable
@@ -9,9 +11,11 @@ use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
 
-/// The check, reporting `message` at the `#` of each redundant directive.
+/// The check, reporting `message` at the `#` of each redundant directive, or with `unnecessary`
+/// of each directive that changes nothing that follows it and is not redundant.
 pub(super) struct NullableDirective {
     pub message: String,
+    pub unnecessary: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -38,7 +42,9 @@ impl RuleCheck for NullableDirective {
             Some(_) => return Vec::new(),
         };
         let text = unit.text();
-        redundant(text, context, &literal_lines(root))
+        let inside = literal_lines(root);
+        let ranges = if self.unnecessary { unnecessary(text, context, &inside) } else { redundant(text, context, &inside) };
+        ranges
             .into_iter()
             .filter_map(|range| Span::from_byte_range(text, range).ok())
             .map(|span| RuleMatch::at(span, self.message.clone()))
@@ -99,4 +105,70 @@ fn multi_line_literals(node: &SyntaxNode, spans: &mut Vec<(usize, usize)>) {
         spans.push((node.span.start_offset(), node.span.end_offset()));
     }
     node.children.iter().for_each(|c| multi_line_literals(c, spans));
+}
+
+/// A `#nullable enable|disable|restore` line.
+struct Directive {
+    range: std::ops::Range<usize>,
+    /// Where the next line starts.
+    after: usize,
+    /// Where the next `#nullable` line, or the end of the text, starts.
+    until: usize,
+    word: &'static str,
+}
+
+/// The directives of `text` that say nothing to the code after them: a `disable` where the context
+/// is already disabled, and any directive followed by no code before the next one or the end. A
+/// directive that `redundant` reports is left to that rule.
+fn unnecessary(text: &str, project: Context, inside_literal: &dyn Fn(usize) -> bool) -> Vec<std::ops::Range<usize>> {
+    let listed = directives(text, inside_literal);
+    let already: Vec<usize> = redundant(text, project, inside_literal).into_iter().map(|r| r.start).collect();
+    let mut current = project;
+    let mut found = Vec::new();
+    for directive in &listed {
+        let empty = text[directive.after..directive.until].lines().all(|l| l.trim().is_empty() || l.trim_start().starts_with("//"));
+        let disabled_again = directive.word == "disable" && current == Context::Disable;
+        if (empty || disabled_again) && !already.contains(&directive.range.start) {
+            found.push(directive.range.clone());
+        }
+        current = match directive.word {
+            "enable" => Context::Enable,
+            "disable" => Context::Disable,
+            _ => project,
+        };
+    }
+    found
+}
+
+/// The plain directives of `text`, none when the file has a conditional section; the list ends at
+/// a `#nullable` line of another form.
+fn directives(text: &str, inside_literal: &dyn Fn(usize) -> bool) -> Vec<Directive> {
+    let mut found: Vec<Directive> = Vec::new();
+    let (mut offset, mut chars) = (0, 0);
+    for line in text.split_inclusive('\n') {
+        let (start, first) = (offset, chars);
+        offset += line.len();
+        chars += line.chars().count();
+        let trimmed = line.trim_start();
+        let at = start + (line.len() - trimmed.len());
+        if trimmed.starts_with("#if") || trimmed.starts_with("#elif") || trimmed.starts_with("#else") {
+            return Vec::new();
+        }
+        let Some(rest) = trimmed.strip_prefix("#nullable").filter(|r| r.starts_with(char::is_whitespace)) else { continue };
+        if inside_literal(first) {
+            continue;
+        }
+        if let Some(last) = found.last_mut() {
+            last.until = start;
+        }
+        let words: Vec<&str> = rest.split("//").next().unwrap_or_default().split_whitespace().collect();
+        let word = match words.as_slice() {
+            ["enable"] => "enable",
+            ["disable"] => "disable",
+            ["restore"] => "restore",
+            _ => return found,
+        };
+        found.push(Directive { range: at..at + "#nullable".len() + rest.trim_end().len(), after: offset, until: text.len(), word });
+    }
+    found
 }
