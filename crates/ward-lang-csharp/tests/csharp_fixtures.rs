@@ -90,15 +90,21 @@ fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
 
 /// The supports with the type facts of the project the units of a run make up. A fixture folder
 /// that holds a `net8.txt` is a project that targets .NET 8 with the implicit usings, so the calls of
-/// library methods resolve as they do in a real project.
-fn with_project_types(supports: &[FrontendSupport], units: &[SourceUnit], net8: bool) -> Vec<FrontendSupport> {
-    let settings = if net8 {
-        vec![ProjectSettings { target_frameworks: vec!["net8.0".to_owned()], sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, ..ProjectSettings::default() }]
-    } else {
-        Vec::new()
+/// library methods resolve as they do in a real project; a case file named `<case>-net6.cs` or
+/// `<case>-net48.cs` targets that framework instead.
+fn with_project_types(supports: &[FrontendSupport], units: &[SourceUnit], framework: Option<&str>) -> Vec<FrontendSupport> {
+    let settings = match framework {
+        Some(moniker) => vec![ProjectSettings { target_frameworks: vec![moniker.to_owned()], sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, ..ProjectSettings::default() }],
+        None => Vec::new(),
     };
     let facts: Arc<dyn TypeFacts> = Arc::new(CSharpTypeFacts::with_settings(settings));
     supports.iter().map(|support| support.clone().with_type_facts(Arc::clone(&facts)).for_units(units, &std::collections::BTreeMap::new())).collect()
+}
+
+/// The target framework a case file names with a suffix such as `-net6` or `-net48`.
+fn framework_of(file: &Path) -> Option<&'static str> {
+    let stem = file.file_stem()?.to_string_lossy().into_owned();
+    ["net6.0", "net7.0", "net48"].into_iter().find(|moniker| stem.ends_with(&format!("-{}", moniker.trim_end_matches(".0"))))
 }
 
 /// The frontend with the facts of the `types.json` beside the fixture, when it has one.
@@ -106,7 +112,7 @@ fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path, rule: 
     let types = file.with_file_name("types.json");
     if !types.is_file() {
         if rule.capability() == RuleCapability::Types {
-            return with_project_types(&engine.1, units, file.with_file_name("net8.txt").is_file());
+            return with_project_types(&engine.1, units, framework_of(file).or_else(|| file.with_file_name("net8.txt").is_file().then_some("net8.0")));
         }
         return engine.1.clone();
     }
@@ -214,7 +220,7 @@ fn every_csharp_rule_matches_its_fixtures() {
             failures.push(format!("{}: {why}", rule.id()));
         }
     }
-    assert_eq!(ran, 373, "every C# rule has fixtures");
+    assert_eq!(ran, 381, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
 }
 
@@ -274,7 +280,7 @@ fn the_corpora_give_the_committed_counts() {
     let mut findings = Vec::new();
     for (name, folder) in projects {
         let units = corpus_units(name, &repository().join("target/corpus/out/csharp").join(folder));
-        let supports = with_project_types(&engine.1, &units, true);
+        let supports = with_project_types(&engine.1, &units, Some("net8.0"));
         let result = engine.0.run(&units, &supports, &rules);
         // `CorpusRun` calls `run` only, so the clone detector of `duplicate-code` reports nothing.
         assert!(result.execution_errors().is_empty(), "{name}: {:?}", result.execution_errors());

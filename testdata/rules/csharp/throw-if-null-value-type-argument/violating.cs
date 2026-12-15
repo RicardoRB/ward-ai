@@ -1,14 +1,16 @@
 using System;
 
-public struct Amount { public int Cents; }
-
-public class Account
+public struct Point
 {
-    public void Deposit(int count, Amount amount, double? rate, string name)
+    public int X;
+}
+
+public class Guard
+{
+    public void Run(int count, Point point, DateTime? when)
     {
         ArgumentNullException.ThrowIfNull(count);
-        ArgumentNullException.ThrowIfNull(amount, "amount");
-        ArgumentNullException.ThrowIfNull(rate);
-        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(point, nameof(point));
+        ArgumentNullException.ThrowIfNull(when);
     }
 }

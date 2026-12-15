@@ -1,19 +1,20 @@
 using System;
 
-public class Account
+public class Guard
 {
-    public void Deposit(string name, object payload, int[] counts, Account other)
+    public void Run(string text, object value, int[] numbers, Action action)
     {
-        ArgumentNullException.ThrowIfNull(name);
-        ArgumentNullException.ThrowIfNull(payload);
-        ArgumentNullException.ThrowIfNull(counts);
-        ArgumentNullException.ThrowIfNull(other, nameof(other));
-        ArgumentNullException.ThrowIfNullOrEmpty(name);
-        Guard.ThrowIfNull(3);
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(numbers);
+        ArgumentNullException.ThrowIfNull(action, nameof(action));
+        Check.ThrowIfNull(5);
     }
 }
 
-public static class Guard
+public static class Check
 {
-    public static void ThrowIfNull(int value) { }
+    public static void ThrowIfNull(int value)
+    {
+    }
 }

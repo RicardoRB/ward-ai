@@ -104,7 +104,7 @@ fn matches_of(
             .iter()
             .map(|visit| visit.node.span)
             .collect();
-        facts.facts_of(unit, &spans, &need.facts)
+        (*facts.facts_of(unit, &spans, &need.facts)).clone().with_project(facts.project_properties(unit))
     });
     // A place whose type is unknown gives no finding: partial type facts stay silent.
     rule.matches_typed(root, unit, &known)

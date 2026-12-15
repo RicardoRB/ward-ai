@@ -2518,6 +2518,14 @@ ward:csharp/logging-placeholder-name-pascal-case | eshop/src/Identity.API/Quicks
 ward:csharp/logging-template-malformed | eshop/src/Identity.API/Quickstart/Consent/ConsentController.cs:159 | tp | a placeholder named by a number
 ward:csharp/logging-placeholder-name-pascal-case | eshop/src/WebApp/Components/Chatbot/ChatState.cs:35 | tp | a placeholder named in lower case
 ward:csharp/comparable-operators-missing | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/VersionOld.cs:31 | tp | a type that lists IComparable and declares no comparison operator
+ward:csharp/dictionary-try-get-value-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2375 | tp | ContainsKey on a Dictionary<string, string> followed by a read of the same constant key
+ward:csharp/dictionary-try-get-value-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2390 | tp | ContainsKey on a Dictionary<string, string> followed by a read of the same constant key
+ward:csharp/dictionary-try-get-value-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2461 | tp | ContainsKey on a Dictionary<string, string> followed by a read of the same constant key
+ward:csharp/dictionary-try-get-value-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2463 | tp | ContainsKey on a Dictionary<string, string> followed by a read of the same constant key
+ward:csharp/dictionary-try-get-value-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2465 | tp | ContainsKey on a Dictionary<string, string> followed by a read of the same constant key
+ward:csharp/dictionary-try-get-value-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2467 | tp | ContainsKey on a Dictionary<string, string> followed by a read of the same constant key
+ward:csharp/dictionary-try-get-value-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2469 | tp | ContainsKey on a Dictionary<string, string> followed by a read of the same constant key
+ward:csharp/dictionary-try-get-value-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2471 | tp | ContainsKey on a Dictionary<string, string> followed by a read of the same constant key
 ward:csharp/exception-standard-constructors-missing | eshop/src/ClientApp/Exceptions/ServiceAuthenticationException.cs:3 | tp | an exception with no constructor that takes a message and an inner exception
 ward:csharp/exception-standard-constructors-missing | eshop/src/ClientApp/Models/Location/GeolocationException.cs:3 | tp | an exception with no parameterless constructor and none that takes a plain message
 ward:csharp/exception-standard-constructors-missing | eshop/src/Webhooks.API/Exceptions/WebhooksDomainException.cs:3 | tp | an exception with only the default constructor
@@ -2525,6 +2533,19 @@ ward:csharp/exception-standard-constructors-missing | fluentvalidation/src/Fluen
 ward:csharp/exception-standard-constructors-missing | fluentvalidation/src/FluentValidation/TestHelper/ValidationTestException.cs:26 | tp | an exception with no parameterless constructor and none with an inner exception
 ward:csharp/exception-standard-constructors-missing | fluentvalidation/src/FluentValidation/ValidationException.cs:31 | tp | an exception with no parameterless constructor and none with an inner exception
 ward:csharp/exception-standard-constructors-missing | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1798.cs:47 | tp | an exception with only the default constructor
+ward:csharp/linq-call-replaceable-by-property | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonWriterTests.cs:276 | tp | First or Last called on a List<string>, which the indexer answers
+ward:csharp/linq-call-replaceable-by-property | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonWriterTests.cs:277 | tp | First or Last called on a List<string>, which the indexer answers
+ward:csharp/linq-call-replaceable-by-property | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenTests.cs:729 | tp | Count() on a List<JToken>, which has a Count property
+ward:csharp/linq-call-replaceable-by-property | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenTests.cs:747 | tp | Count() on a List<JToken>, which has a Count property
+ward:csharp/linq-call-replaceable-by-property | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenTests.cs:775 | tp | Count() on a List<JToken>, which has a Count property
+ward:csharp/linq-call-replaceable-by-property | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenTests.cs:806 | tp | Count() on a List<JToken>, which has a Count property
+ward:csharp/linq-call-replaceable-by-property | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenTests.cs:825 | tp | Count() on a List<JToken>, which has a Count property
+ward:csharp/linq-call-replaceable-by-property | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenTests.cs:852 | tp | Count() on a List<JToken>, which has a Count property
+ward:csharp/linq-call-replaceable-by-property | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenTests.cs:874 | tp | Count() on a List<JToken>, which has a Count property
+ward:csharp/linq-call-replaceable-by-property | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenTests.cs:902 | tp | Count() on a List<JToken>, which has a Count property
+ward:csharp/linq-call-replaceable-by-property | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/ImmutableCollectionsTests.cs:286 | tp | Count() on an ImmutableHashSet<string>, which has a Count property
+ward:csharp/linq-call-replaceable-by-property | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:396 | tp | First or Last called on an IList<string>, which the indexer answers
+ward:csharp/linq-call-replaceable-by-property | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:397 | tp | First or Last called on an IList<string>, which the indexer answers
 ward:csharp/parentheses-precedence | newtonsoft-json/Src/Newtonsoft.Json/JsonValidatingReader.cs:927 | tp | mixed + and * without grouping
 ward:csharp/parentheses-precedence | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeUtils.cs:801 | tp | mixed + and * without grouping
 ward:csharp/parentheses-unnecessary | clean-architecture/src/Clean.Architecture.Infrastructure/InfrastructureServiceExtensions.cs:35 | tp | the parentheses repeat the precedence of the operators
@@ -2547,6 +2568,12 @@ ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilit
 ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeUtils.cs:728 | tp | the parentheses repeat the precedence of the operators
 ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2561 | tp | the parentheses repeat the precedence of the operators
 ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:3025 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/stream-memory-overload-missing | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1569.cs:109 | tp | array overload of ReadAsync or WriteAsync called on a Stream, or a Stream subclass overriding only the array overloads
+ward:csharp/stream-memory-overload-missing | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1569.cs:63 | tp | array overload of ReadAsync or WriteAsync called on a Stream, or a Stream subclass overriding only the array overloads
+ward:csharp/stream-memory-overload-missing | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1569.cs:99 | tp | array overload of ReadAsync or WriteAsync called on a Stream, or a Stream subclass overriding only the array overloads
+ward:csharp/stream-memory-overload-missing | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue2694.cs:131 | tp | array overload of ReadAsync or WriteAsync called on a Stream, or a Stream subclass overriding only the array overloads
+ward:csharp/stream-memory-overload-missing | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue2694.cs:142 | tp | array overload of ReadAsync or WriteAsync called on a Stream, or a Stream subclass overriding only the array overloads
+ward:csharp/stream-memory-overload-missing | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue2694.cs:89 | tp | array overload of ReadAsync or WriteAsync called on a Stream, or a Stream subclass overriding only the array overloads
 ward:csharp/var-instead-of-explicit-type | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Infrastructure/Data/Config/VogenIntIdValueGenerator.cs:40 | tp | the declared type repeats the constructor or cast type
 ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonReaderAsyncTests.cs:292 | tp | the declared type repeats the constructor or cast type
 ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonReaderTests.cs:1745 | tp | the declared type repeats the constructor or cast type

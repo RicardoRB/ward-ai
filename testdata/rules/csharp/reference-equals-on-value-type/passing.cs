@@ -1,24 +1,26 @@
 using System;
 
-public struct Point { public int X; }
-
-public class Node { }
-
-public class Checker
+public struct Point
 {
-    public bool Same(string text, Node first, Node second, object boxed, int[] numbers, Point p)
+    public int X;
+}
+
+public class Same
+{
+    public static bool ReferenceEquals(int left, int right)
     {
-        var a = object.ReferenceEquals(first, second);
-        var b = object.ReferenceEquals(text, boxed);
-        var c = ReferenceEquals(numbers, boxed);
-        var d = first.Equals(second);
-        var e = p.Equals(p);
-        var f = Other.ReferenceEquals(p, p);
-        return a && b && c && d && e && f;
+        return left == right;
     }
 }
 
-public static class Other
+public class Checks
 {
-    public static bool ReferenceEquals(Point a, Point b) => true;
+    public bool Run(int number, Point point, object boxed, string text)
+    {
+        var a = object.ReferenceEquals(boxed, text);
+        var b = object.ReferenceEquals(text, null);
+        var c = Same.ReferenceEquals(number, 1);
+        var d = object.ReferenceEquals(boxed, (object)point);
+        return a || b || c || d;
+    }
 }

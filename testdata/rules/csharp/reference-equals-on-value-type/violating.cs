@@ -1,17 +1,22 @@
 using System;
 
-public struct Point { public int X; }
-
-public enum Mode { On, Off }
-
-public class Checker
+public struct Point
 {
-    public bool Same(int left, int right, Point p, Mode mode, object boxed)
+    public int X;
+}
+
+public enum Color
+{
+    Red
+}
+
+public class Checks
+{
+    public bool Run(int number, Point point, Color color, object boxed)
     {
-        var a = object.ReferenceEquals(left, right);
-        var b = ReferenceEquals(p, boxed);
-        var c = Object.ReferenceEquals(boxed, mode);
-        var d = ReferenceEquals(3, boxed);
-        return a && b && c && d;
+        var a = object.ReferenceEquals(number, 5);
+        var b = Object.ReferenceEquals(point, point);
+        var c = object.ReferenceEquals(boxed, color);
+        return a || b || c;
     }
 }
