@@ -11,3 +11,7 @@ func combine() {
     publisher.sink(receiveCompletion: { _ in done() }) { value in print(value) }
     make(transform: { $0 }, bufferingPolicy: .unbounded) { event in print(event) }
 }
+func download() {
+    session.download(.get, to: { _, _ in (url, []) })
+    session.download(.get, to: { _, _ in (url, []) }).response { print($0) }
+}

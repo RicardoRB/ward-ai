@@ -78,11 +78,7 @@ severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["type_"]
-shape = [
-  "(type_ (| array_type dictionary_type (type_identifier #Array|Dictionary|Set generic_argument_clause)) '?')",
-]
+check = "swift-discouraged-optional-collection"
 message = "prefer an empty collection over an optional collection"
 '''
 

@@ -4,6 +4,8 @@ module
   class Frozen @12:6
   class Letters @17:6
   class Single @22:6
+  class Lifecycle @26:6
+  class Byte @34:6
   class @1:1
     constant east @2:8
     constant north @2:14
@@ -21,4 +23,19 @@ module
     constant b @19:8
   class @22:1
     constant only @23:8
+  class @26:1 open
+    constant placed @27:8
+    constant preparing @27:16
+    constant ready @28:8
+    constant completed @29:8
+    function < @31:15
+    function @31:3
+      parameter lhs @31:18
+      parameter rhs @31:34
+      block @31:58
+  class @34:1 open
+    constant low @35:8
+    constant high @36:8
 references
+  31:60 lhs read -> function parameter lhs @31:18
+  31:75 rhs read -> function parameter rhs @31:34

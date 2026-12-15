@@ -2,6 +2,25 @@ module
   constant names @1:5
   constant ages @2:5
   constant ward1032_0 @4:5
+  class Delegate @5:13
+  class Mode @11:6
+  class @5:1 open
+    function application @6:8
+    function @6:3
+      parameter application @6:22
+      parameter launchOptions @6:80
+      block @6:149
+  class @8:1 open
+    function load @9:8
+    function @9:3
+      parameter items @9:13
+      block @9:33
+  class @11:1 open
+    constant on @12:8
+    function apply @13:8
+    function @13:3
+      parameter names @13:14
+      block @13:32
 references
   1:5 names write -> module constant names @1:5
   2:5 ages write -> module constant ages @2:5

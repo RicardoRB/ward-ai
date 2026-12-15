@@ -2,7 +2,7 @@
 pub mod taint;
 
 use crate::domain::checks::layout::{self, DeploymentTarget};
-use crate::domain::checks::{contents, documentation, redundant};
+use crate::domain::checks::{xct_matchers, optional_collections, contents, documentation, redundant};
 use crate::domain::checks::sources;
 use crate::domain::checks::{attribute_lines, braces, npath, self_references, shorthand};
 use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, ValueCheck, ValueFind};
@@ -73,6 +73,11 @@ const FINDERS: &[(&str, Find)] = &[
         types::nsobject_prefer_isequal,
     ),
     ("swift-sorted-enum-cases", layout::sorted_enum_cases),
+    ("swift-xct-specific-matcher", xct_matchers::specific_matcher),
+    (
+        "swift-discouraged-optional-collection",
+        optional_collections::discouraged_optional_collection,
+    ),
     ("swift-right-curly", layout::right_curly),
     (
         "swift-closure-parameter-position",

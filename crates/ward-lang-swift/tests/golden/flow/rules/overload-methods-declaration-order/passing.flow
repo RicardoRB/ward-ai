@@ -13,3 +13,25 @@ graph Math#sub(1)
 B0 [expression@4] -> B1
   p:a r:a
 B1 [exit]
+== Socket#close(0)
+graph Socket#close(0)
+B0 [entry] -> B1
+B1 [exit]
+== Socket#send(1)
+graph Socket#send(1)
+B0 [entry] -> B1
+  p:a
+B1 [exit]
+== Socket.Event#close(0)
+graph Socket.Event#close(0)
+B0 [entry] -> B1
+B1 [exit]
+== Socket.Kind#send(1)
+graph Socket.Kind#send(1)
+B0 [entry] -> B1
+  p:a
+B1 [exit]
+== Socket#receive(0)
+graph Socket#receive(0)
+B0 [entry] -> B1
+B1 [exit]
