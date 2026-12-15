@@ -57,15 +57,21 @@ fn collect<'a>(node: &'a SyntaxNode, found: &mut Vec<MemberCall<'a>>) {
 }
 
 pub(super) fn as_call(node: &SyntaxNode) -> Option<MemberCall<'_>> {
+    let (callee, args) = call_parts(node)?;
+    let [receiver, dot, name] = callee.children.as_slice() else { return None };
+    if callee.kind != "primary_expression" || text(dot) != "." || name.kind != "identifier" {
+        return None;
+    }
+    Some(MemberCall { node, receiver, name: text(name), args })
+}
+
+/// The callee of the call `node` and its arguments, when they are all plain positional values.
+pub(super) fn call_parts(node: &SyntaxNode) -> Option<(&SyntaxNode, Vec<&SyntaxNode>)> {
     if node.kind != "primary_expression" {
         return None;
     }
     let [callee, open, rest @ ..] = node.children.as_slice() else { return None };
     if text(open) != "(" {
-        return None;
-    }
-    let [receiver, dot, name] = callee.children.as_slice() else { return None };
-    if callee.kind != "primary_expression" || text(dot) != "." || name.kind != "identifier" {
         return None;
     }
     let args = match rest {
@@ -81,7 +87,7 @@ pub(super) fn as_call(node: &SyntaxNode) -> Option<MemberCall<'_>> {
             .collect::<Option<Vec<_>>>()?,
         _ => return None,
     };
-    Some(MemberCall { node, receiver, name: text(name), args })
+    Some((callee, args))
 }
 
 /// The type the facts give the expression `node`, when it is known.

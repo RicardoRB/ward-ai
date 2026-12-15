@@ -17,7 +17,7 @@ cancellation-token-not-forwarded = { status = "planned", issue = "#677" }
 cancellation-token-not-last = "implemented"
 case-conversion-before-comparison = "implemented"
 cast-or-of-type-incompatible = { status = "planned", issue = "#677" }
-comparable-operators-missing = { status = "planned", issue = "#677" }
+comparable-operators-missing = "implemented"
 composite-format-preferred = { status = "planned", issue = "#677" }
 concrete-type-preferred = { status = "planned", issue = "#1232" }
 configure-await-suppress-throwing-on-task-result = "implemented"
@@ -34,7 +34,7 @@ culture-sensitive-case-conversion = "implemented"
 dead-conditional-code = { status = "planned", issue = "#1232" }
 dictionary-keys-contains = "implemented"
 dictionary-try-get-value-preferred = { status = "planned", issue = "#677" }
-discouraged-base-type = { status = "planned", issue = "#677" }
+discouraged-base-type = "implemented"
 disposable-field-not-disposed = { status = "planned", issue = "#677" }
 disposable-field-owner-not-disposable = { status = "planned", issue = "#677" }
 disposable-lost-before-dispose = { status = "planned", issue = "#1232" }
@@ -64,11 +64,11 @@ equals-without-get-hash-code = "implemented"
 equatable-and-equals-mismatch = "implemented"
 event-before-after-prefix = "implemented"
 exception-in-unexpected-member = { status = "planned", issue = "#677" }
-exception-standard-constructors-missing = { status = "planned", issue = "#677" }
-exception-type-not-public = { status = "planned", issue = "#677" }
+exception-standard-constructors-missing = "implemented"
+exception-type-not-public = "implemented"
 excessive-class-coupling = { status = "planned", issue = "#677" }
 excessive-generic-type-parameters = "implemented"
-excessive-inheritance-depth = { status = "planned", issue = "#677" }
+excessive-inheritance-depth = "implemented"
 expensive-logging-argument = { status = "planned", issue = "#677" }
 explicit-interface-without-visible-alternative = "implemented"
 field-initialized-to-default = "implemented"
@@ -114,7 +114,7 @@ multidimensional-array = "implemented"
 multiple-enumeration = { status = "planned", issue = "#1232" }
 mutable-static-field-visible = "implemented"
 nan-equality-comparison = "implemented"
-non-generic-collection-type = { status = "planned", issue = "#677" }
+non-generic-collection-type = "implemented"
 non-generic-event-handler-delegate = { status = "planned", issue = "#677" }
 null-guard-throw-helper = "implemented"
 obsolete-without-message = "implemented"
@@ -123,7 +123,7 @@ operator-overload-without-named-alternate = "implemented"
 out-of-range-guard-throw-helper = "implemented"
 out-parameter = "implemented"
 overridable-call-in-constructor = "implemented"
-parameter-name-differs-from-base = { status = "planned", issue = "#677" }
+parameter-name-differs-from-base = "implemented"
 path-combine-overload-preferred = { status = "planned", issue = "#677" }
 platform-invoke-outside-native-methods = "implemented"
 private-field-never-used = "implemented"
@@ -136,7 +136,7 @@ public-type-could-be-internal = { status = "planned", issue = "#677" }
 public-type-in-global-namespace = "implemented"
 range-indexer-instead-of-as-span = { status = "planned", issue = "#677" }
 redundant-length-argument = "implemented"
-reference-equals-on-value-type = { status = "planned", issue = "#677" }
+reference-equals-on-value-type = "implemented"
 reference-parameter-on-visible-method = { status = "planned", issue = "#677" }
 regex-is-match-before-match = { status = "planned", issue = "#677" }
 regex-single-use-allocation = "implemented"
@@ -173,7 +173,7 @@ task-delay-not-cancelled-after-when-any = { status = "planned", issue = "#1232" 
 task-scheduler-not-specified = "implemented"
 thread-static-initializer = "implemented"
 thread-static-instance-field = "implemented"
-throw-if-null-value-type-argument = { status = "planned", issue = "#677" }
+throw-if-null-value-type-argument = "implemented"
 throw-in-finally = "implemented"
 type-name-matches-namespace = { status = "planned", issue = "#677" }
 uninstantiated-internal-class = { status = "planned", issue = "#677" }

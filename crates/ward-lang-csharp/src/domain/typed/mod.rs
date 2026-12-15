@@ -5,13 +5,17 @@
 mod case_only;
 mod could_be_static;
 mod equatable;
+mod exception_constructors;
 mod explicit_interface;
 mod has_flag;
+mod hierarchy;
 mod incorrect_suffix;
+mod interfaces;
 mod library;
 mod logging;
 mod operator_alternate;
 mod overridable_call;
+mod parameter_names;
 mod property_get_method;
 mod root_store_add;
 mod should_be_property;
@@ -20,6 +24,7 @@ mod streams;
 mod tasks;
 mod tree;
 mod unused_field;
+mod value_types;
 mod xml_schema_by_url;
 
 pub(crate) use tree::{DEFERRED, Member, TypeDecl, type_declarations};
@@ -86,6 +91,15 @@ const RULES: &[(&str, Entry)] = &[
     ("has-flag-wrong-enum-argument", (has_flag::KINDS, &[FactKind::Type], has_flag::find)),
     ("xml-schema-added-by-url", (&["primary_expression", "argument_value"], &[FactKind::Type], xml_schema_by_url::find)),
     ("certificate-added-to-root-store", (&["primary_expression", "simple_name", "object_creation_expression"], &[FactKind::Type], root_store_add::find)),
+    ("reference-equals-on-value-type", (value_types::KINDS, &[FactKind::Type, FactKind::Call, FactKind::Shape], value_types::reference_equals)),
+    ("throw-if-null-value-type-argument", (value_types::KINDS, &[FactKind::Type, FactKind::Call, FactKind::Shape], value_types::throw_if_null)),
+    ("parameter-name-differs-from-base", (&["class_declaration"], &[FactKind::Members], parameter_names::find)),
+    ("excessive-inheritance-depth", (&["class_declaration"], &[FactKind::Members], hierarchy::excessive_depth)),
+    ("exception-type-not-public", (&["class_declaration"], &[FactKind::Members], hierarchy::exception_not_public)),
+    ("discouraged-base-type", (&["class_declaration"], &[FactKind::Members], hierarchy::discouraged_base)),
+    ("exception-standard-constructors-missing", (&["class_declaration"], &[FactKind::Members], exception_constructors::find)),
+    ("comparable-operators-missing", (&["class_declaration", "struct_declaration"], &[FactKind::Shape, FactKind::Members], interfaces::comparable_operators_missing)),
+    ("non-generic-collection-type", (&["class_declaration", "struct_declaration"], &[FactKind::Members], interfaces::non_generic_collection)),
 ];
 
 /// The check of the rule called `name`, reporting `message`.
