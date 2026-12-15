@@ -2,7 +2,7 @@
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{FlowView, RuleCheck, ScopeView, UnitViews};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::builtin_pattern::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// A place a check found; `{value}` in the rule message becomes `value`.
@@ -84,15 +84,14 @@ impl RuleCheck for FindCheck {
 
 /// A pattern written for `java.util.regex`, compiled once.
 ///
-/// # Panics
-/// Panics when the pattern is invalid, which is a mistake in the source, not in a rule.
+/// A pattern that does not compile matches nothing and is logged.
 #[must_use]
-pub fn java_pattern(pattern: &str) -> JavaRegex {
-    JavaRegex::new(pattern).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+pub fn java_pattern(pattern: &str) -> Builtin {
+    Builtin::new(pattern)
 }
 
 /// A lazily compiled built-in pattern.
-pub type Pattern = LazyLock<JavaRegex>;
+pub type Pattern = LazyLock<Builtin>;
 
 /// A boxed finder that reads the scopes of the unit.
 pub type ScopedBoxed = Box<dyn Fn(&SyntaxNode, &ScopeView) -> Vec<Hit> + Send + Sync>;

@@ -8,7 +8,7 @@ use super::{Aliases, import_aliases, module_name, top_level_class_bases};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::ProjectContext;
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::builtin_pattern::Builtin;
 
 const ALIAS: &str = "=";
 const EXCEPTIONS: &str = "\\w*(?:Exception|Error|Warning)|KeyboardInterrupt|SystemExit|GeneratorExit|StopIteration|StopAsyncIteration";
@@ -109,7 +109,7 @@ impl<'p> Files<'p> {
     }
 
     /// Parses the Python files not read yet whose text matches `pattern`.
-    fn read(&mut self, pattern: &JavaRegex) {
+    fn read(&mut self, pattern: &Builtin) {
         for unit in &self.project.units {
             let unread = unit.language() == AnalysisLanguage::Python
                 && !self.parsed.contains_key(unit.path())
@@ -182,7 +182,7 @@ fn scan(project: &ProjectContext, seed: &str) -> ProjectClasses {
 }
 
 /// A class header with a base the scan looks for, or an import of a class it found.
-fn interesting(seed: &str, classes: &ProjectClasses) -> JavaRegex {
+fn interesting(seed: &str, classes: &ProjectClasses) -> Builtin {
     let names = if classes.is_empty() {
         seed.to_owned()
     } else {
@@ -192,7 +192,7 @@ fn interesting(seed: &str, classes: &ProjectClasses) -> JavaRegex {
         "(?m)^[ \\t]*class[ \\t]+\\w+[ \\t]*\\([^)]*\\b(?:{names})\\b|{}",
         importing(classes.keys())
     );
-    JavaRegex::new(&pattern).unwrap_or_else(|error| panic!("invalid scan pattern: {error}"))
+    Builtin::new(&pattern)
 }
 
 fn importing<'a>(qualified: impl Iterator<Item = &'a String>) -> String {

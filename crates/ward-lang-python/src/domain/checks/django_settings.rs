@@ -8,23 +8,29 @@ use ward_analysis_engine::domain::check::{Shape, text};
 fn shapes(sources: &[&str]) -> Vec<Shape> {
     sources
         .iter()
-        .map(|source| Shape::parse(source).unwrap_or_else(|error| panic!("invalid built-in shape: {error}")))
+        .filter_map(|source| match Shape::parse(source) {
+            Ok(shape) => Some(shape),
+            Err(error) => {
+                log::error!("event=builtin-shape-invalid reason={error}");
+                None
+            }
+        })
         .collect()
 }
 
 static UNSAFE: LazyLock<Vec<Shape>> = LazyLock::new(|| {
     shapes(&[
-        r##"(expr_stmt #DEBUG '=' 'True')"##,
-        r##"(expr_stmt #SECRET_KEY '=' STRING/^["'][^"']+["']$/)"##,
-        r##"(expr_stmt #ALLOWED_HOSTS '=' (atom '[' STRING/^["']\*["']$/ ']'))"##,
-        r##"(expr_stmt #SESSION_COOKIE_SECURE|CSRF_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|CSRF_COOKIE_HTTPONLY|SECURE_SSL_REDIRECT '=' 'False')"##,
+        r"(expr_stmt #DEBUG '=' 'True')",
+        r#"(expr_stmt #SECRET_KEY '=' STRING/^["'][^"']+["']$/)"#,
+        r#"(expr_stmt #ALLOWED_HOSTS '=' (atom '[' STRING/^["']\*["']$/ ']'))"#,
+        r"(expr_stmt #SESSION_COOKIE_SECURE|CSRF_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|CSRF_COOKIE_HTTPONLY|SECURE_SSL_REDIRECT '=' 'False')",
     ])
 });
 
 /// Names only a Django settings module assigns.
 static DJANGO_NAMES: LazyLock<Vec<Shape>> = LazyLock::new(|| {
     shapes(&[
-        r##"(expr_stmt #INSTALLED_APPS|ROOT_URLCONF|WSGI_APPLICATION|ASGI_APPLICATION|MIDDLEWARE|DATABASES|STATIC_URL|DEFAULT_AUTO_FIELD|ALLOWED_HOSTS|CSRF_COOKIE_SECURE|CSRF_COOKIE_HTTPONLY|SECURE_SSL_REDIRECT '=' _)"##,
+        r"(expr_stmt #INSTALLED_APPS|ROOT_URLCONF|WSGI_APPLICATION|ASGI_APPLICATION|MIDDLEWARE|DATABASES|STATIC_URL|DEFAULT_AUTO_FIELD|ALLOWED_HOSTS|CSRF_COOKIE_SECURE|CSRF_COOKIE_HTTPONLY|SECURE_SSL_REDIRECT '=' _)",
     ])
 });
 

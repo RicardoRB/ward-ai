@@ -66,6 +66,7 @@ impl FileFacts {
         self.owner.strip_suffix('#').unwrap_or("")
     }
 
+    #[must_use]
     pub fn with(&self, usable: HashSet<String>, aliases: Aliases) -> Self {
         Self {
             collections: usable,
@@ -74,6 +75,7 @@ impl FileFacts {
         }
     }
 
+    #[must_use]
     pub fn plus_never(&self, names: &[&str]) -> Self {
         let mut facts = self.clone();
         facts

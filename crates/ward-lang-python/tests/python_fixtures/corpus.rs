@@ -11,7 +11,7 @@ use super::common::{check_of, dependencies, engine, repository, rules};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::domain::check::is_generated_source;
 use ward_analysis_engine::application::rule::CheckRegistry;
 use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
@@ -112,6 +112,50 @@ fn write_report(report: &str, old: &str, files: usize, places: &std::collections
     fs::write(repository().join("testdata/benchmark").join(report), text).expect("report written");
 }
 
+type Lines = BTreeMap<String, std::collections::BTreeSet<(String, usize)>>;
+
+/// The file and line of each finding, by rule.
+fn finding_lines<'a>(findings: impl Iterator<Item = &'a AnalysisFinding>) -> Lines {
+    let mut found = Lines::new();
+    for finding in findings {
+        found
+            .entry(finding.rule_id().to_owned())
+            .or_default()
+            .insert((
+                finding.file().unwrap_or_default().to_owned(),
+                finding.line().unwrap_or(0),
+            ));
+    }
+    found
+}
+
+/// The rules whose finding count differs from the committed one, and how many match.
+fn compare_counts(
+    rules: &[RuleDefinition],
+    pending: &[&str],
+    found: &Lines,
+    counts: &BTreeMap<String, usize>,
+) -> (Vec<String>, usize) {
+    let mut differing = Vec::new();
+    let mut matching = 0;
+    for rule in rules {
+        if pending.contains(&rule.id()) {
+            continue;
+        }
+        let ours = found
+            .get(rule.id())
+            .map_or(0, std::collections::BTreeSet::len);
+        let theirs = counts.get(rule.id()).copied().unwrap_or(0);
+        if ours == theirs {
+            matching += 1;
+        } else {
+            differing.push(format!("{} ours {ours} committed {theirs}", rule.id()));
+            eprintln!("  at {}: {:?}", rule.id(), found.get(rule.id()));
+        }
+    }
+    (differing, matching)
+}
+
 fn verify(folder: &str, report: &str) {
     verify_all(&[("", folder)], report);
 }
@@ -127,7 +171,6 @@ fn verify_all(projects: &[(&str, &str)], report: &str) {
     let registry = CheckRegistry::new(python_providers()).expect("registry");
     let (runner, frontends) = engine(registry);
     let result = runner.run(&units, &frontends, &rules);
-    let mut found: BTreeMap<String, std::collections::BTreeSet<(String, usize)>> = BTreeMap::new();
     let project = runner.run_project(&units, &frontends, &rules);
     // Graph rules (`cyclic-import`) run only in the gate, not in the corpus run that the committed
     // reports come from, so they are left out here; their fixtures and gate tests cover them.
@@ -150,15 +193,7 @@ fn verify_all(projects: &[(&str, &str)], report: &str) {
         }
     }
     let all = || result.findings().iter().chain(&project).chain(&symbols).chain(&duplicates);
-    for finding in all() {
-        found
-            .entry(finding.rule_id().to_owned())
-            .or_default()
-            .insert((
-                finding.file().unwrap_or_default().to_owned(),
-                finding.line().unwrap_or(0),
-            ));
-    }
+    let found = finding_lines(all());
     let text = fs::read_to_string(
         repository()
             .join("testdata/benchmark")
@@ -193,23 +228,7 @@ fn verify_all(projects: &[(&str, &str)], report: &str) {
         })
         .map(RuleDefinition::id)
         .collect();
-    let mut differing = Vec::new();
-    let mut matching = 0;
-    for rule in &rules {
-        if pending.contains(&rule.id()) {
-            continue;
-        }
-        let ours = found
-            .get(rule.id())
-            .map_or(0, std::collections::BTreeSet::len);
-        let theirs = counts.get(rule.id()).copied().unwrap_or(0);
-        if ours == theirs {
-            matching += 1;
-        } else {
-            differing.push(format!("{} ours {ours} committed {theirs}", rule.id()));
-            eprintln!("  at {}: {:?}", rule.id(), found.get(rule.id()));
-        }
-    }
+    let (differing, matching) = compare_counts(&rules, &pending, &found, &counts);
     eprintln!(
         "{report}: files {} of {files}, rules {} selected, {matching} match, {} differ, {} pending ({} not run by capability)",
         units.len(),
