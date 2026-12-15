@@ -97,18 +97,15 @@ fn unescape(body: &str) -> Option<String> {
     Some(out)
 }
 
+/// The characters a backslash and one letter stand for.
+const SIMPLE_ESCAPES: [(char, char); 10] = [('\\', '\\'), ('"', '"'), ('\'', '\''), ('0', '\0'), ('a', '\u{7}'), ('b', '\u{8}'), ('f', '\u{c}'), ('n', '\n'), ('r', '\r'), ('t', '\t')];
+
 fn escaped(chars: &mut std::str::Chars<'_>) -> Option<char> {
-    match chars.next()? {
-        '\\' => Some('\\'),
-        '"' => Some('"'),
-        '\'' => Some('\''),
-        '0' => Some('\0'),
-        'a' => Some('\u{7}'),
-        'b' => Some('\u{8}'),
-        'f' => Some('\u{c}'),
-        'n' => Some('\n'),
-        'r' => Some('\r'),
-        't' => Some('\t'),
+    let letter = chars.next()?;
+    if let Some((_, found)) = SIMPLE_ESCAPES.iter().find(|(written, _)| *written == letter) {
+        return Some(*found);
+    }
+    match letter {
         'v' => Some('\u{b}'),
         'u' => hex_char(chars, 4, 4),
         'U' => hex_char(chars, 8, 8),
@@ -176,6 +173,7 @@ mod tests {
         assert_eq!(string(r#""a\tbA\x42""#).as_deref(), Some("a\tbAB"));
         assert_eq!(string(r#"@"a\b""c""#).as_deref(), Some("a\\b\"c"));
         assert_eq!(string("\"\"\"raw\"\"\""), None);
+        assert_eq!(string(r#""\\ \" \' \0 \a \b \f \n \r \v \U00000041""#).as_deref(), Some("\\ \" ' \0 \u{7} \u{8} \u{c} \n \r \u{b} A"));
         assert_eq!(string(r#""\q""#), None);
         assert_eq!(string(r#""\u12""#), None);
         assert_eq!(string(r#""\uD800""#), None);
