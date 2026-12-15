@@ -104,7 +104,7 @@ pub(super) struct Conversion {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Part {
     pub file: String,
-    pub levels: Arc<Vec<Level>>,
+    pub levels: Arc<[Level]>,
     /// The keys of the types this one is nested in, outermost first.
     pub outer: Vec<String>,
     /// The type parameters in scope: those of the enclosing types and its own.

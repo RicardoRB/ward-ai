@@ -51,7 +51,7 @@ fn member_name(member: &Member<'_>) -> Option<String> {
 }
 
 fn without_arguments(written: &str) -> String {
-    let mut depth = 0usize;
+    let mut depth = 0_usize;
     written
         .chars()
         .filter(|c| {

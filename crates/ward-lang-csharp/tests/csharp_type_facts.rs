@@ -39,19 +39,18 @@ fn project_with(files: &[(&str, &str)], settings: Vec<ProjectSettings>) -> Proje
     Project { facts: CSharpTypeFacts::of_with(&all, Arc::new(CSharpFrontend), settings), trees, units }
 }
 
-fn find<'t>(node: &'t SyntaxNode, kind: &str, written: &str, found: &mut Option<&'t SyntaxNode>) {
+fn find<'t>(node: &'t SyntaxNode, kind: &str, written: &str) -> Option<&'t SyntaxNode> {
     let own = ward_lang_csharp::domain::syntax::text(node);
     let same = written.strip_suffix('*').map_or(own == written, |prefix| own.starts_with(prefix));
-    if found.is_none() && node.kind == kind && same {
-        *found = Some(node);
+    if node.kind == kind && same {
+        return Some(node);
     }
-    node.children.iter().for_each(|c| find(c, kind, written, found));
+    node.children.iter().find_map(|c| find(c, kind, written))
 }
 
 impl Project {
     fn facts_at(&self, file: &str, kind: &str, written: &str) -> SpanFacts {
-        let mut node = None;
-        find(&self.trees[file], kind, written, &mut node);
+        let node = find(&self.trees[file], kind, written);
         let span = node.unwrap_or_else(|| panic!("no {kind} {written}")).span;
         let kinds = BTreeSet::from([FactKind::Type, FactKind::Shape, FactKind::Members, FactKind::Call, FactKind::Constant]);
         ward_analysis_api::domain::port::TypeFacts::facts_of(&self.facts, &self.units[file], &[span], &kinds).at(&span).clone()
@@ -119,19 +118,17 @@ fn locals_this_fields_and_new_have_their_declared_types() {
 
 impl Project {
     fn facts_at_declarator(&self, file: &str, name: &str) -> Option<String> {
-        let mut found: Option<&SyntaxNode> = None;
-        declarator(&self.trees[file], name, &mut found);
-        let span = found?.span;
+        let span = declarator(&self.trees[file], name)?.span;
         let kinds = BTreeSet::from([FactKind::Type]);
         ward_analysis_api::domain::port::TypeFacts::facts_of(&self.facts, &self.units[file], &[span], &kinds).at(&span).ty.as_ref().map(|t| t.display())
     }
 }
 
-fn declarator<'t>(node: &'t SyntaxNode, name: &str, found: &mut Option<&'t SyntaxNode>) {
-    if found.is_none() && node.kind == "local_variable_declarator" && ward_lang_csharp::domain::syntax::name_text(node) == name {
-        *found = Some(node);
+fn declarator<'t>(node: &'t SyntaxNode, name: &str) -> Option<&'t SyntaxNode> {
+    if node.kind == "local_variable_declarator" && ward_lang_csharp::domain::syntax::name_text(node) == name {
+        return Some(node);
     }
-    node.children.iter().for_each(|c| declarator(c, name, found));
+    node.children.iter().find_map(|c| declarator(c, name))
 }
 
 #[test]

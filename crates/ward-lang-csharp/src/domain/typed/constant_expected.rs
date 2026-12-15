@@ -106,9 +106,8 @@ fn bounds_misused(class: &Class, attribute: &SyntaxNode) -> bool {
 fn fits(class: &Class, bound: &Bound) -> bool {
     match (class, bound) {
         (Class::Integer(low, high), Bound::Integer(value)) => (low..=high).contains(&value),
-        (Class::Integer(..), Bound::Text | Bound::Flag | Bound::Fraction) => false,
-        (Class::Char, Bound::Text | Bound::Flag | Bound::Fraction) => false,
-        (Class::Float, Bound::Text | Bound::Flag) => false,
+        (Class::Integer(..) | Class::Char, Bound::Text | Bound::Flag | Bound::Fraction)
+        | (Class::Float, Bound::Text | Bound::Flag) => false,
         _ => true,
     }
 }

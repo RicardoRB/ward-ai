@@ -9,7 +9,7 @@ use super::read::Declared;
 use super::usage::Usage;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Mutex;
-use ward_analysis_api::domain::types::{TypeKind, TypeReach, TypeRef};
+use ward_analysis_api::domain::types::{TypeInstances, TypeKind, TypeReach, TypeRef};
 
 /// A resolved type: how it is named, and the declaration when the project declares it.
 #[derive(Debug, Clone, PartialEq)]
@@ -36,6 +36,16 @@ pub(super) type Bindings<'a> = &'a [(String, Typed)];
 enum Found {
     Type(String),
     Namespace(String),
+}
+
+/// What the aliases and namespaces of some usings give for a name.
+enum Lookup {
+    /// One thing.
+    Found(Found),
+    /// Nothing.
+    Missing,
+    /// Not settled: an alias gives a type the project does not declare, or several things match.
+    Unsettled,
 }
 
 /// The types of the project.
@@ -256,9 +266,10 @@ impl Index {
             let global = if depth == 0 { self.global_usings.as_slice() } else { &[] };
             let found = match found {
                 Some(found) => Some(found),
-                None => match self.through_usings(level.usings.iter().chain(global), segment, more, &level.namespace)? {
-                    Some(found) => Some(found),
-                    None => {
+                None => match self.through_usings(level.usings.iter().chain(global), segment, more, &level.namespace) {
+                    Lookup::Unsettled => return None,
+                    Lookup::Found(found) => Some(found),
+                    Lookup::Missing => {
                         external_inside |= level.usings.iter().chain(global).any(|using| matches!(using, Using::Namespace(ns) if !self.settled(ns)));
                         None
                     }
@@ -272,17 +283,16 @@ impl Index {
         None
     }
 
-    /// The name through the aliases and the namespaces of `usings`: `Some(None)` when none gives
-    /// it, and `None` when an alias gives a type the project does not declare.
-    fn through_usings<'u>(&self, usings: impl Iterator<Item = &'u Using>, segment: &Segment, more: bool, namespace: &str) -> Option<Option<Found>> {
+    /// The name through the aliases and the namespaces of `usings`.
+    fn through_usings<'u>(&self, usings: impl Iterator<Item = &'u Using>, segment: &Segment, more: bool, namespace: &str) -> Lookup {
         let arity = segment.args.len();
         let mut hits = Vec::new();
         for using in usings {
             match using {
                 Using::Alias(name, target) if *name == segment.name => {
-                    let target = target.as_ref()?;
-                    let Head::Path(path) = &target.head else { return None };
-                    return self.rooted(path, namespace).map(Some);
+                    let Some(target) = target.as_ref() else { return Lookup::Unsettled };
+                    let Head::Path(path) = &target.head else { return Lookup::Unsettled };
+                    return self.rooted(path, namespace).map_or(Lookup::Unsettled, Lookup::Found);
                 }
                 Using::Namespace(ns) if self.is_namespace(ns) => {
                     let candidate = key(&join(ns, &segment.name), arity);
@@ -292,16 +302,16 @@ impl Index {
                         push_new(&mut hits, Found::Namespace(join(ns, &segment.name)));
                     } else if self.names.get(ns).is_some_and(|names| names.contains(&segment.name)) {
                         // The namespace has a type of this name that the table does not describe.
-                        return None;
+                        return Lookup::Unsettled;
                     }
                 }
                 _ => {}
             }
         }
         match hits.len() {
-            0 => Some(None),
-            1 => Some(hits.pop()),
-            _ => None,
+            0 => Lookup::Missing,
+            1 => hits.pop().map_or(Lookup::Unsettled, Lookup::Found),
+            _ => Lookup::Unsettled,
         }
     }
 
@@ -408,8 +418,7 @@ impl Index {
         let simple = decl.name.rsplit('.').next().unwrap_or_default();
         let derived = self.bases.contains(key) || self.unresolved_bases.contains(simple);
         Some(TypeReach {
-            derived,
-            constructed: self.usage.may_construct(simple),
+            instances: TypeInstances { derived, constructed: self.usage.may_construct(simple) },
             internals_visible: self.usage.internals_visible,
             not_serializable: self.not_serializable(key, decl),
             named_like_framework_namespace: self.framework_namespaces.iter().filter(|namespace| namespace.starts_with("System")).any(|namespace| namespace.rsplit('.').next().is_some_and(|last| last.eq_ignore_ascii_case(simple))),

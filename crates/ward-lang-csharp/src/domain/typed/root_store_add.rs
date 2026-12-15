@@ -42,8 +42,8 @@ fn visit(node: &SyntaxNode, types: &UnitTypeFacts, name: Name, found: &mut Vec<S
     if SCOPES.contains(&node.kind.as_str()) {
         let rooted = rooted_names(node, name);
         let mut roots = Vec::new();
-        root_stores(node, types, &rooted, &mut roots);
-        adds(node, types, &rooted, &roots, found);
+        root_stores(node, types, rooted.as_deref(), &mut roots);
+        adds(node, types, rooted.as_deref(), &roots, found);
     }
     node.children.iter().for_each(|c| visit(c, types, name, found));
 }
@@ -54,7 +54,7 @@ fn rooted_names(scope: &SyntaxNode, name: Name) -> Option<Vec<String>> {
 }
 
 /// The names of the locals of `scope` that hold a store created for the root store.
-fn root_stores(node: &SyntaxNode, types: &UnitTypeFacts, rooted: &Option<Vec<String>>, names: &mut Vec<String>) {
+fn root_stores(node: &SyntaxNode, types: &UnitTypeFacts, rooted: Option<&[String]>, names: &mut Vec<String>) {
     if node.kind == "local_variable_declarator"
         && let Some(initializer) = child(node, "local_variable_initializer")
         && creates_root_store(initializer, types, rooted)
@@ -65,7 +65,7 @@ fn root_stores(node: &SyntaxNode, types: &UnitTypeFacts, rooted: &Option<Vec<Str
 }
 
 /// Whether `node`, once the wrappers are stripped, is `new X509Store(<root>, ...)` of a known type.
-fn creates_root_store(node: &SyntaxNode, types: &UnitTypeFacts, rooted: &Option<Vec<String>>) -> bool {
+fn creates_root_store(node: &SyntaxNode, types: &UnitTypeFacts, rooted: Option<&[String]>) -> bool {
     match node.children.as_slice() {
         [only] if only.kind != "object_creation_expression" => creates_root_store(only, types, rooted),
         [only] => root_creation(only, types, rooted),
@@ -73,7 +73,7 @@ fn creates_root_store(node: &SyntaxNode, types: &UnitTypeFacts, rooted: &Option<
     }
 }
 
-fn root_creation(creation: &SyntaxNode, types: &UnitTypeFacts, rooted: &Option<Vec<String>>) -> bool {
+fn root_creation(creation: &SyntaxNode, types: &UnitTypeFacts, rooted: Option<&[String]>) -> bool {
     let first = child(creation, "argument_list").and_then(|list| children(list, "argument").next());
     let names_store = |argument: &SyntaxNode| match rooted {
         None => names_root(&text(argument)),
@@ -86,14 +86,14 @@ fn names_root(argument: &str) -> bool {
     argument == "\"Root\"" || argument.strip_suffix("StoreName.Root").is_some_and(|rest| rest.is_empty() || rest.ends_with('.'))
 }
 
-fn adds(node: &SyntaxNode, types: &UnitTypeFacts, rooted: &Option<Vec<String>>, roots: &[String], found: &mut Vec<Span>) {
+fn adds(node: &SyntaxNode, types: &UnitTypeFacts, rooted: Option<&[String]>, roots: &[String], found: &mut Vec<Span>) {
     if node.kind == "primary_expression" && adds_to_root(node, types, rooted, roots) {
         found.push(node.span);
     }
     node.children.iter().filter(|c| !SCOPES.contains(&c.kind.as_str())).for_each(|c| adds(c, types, rooted, roots, found));
 }
 
-fn adds_to_root(call: &SyntaxNode, types: &UnitTypeFacts, rooted: &Option<Vec<String>>, roots: &[String]) -> bool {
+fn adds_to_root(call: &SyntaxNode, types: &UnitTypeFacts, rooted: Option<&[String]>, roots: &[String]) -> bool {
     let [callee, open, ..] = call.children.as_slice() else { return false };
     let [receiver, dot, name] = callee.children.as_slice() else { return false };
     if text(open) != "(" || text(dot) != "." || !matches!(text(name).as_str(), "Add" | "AddRange") {

@@ -771,6 +771,7 @@ dependencies = [
 name = "ward-lang-csharp"
 version = "0.13.0"
 dependencies = [
+ "log",
  "toml",
  "ward-analysis-api",
  "ward-analysis-engine",
@@ -813,6 +814,7 @@ dependencies = [
 name = "ward-lang-python"
 version = "0.13.0"
 dependencies = [
+ "log",
  "regex",
  "toml",
  "ward-analysis-api",

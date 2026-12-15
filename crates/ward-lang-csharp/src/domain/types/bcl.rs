@@ -85,7 +85,10 @@ pub(super) struct Bcl {
 
 /// The table, for the types `framework` has.
 pub(super) fn load(framework: Framework) -> Bcl {
-    parse(TABLE, framework).expect("the library table is well formed")
+    parse(TABLE, framework).unwrap_or_else(|error| {
+        log::error!("event=library-table-invalid reason={error}");
+        Bcl::default()
+    })
 }
 
 pub(super) fn parse(table: &str, framework: Framework) -> Result<Bcl, String> {
@@ -213,7 +216,7 @@ fn declaration(rest: &str) -> Option<((String, Decl), Option<u32>)> {
     }
     let part = Part {
         file: String::new(),
-        levels: Arc::new(vec![Level::default()]),
+        levels: Arc::from([Level::default()]),
         outer: Vec::new(),
         type_params: params.clone(),
         bases,

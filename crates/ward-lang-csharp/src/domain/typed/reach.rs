@@ -32,11 +32,11 @@ fn needs_open_class(decl: &TypeDecl<'_>) -> bool {
 }
 
 pub(super) fn not_sealed(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
-    internal_classes(root, types).filter(|c| !c.reach.derived && !needs_open_class(&c.decl)).map(|c| c.decl.name_span()).collect()
+    internal_classes(root, types).filter(|c| !c.reach.instances.derived && !needs_open_class(&c.decl)).map(|c| c.decl.name_span()).collect()
 }
 
 pub(super) fn uninstantiated(root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
-    internal_classes(root, types).filter(|c| !c.reach.constructed && !c.reach.derived && is_plain(c)).map(|c| c.decl.name_span()).collect()
+    internal_classes(root, types).filter(|c| !c.reach.instances.constructed && !c.reach.instances.derived && is_plain(c)).map(|c| c.decl.name_span()).collect()
 }
 
 /// Whether nothing but the project could make the class: no attribute, no framework base or

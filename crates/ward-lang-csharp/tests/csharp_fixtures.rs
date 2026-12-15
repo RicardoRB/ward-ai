@@ -331,9 +331,10 @@ fn corpus_units(corpus: &str, root: &Path) -> Vec<SourceUnit> {
         .collect()
 }
 
-/// Every C# rule over the eShop, Newtonsoft.Json, Clean Architecture and FluentValidation corpora gives the committed per-rule counts
-/// (distinct lines)
-/// and file counts of `benchmark/csharp-corpus-report.txt` (`CSharpCorpusSmokeTest`). Skipped
+/// Every C# rule over the pinned corpora gives the committed counts.
+///
+/// The corpora are eShop, Newtonsoft.Json, Clean Architecture and FluentValidation; the counts are the
+/// per-rule counts (distinct lines) and file counts of `benchmark/csharp-corpus-report.txt`. Skipped
 /// unless `WARD_CORPUS_CSHARP` is set; the sources sit in `target/corpus/out/csharp` of the
 /// repository, filled by `testdata/corpus/fetch-corpora.sh`:
 ///
