@@ -1,4 +1,1 @@
 # False positives of the Flask and httpx corpus run that are known and open: rule | file:line | reason | #issue.
-ward:python/boolean-type-hint-positional-argument | flask/src/flask/cli.py:468 | a click option callback is called with (ctx, param, value) positionally, so its bool parameter cannot become keyword-only | #1241
-ward:python/parameter-count | flask/docs/conf.py:72 | a docutils role callback has a signature of seven parameters that the framework fixes | #1241
-ward:python/missing-blank-line-after-summary | flask/src/flask/json/tag.py:1 | a module docstring that opens with a reStructuredText title and its underline is read as a summary without a blank line | #1241

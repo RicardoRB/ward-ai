@@ -20,3 +20,19 @@ NOTE = """this is a plain string, not a docstring."""
 def other():
     value = """this too is a plain string"""
     return value
+
+
+"""
+Tagged JSON
+~~~~~~~~~~~
+
+A module docstring that opens with a title and its underline.
+"""
+
+
+def titled():
+    """Section title
+    ===============
+
+    Text under a reStructuredText title.
+    """

@@ -41,3 +41,18 @@ impl Inner {
     Inner { size: self.size + 1 }
   }
 }
+
+pub struct Channel {
+  shared: std::sync::Arc<Vec<u32>>,
+}
+impl Channel {
+  pub fn subscribe(&self) -> Self {
+    Channel { shared: self.shared.clone() }
+  }
+  pub fn resubscribe(&self) -> Self {
+    Self::attach(std::sync::Arc::clone(&self.shared))
+  }
+  fn attach(shared: std::sync::Arc<Vec<u32>>) -> Self {
+    Channel { shared }
+  }
+}

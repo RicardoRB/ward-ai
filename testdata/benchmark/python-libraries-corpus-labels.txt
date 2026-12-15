@@ -181,12 +181,12 @@ ward:python/boolean-positional-value-in-call | httpx/httpx/_decoders.py:318 | tp
 ward:python/boolean-type-hint-positional-argument | flask/src/flask/app.py:551 | tp | load_dotenv: bool = True is positional in Flask.run
 ward:python/boolean-type-hint-positional-argument | flask/src/flask/app.py:925 | tp | from_error_handler: bool is positional
 ward:python/boolean-type-hint-positional-argument | flask/src/flask/cli.py:242 | tp | raise_if_not_found: bool is positional
-ward:python/boolean-type-hint-positional-argument | flask/src/flask/cli.py:468 | fp | click option callback is invoked positionally as (ctx, param, value), so value cannot become keyword-only
 ward:python/boolean-type-hint-positional-argument | flask/src/flask/cli.py:774 | tp | debug: bool is a positional parameter of an ordinary function
 ward:python/boolean-type-hint-positional-argument | flask/src/flask/cli.py:948 | tp | debugger: bool positional parameter of the click command; click passes parameters by keyword so keyword-only would work
 ward:python/boolean-type-hint-positional-argument | flask/src/flask/cli.py:949 | tp | with_threads: bool positional parameter of the click command, click passes it by keyword
 ward:python/boolean-type-hint-positional-argument | flask/src/flask/config.py:188 | tp | silent: bool = False positional in from_pyfile
 ward:python/boolean-type-hint-positional-argument | flask/src/flask/config.py:324 | tp | lowercase: bool = True positional in get_namespace
+ward:python/boolean-type-hint-positional-argument | flask/src/flask/sansio/app.py:482 | tp | public make_config(self, instance_relative: bool = False): the bool is a positional option of a public method that no framework fixes
 ward:python/boolean-type-hint-positional-argument | flask/tests/test_basic.py:1524 | tp | pytest passes fixtures and parameters by keyword, so subdomain_matching: bool could be keyword-only; a test is not exempt
 ward:python/boolean-type-hint-positional-argument | httpx/httpx/_client.py:1438 | tp | http2: bool = False positional in the async transport initializer
 ward:python/boolean-type-hint-positional-argument | httpx/httpx/_client.py:1459 | tp | trust_env: bool = True positional in a proxy-transport initializer
@@ -743,7 +743,6 @@ ward:python/os-path-join | flask/tests/test_helpers.py:93 | tp | join(dirname(__
 ward:python/os-path-splitext | flask/src/flask/cli.py:206 | tp | os.path.splitext of the real path; Path.suffix / with_suffix applies
 ward:python/os-path-splitext | flask/src/flask/sansio/app.py:439 | tp | splitext(basename(fn))[0]; Path(fn).stem applies
 ward:python/os-unlink | flask/examples/tutorial/tests/conftest.py:32 | tp | os.unlink of the temp database path in test teardown; Path.unlink() applies
-ward:python/parameter-count | flask/docs/conf.py:72 | fp | docutils role callbacks must have exactly this signature (name, rawtext, text, lineno, inliner, options, content); registered with app.add_role, so it cannot shrink
 ward:python/parameter-count | flask/src/flask/helpers.py:407 | tp | send_file takes 8 parameters, over the limit of 5
 ward:python/parameter-count | flask/src/flask/sansio/app.py:282 | tp | App.__init__ takes 10 parameters besides self
 ward:python/parameter-count | flask/src/flask/sansio/blueprints.py:174 | tp | Blueprint.__init__ takes 10 parameters besides self
@@ -760,6 +759,7 @@ ward:python/parameter-count | httpx/httpx/_client.py:1454 | tp | _init_proxy_tra
 ward:python/parameter-count | httpx/httpx/_client.py:1543 | tp | AsyncClient.stream takes 14 parameters besides self
 ward:python/parameter-count | httpx/httpx/_client.py:1780 | tp | AsyncClient.options takes 9 parameters besides self
 ward:python/parameter-count | httpx/httpx/_client.py:1809 | tp | AsyncClient.head takes 9 parameters besides self
+ward:python/parameter-count | httpx/httpx/_client.py:1838 | tp | AsyncClient.post takes 14 parameters besides self and is not a callback of a framework
 ward:python/parameter-count | httpx/httpx/_client.py:639 | tp | Client.__init__ takes many keyword-only parameters, well over 5
 ward:python/parameter-count | httpx/httpx/_client.py:828 | tp | Client.stream takes 15 parameters besides self
 ward:python/parameter-count | httpx/httpx/_main.py:452 | tp | the CLI main function takes 17 parameters, one per click option; over the limit though the options are declared by decorators
@@ -1250,11 +1250,11 @@ ward:python/missing-blank-line-after-summary | flask/src/flask/cli.py:789 | tp |
 ward:python/missing-blank-line-after-summary | flask/src/flask/config.py:307 | tp | the summary sentence continues onto the next line with no blank line after the first line
 ward:python/missing-blank-line-after-summary | flask/src/flask/ctx.py:229 | tp | the summary sentence continues onto the next line with no blank line after the first line
 ward:python/missing-blank-line-after-summary | flask/src/flask/json/provider.py:90 | tp | the summary sentence continues onto the next line with no blank line after the first line
-ward:python/missing-blank-line-after-summary | flask/src/flask/json/tag.py:1 | fp | the module docstring opens with an RST title ("Tagged JSON") and its ~~~ underline, then a blank line; the underline is part of the heading, not body text glued to a summary
 ward:python/missing-blank-line-after-summary | flask/src/flask/json/tag.py:220 | tp | the summary sentence continues onto the next line with no blank line after the first line
 ward:python/missing-blank-line-after-summary | flask/src/flask/sansio/app.py:849 | tp | the summary sentence continues onto the next line with no blank line after the first line
 ward:python/missing-blank-line-after-summary | flask/src/flask/sansio/blueprints.py:249 | tp | the summary sentence continues onto the next line with no blank line after the first line
 ward:python/missing-blank-line-after-summary | httpx/httpx/_client.py:95 | tp | the first paragraph continues on the second line with no blank line after the first line
+ward:python/missing-blank-line-after-summary | httpx/httpx/_exceptions.py:368 | tp | the docstring has a summary line followed directly by a second text line, no blank line between them
 ward:python/missing-blank-line-after-summary | httpx/httpx/_urls.py:136 | tp | two-line summary ("raw bytes representation ... Always normalised") with no blank line after the first
 ward:python/missing-blank-line-after-summary | httpx/httpx/_urls.py:144 | tp | two-line summary ("userinfo as a raw bytestring" then "For example") with no blank line after the first
 ward:python/missing-blank-line-after-summary | httpx/httpx/_urls.py:301 | tp | the summary line is followed directly by a second line with no blank line

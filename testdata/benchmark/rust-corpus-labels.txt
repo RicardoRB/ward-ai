@@ -1192,7 +1192,6 @@ ward:rust/return-self-not-must-use | tokio/tokio/src/runtime/metrics/histogram/h
 ward:rust/return-self-not-must-use | tokio/tokio/src/runtime/metrics/histogram/h2_histogram.rs:200 | tp | builder-style pub fn precision_exact(mut self, ..) -> Self on LogHistogramBuilder, no must_use on method or type
 ward:rust/return-self-not-must-use | tokio/tokio/src/runtime/metrics/histogram/h2_histogram.rs:211 | tp | builder-style pub fn min_value(mut self, ..) -> Self on LogHistogramBuilder, no must_use on method or type
 ward:rust/return-self-not-must-use | tokio/tokio/src/runtime/metrics/histogram/h2_histogram.rs:222 | tp | builder-style pub fn max_value(mut self, ..) -> Self on LogHistogramBuilder, no must_use on method or type
-ward:rust/return-self-not-must-use | tokio/tokio/src/sync/broadcast.rs:1424 | fp | resubscribe(&self) returns a fresh receiver on the same channel, not a changed copy of self, so dropping the result loses no modification; it is not the builder shape the rule's message describes (clippy would still flag it)
 ward:rust/return-self-not-must-use | tokio/tokio/src/task/builder.rs:74 | tp | task Builder::name(&self, name) -> Self returns a new builder with the name set and has no must_use on method or type
 ward:rust/return-self-not-must-use | zoxide/src/db/dir.rs:47 | tp | builder-style with_score(mut self, ..) -> Self on DirDisplay, no must_use
 ward:rust/return-self-not-must-use | zoxide/src/db/dir.rs:52 | tp | builder-style with_separator(mut self, ..) -> Self on DirDisplay, no must_use

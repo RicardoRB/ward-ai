@@ -73,7 +73,15 @@ fn backslash_in_plain_string(source: &str, leaf: &SyntaxNode) -> bool {
 fn no_blank_after_summary(source: &str, _: &SyntaxNode) -> bool {
     let mut lines = source.trim_start().split('\n');
     lines.next();
-    lines.next().is_some_and(|line| !line.trim().is_empty())
+    lines.next().is_some_and(|line| !line.trim().is_empty() && !is_title_underline(line.trim()))
+}
+
+/// The underline of a reStructuredText title: one punctuation character, repeated.
+fn is_title_underline(line: &str) -> bool {
+    let mut chars = line.chars();
+    chars.next().is_some_and(|first| {
+        line.len() >= 3 && "=-~^\"'`#*+:.".contains(first) && chars.all(|c| c == first)
+    })
 }
 
 fn closing_quotes_after_text(source: &str, _: &SyntaxNode) -> bool {

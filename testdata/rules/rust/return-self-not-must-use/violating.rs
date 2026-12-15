@@ -6,3 +6,12 @@ impl Builder {
         Builder { size }
     }
 }
+
+pub struct Task {
+    name: String,
+}
+impl Task {
+    pub fn renamed(&self, name: &str) -> Self {
+        Task { name: name.to_owned() }
+    }
+}

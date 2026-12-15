@@ -138,6 +138,9 @@ pub struct Condition {
     pub not_ancestor_shapes: Vec<Shape>,
     /// Shapes of which the whole file must have none (`not-root-shape`).
     pub not_root_shapes: Vec<Shape>,
+    /// Whether the node, as written, must hold no directive line (`without-directive-lines`): a
+    /// `#if` line is hidden from the tree, so the node looks complete without it.
+    pub without_directive_lines: bool,
 }
 
 /// Reports each node of the filter's kinds, limited by the [`Condition`] when it has any part.
@@ -187,7 +190,7 @@ impl RuleCheck for ForbiddenNodeCheck {
         self.filter
             .select(root, unit.path())
             .into_iter()
-            .filter(|visit| self.condition.holds(visit))
+            .filter(|visit| self.condition.holds(visit) && self.condition.source_ok(visit.node, unit.text()))
             .map(|visit| {
                 RuleMatch::at(
                     visit.node.span,
@@ -220,6 +223,18 @@ fn found(pattern: Option<&JavaRegex>, text: &str) -> bool {
 }
 
 impl Condition {
+    fn source_ok(&self, node: &SyntaxNode, source: &str) -> bool {
+        !self.without_directive_lines || {
+            let span = node.span;
+            let written: String = source
+                .chars()
+                .skip(span.start_offset())
+                .take(span.end_offset() - span.start_offset())
+                .collect();
+            !written.lines().any(|line| line.trim_start().starts_with('#'))
+        }
+    }
+
     fn holds(&self, visit: &Visit<'_>) -> bool {
         // The text of a node is costly to build, so the conditions on its kind come first, then
         // the node's own text, which is never longer than the text of a parent, scope or root.

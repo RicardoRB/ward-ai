@@ -10,7 +10,7 @@ ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
 fd | files 25 | not analysed 0
 zoxide | files 25 | not analysed 0
-rules 267 | not run (need type facts) 0 | findings 4402
+rules 267 | not run (need type facts) 0 | findings 4401
 ward:rust/absurd-extreme-comparisons | findings 0
 ward:rust/allow-attributes | findings 174
 ward:rust/allow-attributes-without-reason | findings 213
@@ -487,7 +487,7 @@ ward:rust/rest-pat-in-fully-bound-structs | findings 0
 ward:rust/result-filter-map | findings 0
 ward:rust/result-unit-err | findings 0
 ward:rust/return-and-then | findings 1
-ward:rust/return-self-not-must-use | findings 15
+ward:rust/return-self-not-must-use | findings 14
 ward:rust/reversed-empty-ranges | findings 0
 ward:rust/rsa-without-padding | findings 0
 ward:rust/same-functions-in-if-condition | findings 0

@@ -1,2 +1,1 @@
 # rule | file:line | reason | open issue. A finding labelled fp fails RustCorpusSmokeTest unless it is listed here.
-ward:rust/return-self-not-must-use | tokio/tokio/src/sync/broadcast.rs:1424 | a public method taking &self that returns a fresh receiver on the same channel is reported as a changed copy, although dropping it loses no change | #1242

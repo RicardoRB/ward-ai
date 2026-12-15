@@ -132,7 +132,7 @@ pub(super) fn new_without_default(root: &SyntaxNode) -> Vec<Found> {
     })
 }
 
-/// A public method that takes `self` and returns `Self` without `#[must_use]`, on a type that is not `#[must_use]` itself.
+/// A public method that takes `self` (or `&self` with arguments) and returns `Self` without `#[must_use]`, on a type that is not `#[must_use]` itself.
 pub(super) fn return_self_not_must_use(root: &SyntaxNode) -> Vec<Found> {
     run(root, |facts| {
         let mut found = Vec::new();
@@ -156,8 +156,16 @@ fn is_unmarked_self_builder(member: &SyntaxNode) -> bool {
     !marked
         && is_public(member)
         && function(member).is_some_and(|f| {
-            child(f, "functionParameters").is_some_and(|p| child(p, "selfParam").is_some()) && returns_self(f)
+            child(f, "functionParameters").is_some_and(changes_self) && returns_self(f)
         })
+}
+
+/// A receiver by value, or a borrowed one with an argument that says the change: `&self` alone
+/// returns a new handle on shared state as often as a changed copy, and dropping a handle loses nothing.
+fn changes_self(parameters: &SyntaxNode) -> bool {
+    child(parameters, "selfParam").is_some_and(|receiver| {
+        !text(receiver).starts_with('&') || child(parameters, "functionParam").is_some()
+    })
 }
 
 pub(super) fn self_named_constructors(root: &SyntaxNode) -> Vec<Found> {
