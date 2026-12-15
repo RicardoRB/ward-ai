@@ -8,6 +8,7 @@ publish = false
 description = "Compatibility matrix drivers, native smoke tests and live parity runs that drive a built Ward binary (#1082)"
 
 [dependencies]
+log = "0.4"
 serde_json = { version = "1", features = ["preserve_order"] }
 # The init wizard smoke test needs a pseudo-terminal.
 rustix = { version = "1", default-features = false, features = ["std", "fs", "pty", "termios"] }

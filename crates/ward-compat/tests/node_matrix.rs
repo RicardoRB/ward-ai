@@ -25,7 +25,7 @@ fn matrix(name: &str) -> PathBuf {
 #[test]
 fn every_cell_inits_checks_and_catches_every_violation() {
     let Some(node) = ward_compat::selected("WARD_MATRIX_NODE") else { return };
-    let rows = csv::load("node-matrix/cells.csv");
+    let rows = csv::load("node-matrix/cells.csv").expect("load");
     let cells = csv::with_fixture(csv::with_value(&rows, 0, &node), 1, csv::fixture_filter().as_deref());
     scenario::run_cells(&node, &cells, |row| label(row), |row| run_cell(row));
 }
@@ -43,30 +43,30 @@ fn is_runtime(node: &str, reported: &str) -> bool {
 
 fn run_cell(row: &Row) {
     let (node, name, preset) = (row.col(0), row.col(1), row.col(2));
-    let project = Project::new(&ward_compat::ward_binary(), Env::new());
-    let runtime = project.run("node", &["--version"]).stdout;
+    let project = Project::new(&ward_compat::ward_binary().expect("ward_binary"), Env::new()).expect("new");
+    let runtime = project.run("node", &["--version"]).expect("run").stdout;
     assert!(is_runtime(node, &runtime), "Wrong runtime: the cell needs Node {node}, node --version reports {runtime}");
 
-    project.copy_in(&fixture(name));
+    project.copy_in(&fixture(name)).expect("copy_in");
     let packages = edits::parse_packages(row.col(3));
     if !packages.is_empty() {
-        let edited = edits::with_packages(&project.read("package.json"), &packages).unwrap_or_else(|e| panic!("{e}"));
-        project.write("package.json", &edited);
+        let edited = edits::with_packages(&project.read("package.json").expect("read"), &packages).unwrap_or_else(|e| panic!("{e}"));
+        project.write("package.json", &edited).expect("write");
     }
-    project.write(".nvmrc", &format!("{node}\n"));
-    project.git_init();
-    project.init(&["--preset", preset, "--yes"]);
+    project.write(".nvmrc", &format!("{node}\n")).expect("write");
+    project.git_init().expect("git_init");
+    project.init(&["--preset", preset, "--yes"]).expect("init");
 
-    let (clean_run, clean) = project.check();
+    let (clean_run, clean) = project.check().expect("check");
     assert_eq!(clean_run.status, 0, "clean check exit code; output: {}", clean_run.stdout);
     scenario::assert_clean(&clean);
 
     if !name.starts_with("angular") {
         let untested = matrix("coverage").join(name);
-        scenario::assert_untested_fails_coverage(&project, "coverage", &untested, &fixture(name), &["Line coverage"], Cleanup::Remove);
+        scenario::assert_untested_fails_coverage(&project, "coverage", &untested, &fixture(name), &["Line coverage"], Cleanup::Remove).expect("assert_untested_fails_coverage");
     }
-    tree::copy(&matrix("violations").join(name), project.dir());
-    let (_, seeded) = project.check();
+    tree::copy(&matrix("violations").join(name), project.dir()).expect("copy");
+    let (_, seeded) = project.check().expect("check");
     // A seeded syntax error makes a gate error out rather than fail, so either status catches it.
     scenario::assert_caught(&seeded, &scenario::gates_to_fail(&clean, &NOT_VIOLATED), &["FAILED", "EXECUTION_ERROR"]);
 }
@@ -81,7 +81,7 @@ fn the_runtime_matches_a_major_or_a_major_and_minor() {
 
 #[test]
 fn every_row_names_a_fixture_with_its_violations_and_a_coverage_tree_unless_it_is_angular() {
-    for row in csv::load("node-matrix/cells.csv") {
+    for row in csv::load("node-matrix/cells.csv").expect("load") {
         let name = row.col(1);
         assert!(fixture(name).is_dir() && matrix("violations").join(name).is_dir(), "{}", label(&row));
         assert!(name.starts_with("angular") || matrix("coverage").join(name).is_dir(), "coverage tree of {}", label(&row));
@@ -90,7 +90,7 @@ fn every_row_names_a_fixture_with_its_violations_and_a_coverage_tree_unless_it_i
 
 #[test]
 fn every_fixture_with_a_package_row_has_a_package_json_the_edit_can_read() {
-    for row in csv::load("node-matrix/cells.csv").iter().filter(|row| !row.col(3).is_empty()) {
+    for row in csv::load("node-matrix/cells.csv").expect("load").iter().filter(|row| !row.col(3).is_empty()) {
         let package = std::fs::read_to_string(fixture(row.col(1)).join("package.json")).expect("a package.json");
         edits::with_packages(&package, &edits::parse_packages(row.col(3))).unwrap_or_else(|e| panic!("{}: {e}", label(row)));
     }

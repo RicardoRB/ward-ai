@@ -24,11 +24,11 @@ pub fn parse(text: &str) -> Vec<Row> {
 
 /// The rows of the CSV file `relative` under `testdata/`.
 ///
-/// # Panics
+/// # Errors
 /// When the file cannot be read.
-pub fn load(relative: &str) -> Vec<Row> {
+pub fn load(relative: &str) -> std::io::Result<Vec<Row>> {
     let path = crate::testdata().join(relative);
-    parse(&fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())))
+    fs::read_to_string(&path).map(|text| parse(&text)).map_err(|e| crate::at(&path, &e))
 }
 
 /// The rows whose column `index` is exactly `wanted`; `wanted` is a value of the matrix (`17`,
