@@ -38,7 +38,12 @@ dotnet-analyzers = ["CA1001"]
 [[rule]]
 name = "dispose-pattern-incomplete"
 category = "correctness"
-dotnet-analyzers = ["CA1063", "CA1816"]
+dotnet-analyzers = ["CA1063"]
+
+[[rule]]
+name = "dispose-without-suppress-finalize"
+category = "correctness"
+dotnet-analyzers = ["CA1816"]
 
 [[rule]]
 name = "generic-list-exposed"

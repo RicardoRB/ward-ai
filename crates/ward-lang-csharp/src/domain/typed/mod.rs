@@ -6,13 +6,16 @@ mod case_only;
 mod collection_expression;
 mod could_be_static;
 mod dataset_member;
+mod disposal;
 mod equatable;
 mod exception_constructors;
+mod exceptions;
 mod explicit_interface;
 mod format_string;
 mod framework;
 mod has_flag;
 mod hash_code;
+mod hidden_method;
 mod hierarchy;
 mod incorrect_suffix;
 mod interfaces;
@@ -41,6 +44,7 @@ mod this_qualification;
 mod tree;
 mod unused_field;
 mod value_types;
+mod visible_api;
 mod xml_derived_default;
 mod xml_schema_by_url;
 mod xml_without_reader;
@@ -137,6 +141,14 @@ const RULES: &[(&str, Entry)] = &[
     ("serialized-type-with-pointer-field", (serialized::KINDS, &[FactKind::Members], pointer_field::find)),
     ("insecure-xml-processing", (&["class_declaration"], &[FactKind::Members], xml_derived_default::find)),
     ("xml-parsed-without-xml-reader", (xml_without_reader::KINDS, &[FactKind::Type], xml_without_reader::find)),
+    ("disposable-field-owner-not-disposable", (disposal::KINDS, &[FactKind::Members, FactKind::Type], disposal::owner_not_disposable)),
+    ("disposable-field-not-disposed", (disposal::KINDS, &[FactKind::Members, FactKind::Type], disposal::field_not_disposed)),
+    ("disposable-type-without-finalizer", (disposal::KINDS, &[FactKind::Members, FactKind::Type], disposal::without_finalizer)),
+    ("dispose-pattern-incomplete", (&["class_declaration"], &[FactKind::Shape], disposal::pattern_incomplete)),
+    ("base-class-method-hidden", (&["class_declaration"], &[FactKind::Members], hidden_method::find)),
+    ("public-type-could-be-internal", (visible_api::PUBLIC_KINDS, &[FactKind::Members, FactKind::Shape], visible_api::public_in_executable)),
+    ("reference-parameter-on-visible-method", (visible_api::REFERENCE_KINDS, &[FactKind::Type, FactKind::Members], visible_api::reference_parameter)),
+    ("exception-in-unexpected-member", (exceptions::KINDS, &[FactKind::Type, FactKind::Members], exceptions::find)),
 ];
 
 /// The check of the rule called `name`, reporting `message`.

@@ -91,12 +91,14 @@ fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
 /// The project a fixture is built in: `project-<case>.txt` or `project.txt` beside it, with the
 /// lines `target=net9.0,net8.0`, `lang=13`, `nullable=enable` and `root=Acme`; else, for a case file
 /// named `<case>-net6.cs` or `<case>-net48.cs`, a project that targets that framework; else a project
-/// that targets .NET 8 when a `net8.txt` is there; else no project.
+/// that targets .NET 8 when a `net8.txt` is there; else no project. An `exe.txt` beside it makes the
+/// project build an executable.
 fn fixture_project(file: &Path) -> Vec<ProjectSettings> {
     let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
     let case = stem.split_once('-').map_or(String::new(), |(_, case)| format!("-{case}"));
     let written = [format!("project{case}.txt"), "project.txt".to_owned()].iter().find_map(|name| fs::read_to_string(file.with_file_name(name)).ok());
-    let mut settings = ProjectSettings { sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, ..ProjectSettings::default() };
+    let exe = file.with_file_name("exe.txt").is_file();
+    let mut settings = ProjectSettings { sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, output_type: exe.then(|| "Exe".to_owned()), ..ProjectSettings::default() };
     let Some(written) = written else {
         if let Some(moniker) = framework_of(file) {
             settings.target_frameworks = vec![moniker.to_owned()];
@@ -242,7 +244,7 @@ fn every_csharp_rule_matches_its_fixtures() {
             failures.push(format!("{}: {why}", rule.id()));
         }
     }
-    assert_eq!(ran, 389, "every C# rule has fixtures");
+    assert_eq!(ran, 397, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
 }
 

@@ -9,7 +9,7 @@ attribute-argument-without-accessor = "implemented"
 attribute-string-literal-unparsable = { status = "planned", issue = "#677" }
 attribute-usage-missing = "implemented"
 await-without-configure-await = "implemented"
-base-class-method-hidden = { status = "planned", issue = "#677" }
+base-class-method-hidden = "implemented"
 base-type-name-suffix = "implemented"
 block-copy-count-in-elements = "implemented"
 cancellation-check-throw-helper = "implemented"
@@ -35,13 +35,14 @@ dead-conditional-code = { status = "planned", issue = "#1232" }
 dictionary-keys-contains = "implemented"
 dictionary-try-get-value-preferred = "implemented"
 discouraged-base-type = "implemented"
-disposable-field-not-disposed = { status = "planned", issue = "#677" }
-disposable-field-owner-not-disposable = { status = "planned", issue = "#677" }
+disposable-field-not-disposed = "implemented"
+disposable-field-owner-not-disposable = "implemented"
 disposable-lost-before-dispose = { status = "planned", issue = "#1232" }
 disposable-passed-to-unawaited-task = { status = "planned", issue = "#1232" }
-disposable-type-without-finalizer = { status = "planned", issue = "#677" }
-dispose-pattern-incomplete = { status = "planned", issue = "#677" }
+disposable-type-without-finalizer = "implemented"
+dispose-pattern-incomplete = "implemented"
 dispose-without-base-call = "implemented"
+dispose-without-suppress-finalize = { status = "planned", issue = "#677" }
 disposed-guard-throw-helper = "implemented"
 duplicate-enum-value = "implemented"
 duplicate-indexed-element-initialization = "implemented"
@@ -63,7 +64,7 @@ equality-operator-on-reference-type = "implemented"
 equals-without-get-hash-code = "implemented"
 equatable-and-equals-mismatch = "implemented"
 event-before-after-prefix = "implemented"
-exception-in-unexpected-member = { status = "planned", issue = "#677" }
+exception-in-unexpected-member = "implemented"
 exception-standard-constructors-missing = "implemented"
 exception-type-not-public = "implemented"
 excessive-class-coupling = { status = "planned", issue = "#677" }
@@ -132,12 +133,12 @@ property-assigns-itself = "implemented"
 property-name-matches-get-method = "implemented"
 protected-member-in-sealed-type = "implemented"
 public-argument-not-validated = { status = "planned", issue = "#1232" }
-public-type-could-be-internal = { status = "planned", issue = "#677" }
+public-type-could-be-internal = "implemented"
 public-type-in-global-namespace = "implemented"
 range-indexer-instead-of-as-span = { status = "planned", issue = "#677" }
 redundant-length-argument = "implemented"
 reference-equals-on-value-type = "implemented"
-reference-parameter-on-visible-method = { status = "planned", issue = "#677" }
+reference-parameter-on-visible-method = "implemented"
 regex-is-match-before-match = { status = "planned", issue = "#677" }
 regex-single-use-allocation = "implemented"
 reserved-exception-type = "implemented"
