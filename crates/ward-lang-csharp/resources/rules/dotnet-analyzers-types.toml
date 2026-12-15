@@ -587,3 +587,81 @@ check = "csharp-typed"
 rule = "exception-in-unexpected-member"
 message = "this member is not expected to throw; return a result instead, or throw one of the exception types allowed here"
 '''
+
+[[rules]]
+id = "ward:csharp/contains-call-redundant-for-sets"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "contains-call-redundant-for-sets"
+message = "Add and Remove already test for the item and return the answer; drop the Contains check and use the result"
+'''
+
+[[rules]]
+id = "ward:csharp/path-combine-overload-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "path-combine-overload-preferred"
+message = "each nested call builds an intermediate string; pass every segment to one call"
+'''
+
+[[rules]]
+id = "ward:csharp/json-element-parse-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "json-element-parse-preferred"
+message = "the document that holds the element is never disposed; call JsonElement.Parse"
+'''
+
+[[rules]]
+id = "ward:csharp/regex-is-match-before-match"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "regex-is-match-before-match"
+message = "the expression runs twice; call Match once and test its Success"
+'''
+
+[[rules]]
+id = "ward:csharp/cancellation-token-not-forwarded"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "cancellation-token-not-forwarded"
+message = "the method takes a CancellationToken that this call does not receive; pass it to the overload that takes one"
+'''
+
+[[rules]]
+id = "ward:csharp/range-indexer-instead-of-as-span"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "range-indexer-instead-of-as-span"
+message = "the copy exists only to be converted to a span or memory; slice AsSpan or AsMemory instead"
+'''

@@ -91,7 +91,7 @@ fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
 /// The project a fixture is built in: `project-<case>.txt` or `project.txt` beside it, with the
 /// lines `target=net9.0,net8.0`, `lang=13`, `nullable=enable` and `root=Acme`; else, for a case file
 /// named `<case>-net6.cs` or `<case>-net48.cs`, a project that targets that framework; else a project
-/// that targets .NET 8 when a `net8.txt` is there; else no project. An `exe.txt` beside it makes the
+/// that targets the framework a `net10.txt` or `net8.txt` beside it names; else no project. An `exe.txt` beside it makes the
 /// project build an executable.
 fn fixture_project(file: &Path) -> Vec<ProjectSettings> {
     let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
@@ -104,8 +104,9 @@ fn fixture_project(file: &Path) -> Vec<ProjectSettings> {
             settings.target_frameworks = vec![moniker.to_owned()];
             return vec![settings];
         }
-        settings.target_frameworks = vec!["net8.0".to_owned()];
-        return if file.with_file_name("net8.txt").is_file() { vec![settings] } else { Vec::new() };
+        let Some(moniker) = marked_framework(file) else { return Vec::new() };
+        settings.target_frameworks = vec![moniker.to_owned()];
+        return vec![settings];
     };
     for (key, value) in written.lines().filter_map(|line| line.split_once('=')) {
         match key.trim() {
@@ -128,7 +129,12 @@ fn with_project_types(supports: &[FrontendSupport], units: &[SourceUnit], settin
 /// The target framework a case file names with a suffix such as `-net6` or `-net48`.
 fn framework_of(file: &Path) -> Option<&'static str> {
     let stem = file.file_stem()?.to_string_lossy().into_owned();
-    ["net6.0", "net7.0", "net48"].into_iter().find(|moniker| stem.ends_with(&format!("-{}", moniker.trim_end_matches(".0"))))
+    ["net6.0", "net7.0", "net8.0", "net10.0", "net48"].into_iter().find(|moniker| stem.ends_with(&format!("-{}", moniker.trim_end_matches(".0"))))
+}
+
+/// The framework a marker file beside the fixture names: `net10.txt` for .NET 10, `net8.txt` for .NET 8.
+fn marked_framework(file: &Path) -> Option<&'static str> {
+    [("net10.txt", "net10.0"), ("net8.txt", "net8.0")].into_iter().find(|(marker, _)| file.with_file_name(marker).is_file()).map(|(_, moniker)| moniker)
 }
 
 /// The frontend with the facts of the `types.json` beside the fixture, when it has one.
@@ -244,7 +250,7 @@ fn every_csharp_rule_matches_its_fixtures() {
             failures.push(format!("{}: {why}", rule.id()));
         }
     }
-    assert_eq!(ran, 397, "every C# rule has fixtures");
+    assert_eq!(ran, 403, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
 }
 

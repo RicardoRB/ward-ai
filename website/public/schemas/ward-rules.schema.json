@@ -636,6 +636,25 @@
         }
       }
     },
+    "ward:csharp/cancellation-token-not-forwarded": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/cancellation-token-not-last": {
       "type": "object",
       "additionalProperties": false,
@@ -1134,6 +1153,25 @@
       }
     },
     "ward:csharp/constructor-summary-standard-text": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/contains-call-redundant-for-sets": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -3696,6 +3734,25 @@
         }
       }
     },
+    "ward:csharp/json-element-parse-preferred": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/json-serializer-options-allocation": {
       "type": "object",
       "additionalProperties": false,
@@ -4900,6 +4957,25 @@
         }
       }
     },
+    "ward:csharp/path-combine-overload-preferred": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/path-injection": {
       "type": "object",
       "additionalProperties": false,
@@ -5382,6 +5458,25 @@
         }
       }
     },
+    "ward:csharp/range-indexer-instead-of-as-span": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/range-operator-preferred": {
       "type": "object",
       "additionalProperties": false,
@@ -5637,6 +5732,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:csharp/regex-is-match-before-match": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -118965,6 +119079,7 @@
               "csharp.block-header-comment",
               "csharp.braces-required",
               "csharp.cancellation-check-throw-helper",
+              "csharp.cancellation-token-not-forwarded",
               "csharp.cancellation-token-not-last",
               "csharp.case-conversion-before-comparison",
               "csharp.cdk-open-security-group",
@@ -118991,6 +119106,7 @@
               "csharp.constant-on-left-of-comparison",
               "csharp.constructor-expression-body",
               "csharp.constructor-summary-standard-text",
+              "csharp.contains-call-redundant-for-sets",
               "csharp.contains-key-before-add",
               "csharp.contains-key-before-remove",
               "csharp.cookie-broad-scope",
@@ -119121,6 +119237,7 @@
               "csharp.interpolation-to-string",
               "csharp.invalid-format-string",
               "csharp.javascript-serializer-type-resolver",
+              "csharp.json-element-parse-preferred",
               "csharp.json-serializer-options-allocation",
               "csharp.jwt-without-verification",
               "csharp.lambda-expression-body",
@@ -119182,6 +119299,7 @@
               "csharp.partial-element-access",
               "csharp.partial-element-documentation-required",
               "csharp.partial-summary-single",
+              "csharp.path-combine-overload-preferred",
               "csharp.path-injection",
               "csharp.pattern-matching-over-as-or-is-check",
               "csharp.permissive-cors",
@@ -119207,6 +119325,7 @@
               "csharp.protected-member-in-sealed-type",
               "csharp.public-type-could-be-internal",
               "csharp.public-type-in-global-namespace",
+              "csharp.range-indexer-instead-of-as-span",
               "csharp.range-operator-preferred",
               "csharp.readonly-field-name-pascal-case",
               "csharp.readonly-field-order",
@@ -119220,6 +119339,7 @@
               "csharp.reference-equals-on-value-type",
               "csharp.reference-parameter-on-visible-method",
               "csharp.regex-injection",
+              "csharp.regex-is-match-before-match",
               "csharp.regex-single-use-allocation",
               "csharp.region-directive",
               "csharp.request-validation-disabled",
@@ -125018,6 +125138,7 @@
               "csharp.block-header-comment",
               "csharp.braces-required",
               "csharp.cancellation-check-throw-helper",
+              "csharp.cancellation-token-not-forwarded",
               "csharp.cancellation-token-not-last",
               "csharp.case-conversion-before-comparison",
               "csharp.cdk-open-security-group",
@@ -125044,6 +125165,7 @@
               "csharp.constant-on-left-of-comparison",
               "csharp.constructor-expression-body",
               "csharp.constructor-summary-standard-text",
+              "csharp.contains-call-redundant-for-sets",
               "csharp.contains-key-before-add",
               "csharp.contains-key-before-remove",
               "csharp.cookie-broad-scope",
@@ -125174,6 +125296,7 @@
               "csharp.interpolation-to-string",
               "csharp.invalid-format-string",
               "csharp.javascript-serializer-type-resolver",
+              "csharp.json-element-parse-preferred",
               "csharp.json-serializer-options-allocation",
               "csharp.jwt-without-verification",
               "csharp.lambda-expression-body",
@@ -125235,6 +125358,7 @@
               "csharp.partial-element-access",
               "csharp.partial-element-documentation-required",
               "csharp.partial-summary-single",
+              "csharp.path-combine-overload-preferred",
               "csharp.path-injection",
               "csharp.pattern-matching-over-as-or-is-check",
               "csharp.permissive-cors",
@@ -125260,6 +125384,7 @@
               "csharp.protected-member-in-sealed-type",
               "csharp.public-type-could-be-internal",
               "csharp.public-type-in-global-namespace",
+              "csharp.range-indexer-instead-of-as-span",
               "csharp.range-operator-preferred",
               "csharp.readonly-field-name-pascal-case",
               "csharp.readonly-field-order",
@@ -125273,6 +125398,7 @@
               "csharp.reference-equals-on-value-type",
               "csharp.reference-parameter-on-visible-method",
               "csharp.regex-injection",
+              "csharp.regex-is-match-before-match",
               "csharp.regex-single-use-allocation",
               "csharp.region-directive",
               "csharp.request-validation-disabled",
@@ -131148,6 +131274,9 @@
             "cancellation-check-throw-helper": {
               "$ref": "#/$defs/ward:csharp~1cancellation-check-throw-helper"
             },
+            "cancellation-token-not-forwarded": {
+              "$ref": "#/$defs/ward:csharp~1cancellation-token-not-forwarded"
+            },
             "cancellation-token-not-last": {
               "$ref": "#/$defs/ward:csharp~1cancellation-token-not-last"
             },
@@ -131225,6 +131354,9 @@
             },
             "constructor-summary-standard-text": {
               "$ref": "#/$defs/ward:csharp~1constructor-summary-standard-text"
+            },
+            "contains-call-redundant-for-sets": {
+              "$ref": "#/$defs/ward:csharp~1contains-call-redundant-for-sets"
             },
             "contains-key-before-add": {
               "$ref": "#/$defs/ward:csharp~1contains-key-before-add"
@@ -131616,6 +131748,9 @@
             "javascript-serializer-type-resolver": {
               "$ref": "#/$defs/ward:csharp~1javascript-serializer-type-resolver"
             },
+            "json-element-parse-preferred": {
+              "$ref": "#/$defs/ward:csharp~1json-element-parse-preferred"
+            },
             "json-serializer-options-allocation": {
               "$ref": "#/$defs/ward:csharp~1json-serializer-options-allocation"
             },
@@ -131799,6 +131934,9 @@
             "partial-summary-single": {
               "$ref": "#/$defs/ward:csharp~1partial-summary-single"
             },
+            "path-combine-overload-preferred": {
+              "$ref": "#/$defs/ward:csharp~1path-combine-overload-preferred"
+            },
             "path-injection": {
               "$ref": "#/$defs/ward:csharp~1path-injection"
             },
@@ -131874,6 +132012,9 @@
             "public-type-in-global-namespace": {
               "$ref": "#/$defs/ward:csharp~1public-type-in-global-namespace"
             },
+            "range-indexer-instead-of-as-span": {
+              "$ref": "#/$defs/ward:csharp~1range-indexer-instead-of-as-span"
+            },
             "range-operator-preferred": {
               "$ref": "#/$defs/ward:csharp~1range-operator-preferred"
             },
@@ -131912,6 +132053,9 @@
             },
             "regex-injection": {
               "$ref": "#/$defs/ward:csharp~1regex-injection"
+            },
+            "regex-is-match-before-match": {
+              "$ref": "#/$defs/ward:csharp~1regex-is-match-before-match"
             },
             "regex-single-use-allocation": {
               "$ref": "#/$defs/ward:csharp~1regex-single-use-allocation"

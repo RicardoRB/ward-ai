@@ -4,7 +4,7 @@
 //! a read of the same key (`dictionary-try-get-value-preferred`). The receiver must be a known
 //! library collection.
 
-use super::library::{FACT_KINDS, MemberCall, as_call, core, is_type, member_calls, type_of};
+use super::library::{FACT_KINDS, MemberCall, as_call, core, is_type, member_calls, stable_key, type_of};
 use crate::domain::syntax::{child, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
@@ -124,15 +124,6 @@ fn ifs(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
         found.push(call.node.span);
     }
     node.children.iter().for_each(|c| ifs(c, types, found));
-}
-
-/// A key that is a name, a literal or a chain of members: reading it twice gives the same value.
-fn stable_key(key: &SyntaxNode) -> bool {
-    let inner = core(key);
-    match inner.kind.as_str() {
-        "simple_name" | "literal" => true,
-        _ => matches!(inner.children.as_slice(), [receiver, dot, _] if text(dot) == "." && stable_key(receiver)),
-    }
 }
 
 /// Whether the statement reads `receiver[key]` outside a lambda, other than to write to it.

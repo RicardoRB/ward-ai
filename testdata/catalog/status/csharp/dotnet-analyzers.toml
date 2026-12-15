@@ -13,7 +13,7 @@ base-class-method-hidden = "implemented"
 base-type-name-suffix = "implemented"
 block-copy-count-in-elements = "implemented"
 cancellation-check-throw-helper = "implemented"
-cancellation-token-not-forwarded = { status = "planned", issue = "#677" }
+cancellation-token-not-forwarded = "implemented"
 cancellation-token-not-last = "implemented"
 case-conversion-before-comparison = "implemented"
 cast-or-of-type-incompatible = { status = "planned", issue = "#677" }
@@ -23,7 +23,7 @@ concrete-type-preferred = { status = "planned", issue = "#1232" }
 configure-await-suppress-throwing-on-task-result = "implemented"
 constant-array-argument = "implemented"
 constant-expected-attribute-misuse = { status = "planned", issue = "#677" }
-contains-call-redundant-for-sets = { status = "planned", issue = "#677" }
+contains-call-redundant-for-sets = "implemented"
 contains-key-before-add = "implemented"
 contains-key-before-remove = "implemented"
 count-async-instead-of-any-async = { status = "planned", issue = "#677" }
@@ -93,7 +93,7 @@ index-of-zero-comparison = "implemented"
 indexer-argument-type = "implemented"
 int-ptr-operator-behavior-change = { status = "planned", issue = "#677" }
 internal-type-not-sealed = { status = "planned", issue = "#677" }
-json-element-parse-preferred = { status = "planned", issue = "#677" }
+json-element-parse-preferred = "implemented"
 json-serializer-options-allocation = "implemented"
 linq-call-replaceable-by-property = "implemented"
 literal-argument-name = "implemented"
@@ -125,7 +125,7 @@ out-of-range-guard-throw-helper = "implemented"
 out-parameter = "implemented"
 overridable-call-in-constructor = "implemented"
 parameter-name-differs-from-base = "implemented"
-path-combine-overload-preferred = { status = "planned", issue = "#677" }
+path-combine-overload-preferred = "implemented"
 platform-invoke-outside-native-methods = "implemented"
 private-field-never-used = "implemented"
 process-info-via-environment = "implemented"
@@ -135,11 +135,11 @@ protected-member-in-sealed-type = "implemented"
 public-argument-not-validated = { status = "planned", issue = "#1232" }
 public-type-could-be-internal = "implemented"
 public-type-in-global-namespace = "implemented"
-range-indexer-instead-of-as-span = { status = "planned", issue = "#677" }
+range-indexer-instead-of-as-span = "implemented"
 redundant-length-argument = "implemented"
 reference-equals-on-value-type = "implemented"
 reference-parameter-on-visible-method = "implemented"
-regex-is-match-before-match = { status = "planned", issue = "#677" }
+regex-is-match-before-match = "implemented"
 regex-single-use-allocation = "implemented"
 reserved-exception-type = "implemented"
 rethrow-caught-variable = "implemented"

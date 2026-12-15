@@ -2,6 +2,7 @@
 //! and the calls that resolve to one method. A fact that is unknown makes the check report
 //! nothing. A rule body names one with `check = "csharp-typed"` and `rule = "<name>"`.
 
+mod cancellation;
 mod case_only;
 mod collection_expression;
 mod could_be_static;
@@ -19,6 +20,7 @@ mod hidden_method;
 mod hierarchy;
 mod incorrect_suffix;
 mod interfaces;
+mod json_parse;
 mod library;
 mod linq;
 mod lock_object;
@@ -28,12 +30,16 @@ mod nullable_directive;
 mod operator_alternate;
 mod overridable_call;
 mod parameter_names;
+mod paths;
 mod pointer_field;
 mod project;
 mod property_get_method;
+mod range_indexer;
 mod range_operator;
+mod regex_calls;
 mod root_store_add;
 mod serialized;
+mod sets;
 mod should_be_property;
 mod spans;
 mod streams;
@@ -149,6 +155,12 @@ const RULES: &[(&str, Entry)] = &[
     ("public-type-could-be-internal", (visible_api::PUBLIC_KINDS, &[FactKind::Members, FactKind::Shape], visible_api::public_in_executable)),
     ("reference-parameter-on-visible-method", (visible_api::REFERENCE_KINDS, &[FactKind::Type, FactKind::Members], visible_api::reference_parameter)),
     ("exception-in-unexpected-member", (exceptions::KINDS, &[FactKind::Type, FactKind::Members], exceptions::find)),
+    ("contains-call-redundant-for-sets", (sets::KINDS, &[FactKind::Type], sets::find)),
+    ("path-combine-overload-preferred", (paths::KINDS, &[FactKind::Type, FactKind::Call], paths::find)),
+    ("json-element-parse-preferred", (json_parse::KINDS, &[FactKind::Type, FactKind::Call], json_parse::find)),
+    ("regex-is-match-before-match", (regex_calls::KINDS, &[FactKind::Type, FactKind::Call], regex_calls::find)),
+    ("cancellation-token-not-forwarded", (cancellation::KINDS, &[FactKind::Type, FactKind::Call], cancellation::find)),
+    ("range-indexer-instead-of-as-span", (range_indexer::KINDS, &[FactKind::Type, FactKind::Call], range_indexer::find)),
 ];
 
 /// The check of the rule called `name`, reporting `message`.
