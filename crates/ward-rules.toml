@@ -4,4 +4,6 @@ version = 1
 [select]
 preset = "strict"
 languages = ["rust"]
+# Owner decision (#1237, 2026-12-15): lifetimes like 'a are the Rust convention; descriptive lifetime names are not required here.
+exclude = ["rust.single-char-lifetime-names"]
 
