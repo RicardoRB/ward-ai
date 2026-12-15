@@ -1718,3 +1718,20 @@ check = "csharp-scan"
 rule = "unmaintainable-code"
 message = "the maintainability index of this method is below 10; split it into smaller methods"
 '''
+
+[[rules]]
+id = "ward:csharp/literal-as-localized-argument"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression (| #Console (primary_expression #System '.' #Console)) '.' #Write|WriteLine) '(' (argument_list (argument String_Literal/^@?\"(?:[^\"\\\\\\p{L}]|\\\\.)*\\p{L}/) ..) ')')",
+]
+message = "this call writes a text literal to the console, which cannot be translated; read the text from a resource instead"
+'''

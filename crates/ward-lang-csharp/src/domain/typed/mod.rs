@@ -46,6 +46,7 @@ mod hash_code;
 mod hidden_method;
 mod hierarchy;
 mod incorrect_suffix;
+mod int_ptr;
 mod interfaces;
 mod intrinsics;
 mod json_parse;
@@ -59,6 +60,7 @@ mod lock_object;
 mod logging;
 mod logging_cost;
 mod memory;
+mod memory_manager;
 mod metrics;
 mod namespace_folder;
 mod non_serializable;
@@ -75,12 +77,14 @@ mod property_get_method;
 mod range_indexer;
 mod range_operator;
 mod reach;
+mod readonly_span;
 mod readonly_struct;
 mod reference_cycle;
 mod regex_calls;
 mod response_headers;
 mod root_store_add;
 mod scope_values;
+mod search_values;
 mod serialization;
 mod serialized;
 mod sets;
@@ -88,6 +92,7 @@ mod should_be_property;
 mod spans;
 mod static_function;
 mod streams;
+mod string_comparison;
 mod strings;
 mod suppress_message;
 mod switch_enum;
@@ -98,6 +103,7 @@ mod tree;
 mod tuple_names;
 mod unused_field;
 mod unused_value;
+mod uri_argument;
 mod validating_reader;
 mod value_task;
 mod value_types;
@@ -263,6 +269,12 @@ const RULES: &[(&str, Entry)] = &[
     ("dynamic-interface-castable-implementation", (castable::KINDS, &[FactKind::Members], castable::find)),
     ("expensive-logging-argument", (logging_cost::KINDS, &[FactKind::Type], logging_cost::find)),
     ("generic-math-interface-implementation", (generic_math::KINDS, &[FactKind::Shape], generic_math::find)),
+    ("int-ptr-operator-behavior-change", (int_ptr::KINDS, &[FactKind::Type], int_ptr::find)),
+    ("memory-manager-finalizer", (memory_manager::KINDS, &[FactKind::Members], memory_manager::find)),
+    ("search-values-not-cached", (search_values::KINDS, &[FactKind::Type], search_values::find)),
+    ("span-instead-of-readonly-span", (readonly_span::KINDS, &[FactKind::Type, FactKind::Members], readonly_span::find)),
+    ("string-comparison-kind", (string_comparison::KINDS, &[FactKind::Type, FactKind::Call], string_comparison::find)),
+    ("uri-argument-passed-as-string", (uri_argument::KINDS, &[FactKind::Type, FactKind::Call], uri_argument::find)),
     ("sealed-method-for-private-interface", (&["class_declaration"], &[FactKind::Members], private_interface::find)),
 ];
 

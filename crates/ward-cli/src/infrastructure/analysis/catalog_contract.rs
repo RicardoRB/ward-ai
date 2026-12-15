@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 25] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 289] = [
+const OPT_IN_ONLY: [&str; 292] = [
     // Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
     "ward:kotlin/class-data-abstraction-coupling",
     "ward:kotlin/double-mutability-for-collection",
@@ -117,6 +117,10 @@ const OPT_IN_ONLY: [&str; 289] = [
     // parentheses-unnecessary asks to drop the parentheses that parentheses-precedence, in the strict preset, asks for; var-instead-of-explicit-type asks for var where target-typed-new, in the strict preset, asks for new()
     "ward:csharp/parentheses-unnecessary",
     "ward:csharp/var-instead-of-explicit-type",
+    // string-comparison-kind asks for a StringComparison on every string call that has the overload, which string-search-without-comparison, in the strict preset, already asks for where the search is of a literal; uri-argument-passed-as-string asks for a Uri where a relative string address may be what the client resolves against its base address; literal-as-localized-argument reports every text written to the console, wanted or not in a tool that is not translated
+    "ward:csharp/string-comparison-kind",
+    "ward:csharp/uri-argument-passed-as-string",
+    "ward:csharp/literal-as-localized-argument",
     // incorrect-blank-line-before-class asks for the blank line that blank-line-before-class, in the strict preset, forbids
     "ward:python/incorrect-blank-line-before-class",
     // the import and API rules of a project list its own modules and calls, so none is on until a ward-rules.toml gives the list
