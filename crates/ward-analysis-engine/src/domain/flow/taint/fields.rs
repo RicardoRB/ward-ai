@@ -18,8 +18,10 @@ const MAX_ROUNDS: usize = 4;
 pub(super) type Fields = BTreeMap<String, BTreeSet<String>>;
 
 /// The fields that the methods of each class store tainted values into, by class, starting from
-/// the fields `known` already. With `statics`, a write `Class.f = value`
-/// stores into a field of that class as well (see `Owners`).
+/// the fields `known` already.
+///
+/// With `statics`, a write `Class.f = value` stores into a field of that class as well (see
+/// `Owners`).
 ///
 /// A method stores what its class's tainted fields and the specification make of it, so it is read
 /// again only when the fields of its class grew; a method with no write of a field, or with no

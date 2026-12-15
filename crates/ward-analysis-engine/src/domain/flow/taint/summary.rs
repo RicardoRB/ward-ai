@@ -281,12 +281,15 @@ fn rounds_of(
     before: Option<&History>,
     mut record: Option<&mut History>,
 ) -> BTreeMap<String, MethodSummary> {
-    let fixed = project.map_or_else(|| vec![None; methods.len()], |project| fixed(methods, project));
-    let rounds = Rounds::picking(methods, reused, |index| fixed[index].is_none());
+    let fixed = project.map_or_else(|| vec![Fixed::Computed; methods.len()], |project| fixed(methods, project));
+    let rounds = Rounds::picking(methods, reused, |index| matches!(fixed[index], Fixed::Computed));
     let given: BTreeMap<String, MethodSummary> = methods
         .keys()
         .zip(&fixed)
-        .filter_map(|(key, fixed)| fixed.clone().flatten().map(|summary| (key.clone(), summary)))
+        .filter_map(|(key, fixed)| match fixed {
+            Fixed::Given(summary) => Some((key.clone(), summary.clone())),
+            Fixed::Computed | Fixed::Empty => None,
+        })
         .collect();
     let nothing = BTreeMap::new();
     let mut moved = BTreeSet::new();
@@ -318,13 +321,26 @@ struct Earlier<'e> {
     moved: &'e BTreeSet<String>,
 }
 
-/// The project's summary of each method of a related file that the project knows; `None` for the
+/// What the project says of a method of the file.
+#[derive(Clone)]
+enum Fixed {
+    /// The file computes the summary: its own method, or one the project does not know.
+    Computed,
+    /// The project's summary.
+    Given(MethodSummary),
+    /// The project knows the method has none.
+    Empty,
+}
+
+/// The project's summary of each method of a related file that the project knows; `Computed` for the
 /// file's own methods, whose summaries the file computes.
-fn fixed(methods: &BTreeMap<String, LocalMethod>, project: &ProjectSummaries) -> Vec<Option<Option<MethodSummary>>> {
+fn fixed(methods: &BTreeMap<String, LocalMethod>, project: &ProjectSummaries) -> Vec<Fixed> {
     methods
         .iter()
-        .map(|(key, method)| {
-            if method.external { project.get(key, method).cloned() } else { None }
+        .map(|(key, method)| match method.external.then(|| project.get(key, method)).flatten() {
+            Some(Some(summary)) => Fixed::Given(summary.clone()),
+            Some(None) => Fixed::Empty,
+            None => Fixed::Computed,
         })
         .collect()
 }

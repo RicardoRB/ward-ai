@@ -66,6 +66,7 @@ pub struct FixedFrontend {
 }
 
 impl FixedFrontend {
+    #[must_use]
     pub fn with(self, path: &str, tree: SyntaxNode, diagnostics: Vec<AnalysisFinding>) -> Self {
         self.results
             .lock()

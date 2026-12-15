@@ -32,21 +32,35 @@ fn located(text: &str, error: &toml::de::Error) -> Option<(String, usize)> {
     Some(translate(text, message, at, &text[at..span.end.min(text.len())]).unwrap_or_else(|| (message.to_owned(), at)))
 }
 
+/// What one family of translations made of a message.
+enum Translation {
+    /// The family does not know the message; the next one is asked.
+    Unmatched,
+    /// The family knows the message: its text and position, or `None` when it has none to give.
+    Matched(Option<(String, usize)>),
+}
+
 fn translate(text: &str, message: &str, at: usize, spanned: &str) -> Option<(String, usize)> {
-    None::<Option<(String, usize)>>
-        .or_else(|| translate_first(text, message, at))
-        .or_else(|| translate_second(text, message, at, spanned))
-        .or_else(|| translate_third(text, message, at))
-        .or_else(|| translate_fourth(text, message, at))
-        .flatten()
+    let families: [&dyn Fn() -> Translation; 4] = [
+        &|| translate_first(text, message, at),
+        &|| translate_second(text, message, at, spanned),
+        &|| translate_third(text, message, at),
+        &|| translate_fourth(text, message, at),
+    ];
+    for family in families {
+        if let Translation::Matched(found) = family() {
+            return found;
+        }
+    }
+    None
 }
 
 fn date(at: usize, part: &str, range: &str, offset: usize) -> Option<(String, usize)> {
     Some((format!("Invalid {part} (valid range {range})"), at + offset))
 }
 
-fn translate_first(text: &str, message: &str, at: usize) -> Option<Option<(String, usize)>> {
-    Some(match message {
+fn translate_first(text: &str, message: &str, at: usize) -> Translation {
+    Translation::Matched(match message {
         "duplicate key" => duplicate(text, at),
         "unclosed table, expected `]`" => {
             let found = at + text[at..].find(|c: char| c != ' ' && c != '\t').unwrap_or(0);
@@ -63,12 +77,12 @@ fn translate_first(text: &str, message: &str, at: usize) -> Option<Option<(Strin
         _ if message.starts_with("cannot extend value of type") => not_a_table(text, at),
         "unclosed array, expected `]`" => unclosed(text, at, ('[', "] or a comma", "] or a value"), "array"),
         "unclosed inline table, expected `}`" => unclosed(text, at, ('{', "} or a comma", "a key or }"), "inline table"),
-        _ => return None,
+        _ => return Translation::Unmatched,
     })
 }
 
-fn translate_second(text: &str, message: &str, at: usize, spanned: &str) -> Option<Option<(String, usize)>> {
-    Some(match message {
+fn translate_second(text: &str, message: &str, at: usize, spanned: &str) -> Translation {
+    Translation::Matched(match message {
         "invalid basic string, expected `\"`" if text[..at].ends_with('\\') => Some(("Unexpected '\\\\', expected \" or a character".to_owned(), at - 1)),
         "invalid basic string, expected `\"`" => Some((format!("{}, expected \" or a character", unexpected(text, at)), at)),
         "invalid literal string, expected `'`" => Some(literal(text, at)),
@@ -79,12 +93,12 @@ fn translate_second(text: &str, message: &str, at: usize, spanned: &str) -> Opti
         "invalid multi-line basic string, expected `\"`" => Some((format!("{}, expected \"\"\" or a character", unexpected(text, at)), at)),
         "invalid multi-line literal string, expected `'`" => Some((format!("{}, expected '''", unexpected(text, at)), at)),
         "unexpected leading zero, expected nothing" => Some(("Leading zeros are not allowed".to_owned(), at)),
-        _ => return None,
+        _ => return Translation::Unmatched,
     })
 }
 
-fn translate_third(text: &str, message: &str, at: usize) -> Option<Option<(String, usize)>> {
-    Some(match message {
+fn translate_third(text: &str, message: &str, at: usize) -> Translation {
+    Translation::Matched(match message {
         "extra comma in array, expected value" => Some((format!("{}, expected ], a value, or a newline", unexpected(text, at)), at)),
         "key with no value, expected `=`" if text[at..].starts_with(['\n', '\r']) || at == text.len() => Some((format!("{}, expected . or =", unexpected(text, at)), at)),
         "key with no value, expected `=`" => Some((format!("Unexpected '{}', expected . or =", word(&text[at..])), at)),
@@ -95,12 +109,12 @@ fn translate_third(text: &str, message: &str, at: usize) -> Option<Option<(Strin
         "string values must be quoted, expected literal string" | "integer number overflowed" | "`_` may only go between digits, expected nothing" => number(text, value_start(text, at)),
         _ if NUMBER_ERRORS.iter().any(|prefix| message.starts_with(prefix)) => number(text, value_start(text, at)),
         _ if message.starts_with("too few unicode value digits") || message.starts_with("invalid unicode") || message.starts_with("invalid value, expected unicode") => text[..at].rfind('\\').map(|escape| ("Invalid unicode escape sequence".to_owned(), escape)),
-        _ => return None,
+        _ => return Translation::Unmatched,
     })
 }
 
-fn translate_fourth(text: &str, message: &str, at: usize) -> Option<Option<(String, usize)>> {
-    Some(match message {
+fn translate_fourth(text: &str, message: &str, at: usize) -> Translation {
+    Translation::Matched(match message {
         "unexpected key or value, expected newline, `#`" if header_closed_twice(text, at) => Some(("Unexpected ']]', expected ] or .".to_owned(), at - 1)),
         "extra `=`, expected nothing" => Some((format!("{}, expected a value", unexpected(text, at)), at)),
         "unexpected key or value, expected newline, `#`" => Some((format!("{}, expected a newline or end-of-input", unexpected(text, at)), at)),
@@ -111,7 +125,7 @@ fn translate_fourth(text: &str, message: &str, at: usize) -> Option<Option<(Stri
         "invalid time, expected hour between 00 and 23" => date(at, "hour", "00..23", time_offset(text, at)),
         _ if message.starts_with("missing escaped value") && at > 0 => Some((format!("Invalid escape sequence '{}'", text.get(at - 1..=at).unwrap_or("\\")), at - 1)),
         _ if message.starts_with("invalid type: integer") => Some(("Integer is too large".to_owned(), at)),
-        _ => return None,
+        _ => return Translation::Unmatched,
     })
 }
 

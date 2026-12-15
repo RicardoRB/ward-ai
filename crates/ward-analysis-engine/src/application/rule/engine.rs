@@ -22,7 +22,7 @@ pub struct RuleEngine {
     matcher: Arc<dyn RuleMatcher>,
     limit: Arc<WorkLimit>,
     file_work: Arc<dyn FileWork>,
-    dependencies: Arc<Vec<DependencySupport>>,
+    dependencies: Arc<[DependencySupport]>,
 }
 
 impl RuleEngine {
@@ -39,7 +39,7 @@ impl RuleEngine {
             matcher,
             limit,
             file_work: Arc::new(UntimedFileWork),
-            dependencies: Arc::new(Vec::new()),
+            dependencies: Arc::from(Vec::new()),
         }
     }
 
@@ -61,7 +61,7 @@ impl RuleEngine {
     /// files each unit depends on, resolved by `dependencies`.
     #[must_use]
     pub fn with_dependencies(mut self, dependencies: Vec<DependencySupport>) -> Self {
-        self.dependencies = Arc::new(dependencies);
+        self.dependencies = Arc::from(dependencies);
         self
     }
 

@@ -64,7 +64,9 @@ impl Run<'_> {
         let mut chosen: Option<Taint> = None;
         for use_ in self.reaching.uses() {
             if self.inherits_from(use_, definition, statement, block) {
-                let taint = self.taint_from(use_, definition, statement);
+                let Some(taint) = self.taint_from(use_, definition, statement) else {
+                    continue;
+                };
                 let next = match chosen.take() {
                     Some(earlier) => Taint::better(earlier, taint),
                     None => taint,
@@ -113,14 +115,13 @@ impl Run<'_> {
             .any(|argument| contains(*argument, use_.access.span))
     }
 
-    fn taint_from(&self, use_: &AccessSite, definition: &AccessSite, statement: Span) -> Taint {
+    fn taint_from(&self, use_: &AccessSite, definition: &AccessSite, statement: Span) -> Option<Taint> {
         let from = best(
             self.reaching
                 .reaching(use_)
                 .iter()
                 .filter_map(|reached| self.tainted.get(&reached.key()).cloned()),
-        )
-        .expect("a reaching write is tainted");
+        )?;
         let step = FlowStep {
             span: definition.access.span,
             message: format!("{ASSIGNED}{}", definition.access.name),
@@ -131,6 +132,6 @@ impl Run<'_> {
             statement,
             use_.access.span,
         );
-        from.extended(step, &through)
+        Some(from.extended(step, &through))
     }
 }

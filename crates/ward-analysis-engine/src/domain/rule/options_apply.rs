@@ -4,7 +4,9 @@ use ward_analysis_api::domain::error::InvalidArgument;
 
 const PAIR_SEPARATOR: char = ';';
 
-/// `rule` with the values of `values`, keyed by option name, in its body. A value overrides the
+/// `rule` with the values of `values`, keyed by option name, in its body.
+///
+/// A value overrides the
 /// body key its option names; a body of several lines is TOML and its `key = ...` line is replaced,
 /// a one-line body is `key=value` pairs separated by `;`. A key the body lacks is added at the end.
 ///

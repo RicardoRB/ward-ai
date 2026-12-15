@@ -75,10 +75,7 @@ impl ArchitectureSelector {
         if self.paths.is_empty() && self.directories.is_empty() {
             return None;
         }
-        let mut values = Bindings::new();
-        if !self.paths.is_empty() {
-            values = self.paths.iter().find_map(|glob| captured_by(glob, path))?;
-        }
+        let mut values = if self.paths.is_empty() { Bindings::new() } else { self.paths.iter().find_map(|glob| captured_by(glob, path))? };
         if !self.directories.is_empty() {
             let found = self.directories.iter().find_map(|name| in_folder(path, name))?;
             if found.iter().any(|(name, value)| values.get(name).is_some_and(|known| known != value)) {

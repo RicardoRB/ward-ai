@@ -36,7 +36,7 @@ impl RuleConflict {
 }
 
 static BUNDLED_CONFLICTS: LazyLock<Vec<RuleConflict>> =
-    LazyLock::new(|| parse_conflicts(include_str!("../../../resources/rule-conflicts.txt")));
+    LazyLock::new(|| parse_conflicts(include_str!("../../../resources/rule-conflicts.txt")).unwrap_or_default());
 
 /// The contradicting pairs of the bundled rules, from `resources/rule-conflicts.txt`.
 #[must_use]
@@ -47,16 +47,15 @@ pub fn bundled_conflicts() -> &'static [RuleConflict] {
 /// The pairs of `text`: one `first | second | reason` per line; blank lines and `#` comments are
 /// skipped.
 ///
-/// # Panics
-/// Panics on a line without three fields, which only a broken bundled file can have.
-#[must_use]
-pub fn parse_conflicts(text: &str) -> Vec<RuleConflict> {
+/// # Errors
+/// Names the first line without three fields, which only a broken bundled file can have.
+pub fn parse_conflicts(text: &str) -> Result<Vec<RuleConflict>, String> {
     text.lines()
         .map(str::trim)
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
         .map(|line| match line.split(" | ").collect::<Vec<_>>()[..] {
-            [first, second, reason] => RuleConflict::new(first, second, reason),
-            _ => panic!("rule-conflicts.txt: expected 'first | second | reason', got '{line}'"),
+            [first, second, reason] => Ok(RuleConflict::new(first, second, reason)),
+            _ => Err(format!("rule-conflicts.txt: expected 'first | second | reason', got '{line}'")),
         })
         .collect()
 }
