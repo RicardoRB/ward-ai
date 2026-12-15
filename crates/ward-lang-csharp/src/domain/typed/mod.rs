@@ -3,32 +3,41 @@
 //! nothing. A rule body names one with `check = "csharp-typed"` and `rule = "<name>"`.
 
 mod case_only;
+mod collection_expression;
 mod could_be_static;
 mod dataset_member;
 mod equatable;
 mod exception_constructors;
 mod explicit_interface;
+mod format_string;
 mod framework;
 mod has_flag;
+mod hash_code;
 mod hierarchy;
 mod incorrect_suffix;
 mod interfaces;
 mod library;
 mod linq;
+mod lock_object;
 mod logging;
 mod memory;
+mod nullable_directive;
 mod operator_alternate;
 mod overridable_call;
 mod parameter_names;
 mod pointer_field;
+mod project;
 mod property_get_method;
+mod range_operator;
 mod root_store_add;
 mod serialized;
 mod should_be_property;
 mod spans;
 mod streams;
 mod strings;
+mod switch_enum;
 mod tasks;
+mod this_qualification;
 mod tree;
 mod unused_field;
 mod value_types;
@@ -109,6 +118,13 @@ const RULES: &[(&str, Entry)] = &[
     ("as-parallel-in-foreach", (linq::KINDS, &[FactKind::Type], linq::as_parallel_in_foreach)),
     ("dictionary-try-get-value-preferred", (linq::KINDS, &[FactKind::Type], linq::contains_key_then_read)),
     ("stream-memory-overload-missing", (memory::KINDS, &[FactKind::Type, FactKind::Members], memory::find)),
+    ("invalid-format-string", (format_string::KINDS, &[FactKind::Type], format_string::find)),
+    ("switch-missing-enum-cases", (switch_enum::KINDS, &[FactKind::Type, FactKind::Shape, FactKind::Members], switch_enum::find)),
+    ("range-operator-preferred", (range_operator::KINDS, &[FactKind::Type], range_operator::find)),
+    ("system-threading-lock-preferred", (lock_object::KINDS, &[FactKind::Type], lock_object::find)),
+    ("hash-code-combine-preferred", (hash_code::KINDS, &[FactKind::Type], hash_code::find)),
+    ("collection-expression-preferred", (collection_expression::KINDS, &[FactKind::Type, FactKind::Call], collection_expression::find)),
+    ("member-access-this-qualification", (this_qualification::KINDS, &[FactKind::Type, FactKind::Call], this_qualification::find)),
     ("certificate-added-to-root-store", (&["primary_expression", "simple_name", "object_creation_expression"], &[FactKind::Type], root_store_add::find)),
     ("parameter-name-differs-from-base", (&["class_declaration"], &[FactKind::Members], parameter_names::find)),
     ("excessive-inheritance-depth", (&["class_declaration"], &[FactKind::Members], hierarchy::excessive_depth)),
@@ -126,6 +142,9 @@ const RULES: &[(&str, Entry)] = &[
 /// The check of the rule called `name`, reporting `message`.
 #[must_use]
 pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
+    if name == "redundant-nullable-directive" {
+        return Some(Box::new(nullable_directive::NullableDirective { message }));
+    }
     let (_, (kinds, facts, find)) = RULES.iter().find(|(rule, _)| *rule == name)?;
     Some(Box::new(Typed { message, kinds, facts, find: *find }))
 }

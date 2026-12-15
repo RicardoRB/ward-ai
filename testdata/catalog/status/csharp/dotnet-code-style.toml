@@ -5,7 +5,8 @@ anonymous-member-name-inferrable = "implemented"
 async-method-without-await = "implemented"
 auto-property-preferred = "implemented"
 coalesce-null-check-statement = "implemented"
-collection-expression-preferred = { status = "planned", issue = "#679" }
+collection-expression-other = { status = "planned", issue = "#679" }
+collection-expression-preferred = "implemented"
 collection-initializer-preferred = { status = "planned", issue = "#679" }
 compound-assignment = "implemented"
 conditional-boolean-literals = "implemented"
@@ -16,7 +17,7 @@ field-could-be-readonly = "implemented"
 file-header-missing = "implemented"
 file-scoped-namespace = "implemented"
 global-suppress-message-invalid = { status = "planned", issue = "#679" }
-hash-code-combine-preferred = { status = "planned", issue = "#679" }
+hash-code-combine-preferred = "implemented"
 hidden-explicit-cast = { status = "planned", issue = "#679" }
 if-else-assignment-conditional = "implemented"
 if-else-return-conditional = "implemented"
@@ -25,12 +26,12 @@ index-from-end = "implemented"
 indexer-expression-body = "implemented"
 inline-out-variable = "implemented"
 interpolation-to-string = "implemented"
-invalid-format-string = { status = "planned", issue = "#679" }
+invalid-format-string = "implemented"
 labeled-jump-statement = { status = "planned", issue = "#679" }
 lambda-expression-body = "implemented"
 linq-type-check-and-cast = { status = "planned", issue = "#679" }
 local-function-instead-of-lambda = "implemented"
-member-access-this-qualification = { status = "planned", issue = "#679" }
+member-access-this-qualification = "implemented"
 method-expression-body = "implemented"
 modifiers-out-of-order = "implemented"
 namespace-does-not-match-folder = { status = "planned", issue = "#679" }
@@ -46,10 +47,10 @@ pattern-matching-over-as-or-is-check = "implemented"
 primary-constructor-preferred = "implemented"
 property-expression-body = "implemented"
 property-pattern-simplifiable = "implemented"
-range-operator-preferred = { status = "planned", issue = "#679" }
+range-operator-preferred = "implemented"
 redundant-boolean-comparison = "implemented"
 redundant-lambda = "implemented"
-redundant-nullable-directive = { status = "planned", issue = "#679" }
+redundant-nullable-directive = "implemented"
 reference-equals-null = "implemented"
 simple-property-accessor = { status = "planned", issue = "#679" }
 simple-using-statement = "implemented"
@@ -58,14 +59,15 @@ static-anonymous-function = { status = "planned", issue = "#679" }
 static-local-function = { status = "planned", issue = "#679" }
 struct-or-member-could-be-readonly = { status = "planned", issue = "#679" }
 switch-expression-preferred = "implemented"
-switch-missing-enum-cases = { status = "planned", issue = "#679" }
-system-threading-lock-preferred = { status = "planned", issue = "#679" }
+switch-missing-enum-cases = "implemented"
+system-threading-lock-preferred = "implemented"
 target-typed-new = "implemented"
 throw-expression-preferred = "implemented"
 top-level-statements-preferred = "implemented"
 tuple-swap-preferred = "implemented"
 unbound-generic-in-nameof = "implemented"
 unnecessary-discard = "implemented"
+unnecessary-nullable-directive = { status = "planned", issue = "#679" }
 unused-expression-value = { status = "planned", issue = "#679" }
 utf8-string-literal = "implemented"
 var-instead-of-explicit-type = "implemented"

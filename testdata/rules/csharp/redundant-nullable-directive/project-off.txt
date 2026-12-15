@@ -1,0 +1,2 @@
+target=net8.0
+nullable=disable

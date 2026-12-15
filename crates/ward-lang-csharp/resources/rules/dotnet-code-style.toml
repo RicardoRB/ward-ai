@@ -703,3 +703,107 @@ shape = [
 ]
 message = "the type is plain from the right-hand side; declare the variable with var"
 '''
+
+[[rules]]
+id = "ward:csharp/invalid-format-string"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "invalid-format-string"
+message = "a composite format string that the runtime rejects: an unmatched brace, or an item without a numeric index; fix the string or escape the brace by doubling it"
+'''
+
+[[rules]]
+id = "ward:csharp/switch-missing-enum-cases"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "switch-missing-enum-cases"
+message = "the switch names some members of the enum but not all of them and has no default; add the missing cases or a default"
+'''
+
+[[rules]]
+id = "ward:csharp/range-operator-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "range-operator-preferred"
+message = "the slice can be written with a range: index the value with start..end"
+'''
+
+[[rules]]
+id = "ward:csharp/system-threading-lock-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "system-threading-lock-preferred"
+message = "the field only guards lock statements; declare it as System.Threading.Lock"
+'''
+
+[[rules]]
+id = "ward:csharp/hash-code-combine-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "hash-code-combine-preferred"
+message = "the hash codes are mixed by hand; call HashCode.Combine with the values"
+'''
+
+[[rules]]
+id = "ward:csharp/collection-expression-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "collection-expression-preferred"
+message = "a collection expression says the same; write the elements in square brackets"
+'''
+
+[[rules]]
+id = "ward:csharp/member-access-this-qualification"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "member-access-this-qualification"
+message = "the member is reached without a local of that name in the way; drop the this. qualifier"
+'''
+
+[[rules]]
+id = "ward:csharp/redundant-nullable-directive"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "redundant-nullable-directive"
+message = "the directive repeats the nullable context already in force; remove it"
+'''

@@ -2594,3 +2594,83 @@ ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.T
 ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/PreserveReferencesHandlingTests.cs:493 | tp | the declared type repeats the constructor or cast type
 ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:175 | tp | the declared type repeats the constructor or cast type
 ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:506 | tp | the declared type repeats the constructor or cast type
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/JsonConvert.cs:466 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/JsonPosition.cs:76 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/JsonReader.cs:1006 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/JsonReader.cs:406 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/JsonReader.cs:477 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/JsonReader.cs:518 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/JsonReader.cs:625 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/JsonReader.cs:688 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/JsonReader.cs:747 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/JsonReader.cs:822 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/JsonTextReader.cs:2517 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/JsonTextReader.cs:2546 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/JsonTextReader.cs:2576 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:2042 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:225 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/Linq/JValue.cs:744 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/QueryExpression.cs:149 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/QueryExpression.cs:211 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:2607 | tp | the switch names some members of the enum and has no default
+ward:csharp/switch-missing-enum-cases | newtonsoft-json/Src/Newtonsoft.Json/Utilities/StringUtils.cs:239 | tp | the switch names some members of the enum and has no default
+ward:csharp/range-operator-preferred | eshop/src/Ordering.API/Apis/OrdersApi.cs:140 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | eshop/src/WebApp/Components/Chatbot/MessageProcessor.cs:22 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/DemoTests.cs:147 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/DemoTests.cs:149 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Ratio.cs:222 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Converters/RegexConverter.cs:163 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Converters/RegexConverter.cs:164 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/JPath.cs:110 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/JPath.cs:141 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/JPath.cs:182 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/JPath.cs:263 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/JPath.cs:273 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/JPath.cs:295 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/JPath.cs:315 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/JPath.cs:344 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/QueryExpression.cs:234 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/QueryExpression.cs:235 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Utilities/MiscellaneousUtils.cs:147 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Utilities/MiscellaneousUtils.cs:148 | tp | a Substring on a string that a range expresses
+ward:csharp/range-operator-preferred | newtonsoft-json/Src/Newtonsoft.Json/Utilities/StringUtils.cs:369 | tp | a Substring on a string that a range expresses
+ward:csharp/collection-expression-preferred | fluentvalidation/src/FluentValidation/Internal/RulesetValidatorSelector.cs:14 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonWriterAsyncTests.cs:330 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonWriterTests.cs:506 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/LinqToJsonTest.cs:1242 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/SerializationEventAttributeTests.cs:58 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1420 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/DynamicReflectionDelegateFactoryTests.cs:60 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/ExpressionReflectionDelegateFactoryTests.cs:84 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/LateboundReflectionDelegateFactoryTests.cs:101 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/LateboundReflectionDelegateFactoryTests.cs:114 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json.Tests/Utilities/LateboundReflectionDelegateFactoryTests.cs:87 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Bson/BsonReader.cs:47 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Bson/BsonReader.cs:48 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Bson/BsonReader.cs:49 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:75 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:77 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:78 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:80 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/JPath.cs:36 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/collection-expression-preferred | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/JPath.cs:884 | tp | an array creation with elements that a collection expression replaces
+ward:csharp/member-access-this-qualification | eshop/src/Catalog.API/Model/CatalogItem.cs:95 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | eshop/src/Ordering.Domain/SeedWork/Entity.cs:40 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | eshop/src/Ordering.Domain/SeedWork/Entity.cs:56 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | eshop/src/Ordering.Domain/SeedWork/Entity.cs:67 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2184 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2186 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2362 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2363 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2364 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2401 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2464 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2466 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2475 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:84 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/GeometricForms/Shape.cs:134 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/GeometricForms/Shape.cs:162 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/GeometricForms/Shape.cs:169 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/GeometricForms/Shape.cs:84 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/GeometricForms/Shape.cs:91 | tp | this. in front of a member that no local or parameter of that name shadows
+ward:csharp/member-access-this-qualification | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Money/Currency.cs:88 | tp | this. in front of a member that no local or parameter of that name shadows
