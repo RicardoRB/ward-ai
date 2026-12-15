@@ -7,7 +7,7 @@ archive-entry-path-traversal = "implemented"
 certificate-added-to-root-store = "implemented"
 certificate-flows-to-root-store = "implemented"
 dangerous-call-in-deserialization-callback = "implemented"
-dataset-read-xml-in-generated-class = { status = "planned", issue = "#1232" }
+dataset-read-xml-in-generated-class = "implemented"
 dataset-read-xml-untrusted-input = "implemented"
 encryptor-iv-mismatch = { status = "planned", issue = "#678" }
 hard-coded-certificate = "implemented"

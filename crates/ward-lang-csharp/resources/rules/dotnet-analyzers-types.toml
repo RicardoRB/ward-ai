@@ -705,3 +705,29 @@ check = "csharp-typed"
 rule = "type-name-matches-namespace"
 message = "the name of this public type is also the name of a namespace of the framework; rename it so that users of the library are not confused"
 '''
+
+[[rules]]
+id = "ward:csharp/non-serializable-field"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "non-serializable-field"
+message = "this field of a serializable type has a type of the project that is not serializable, so serializing the object fails; mark the type serializable or the field NonSerialized"
+'''
+
+[[rules]]
+id = "ward:csharp/assembly-attribute-missing"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "csharp-typed"
+rule = "assembly-attribute-missing"
+message = "the assembly lacks attributes that describe it to other tools; add the ones named here"
+'''

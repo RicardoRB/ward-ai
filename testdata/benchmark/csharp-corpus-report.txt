@@ -22,6 +22,7 @@ ward:csharp/argument-exception-message-as-name | findings 0 | labelled 0 | tp 0 
 ward:csharp/arithmetic-precedence | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/array-property | findings 24 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 24 | low labelled 20 | low tp 20 | fp 0 | un 0 | precision 100 %
 ward:csharp/as-parallel-in-foreach | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/assembly-attribute-missing | findings 17 | labelled 17 | tp 17 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/async-method-without-await | findings 86 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/attribute-argument-without-accessor | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/attribute-list-split | findings 64 | labelled 23 | tp 23 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -50,6 +51,7 @@ ward:csharp/cleartext-transport | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 |
 ward:csharp/cleartext-url | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/coalesce-null-check-statement | findings 20 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/code-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/collection-expression-builder | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/collection-expression-other | findings 54 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/collection-expression-preferred | findings 37 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/collection-initializer-preferred | findings 26 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -81,6 +83,7 @@ ward:csharp/cref-prefix-in-documentation | findings 3 | labelled 3 | tp 3 | fp 0
 ward:csharp/csrf-protection-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/culture-sensitive-case-conversion | findings 4 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 4 | low labelled 4 | low tp 4 | fp 0 | un 0 | precision 100 %
 ward:csharp/dangerous-call-in-deserialization-callback | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/dataset-read-xml-in-generated-class | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/dataset-read-xml-untrusted-input | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/dead-conditional-code | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/debug-message-required | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -186,6 +189,7 @@ ward:csharp/header-checking-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | u
 ward:csharp/header-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/hex-string-conversion | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/hidden-explicit-cast | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/hidden-explicit-cast-in-source | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/html-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/identifier-contains-type-name | findings 73 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 73 | low labelled 20 | low tp 20 | fp 0 | un 0 | precision 100 %
 ward:csharp/identifier-incorrect-suffix | findings 38 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -256,6 +260,7 @@ ward:csharp/nan-equality-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un
 ward:csharp/negated-pattern-check | findings 37 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/non-generic-collection-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/non-generic-event-handler-delegate | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:csharp/non-serializable-field | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/nosql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/null-coalescing-expression | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/null-guard-throw-helper | findings 35 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 35 | low labelled 20 | low tp 2 | fp 18 | un 0 | precision 10 %
@@ -461,4 +466,4 @@ ward:csharp/xpath-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | pre
 ward:csharp/xsl-transform-usage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/xslt-script-enabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:csharp/zero-length-array-allocation | findings 27 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 27 | low labelled 20 | low tp 8 | fp 12 | un 0 | precision 40 %
-rules 451 | not run (need type facts) 0 | findings 53066
+rules 456 | not run (need type facts) 0 | findings 53083

@@ -90,6 +90,14 @@ pub(super) struct Member {
     pub value: Option<Const>,
 }
 
+/// A user-defined conversion operator: the type of its parameter and the type it returns, as written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Conversion {
+    pub explicit: bool,
+    pub from: Option<TypeExpr>,
+    pub to: Option<TypeExpr>,
+}
+
 /// One declaration of a type: a partial type has several.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Part {
@@ -106,6 +114,8 @@ pub(super) struct Part {
     pub primary: Vec<String>,
     /// Whether the part declares an `implicit` or `explicit` conversion operator.
     pub converts: bool,
+    /// The conversion operators the part declares.
+    pub conversions: Vec<Conversion>,
 }
 
 /// A declared type, all its parts merged.

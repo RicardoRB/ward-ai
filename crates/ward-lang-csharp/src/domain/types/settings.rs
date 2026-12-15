@@ -29,6 +29,17 @@ pub struct ProjectSettings {
     pub removed_usings: Vec<String>,
     /// Whether the project file has an `<InternalsVisibleTo Include=...>` item.
     pub internals_visible: bool,
+    /// Whether the build writes the assembly attributes (`AssemblyVersion` and the like) itself: the
+    /// `GenerateAssemblyInfo` the project writes, else true for an SDK-style project and false for a
+    /// classic one; none when it cannot be told.
+    pub generate_assembly_info: Option<bool>,
+    /// Whether the project sets `NeutralLanguage`, which the build turns into `NeutralResourcesLanguage`.
+    pub neutral_language: bool,
+    /// The assembly attributes the project adds with `<AssemblyAttribute Include=...>` items, as written;
+    /// `*` when an item is computed and may add any.
+    pub assembly_attributes: Vec<String>,
+    /// Whether the project has `.resx` resource files.
+    pub has_resources: bool,
 }
 
 const BASE: [&str; 7] = ["System", "System.Collections.Generic", "System.IO", "System.Linq", "System.Net.Http", "System.Threading", "System.Threading.Tasks"];
@@ -72,6 +83,7 @@ impl ProjectSettings {
             root_namespace: self.root_namespace.clone(),
             output_type: self.output_type.clone(),
             directory: self.directory.clone(),
+            assembly_gaps: Vec::new(),
         }
     }
 

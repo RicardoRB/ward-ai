@@ -1015,3 +1015,29 @@ check = "csharp-scan"
 rule = "deconstructed-variable-declaration"
 message = "the tuple is only read by element name; deconstruct it into a variable per element"
 '''
+
+[[rules]]
+id = "ward:csharp/collection-expression-builder"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "collection-expression-builder"
+message = "a collection expression builds this collection directly; write the elements in square brackets instead of filling a builder or chaining ToList or ToArray"
+'''
+
+[[rules]]
+id = "ward:csharp/hidden-explicit-cast-in-source"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "hidden-explicit-cast-in-source"
+message = "the compiler inserts a second cast after the user-defined conversion that is written here; write both casts so the intermediate type is visible"
+'''

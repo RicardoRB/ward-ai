@@ -184,3 +184,16 @@ check = "csharp-typed"
 rule = "unsafe-dataset-in-deserialized-graph"
 message = "the type read here can hold a DataSet or DataTable somewhere in its object graph, and crafted data can use it to exhaust resources or build objects of its own; read a type made of plain data, or check the data is signed before it is read"
 '''
+
+[[rules]]
+id = "ward:csharp/dataset-read-xml-in-generated-class"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "dataset-read-xml-in-generated-class"
+message = "this generated typed data set reads XML through a DataSet, so crafted XML can exhaust resources or build objects of its own; never read it from untrusted input, or check the data is signed first"
+'''

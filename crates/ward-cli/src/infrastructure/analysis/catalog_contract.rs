@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 25] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 288] = [
+const OPT_IN_ONLY: [&str; 289] = [
     // Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
     "ward:kotlin/class-data-abstraction-coupling",
     "ward:kotlin/double-mutability-for-collection",
@@ -395,6 +395,8 @@ const OPT_IN_ONLY: [&str; 288] = [
     "ward:csharp/logging-placeholder-name-pascal-case",
     // IDE0058 is off by default: a fluent call such as Append or Add drops its value on purpose all through ordinary code
     "ward:csharp/unused-expression-value",
+    // CA1014 and CA1017 are off by default: almost every assembly lacks CLSCompliant and ComVisible, and a project that does not ship to other languages or COM wants neither
+    "ward:csharp/assembly-attribute-missing",
     // the corpus labels a false positive for each: a name the type checker does not know is a runtime global, and a file or binary is reached through a document or a process call the import graph does not read
     "ward:typescript/no-undef",
     "ward:typescript/knip-files",
