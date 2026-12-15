@@ -3,6 +3,7 @@
 use super::refs::{TypeRefs, identifier, parameters, variables};
 use crate::domain::trees::{child, children, find, leaf, text};
 use ward_analysis_api::domain::api::{
+    ApiModifier, ApiModifiers,
     ApiLocation, ApiMember, ApiMemberKind, ApiParameter, ApiTypeRef, ApiVisibility,
 };
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -31,11 +32,10 @@ impl Members<'_> {
             kind: ApiMemberKind::Method,
             name: identifier(node),
             visibility: visibility(public),
-            is_static: !method,
-            is_final: false,
-            is_abstract: in_trait && !has_body,
-            is_default: in_trait && has_body,
-            is_varargs: false,
+            modifiers: ApiModifiers::default()
+                .with(ApiModifier::Static, !method)
+                .with(ApiModifier::Abstract, in_trait && !has_body)
+                .with(ApiModifier::Default, in_trait && has_body),
             type_parameters: parameters(&self.refs, generics),
             parameters: own.parameters(params),
             type_ref: own.returned(node),
@@ -85,11 +85,7 @@ impl Members<'_> {
             kind: ApiMemberKind::Field,
             name,
             visibility: visibility(public),
-            is_static,
-            is_final: false,
-            is_abstract: false,
-            is_default: false,
-            is_varargs: false,
+            modifiers: ApiModifiers::default().with(ApiModifier::Static, is_static),
             type_parameters: Vec::new(),
             parameters: Vec::new(),
             type_ref,

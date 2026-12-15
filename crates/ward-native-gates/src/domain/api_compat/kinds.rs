@@ -1,13 +1,13 @@
 //! The kind of change between a member and its revision, if the change breaks callers.
 
 use super::signatures::{bounds, parameter_keys};
-use ward_analysis_api::domain::api::{ApiMember, ApiMemberKind, ApiType};
+use ward_analysis_api::domain::api::{ApiMember, ApiMemberKind, ApiModifier, ApiType};
 
 pub(super) fn of(old: &ApiType, member: &ApiMember, current: &ApiMember) -> Option<&'static str> {
     if current.visibility.less_visible_than(member.visibility) {
         return Some("member-less-visible");
     }
-    if current.is_static != member.is_static {
+    if current.modifiers.has(ApiModifier::Static) != member.modifiers.has(ApiModifier::Static) {
         return Some("static-changed");
     }
     shape(member, current)
@@ -58,19 +58,19 @@ fn shape(member: &ApiMember, current: &ApiMember) -> Option<&'static str> {
 
 fn signature_changed(member: &ApiMember, current: &ApiMember) -> bool {
     parameter_keys(&member.parameters) != parameter_keys(&current.parameters)
-        || member.is_varargs != current.is_varargs
+        || member.modifiers.has(ApiModifier::Varargs) != current.modifiers.has(ApiModifier::Varargs)
         || bounds(&member.type_parameters) != bounds(&current.type_parameters)
 }
 
 fn inheritance(old: &ApiType, member: &ApiMember, current: &ApiMember) -> Option<&'static str> {
     if member.kind == ApiMemberKind::Field {
-        return (!member.is_final && current.is_final).then_some("field-now-final");
+        return (!member.modifiers.has(ApiModifier::Final) && current.modifiers.has(ApiModifier::Final)).then_some("field-now-final");
     }
     if member.kind == ApiMemberKind::Method && old.extendable() {
-        if !member.is_abstract && current.is_abstract {
+        if !member.modifiers.has(ApiModifier::Abstract) && current.modifiers.has(ApiModifier::Abstract) {
             return Some("method-now-abstract");
         }
-        return (!member.is_final && current.is_final).then_some("method-now-final");
+        return (!member.modifiers.has(ApiModifier::Final) && current.modifiers.has(ApiModifier::Final)).then_some("method-now-final");
     }
     None
 }

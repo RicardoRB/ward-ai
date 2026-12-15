@@ -21,7 +21,7 @@ use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_lang_csharp::application::checks::csharp_providers;
 use ward_lang_csharp::infrastructure::support::csharp_support;
 use ward_lang_csharp::application::CSHARP_RULE_FILES;
-use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectSettings};
+use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectFlag, ProjectFlags, ProjectSettings};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -100,7 +100,7 @@ fn fixture_project(file: &Path) -> Vec<ProjectSettings> {
     let case = stem.split_once('-').map_or(String::new(), |(_, case)| format!("-{case}"));
     let written = [format!("project{case}.txt"), "project.txt".to_owned()].iter().find_map(|name| fs::read_to_string(file.with_file_name(name)).ok());
     let exe = file.with_file_name("exe.txt").is_file();
-    let mut settings = ProjectSettings { sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, generate_assembly_info: Some(true), output_type: exe.then(|| "Exe".to_owned()), ..ProjectSettings::default() };
+    let mut settings = ProjectSettings { sdk: Some("Microsoft.NET.Sdk".to_owned()), flags: ProjectFlags::default().with(ProjectFlag::ImplicitUsings, true), generate_assembly_info: Some(true), output_type: exe.then(|| "Exe".to_owned()), ..ProjectSettings::default() };
     let Some(written) = written else {
         if let Some(moniker) = framework_of(file) {
             settings.target_frameworks = vec![moniker.to_owned()];
@@ -118,8 +118,8 @@ fn fixture_project(file: &Path) -> Vec<ProjectSettings> {
             "root" => settings.root_namespace = Some(value.trim().to_owned()),
             "folder" => {}
             "generate" => settings.generate_assembly_info = value.trim().parse().ok(),
-            "neutral" => settings.neutral_language = true,
-            "resx" => settings.has_resources = true,
+            "neutral" => settings.flags = settings.flags.with(ProjectFlag::NeutralLanguage, true),
+            "resx" => settings.flags = settings.flags.with(ProjectFlag::HasResources, true),
             "attributes" => settings.assembly_attributes = value.split(',').map(|v| v.trim().to_owned()).collect(),
             other => panic!("unknown project key {other}"),
         }
@@ -301,7 +301,7 @@ fn nullable_folders(corpus: &str) -> Vec<&'static str> {
 
 /// The projects of a corpus: one that targets .NET 8 for every file, and one for each folder that enables the nullable context.
 fn corpus_settings(corpus: &str) -> Vec<ProjectSettings> {
-    let base = ProjectSettings { target_frameworks: vec!["net8.0".to_owned()], sdk: Some("Microsoft.NET.Sdk".to_owned()), implicit_usings: true, ..ProjectSettings::default() };
+    let base = ProjectSettings { target_frameworks: vec!["net8.0".to_owned()], sdk: Some("Microsoft.NET.Sdk".to_owned()), flags: ProjectFlags::default().with(ProjectFlag::ImplicitUsings, true), ..ProjectSettings::default() };
     let nullable = nullable_folders(corpus).into_iter().map(|folder| ProjectSettings { directory: [corpus, folder].iter().filter(|part| !part.is_empty()).copied().collect::<Vec<_>>().join("/"), nullable: Some("enable".to_owned()), ..base.clone() });
     std::iter::once(base.clone()).chain(nullable).collect()
 }

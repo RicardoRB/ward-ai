@@ -7,7 +7,7 @@ use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use ward_lang_csharp::domain::types::ProjectSettings;
+use ward_lang_csharp::domain::types::{ProjectFlag, ProjectFlags, ProjectSettings};
 
 const SOLUTIONS: [&str; 2] = [".sln", ".slnx"];
 
@@ -93,6 +93,7 @@ fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, file_nam
     let own = read_settings(text);
     let sdk = StdBuiltin::new(r#"<Project[^>]*\sSdk\s*=\s*"([^"]+)""#).captures(text).map(|found| found[1].to_owned());
     let generate = generates_assembly_info(&own, inherited, text);
+    let flags = merged_flags(&own, inherited, text, folder);
     let relative = folder.strip_prefix(root).map(|path| path.to_string_lossy().replace('\\', "/")).unwrap_or_default();
     ProjectSettings {
         directory: relative,
@@ -102,15 +103,23 @@ fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, file_nam
         root_namespace: own.root_namespace.or_else(|| inherited.root_namespace.clone()).or_else(|| Some(default_root_namespace(file_name))),
         output_type: own.output_type.or_else(|| inherited.output_type.clone()),
         sdk,
-        implicit_usings: if text.contains("<ImplicitUsings") { own.implicit_usings } else { inherited.implicit_usings },
         usings: own.usings,
         removed_usings: own.removed_usings,
-        internals_visible: own.internals_visible || inherited.internals_visible,
+        flags,
         generate_assembly_info: generate,
-        neutral_language: own.neutral_language || inherited.neutral_language,
         assembly_attributes: own.assembly_attributes.into_iter().chain(inherited.assembly_attributes.iter().cloned()).collect(),
-        has_resources: has_resources(folder),
     }
+}
+
+/// The flags of a project: its own `ImplicitUsings` when it writes one, else the inherited one; the internals and the
+/// neutral language of either; the resources of its folder.
+fn merged_flags(own: &ProjectSettings, inherited: &ProjectSettings, text: &str, folder: &Path) -> ProjectFlags {
+    let implicit = if text.contains("<ImplicitUsings") { own.flags } else { inherited.flags };
+    ProjectFlags::default()
+        .with(ProjectFlag::ImplicitUsings, implicit.has(ProjectFlag::ImplicitUsings))
+        .with(ProjectFlag::InternalsVisible, own.flags.has(ProjectFlag::InternalsVisible) || inherited.flags.has(ProjectFlag::InternalsVisible))
+        .with(ProjectFlag::NeutralLanguage, own.flags.has(ProjectFlag::NeutralLanguage) || inherited.flags.has(ProjectFlag::NeutralLanguage))
+        .with(ProjectFlag::HasResources, has_resources(folder))
 }
 
 /// Whether the build writes the assembly attributes: what the project (or the props file) says, else what its kind does.
@@ -153,12 +162,13 @@ fn read_settings(text: &str) -> ProjectSettings {
         nullable: property("Nullable"),
         root_namespace: property("RootNamespace"),
         output_type: property("OutputType"),
-        implicit_usings: property("ImplicitUsings").is_some_and(|value| matches!(value.to_ascii_lowercase().as_str(), "enable" | "true")),
+        flags: ProjectFlags::default()
+            .with(ProjectFlag::ImplicitUsings, property("ImplicitUsings").is_some_and(|value| matches!(value.to_ascii_lowercase().as_str(), "enable" | "true")))
+            .with(ProjectFlag::InternalsVisible, text.contains("<InternalsVisibleTo"))
+            .with(ProjectFlag::NeutralLanguage, text.contains("<NeutralLanguage")),
         usings: items("Include"),
         removed_usings: items("Remove"),
-        internals_visible: text.contains("<InternalsVisibleTo"),
         generate_assembly_info: property("GenerateAssemblyInfo").and_then(|value| value.to_ascii_lowercase().parse().ok()),
-        neutral_language: text.contains("<NeutralLanguage"),
         assembly_attributes: StdBuiltin::new(r#"<AssemblyAttribute\s+Include\s*=\s*"([^"]+)""#).captures_iter(text).map(|found| if found[1].contains("$(") { "*".to_owned() } else { found[1].to_owned() }).collect(),
         ..ProjectSettings::default()
     }
@@ -176,7 +186,7 @@ mod tests {
         assert_eq!(found.target_frameworks, ["net8.0", "net48"]);
         assert_eq!(found.lang_version.as_deref(), Some("12"));
         assert_eq!(found.sdk.as_deref(), Some("Microsoft.NET.Sdk.Web"));
-        assert!(found.implicit_usings);
+        assert!(found.flags.has(ProjectFlag::ImplicitUsings));
         assert_eq!(found.root_namespace.as_deref(), Some("My_App"), "the file name, made an identifier");
         assert_eq!((found.nullable, found.output_type), (None, None));
         assert_eq!((found.usings, found.removed_usings), (vec!["My.Ns".to_owned()], vec!["System.Net.Http".to_owned()]));
@@ -186,9 +196,9 @@ mod tests {
     fn a_computed_value_is_not_read_and_the_props_file_gives_the_defaults() {
         let inherited = read_settings("<Project><PropertyGroup><TargetFramework>net6.0</TargetFramework><ImplicitUsings>true</ImplicitUsings></PropertyGroup></Project>");
         let own = settings_of(Path::new("/r"), Path::new("/r"), &inherited, "Shop", "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
-        assert_eq!((own.target_frameworks.clone(), own.implicit_usings, own.directory.as_str()), (vec!["net6.0".to_owned()], true, ""));
+        assert_eq!((own.target_frameworks.clone(), own.flags.has(ProjectFlag::ImplicitUsings), own.directory.as_str()), (vec!["net6.0".to_owned()], true, ""));
         let computed = settings_of(Path::new("/r"), Path::new("/r"), &ProjectSettings::default(), "Shop", "<Project><PropertyGroup><TargetFramework>$(Tfm)</TargetFramework><ImplicitUsings>disable</ImplicitUsings></PropertyGroup></Project>");
-        assert!(computed.target_frameworks.is_empty() && !computed.implicit_usings);
+        assert!(computed.target_frameworks.is_empty() && !computed.flags.has(ProjectFlag::ImplicitUsings));
     }
 
     #[test]
@@ -203,7 +213,7 @@ mod tests {
     #[test]
     fn the_assembly_attributes_the_build_writes_are_read_from_the_project_text() {
         let sdk = settings_of(Path::new("/r"), Path::new("/r"), &ProjectSettings::default(), "Shop", "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><NeutralLanguage>en</NeutralLanguage></PropertyGroup><ItemGroup><AssemblyAttribute Include=\"System.CLSCompliant\"><_Parameter1>true</_Parameter1></AssemblyAttribute></ItemGroup></Project>");
-        assert_eq!((sdk.generate_assembly_info, sdk.neutral_language, sdk.assembly_attributes), (Some(true), true, vec!["System.CLSCompliant".to_owned()]));
+        assert_eq!((sdk.generate_assembly_info, sdk.flags.has(ProjectFlag::NeutralLanguage), sdk.assembly_attributes), (Some(true), true, vec!["System.CLSCompliant".to_owned()]));
         let off = settings_of(Path::new("/r"), Path::new("/r"), &ProjectSettings::default(), "Shop", "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><GenerateAssemblyInfo>false</GenerateAssemblyInfo></PropertyGroup></Project>");
         assert_eq!(off.generate_assembly_info, Some(false));
         let computed = settings_of(Path::new("/r"), Path::new("/r"), &ProjectSettings::default(), "Shop", "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><GenerateAssemblyInfo>$(Gen)</GenerateAssemblyInfo></PropertyGroup><ItemGroup><AssemblyAttribute Include=\"$(Name)\"/></ItemGroup></Project>");

@@ -4,7 +4,7 @@
 use super::refs::{Modifiers, Refs, is_varargs, names, void};
 use crate::domain::syntax::{IDENTIFIER, child, children, name, text};
 use ward_analysis_api::domain::api::{
-    ApiLocation, ApiMember, ApiMemberKind, ApiParameter, ApiTypeParameter, ApiTypeRef, ApiVisibility,
+    ApiLocation, ApiMember, ApiMemberKind, ApiModifier, ApiModifiers, ApiParameter, ApiTypeParameter, ApiTypeRef, ApiVisibility,
 };
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -95,11 +95,12 @@ impl<'o> Draft<'o> {
         ApiMember {
             kind: self.kind,
             visibility: self.mods.visibility(self.owner.default_visibility()),
-            is_static,
-            is_final: self.is_final(is_static),
-            is_abstract: self.mods.has("abstract") || interface_body && self.bodyless,
-            is_default: interface_body && !self.bodyless,
-            is_varargs: self.varargs,
+            modifiers: ApiModifiers::default()
+                .with(ApiModifier::Static, is_static)
+                .with(ApiModifier::Final, self.is_final(is_static))
+                .with(ApiModifier::Abstract, self.mods.has("abstract") || interface_body && self.bodyless)
+                .with(ApiModifier::Default, interface_body && !self.bodyless)
+                .with(ApiModifier::Varargs, self.varargs),
             name: self.name,
             type_parameters: self.type_parameters,
             parameters: self.parameters,

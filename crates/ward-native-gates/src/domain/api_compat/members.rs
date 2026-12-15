@@ -3,7 +3,7 @@
 use super::change::{ApiChange, REMOVED};
 use super::index::{ApiIndex, member};
 use super::kinds;
-use ward_analysis_api::domain::api::{ApiMember, ApiMemberKind, ApiType};
+use ward_analysis_api::domain::api::{ApiMember, ApiMemberKind, ApiModifier, ApiType};
 
 const OBJECT_METHODS: [&str; 9] = [
     "toString()",
@@ -28,7 +28,7 @@ impl MemberComparison<'_, '_> {
             self.compare_member(old, now, found, changes);
         }
         for added in &now.members {
-            if old.extendable() && now.exposes(added) && added.is_abstract {
+            if old.extendable() && now.exposes(added) && added.modifiers.has(ApiModifier::Abstract) {
                 self.added_abstract(old, added, changes);
             }
         }
@@ -85,6 +85,6 @@ impl MemberComparison<'_, '_> {
 
 fn inherited_from_object(found: &ApiMember) -> bool {
     found.kind == ApiMemberKind::Method
-        && !found.is_static
+        && !found.modifiers.has(ApiModifier::Static)
         && OBJECT_METHODS.contains(&found.id().as_str())
 }

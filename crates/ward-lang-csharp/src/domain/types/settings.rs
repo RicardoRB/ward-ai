@@ -4,6 +4,37 @@
 use super::bcl::Framework;
 use ward_analysis_api::domain::types::ProjectProperties;
 
+/// A yes-or-no fact a project file gives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProjectFlag {
+    /// `ImplicitUsings` is `enable` or `true`.
+    ImplicitUsings = 1,
+    /// The project file has an `<InternalsVisibleTo Include=...>` item.
+    InternalsVisible = 2,
+    /// The project sets `NeutralLanguage`, which the build turns into `NeutralResourcesLanguage`.
+    NeutralLanguage = 4,
+    /// The project has `.resx` resource files.
+    HasResources = 8,
+}
+
+/// The set of flags a project has.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ProjectFlags(u8);
+
+impl ProjectFlags {
+    /// The set with `flag` added when `on` holds.
+    #[must_use]
+    pub const fn with(self, flag: ProjectFlag, on: bool) -> Self {
+        if on { Self(self.0 | flag as u8) } else { self }
+    }
+
+    /// Whether `flag` is in the set.
+    #[must_use]
+    pub const fn has(self, flag: ProjectFlag) -> bool {
+        self.0 & flag as u8 != 0
+    }
+}
+
 /// The settings of one project, read from its `.csproj`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ProjectSettings {
@@ -21,25 +52,19 @@ pub struct ProjectSettings {
     pub output_type: Option<String>,
     /// The `Sdk` of the project, as written.
     pub sdk: Option<String>,
-    /// Whether `ImplicitUsings` is `enable` or `true`.
-    pub implicit_usings: bool,
     /// The namespaces of `<Using Include=...>` items.
     pub usings: Vec<String>,
     /// The namespaces of `<Using Remove=...>` items.
     pub removed_usings: Vec<String>,
-    /// Whether the project file has an `<InternalsVisibleTo Include=...>` item.
-    pub internals_visible: bool,
+    /// The yes-or-no facts of the project file.
+    pub flags: ProjectFlags,
     /// Whether the build writes the assembly attributes (`AssemblyVersion` and the like) itself: the
     /// `GenerateAssemblyInfo` the project writes, else true for an SDK-style project and false for a
     /// classic one; none when it cannot be told.
     pub generate_assembly_info: Option<bool>,
-    /// Whether the project sets `NeutralLanguage`, which the build turns into `NeutralResourcesLanguage`.
-    pub neutral_language: bool,
     /// The assembly attributes the project adds with `<AssemblyAttribute Include=...>` items, as written;
     /// `*` when an item is computed and may add any.
     pub assembly_attributes: Vec<String>,
-    /// Whether the project has `.resx` resource files.
-    pub has_resources: bool,
 }
 
 const BASE: [&str; 7] = ["System", "System.Collections.Generic", "System.IO", "System.Linq", "System.Net.Http", "System.Threading", "System.Threading.Tasks"];
@@ -51,7 +76,7 @@ impl ProjectSettings {
     #[must_use]
     pub fn implicit(&self) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
-        if self.implicit_usings {
+        if self.flags.has(ProjectFlag::ImplicitUsings) {
             let flavor = self.sdk.as_deref().and_then(|sdk| sdk.rsplit('.').next());
             found.extend(BASE.map(str::to_owned));
             if flavor == Some("Web") {
@@ -117,7 +142,7 @@ mod tests {
     use super::*;
 
     fn project(directory: &str, sdk: &str, implicit: bool) -> ProjectSettings {
-        ProjectSettings { directory: directory.to_owned(), sdk: Some(sdk.to_owned()), implicit_usings: implicit, target_frameworks: vec!["net8.0".to_owned()], ..ProjectSettings::default() }
+        ProjectSettings { directory: directory.to_owned(), sdk: Some(sdk.to_owned()), flags: ProjectFlags::default().with(ProjectFlag::ImplicitUsings, implicit), target_frameworks: vec!["net8.0".to_owned()], ..ProjectSettings::default() }
     }
 
     #[test]
