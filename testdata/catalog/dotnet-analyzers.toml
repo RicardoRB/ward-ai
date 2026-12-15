@@ -532,7 +532,12 @@ dotnet-analyzers = ["CA2225"]
 [[rule]]
 name = "serialization-attribute-missing"
 category = "correctness"
-dotnet-analyzers = ["CA2235", "CA2237"]
+dotnet-analyzers = ["CA2237"]
+
+[[rule]]
+name = "non-serializable-field"
+category = "correctness"
+dotnet-analyzers = ["CA2235"]
 
 [[rule]]
 name = "attribute-string-literal-unparsable"

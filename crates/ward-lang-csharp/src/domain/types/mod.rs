@@ -16,6 +16,7 @@ mod read;
 mod resolve;
 mod settings;
 mod typer;
+mod usage;
 
 pub use bcl::Framework;
 pub use settings::ProjectSettings;
@@ -75,6 +76,7 @@ impl CSharpTypeFacts {
             frameworks.push(owner.map(ProjectSettings::framework));
             declared.read_file(unit.path(), &frontend.parse(unit).tree, &owner.map(ProjectSettings::implicit).unwrap_or_default());
         }
+        declared.usage.internals_visible |= settings.iter().any(|project| project.internals_visible);
         let index = Index::build(declared, settings::combined(&frameworks));
         Self { settings, project: Some(Project { index, frontend, tables: Mutex::new(HashMap::new()) }) }
     }
@@ -111,6 +113,7 @@ impl TypeFacts for CSharpTypeFacts {
                     members: known.members.clone().filter(|_| kinds.contains(&FactKind::Members)),
                     call: known.call.clone().filter(|_| kinds.contains(&FactKind::Call)),
                     constant: known.constant.clone().filter(|_| kinds.contains(&FactKind::Constant)),
+                    reach: known.reach.filter(|_| kinds.contains(&FactKind::Members)),
                     ..SpanFacts::default()
                 };
                 (facts != SpanFacts::default()).then_some((key, facts))

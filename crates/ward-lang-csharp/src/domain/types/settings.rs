@@ -27,6 +27,8 @@ pub struct ProjectSettings {
     pub usings: Vec<String>,
     /// The namespaces of `<Using Remove=...>` items.
     pub removed_usings: Vec<String>,
+    /// Whether the project file has an `<InternalsVisibleTo Include=...>` item.
+    pub internals_visible: bool,
 }
 
 const BASE: [&str; 7] = ["System", "System.Collections.Generic", "System.IO", "System.Linq", "System.Net.Http", "System.Threading", "System.Threading.Tasks"];

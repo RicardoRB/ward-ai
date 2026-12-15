@@ -169,7 +169,8 @@ fn positions(
     let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let name = file.file_name().expect("name").to_string_lossy().into_owned();
     let name = fixture_folder(file).map_or(name.clone(), |folder| format!("{folder}/{name}"));
-    let units = [SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit")];
+    let mut units = vec![SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit")];
+    units.extend(support_units(file));
     let rules = std::slice::from_ref(rule);
     let supports = supports_for(engine, file, rule, &units);
     let result = engine.0.run(&units, &supports, rules);
@@ -185,12 +186,29 @@ fn positions(
         .findings()
         .iter()
         .chain(duplicates.iter())
-        .filter(|f| f.rule_id() == rule.id())
+        .filter(|f| f.rule_id() == rule.id() && f.file().is_none_or(|path| path == name))
         .map(|f| {
             let low = if f.certainty() == Certainty::Low { ":low" } else { "" };
             format!("{}:{}{low}", f.line().unwrap_or(0), f.column().unwrap_or(0))
         })
         .collect())
+}
+
+/// The other files of the project a case is built in: the `.cs` files of `support-<case>/` (or `support/`
+/// for the case with no name) beside the fixture. Findings of those files are not compared.
+fn support_units(file: &Path) -> Vec<SourceUnit> {
+    let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+    let folder = stem.split_once('-').map_or("support".to_owned(), |(_, case)| format!("support-{case}"));
+    let Ok(entries) = fs::read_dir(file.with_file_name(&folder)) else { return Vec::new() };
+    let mut paths: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|e| e == "cs")).collect();
+    paths.sort();
+    paths
+        .iter()
+        .map(|path| {
+            let text = fs::read_to_string(path).expect("support file");
+            SourceUnit::new(format!("{folder}/{}", path.file_name().and_then(|n| n.to_str()).unwrap_or_default()), AnalysisLanguage::CSharp, &text).expect("unit")
+        })
+        .collect()
 }
 
 fn cases(directory: &Path) -> Vec<String> {
@@ -261,7 +279,7 @@ fn every_csharp_rule_matches_its_fixtures() {
             failures.push(format!("{}: {why}", rule.id()));
         }
     }
-    assert_eq!(ran, 425, "every C# rule has fixtures");
+    assert_eq!(ran, 431, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
 }
 

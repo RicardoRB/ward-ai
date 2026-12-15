@@ -3,6 +3,7 @@
 
 use super::consts;
 use super::expr::TypeExpr;
+use super::usage::Usage;
 use super::model::{Decl, Level, Library, Member, MemberKind, Param, Part, Using, join, key};
 use crate::domain::syntax::{child, children, has_token, name, name_text, text};
 use std::collections::{BTreeMap, BTreeSet};
@@ -21,11 +22,13 @@ pub(super) struct Declared {
     pub global_usings: Vec<Using>,
     /// The start offset of each type declaration of a file, to its type and part.
     pub sites: BTreeMap<(String, usize), (String, usize)>,
+    pub usage: Usage,
 }
 
 impl Declared {
     /// Reads the compilation unit of the file `path`.
     pub fn read_file(&mut self, path: &str, tree: &SyntaxNode, implicit: &[String]) {
+        self.usage.read_file(tree);
         if let Some(unit) = child(tree, "compilation_unit") {
             let usings = implicit.iter().map(|namespace| Using::Namespace(namespace.clone())).collect();
             let mut levels = Arc::new(vec![Level { namespace: String::new(), usings }]);

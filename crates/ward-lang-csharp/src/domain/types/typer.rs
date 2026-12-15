@@ -116,6 +116,7 @@ impl Typer<'_> {
         known.call = known.call.take().or(facts.call);
         known.members = known.members.take().or(facts.members);
         known.constant = known.constant.take().or(facts.constant);
+        known.reach = known.reach.take().or(facts.reach);
     }
 
     fn put_type(&mut self, node: &SyntaxNode, typed: Option<Typed>) {
@@ -143,7 +144,7 @@ impl Typer<'_> {
             return node.children.iter().for_each(|c| self.visit(c, ctx));
         };
         let inner = Ctx { ty: Some(TypeCtx { key, part }), member: None };
-        let facts = SpanFacts { shape: shape(self.index, key), members: self.members_of(key), ..SpanFacts::default() };
+        let facts = SpanFacts { shape: shape(self.index, key), members: self.members_of(key), reach: self.index.reach(key), ..SpanFacts::default() };
         self.put(node, facts);
         node.children.iter().for_each(|c| self.visit(c, inner));
     }

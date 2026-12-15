@@ -178,6 +178,21 @@ pub struct TypeMembers {
     pub components: Vec<TypeComponent>,
 }
 
+/// What the whole project shows of a type it declares, which no single file shows. A fact that
+/// cannot be settled is given as the answer that silences the rules that read it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct TypeReach {
+    /// Whether another type of the project derives from it, or may (a base it cannot resolve has its name).
+    pub derived: bool,
+    /// Whether the project names it where an instance can be made: `new`, `typeof`, a type
+    /// argument, or a `new()` whose type the context does not say.
+    pub constructed: bool,
+    /// Whether the assembly shows its internal types to another assembly.
+    pub internals_visible: bool,
+    /// Whether its simple name is the name of a namespace of the framework, ignoring case.
+    pub named_like_framework_namespace: bool,
+}
+
 /// A component of a record, or any other part with a type, a shape and members.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TypeComponent {
@@ -218,4 +233,6 @@ pub struct SpanFacts {
     pub constant: Option<ConstantValue>,
     /// The members of the type, shared by every span of that type.
     pub members: Option<std::sync::Arc<TypeMembers>>,
+    /// What the whole project shows of the type declared here, for a type the project declares.
+    pub reach: Option<TypeReach>,
 }

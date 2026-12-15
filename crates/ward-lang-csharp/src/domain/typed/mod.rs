@@ -34,6 +34,7 @@ mod linq_cast;
 mod lock_object;
 mod logging;
 mod memory;
+mod metrics;
 mod namespace_folder;
 mod nullable_directive;
 mod operator_alternate;
@@ -47,10 +48,12 @@ mod property_get_method;
 mod range_indexer;
 mod range_operator;
 mod readonly_struct;
+mod reach;
 mod reference_cycle;
 mod regex_calls;
 mod response_headers;
 mod root_store_add;
+mod serialization;
 mod serialized;
 mod sets;
 mod should_be_property;
@@ -75,6 +78,8 @@ mod xml_without_reader;
 
 pub(crate) use tree::{DEFERRED, Member, TypeDecl, type_declarations};
 pub(crate) use case_only::identifiers_differ_by_case_only;
+pub(crate) use metrics::{excessive_coupling, unmaintainable};
+pub(crate) use serialization::serializable_interface_without_attribute;
 pub(crate) use suppress_message::invalid_global_suppression;
 pub(crate) use unused_field::{count, mentions, private_field_never_used};
 
@@ -196,6 +201,9 @@ const RULES: &[(&str, Entry)] = &[
     ("dangerous-call-in-deserialization-callback", (callback_calls::KINDS, &[FactKind::Members, FactKind::Call], callback_calls::find)),
     ("xml-validating-reader-without-xml-reader", (validating_reader::KINDS, &[FactKind::Type], validating_reader::find)),
     ("reference-cycle-in-deserialized-graph", (serialized::KINDS, &[FactKind::Members], reference_cycle::find)),
+    ("internal-type-not-sealed", (reach::KINDS, &[FactKind::Members], reach::not_sealed)),
+    ("uninstantiated-internal-class", (reach::KINDS, &[FactKind::Members], reach::uninstantiated)),
+    ("type-name-matches-namespace", (reach::KINDS, &[FactKind::Members], reach::named_like_namespace)),
     ("sealed-method-for-private-interface", (&["class_declaration"], &[FactKind::Members], private_interface::find)),
 ];
 

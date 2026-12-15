@@ -67,7 +67,7 @@ event-before-after-prefix = "implemented"
 exception-in-unexpected-member = "implemented"
 exception-standard-constructors-missing = "implemented"
 exception-type-not-public = "implemented"
-excessive-class-coupling = { status = "planned", issue = "#677" }
+excessive-class-coupling = "implemented"
 excessive-generic-type-parameters = "implemented"
 excessive-inheritance-depth = "implemented"
 expensive-logging-argument = { status = "planned", issue = "#677" }
@@ -92,7 +92,7 @@ index-of-contains-comparison = "implemented"
 index-of-zero-comparison = "implemented"
 indexer-argument-type = "implemented"
 int-ptr-operator-behavior-change = { status = "planned", issue = "#677" }
-internal-type-not-sealed = { status = "planned", issue = "#677" }
+internal-type-not-sealed = "implemented"
 json-element-parse-preferred = "implemented"
 json-serializer-options-allocation = "implemented"
 linq-call-replaceable-by-property = "implemented"
@@ -117,6 +117,7 @@ mutable-static-field-visible = "implemented"
 nan-equality-comparison = "implemented"
 non-generic-collection-type = "implemented"
 non-generic-event-handler-delegate = "implemented"
+non-serializable-field = { status = "planned", issue = "#677" }
 null-guard-throw-helper = "implemented"
 obsolete-without-message = "implemented"
 operator-equals-without-equals = "implemented"
@@ -145,7 +146,7 @@ reserved-exception-type = "implemented"
 rethrow-caught-variable = "implemented"
 search-values-not-cached = { status = "planned", issue = "#677" }
 self-assigned-member = "implemented"
-serialization-attribute-missing = { status = "planned", issue = "#677" }
+serialization-attribute-missing = "implemented"
 settable-collection-property = "implemented"
 single-character-string-argument = "implemented"
 span-based-string-concat = "implemented"
@@ -176,9 +177,9 @@ thread-static-initializer = "implemented"
 thread-static-instance-field = "implemented"
 throw-if-null-value-type-argument = "implemented"
 throw-in-finally = "implemented"
-type-name-matches-namespace = { status = "planned", issue = "#677" }
-uninstantiated-internal-class = { status = "planned", issue = "#677" }
-unmaintainable-code = { status = "planned", issue = "#677" }
+type-name-matches-namespace = "implemented"
+uninstantiated-internal-class = "implemented"
+unmaintainable-code = "implemented"
 unsealed-public-attribute = "implemented"
 uri-argument-passed-as-string = { status = "planned", issue = "#677" }
 uri-typed-as-string = "implemented"
