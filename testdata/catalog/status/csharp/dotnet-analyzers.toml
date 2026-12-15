@@ -4,7 +4,7 @@ abstract-class-public-constructor = "implemented"
 argument-exception-message-as-name = "implemented"
 array-property = "implemented"
 as-parallel-in-foreach = "implemented"
-assembly-attribute-missing = { status = "planned", issue = "#677" }
+assembly-attribute-missing = "implemented"
 attribute-argument-without-accessor = "implemented"
 attribute-string-literal-unparsable = { status = "planned", issue = "#677" }
 attribute-usage-missing = "implemented"
@@ -117,7 +117,7 @@ mutable-static-field-visible = "implemented"
 nan-equality-comparison = "implemented"
 non-generic-collection-type = "implemented"
 non-generic-event-handler-delegate = "implemented"
-non-serializable-field = { status = "planned", issue = "#677" }
+non-serializable-field = "implemented"
 null-guard-throw-helper = "implemented"
 obsolete-without-message = "implemented"
 operator-equals-without-equals = "implemented"

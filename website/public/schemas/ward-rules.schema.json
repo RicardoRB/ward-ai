@@ -404,6 +404,25 @@
         }
       }
     },
+    "ward:csharp/assembly-attribute-missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/async-method-without-await": {
       "type": "object",
       "additionalProperties": false,
@@ -944,6 +963,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:csharp/collection-expression-builder": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -1533,6 +1571,25 @@
       }
     },
     "ward:csharp/dangerous-call-in-deserialization-callback": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/dataset-read-xml-in-generated-class": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -3608,6 +3665,25 @@
         }
       }
     },
+    "ward:csharp/hidden-explicit-cast-in-source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/html-injection": {
       "type": "object",
       "additionalProperties": false,
@@ -4968,6 +5044,25 @@
       }
     },
     "ward:csharp/non-generic-event-handler-delegate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/non-serializable-field": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -119993,6 +120088,7 @@
               "csharp.arithmetic-precedence",
               "csharp.array-property",
               "csharp.as-parallel-in-foreach",
+              "csharp.assembly-attribute-missing",
               "csharp.async-method-without-await",
               "csharp.attribute-argument-without-accessor",
               "csharp.attribute-list-split",
@@ -120021,6 +120117,7 @@
               "csharp.cleartext-url",
               "csharp.coalesce-null-check-statement",
               "csharp.code-injection",
+              "csharp.collection-expression-builder",
               "csharp.collection-expression-other",
               "csharp.collection-expression-preferred",
               "csharp.collection-initializer-preferred",
@@ -120052,6 +120149,7 @@
               "csharp.csrf-protection-disabled",
               "csharp.culture-sensitive-case-conversion",
               "csharp.dangerous-call-in-deserialization-callback",
+              "csharp.dataset-read-xml-in-generated-class",
               "csharp.dataset-read-xml-untrusted-input",
               "csharp.dead-conditional-code",
               "csharp.debug-message-required",
@@ -120157,6 +120255,7 @@
               "csharp.header-injection",
               "csharp.hex-string-conversion",
               "csharp.hidden-explicit-cast",
+              "csharp.hidden-explicit-cast-in-source",
               "csharp.html-injection",
               "csharp.identifier-contains-type-name",
               "csharp.identifier-incorrect-suffix",
@@ -120227,6 +120326,7 @@
               "csharp.negated-pattern-check",
               "csharp.non-generic-collection-type",
               "csharp.non-generic-event-handler-delegate",
+              "csharp.non-serializable-field",
               "csharp.nosql-injection",
               "csharp.null-coalescing-expression",
               "csharp.null-guard-throw-helper",
@@ -126100,6 +126200,7 @@
               "csharp.arithmetic-precedence",
               "csharp.array-property",
               "csharp.as-parallel-in-foreach",
+              "csharp.assembly-attribute-missing",
               "csharp.async-method-without-await",
               "csharp.attribute-argument-without-accessor",
               "csharp.attribute-list-split",
@@ -126128,6 +126229,7 @@
               "csharp.cleartext-url",
               "csharp.coalesce-null-check-statement",
               "csharp.code-injection",
+              "csharp.collection-expression-builder",
               "csharp.collection-expression-other",
               "csharp.collection-expression-preferred",
               "csharp.collection-initializer-preferred",
@@ -126159,6 +126261,7 @@
               "csharp.csrf-protection-disabled",
               "csharp.culture-sensitive-case-conversion",
               "csharp.dangerous-call-in-deserialization-callback",
+              "csharp.dataset-read-xml-in-generated-class",
               "csharp.dataset-read-xml-untrusted-input",
               "csharp.dead-conditional-code",
               "csharp.debug-message-required",
@@ -126264,6 +126367,7 @@
               "csharp.header-injection",
               "csharp.hex-string-conversion",
               "csharp.hidden-explicit-cast",
+              "csharp.hidden-explicit-cast-in-source",
               "csharp.html-injection",
               "csharp.identifier-contains-type-name",
               "csharp.identifier-incorrect-suffix",
@@ -126334,6 +126438,7 @@
               "csharp.negated-pattern-check",
               "csharp.non-generic-collection-type",
               "csharp.non-generic-event-handler-delegate",
+              "csharp.non-serializable-field",
               "csharp.nosql-injection",
               "csharp.null-coalescing-expression",
               "csharp.null-guard-throw-helper",
@@ -132260,6 +132365,9 @@
             "as-parallel-in-foreach": {
               "$ref": "#/$defs/ward:csharp~1as-parallel-in-foreach"
             },
+            "assembly-attribute-missing": {
+              "$ref": "#/$defs/ward:csharp~1assembly-attribute-missing"
+            },
             "async-method-without-await": {
               "$ref": "#/$defs/ward:csharp~1async-method-without-await"
             },
@@ -132343,6 +132451,9 @@
             },
             "code-injection": {
               "$ref": "#/$defs/ward:csharp~1code-injection"
+            },
+            "collection-expression-builder": {
+              "$ref": "#/$defs/ward:csharp~1collection-expression-builder"
             },
             "collection-expression-other": {
               "$ref": "#/$defs/ward:csharp~1collection-expression-other"
@@ -132436,6 +132547,9 @@
             },
             "dangerous-call-in-deserialization-callback": {
               "$ref": "#/$defs/ward:csharp~1dangerous-call-in-deserialization-callback"
+            },
+            "dataset-read-xml-in-generated-class": {
+              "$ref": "#/$defs/ward:csharp~1dataset-read-xml-in-generated-class"
             },
             "dataset-read-xml-untrusted-input": {
               "$ref": "#/$defs/ward:csharp~1dataset-read-xml-untrusted-input"
@@ -132752,6 +132866,9 @@
             "hidden-explicit-cast": {
               "$ref": "#/$defs/ward:csharp~1hidden-explicit-cast"
             },
+            "hidden-explicit-cast-in-source": {
+              "$ref": "#/$defs/ward:csharp~1hidden-explicit-cast-in-source"
+            },
             "html-injection": {
               "$ref": "#/$defs/ward:csharp~1html-injection"
             },
@@ -132961,6 +133078,9 @@
             },
             "non-generic-event-handler-delegate": {
               "$ref": "#/$defs/ward:csharp~1non-generic-event-handler-delegate"
+            },
+            "non-serializable-field": {
+              "$ref": "#/$defs/ward:csharp~1non-serializable-field"
             },
             "nosql-injection": {
               "$ref": "#/$defs/ward:csharp~1nosql-injection"

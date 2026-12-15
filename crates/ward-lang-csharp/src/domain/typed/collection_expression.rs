@@ -52,7 +52,7 @@ pub(super) fn declared_initializers(node: &SyntaxNode) -> Option<(&SyntaxNode, V
 }
 
 /// Whether the written type is a one-dimensional array or one of the collection types.
-fn collection_type(ty: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+pub(super) fn collection_type(ty: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     let Some(known) = type_of(types, ty) else { return false };
     (known.array_depth == 1 && !text(ty).contains(',')) || (known.array_depth == 0 && TARGETS.contains(&known.name.as_str()))
 }
@@ -72,7 +72,7 @@ fn is_empty_call(value: &SyntaxNode) -> bool {
         && matches!(text(receiver).as_str(), "Array" | "System.Array" | "Enumerable" | "System.Linq.Enumerable")
 }
 
-fn is_one_dimensional(creation: &SyntaxNode) -> bool {
+pub(super) fn is_one_dimensional(creation: &SyntaxNode) -> bool {
     let rank = child(creation, "rank_specifier").or_else(|| child(creation, "type_").and_then(|t| child(t, "rank_specifier")));
     rank.is_some_and(|r| !text(r).contains(',')) && child(creation, "type_").is_none_or(|t| text(t).matches('[').count() == 1)
 }

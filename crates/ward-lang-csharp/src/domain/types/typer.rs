@@ -117,6 +117,7 @@ impl Typer<'_> {
         known.members = known.members.take().or(facts.members);
         known.constant = known.constant.take().or(facts.constant);
         known.reach = known.reach.take().or(facts.reach);
+        known.hidden_cast |= facts.hidden_cast;
     }
 
     fn put_type(&mut self, node: &SyntaxNode, typed: Option<Typed>) {
@@ -159,6 +160,7 @@ impl Typer<'_> {
             return;
         }
         match node.kind.as_str() {
+            "cast_expression" => self.cast_facts(node, ctx),
             "type_" => {
                 let typed = self.written(node, ctx);
                 let shaped = typed.as_ref().and_then(|t| t.decl.clone());
@@ -166,6 +168,7 @@ impl Typer<'_> {
                     ty: typed.map(|t| t.ty),
                     shape: shaped.as_deref().and_then(|k| shape(self.index, k)),
                     members: shaped.as_deref().and_then(|k| self.members_of(k)),
+                    reach: shaped.as_deref().and_then(|k| self.index.use_reach(k)),
                     ..SpanFacts::default()
                 };
                 self.put(node, facts);
@@ -190,6 +193,19 @@ impl Typer<'_> {
             kind if WRAPPERS.contains(&kind) || EXPRESSIONS.contains(&kind) => self.expression_facts(node, ctx),
             _ => {}
         }
+    }
+
+    /// Whether the cast goes through a conversion operator and a second, unwritten cast.
+    fn cast_facts(&mut self, node: &SyntaxNode, ctx: Ctx<'_>) {
+        let target = child(node, "type_").and_then(|t| self.written(t, ctx)).and_then(|t| t.decl);
+        let operand = node.children.last().filter(|operand| operand.kind != ")");
+        let source = operand.and_then(|operand| self.expression(operand, ctx, DEPTH)).and_then(|typed| typed.decl);
+        if let (Some(from), Some(to)) = (source, target)
+            && self.index.hidden_cast(&from, &to)
+        {
+            self.put(node, SpanFacts { hidden_cast: true, ..SpanFacts::default() });
+        }
+        self.expression_facts(node, ctx);
     }
 
     /// The type, the value and the call of an expression. A wrapper has the span of what it wraps,

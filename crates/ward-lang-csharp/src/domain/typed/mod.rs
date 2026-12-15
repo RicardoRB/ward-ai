@@ -4,16 +4,20 @@
 
 mod archive_entry;
 mod argument_null;
+mod assembly_attributes;
 mod body_locals;
 mod body_paths;
 mod callback_calls;
 mod cancellation;
 mod case_only;
+mod cast_through_conversion;
+mod collection_builder;
 mod collection_expression;
 mod collection_initializer;
 mod collection_other;
 mod concrete_type;
 mod could_be_static;
+mod dataset_generated;
 mod dataset_graph;
 mod dataset_member;
 mod dead_condition;
@@ -49,6 +53,7 @@ mod logging;
 mod memory;
 mod metrics;
 mod namespace_folder;
+mod non_serializable;
 mod nullable_directive;
 mod operator_alternate;
 mod overridable_call;
@@ -238,6 +243,10 @@ const RULES: &[(&str, Entry)] = &[
     ("concrete-type-preferred", (concrete_type::KINDS, &[FactKind::Type, FactKind::Shape, FactKind::Members], concrete_type::find)),
     ("value-task-misuse", (value_task::KINDS, &[FactKind::Type, FactKind::Call], value_task::find)),
     ("task-delay-not-cancelled-after-when-any", (when_any::KINDS, &[FactKind::Type], when_any::find)),
+    ("collection-expression-builder", (collection_builder::KINDS, &[FactKind::Type, FactKind::Call], collection_builder::find)),
+    ("dataset-read-xml-in-generated-class", (dataset_generated::KINDS, &[FactKind::Type], dataset_generated::find)),
+    ("non-serializable-field", (non_serializable::KINDS, &[FactKind::Members, FactKind::Type], non_serializable::find)),
+    ("hidden-explicit-cast-in-source", (cast_through_conversion::KINDS, &[FactKind::Type], cast_through_conversion::find)),
     ("sealed-method-for-private-interface", (&["class_declaration"], &[FactKind::Members], private_interface::find)),
 ];
 
@@ -246,6 +255,7 @@ const RULES: &[(&str, Entry)] = &[
 pub fn typed(name: &str, message: String) -> Option<Box<dyn RuleCheck>> {
     match name {
         "redundant-nullable-directive" | "unnecessary-nullable-directive" => return Some(Box::new(nullable_directive::NullableDirective { message, unnecessary: name == "unnecessary-nullable-directive" })),
+        "assembly-attribute-missing" => return Some(Box::new(assembly_attributes::AssemblyAttributes { message })),
         "public-argument-not-validated" => return Some(Box::new(argument_null::ArgumentNull { message })),
         "namespace-does-not-match-folder" => return Some(Box::new(namespace_folder::NamespaceFolder { message })),
         _ => {}

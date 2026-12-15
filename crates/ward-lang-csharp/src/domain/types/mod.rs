@@ -5,9 +5,11 @@
 //! call and expression is unknown, and a rule that needs them reports
 //! nothing.
 
+mod assembly;
 mod bcl;
 mod expr;
 mod consts;
+mod conversions;
 mod literal;
 mod lookup;
 mod members;
@@ -23,7 +25,7 @@ pub use settings::ProjectSettings;
 
 use read::Declared;
 use resolve::Index;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, PoisonError};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts};
@@ -43,6 +45,8 @@ struct Project {
 pub struct CSharpTypeFacts {
     settings: Vec<ProjectSettings>,
     project: Option<Project>,
+    /// The assembly attributes each project lacks, by the path of the file that reports them.
+    assembly: BTreeMap<String, Vec<String>>,
 }
 
 impl CSharpTypeFacts {
@@ -55,7 +59,7 @@ impl CSharpTypeFacts {
     /// Facts that know no file yet, for the projects `settings` describe.
     #[must_use]
     pub fn with_settings(settings: Vec<ProjectSettings>) -> Self {
-        Self { settings, project: None }
+        Self { settings, project: None, assembly: BTreeMap::new() }
     }
 
     /// The facts of the C# files among `units`, which `frontend` parses, for no known project file.
@@ -71,14 +75,18 @@ impl CSharpTypeFacts {
     pub fn of_with(units: &[SourceUnit], frontend: Arc<dyn LanguageFrontend>, settings: Vec<ProjectSettings>) -> Self {
         let mut declared = Declared::default();
         let mut frameworks = Vec::new();
+        let mut sources = Vec::new();
         for unit in units.iter().filter(|unit| unit.language() == AnalysisLanguage::CSharp) {
             let owner = settings::owner(&settings, unit.path());
             frameworks.push(owner.map(ProjectSettings::framework));
-            declared.read_file(unit.path(), &frontend.parse(unit).tree, &owner.map(ProjectSettings::implicit).unwrap_or_default());
+            let tree = frontend.parse(unit).tree;
+            sources.push(assembly::Source { path: unit.path().to_owned(), attributes: assembly::written(&tree, unit.text()) });
+            declared.read_file(unit.path(), &tree, &owner.map(ProjectSettings::implicit).unwrap_or_default());
         }
         declared.usage.internals_visible |= settings.iter().any(|project| project.internals_visible);
         let index = Index::build(declared, settings::combined(&frameworks));
-        Self { settings, project: Some(Project { index, frontend, tables: Mutex::new(HashMap::new()) }) }
+        let assembly = assembly::gaps(&sources, &settings);
+        Self { settings, project: Some(Project { index, frontend, tables: Mutex::new(HashMap::new()) }), assembly }
     }
 }
 
@@ -114,6 +122,7 @@ impl TypeFacts for CSharpTypeFacts {
                     call: known.call.clone().filter(|_| kinds.contains(&FactKind::Call)),
                     constant: known.constant.clone().filter(|_| kinds.contains(&FactKind::Constant)),
                     reach: known.reach.filter(|_| kinds.contains(&FactKind::Members)),
+                    hidden_cast: known.hidden_cast && kinds.contains(&FactKind::Type),
                     ..SpanFacts::default()
                 };
                 (facts != SpanFacts::default()).then_some((key, facts))
@@ -128,11 +137,13 @@ impl TypeFacts for CSharpTypeFacts {
 
     fn project_digest(&self) -> String {
         // What a rule reads of the project file is part of what a result depends on.
-        self.project.as_ref().map(|project| format!("{}|{:?}", project.index.digest(), self.settings)).unwrap_or_default()
+        self.project.as_ref().map(|project| format!("{}|{:?}|{:?}", project.index.digest(), self.settings, self.assembly)).unwrap_or_default()
     }
 
     fn project_properties(&self, unit: &SourceUnit) -> Option<ProjectProperties> {
-        settings::owner(&self.settings, unit.path()).map(ProjectSettings::properties)
+        let mut properties = settings::owner(&self.settings, unit.path()).map(ProjectSettings::properties)?;
+        properties.assembly_gaps = self.assembly.get(unit.path()).cloned().unwrap_or_default();
+        Some(properties)
     }
 
     fn reference_conversion(&self, from: &TypeRef, to: &TypeRef) -> Option<bool> {

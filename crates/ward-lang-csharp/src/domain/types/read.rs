@@ -4,7 +4,7 @@
 use super::consts;
 use super::expr::TypeExpr;
 use super::usage::Usage;
-use super::model::{Decl, Level, Library, Member, MemberKind, Param, Part, Using, join, key};
+use super::model::{Conversion, Decl, Level, Library, Member, MemberKind, Param, Part, Using, join, key};
 use crate::domain::syntax::{child, children, has_token, name, name_text, text};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -97,6 +97,7 @@ impl Declared {
         params.extend(own.iter().cloned());
         let mods: BTreeSet<String> = children(declaration, "modifier").map(text).collect();
         let kind = kind_of(shape);
+        let conversions = conversions(shape);
         let part = Part {
             file: path.to_owned(),
             levels: Arc::clone(site.levels),
@@ -106,7 +107,8 @@ impl Declared {
             members: self.members(shape, kind),
             attributes: attributes(declaration),
             primary: primary(shape),
-            converts: converts(shape),
+            converts: !conversions.is_empty(),
+            conversions,
         };
         let decl = self.types.entry(type_key.clone()).or_insert_with(|| Decl { name: full.clone(), arity: own.len(), kind, mods: BTreeSet::new(), parts: Vec::new(), library: Library::Project, bases: Vec::new() });
         decl.mods.extend(mods);
@@ -188,9 +190,17 @@ fn type_parameters(node: &SyntaxNode) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn converts(shape: &SyntaxNode) -> bool {
+/// The conversion operators the body of the type declares: an `operator_declaration` that says `implicit` or `explicit`.
+fn conversions(shape: &SyntaxNode) -> Vec<Conversion> {
     let body = child(shape, "class_body").into_iter().flat_map(|body| children(body, "member_declaration"));
-    body.filter_map(|declaration| child(declaration, "member_body").and_then(|b| b.children.first())).any(|member| member.kind == "conversion_operator_declaration")
+    body.filter_map(|declaration| child(declaration, "member_body").and_then(|b| b.children.first()))
+        .filter(|member| member.kind == "operator_declaration" && (has_token(member, "implicit") || has_token(member, "explicit")))
+        .map(|member| Conversion {
+            explicit: has_token(member, "explicit"),
+            from: child(member, "parameter_list").and_then(|list| children(list, "parameter").next()).and_then(|parameter| child(parameter, "type_")).and_then(TypeExpr::of),
+            to: child(member, "type_").and_then(TypeExpr::of),
+        })
+        .collect()
 }
 
 fn primary(shape: &SyntaxNode) -> Vec<String> {

@@ -18,6 +18,7 @@ static UNKNOWN: SpanFacts = SpanFacts {
     constant: None,
     members: None,
     reach: None,
+    hidden_cast: false,
 };
 
 /// The facts of a file by span key: `line:column-line:column` for an exact span, or the start
@@ -135,6 +136,12 @@ impl UnitTypeFacts {
     #[must_use]
     pub fn reach_of(&self, span: &Span) -> Option<TypeReach> {
         self.at(span).reach
+    }
+
+    /// Whether the cast at `span` hides a second cast behind a user-defined explicit conversion.
+    #[must_use]
+    pub fn hidden_cast(&self, span: &Span) -> bool {
+        self.at(span).hidden_cast
     }
 
     /// The constant value at `span`.

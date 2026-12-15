@@ -53,6 +53,9 @@ pub struct ProjectProperties {
     pub output_type: Option<String>,
     /// The folder of the project relative to the analysed root, with `/`; empty for the root.
     pub directory: String,
+    /// The assembly attributes (by simple name) the assembly lacks, given only to the one file that
+    /// carries the finding about the whole assembly; empty for every other file and where unknown.
+    pub assembly_gaps: Vec<String>,
 }
 
 /// Who can see a member, as C# declares it.
@@ -191,6 +194,10 @@ pub struct TypeReach {
     pub internals_visible: bool,
     /// Whether its simple name is the name of a namespace of the framework, ignoring case.
     pub named_like_framework_namespace: bool,
+    /// Whether it is a concrete class or struct of the project that is provably not serializable:
+    /// no part is marked `Serializable` and nothing up its chain is a type the project does not declare.
+    /// Given for a type written where it is used, not only for the declaration.
+    pub not_serializable: bool,
 }
 
 /// A component of a record, or any other part with a type, a shape and members.
@@ -235,4 +242,7 @@ pub struct SpanFacts {
     pub members: Option<std::sync::Arc<TypeMembers>>,
     /// What the whole project shows of the type declared here, for a type the project declares.
     pub reach: Option<TypeReach>,
+    /// For a cast: whether it converts through a user-defined explicit conversion to a base of
+    /// the target type and then casts down, a second cast that the source does not write.
+    pub hidden_cast: bool,
 }

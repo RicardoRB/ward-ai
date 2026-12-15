@@ -396,6 +396,55 @@ fn csharp_use_of_a_class_in_another_file_is_part_of_the_cache_key() {
     }
 }
 
+const CSHARP_PROJECT: &str = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n";
+
+/// Warm and cold runs agree after the file `changed` is edited to each of `edits`, and the number of
+/// findings of `rule` is `fewer` than before for the edit that says so.
+fn csharp_cross_file_edit(rule: &str, files: &[(&str, &str)], changed: &str, edits: &[(&str, &str, bool)]) {
+    let warm = Project::new(files);
+    for (path, text) in &configuration("**/*.cs", rule) {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(!base.is_empty(), "the rule reports before any edit: {base:?}");
+    for (name, text, quieter) in edits {
+        warm.write(changed, text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len() < base.len(), *quieter, "{name}: {found:?}");
+    }
+}
+
+/// A fact about the whole assembly, written in another file, decides the finding of the first file.
+#[test]
+fn csharp_assembly_attribute_in_another_file_is_part_of_the_cache_key() {
+    let plain = "namespace Shop;\n\npublic class Later\n{\n}\n";
+    let written = "[assembly: System.CLSCompliant(true)]\n[assembly: System.Runtime.InteropServices.ComVisible(false)]\n\nnamespace Shop;\n\npublic class Later\n{\n}\n";
+    let files = [("Shop.csproj", CSHARP_PROJECT), ("A.cs", "namespace Shop;\n\npublic class First\n{\n}\n"), ("B.cs", plain)];
+    csharp_cross_file_edit("csharp.assembly-attribute-missing", &files, "B.cs", &[("written", written, true), ("restored", plain, false)]);
+}
+
+/// Whether the type of a field is serializable is read in the file that declares the type.
+#[test]
+fn csharp_serializable_mark_in_another_file_is_part_of_the_cache_key() {
+    let order = "using System;\n\nnamespace Shop;\n\n[Serializable]\npublic class Order\n{\n    private Item first;\n}\n";
+    let plain = "namespace Shop;\n\npublic class Item\n{\n}\n";
+    let marked = "namespace Shop;\n\n[System.Serializable]\npublic class Item\n{\n}\n";
+    let files = [("Shop.csproj", CSHARP_PROJECT), ("Order.cs", order), ("Item.cs", plain)];
+    csharp_cross_file_edit("csharp.non-serializable-field", &files, "Item.cs", &[("marked", marked, true), ("restored", plain, false)]);
+}
+
+/// The conversion operators of a type decide whether a cast of it hides a second cast.
+#[test]
+fn csharp_conversion_operator_in_another_file_is_part_of_the_cache_key() {
+    let types = "namespace Shop;\n\npublic class Base\n{\n}\n\npublic class Derived : Base\n{\n}\n\npublic class Castable\n{\n    public static explicit operator Base(Castable value) => new Base();\n}\n";
+    let removed = types.replace("    public static explicit operator Base(Castable value) => new Base();\n", "");
+    let user = "namespace Shop;\n\npublic class Use\n{\n    public Derived Run(Castable item) => (Derived)item;\n}\n";
+    let files = [("Shop.csproj", CSHARP_PROJECT), ("Use.cs", user), ("Types.cs", types)];
+    csharp_cross_file_edit("csharp.hidden-explicit-cast-in-source", &files, "Types.cs", &[("removed", removed.as_str(), true), ("restored", types, false)]);
+}
+
 const RUST_MAIN: &str = "mod shell;\nmod other;\n\nfn main() {\n    shell::run(std::env::args().nth(1).unwrap());\n}\n\nfn direct() {\n    let program = std::env::args().nth(2).unwrap();\n    std::process::Command::new(program).status().unwrap();\n}\n";
 const RUST_BASE: &str = "use std::process::Command;\n\npub fn run(text: String) {\n    let line = text;\n    Command::new(line).status().unwrap();\n}\n";
 

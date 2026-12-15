@@ -9,7 +9,7 @@ use super::read::Declared;
 use super::usage::Usage;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Mutex;
-use ward_analysis_api::domain::types::{TypeReach, TypeRef};
+use ward_analysis_api::domain::types::{TypeKind, TypeReach, TypeRef};
 
 /// A resolved type: how it is named, and the declaration when the project declares it.
 #[derive(Debug, Clone, PartialEq)]
@@ -411,8 +411,24 @@ impl Index {
             derived,
             constructed: self.usage.may_construct(simple),
             internals_visible: self.usage.internals_visible,
+            not_serializable: self.not_serializable(key, decl),
             named_like_framework_namespace: self.framework_namespaces.iter().filter(|namespace| namespace.starts_with("System")).any(|namespace| namespace.rsplit('.').next().is_some_and(|last| last.eq_ignore_ascii_case(simple))),
         })
+    }
+
+    /// What the project says of a type written where it is used: only whether it cannot be serialized.
+    pub fn use_reach(&self, key: &str) -> Option<TypeReach> {
+        let decl = self.types.get(key).filter(|decl| decl.library == Library::Project)?;
+        Some(TypeReach { not_serializable: self.not_serializable(key, decl), ..TypeReach::default() })
+    }
+
+    /// Whether the type is a concrete class or struct that no `Serializable` marks and whose bases are all
+    /// declared in the project, so that nothing it inherits can make it serializable (the attribute is not inherited).
+    fn not_serializable(&self, key: &str, decl: &Decl) -> bool {
+        let plain = matches!(decl.kind, TypeKind::Class | TypeKind::Record | TypeKind::Struct) && decl.arity == 0 && !decl.mods.contains("abstract") && !decl.mods.contains("static");
+        let marked = decl.parts.iter().any(|part| part.attributes.iter().any(|a| a.rsplit('.').next().is_some_and(|last| last.trim_end_matches("Attribute") == "Serializable")));
+        let own = |name: &String| self.types.get(name).is_some_and(|base| base.library == Library::Project || matches!(base.name.as_str(), "System.Object" | "System.ValueType"));
+        plain && !marked && !self.is_open(key) && self.ancestors(key).iter().all(own)
     }
 
     /// Whether the declaration or one of its ancestors has a base the project does not declare.
