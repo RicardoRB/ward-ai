@@ -152,8 +152,14 @@ pub(super) fn target(index: &Index, type_key: &str, decl: &Decl, part: &Part, me
         is_sealed: Some(has("sealed")),
         parameter_modifiers: if modifiers.iter().any(Option::is_some) { modifiers } else { Vec::new() },
         parameter_names: if names.iter().any(String::is_empty) { Vec::new() } else { names },
+        parameter_annotations: parameter_annotations(&member.params),
         ..CallTarget::default()
     })
+}
+
+/// The attributes written on each parameter; empty when no parameter has one.
+fn parameter_annotations(params: &[super::model::Param]) -> Vec<Vec<String>> {
+    if params.iter().all(|param| param.attributes.is_empty()) { Vec::new() } else { params.iter().map(|param| param.attributes.clone()).collect() }
 }
 
 /// The key of a declaration.

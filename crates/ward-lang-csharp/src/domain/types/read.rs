@@ -294,6 +294,7 @@ fn parameters(list: Option<&SyntaxNode>) -> Vec<Param> {
             ty: child(parameter, "type_").and_then(TypeExpr::of),
             is_this: children(parameter, "parameter_modifier").any(|word| text(word) == "this"),
             optional: child(parameter, "default_argument").is_some(),
+            attributes: attributes(parameter),
             modifier: children(parameter, "parameter_modifier").map(text).find_map(|word| match word.as_str() {
                 "ref" => Some(ParameterModifier::Ref),
                 "out" => Some(ParameterModifier::Out),

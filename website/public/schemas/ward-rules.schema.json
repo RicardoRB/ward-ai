@@ -503,6 +503,25 @@
         }
       }
     },
+    "ward:csharp/attribute-string-literal-unparsable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/attribute-usage-missing": {
       "type": "object",
       "additionalProperties": false,
@@ -1110,6 +1129,25 @@
         }
       }
     },
+    "ward:csharp/composite-format-preferred": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/compound-assignment": {
       "type": "object",
       "additionalProperties": false,
@@ -1229,6 +1267,25 @@
       }
     },
     "ward:csharp/constant-array-argument": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/constant-expected-attribute-misuse": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -1475,6 +1532,25 @@
         }
       }
     },
+    "ward:csharp/count-async-instead-of-any-async": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/count-instead-of-any": {
       "type": "object",
       "additionalProperties": false,
@@ -1514,6 +1590,25 @@
       }
     },
     "ward:csharp/cref-prefix-in-documentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/cross-platform-intrinsics-preferred": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -2317,6 +2412,25 @@
         }
       }
     },
+    "ward:csharp/dynamic-interface-castable-implementation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/ecb-mode": {
       "type": "object",
       "additionalProperties": false,
@@ -2879,6 +2993,25 @@
         }
       }
     },
+    "ward:csharp/expensive-logging-argument": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/explicit-interface-without-visible-alternative": {
       "type": "object",
       "additionalProperties": false,
@@ -3374,6 +3507,25 @@
       }
     },
     "ward:csharp/generic-list-exposed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/generic-math-interface-implementation": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -120093,6 +120245,7 @@
               "csharp.attribute-argument-without-accessor",
               "csharp.attribute-list-split",
               "csharp.attribute-parentheses",
+              "csharp.attribute-string-literal-unparsable",
               "csharp.attribute-usage-missing",
               "csharp.auto-property-preferred",
               "csharp.await-without-configure-await",
@@ -120124,6 +120277,7 @@
               "csharp.combined-field-declaration",
               "csharp.command-injection",
               "csharp.comparable-operators-missing",
+              "csharp.composite-format-preferred",
               "csharp.compound-assignment",
               "csharp.concrete-type-preferred",
               "csharp.conditional-boolean-literals",
@@ -120131,6 +120285,7 @@
               "csharp.configure-await-suppress-throwing-on-task-result",
               "csharp.const-field-name-pascal-case",
               "csharp.constant-array-argument",
+              "csharp.constant-expected-attribute-misuse",
               "csharp.constant-gcm-nonce",
               "csharp.constant-on-left-of-comparison",
               "csharp.constructor-expression-body",
@@ -120143,9 +120298,11 @@
               "csharp.cookie-missing-same-site",
               "csharp.cookie-missing-secure",
               "csharp.copied-parameter-documentation",
+              "csharp.count-async-instead-of-any-async",
               "csharp.count-instead-of-any",
               "csharp.cref-generic-braces",
               "csharp.cref-prefix-in-documentation",
+              "csharp.cross-platform-intrinsics-preferred",
               "csharp.csrf-protection-disabled",
               "csharp.culture-sensitive-case-conversion",
               "csharp.dangerous-call-in-deserialization-callback",
@@ -120186,6 +120343,7 @@
               "csharp.duplicate-code",
               "csharp.duplicate-enum-value",
               "csharp.duplicate-indexed-element-initialization",
+              "csharp.dynamic-interface-castable-implementation",
               "csharp.ecb-mode",
               "csharp.element-documentation-required",
               "csharp.empty-finalizer-body",
@@ -120215,6 +120373,7 @@
               "csharp.excessive-class-coupling",
               "csharp.excessive-generic-type-parameters",
               "csharp.excessive-inheritance-depth",
+              "csharp.expensive-logging-argument",
               "csharp.explicit-interface-without-visible-alternative",
               "csharp.explicit-tuple-name",
               "csharp.expression-injection",
@@ -120241,6 +120400,7 @@
               "csharp.format-argument-count-mismatch",
               "csharp.general-exception-catch",
               "csharp.generic-list-exposed",
+              "csharp.generic-math-interface-implementation",
               "csharp.global-suppress-message-invalid",
               "csharp.hard-coded-certificate",
               "csharp.hard-coded-credential",
@@ -126205,6 +126365,7 @@
               "csharp.attribute-argument-without-accessor",
               "csharp.attribute-list-split",
               "csharp.attribute-parentheses",
+              "csharp.attribute-string-literal-unparsable",
               "csharp.attribute-usage-missing",
               "csharp.auto-property-preferred",
               "csharp.await-without-configure-await",
@@ -126236,6 +126397,7 @@
               "csharp.combined-field-declaration",
               "csharp.command-injection",
               "csharp.comparable-operators-missing",
+              "csharp.composite-format-preferred",
               "csharp.compound-assignment",
               "csharp.concrete-type-preferred",
               "csharp.conditional-boolean-literals",
@@ -126243,6 +126405,7 @@
               "csharp.configure-await-suppress-throwing-on-task-result",
               "csharp.const-field-name-pascal-case",
               "csharp.constant-array-argument",
+              "csharp.constant-expected-attribute-misuse",
               "csharp.constant-gcm-nonce",
               "csharp.constant-on-left-of-comparison",
               "csharp.constructor-expression-body",
@@ -126255,9 +126418,11 @@
               "csharp.cookie-missing-same-site",
               "csharp.cookie-missing-secure",
               "csharp.copied-parameter-documentation",
+              "csharp.count-async-instead-of-any-async",
               "csharp.count-instead-of-any",
               "csharp.cref-generic-braces",
               "csharp.cref-prefix-in-documentation",
+              "csharp.cross-platform-intrinsics-preferred",
               "csharp.csrf-protection-disabled",
               "csharp.culture-sensitive-case-conversion",
               "csharp.dangerous-call-in-deserialization-callback",
@@ -126298,6 +126463,7 @@
               "csharp.duplicate-code",
               "csharp.duplicate-enum-value",
               "csharp.duplicate-indexed-element-initialization",
+              "csharp.dynamic-interface-castable-implementation",
               "csharp.ecb-mode",
               "csharp.element-documentation-required",
               "csharp.empty-finalizer-body",
@@ -126327,6 +126493,7 @@
               "csharp.excessive-class-coupling",
               "csharp.excessive-generic-type-parameters",
               "csharp.excessive-inheritance-depth",
+              "csharp.expensive-logging-argument",
               "csharp.explicit-interface-without-visible-alternative",
               "csharp.explicit-tuple-name",
               "csharp.expression-injection",
@@ -126353,6 +126520,7 @@
               "csharp.format-argument-count-mismatch",
               "csharp.general-exception-catch",
               "csharp.generic-list-exposed",
+              "csharp.generic-math-interface-implementation",
               "csharp.global-suppress-message-invalid",
               "csharp.hard-coded-certificate",
               "csharp.hard-coded-credential",
@@ -132380,6 +132548,9 @@
             "attribute-parentheses": {
               "$ref": "#/$defs/ward:csharp~1attribute-parentheses"
             },
+            "attribute-string-literal-unparsable": {
+              "$ref": "#/$defs/ward:csharp~1attribute-string-literal-unparsable"
+            },
             "attribute-usage-missing": {
               "$ref": "#/$defs/ward:csharp~1attribute-usage-missing"
             },
@@ -132473,6 +132644,9 @@
             "comparable-operators-missing": {
               "$ref": "#/$defs/ward:csharp~1comparable-operators-missing"
             },
+            "composite-format-preferred": {
+              "$ref": "#/$defs/ward:csharp~1composite-format-preferred"
+            },
             "compound-assignment": {
               "$ref": "#/$defs/ward:csharp~1compound-assignment"
             },
@@ -132493,6 +132667,9 @@
             },
             "constant-array-argument": {
               "$ref": "#/$defs/ward:csharp~1constant-array-argument"
+            },
+            "constant-expected-attribute-misuse": {
+              "$ref": "#/$defs/ward:csharp~1constant-expected-attribute-misuse"
             },
             "constant-gcm-nonce": {
               "$ref": "#/$defs/ward:csharp~1constant-gcm-nonce"
@@ -132530,6 +132707,9 @@
             "copied-parameter-documentation": {
               "$ref": "#/$defs/ward:csharp~1copied-parameter-documentation"
             },
+            "count-async-instead-of-any-async": {
+              "$ref": "#/$defs/ward:csharp~1count-async-instead-of-any-async"
+            },
             "count-instead-of-any": {
               "$ref": "#/$defs/ward:csharp~1count-instead-of-any"
             },
@@ -132538,6 +132718,9 @@
             },
             "cref-prefix-in-documentation": {
               "$ref": "#/$defs/ward:csharp~1cref-prefix-in-documentation"
+            },
+            "cross-platform-intrinsics-preferred": {
+              "$ref": "#/$defs/ward:csharp~1cross-platform-intrinsics-preferred"
             },
             "csrf-protection-disabled": {
               "$ref": "#/$defs/ward:csharp~1csrf-protection-disabled"
@@ -132659,6 +132842,9 @@
             "duplicate-indexed-element-initialization": {
               "$ref": "#/$defs/ward:csharp~1duplicate-indexed-element-initialization"
             },
+            "dynamic-interface-castable-implementation": {
+              "$ref": "#/$defs/ward:csharp~1dynamic-interface-castable-implementation"
+            },
             "ecb-mode": {
               "$ref": "#/$defs/ward:csharp~1ecb-mode"
             },
@@ -132746,6 +132932,9 @@
             "excessive-inheritance-depth": {
               "$ref": "#/$defs/ward:csharp~1excessive-inheritance-depth"
             },
+            "expensive-logging-argument": {
+              "$ref": "#/$defs/ward:csharp~1expensive-logging-argument"
+            },
             "explicit-interface-without-visible-alternative": {
               "$ref": "#/$defs/ward:csharp~1explicit-interface-without-visible-alternative"
             },
@@ -132823,6 +133012,9 @@
             },
             "generic-list-exposed": {
               "$ref": "#/$defs/ward:csharp~1generic-list-exposed"
+            },
+            "generic-math-interface-implementation": {
+              "$ref": "#/$defs/ward:csharp~1generic-math-interface-implementation"
             },
             "global-suppress-message-invalid": {
               "$ref": "#/$defs/ward:csharp~1global-suppress-message-invalid"
