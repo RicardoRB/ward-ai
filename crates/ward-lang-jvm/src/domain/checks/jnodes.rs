@@ -1,10 +1,10 @@
 //! Navigation helpers over Java declarations that several checks share.
+use crate::domain::builtin_pattern::Builtin;
 use super::members;
 use super::support::all_descendants;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, leaf_text, leaves, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const MODIFIER_KINDS: [&str; 3] = ["modifier", "classOrInterfaceModifier", "annotation"];
 
@@ -148,10 +148,9 @@ fn field_declarations(body: &SyntaxNode) -> Vec<&SyntaxNode> {
 
 /// The names of the fields of a class body that are declared as non-empty arrays.
 pub fn array_names(body: &SyntaxNode) -> BTreeSet<String> {
-    let empty = JavaRegex::new(
+    let empty = Builtin::new(
         "=(?:new[\\w.<>?]+(?:\\[])*\\[0](?:\\[])*|new[\\w.<>?]+\\[]\\{}|\\{})[,;]?$",
-    )
-    .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    );
     field_declarations(body)
         .into_iter()
         .filter(|field| {

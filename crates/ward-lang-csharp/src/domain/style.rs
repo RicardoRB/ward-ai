@@ -164,15 +164,23 @@ fn is_default(section: &SyntaxNode) -> bool {
     children(section, "switch_label").any(|l| has_token(l, "default"))
 }
 
-/// What a section yields: `Some(None)` for a return, `Some(Some(target))` for an assignment to a
-/// target followed by `break`, `None` when it is neither.
-fn arm(section: &SyntaxNode) -> Option<Option<Vec<String>>> {
+/// What a section yields.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum Yield {
+    /// A return.
+    Return,
+    /// An assignment to a target, followed by `break`.
+    Assign(Vec<String>),
+}
+
+/// What a section yields, or `None` when it is neither a return nor an assignment and `break`.
+fn arm(section: &SyntaxNode) -> Option<Yield> {
     let body = section_statements(section);
     match body.as_slice() {
-        [only] if only.kind == "return_statement" && only.children.len() == 3 => Some(None),
+        [only] if only.kind == "return_statement" && only.children.len() == 3 => Some(Yield::Return),
         [assign, brk] if brk.kind == "break_statement" => {
             let target = tokens(&assignment_of(assign)?.children[0]);
-            is_plain_place(&target).then_some(Some(target))
+            is_plain_place(&target).then_some(Yield::Assign(target))
         }
         _ => None,
     }
@@ -187,7 +195,7 @@ pub fn switch_expression_preferred(root: &SyntaxNode) -> Vec<Span> {
         .filter(|switch| {
             let sections = switch_sections(switch);
             let arms: Vec<_> = sections.iter().filter(|s| !section_statements(s).iter().all(|st| is_throw(st)) || section_statements(s).is_empty()).map(|s| arm(s)).collect();
-            let kinds: BTreeSet<Option<Vec<String>>> = arms.iter().flatten().cloned().collect();
+            let kinds: BTreeSet<Yield> = arms.iter().flatten().cloned().collect();
             sections.len() >= 3 && sections.iter().any(|s| is_default(s)) && arms.len() >= 2 && arms.iter().all(Option::is_some) && kinds.len() == 1
         })
         .map(|switch| switch.span)

@@ -1,6 +1,7 @@
 //! Checks of calls into APIs that the target declares restricted, internal or pointless: an
 //! `@RestrictedApi` call, a JDK-internal import or call, a constant null check and an empty mock
 //! verification.
+use crate::domain::builtin_pattern::Builtin;
 use super::call_match::call_arguments;
 use super::support::Hit;
 use super::type_compat::{EXPRESSION, expressions};
@@ -276,8 +277,7 @@ pub fn library_need() -> FactNeed {
 /// The finder of `library-call` for a mode.
 pub fn library_call(mode: Mode) -> super::support::TypedFind {
     let literal = Arc::new(
-        JavaRegex::new("\"(?:[^\"\\\\]|\\\\.)*+\"")
-            .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}")),
+        Builtin::new("\"(?:[^\"\\\\]|\\\\.)*+\""),
     );
     Box::new(move |root, types| {
         expressions(root)
@@ -304,7 +304,7 @@ fn empty_mocks(target: &CallTarget, arguments: &[&SyntaxNode]) -> bool {
         && arguments.is_empty()
 }
 
-fn constant_null_check(target: &CallTarget, arguments: &[&SyntaxNode], literal: &JavaRegex) -> bool {
+fn constant_null_check(target: &CallTarget, arguments: &[&SyntaxNode], literal: &Builtin) -> bool {
     let Some(owner) = target.declaring_type.as_ref().map(|t| t.name.as_str()) else {
         return false;
     };

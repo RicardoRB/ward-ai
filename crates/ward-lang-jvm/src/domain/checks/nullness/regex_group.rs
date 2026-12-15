@@ -148,7 +148,7 @@ fn parse(regex: &str) -> Option<(Vec<Frame>, Captures)> {
         zero: false,
     }];
     let mut captures = Captures::new();
-    let mut open = vec![0usize];
+    let mut open = vec![0_usize];
     let mut at = 0;
     while at < chars.len() {
         match chars[at] {

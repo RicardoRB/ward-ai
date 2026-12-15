@@ -1,17 +1,17 @@
 //! What a Kotlin file says about its names: the imports and package, the types of properties,
 //! parameters and function results, the extension functions, and the allow-list collections.
 
+use crate::domain::builtin_pattern::Builtin;
 use super::super::types::TypeNames;
 use super::calls::{created_type, erased_nullability, receiver_of};
 use super::syntax::{child, children, has_token, parts, text, token_text};
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::regex::JavaRegex;
 
-static ALLOW_LIST: LazyLock<JavaRegex> =
+static ALLOW_LIST: LazyLock<Builtin> =
     LazyLock::new(|| regex(r"^(?:setOf|listOf|persistentSetOf|persistentListOf)(?:<[^()]*>)?\("));
-static FACTORY_CALL: LazyLock<JavaRegex> =
+static FACTORY_CALL: LazyLock<Builtin> =
     LazyLock::new(|| regex(r"^([A-Za-z_][\w.]*)\.(\w+)\("));
 const FACTORY_RETURNS: [(&str, &str); 4] = [
     ("org.slf4j.LoggerFactory#getLogger", "org.slf4j.Logger"),
@@ -20,8 +20,8 @@ const FACTORY_RETURNS: [(&str, &str); 4] = [
     ("org.apache.commons.logging.LogFactory#getLog", "org.apache.commons.logging.Log"),
 ];
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn compact(written: &str) -> String {

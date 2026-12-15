@@ -86,7 +86,7 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
-    fn expect(&mut self, expected: char) -> Parsed<()> {
+    fn require(&mut self, expected: char) -> Parsed<()> {
         if !self.at(expected) {
             return Err(self.problem(&format!("expected '{expected}'")));
         }
@@ -169,7 +169,7 @@ impl<'a> Reader<'a> {
         let start = self.position;
         let name = self.name()?;
         self.skip_space();
-        self.expect('=')?;
+        self.require('=')?;
         self.skip_space();
         let quote = if self.at('"') {
             '"'
@@ -217,7 +217,7 @@ impl<'a> Reader<'a> {
             return Err(XmlError::new(format!("end tag does not match {name}"), start));
         }
         self.skip_space();
-        self.expect('>')
+        self.require('>')
     }
 
     fn content_item(&mut self, children: &mut Vec<SyntaxNode>) -> Parsed<()> {

@@ -1,4 +1,5 @@
 //! Access to a `@GuardedBy` field from a method that holds no lock.
+use crate::domain::builtin_pattern::Builtin;
 use super::jnodes::{
     Member, annotation_simple_name, annotation_texts, field_names, holder_modifiers, members_of,
 };
@@ -7,7 +8,6 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const LOCK_CALLS: [&str; 6] = [
     "lock",
@@ -19,8 +19,7 @@ const LOCK_CALLS: [&str; 6] = [
 ];
 
 fn guarded_fields(all: &[Member<'_>]) -> BTreeMap<String, String> {
-    let lock = JavaRegex::new("\"([^\"]*)\"")
-        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    let lock = Builtin::new("\"([^\"]*)\"");
     let mut guarded = BTreeMap::new();
     for member in all.iter().filter(|m| m.node.kind == members::FIELD) {
         let Some(annotation) = annotation_texts(member.holder)

@@ -206,7 +206,7 @@ fn identifiers(inner: &str) -> Option<Vec<String>> {
         word.clear();
         attribute = ch == '.';
     }
-    Some(names).filter(|names| !names.is_empty())
+    (!names.is_empty()).then_some(names)
 }
 
 /// A type alias written as a string although every name in it exists when the line runs.
@@ -220,7 +220,7 @@ pub fn quoted_type_alias(root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView
         let token = text(literal);
         let inner = token.trim_matches(|c| c == '"' || c == '\'');
         let quoted = token.len() == inner.len() + 2 && literal.kind == "STRING";
-        let Some(names) = identifiers(inner).filter(|_| quoted) else { continue };
+        let Some(names) = quoted.then(|| identifiers(inner)).flatten() else { continue };
         let bound = |name: &String| {
             PLAIN.contains(&name.as_str())
                 || scopes.module().bindings.iter().any(|b| {

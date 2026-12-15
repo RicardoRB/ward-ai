@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, TypeMembers, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::builtin_pattern::Builtin;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const OBJECT: &str = "java.lang.Object";
@@ -50,7 +50,7 @@ fn called_names(root: &SyntaxNode) -> BTreeSet<String> {
         .filter(|node| node.kind == "methodCall")
         .map(|node| format!("{}/{}", name_of(node), argument_count(node)))
         .collect();
-    let reference = JavaRegex::new("::([A-Za-z_$][A-Za-z0-9_$]*)").expect("a valid pattern");
+    let reference = Builtin::new("::([A-Za-z_$][A-Za-z0-9_$]*)");
     out.extend(
         reference
             .captures_all(&text(root))

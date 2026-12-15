@@ -1,4 +1,5 @@
 //! Small typed checks: calls on arrays, ignored results, enum use, logging and cookies.
+use crate::domain::builtin_pattern::Builtin;
 use super::jnodes::name;
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants, descendants};
 use std::collections::BTreeSet;
@@ -7,7 +8,6 @@ use ward_analysis_api::domain::types::{
     CallTarget, ConstantValue, FactKind, TypeKind, TypeRef, UnitTypeFacts,
 };
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
@@ -16,8 +16,8 @@ const IDENTIFIER: &str = "identifier";
 const STATEMENT: &str = "statement";
 const SEMICOLON: &str = "';'";
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn is_enum(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {
@@ -243,7 +243,7 @@ fn unsecured(
     call: &SyntaxNode,
     nodes: &[&SyntaxNode],
     types: &UnitTypeFacts,
-    add: &JavaRegex,
+    add: &Builtin,
     responses: &BTreeSet<String>,
 ) -> bool {
     let Some(captured) = add.whole_captures(&text(call)) else {
@@ -300,7 +300,7 @@ fn is_compare_call(operand: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     })
 }
 
-fn is_nonzero_literal(operand: &SyntaxNode, literal: &JavaRegex) -> bool {
+fn is_nonzero_literal(operand: &SyntaxNode, literal: &Builtin) -> bool {
     literal.is_whole_match(&text(operand))
 }
 
@@ -393,7 +393,7 @@ fn same_array(
 fn varargs_array_creator<'a>(
     call: &'a SyntaxNode,
     types: &UnitTypeFacts,
-    array: &JavaRegex,
+    array: &Builtin,
 ) -> Option<&'a SyntaxNode> {
     let target = types.call_target(&call.span).filter(|t| t.is_varargs)?;
     let arguments = super::call_match::call_arguments(call);
@@ -523,7 +523,7 @@ const BYTE_BITS: usize = 8;
 const SUM_PARTS: usize = 3;
 const TYPE_TYPE: &str = "typeType";
 
-fn shifted_by_a_byte(operand: &SyntaxNode, shift: &JavaRegex) -> bool {
+fn shifted_by_a_byte(operand: &SyntaxNode, shift: &Builtin) -> bool {
     shift.captures(&text(operand)).is_some_and(|found| {
         found
             .text(1)

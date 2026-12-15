@@ -51,7 +51,7 @@ impl JdkImage {
     #[must_use]
     pub fn open(path: &Path) -> Option<Self> {
         let mut file = File::open(path).ok()?;
-        let mut header = [0u8; HEADER];
+        let mut header = [0_u8; HEADER];
         file.read_exact(&mut header).ok()?;
         let swap = word(&header, 0, false) != MAGIC;
         if swap && word(&header, 0, true) != MAGIC {
@@ -61,7 +61,7 @@ impl JdkImage {
         let locations_size = word(&header, 20, swap) as usize;
         let strings_size = word(&header, 24, swap) as usize;
         let size = table_length * 8 + locations_size + strings_size;
-        let mut body = vec![0u8; size];
+        let mut body = vec![0_u8; size];
         file.read_exact(&mut body).ok()?;
         let (redirect, rest) = body.split_at(table_length * 4);
         let (offsets, rest) = rest.split_at(table_length * 4);
@@ -123,7 +123,7 @@ impl JvmLibrary for JdkImage {
         if location.compressed != 0 {
             return None;
         }
-        let mut bytes = vec![0u8; usize::try_from(location.size).ok()?];
+        let mut bytes = vec![0_u8; usize::try_from(location.size).ok()?];
         let mut file = self.file.lock().unwrap_or_else(PoisonError::into_inner);
         file.seek(SeekFrom::Start(self.index.content_at + location.offset)).ok()?;
         file.read_exact(&mut bytes).ok()?;
@@ -155,7 +155,7 @@ fn hash(name: &str, seed: u32) -> u32 {
 
 /// Reads the attributes of a location and joins its name back together.
 fn parse_location(index: &Index, start: usize) -> Option<(String, Location)> {
-    let mut attributes = [0u64; 8];
+    let mut attributes = [0_u64; 8];
     let mut at = start;
     loop {
         let data = *index.locations.get(at)?;
@@ -164,7 +164,7 @@ fn parse_location(index: &Index, start: usize) -> Option<(String, Location)> {
             break;
         }
         let length = usize::from(data & 7) + 1;
-        let value = index.locations.get(at + 1..at + 1 + length)?.iter().fold(0u64, |acc, byte| acc << 8 | u64::from(*byte));
+        let value = index.locations.get(at + 1..at + 1 + length)?.iter().fold(0_u64, |acc, byte| acc << 8 | u64::from(*byte));
         *attributes.get_mut(kind)? = value;
         at += 1 + length;
     }

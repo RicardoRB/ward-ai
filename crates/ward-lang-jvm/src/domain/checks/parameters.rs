@@ -5,7 +5,7 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::builtin_pattern::Builtin;
 
 const EXPRESSION: &str = "expression";
 const BLOCK: &str = "block";
@@ -14,8 +14,8 @@ const PARAMETER: &str = "formalParameter";
 const PARAMETER_ID: &str = "variableDeclaratorId";
 const WRAPPED: usize = 3;
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).expect("a valid built-in pattern")
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn escaped(name: &str) -> String {

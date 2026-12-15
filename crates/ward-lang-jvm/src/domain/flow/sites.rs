@@ -1,6 +1,7 @@
 //! The flow sites of Java nodes: calls, member reads and writes, literals, parameters with
 //! annotations and the synthetic sites that mark what a call does to its value.
 
+use crate::domain::builtin_pattern::Builtin;
 use super::accesses::Accesses;
 use super::calls::{
     DECODED_URI, PRIMITIVE, PROPERTY, REQUEST_URI, arguments_of, called_name, created_type,
@@ -20,7 +21,6 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const OPAQUE: [&str; 2] = ["lambdaExpression", "classBody"];
 const MEMBER_PARTS: usize = 3;
@@ -33,11 +33,11 @@ const SAFE_YAML: &str = "org.yaml.snakeyaml.Yaml#safe-constructor";
 const SAFE_YAML_LOAD: &str = "<safe-yaml-load>";
 const YAML_LOADS: [&str; 3] = ["load", "loadAll", "loadAs"];
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
-static IDENTIFIER: LazyLock<JavaRegex> = LazyLock::new(|| regex(r"[A-Za-z_$][\w$]*"));
+static IDENTIFIER: LazyLock<Builtin> = LazyLock::new(|| regex(r"[A-Za-z_$][\w$]*"));
 
 /// What the lowering has learned about the names of one body.
 #[derive(Default)]

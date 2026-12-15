@@ -169,7 +169,7 @@ pub(super) fn nullable_to_array(unit: &Unit<'_>) -> Vec<Hit> {
 fn arrays(ty: &Type<'_>, method: &Method<'_>) -> BTreeMap<String, bool> {
     let mut arrays = BTreeMap::new();
     for field in &ty.fields {
-        arrays.insert(field.name.clone(), field.array && !field.notes.nullable());
+        arrays.insert(field.name.clone(), field.array() && !field.notes.nullable());
     }
     for param in &method.params {
         let declared = first(param.node, "typeType");

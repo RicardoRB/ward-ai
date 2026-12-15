@@ -65,12 +65,19 @@ pub struct BinaryRule {
     pub types: BTreeMap<String, Range>,
     /// Whether the right operand must have one of the types as well.
     pub both: bool,
-    /// Whether an expression whose two operands are constants that are not negative is left out.
-    pub skip_non_negative_constants: bool,
     /// Whether a type that either operand has counts, not only the left one.
     pub either_operand: bool,
-    /// Whether an expression that a cast to one of the types narrows is left out.
-    pub skip_narrowing_cast: bool,
+    /// The expressions that are left out.
+    pub skips: Skips,
+}
+
+/// The expressions `binary-operand-type` leaves out.
+#[derive(Clone, Copy)]
+pub struct Skips {
+    /// An expression whose two operands are constants that are not negative.
+    pub non_negative_constants: bool,
+    /// An expression that a cast to one of the types narrows.
+    pub narrowing_cast: bool,
 }
 
 /// Reports `left op right` when the left type is listed and the right literal is out of range.
@@ -79,7 +86,7 @@ pub fn binary_operand_type(rule: BinaryRule) -> TypedFind {
         visits(root, &|kind| kind == EXPRESSION)
             .into_iter()
             .filter(|visit| reported(visit.node, &rule, facts))
-            .filter(|visit| !(rule.skip_narrowing_cast && narrowed(&visit.ancestors, &rule)))
+            .filter(|visit| !(rule.skips.narrowing_cast && narrowed(&visit.ancestors, &rule)))
             .map(|visit| visit.node.span)
             .collect()
     })
@@ -139,7 +146,7 @@ fn reported(node: &SyntaxNode, rule: &BinaryRule, facts: &UnitTypeFacts) -> bool
                 .is_some_and(|ty| rule.types.contains_key(&ty.name)))
                 && outside_range(right, *range)
         })
-        && !(rule.skip_non_negative_constants
+        && !(rule.skips.non_negative_constants
             && non_negative(left, facts)
             && non_negative(right, facts))
 }

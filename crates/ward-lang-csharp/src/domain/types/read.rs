@@ -31,12 +31,12 @@ impl Declared {
         self.usage.read_file(tree);
         if let Some(unit) = child(tree, "compilation_unit") {
             let usings = implicit.iter().map(|namespace| Using::Namespace(namespace.clone())).collect();
-            let mut levels = Arc::new(vec![Level { namespace: String::new(), usings }]);
+            let mut levels = Arc::from([Level { namespace: String::new(), usings }]);
             self.container(path, unit, &mut levels);
         }
     }
 
-    fn container(&mut self, path: &str, node: &SyntaxNode, levels: &mut Arc<Vec<Level>>) {
+    fn container(&mut self, path: &str, node: &SyntaxNode, levels: &mut Arc<[Level]>) {
         for member in children(node, "namespace_member_declaration") {
             for declaration in &member.children {
                 match declaration.kind.as_str() {
@@ -57,17 +57,17 @@ impl Declared {
     }
 
     /// Adds the levels of a namespace declaration: `A.B` is `A` then `A.B`.
-    fn enter(&mut self, declaration: &SyntaxNode, levels: &mut Arc<Vec<Level>>) {
+    fn enter(&mut self, declaration: &SyntaxNode, levels: &mut Arc<[Level]>) {
         let written = child(declaration, "qualified_identifier").map(text).unwrap_or_default();
         let mut prefix = current(levels).to_owned();
         for part in written.split('.').filter(|part| !part.is_empty()) {
             prefix = join(&prefix, part);
             self.namespaces.insert(prefix.clone());
-            Arc::make_mut(levels).push(Level { namespace: prefix.clone(), usings: Vec::new() });
+            *levels = levels.iter().cloned().chain([Level { namespace: prefix.clone(), usings: Vec::new() }]).collect();
         }
     }
 
-    fn using(&mut self, directive: &SyntaxNode, levels: &mut Arc<Vec<Level>>) {
+    fn using(&mut self, directive: &SyntaxNode, levels: &mut Arc<[Level]>) {
         let using = if has_token(directive, "static") {
             child(directive, "namespace_or_type_name").map(|n| Using::Static(text(n)))
         } else if let Some(alias) = name(directive) {
@@ -78,8 +78,13 @@ impl Declared {
         let Some(using) = using else { return };
         if has_token(directive, "global") {
             self.global_usings.push(using);
-        } else if let Some(level) = Arc::make_mut(levels).last_mut() {
-            level.usings.push(using);
+        } else {
+            // shortcut: rebuilds the levels of the file for each using, which are few; share the tail if a file ever holds thousands.
+            let mut all = levels.to_vec();
+            if let Some(level) = all.last_mut() {
+                level.usings.push(using);
+            }
+            *levels = Arc::from(all);
         }
     }
 
@@ -157,13 +162,13 @@ impl Declared {
 
 /// Where a type is declared.
 struct Site<'a> {
-    levels: &'a Arc<Vec<Level>>,
+    levels: &'a Arc<[Level]>,
     outer: &'a [String],
     params: &'a [String],
     container: &'a str,
 }
 
-fn current(levels: &Arc<Vec<Level>>) -> &str {
+fn current(levels: &Arc<[Level]>) -> &str {
     levels.last().map_or("", |level| level.namespace.as_str())
 }
 

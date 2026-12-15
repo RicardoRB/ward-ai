@@ -255,7 +255,7 @@ fn a_failed_item_ends_the_call() {
     let limit = WorkLimit::new(2).unwrap();
     let items: Vec<usize> = (0..50).collect();
     limit.map(&items, |item| {
-        assert!(*item != 3, "item failed");
+        assert_ne!(*item, 3, "item failed");
         *item
     });
 }

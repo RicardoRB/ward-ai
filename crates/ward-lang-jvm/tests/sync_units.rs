@@ -70,7 +70,7 @@ fn a_lock_on_this_inside_a_method_counts_as_locked() {
 
 #[test]
 fn fields_that_cannot_be_inconsistent_are_left_out() {
-    assert!(with("void bad() { n = 5; }").len() == 1);
+    assert_eq!(with("void bad() { n = 5; }").len(), 1);
     for modifier in ["public", "volatile", "final", "static"] {
         let text = BASE.replace("private int n;", &format!("{modifier} int n = 0;"));
         assert!(reports(&format!("{text}void bad() {{ n = 5; }}\n}}\n")).is_empty(), "{modifier}");

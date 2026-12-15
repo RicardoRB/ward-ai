@@ -142,7 +142,7 @@ pub fn unused_private_field(unread: bool) -> FindBoxed {
             {
                 let own = accesses.accesses_to(&field.name);
                 let read = own.iter().any(|a| a.usage == Use::Read);
-                let touched = field.initialized || !own.is_empty();
+                let touched = field.initializer.is_set() || !own.is_empty();
                 let flagged = if unread { touched && !read } else { !touched };
                 if flagged && !named_elsewhere(root, &field.name, &own) {
                     hits.push(Hit::with(field.declarator.span, field.name.clone()));

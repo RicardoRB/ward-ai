@@ -1,4 +1,5 @@
 //! Checks on the fields a class declares: immutable, singular and uninitialized fields.
+use crate::domain::builtin_pattern::Builtin;
 use super::jnodes::{field_names, holder_modifiers, kid};
 use super::jsyntax::{annotations_of, assignment_target, assignments};
 use super::members::{self, FIELD};
@@ -6,7 +7,6 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{Visit, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const CLASS: &str = "classDeclaration";
 const EXPRESSION: &str = "expression";
@@ -41,8 +41,8 @@ const BRANCH_TOKENS: [&str; 6] = ["'if'", "'while'", "'for'", "'do'", "'switch'"
 const THIS_PREFIX: usize = 5;
 const CONSTRUCTOR_PATH: usize = 4;
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn quoted(name: &str) -> String {
@@ -70,7 +70,7 @@ fn declarator_name(declarator: &SyntaxNode) -> Option<String> {
         .map(text)
 }
 
-fn is_assigned_by(pattern: &JavaRegex, node: &SyntaxNode) -> bool {
+fn is_assigned_by(pattern: &Builtin, node: &SyntaxNode) -> bool {
     pattern.is_match(&text(node))
 }
 

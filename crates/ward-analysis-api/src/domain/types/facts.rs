@@ -181,15 +181,23 @@ pub struct TypeMembers {
     pub components: Vec<TypeComponent>,
 }
 
-/// What the whole project shows of a type it declares, which no single file shows. A fact that
-/// cannot be settled is given as the answer that silences the rules that read it.
+/// Whether the project derives from a type or makes instances of it. A fact that cannot be settled is
+/// given as the answer that silences the rules that read it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct TypeReach {
+pub struct TypeInstances {
     /// Whether another type of the project derives from it, or may (a base it cannot resolve has its name).
     pub derived: bool,
     /// Whether the project names it where an instance can be made: `new`, `typeof`, a type
     /// argument, or a `new()` whose type the context does not say.
     pub constructed: bool,
+}
+
+/// What the whole project shows of a type it declares, which no single file shows. A fact that
+/// cannot be settled is given as the answer that silences the rules that read it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct TypeReach {
+    /// How the project derives from it and makes instances of it.
+    pub instances: TypeInstances,
     /// Whether the assembly shows its internal types to another assembly.
     pub internals_visible: bool,
     /// Whether its simple name is the name of a namespace of the framework, ignoring case.

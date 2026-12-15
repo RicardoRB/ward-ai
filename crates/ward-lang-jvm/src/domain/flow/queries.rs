@@ -1,9 +1,9 @@
 //! Strings built from a constant host and a query: concatenations and `format` calls.
 
+use crate::domain::builtin_pattern::Builtin;
 use super::syntax::{parts, text};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) const NAME: &str = "<constant-host-query>";
 /// The site of the values that follow a literal with a `?` or `#` in a built address, whatever
@@ -12,12 +12,12 @@ pub(super) const VALUES_NAME: &str = "<url-query-values>";
 const LITERAL: &str = r#"^"((?:[^"\\]|\\.)*+)"$"#;
 const CONSTANT_BASE: &str = r"^https?://[^/?#\s\\@]+(?:[^?#\s]*)[?#]";
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
-static LITERAL_PATTERN: LazyLock<JavaRegex> = LazyLock::new(|| regex(LITERAL));
-static CONSTANT_BASE_PATTERN: LazyLock<JavaRegex> = LazyLock::new(|| regex(CONSTANT_BASE));
+static LITERAL_PATTERN: LazyLock<Builtin> = LazyLock::new(|| regex(LITERAL));
+static CONSTANT_BASE_PATTERN: LazyLock<Builtin> = LazyLock::new(|| regex(CONSTANT_BASE));
 
 fn literal_of(written: &str) -> Option<String> {
     LITERAL_PATTERN

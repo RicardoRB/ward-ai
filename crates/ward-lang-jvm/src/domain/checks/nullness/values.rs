@@ -81,7 +81,7 @@ fn non_null_field(ty: &Type<'_>, target: &SyntaxNode, hidden: &BTreeSet<String>)
     ty.fields.iter().any(|field| {
         field.name == name
             && !(plain && hidden.contains(&name))
-            && non_null(&field.notes, ty.marked, field.primitive)
+            && non_null(&field.notes, ty.marked, field.primitive())
     })
 }
 

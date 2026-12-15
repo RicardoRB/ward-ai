@@ -87,7 +87,7 @@ fn is_word(c: char) -> bool {
 
 /// The offset of the parenthesis that closes the one at `open`.
 fn closing(text: &[char], open: usize) -> Option<usize> {
-    let mut depth = 0usize;
+    let mut depth = 0_usize;
     for (index, &current) in text.iter().enumerate().skip(open) {
         if current == '(' {
             depth += 1;

@@ -1,6 +1,6 @@
 //! Checks over how the members of a class use its fields.
 use super::field_accesses::{
-    Access, Field, FieldAccesses, MemberKind, Use, lombok_annotations, writes_fields,
+    Access, Field, FieldAccesses, Initializer, MemberKind, Use, lombok_annotations, writes_fields,
 };
 use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
@@ -50,7 +50,7 @@ fn eligible(field: &Field<'_>) -> bool {
 
 fn never_written(field: &Field<'_>, accesses: &FieldAccesses<'_>) -> bool {
     eligible(field)
-        && !field.initialized
+        && !field.initializer.is_set()
         && accesses
             .accesses_to(&field.name)
             .iter()
@@ -79,9 +79,9 @@ fn null_only(accesses: &FieldAccesses<'_>) -> Vec<Hit> {
     for field in &accesses.fields {
         let uses = accesses.accesses_to(&field.name);
         let writes_value = uses.iter().any(|u| u.usage == Use::Write)
-            || (field.initialized && !field.initialized_with_null);
+            || field.initializer == Initializer::Value;
         let writes_null =
-            field.initialized_with_null || uses.iter().any(|u| u.usage == Use::WriteNull);
+            (field.initializer == Initializer::Null) || uses.iter().any(|u| u.usage == Use::WriteNull);
         if eligible(field) && writes_null && !writes_value && !reads(field, accesses).is_empty() {
             hits.push(Hit::with(field.declarator.span, field.name.clone()));
         }
@@ -122,7 +122,7 @@ fn candidates(accesses: &FieldAccesses<'_>) -> BTreeSet<String> {
     accesses
         .fields
         .iter()
-        .filter(|f| !f.initialized && !f.is_static && !f.annotated && !set_up.contains(&f.name))
+        .filter(|f| !f.initializer.is_set() && !f.is_static && !f.annotated && !set_up.contains(&f.name))
         .map(|f| f.name.clone())
         .collect()
 }
@@ -156,7 +156,7 @@ fn local_masks(type_node: &SyntaxNode, accesses: &FieldAccesses<'_>) -> Vec<Hit>
     let unwritten: BTreeSet<&str> = accesses
         .fields
         .iter()
-        .filter(|f| !f.initialized && !f.annotated)
+        .filter(|f| !f.initializer.is_set() && !f.annotated)
         .filter(|f| {
             accesses
                 .accesses_to(&f.name)

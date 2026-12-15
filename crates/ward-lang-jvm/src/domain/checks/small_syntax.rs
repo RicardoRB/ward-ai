@@ -1,14 +1,14 @@
 //! Small checks over blocks and methods: ignored `putIfAbsent`, overridable security checks, static calls through instances.
+use crate::domain::builtin_pattern::Builtin;
 use super::jnodes::{Member, holder_modifiers, kid, kids, members_of, name};
 use super::members;
 use super::support::{FindBoxed, Hit, TypedHitFind, all_descendants};
 use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn used_after(later: &[&ward_analysis_api::domain::ir::SyntaxNode], variable: &str) -> bool {
@@ -47,7 +47,7 @@ fn overridable(member: &Member<'_>) -> bool {
 
 /// Whether an expression below `holder` starts with the call; the same words in a string or a comment
 /// are no expression of that shape.
-fn calls_a_check(holder: &ward_analysis_api::domain::ir::SyntaxNode, check: &JavaRegex) -> bool {
+fn calls_a_check(holder: &ward_analysis_api::domain::ir::SyntaxNode, check: &Builtin) -> bool {
     all_descendants(holder)
         .into_iter()
         .any(|node| node.kind == "expression" && check.is_match(&text(node)))

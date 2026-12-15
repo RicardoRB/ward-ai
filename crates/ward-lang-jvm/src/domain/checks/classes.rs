@@ -1,4 +1,5 @@
 //! Java checks on the shape of classes: constructors, equals, loggers, injection.
+use crate::domain::builtin_pattern::Builtin;
 use super::jnodes::{
     annotation_texts, array_names, field_names, imported, is_object, kid, members_of, methods_of,
     modifiers, name, parameter_types, resolves, simple_name,
@@ -8,12 +9,11 @@ use super::members;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const CLASS: &str = "classDeclaration";
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn classes(root: &SyntaxNode) -> Vec<&SyntaxNode> {

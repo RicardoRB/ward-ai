@@ -8,12 +8,12 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::FactKind;
 use ward_analysis_engine::domain::rule::FactNeed;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::builtin_pattern::Builtin;
 
 const CLASS: &str = "classDeclaration";
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).expect("a valid built-in pattern")
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn is_test_annotation(annotation: &str) -> bool {

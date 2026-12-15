@@ -1,4 +1,5 @@
 //! Checks on static initialization order, assisted parameters, nested class fields and static writes.
+use crate::domain::builtin_pattern::Builtin;
 use super::jnodes::{
     field_names, holder_modifiers, kid, kids, members_of, modifiers, parameter_types,
 };
@@ -9,12 +10,11 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const CLASS: &str = "classDeclaration";
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn has_modifier(member: &SyntaxNode, name: &str) -> bool {

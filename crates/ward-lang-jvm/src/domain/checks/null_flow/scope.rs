@@ -23,21 +23,24 @@ const MEMBERS: [&str; 4] = [
 const CONSTRUCTOR: &str = "constructorDeclaration";
 const FINAL: &str = "final";
 
+/// Which bodies a call of a method can reach.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Dispatch {
+    /// A private or static method, or a constructor: the call has one target.
+    Nonvirtual,
+    /// A final method, or one of a type no class can extend: every target is this method.
+    Closed,
+    /// A method a subclass may override.
+    Open,
+}
+
 /// A method or constructor.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Method {
     /// Whether it must not return null.
     pub non_null_return: bool,
-    /// Whether it is static.
-    pub is_static: bool,
-    /// Whether it is private.
-    pub is_private: bool,
-    /// Whether it is final.
-    pub is_final: bool,
-    /// Whether it is a constructor.
-    pub constructor: bool,
-    /// Whether no other class can extend its type: final, enum or record.
-    pub closed_type: bool,
+    /// Which bodies a call reaches.
+    pub dispatch: Dispatch,
 }
 
 /// The declarations of one file.
@@ -123,13 +126,16 @@ fn method(visit: &Visit<'_>) -> Method {
         .find(|node| node.kind == "classBodyDeclaration");
     let held = entry.map(|entry| modifiers(entry)).unwrap_or_default();
     let has = |word: &str| held.iter().any(|modifier| modifier == word);
+    let dispatch = if has("static") || has("private") || visit.node.kind == CONSTRUCTOR {
+        Dispatch::Nonvirtual
+    } else if has(FINAL) || closed(up) {
+        Dispatch::Closed
+    } else {
+        Dispatch::Open
+    };
     Method {
         non_null_return: entry.is_some_and(|entry| non_null(entry)),
-        is_static: has("static"),
-        is_private: has("private"),
-        is_final: has(FINAL),
-        constructor: visit.node.kind == CONSTRUCTOR,
-        closed_type: closed(up),
+        dispatch,
     }
 }
 

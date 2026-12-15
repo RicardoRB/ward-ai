@@ -61,16 +61,33 @@ pub enum Use {
     Write,
 }
 
+/// What a field is initialized with.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Initializer {
+    /// Nothing.
+    Missing,
+    /// The literal `null`.
+    Null,
+    /// Another value.
+    Value,
+}
+
+impl Initializer {
+    /// Whether the field is initialized at all.
+    #[must_use]
+    pub fn is_set(self) -> bool {
+        self != Self::Missing
+    }
+}
+
 /// One field declarator of the class.
 pub struct Field<'a> {
     /// The name.
     pub name: String,
     /// The declarator node.
     pub declarator: &'a SyntaxNode,
-    /// Whether it has an initializer.
-    pub initialized: bool,
-    /// Whether the initializer is the literal `null`.
-    pub initialized_with_null: bool,
+    /// What initializes it.
+    pub initializer: Initializer,
     /// Whether it is private.
     pub is_private: bool,
     /// Whether it is static.
@@ -218,8 +235,11 @@ fn field_of<'a>(declarator: &'a SyntaxNode, modifiers: &[String]) -> Field<'a> {
     Field {
         name,
         declarator,
-        initialized: initializer.is_some(),
-        initialized_with_null: initializer.is_some_and(|i| text(i) == NULL),
+        initializer: match initializer {
+            None => Initializer::Missing,
+            Some(i) if text(i) == NULL => Initializer::Null,
+            Some(_) => Initializer::Value,
+        },
         is_private: modifiers.iter().any(|m| m == "private"),
         is_static: modifiers.iter().any(|m| m == "static"),
         annotated: modifiers.iter().any(|m| m.starts_with('@')),

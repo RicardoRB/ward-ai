@@ -306,10 +306,10 @@ fn unused_async(root: &SyntaxNode) -> Vec<Hit> {
 }
 
 fn cancel_scope_no_checkpoint(root: &SyntaxNode) -> Vec<Hit> {
+    const SCOPES: [&str; 5] = ["fail_after", "fail_at", "move_on_after", "move_on_at", "CancelScope"];
     if !imports_module(root, "trio") && !imports_module(root, "anyio") {
         return Vec::new();
     }
-    const SCOPES: [&str; 5] = ["fail_after", "fail_at", "move_on_after", "move_on_at", "CancelScope"];
     let mut found = Vec::new();
     for visit in of_kinds(root, &["with_stmt"]) {
         if visit.ancestors.last().is_some_and(|p| p.kind == "async_stmt") {

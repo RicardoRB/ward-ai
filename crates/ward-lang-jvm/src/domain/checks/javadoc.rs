@@ -1,11 +1,11 @@
 //! Checks on the block tags and text of Javadoc comments.
+use crate::domain::builtin_pattern::Builtin;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{
     Visit, first_descendant, leaf_text, leaves, text, visits,
 };
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const OPEN: &str = "/**";
 const CLOSE: &str = "*/";
@@ -17,8 +17,8 @@ pub(super) const MODIFIER_KINDS: [&str; 4] = [
     "annotation",
 ];
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 pub(super) fn comment_text(node: &SyntaxNode) -> &str {

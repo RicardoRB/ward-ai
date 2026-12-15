@@ -61,6 +61,7 @@ impl<'o> Draft<'o> {
         }
     }
 
+    #[must_use]
     pub fn signature(mut self, type_parameters: Vec<ApiTypeParameter>, parameters: Vec<ApiParameter>, type_ref: ApiTypeRef) -> Self {
         self.type_parameters = type_parameters;
         self.parameters = parameters;
@@ -68,18 +69,21 @@ impl<'o> Draft<'o> {
         self
     }
 
+    #[must_use]
     pub fn varargs(mut self, value: bool) -> Self {
         self.varargs = value;
         self
     }
 
     /// Marks a member that has no body, so an interface member of it is abstract.
+    #[must_use]
     pub fn bodyless(mut self, value: bool) -> Self {
         self.bodyless = value;
         self
     }
 
     /// Marks a constant: a static field that cannot be reassigned.
+    #[must_use]
     pub fn constant(mut self) -> Self {
         self.constant = true;
         self

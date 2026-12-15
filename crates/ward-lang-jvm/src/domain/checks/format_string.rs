@@ -1,4 +1,5 @@
 //! The `format-string` check: a format literal against the arguments given for it.
+use crate::domain::builtin_pattern::Builtin;
 use super::call_match::call_arguments;
 use super::format_constants;
 use super::support::{Hit, TypedHitFind};
@@ -6,7 +7,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{ConstantValue, FactKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
@@ -51,8 +51,8 @@ impl Spec {
     }
 }
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn specifiers(format: &str) -> Vec<Spec> {

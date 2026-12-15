@@ -1,5 +1,6 @@
 //! Checks on the block tags and inline tags of Javadoc: where a tag may stand, which tags exist,
 //! and the forms of a tag that Javadoc cannot read.
+use crate::domain::builtin_pattern::Builtin;
 use super::javadoc::{
     MODIFIER_KINDS, Row, Tag, documented_by, first_word, is_javadoc, kinds_of, methods,
     parameter_names, rows_of, tags_of,
@@ -7,10 +8,9 @@ use super::javadoc::{
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::visits;
-use ward_analysis_engine::domain::regex::JavaRegex;
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn javadocs(root: &SyntaxNode) -> Vec<&SyntaxNode> {

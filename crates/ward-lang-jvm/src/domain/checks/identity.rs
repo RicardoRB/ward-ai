@@ -1,10 +1,10 @@
 //! Checks on the type of a lock or of the operands of an identity comparison.
+use crate::domain::builtin_pattern::Builtin;
 use super::support::TypedFind;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{Visit, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
@@ -62,8 +62,7 @@ pub fn equality_need() -> FactNeed {
 /// Reports `a == b` and `a != b` when both operands have a listed type; `*` stands for any
 /// reference type except classes, enums and threads, and nothing is reported inside `equals`.
 pub fn reference_equality(types: BTreeSet<String>) -> TypedFind {
-    let stream = JavaRegex::new("^(?:java\\.lang\\.)?System\\.(?:in|out|err)$")
-        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    let stream = Builtin::new("^(?:java\\.lang\\.)?System\\.(?:in|out|err)$");
     Box::new(move |root, facts| {
         visits(root, &|kind| kind == EXPRESSION)
             .into_iter()
@@ -92,7 +91,7 @@ fn in_equals(visit: &Visit) -> bool {
 
 fn listed(
     types: &BTreeSet<String>,
-    stream: &JavaRegex,
+    stream: &Builtin,
     operand: &SyntaxNode,
     facts: &UnitTypeFacts,
 ) -> bool {
@@ -110,7 +109,7 @@ fn listed(
 }
 
 fn any_reference(
-    stream: &JavaRegex,
+    stream: &Builtin,
     operand: &SyntaxNode,
     ty: &TypeRef,
     facts: &UnitTypeFacts,

@@ -1,11 +1,11 @@
 //! Double-checked locking on a volatile field that publishes a partly built object: inside the
 //! inner null test, the field is assigned and then used again, by a field store or an array
 //! store through it, before the lock is released. Primitive and `String` fields are skipped.
+use crate::domain::builtin_pattern::Builtin;
 use super::jnodes::{field_names, members_of};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const NOT_REFERENCES: [&str; 9] = [
     "int", "long", "short", "byte", "char", "boolean", "float", "double", "String",
@@ -13,8 +13,8 @@ const NOT_REFERENCES: [&str; 9] = [
 const CONDITION_AT: usize = 2;
 const THEN_AT: usize = 4;
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 /// The finder of the `partial-construction` check; `{value}` is the field name.
@@ -77,7 +77,7 @@ fn in_class(class: &SyntaxNode, field: &str, hits: &mut Vec<Hit>) {
     }
 }
 
-fn tests_null(node: &SyntaxNode, test: &JavaRegex) -> bool {
+fn tests_null(node: &SyntaxNode, test: &Builtin) -> bool {
     let parts = &node.children;
     node.kind == "statement"
         && parts.len() > CONDITION_AT

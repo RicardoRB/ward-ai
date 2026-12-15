@@ -11,7 +11,7 @@ use super::common::{check_of, dependencies, engine, repository, rules};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::domain::check::is_generated_source;
 use ward_analysis_engine::application::rule::CheckRegistry;
 use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
@@ -112,45 +112,12 @@ fn write_report(report: &str, old: &str, files: usize, places: &std::collections
     fs::write(repository().join("testdata/benchmark").join(report), text).expect("report written");
 }
 
-fn verify(folder: &str, report: &str) {
-    verify_all(&[("", folder)], report);
-}
+type Lines = BTreeMap<String, std::collections::BTreeSet<(String, usize)>>;
 
-/// One report over several projects: a project with a name has its files listed as `<name>/<path>`.
-fn verify_all(projects: &[(&str, &str)], report: &str) {
-    if std::env::var_os("WARD_CORPUS_PYTHON").is_none() {
-        return;
-    }
-    let roots: Vec<_> = projects.iter().map(|(name, folder)| (if name.is_empty() { String::new() } else { format!("{name}/") }, repository().join("target/corpus/out").join(folder))).collect();
-    let units: Vec<SourceUnit> = roots.iter().flat_map(|(prefix, root)| sources(root, prefix)).collect();
-    let rules = selected();
-    let registry = CheckRegistry::new(python_providers()).expect("registry");
-    let (runner, frontends) = engine(registry);
-    let result = runner.run(&units, &frontends, &rules);
-    let mut found: BTreeMap<String, std::collections::BTreeSet<(String, usize)>> = BTreeMap::new();
-    let project = runner.run_project(&units, &frontends, &rules);
-    // Graph rules (`cyclic-import`) run only in the gate, not in the corpus run that the committed
-    // reports come from, so they are left out here; their fixtures and gate tests cover them.
-    let symbol_rules: Vec<RuleDefinition> = rules
-        .iter()
-        .filter(|rule| rule.id() != "ward:python/cyclic-import")
-        .cloned()
-        .collect();
-    let symbols = runner.run_symbols(
-        &units,
-        &frontends,
-        &dependencies(),
-        &symbol_rules,
-        &roots.iter().flat_map(|(prefix, root)| templates(root).into_iter().map(move |(name, text)| (format!("{prefix}{name}"), text))).collect(),
-    );
-    let duplicates = runner.run_duplicates(&units, &frontends, &rules);
-    if std::env::var_os("WARD_CORPUS_MESSAGES").is_some() {
-        for finding in &symbols {
-            eprintln!("  message {}: {}", finding.rule_id(), finding.message());
-        }
-    }
-    let all = || result.findings().iter().chain(&project).chain(&symbols).chain(&duplicates);
-    for finding in all() {
+/// The file and line of each finding, by rule.
+fn finding_lines<'a>(findings: impl Iterator<Item = &'a AnalysisFinding>) -> Lines {
+    let mut found = Lines::new();
+    for finding in findings {
         found
             .entry(finding.rule_id().to_owned())
             .or_default()
@@ -159,43 +126,19 @@ fn verify_all(projects: &[(&str, &str)], report: &str) {
                 finding.line().unwrap_or(0),
             ));
     }
-    let text = fs::read_to_string(
-        repository()
-            .join("testdata/benchmark")
-            .join(report),
-    )
-    .expect("report");
-    let (files, counts) = committed(&text);
-    let not_run: Vec<_> = result
-        .not_run()
-        .iter()
-        .map(|rule| rule.rule_id.as_str())
-        .collect();
-    let known: Vec<String> = CheckRegistry::new(python_providers())
-        .expect("registry")
-        .names()
-        .iter()
-        .map(|name| (*name).to_owned())
-        .collect();
-    // A rule that did not compile has no matcher yet (the measure bodies, the clone detector).
-    let uncompiled: Vec<_> = result
-        .execution_errors()
-        .iter()
-        .filter(|error| error.path.is_none())
-        .filter_map(|error| error.rule_id.as_deref())
-        .collect();
-    let pending: Vec<_> = rules
-        .iter()
-        .filter(|rule| {
-            let check = check_of(rule);
-            uncompiled.contains(&rule.id())
-                || (!check.is_empty() && check != "forbidden-node" && !known.contains(&check))
-        })
-        .map(RuleDefinition::id)
-        .collect();
+    found
+}
+
+/// The rules whose finding count differs from the committed one, and how many match.
+fn compare_counts(
+    rules: &[RuleDefinition],
+    pending: &[&str],
+    found: &Lines,
+    counts: &BTreeMap<String, usize>,
+) -> (Vec<String>, usize) {
     let mut differing = Vec::new();
     let mut matching = 0;
-    for rule in &rules {
+    for rule in rules {
         if pending.contains(&rule.id()) {
             continue;
         }
@@ -210,6 +153,82 @@ fn verify_all(projects: &[(&str, &str)], report: &str) {
             eprintln!("  at {}: {:?}", rule.id(), found.get(rule.id()));
         }
     }
+    (differing, matching)
+}
+
+fn verify(folder: &str, report: &str) {
+    verify_all(&[("", folder)], report);
+}
+
+/// The rules that cannot be compared yet: not compiled, or with a check that is not registered.
+fn pending_ids<'r>(rules: &'r [RuleDefinition], uncompiled: &[&str]) -> Vec<&'r str> {
+    let known: Vec<String> = CheckRegistry::new(python_providers())
+        .expect("registry")
+        .names()
+        .iter()
+        .map(|name| (*name).to_owned())
+        .collect();
+    rules
+        .iter()
+        .filter(|rule| {
+            let check = check_of(rule);
+            uncompiled.contains(&rule.id())
+                || (!check.is_empty() && check != "forbidden-node" && !known.contains(&check))
+        })
+        .map(RuleDefinition::id)
+        .collect()
+}
+
+/// One report over several projects: a project with a name has its files listed as `<name>/<path>`.
+fn verify_all(projects: &[(&str, &str)], report: &str) {
+    if std::env::var_os("WARD_CORPUS_PYTHON").is_none() {
+        return;
+    }
+    let roots: Vec<_> = projects.iter().map(|(name, folder)| (if name.is_empty() { String::new() } else { format!("{name}/") }, repository().join("target/corpus/out").join(folder))).collect();
+    let units: Vec<SourceUnit> = roots.iter().flat_map(|(prefix, root)| sources(root, prefix)).collect();
+    let rules = selected();
+    let (runner, frontends) = engine(CheckRegistry::new(python_providers()).expect("registry"));
+    let result = runner.run(&units, &frontends, &rules);
+    let project = runner.run_project(&units, &frontends, &rules);
+    // Graph rules (`cyclic-import`) run only in the gate, not in the corpus run that the committed
+    // reports come from, so they are left out here; their fixtures and gate tests cover them.
+    let symbol_rules: Vec<RuleDefinition> = rules.iter().filter(|rule| rule.id() != "ward:python/cyclic-import").cloned().collect();
+    let symbols = runner.run_symbols(
+        &units,
+        &frontends,
+        &dependencies(),
+        &symbol_rules,
+        &roots.iter().flat_map(|(prefix, root)| templates(root).into_iter().map(move |(name, text)| (format!("{prefix}{name}"), text))).collect(),
+    );
+    let duplicates = runner.run_duplicates(&units, &frontends, &rules);
+    if std::env::var_os("WARD_CORPUS_MESSAGES").is_some() {
+        for finding in &symbols {
+            eprintln!("  message {}: {}", finding.rule_id(), finding.message());
+        }
+    }
+    let all = || result.findings().iter().chain(&project).chain(&symbols).chain(&duplicates);
+    let found = finding_lines(all());
+    let text = fs::read_to_string(
+        repository()
+            .join("testdata/benchmark")
+            .join(report),
+    )
+    .expect("report");
+    let (files, counts) = committed(&text);
+    let not_run: Vec<_> = result
+        .not_run()
+        .iter()
+        .map(|rule| rule.rule_id.as_str())
+        .collect();
+    // A rule that did not compile has no matcher yet (the measure bodies, the clone detector).
+    let uncompiled: Vec<_> = result
+        .execution_errors()
+        .iter()
+        .filter(|error| error.path.is_none())
+        .filter_map(|error| error.rule_id.as_deref())
+        .collect();
+    let pending = pending_ids(&rules, &uncompiled);
+    let (differing, matching) = compare_counts(&rules, &pending, &found, &counts);
     eprintln!(
         "{report}: files {} of {files}, rules {} selected, {matching} match, {} differ, {} pending ({} not run by capability)",
         units.len(),

@@ -122,9 +122,15 @@ impl TypeScope {
     fn resolve_simple(&self, exists: Exists<'_>, name: &str) -> Option<String> {
         self.enclosed(exists, name)
             .or_else(|| self.imports.single.get(name).and_then(|dotted| binary_of(exists, dotted)))
-            .or_else(|| Some(qualified(self.package(), name)).filter(|same| exists(same)))
+            .or_else(|| {
+                let same = qualified(self.package(), name);
+                exists(&same).then_some(same)
+            })
             .or_else(|| self.imports.on_demand.iter().find_map(|container| binary_of(exists, &format!("{container}.{name}"))))
-            .or_else(|| Some(format!("java.lang.{name}")).filter(|implicit| exists(implicit)))
+            .or_else(|| {
+                let implicit = format!("java.lang.{name}");
+                exists(&implicit).then_some(implicit)
+            })
     }
 
     fn enclosed(&self, exists: Exists<'_>, name: &str) -> Option<String> {

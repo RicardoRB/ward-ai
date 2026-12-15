@@ -146,10 +146,12 @@ impl From<BTreeMap<String, String>> for Fields {
 }
 
 impl std::ops::Index<&str> for Fields {
+    /// A fact that is missing reads as the empty text.
     type Output = String;
 
     fn index(&self, key: &str) -> &String {
-        self.get(key).unwrap_or_else(|| panic!("no fact named `{key}`"))
+        static NONE: String = String::new();
+        self.get(key).unwrap_or(&NONE)
     }
 }
 
