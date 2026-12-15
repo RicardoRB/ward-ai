@@ -132,3 +132,55 @@ check = "csharp-typed"
 rule = "sealed-method-for-private-interface"
 message = "this public virtual method implements a method of an interface the assembly keeps internal, so a class outside the assembly can derive from this one and override it; seal the class or the method, or implement the interface explicitly"
 '''
+
+[[rules]]
+id = "ward:csharp/certificate-flows-to-root-store"
+language = "csharp"
+capability = "TYPES"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "certificate-flows-to-root-store"
+message = "this store may be the root store, since the name it is opened with is given StoreName.Root on some path, and a certificate added to it is trusted for every site and program; add the certificate to a store of its own, or leave trust to the operator"
+'''
+
+[[rules]]
+id = "ward:csharp/archive-entry-path-traversal"
+language = "csharp"
+capability = "TYPES"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "archive-entry-path-traversal"
+message = "the full name of this archive entry is part of the path that is written, and a name that holds ../ steps out of the target directory; keep the last name with Path.GetFileName, or resolve the path with Path.GetFullPath and check that it starts with the target directory"
+'''
+
+[[rules]]
+id = "ward:csharp/kdf-iteration-count-from-flow"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "kdf-iteration-count-from-flow"
+message = "the iteration count of this key derivation is given a value below 100000 on some path, which makes password guessing cheap; give it at least 100000 on every path"
+'''
+
+[[rules]]
+id = "ward:csharp/unsafe-dataset-in-deserialized-graph"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "unsafe-dataset-in-deserialized-graph"
+message = "the type read here can hold a DataSet or DataTable somewhere in its object graph, and crafted data can use it to exhaust resources or build objects of its own; read a type made of plain data, or check the data is signed before it is read"
+'''

@@ -27,6 +27,8 @@ fn bundled(path: &str) -> Option<String> {
         "taint/csharp/ward-html-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-html-injection.toml")),
         "taint/csharp/ward-xml-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-xml-injection.toml")),
         "taint/csharp/ward-xaml-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-xaml-injection.toml")),
+        "taint/csharp/ward-dataset-read-xml.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-dataset-read-xml.toml")),
+        "taint/csharp/ward-information-disclosure.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-information-disclosure.toml")),
         _ => return None,
     };
     Some(text.to_owned())

@@ -316,3 +316,33 @@ min-confidence = "proven"
 specs = ["taint/csharp/sources.toml", "taint/csharp/ward-xaml-injection.toml"]
 message = "untrusted data from {source} reaches {sink}, which creates the objects that the XAML names; do not load XAML that a user controls"
 '''
+
+[[rules]]
+id = "ward:csharp/dataset-read-xml-untrusted-input"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-dataset-read-xml.toml"]
+message = "untrusted data from {source} is read by {sink} as a DataSet or DataTable document, which can exhaust memory or choose the types that are built; read a document that a user supplies with a typed reader and a schema, or do not read it"
+'''
+
+[[rules]]
+id = "ward:csharp/information-disclosure-flow"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/ward-information-disclosure.toml"]
+message = "{source} describes the program internals and {sink} writes it to the response; log the exception and send a generic message"
+'''

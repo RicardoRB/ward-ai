@@ -309,6 +309,25 @@
         }
       }
     },
+    "ward:csharp/archive-entry-path-traversal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/argument-exception-message-as-name": {
       "type": "object",
       "additionalProperties": false,
@@ -789,6 +808,25 @@
       }
     },
     "ward:csharp/certificate-added-to-root-store": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/certificate-flows-to-root-store": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -1491,6 +1529,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:csharp/dataset-read-xml-untrusted-input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -3806,6 +3870,32 @@
         }
       }
     },
+    "ward:csharp/information-disclosure-flow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:csharp/inheritdoc-without-inheritance": {
       "type": "object",
       "additionalProperties": false,
@@ -4020,6 +4110,25 @@
       }
     },
     "ward:csharp/jwt-without-verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/kdf-iteration-count-from-flow": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -7756,6 +7865,25 @@
       }
     },
     "ward:csharp/unnecessary-nullable-directive": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/unsafe-dataset-in-deserialized-graph": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -119594,6 +119722,7 @@
               "csharp.alias-using-last",
               "csharp.anonymous-member-name-inferrable",
               "csharp.anonymous-method-delegate",
+              "csharp.archive-entry-path-traversal",
               "csharp.argument-exception-message-as-name",
               "csharp.arithmetic-precedence",
               "csharp.array-property",
@@ -119620,6 +119749,7 @@
               "csharp.cdk-unencrypted-storage",
               "csharp.cdk-wildcard-iam-policy",
               "csharp.certificate-added-to-root-store",
+              "csharp.certificate-flows-to-root-store",
               "csharp.certificate-revocation-check-disabled",
               "csharp.cleartext-transport",
               "csharp.cleartext-url",
@@ -119655,6 +119785,7 @@
               "csharp.csrf-protection-disabled",
               "csharp.culture-sensitive-case-conversion",
               "csharp.dangerous-call-in-deserialization-callback",
+              "csharp.dataset-read-xml-untrusted-input",
               "csharp.debug-message-required",
               "csharp.declaration-modifier-order",
               "csharp.deconstructed-variable-declaration",
@@ -119773,6 +119904,7 @@
               "csharp.index-of-zero-comparison",
               "csharp.indexer-argument-type",
               "csharp.indexer-expression-body",
+              "csharp.information-disclosure-flow",
               "csharp.inheritdoc-without-inheritance",
               "csharp.inline-out-variable",
               "csharp.insecure-cookie",
@@ -119785,6 +119917,7 @@
               "csharp.json-element-parse-preferred",
               "csharp.json-serializer-options-allocation",
               "csharp.jwt-without-verification",
+              "csharp.kdf-iteration-count-from-flow",
               "csharp.labeled-jump-statement",
               "csharp.lambda-expression-body",
               "csharp.ldap-injection",
@@ -119976,6 +120109,7 @@
               "csharp.unbound-generic-in-nameof",
               "csharp.unnecessary-discard",
               "csharp.unnecessary-nullable-directive",
+              "csharp.unsafe-dataset-in-deserialized-graph",
               "csharp.unsafe-dataset-in-serializable-type",
               "csharp.unsafe-dll-search-path",
               "csharp.unsafe-framework-trust",
@@ -125681,6 +125815,7 @@
               "csharp.alias-using-last",
               "csharp.anonymous-member-name-inferrable",
               "csharp.anonymous-method-delegate",
+              "csharp.archive-entry-path-traversal",
               "csharp.argument-exception-message-as-name",
               "csharp.arithmetic-precedence",
               "csharp.array-property",
@@ -125707,6 +125842,7 @@
               "csharp.cdk-unencrypted-storage",
               "csharp.cdk-wildcard-iam-policy",
               "csharp.certificate-added-to-root-store",
+              "csharp.certificate-flows-to-root-store",
               "csharp.certificate-revocation-check-disabled",
               "csharp.cleartext-transport",
               "csharp.cleartext-url",
@@ -125742,6 +125878,7 @@
               "csharp.csrf-protection-disabled",
               "csharp.culture-sensitive-case-conversion",
               "csharp.dangerous-call-in-deserialization-callback",
+              "csharp.dataset-read-xml-untrusted-input",
               "csharp.debug-message-required",
               "csharp.declaration-modifier-order",
               "csharp.deconstructed-variable-declaration",
@@ -125860,6 +125997,7 @@
               "csharp.index-of-zero-comparison",
               "csharp.indexer-argument-type",
               "csharp.indexer-expression-body",
+              "csharp.information-disclosure-flow",
               "csharp.inheritdoc-without-inheritance",
               "csharp.inline-out-variable",
               "csharp.insecure-cookie",
@@ -125872,6 +126010,7 @@
               "csharp.json-element-parse-preferred",
               "csharp.json-serializer-options-allocation",
               "csharp.jwt-without-verification",
+              "csharp.kdf-iteration-count-from-flow",
               "csharp.labeled-jump-statement",
               "csharp.lambda-expression-body",
               "csharp.ldap-injection",
@@ -126063,6 +126202,7 @@
               "csharp.unbound-generic-in-nameof",
               "csharp.unnecessary-discard",
               "csharp.unnecessary-nullable-directive",
+              "csharp.unsafe-dataset-in-deserialized-graph",
               "csharp.unsafe-dataset-in-serializable-type",
               "csharp.unsafe-dll-search-path",
               "csharp.unsafe-framework-trust",
@@ -131811,6 +131951,9 @@
             "anonymous-method-delegate": {
               "$ref": "#/$defs/ward:csharp~1anonymous-method-delegate"
             },
+            "archive-entry-path-traversal": {
+              "$ref": "#/$defs/ward:csharp~1archive-entry-path-traversal"
+            },
             "argument-exception-message-as-name": {
               "$ref": "#/$defs/ward:csharp~1argument-exception-message-as-name"
             },
@@ -131888,6 +132031,9 @@
             },
             "certificate-added-to-root-store": {
               "$ref": "#/$defs/ward:csharp~1certificate-added-to-root-store"
+            },
+            "certificate-flows-to-root-store": {
+              "$ref": "#/$defs/ward:csharp~1certificate-flows-to-root-store"
             },
             "certificate-revocation-check-disabled": {
               "$ref": "#/$defs/ward:csharp~1certificate-revocation-check-disabled"
@@ -131993,6 +132139,9 @@
             },
             "dangerous-call-in-deserialization-callback": {
               "$ref": "#/$defs/ward:csharp~1dangerous-call-in-deserialization-callback"
+            },
+            "dataset-read-xml-untrusted-input": {
+              "$ref": "#/$defs/ward:csharp~1dataset-read-xml-untrusted-input"
             },
             "debug-message-required": {
               "$ref": "#/$defs/ward:csharp~1debug-message-required"
@@ -132348,6 +132497,9 @@
             "indexer-expression-body": {
               "$ref": "#/$defs/ward:csharp~1indexer-expression-body"
             },
+            "information-disclosure-flow": {
+              "$ref": "#/$defs/ward:csharp~1information-disclosure-flow"
+            },
             "inheritdoc-without-inheritance": {
               "$ref": "#/$defs/ward:csharp~1inheritdoc-without-inheritance"
             },
@@ -132383,6 +132535,9 @@
             },
             "jwt-without-verification": {
               "$ref": "#/$defs/ward:csharp~1jwt-without-verification"
+            },
+            "kdf-iteration-count-from-flow": {
+              "$ref": "#/$defs/ward:csharp~1kdf-iteration-count-from-flow"
             },
             "labeled-jump-statement": {
               "$ref": "#/$defs/ward:csharp~1labeled-jump-statement"
@@ -132956,6 +133111,9 @@
             },
             "unnecessary-nullable-directive": {
               "$ref": "#/$defs/ward:csharp~1unnecessary-nullable-directive"
+            },
+            "unsafe-dataset-in-deserialized-graph": {
+              "$ref": "#/$defs/ward:csharp~1unsafe-dataset-in-deserialized-graph"
             },
             "unsafe-dataset-in-serializable-type": {
               "$ref": "#/$defs/ward:csharp~1unsafe-dataset-in-serializable-type"

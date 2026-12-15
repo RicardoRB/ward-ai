@@ -3,19 +3,20 @@
 account-shared-access-signature = { status = "planned", issue = "#678" }
 action-missing-antiforgery = { status = "planned", issue = "#678" }
 action-missing-http-verb = { status = "planned", issue = "#678" }
-archive-entry-path-traversal = { status = "planned", issue = "#1232" }
+archive-entry-path-traversal = "implemented"
 certificate-added-to-root-store = "implemented"
-certificate-flows-to-root-store = { status = "planned", issue = "#1232" }
+certificate-flows-to-root-store = "implemented"
 dangerous-call-in-deserialization-callback = "implemented"
-dataset-read-xml-untrusted-input = { status = "planned", issue = "#1232" }
+dataset-read-xml-in-generated-class = { status = "planned", issue = "#1232" }
+dataset-read-xml-untrusted-input = "implemented"
 encryptor-iv-mismatch = { status = "planned", issue = "#678" }
 hard-coded-certificate = "implemented"
 hard-coded-encryption-key = "implemented"
 header-checking-disabled = "implemented"
-information-disclosure-flow = { status = "planned", issue = "#1232" }
+information-disclosure-flow = "implemented"
 insecure-xml-processing = "implemented"
 javascript-serializer-type-resolver = "implemented"
-kdf-iteration-count-from-flow = { status = "planned", issue = "#1232" }
+kdf-iteration-count-from-flow = "implemented"
 platform-invoke-search-paths-missing = "implemented"
 platform-invoke-string-marshaling = "implemented"
 process-corrupted-state-exceptions = "implemented"
@@ -27,7 +28,7 @@ security-protocol-selection-disabled = "implemented"
 serialized-type-with-pointer-field = "implemented"
 shared-access-signature-over-http = "implemented"
 token-validator-always-true = "implemented"
-unsafe-dataset-in-deserialized-graph = { status = "planned", issue = "#1232" }
+unsafe-dataset-in-deserialized-graph = "implemented"
 unsafe-dataset-in-serializable-type = "implemented"
 unsafe-dll-search-path = "implemented"
 view-state-user-key-missing = { status = "planned", issue = "#678" }
