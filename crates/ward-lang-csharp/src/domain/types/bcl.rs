@@ -279,7 +279,7 @@ fn parameter(written: &str, is_this: bool) -> Option<Param> {
         }
         rest = tail.trim();
     }
-    Some(Param { name: String::new(), ty: Some(TypeExpr::from_text(rest)?), modifier, is_this, optional })
+    Some(Param { name: String::new(), ty: Some(TypeExpr::from_text(rest)?), modifier, is_this, optional, attributes: Vec::new() })
 }
 
 #[cfg(test)]

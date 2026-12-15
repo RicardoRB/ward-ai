@@ -60,6 +60,8 @@ pub(super) struct Param {
     pub is_this: bool,
     /// Whether the parameter has a default value.
     pub optional: bool,
+    /// The attribute names written on the parameter, without the `Attribute` suffix.
+    pub attributes: Vec<String>,
 }
 
 /// Where a declaration comes from.

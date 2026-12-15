@@ -15,12 +15,12 @@ const LEVELS: [&str; 6] = ["LogTrace", "LogDebug", "LogInformation", "LogWarning
 const LOGGER: &str = "Microsoft.Extensions.Logging.ILogger";
 
 /// A logger call and the index of its message template among the arguments.
-struct LogCall<'a> {
-    call: MemberCall<'a>,
-    template: usize,
+pub(super) struct LogCall<'a> {
+    pub call: MemberCall<'a>,
+    pub template: usize,
 }
 
-fn log_calls<'a>(root: &'a SyntaxNode, types: &UnitTypeFacts) -> Vec<LogCall<'a>> {
+pub(super) fn log_calls<'a>(root: &'a SyntaxNode, types: &UnitTypeFacts) -> Vec<LogCall<'a>> {
     member_calls(root)
         .into_iter()
         .filter(|c| LEVELS.contains(&c.name.as_str()) && is_type(type_of(types, c.receiver), LOGGER))

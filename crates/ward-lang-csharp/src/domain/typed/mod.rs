@@ -4,16 +4,21 @@
 
 mod archive_entry;
 mod argument_null;
+mod attribute_literal;
 mod body_locals;
 mod body_paths;
 mod callback_calls;
 mod cancellation;
 mod case_only;
+mod castable;
 mod collection_expression;
 mod collection_initializer;
 mod collection_other;
+mod composite_format;
 mod concrete_type;
+mod constant_expected;
 mod could_be_static;
+mod count_async;
 mod dataset_graph;
 mod dataset_member;
 mod dead_condition;
@@ -31,12 +36,14 @@ mod file_directive;
 mod foreach_cast;
 mod format_string;
 mod framework;
+mod generic_math;
 mod has_flag;
 mod hash_code;
 mod hidden_method;
 mod hierarchy;
 mod incorrect_suffix;
 mod interfaces;
+mod intrinsics;
 mod json_parse;
 mod kdf_iterations;
 mod labeled_jump;
@@ -46,6 +53,7 @@ mod linq;
 mod linq_cast;
 mod lock_object;
 mod logging;
+mod logging_cost;
 mod memory;
 mod metrics;
 mod namespace_folder;
@@ -238,6 +246,14 @@ const RULES: &[(&str, Entry)] = &[
     ("concrete-type-preferred", (concrete_type::KINDS, &[FactKind::Type, FactKind::Shape, FactKind::Members], concrete_type::find)),
     ("value-task-misuse", (value_task::KINDS, &[FactKind::Type, FactKind::Call], value_task::find)),
     ("task-delay-not-cancelled-after-when-any", (when_any::KINDS, &[FactKind::Type], when_any::find)),
+    ("attribute-string-literal-unparsable", (attribute_literal::KINDS, &[FactKind::Type], attribute_literal::find)),
+    ("composite-format-preferred", (composite_format::KINDS, &[FactKind::Type, FactKind::Call], composite_format::find)),
+    ("constant-expected-attribute-misuse", (constant_expected::KINDS, &[FactKind::Type, FactKind::Shape, FactKind::Call, FactKind::Constant], constant_expected::find)),
+    ("count-async-instead-of-any-async", (count_async::KINDS, &[FactKind::Type, FactKind::Call], count_async::find)),
+    ("cross-platform-intrinsics-preferred", (intrinsics::KINDS, &[FactKind::Type, FactKind::Call], intrinsics::find)),
+    ("dynamic-interface-castable-implementation", (castable::KINDS, &[FactKind::Members], castable::find)),
+    ("expensive-logging-argument", (logging_cost::KINDS, &[FactKind::Type], logging_cost::find)),
+    ("generic-math-interface-implementation", (generic_math::KINDS, &[FactKind::Shape], generic_math::find)),
     ("sealed-method-for-private-interface", (&["class_declaration"], &[FactKind::Members], private_interface::find)),
 ];
 
