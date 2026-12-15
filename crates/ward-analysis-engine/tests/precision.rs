@@ -4,7 +4,11 @@
 #[path = "support/precision.rs"]
 mod precision;
 
-use precision::{Place, SAMPLE, minimum, parse_labels, label_problems, rule_line, sample};
+#[path = "support/report_rows.rs"]
+mod report_rows;
+
+use precision::{Place, SAMPLE, limit, limit_to, minimum, parse_labels, label_problems, rule_line, sample};
+use report_rows::rule_rows;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_engine::application::rule::RuleFile;
 use ward_analysis_engine::domain::rule::RuleDefinition;
@@ -136,4 +140,16 @@ fn the_places_of_findings_are_one_per_rule_and_line_with_the_low_confidence_apar
     let (found, low) = precision::found_places([&sure, &sure, &guessed]);
     assert_eq!(found.len(), 2);
     assert_eq!(low, BTreeSet::from([("r".to_owned(), "b.rs:4".to_owned())]));
+}
+
+#[test]
+fn a_limited_run_keeps_only_the_changed_rules_and_their_report_rows() {
+    let rules = vec![rule("\"standard\"", "style"), rule("\"strict\"", "security")];
+    let ids = BTreeSet::from(["ward:java/sample".to_owned()]);
+    assert_eq!(limit_to(rules.clone(), &ids).len(), 2);
+    assert!(limit_to(rules.clone(), &BTreeSet::new()).is_empty());
+    // Without WARD_CORPUS_CHANGED nothing is left out.
+    assert_eq!(limit(rules).len(), 2);
+    let report: Vec<String> = ["a | files 3 | not analysed 0", "rules 2 | findings 5", "ward:java/x | findings 1", "security | ward:java/y | findings 2"].map(str::to_owned).to_vec();
+    assert_eq!(rule_rows(report), ["ward:java/x | findings 1", "security | ward:java/y | findings 2"]);
 }

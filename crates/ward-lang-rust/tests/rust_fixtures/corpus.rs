@@ -7,7 +7,7 @@
 //! `ward-analysis-engine`).
 #[path = "../../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
-use precision::{found_places, label_problems, read_corpus, rule_line};
+use precision::{changed, found_places, label_problems, limit, read_corpus, rule_line};
 use crate::common::{engine, repository, rules};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -73,6 +73,7 @@ fn writes_the_findings_of_the_pinned_corpora() {
         .filter(|rule| RulePreset::Strict.selects_listed(rule.presets(), "") || rule.category() == "security")
         .collect();
     selected.sort_by(|a, b| a.id().cmp(b.id()));
+    let selected = limit(selected);
     let (engine, frontends) = engine(CheckRegistry::new(rust_providers()).expect("registry"));
     let units = units(&root);
     let result = engine.run(&units, &frontends, &selected);
@@ -96,7 +97,12 @@ fn writes_the_findings_of_the_pinned_corpora() {
     selected.iter().for_each(|rule| eprintln!("{}", rule_line(rule, &places, &low, &labels)));
     let unmet = label_problems(&selected, &places, &low, &labels, &approximations, |_| true);
     assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
-    assert_eq!(counted, reported(), "the counts of rust-corpus-report.txt");
+    let mut expected = reported();
+    if changed().is_some() {
+        // A limited run compares only the counts of its rules.
+        expected.retain(|rule, _| counted.contains_key(rule));
+    }
+    assert_eq!(counted, expected, "the counts of rust-corpus-report.txt");
     // The gate also follows calls into the other files of the crate; that must not change a finding.
     let layout = RustProjectLayout::new(crates(&root));
     let summaries: Vec<_> = units

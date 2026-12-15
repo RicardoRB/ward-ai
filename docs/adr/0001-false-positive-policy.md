@@ -31,6 +31,7 @@ Ward keeps false positives down with four mechanisms, one for each way a false p
 3. **A differential corpus** (#760):
    - Each language has many pinned real projects, and at least one of them is a layered web application or service whose request input reaches URLs, logs, files, queries, redirects and templates.
    - Every change to a rule produces a report of the findings it adds and removes over those projects, and the change is not merged until each added finding has been reviewed.
+   - The `corpus-changed` job of `.github/workflows/rust.yml` checks this on every pull request into a work branch: `testdata/corpus/affected.sh` maps the changed files to the corpora and rule ids they can affect (a change to a check, a taint spec, the engine, a frontend or the api means every rule of the languages it reaches), and each corpus test runs only those rules with `WARD_CORPUS_CHANGED` and fails on any difference from its committed rows. Pull requests into `main` run every corpus.
    - Full labelling is kept for security rules only. Those rules are few and report few findings.
 
 4. **Confidence for taint findings** (#762):

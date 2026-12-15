@@ -6,7 +6,7 @@
 
 #[path = "../../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
-use precision::{found_places, label_problems, read_corpus, rule_line};
+use precision::{found_places, label_problems, limit, read_corpus, rule_line};
 use super::common::{check_of, dependencies, engine, repository, rules};
 use std::collections::BTreeMap;
 use std::fs;
@@ -33,7 +33,7 @@ fn selected() -> Vec<RuleDefinition> {
         });
     }
     chosen.sort_by(|left, right| left.id().cmp(right.id()));
-    chosen
+    limit(chosen)
 }
 
 fn sources(root: &Path, prefix: &str) -> Vec<SourceUnit> {

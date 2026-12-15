@@ -22,7 +22,11 @@ use common::{engine, repository, rules};
 
 #[path = "../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
-use precision::{found_places, label_problems, read_corpus, rule_line};
+use precision::{changed, found_places, label_problems, limit, read_corpus, rule_line};
+#[path = "../../ward-analysis-engine/tests/support/report_rows.rs"]
+mod report_rows;
+use report_rows::rule_rows;
+
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -120,7 +124,7 @@ fn the_corpora_give_the_committed_report() {
         return;
     }
     let units = sources(&repository().join("target/corpus/out/swift"));
-    let rules = selected();
+    let rules = limit(selected());
     let (runner, frontends) = engine(CheckRegistry::new(swift_providers()).expect("registry"));
     let result = runner.run(&units, &frontends, &rules);
     let project = runner.run_project(&units, &frontends, &rules);
@@ -149,8 +153,17 @@ fn the_corpora_give_the_committed_report() {
     let mut problems = Vec::new();
     report.push(format_line(&units, &mut problems));
     fs::write(repository().join("target/swift-corpus-report.txt"), report.join("\n") + "\n").expect("write the report");
+    // A run limited by `WARD_CORPUS_CHANGED` compares only the rows of its rules.
+    let partial = changed().is_some();
+    let report = if partial { rule_rows(report) } else { report };
     let committed: Vec<String> =
         benchmark("swift-corpus-report.txt").lines().filter(|line| !line.starts_with('#')).map(str::to_owned).collect();
+    let committed = if partial {
+        let ours: BTreeSet<&str> = report.iter().filter_map(|line| line.split(" | ").next()).collect();
+        rule_rows(committed).into_iter().filter(|line| line.split(" | ").next().is_some_and(|id| ours.contains(id))).collect()
+    } else {
+        committed
+    };
     let differing: Vec<String> = report
         .iter()
         .zip(&committed)
@@ -162,5 +175,5 @@ fn the_corpora_give_the_committed_report() {
     assert!(failed.is_empty(), "files left without analysis: {failed:?}");
     assert!(problems.is_empty(), "files the formatter refuses or breaks: {problems:?}");
     assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
-    assert!(differing.is_empty() && report.len() == committed.len(), "report lines that differ: {differing:?}");
+    assert!(differing.is_empty() && (partial || report.len() == committed.len()), "report lines that differ: {differing:?}");
 }
