@@ -25,7 +25,7 @@ const SHARED: [&str; 9] = [
 
 /// The parameters `forbidden-node` accepts besides the shared keys.
 const PARAMETERS: [&str; 41] = [
-    "not-source-text",
+    "without-directive-lines",
     "high-shape",
     "every-ancestor-shape",
     "every-ancestor-not-shape",
@@ -161,7 +161,7 @@ fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
         ancestor_shapes: shapes(body, "ancestor-shape")?,
         not_ancestor_shapes: shapes(body, "not-ancestor-shape")?,
         not_root_shapes: shapes(body, "not-root-shape")?,
-        not_source_text: regex(body, "not-source-text")?,
+        without_directive_lines: body.string_or("without-directive-lines", "false")? == "true",
     })
 }
 
