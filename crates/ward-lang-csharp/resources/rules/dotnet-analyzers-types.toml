@@ -262,3 +262,120 @@ check = "csharp-typed"
 rule = "has-flag-wrong-enum-argument"
 message = "HasFlag throws when the argument is a value of another enum than the receiver's; pass a value of the same enum"
 '''
+
+[[rules]]
+id = "ward:csharp/reference-equals-on-value-type"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "reference-equals-on-value-type"
+message = "ReferenceEquals compares references, and a value type is boxed into a new object on each call, so the answer is always false; compare the values with Equals or =="
+'''
+
+[[rules]]
+id = "ward:csharp/throw-if-null-value-type-argument"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "throw-if-null-value-type-argument"
+message = "a value type passed to ThrowIfNull is boxed, and a non-nullable one is never null, so the call checks nothing and costs an allocation; remove it or test the nullable value directly"
+'''
+
+[[rules]]
+id = "ward:csharp/parameter-name-differs-from-base"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "parameter-name-differs-from-base"
+message = "the override names this parameter differently from the method it overrides; keep the base name so callers using named arguments and readers see one method"
+'''
+
+[[rules]]
+id = "ward:csharp/excessive-inheritance-depth"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "excessive-inheritance-depth"
+message = "this class has more than four base classes of its own; prefer composition or flatten the chain"
+'''
+
+[[rules]]
+id = "ward:csharp/exception-type-not-public"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "exception-type-not-public"
+message = "a non-public exception that derives directly from a general exception type tells callers outside the assembly nothing they can catch; derive from a public exception type of this assembly or make it public"
+'''
+
+[[rules]]
+id = "ward:csharp/discouraged-base-type"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "discouraged-base-type"
+message = "this base type is meant to be used as it is, not extended; wrap it or use a generic collection or a purpose-built base"
+'''
+
+[[rules]]
+id = "ward:csharp/exception-standard-constructors-missing"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "exception-standard-constructors-missing"
+message = "an exception type needs a public constructor with no parameter, one that takes a message, and one that takes a message and an inner exception"
+'''
+
+[[rules]]
+id = "ward:csharp/comparable-operators-missing"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "comparable-operators-missing"
+message = "a type that defines an order should also define the four comparison operators <, >, <= and >= to match CompareTo"
+'''
+
+[[rules]]
+id = "ward:csharp/non-generic-collection-type"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "non-generic-collection-type"
+message = "this collection implements only the non-generic IEnumerable; implement IEnumerable<T> too so generic collections and LINQ can use it"
+'''

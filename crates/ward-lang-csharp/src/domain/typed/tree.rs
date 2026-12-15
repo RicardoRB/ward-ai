@@ -82,3 +82,15 @@ fn descendant_declaration(node: &SyntaxNode) -> Option<&SyntaxNode> {
 
 /// The node kinds that start a body of its own: what a closure or local function runs later.
 pub(crate) const DEFERRED: [&str; 3] = ["lambda_expression", "anonymous_method_expression", "local_function_declaration"];
+
+impl TypeDecl<'_> {
+    /// The span of the name of the type, or of the whole declaration when it has none.
+    pub(crate) fn name_span(&self) -> ward_analysis_api::domain::ir::Span {
+        child(self.node, "identifier").map_or(self.node.span, |name| name.span)
+    }
+}
+
+/// Whether an ancestor of the type has the library or project name `name`.
+pub(crate) fn has_ancestor(members: &ward_analysis_api::domain::types::TypeMembers, name: &str) -> bool {
+    members.ancestors.iter().any(|a| a.name == name)
+}

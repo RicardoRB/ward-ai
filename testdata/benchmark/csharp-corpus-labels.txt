@@ -2517,3 +2517,11 @@ ward:csharp/logging-placeholder-name-pascal-case | eshop/src/Catalog.API/Apis/Ca
 ward:csharp/logging-placeholder-name-pascal-case | eshop/src/Identity.API/Quickstart/Account/ExternalController.cs:76 | tp | a placeholder named in lower case
 ward:csharp/logging-template-malformed | eshop/src/Identity.API/Quickstart/Consent/ConsentController.cs:159 | tp | a placeholder named by a number
 ward:csharp/logging-placeholder-name-pascal-case | eshop/src/WebApp/Components/Chatbot/ChatState.cs:35 | tp | a placeholder named in lower case
+ward:csharp/exception-standard-constructors-missing | eshop/src/ClientApp/Exceptions/ServiceAuthenticationException.cs:3 | tp | an exception with no constructor that takes a message and an inner exception
+ward:csharp/exception-standard-constructors-missing | eshop/src/ClientApp/Models/Location/GeolocationException.cs:3 | tp | an exception with no parameterless constructor and none that takes a plain message
+ward:csharp/exception-standard-constructors-missing | eshop/src/Webhooks.API/Exceptions/WebhooksDomainException.cs:3 | tp | an exception with only the default constructor
+ward:csharp/exception-standard-constructors-missing | fluentvalidation/src/FluentValidation/AsyncValidatorInvokedSynchronouslyException.cs:26 | tp | an exception whose constructors are all internal
+ward:csharp/exception-standard-constructors-missing | fluentvalidation/src/FluentValidation/TestHelper/ValidationTestException.cs:26 | tp | an exception with no parameterless constructor and none with an inner exception
+ward:csharp/exception-standard-constructors-missing | fluentvalidation/src/FluentValidation/ValidationException.cs:31 | tp | an exception with no parameterless constructor and none with an inner exception
+ward:csharp/exception-standard-constructors-missing | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1798.cs:47 | tp | an exception with only the default constructor
+ward:csharp/comparable-operators-missing | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/VersionOld.cs:31 | tp | a type that lists IComparable and declares no comparison operator
