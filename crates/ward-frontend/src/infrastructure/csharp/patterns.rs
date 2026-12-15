@@ -219,7 +219,8 @@ impl B<'_, '_> {
 
     fn declaration_pattern(&self, n: Node) -> J {
         let ty = field(n, "type").unwrap_or(n);
-        let name = field(n, "name").unwrap_or(n);
+        // A discard designation carries no `name` field.
+        let name = field(n, "name").or_else(|| ch(n).into_iter().find(|c| c.kind() == "discard")).unwrap_or(n);
         self.declaration_like(ty, name)
     }
 

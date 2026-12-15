@@ -2517,3 +2517,45 @@ ward:csharp/logging-placeholder-name-pascal-case | eshop/src/Catalog.API/Apis/Ca
 ward:csharp/logging-placeholder-name-pascal-case | eshop/src/Identity.API/Quickstart/Account/ExternalController.cs:76 | tp | a placeholder named in lower case
 ward:csharp/logging-template-malformed | eshop/src/Identity.API/Quickstart/Consent/ConsentController.cs:159 | tp | a placeholder named by a number
 ward:csharp/logging-placeholder-name-pascal-case | eshop/src/WebApp/Components/Chatbot/ChatState.cs:35 | tp | a placeholder named in lower case
+ward:csharp/parentheses-precedence | newtonsoft-json/Src/Newtonsoft.Json/JsonValidatingReader.cs:927 | tp | mixed + and * without grouping
+ward:csharp/parentheses-precedence | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeUtils.cs:801 | tp | mixed + and * without grouping
+ward:csharp/parentheses-unnecessary | clean-architecture/src/Clean.Architecture.Infrastructure/InfrastructureServiceExtensions.cs:35 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | fluentvalidation/src/FluentValidation/Internal/ExtensionsInternal.cs:64 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | fluentvalidation/src/FluentValidation/TestHelper/TestValidationResult.cs:67 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | fluentvalidation/src/FluentValidation/TestHelper/TestValidationResult.cs:95 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | fluentvalidation/src/FluentValidation/Validators/LengthValidator.cs:59 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/JsonTextWriter.cs:934 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/JsonWriter.cs:679 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:546 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/QueryExpression.cs:254 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Linq/JsonPath/QueryExpression.cs:313 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilities/CollectionWrapper.cs:310 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ConvertUtils.cs:1455 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ConvertUtils.cs:1459 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ConvertUtils.cs:722 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ConvertUtils.cs:747 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeParser.cs:247 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeParser.cs:264 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeUtils.cs:728 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2561 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/parentheses-unnecessary | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:3025 | tp | the parentheses repeat the precedence of the operators
+ward:csharp/var-instead-of-explicit-type | clean-architecture/MinimalClean/src/MinimalClean.Architecture.Web/Infrastructure/Data/Config/VogenIntIdValueGenerator.cs:40 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonReaderAsyncTests.cs:292 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonReaderTests.cs:1745 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonWriterTests.cs:246 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/GenericJsonConverterTests.cs:105 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextReaderTests/MiscTests.cs:613 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextReaderTests/MiscTests.cs:807 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextReaderTests/ReadAsyncTests.cs:477 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextReaderTests/ReadTests.cs:482 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextWriterAsyncTests.cs:907 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/AnnotationsTests.cs:135 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JArrayTests.cs:493 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JObjectTests.cs:816 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JsonPath/JPathParseTests.cs:247 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/LinqToJsonTest.cs:883 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Schema/JsonSchemaGeneratorTests.cs:319 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/PreserveReferencesHandlingTests.cs:1120 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/PreserveReferencesHandlingTests.cs:493 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:175 | tp | the declared type repeats the constructor or cast type
+ward:csharp/var-instead-of-explicit-type | newtonsoft-json/Src/Newtonsoft.Json/Linq/JToken.cs:506 | tp | the declared type repeats the constructor or cast type

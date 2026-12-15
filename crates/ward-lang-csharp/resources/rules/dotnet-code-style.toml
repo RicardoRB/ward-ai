@@ -632,3 +632,74 @@ shape = [
 ]
 message = "nameof can take the generic type without its type arguments; write the name with an empty argument list"
 '''
+
+[[rules]]
+id = "ward:csharp/unnecessary-discard"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["declaration_pattern"]
+shape = [
+  "(declaration_pattern _ (simple_designation (discard_designation _)))",
+]
+message = "a type pattern needs no discard; write the type alone"
+'''
+
+[[rules]]
+id = "ward:csharp/parentheses-precedence"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["shift_expression", "operator_expression"]
+shape = [
+  "(shift_expression _ '+'|'-' (shift_expression _ '*'|'/'|'%' _))",
+  "(shift_expression (shift_expression _ '*'|'/'|'%' _) '+'|'-' _)",
+  "(operator_expression _ '||' (operator_expression _ '&&' _))",
+  "(operator_expression (operator_expression _ '&&' _) '||' _)",
+]
+message = "the operators of mixed precedence are not grouped; add parentheses to show the order"
+'''
+
+[[rules]]
+id = "ward:csharp/parentheses-unnecessary"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["shift_expression", "operator_expression"]
+shape = [
+  "(shift_expression (parenthesized_expression '(' (shift_expression _ '*'|'/'|'%' _) ')') '+'|'-' _)",
+  "(shift_expression _ '+'|'-' (parenthesized_expression '(' (shift_expression _ '*'|'/'|'%' _) ')'))",
+  "(operator_expression (parenthesized_expression '(' (operator_expression _ '&&' _) ')') '||' _)",
+  "(operator_expression _ '||' (parenthesized_expression '(' (operator_expression _ '&&' _) ')'))",
+]
+message = "the precedence of the operators already gives this order; drop the parentheses"
+'''
+
+[[rules]]
+id = "ward:csharp/var-instead-of-explicit-type"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["local_variable_declaration"]
+shape = [
+  "(local_variable_declaration (local_variable_type $t) (local_variable_declarator _ '=' (local_variable_initializer (object_creation_expression 'new' $t '(' .. ')' ..))))",
+  "(local_variable_declaration (local_variable_type $t) (local_variable_declarator _ '=' (local_variable_initializer (cast_expression '(' $t ')' _))))",
+]
+message = "the type is plain from the right-hand side; declare the variable with var"
+'''

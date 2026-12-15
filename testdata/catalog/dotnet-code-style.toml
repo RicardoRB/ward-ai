@@ -50,6 +50,7 @@ dotnet-code-style = ["IDE0350"]
 
 [[rule]]
 name = "var-instead-of-explicit-type"
+presets = []
 category = "style"
 dotnet-code-style = ["IDE0007"]
 
@@ -117,8 +118,15 @@ dotnet-code-style = ["IDE0044"]
 
 [[rule]]
 name = "parentheses-precedence"
+presets = ["strict"]
 category = "style"
-dotnet-code-style = ["IDE0047", "IDE0048"]
+dotnet-code-style = ["IDE0048"]
+
+[[rule]]
+name = "parentheses-unnecessary"
+presets = []
+category = "style"
+dotnet-code-style = ["IDE0047"]
 
 [[rule]]
 name = "range-operator-preferred"
@@ -148,6 +156,7 @@ dotnet-code-style = ["IDE0076", "IDE0077"]
 
 [[rule]]
 name = "unnecessary-discard"
+presets = ["strict"]
 category = "style"
 dotnet-code-style = ["IDE0110"]
 

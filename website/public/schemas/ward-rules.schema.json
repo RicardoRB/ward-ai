@@ -4368,6 +4368,44 @@
         }
       }
     },
+    "ward:csharp/parentheses-precedence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/parentheses-unnecessary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/partial-element-access": {
       "type": "object",
       "additionalProperties": false,
@@ -6444,6 +6482,25 @@
         }
       }
     },
+    "ward:csharp/unnecessary-discard": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:csharp/unsafe-dll-search-path": {
       "type": "object",
       "additionalProperties": false,
@@ -6675,6 +6732,25 @@
       }
     },
     "ward:csharp/utf8-string-literal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:csharp/var-instead-of-explicit-type": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -118375,6 +118451,8 @@
               "csharp.parameter-documentation-required",
               "csharp.parameter-documentation-text-required",
               "csharp.parameter-name-camel-case",
+              "csharp.parentheses-precedence",
+              "csharp.parentheses-unnecessary",
               "csharp.partial-element-access",
               "csharp.partial-element-documentation-required",
               "csharp.partial-summary-single",
@@ -118481,6 +118559,7 @@
               "csharp.type-parameter-name-prefix",
               "csharp.unauthenticated-cbc",
               "csharp.unbound-generic-in-nameof",
+              "csharp.unnecessary-discard",
               "csharp.unsafe-dll-search-path",
               "csharp.unsafe-framework-trust",
               "csharp.unsafe-reflection",
@@ -118493,6 +118572,7 @@
               "csharp.using-outside-namespace",
               "csharp.using-static-alphabetical",
               "csharp.utf8-string-literal",
+              "csharp.var-instead-of-explicit-type",
               "csharp.virtual-event-field",
               "csharp.visible-instance-field",
               "csharp.visible-nested-type",
@@ -124387,6 +124467,8 @@
               "csharp.parameter-documentation-required",
               "csharp.parameter-documentation-text-required",
               "csharp.parameter-name-camel-case",
+              "csharp.parentheses-precedence",
+              "csharp.parentheses-unnecessary",
               "csharp.partial-element-access",
               "csharp.partial-element-documentation-required",
               "csharp.partial-summary-single",
@@ -124493,6 +124575,7 @@
               "csharp.type-parameter-name-prefix",
               "csharp.unauthenticated-cbc",
               "csharp.unbound-generic-in-nameof",
+              "csharp.unnecessary-discard",
               "csharp.unsafe-dll-search-path",
               "csharp.unsafe-framework-trust",
               "csharp.unsafe-reflection",
@@ -124505,6 +124588,7 @@
               "csharp.using-outside-namespace",
               "csharp.using-static-alphabetical",
               "csharp.utf8-string-literal",
+              "csharp.var-instead-of-explicit-type",
               "csharp.virtual-event-field",
               "csharp.visible-instance-field",
               "csharp.visible-nested-type",
@@ -130854,6 +130938,12 @@
             "parameter-name-camel-case": {
               "$ref": "#/$defs/ward:csharp~1parameter-name-camel-case"
             },
+            "parentheses-precedence": {
+              "$ref": "#/$defs/ward:csharp~1parentheses-precedence"
+            },
+            "parentheses-unnecessary": {
+              "$ref": "#/$defs/ward:csharp~1parentheses-unnecessary"
+            },
             "partial-element-access": {
               "$ref": "#/$defs/ward:csharp~1partial-element-access"
             },
@@ -131172,6 +131262,9 @@
             "unbound-generic-in-nameof": {
               "$ref": "#/$defs/ward:csharp~1unbound-generic-in-nameof"
             },
+            "unnecessary-discard": {
+              "$ref": "#/$defs/ward:csharp~1unnecessary-discard"
+            },
             "unsafe-dll-search-path": {
               "$ref": "#/$defs/ward:csharp~1unsafe-dll-search-path"
             },
@@ -131207,6 +131300,9 @@
             },
             "utf8-string-literal": {
               "$ref": "#/$defs/ward:csharp~1utf8-string-literal"
+            },
+            "var-instead-of-explicit-type": {
+              "$ref": "#/$defs/ward:csharp~1var-instead-of-explicit-type"
             },
             "virtual-event-field": {
               "$ref": "#/$defs/ward:csharp~1virtual-event-field"
