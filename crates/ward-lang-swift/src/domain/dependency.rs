@@ -113,7 +113,8 @@ impl DependencyResolver for SwiftModuleResolver {
     }
 
     fn module_of(&self, path: &str) -> Option<String> {
-        Some(self.layout.module_of(path)).filter(|module| module != IMPLICIT_MODULE)
+        let module = self.layout.module_of(path);
+        (module != IMPLICIT_MODULE).then_some(module)
     }
 }
 

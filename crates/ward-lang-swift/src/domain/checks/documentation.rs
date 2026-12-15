@@ -15,8 +15,8 @@ fn compile(pattern: &str) -> Option<Regex> {
     Regex::new(&ascii).ok()
 }
 
-fn hit(pattern: &Option<Regex>, text: &str) -> bool {
-    pattern.as_ref().is_some_and(|pattern| pattern.is_match(text))
+fn hit(pattern: Option<&Regex>, text: &str) -> bool {
+    pattern.is_some_and(|pattern| pattern.is_match(text))
 }
 
 static INITIALIZER: LazyLock<Option<Regex>> = LazyLock::new(|| {
@@ -36,7 +36,7 @@ pub fn constructor_group(root: &SyntaxNode) -> Vec<(Span, String)> {
         let (mut initialized, mut left_group) = (false, false);
         // a comment between two initializers is not a member that ends their group
         for member in body.node.children.iter().filter(|member| member.kind != COMMENT_KIND) {
-            let initializer = hit(&INITIALIZER, &text(member));
+            let initializer = hit(INITIALIZER.as_ref(), &text(member));
             if initializer && left_group {
                 found.push((member.span, "init".to_owned()));
             }
@@ -118,7 +118,7 @@ fn has_parameter(comment: &str, name: &str) -> bool {
 }
 
 fn has_tag(comment: &str, tag: &str) -> bool {
-    hit(&compile(&format!(r"(?i)-\s*{tag}\s*:")), comment)
+    hit(compile(&format!(r"(?i)-\s*{tag}\s*:")).as_ref(), comment)
 }
 
 /// `swift-doc-summary`: a run of documentation comments whose first paragraph does not end a
@@ -149,7 +149,7 @@ fn check_run(run: &[&SyntaxNode], found: &mut Vec<Span>) {
         return;
     };
     let summary = summary(&lines(run));
-    if !summary.is_empty() && !hit(&SENTENCE_END, &summary) {
+    if !summary.is_empty() && !hit(SENTENCE_END.as_ref(), &summary) {
         found.push(first.span);
     }
 }
@@ -157,7 +157,7 @@ fn check_run(run: &[&SyntaxNode], found: &mut Vec<Span>) {
 fn summary(lines: &[String]) -> String {
     let mut summary = String::new();
     for line in lines {
-        let ends = line.is_empty() || hit(&PARAGRAPH_END, line);
+        let ends = line.is_empty() || hit(PARAGRAPH_END.as_ref(), line);
         if ends && !summary.is_empty() {
             break;
         }
@@ -195,8 +195,8 @@ mod tests {
     fn a_summary_ends_at_the_first_blank_or_list_line() {
         let lines: Vec<String> = ["Does a thing", "well.", "", "More."].map(str::to_owned).to_vec();
         assert_eq!(summary(&lines), "Does a thing well.");
-        assert!(hit(&SENTENCE_END, "Done."));
-        assert!(!hit(&SENTENCE_END, "Done"));
+        assert!(hit(SENTENCE_END.as_ref(), "Done."));
+        assert!(!hit(SENTENCE_END.as_ref(), "Done"));
     }
 
     #[test]
