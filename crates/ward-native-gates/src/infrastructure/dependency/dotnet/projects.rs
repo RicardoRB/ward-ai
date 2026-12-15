@@ -1,12 +1,12 @@
 //! The `.csproj` files of a .NET project: the root's and those of the solution's members.
 
 use crate::domain::path::normalized;
-use regex::Regex;
+use crate::infrastructure::pattern::Pattern;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-static LISTED_PROJECT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?i)["']([^"']+\.csproj)["']"#).expect("project pattern"));
+static LISTED_PROJECT: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"(?i)["']([^"']+\.csproj)["']"#));
 
 /// The project files, sorted by path.
 pub fn project_files(root: &Path) -> Vec<PathBuf> {
@@ -39,6 +39,11 @@ fn csproj_in(directory: &Path) -> Vec<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn its_patterns_compile() {
+        assert!(LISTED_PROJECT.compiled());
+    }
     use std::fs;
 
     #[test]

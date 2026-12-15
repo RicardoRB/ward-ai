@@ -102,7 +102,7 @@ mod tests {
     #[test]
     fn a_walk_skips_build_output_binary_ignored_and_excluded_files() {
         let dir = scratch("walk");
-        for (path, body) in [("src/a.txt", "a".as_bytes()), ("src/bin.dat", b"a\0b"), ("src/skip.txt", b"s"), ("src/ign.txt", b"i"), ("node_modules/x/n.txt", b"n"), ("src/latin.txt", &[0xE9])] {
+        for (path, body) in [("src/a.txt", &b"a"[..]), ("src/bin.dat", b"a\0b"), ("src/skip.txt", b"s"), ("src/ign.txt", b"i"), ("node_modules/x/n.txt", b"n"), ("src/latin.txt", &[0xE9])] {
             assert!(fs::write(dir.join(path), body).is_ok());
         }
         let ignored: BTreeSet<String> = ["src/ign.txt".to_owned()].into();

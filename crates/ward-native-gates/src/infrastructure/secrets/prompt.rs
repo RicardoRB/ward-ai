@@ -9,7 +9,9 @@ use crate::domain::secrets::{Allowlist, SecretRule};
 use std::collections::BTreeSet;
 use std::path::Path;
 
-/// Where `rules` (and the `global` allowlists) match in `input`, message first, then each file. `ignored` holds the
+/// Where `rules` (and the `global` allowlists) match in `input`, message first, then each file.
+///
+/// `ignored` holds the
 /// paths Git ignores and `excluded` the paths of the check's `exclude-paths`; neither is read.
 ///
 /// # Errors

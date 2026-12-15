@@ -27,7 +27,8 @@ impl DependencySource for SwiftDependencySource {
         let xcode = project.build_tool == BuildTool::Xcode;
         let declared = if xcode { declared_by_xcode(root)? } else { declared_by_swift_pm(root)? };
         let resolve_fix = if xcode { "run `xcodebuild -resolvePackageDependencies`" } else { "run `swift package resolve`" };
-        let Some(file) = (if xcode { xcode_resolved(root) } else { Some(root.join(RESOLVED)).filter(|file| file.is_file()) }) else {
+        let resolved = root.join(RESOLVED);
+        let Some(file) = (if xcode { xcode_resolved(root) } else { resolved.is_file().then_some(resolved) }) else {
             if declared.locations.is_empty() {
                 return Ok(DependencyInventory::new(vec![ModuleDependencies::new("", Vec::new())]));
             }

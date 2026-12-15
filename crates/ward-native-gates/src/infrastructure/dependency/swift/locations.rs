@@ -1,11 +1,11 @@
 //! Package locations in one spelling: no scheme, user, `.git` suffix or trailing slash, lower case.
 
-use regex::Regex;
+use crate::infrastructure::pattern::Pattern;
 use std::sync::LazyLock;
 
-static SCHEME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z][A-Za-z0-9+.-]*://").expect("scheme pattern"));
-static SCP_LIKE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[^@/:]+@([^:/]+):(.*)$").expect("scp pattern"));
-static USER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[^/@]*@").expect("user pattern"));
+static SCHEME: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^[A-Za-z][A-Za-z0-9+.-]*://"));
+static SCP_LIKE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^[^@/:]+@([^:/]+):(.*)$"));
+static USER: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^[^/@]*@"));
 const GIT_SUFFIX: &str = ".git";
 
 pub fn normalize(location: &str) -> String {
@@ -25,6 +25,11 @@ pub fn normalize(location: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn its_patterns_compile() {
+        assert!(SCHEME.compiled() && SCP_LIKE.compiled() && USER.compiled());
+    }
 
     #[test]
     fn every_spelling_of_a_location_gives_one_name() {

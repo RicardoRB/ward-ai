@@ -51,12 +51,14 @@ fn totals(text: &str) -> Option<(u64, u64)> {
             _ => {}
         }
     }
-    found.unwrap_or(Some((0, 0)))
+    found.unwrap_or(Ok((0, 0))).ok()
 }
 
-fn line_counter(depth: usize, tag: &BytesStart<'_>) -> Option<Option<(u64, u64)>> {
+/// The counts of a LINE counter at the report's top level; `Err` when it is one and a count is unreadable.
+fn line_counter(depth: usize, tag: &BytesStart<'_>) -> Option<Result<(u64, u64), ()>> {
     let value = |name: &str| attribute(tag, name);
-    (depth == 2 && tag.local_name().as_ref() == "counter" && value("type").as_deref() == Some("LINE")).then(|| Some((value("covered")?.trim().parse().ok()?, value("missed")?.trim().parse().ok()?)))
+    let counts = || Some((value("covered")?.trim().parse().ok()?, value("missed")?.trim().parse().ok()?));
+    (depth == 2 && tag.local_name().as_ref() == "counter" && value("type").as_deref() == Some("LINE")).then(|| counts().ok_or(()))
 }
 
 #[cfg(test)]

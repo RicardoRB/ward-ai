@@ -129,7 +129,7 @@ mod tests {
         assert_eq!(reason(&[MANIFEST, ("package-lock.json", "{")]), "package-lock.json|it is not valid JSON");
         assert_eq!(reason(&[MANIFEST, ("package-lock.json", "[]")]), "package-lock.json|it is not a JSON object");
         assert_eq!(reason(&[MANIFEST, ("package-lock.json", r#"{"lockfileVersion":4}"#)]), "package-lock.json|unsupported lockfileVersion 4");
-        assert_eq!(reason(&[MANIFEST, ("package-lock.json", r#"{}"#)]), "package-lock.json|unsupported lockfileVersion null");
+        assert_eq!(reason(&[MANIFEST, ("package-lock.json", r"{}")]), "package-lock.json|unsupported lockfileVersion null");
         assert_eq!(reason(&[MANIFEST, ("package-lock.json", r#"{"lockfileVersion":"x"}"#)]), "package-lock.json|unsupported lockfileVersion x");
         assert_eq!(reason(&[MANIFEST, ("package-lock.json", r#"{"lockfileVersion":3}"#)]), "package-lock.json|it has no packages section");
     }
