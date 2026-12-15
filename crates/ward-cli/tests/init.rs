@@ -64,7 +64,7 @@ impl Repository {
         let dir = std::env::temp_dir().join(format!("ward-init-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
         fs::create_dir_all(&dir).expect("create");
         let repository = Repository(fs::canonicalize(dir).expect("temp dir"));
-        assert!(Command::new("git").args(["init", "-q"]).current_dir(&repository.0).status().expect("git").success());
+        assert!(ward_native_gates::infrastructure::process::git_command().args(["init", "-q"]).current_dir(&repository.0).status().expect("git").success());
         repository
     }
 
@@ -375,7 +375,7 @@ fn a_strict_dotnet_project_pins_stryker_in_a_tool_manifest() {
 fn a_tracked_openapi_spec_adds_the_openapi_gates_of_the_preset() {
     let repository = Repository::uv(SUCCEEDS);
     repository.write("openapi.yaml", "openapi: 3.0.3\ninfo:\n  title: x\n  version: 1.0.0\npaths: {}\n");
-    assert!(Command::new("git").args(["add", "openapi.yaml"]).current_dir(&repository.0).status().expect("git").success());
+    assert!(ward_native_gates::infrastructure::process::git_command().args(["add", "openapi.yaml"]).current_dir(&repository.0).status().expect("git").success());
     let (_, err, code) = repository.init(&["--preset", "strict"]);
     assert_eq!((err.as_str(), code), ("", Some(0)));
     let configuration = repository.read("ward.toml").expect("ward.toml");

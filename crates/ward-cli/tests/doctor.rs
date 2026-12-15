@@ -20,7 +20,7 @@ impl Repository {
     }
 
     fn run(&self, program: &str, args: &[&str]) -> Output {
-        Command::new(program).args(args).current_dir(&self.0).output().expect("run")
+        ward_native_gates::infrastructure::process::isolate_git(Command::new(program).args(args).current_dir(&self.0)).output().expect("run")
     }
 
     fn doctor(&self) -> (String, Option<i32>) {

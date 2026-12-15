@@ -11,13 +11,54 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
+/// The variables `git rev-parse --local-env-vars` lists. A hook of another repository (a linked
+/// worktree's `pre-push`) exports them, and they would send every `git` Ward starts to that repository.
+pub const GIT_REPOSITORY_VARIABLES: [&str; 15] = [
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_CONFIG",
+    "GIT_CONFIG_PARAMETERS",
+    "GIT_CONFIG_COUNT",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_IMPLICIT_WORK_TREE",
+    "GIT_GRAFT_FILE",
+    "GIT_INDEX_FILE",
+    "GIT_NO_REPLACE_OBJECTS",
+    "GIT_REPLACE_REF_BASE",
+    "GIT_PREFIX",
+    "GIT_SHALLOW_FILE",
+    "GIT_COMMON_DIR",
+];
+
+/// Removes the repository variables from `command` when it starts `git`: Ward runs git in the
+/// project folder, which then decides the repository. Other programs keep their environment.
+pub fn isolate_git(command: &mut Command) -> &mut Command {
+    let is_git = Path::new(command.get_program()).file_stem().is_some_and(|name| name == "git");
+    if is_git {
+        for variable in GIT_REPOSITORY_VARIABLES {
+            command.env_remove(variable);
+        }
+    }
+    command
+}
+
+/// A `git` command that ignores the repository variables of the environment, for test setups.
+pub fn git_command() -> Command {
+    let mut command = Command::new("git");
+    isolate_git(&mut command);
+    command
+}
+
 #[derive(Default)]
 pub struct ProcessRunner;
 
 impl CommandRunner for ProcessRunner {
     fn run(&self, arguments: &[String], directory: &Path, limit: Duration) -> CommandOutput {
         let Some((program, rest)) = arguments.split_first() else { return failure("no command") };
-        let spawned = Command::new(launcher(Path::new(program))).args(rest).current_dir(directory).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn();
+        let mut command = Command::new(launcher(Path::new(program)));
+        isolate_git(command.args(rest).current_dir(directory).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()));
+        let spawned = command.spawn();
         match spawned {
             Ok(child) => wait(child, limit),
             Err(error) => failure(&error.to_string()),
