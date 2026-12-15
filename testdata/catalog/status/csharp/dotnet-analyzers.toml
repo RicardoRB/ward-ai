@@ -19,7 +19,7 @@ case-conversion-before-comparison = "implemented"
 cast-or-of-type-incompatible = "implemented"
 comparable-operators-missing = "implemented"
 composite-format-preferred = { status = "planned", issue = "#677" }
-concrete-type-preferred = { status = "planned", issue = "#1232" }
+concrete-type-preferred = "implemented"
 configure-await-suppress-throwing-on-task-result = "implemented"
 constant-array-argument = "implemented"
 constant-expected-attribute-misuse = { status = "planned", issue = "#677" }
@@ -31,14 +31,14 @@ count-instead-of-any = "implemented"
 cref-prefix-in-documentation = "implemented"
 cross-platform-intrinsics-preferred = { status = "planned", issue = "#677" }
 culture-sensitive-case-conversion = "implemented"
-dead-conditional-code = { status = "planned", issue = "#1232" }
+dead-conditional-code = "implemented"
 dictionary-keys-contains = "implemented"
 dictionary-try-get-value-preferred = "implemented"
 discouraged-base-type = "implemented"
 disposable-field-not-disposed = "implemented"
 disposable-field-owner-not-disposable = "implemented"
-disposable-lost-before-dispose = { status = "planned", issue = "#1232" }
-disposable-passed-to-unawaited-task = { status = "planned", issue = "#1232" }
+disposable-lost-before-dispose = "implemented"
+disposable-passed-to-unawaited-task = "implemented"
 disposable-type-without-finalizer = "implemented"
 dispose-pattern-incomplete = "implemented"
 dispose-without-base-call = "implemented"
@@ -112,7 +112,7 @@ method-should-be-event = "implemented"
 method-should-be-property = "implemented"
 module-initializer-attribute = "implemented"
 multidimensional-array = "implemented"
-multiple-enumeration = { status = "planned", issue = "#1232" }
+multiple-enumeration = "implemented"
 mutable-static-field-visible = "implemented"
 nan-equality-comparison = "implemented"
 non-generic-collection-type = "implemented"
@@ -132,7 +132,7 @@ process-info-via-environment = "implemented"
 property-assigns-itself = "implemented"
 property-name-matches-get-method = "implemented"
 protected-member-in-sealed-type = "implemented"
-public-argument-not-validated = { status = "planned", issue = "#1232" }
+public-argument-not-validated = "implemented"
 public-type-could-be-internal = "implemented"
 public-type-in-global-namespace = "implemented"
 range-indexer-instead-of-as-span = "implemented"
@@ -170,7 +170,7 @@ struct-without-equals = "implemented"
 symbol-and-member-assigned-in-one-statement = "implemented"
 sync-call-in-async-method = "implemented"
 task-completion-source-options = "implemented"
-task-delay-not-cancelled-after-when-any = { status = "planned", issue = "#1232" }
+task-delay-not-cancelled-after-when-any = "implemented"
 task-scheduler-not-specified = "implemented"
 thread-static-initializer = "implemented"
 thread-static-instance-field = "implemented"
@@ -182,7 +182,7 @@ unmaintainable-code = { status = "planned", issue = "#677" }
 unsealed-public-attribute = "implemented"
 uri-argument-passed-as-string = { status = "planned", issue = "#677" }
 uri-typed-as-string = "implemented"
-value-task-misuse = { status = "planned", issue = "#1232" }
+value-task-misuse = "implemented"
 virtual-event-field = "implemented"
 visible-instance-field = "implemented"
 visible-nested-type = "implemented"
