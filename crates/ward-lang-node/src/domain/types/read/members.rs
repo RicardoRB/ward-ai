@@ -114,10 +114,11 @@ fn class_member(node: &SyntaxNode, decorated: Vec<String>, sink: &mut MemberSink
 
 fn property(node: &SyntaxNode, name: &SyntaxNode, flags: u32, decorated: Vec<String>, sink: &mut MemberSink) {
     let all = flags | if has_token(node, "?") { Member::OPTIONAL } else { 0 };
-    let mut ty = sigs::annotated(child(node, TYPE_ANNOTATION));
-    if let (None, Some(initializer)) = (child(node, TYPE_ANNOTATION), child(node, "initializer")) {
-        ty = sigs::simple_init(child(initializer, "singleExpression"), all & Member::READONLY != 0);
-    }
+    let annotation = child(node, TYPE_ANNOTATION);
+    let ty = match (annotation, child(node, "initializer")) {
+        (None, Some(initializer)) => sigs::simple_init(child(initializer, "singleExpression"), all & Member::READONLY != 0),
+        _ => sigs::annotated(annotation),
+    };
     sink.add(Member::new(unquote(&text(name)), ty, Vec::new(), all, decorated));
 }
 

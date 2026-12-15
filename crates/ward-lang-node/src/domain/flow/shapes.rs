@@ -5,12 +5,12 @@ use super::syntax::is_name;
 use crate::domain::syntax::{first_of, parts, text};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::pattern::Pattern;
 
-static STRING_KEY: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("(['\"])([\\w$]+)\\1").expect("the string key pattern"));
-static QUOTED: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("(['\"])([\\s\\S]*)\\1").expect("the quoted pattern"));
+static STRING_KEY: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new("(['\"])([\\w$]+)\\1"));
+static QUOTED: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new("(['\"])([\\s\\S]*)\\1"));
 
 /// A flow site of `kind` with no receiver type and no annotations.
 pub(super) fn plain_site(

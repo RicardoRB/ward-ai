@@ -6,14 +6,14 @@ use super::manifests::{Manifest, by_directory};
 use super::tool_commands;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::pattern::Pattern;
 use ward_analysis_engine::domain::rule::ProjectFiles;
 
 const ENTRY_FIELDS: [&str; 6] = ["main", "module", "types", "typings", "bin", "exports"];
 const WILDCARD: char = '*';
 const INDEX_HTML: &str = "index.html";
-static SCRIPT_SOURCE: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("<script[^>]*\\ssrc\\s*=\\s*[\"']([^\"']+)[\"']").expect("the script pattern")
+static SCRIPT_SOURCE: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::new("<script[^>]*\\ssrc\\s*=\\s*[\"']([^\"']+)[\"']")
 });
 
 pub(super) const SOURCE_EXTENSIONS: [&str; 8] = ["ts", "tsx", "js", "jsx", "mjs", "cjs", "mts", "cts"];
@@ -94,7 +94,9 @@ fn add_named(
 /// Whether `path` matches a wildcard target, where `*` matches any text.
 pub(super) fn wildcard_matches(pattern: &str, path: &str) -> bool {
     let parts: Vec<&str> = pattern.split(WILDCARD).collect();
-    let (first, rest) = parts.split_first().expect("split gives a part");
+    let Some((first, rest)) = parts.split_first() else {
+        return false;
+    };
     let Some(mut remaining) = path.strip_prefix(first) else {
         return false;
     };

@@ -9,6 +9,7 @@ use crate::domain::checks::literals::magic::{
 use crate::domain::checks::literals::misleading::MisleadingCharacterClassCheck;
 use crate::domain::checks::literals::precision::LossOfPrecisionCheck;
 use crate::domain::checks::literals::regex::{InvalidRegexpCheck, PreferRegexLiteralsCheck};
+use crate::domain::flags::Flags;
 use crate::domain::checks::literals::whitespace::{IrregularWhitespaceCheck, Skips};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
@@ -54,13 +55,16 @@ fn string_escape(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 }
 
 fn irregular_whitespace(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let skips = Skips {
-        comments: body.boolean_or("skip-comments", false)?,
-        jsx_text: body.boolean_or("skip-jsx-text", false)?,
-        regexps: body.boolean_or("skip-reg-exps", false)?,
-        strings: body.boolean_or("skip-strings", false)?,
-        templates: body.boolean_or("skip-templates", false)?,
-    };
+    let skips = Skips::new(Flags::read(
+        &[
+            ("skip-comments", Skips::COMMENTS, false),
+            ("skip-jsx-text", Skips::JSX_TEXT, false),
+            ("skip-reg-exps", Skips::REGEXPS, false),
+            ("skip-strings", Skips::STRINGS, false),
+            ("skip-templates", Skips::TEMPLATES, false),
+        ],
+        |key, default| body.boolean_or(key, default),
+    )?);
     unit(IrregularWhitespaceCheck::new(
         skips,
         body.required(MESSAGE)?,
@@ -81,14 +85,21 @@ fn ignore_numbers(body: &RuleBody) -> Result<Vec<MagicNumber>, BodyError> {
 }
 
 fn magic_number(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let flags = MagicNumberFlags {
-        detect_objects: body.boolean_or("detect-objects", false)?,
-        ignore_array_indexes: body.boolean_or("ignore-array-indexes", false)?,
-        ignore_default_values: body.boolean_or("ignore-default-values", false)?,
-        ignore_class_field_initial_values: body
-            .boolean_or("ignore-class-field-initial-values", false)?,
-        enforce_const: body.boolean_or("enforce-const", false)?,
-    };
+    let flags = Flags::read(
+        &[
+            ("detect-objects", MagicNumberFlags::DETECT_OBJECTS, false),
+            ("ignore-array-indexes", MagicNumberFlags::IGNORE_ARRAY_INDEXES, false),
+            ("ignore-default-values", MagicNumberFlags::IGNORE_DEFAULT_VALUES, false),
+            (
+                "ignore-class-field-initial-values",
+                MagicNumberFlags::IGNORE_CLASS_FIELD_INITIAL_VALUES,
+                false,
+            ),
+            ("enforce-const", MagicNumberFlags::ENFORCE_CONST, false),
+        ],
+        |key, default| body.boolean_or(key, default),
+    )?;
+    let flags = MagicNumberFlags::new(flags);
     unit(MagicNumberCheck::new(
         ignore_numbers(body)?,
         flags,

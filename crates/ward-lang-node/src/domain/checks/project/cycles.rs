@@ -64,55 +64,78 @@ fn graph(trees: &BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> BTreeMap
 /// The files that sit in a strongly connected component of two files or more (Tarjan, without
 /// recursion), each with the number of its component.
 fn cyclic(graph: &BTreeMap<String, Vec<Edge>>) -> BTreeMap<&str, usize> {
-    let mut index: BTreeMap<&str, usize> = BTreeMap::new();
-    let mut low: BTreeMap<&str, usize> = BTreeMap::new();
-    let mut open: Vec<&str> = Vec::new();
-    let mut on_stack: BTreeSet<&str> = BTreeSet::new();
-    let mut found: BTreeMap<&str, usize> = BTreeMap::new();
-    let mut components = 0;
+    let mut walk = Walk::default();
     for root in graph.keys() {
-        if index.contains_key(root.as_str()) {
-            continue;
+        if !walk.index.contains_key(root.as_str()) {
+            walk.from(graph, root.as_str());
         }
-        let mut work: Vec<(&str, usize)> = vec![(root.as_str(), 0)];
+    }
+    walk.found
+}
+
+/// The state of the walk of Tarjan's algorithm.
+#[derive(Default)]
+struct Walk<'a> {
+    index: BTreeMap<&'a str, usize>,
+    low: BTreeMap<&'a str, usize>,
+    open: Vec<&'a str>,
+    on_stack: BTreeSet<&'a str>,
+    found: BTreeMap<&'a str, usize>,
+    components: usize,
+}
+
+impl<'a> Walk<'a> {
+    fn from(&mut self, graph: &'a BTreeMap<String, Vec<Edge>>, root: &'a str) {
+        let mut work: Vec<(&str, usize)> = vec![(root, 0)];
         while let Some((node, next)) = work.pop() {
             if next == 0 {
-                index.insert(node, index.len());
-                low.insert(node, index[node]);
-                open.push(node);
-                on_stack.insert(node);
+                self.enter(node);
             }
-            let edges = &graph[node];
-            if let Some(edge) = edges.get(next) {
+            if let Some(edge) = graph[node].get(next) {
                 work.push((node, next + 1));
-                let target = edge.target.as_str();
-                if !index.contains_key(target) {
-                    work.push((target, 0));
-                } else if on_stack.contains(target) {
-                    low.insert(node, low[node].min(index[target]));
-                }
+                self.follow(node, edge.target.as_str(), &mut work);
                 continue;
             }
-            if low[node] == index[node] {
-                let mut members = Vec::new();
-                while let Some(member) = open.pop() {
-                    on_stack.remove(member);
-                    members.push(member);
-                    if member == node {
-                        break;
-                    }
-                }
-                if members.len() > 1 {
-                    components += 1;
-                    found.extend(members.into_iter().map(|member| (member, components)));
-                }
+            if self.low[node] == self.index[node] {
+                self.close(node);
             }
             if let Some(&(parent, _)) = work.last() {
-                low.insert(parent, low[parent].min(low[node]));
+                self.low.insert(parent, self.low[parent].min(self.low[node]));
             }
         }
     }
-    found
+
+    fn enter(&mut self, node: &'a str) {
+        self.index.insert(node, self.index.len());
+        self.low.insert(node, self.index[node]);
+        self.open.push(node);
+        self.on_stack.insert(node);
+    }
+
+    fn follow(&mut self, node: &'a str, target: &'a str, work: &mut Vec<(&'a str, usize)>) {
+        if !self.index.contains_key(target) {
+            work.push((target, 0));
+        } else if self.on_stack.contains(target) {
+            self.low.insert(node, self.low[node].min(self.index[target]));
+        }
+    }
+
+    /// Pops the component rooted at `node`; a component of two files or more is a cycle.
+    fn close(&mut self, node: &'a str) {
+        let mut members = Vec::new();
+        while let Some(member) = self.open.pop() {
+            self.on_stack.remove(member);
+            members.push(member);
+            if member == node {
+                break;
+            }
+        }
+        if members.len() > 1 {
+            self.components += 1;
+            let number = self.components;
+            self.found.extend(members.into_iter().map(|member| (member, number)));
+        }
+    }
 }
 
 impl ProjectCheck for ImportCycleCheck {

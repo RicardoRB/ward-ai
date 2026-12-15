@@ -47,7 +47,7 @@ pub(super) struct FileFacts {
     pub(super) collections: HashSet<String>,
     pub(super) caches: HashMap<String, Vec<i64>>,
     pub(super) never: Arc<NeverCalls>,
-    pub(super) rewritten: Arc<Vec<(Span, String)>>,
+    pub(super) rewritten: Arc<[(Span, String)]>,
 }
 
 /// The lowering of one body.

@@ -5,12 +5,12 @@ use crate::domain::syntax::text;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::pattern::Pattern;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// The head of a function expression: the optional generator star and the optional name.
-static FUNCTION: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("^(?:async)?function(\\*)?([A-Za-z_$][\\w$]*)?\\(").expect("the head pattern")
+static FUNCTION: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::new("^(?:async)?function(\\*)?([A-Za-z_$][\\w$]*)?\\(")
 });
 
 const ANONYMOUS: &str = "anonymousFunction";

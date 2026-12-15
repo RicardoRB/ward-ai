@@ -7,21 +7,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::pattern::Pattern;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 use crate::domain::syntax::text;
 
-static PARAM: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("@param\\s+(?:\\{[^}]*\\}\\s*)?\\[?([A-Za-z_$][\\w$]*)").expect("the param pattern")
+static PARAM: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::new("@param\\s+(?:\\{[^}]*\\}\\s*)?\\[?([A-Za-z_$][\\w$]*)")
 });
 /// A block that declares a type (`@callback`, `@typedef`) documents no function below it.
-static TYPE_BLOCK: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("@(?:callback|typedef)\\b").expect("the type block pattern"));
-static TYPE_TAG: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("@type\\b").expect("the type tag pattern"));
-static RETURN: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("@returns?\\b").expect("the return pattern"));
+static TYPE_BLOCK: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new("@(?:callback|typedef)\\b"));
+static TYPE_TAG: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new("@type\\b"));
+static RETURN: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::new("@returns?\\b"));
 
 const METHODS: [&str; 3] = [
     "functionDeclaration",

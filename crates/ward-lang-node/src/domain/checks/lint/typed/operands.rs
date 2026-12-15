@@ -5,6 +5,7 @@ use super::{
     ARGUMENTS, EXPRESSION, SEQUENCE, TEMPLATE, TypedFind, ValueKind, children, is_any,
     is_primitive, is_untyped, type_of, value_kind,
 };
+use crate::domain::flags::Flags;
 use crate::domain::checks::lint::text::{
     TYPED_DECLARATION_PARTS, children_of, has_token, is_token, last, nodes_of, text_of,
 };
@@ -15,19 +16,31 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// The `allow-*` options of restrict-plus-operands: which operand kinds a `+` may take.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct OperandPolicy {
-    /// Whether an `any` operand is allowed.
-    pub allow_any: bool,
-    /// Whether a boolean operand is allowed.
-    pub allow_boolean: bool,
-    /// Whether a `null` or `undefined` operand is allowed.
-    pub allow_nullish: bool,
-    /// Whether a number and a string may be added.
-    pub allow_number_and_string: bool,
-    /// Whether a regular expression operand is allowed.
-    pub allow_regexp: bool,
-    /// Whether the compound assignment `+=` is left unchecked.
-    pub skip_compound: bool,
+pub struct OperandPolicy(Flags);
+
+impl OperandPolicy {
+    /// An `any` operand is allowed.
+    pub const ALLOW_ANY: u16 = 1;
+    /// A boolean operand is allowed.
+    pub const ALLOW_BOOLEAN: u16 = 2;
+    /// A `null` or `undefined` operand is allowed.
+    pub const ALLOW_NULLISH: u16 = 4;
+    /// A number and a string may be added.
+    pub const ALLOW_NUMBER_AND_STRING: u16 = 8;
+    /// A regular expression operand is allowed.
+    pub const ALLOW_REGEXP: u16 = 16;
+    /// The compound assignment `+=` is left unchecked.
+    pub const SKIP_COMPOUND: u16 = 32;
+
+    /// The policy with the options that are on.
+    #[must_use]
+    pub const fn new(flags: Flags) -> Self {
+        Self(flags)
+    }
+
+    const fn has(self, flag: u16) -> bool {
+        self.0.has(flag)
+    }
 }
 
 /// Reports a `+` whose operands the policy does not allow. An object or array operand is never
@@ -50,7 +63,7 @@ impl RestrictOperandsCheck {
         is_token(Some(operator), "+")
             || (operator.kind == "assignmentOperator"
                 && has_token(operator, "+=")
-                && !self.policy.skip_compound)
+                && !self.policy.has(OperandPolicy::SKIP_COMPOUND))
     }
 
     fn mixes_badly(&self, left: ValueKind, right: ValueKind) -> bool {
@@ -63,15 +76,15 @@ impl RestrictOperandsCheck {
         self.disallowed(left)
             || self.disallowed(right)
             || (is_mix(left, right, ValueKind::Number, ValueKind::String)
-                && !self.policy.allow_number_and_string)
+                && !self.policy.has(OperandPolicy::ALLOW_NUMBER_AND_STRING))
     }
 
     const fn disallowed(&self, kind: ValueKind) -> bool {
         match kind {
-            ValueKind::Any => !self.policy.allow_any,
-            ValueKind::Boolean => !self.policy.allow_boolean,
-            ValueKind::Nullish => !self.policy.allow_nullish,
-            ValueKind::Regexp => !self.policy.allow_regexp,
+            ValueKind::Any => !self.policy.has(OperandPolicy::ALLOW_ANY),
+            ValueKind::Boolean => !self.policy.has(OperandPolicy::ALLOW_BOOLEAN),
+            ValueKind::Nullish => !self.policy.has(OperandPolicy::ALLOW_NULLISH),
+            ValueKind::Regexp => !self.policy.has(OperandPolicy::ALLOW_REGEXP),
             _ => false,
         }
     }
@@ -94,7 +107,7 @@ impl RestrictOperandsCheck {
             }
         }
         match rest.as_slice() {
-            [_] if nullable && !self.policy.allow_nullish => ValueKind::Nullish,
+            [_] if nullable && !self.policy.has(OperandPolicy::ALLOW_NULLISH) => ValueKind::Nullish,
             [one] => *one,
             // a union of several kinds is neither a number nor a string: an invalid operand
             _ => ValueKind::Object,
@@ -223,35 +236,38 @@ impl TypedFind for RestrictOperandsCheck {
 /// take.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TemplatePolicy {
-    /// Whether an `any` placeholder is allowed.
-    pub allow_any: bool,
-    /// Whether an array placeholder is allowed.
-    pub allow_array: bool,
-    /// Whether a boolean placeholder is allowed.
-    pub allow_boolean: bool,
-    /// Whether a `null` or `undefined` placeholder is allowed.
-    pub allow_nullish: bool,
-    /// Whether a number or bigint placeholder is allowed.
-    pub allow_number: bool,
-    /// Whether a regular expression placeholder is allowed.
-    pub allow_regexp: bool,
-    /// Whether a `never` placeholder is allowed.
-    pub allow_never: bool,
+    /// The kinds of placeholder that are allowed, as the bits of [`TemplatePolicy`].
+    pub kinds: Flags,
     /// The names of object types that are allowed, such as `Error`.
     pub allowed_types: BTreeSet<String>,
 }
 
 impl TemplatePolicy {
+    /// An `any` placeholder is allowed.
+    pub const ALLOW_ANY: u16 = 1;
+    /// An array placeholder is allowed.
+    pub const ALLOW_ARRAY: u16 = 2;
+    /// A boolean placeholder is allowed.
+    pub const ALLOW_BOOLEAN: u16 = 4;
+    /// A `null` or `undefined` placeholder is allowed.
+    pub const ALLOW_NULLISH: u16 = 8;
+    /// A number or bigint placeholder is allowed.
+    pub const ALLOW_NUMBER: u16 = 16;
+    /// A regular expression placeholder is allowed.
+    pub const ALLOW_REGEXP: u16 = 32;
+    /// A `never` placeholder is allowed.
+    pub const ALLOW_NEVER: u16 = 64;
+
     /// Whether a placeholder of this kind is allowed by the kind options.
     const fn allows(&self, kind: ValueKind) -> bool {
         match kind {
-            ValueKind::Any => self.allow_any,
-            ValueKind::Array => self.allow_array,
-            ValueKind::Boolean => self.allow_boolean,
-            ValueKind::Nullish => self.allow_nullish,
-            ValueKind::Number | ValueKind::Bigint => self.allow_number,
-            ValueKind::Regexp => self.allow_regexp,
-            ValueKind::Never => self.allow_never,
+            ValueKind::Any => self.kinds.has(Self::ALLOW_ANY),
+            ValueKind::Array => self.kinds.has(Self::ALLOW_ARRAY),
+            ValueKind::Boolean => self.kinds.has(Self::ALLOW_BOOLEAN),
+            ValueKind::Nullish => self.kinds.has(Self::ALLOW_NULLISH),
+            ValueKind::Number | ValueKind::Bigint => self.kinds.has(Self::ALLOW_NUMBER),
+            ValueKind::Regexp => self.kinds.has(Self::ALLOW_REGEXP),
+            ValueKind::Never => self.kinds.has(Self::ALLOW_NEVER),
             ValueKind::Object => false,
             ValueKind::Other | ValueKind::String => true,
         }

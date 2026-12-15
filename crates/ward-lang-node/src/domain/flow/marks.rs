@@ -12,19 +12,19 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{
     ControlFlowBuilder, FlowSite, FlowSiteKind, SyntaxNode, VariableAccess,
 };
-use ward_analysis_engine::domain::regex::JavaRegex;
+use crate::domain::pattern::Pattern;
 
 const RETURNED: &str = "<returned>";
 const NAME: &str = "([A-Za-z_$][\\w$]*)";
 
-static MEMBER_TEST: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new(&format!("^{NAME}\\.has\\({NAME}\\)$")).expect("the member test pattern")
+static MEMBER_TEST: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::new(&format!("^{NAME}\\.has\\({NAME}\\)$"))
 });
-static RETURN_NAME: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new(&format!("^return{NAME};?$")).expect("the return name pattern")
+static RETURN_NAME: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::new(&format!("^return{NAME};?$"))
 });
-static RETURN_NULL: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("^return(?:null|undefined)?;?$").expect("the return null pattern")
+static RETURN_NULL: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::new("^return(?:null|undefined)?;?$")
 });
 
 /// The return marks of one body.
