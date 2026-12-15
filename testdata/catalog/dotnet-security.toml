@@ -2,8 +2,11 @@
 
 [[rule]]
 name = "insecure-xml-processing"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA3077"]
+cwe = ["CWE-611"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca3077", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmldocument.xmlresolver", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmltextreader", "https://cwe.mitre.org/data/definitions/611.html"]
 
 [[rule]]
 name = "information-disclosure-flow"
@@ -40,13 +43,24 @@ dotnet-analyzers = ["CA5362"]
 
 [[rule]]
 name = "xml-parsed-without-xml-reader"
+presets = ["standard", "strict"]
 category = "security"
-dotnet-analyzers = ["CA5366", "CA5369", "CA5370", "CA5371", "CA5372"]
+dotnet-analyzers = ["CA5366", "CA5369", "CA5372"]
+cwe = ["CWE-611", "CWE-776"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5366", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5369", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5372", "https://learn.microsoft.com/en-us/dotnet/api/system.data.dataset.readxml", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.serialization.xmlserializer.deserialize", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xpath.xpathdocument.-ctor", "https://cwe.mitre.org/data/definitions/611.html", "https://cwe.mitre.org/data/definitions/776.html"]
+
+[[rule]]
+name = "xml-schema-and-validating-reader-without-xml-reader"
+category = "security"
+dotnet-analyzers = ["CA5370", "CA5371"]
 
 [[rule]]
 name = "serialized-type-with-pointer-field"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA5367"]
+cwe = ["CWE-822"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5367", "https://learn.microsoft.com/en-us/dotnet/api/system.serializableattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.nonserializedattribute", "https://cwe.mitre.org/data/definitions/822.html"]
 
 [[rule]]
 name = "view-state-user-key-missing"
@@ -101,8 +115,11 @@ dotnet-analyzers = ["CA2350", "CA2351", "CA2361"]
 
 [[rule]]
 name = "unsafe-dataset-in-serializable-type"
+presets = ["standard", "strict"]
 category = "security"
 dotnet-analyzers = ["CA2352", "CA2353", "CA2362"]
+cwe = ["CWE-502"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2352", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2353", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2362", "https://learn.microsoft.com/en-us/dotnet/api/system.serializableattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.nonserializedattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.datacontractattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.datamemberattribute", "https://cwe.mitre.org/data/definitions/502.html"]
 
 [[rule]]
 name = "unsafe-dataset-in-deserialized-graph"

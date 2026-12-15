@@ -4,6 +4,7 @@
 
 mod case_only;
 mod could_be_static;
+mod dataset_member;
 mod equatable;
 mod exception_constructors;
 mod explicit_interface;
@@ -16,8 +17,10 @@ mod logging;
 mod operator_alternate;
 mod overridable_call;
 mod parameter_names;
+mod pointer_field;
 mod property_get_method;
 mod root_store_add;
+mod serialized;
 mod should_be_property;
 mod spans;
 mod streams;
@@ -25,7 +28,9 @@ mod tasks;
 mod tree;
 mod unused_field;
 mod value_types;
+mod xml_derived_default;
 mod xml_schema_by_url;
+mod xml_without_reader;
 
 pub(crate) use tree::{DEFERRED, Member, TypeDecl, type_declarations};
 pub(crate) use case_only::identifiers_differ_by_case_only;
@@ -100,6 +105,10 @@ const RULES: &[(&str, Entry)] = &[
     ("exception-standard-constructors-missing", (&["class_declaration"], &[FactKind::Members], exception_constructors::find)),
     ("comparable-operators-missing", (&["class_declaration", "struct_declaration"], &[FactKind::Shape, FactKind::Members], interfaces::comparable_operators_missing)),
     ("non-generic-collection-type", (&["class_declaration", "struct_declaration"], &[FactKind::Members], interfaces::non_generic_collection)),
+    ("unsafe-dataset-in-serializable-type", (serialized::KINDS, &[FactKind::Members], dataset_member::find)),
+    ("serialized-type-with-pointer-field", (serialized::KINDS, &[FactKind::Members], pointer_field::find)),
+    ("insecure-xml-processing", (&["class_declaration"], &[FactKind::Members], xml_derived_default::find)),
+    ("xml-parsed-without-xml-reader", (xml_without_reader::KINDS, &[FactKind::Type], xml_without_reader::find)),
 ];
 
 /// The check of the rule called `name`, reporting `message`.
