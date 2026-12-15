@@ -514,6 +514,39 @@ fn every_rule_definition_that_ships_belongs_to_exactly_one_implemented_row() {
     assert!(problems.is_empty(), "{problems:#?}");
 }
 
+/// What is wrong with the rule of a `text` row: it is a secret rule in no preset, with fixtures.
+fn secret_row_problems(row: &Row, rule: &RuleDefinition) -> Vec<String> {
+    let mut problems = Vec::new();
+    if rule.category() != "secrets" || !rule.presets().is_empty() {
+        problems.push(format!("{} must be of category secrets in no preset", rule.id()));
+    }
+    if !fixtures_complete(&testdata().join("rules/secrets").join(&row.name), None) {
+        problems.push(format!("{} has incomplete fixtures", rule.id()));
+    }
+    problems
+}
+
+/// What is wrong with the rule an implemented row has for `language`.
+fn rule_problems(row: &Row, language: AnalysisLanguage, rule: &RuleDefinition, opt_in_only: &BTreeSet<String>, reference: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    if rule.category().trim().is_empty() {
+        problems.push(format!("{} has no category", rule.id()));
+    }
+    if !row.category.is_empty() && row.category != rule.category() {
+        problems.push(format!("row {} has category {}, its rule {}", row.name, row.category, rule.category()));
+    }
+    if !opt_in_only.contains(rule.id()) && rule.presets().is_empty() {
+        problems.push(format!("{} is in no preset", rule.id()));
+    }
+    if !fixtures_complete(&fixture_directory(row, language), Some(language)) {
+        problems.push(format!("{} has incomplete fixtures", rule.id()));
+    }
+    if !reference.contains(&format!("`{}`", rule.id())) {
+        problems.push(format!("{} has no reference entry", rule.id()));
+    }
+    problems
+}
+
 #[test]
 fn every_implemented_pair_has_a_category_presets_fixtures_and_a_reference_entry() {
     let rows = catalog();
@@ -525,31 +558,10 @@ fn every_implemented_pair_has_a_category_presets_fixtures_and_a_reference_entry(
     let mut problems = Vec::new();
     for row in rows.iter().filter(|row| !row.breaking()) {
         if row.text.is_some() {
-            let rule = by_id[row.text_id().as_str()];
-            if rule.category() != "secrets" || !rule.presets().is_empty() {
-                problems.push(format!("{} must be of category secrets in no preset", rule.id()));
-            }
-            if !fixtures_complete(&testdata().join("rules/secrets").join(&row.name), None) {
-                problems.push(format!("{} has incomplete fixtures", rule.id()));
-            }
+            problems.extend(secret_row_problems(row, by_id[row.text_id().as_str()]));
         }
         for language in row.languages(implemented) {
-            let rule = by_id[row.id_for(language).as_str()];
-            if rule.category().trim().is_empty() {
-                problems.push(format!("{} has no category", rule.id()));
-            }
-            if !row.category.is_empty() && row.category != rule.category() {
-                problems.push(format!("row {} has category {}, its rule {}", row.name, row.category, rule.category()));
-            }
-            if !opt_in_only.contains(rule.id()) && rule.presets().is_empty() {
-                problems.push(format!("{} is in no preset", rule.id()));
-            }
-            if !fixtures_complete(&fixture_directory(row, language), Some(language)) {
-                problems.push(format!("{} has incomplete fixtures", rule.id()));
-            }
-            if !reference.contains(&format!("`{}`", rule.id())) {
-                problems.push(format!("{} has no reference entry", rule.id()));
-            }
+            problems.extend(rule_problems(row, language, by_id[row.id_for(language).as_str()], &opt_in_only, &reference));
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");

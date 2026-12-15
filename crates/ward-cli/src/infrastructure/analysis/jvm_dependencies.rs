@@ -6,7 +6,7 @@
 use crate::application::analysis::DependencyAdapters;
 use crate::domain::paths;
 use crate::infrastructure::project::jvm_modules;
-use regex::Regex;
+use ward_native_gates::infrastructure::pattern::Pattern;
 use std::fs;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
@@ -48,11 +48,11 @@ struct Directories {
     kotlin_test: Vec<String>,
 }
 
-fn pattern(cell: &'static OnceLock<Regex>, text: &str) -> &'static Regex {
-    cell.get_or_init(|| Regex::new(text).expect("layout pattern"))
+fn pattern(cell: &'static OnceLock<Pattern>, text: &str) -> &'static Pattern {
+    cell.get_or_init(|| Pattern::new(text))
 }
 
-fn first_group(text: &str, regex: &Regex) -> Option<String> {
+fn first_group(text: &str, regex: &Pattern) -> Option<String> {
     regex.captures(text).and_then(|found| found.get(1)).map(|group| group.as_str().to_owned())
 }
 
@@ -61,11 +61,11 @@ fn gradle_source_set(name: &str) -> String {
 }
 
 fn directories(pom: Option<&str>, gradle: Option<&str>) -> Directories {
-    static BUILD: OnceLock<Regex> = OnceLock::new();
-    static MAVEN_MAIN: OnceLock<Regex> = OnceLock::new();
-    static MAVEN_TEST: OnceLock<Regex> = OnceLock::new();
-    static GRADLE_MAIN: OnceLock<Regex> = OnceLock::new();
-    static GRADLE_TEST: OnceLock<Regex> = OnceLock::new();
+    static BUILD: OnceLock<Pattern> = OnceLock::new();
+    static MAVEN_MAIN: OnceLock<Pattern> = OnceLock::new();
+    static MAVEN_TEST: OnceLock<Pattern> = OnceLock::new();
+    static GRADLE_MAIN: OnceLock<Pattern> = OnceLock::new();
+    static GRADLE_TEST: OnceLock<Pattern> = OnceLock::new();
     if let Some(pom) = pom {
         let build = first_group(pom, pattern(&BUILD, r"(?s)<build>(.*?)</build>")).unwrap_or_default();
         let main = first_group(&build, pattern(&MAVEN_MAIN, r"<sourceDirectory>\s*([^<$]+?)\s*</sourceDirectory>"));
@@ -91,8 +91,8 @@ fn with_kotlin(main: Option<String>, test: Option<String>, extra: Vec<(String, b
 
 /// The `<sourceDir>`s of every `<sourceDirs>`; one under `src/test` holds tests.
 fn maven_kotlin(build: &str) -> Vec<(String, bool)> {
-    static LISTS: OnceLock<Regex> = OnceLock::new();
-    static DIR: OnceLock<Regex> = OnceLock::new();
+    static LISTS: OnceLock<Pattern> = OnceLock::new();
+    static DIR: OnceLock<Pattern> = OnceLock::new();
     let dir = pattern(&DIR, r"<sourceDir>\s*([^<$]+?)\s*</sourceDir>");
     pattern(&LISTS, r"(?s)<sourceDirs>(.*?)</sourceDirs>")
         .captures_iter(build)
@@ -106,7 +106,7 @@ fn maven_kotlin(build: &str) -> Vec<(String, bool)> {
 
 /// The `kotlin { srcDir(…) }` folders of the `main` and `test` source sets.
 fn gradle_kotlin(script: &str) -> Vec<(String, bool)> {
-    static KOTLIN: OnceLock<Regex> = OnceLock::new();
+    static KOTLIN: OnceLock<Pattern> = OnceLock::new();
     let regex = pattern(&KOTLIN, r#"(main|test)\s*\{\s*(?:java\s*\{[^}]*\}\s*)?kotlin\s*\{\s*srcDirs?\s*[(=]?\s*\[?\s*['"]([^'"$]+)['"]"#);
     regex.captures_iter(script).map(|found| (found[2].to_owned(), &found[1] == "test")).collect()
 }

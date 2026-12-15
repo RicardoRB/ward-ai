@@ -7,7 +7,7 @@ use crate::application::agent::AgentIntegration;
 use crate::domain::agent::{Capability, FileAction, IntegrationRequest, IntegrationResult, IntegrationStatus, PlannedFileChange, FULL};
 use crate::domain::paths;
 use crate::domain::project::slug;
-use regex::Regex;
+use ward_native_gates::infrastructure::pattern::Pattern;
 use serde_json::{json, Map, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -98,7 +98,7 @@ impl Files {
 /// Whether `command` is a hook of any Ward project: a root project's in either form, or a nested
 /// project's suffixed one.
 fn any_project(command: &str) -> bool {
-    static NESTED: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    static NESTED: std::sync::OnceLock<Pattern> = std::sync::OnceLock::new();
     let nested = NESTED.get_or_init(|| artifacts::whole(r"\$\{CLAUDE_PROJECT_DIR}/\.claude/hooks/ward-(edit-write|[a-z]+-guard)-[a-z0-9-]+"));
     Files { project_path: String::new() }.owns(command) || nested.is_match(command)
 }

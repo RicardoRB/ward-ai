@@ -39,7 +39,7 @@ struct PosixSession {
 impl RawSession for PosixSession {
     fn read(&mut self) -> Option<u8> {
         // The same buffered stdin as the line questions, so typed-ahead keys are not lost.
-        let mut key = [0u8; 1];
+        let mut key = [0_u8; 1];
         match std::io::stdin().lock().read(&mut key) {
             Ok(1) => Some(key[0]),
             _ => None,

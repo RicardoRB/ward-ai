@@ -9,7 +9,7 @@ use ward_cli::infrastructure::analysis::bundled_toolkit;
 
 const REPEATS: usize = 100_000;
 
-const JAVA: &str = r#"class LongLiteral {
+const JAVA: &str = r"class LongLiteral {
   private static final String DATA = LITERAL;
   private final StringBuilder builder = new StringBuilder();
 
@@ -27,7 +27,7 @@ const JAVA: &str = r#"class LongLiteral {
     return value != null;
   }
 }
-"#;
+";
 
 const KOTLIN: &str = r#"package sample
 

@@ -37,6 +37,6 @@ pub trait RevisionFiles {
 
 /// The date that dates the sunsets of an API.
 pub trait Clock {
-    /// Today, in UTC.
-    fn today(&self) -> CivilDate;
+    /// Today, in UTC; none when the clock holds a date that cannot be written.
+    fn today(&self) -> Option<CivilDate>;
 }

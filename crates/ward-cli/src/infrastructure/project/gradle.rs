@@ -2,7 +2,7 @@
 
 use super::jvm;
 use crate::domain::project::{BuildTool, Framework, Project};
-use regex::Regex;
+use ward_native_gates::infrastructure::pattern::Pattern;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -11,9 +11,9 @@ const BUILD_FILES: [&str; 2] = ["build.gradle", "build.gradle.kts"];
 const BUILD_SRC: &str = "buildSrc";
 const SETTINGS: [&str; 2] = ["settings.gradle", "settings.gradle.kts"];
 
-fn android() -> &'static Regex {
-    static ANDROID: OnceLock<Regex> = OnceLock::new();
-    ANDROID.get_or_init(|| Regex::new(r"com\.android\.(application|library)|alias\s*\([^)]*android[.-](application|library)").expect("android pattern"))
+fn android() -> &'static Pattern {
+    static ANDROID: OnceLock<Pattern> = OnceLock::new();
+    ANDROID.get_or_init(|| Pattern::new(r"com\.android\.(application|library)|alias\s*\([^)]*android[.-](application|library)"))
 }
 
 pub fn project_at(dir: &Path) -> Project {

@@ -80,7 +80,7 @@ fn value_end(masked: &[u8], start: usize) -> Result<usize, String> {
     match masked.get(start) {
         Some(b'"') => string_end(masked, start),
         Some(b'{' | b'[') => {
-            let mut depth = 0usize;
+            let mut depth = 0_usize;
             let mut index = start;
             while index < masked.len() {
                 match masked[index] {
@@ -184,53 +184,80 @@ struct Layout {
 
 impl Layout {
     fn of(masked: &[u8]) -> Result<Layout, String> {
-        let (mut depth, mut position) = (0usize, 0usize);
-        let (mut root_open, mut root_close) = (None, None);
-        let (mut pending, mut open_key): (Option<String>, Option<(String, usize)>) = (None, None);
-        let mut layout = Layout { root_open: 0, root_close: 0, objects: HashMap::new(), indent: None };
-        while position < masked.len() && root_close.is_none() {
-            let next = masked[position];
+        let mut scan = Scan::default();
+        while scan.position < masked.len() && scan.root_close.is_none() {
+            let next = masked[scan.position];
             match next {
                 b'"' => {
-                    let start = position + 1;
-                    position = start;
-                    while position < masked.len() && masked[position] != b'"' {
-                        position += if masked[position] == b'\\' { 2 } else { 1 };
-                    }
-                    let value = String::from_utf8_lossy(&masked[start..position.min(masked.len())]).into_owned();
-                    position += 1;
-                    let colon = masked[position.min(masked.len())..].iter().find(|byte| !byte.is_ascii_whitespace()) == Some(&b':');
-                    pending = (depth == 1 && colon).then_some(value);
+                    scan.string(masked);
                     continue;
                 }
-                b'{' | b'[' => {
-                    if depth == 0 && next == b'{' && root_open.is_none() {
-                        root_open = Some(position);
-                    }
-                    if depth == 1 && next == b'{' {
-                        open_key = pending.take().map(|key| (key, position)).or(open_key);
-                    }
-                    pending = None;
-                    depth += 1;
-                }
-                b'}' | b']' => {
-                    depth = depth.saturating_sub(1);
-                    if let Some((key, at)) = open_key.take_if(|_| next == b'}' && depth == 1) {
-                        layout.objects.entry(key).or_insert((at, position));
-                    }
-                    if next == b'}' && depth == 0 {
-                        root_close = Some(position);
-                    }
-                }
-                b'\n' if depth == 1 && layout.indent.is_none() => layout.indent = leading_whitespace(masked, position + 1),
+                b'{' | b'[' => scan.open(next),
+                b'}' | b']' => scan.close(next),
+                b'\n' if scan.depth == 1 && scan.indent.is_none() => scan.indent = leading_whitespace(masked, scan.position + 1),
                 b',' | b':' => {}
-                other if !other.is_ascii_whitespace() => pending = None,
+                other if !other.is_ascii_whitespace() => scan.pending = None,
                 _ => {}
             }
-            position += 1;
+            scan.position += 1;
         }
-        match (root_open, root_close) {
-            (Some(open), Some(close)) if masked[open..close].contains(&b'\n') => Ok(Layout { root_open: open, root_close: close, ..layout }),
+        scan.into_layout(masked)
+    }
+}
+
+/// The state of the scan that reads a [`Layout`]: where it is, the brackets it has seen and the key
+/// that may name the object that opens next.
+#[derive(Default)]
+struct Scan {
+    depth: usize,
+    position: usize,
+    root_open: Option<usize>,
+    root_close: Option<usize>,
+    pending: Option<String>,
+    open_key: Option<(String, usize)>,
+    objects: HashMap<String, (usize, usize)>,
+    indent: Option<String>,
+}
+
+impl Scan {
+    /// Reads the string at the position; a string at depth 1 followed by a colon is a member name.
+    fn string(&mut self, masked: &[u8]) {
+        let start = self.position + 1;
+        self.position = start;
+        while self.position < masked.len() && masked[self.position] != b'"' {
+            self.position += if masked[self.position] == b'\\' { 2 } else { 1 };
+        }
+        let value = String::from_utf8_lossy(&masked[start..self.position.min(masked.len())]).into_owned();
+        self.position += 1;
+        let colon = masked[self.position.min(masked.len())..].iter().find(|byte| !byte.is_ascii_whitespace()) == Some(&b':');
+        self.pending = (self.depth == 1 && colon).then_some(value);
+    }
+
+    fn open(&mut self, next: u8) {
+        if self.depth == 0 && next == b'{' && self.root_open.is_none() {
+            self.root_open = Some(self.position);
+        }
+        if self.depth == 1 && next == b'{' {
+            self.open_key = self.pending.take().map(|key| (key, self.position)).or(self.open_key.take());
+        }
+        self.pending = None;
+        self.depth += 1;
+    }
+
+    fn close(&mut self, next: u8) {
+        self.depth = self.depth.saturating_sub(1);
+        let closing_object = next == b'}' && self.depth == 1;
+        if let Some((key, at)) = self.open_key.take_if(|_| closing_object) {
+            self.objects.entry(key).or_insert((at, self.position));
+        }
+        if next == b'}' && self.depth == 0 {
+            self.root_close = Some(self.position);
+        }
+    }
+
+    fn into_layout(self, masked: &[u8]) -> Result<Layout, String> {
+        match (self.root_open, self.root_close) {
+            (Some(open), Some(close)) if masked[open..close].contains(&b'\n') => Ok(Layout { root_open: open, root_close: close, objects: self.objects, indent: self.indent }),
             _ => Err(MALFORMED.to_owned()),
         }
     }

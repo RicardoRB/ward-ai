@@ -62,7 +62,7 @@ impl InitEnvironment for NoEnvironment {
 fn strict_gates(project: &Project) -> Vec<GateOption> {
     let executor = Rc::new(ProcessCommandExecutor);
     let setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)> = vec![(Toolchain::Jvm, Box::new(JvmSetup::new(executor.clone())))];
-    let service = InitService::new(setups, Box::new(NoEnvironment), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::new(integrations()), Box::new(GitQualityHooks::new(executor)), Rc::new(FileSystemProjectDiscovery));
+    let service = InitService::new(setups, Box::new(NoEnvironment), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::from(integrations()), Box::new(GitQualityHooks::new(executor)), Rc::new(FileSystemProjectDiscovery));
     let ids = service.preset_gates(Preset::Strict, project, &[]).expect("strict gates");
     ids.iter().map(|id| service.gate(project, id).unwrap_or_else(|error| panic!("{id}: {error}"))).collect()
 }

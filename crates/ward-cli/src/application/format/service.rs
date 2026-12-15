@@ -30,7 +30,9 @@ impl FormatService {
     }
 
     /// Formats the files under the given paths, or every selected file of the project when no path
-    /// is given. The project root is found from the working directory, so a run from a
+    /// is given.
+    ///
+    /// The project root is found from the working directory, so a run from a
     /// subdirectory reads the root settings and selects the same files. Relative paths are
     /// resolved against the working directory, and every path must lie inside the project.
     ///

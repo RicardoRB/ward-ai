@@ -43,13 +43,13 @@ fn literal_target_list(text: &str) -> bool {
     text.find("targets:").is_none_or(|declared| text[declared + "targets:".len()..].trim_start().starts_with('['))
 }
 
-fn first(pattern: &Option<Regex>, text: &str) -> Option<String> {
-    pattern.as_ref()?.captures(text)?.get(1).map(|m| m.as_str().to_owned())
+fn first(pattern: Option<&Regex>, text: &str) -> Option<String> {
+    pattern?.captures(text)?.get(1).map(|m| m.as_str().to_owned())
 }
 
 fn target_of(kind: &str, arguments: &str) -> Option<SwiftTarget> {
-    let name = first(&NAME, arguments)?;
-    let directory = first(&PATH, arguments).map_or_else(|| default_directory(kind, &name), |path| normalized(&path));
+    let name = first(NAME.as_ref(), arguments)?;
+    let directory = first(PATH.as_ref(), arguments).map_or_else(|| default_directory(kind, &name), |path| normalized(&path));
     Some(SwiftTarget { name, directories: vec![directory], files: Vec::new(), dependencies: dependencies_of(arguments) })
 }
 
@@ -62,7 +62,7 @@ fn dependencies_of(arguments: &str) -> Vec<String> {
         return Vec::new();
     };
     let without = product.replace_all(arguments, "");
-    first(&DEPENDENCIES, &without)
+    first(DEPENDENCIES.as_ref(), &without)
         .map(|list| strings.captures_iter(&list).filter_map(|c| c.get(1)).map(|m| m.as_str().to_owned()).collect())
         .unwrap_or_default()
 }

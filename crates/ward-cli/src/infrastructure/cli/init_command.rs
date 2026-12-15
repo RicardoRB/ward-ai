@@ -35,7 +35,7 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
         Err(message) => return fail(err, &message),
     };
     projects.iter_mut().for_each(|project| project.xcode_scheme.clone_from(&args.scheme));
-    if args.remove_quality_hooks {
+    if args.hooks.remove {
         return remove_hooks(service, &projects, args.dry_run, out, err);
     }
     if only_hooks_asked(args) && projects.iter().all(|project| service.configuration_exists(project)) {
@@ -77,8 +77,8 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
 
 /// True when the options ask for Git hooks and for nothing else to set up.
 fn only_hooks_asked(args: &InitArgs) -> bool {
-    let setup_given = args.preset.is_some() || !args.gates.is_empty() || !args.integrations.is_empty() || args.ci.is_some() || args.agent_rules || args.architecture.is_some();
-    (args.quality_hooks || args.shared_hooks.is_some()) && !setup_given && !args.overwrite
+    let setup_given = args.preset.is_some() || !args.gates.is_empty() || !args.integrations.is_empty() || args.ci.is_some() || args.agent_files.rules || args.architecture.is_some();
+    (args.hooks.install || args.shared_hooks.is_some()) && !setup_given && !args.overwrite
 }
 
 /// The projects to configure, or why there are none.
@@ -96,7 +96,7 @@ fn targets(args: &InitArgs, base: &Path, services: &Services, wizard: &Wizard, o
         Err(Unresolved::NotFound { containing }) => return Err(containing.filter(|project| project.build_tool != BuildTool::None).and_then(|project| unsupported(service, &project)).unwrap_or_else(not_found)),
     };
     let ids: Vec<String> = found.projects.iter().map(|candidate| targets::display(base, &candidate.project.root)).collect();
-    if found.choice_required && wizard.terminal() && !args.yes {
+    if found.choice_required && wizard.terminal() && !args.approval.yes {
         let labels: Vec<String> = found.projects.iter().zip(&ids).map(|(candidate, id)| project_label(id, candidate)).collect();
         let chosen = wizard.projects(&labels, &ids, out)?;
         return Ok(found.projects.into_iter().zip(ids).filter(|(_, id)| chosen.contains(id)).map(|(candidate, _)| candidate.project).collect());
@@ -156,7 +156,7 @@ fn remove_hooks(service: &InitService, projects: &[Project], dry_run: bool, out:
 /// Plans one project, prints the plan for `--dry-run` or a conflict, then writes the files.
 fn run_one(target: &Target, args: &InitArgs, service: &InitService, wizard: &Wizard, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let (project, mut selection, console) = (&target.project, target.selection.clone(), wizard.console());
-    let plan = match service.plan(project, &selection, args.yes || args.accept_compatibility_updates) {
+    let plan = match service.plan(project, &selection, args.approval.yes || args.approval.accept_compatibility_updates) {
         Ok(plan) => plan,
         Err(message) => return fail(err, &message),
     };
@@ -189,7 +189,7 @@ fn run_one(target: &Target, args: &InitArgs, service: &InitService, wizard: &Wiz
             Err(message) => return fail(err, &message),
         }
     }
-    let mut approve = |finding: &Finding| args.yes || args.accept_compatibility_updates || confirm_update(finding, console, out);
+    let mut approve = |finding: &Finding| args.approval.yes || args.approval.accept_compatibility_updates || confirm_update(finding, console, out);
     match service.initialize(project, &selection, target.overwrite, &mut approve) {
         Ok(result) => {
             emit(out, &result_text(&result));
@@ -206,7 +206,7 @@ fn run_one(target: &Target, args: &InitArgs, service: &InitService, wizard: &Wiz
 /// member scripts, then configures the projects in order; a failure names those already done.
 fn run_all(chosen: &[Target], base: &Path, args: &InitArgs, service: &InitService, wizard: &Wizard, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let (console, review) = (wizard.console(), reviews(args, wizard));
-    let approved = args.yes || args.accept_compatibility_updates;
+    let approved = args.approval.yes || args.approval.accept_compatibility_updates;
     let plans = match plan_all(chosen, service, approved) {
         Ok(plans) => plans,
         Err(message) => return fail(err, &message),
@@ -218,7 +218,7 @@ fn run_all(chosen: &[Target], base: &Path, args: &InitArgs, service: &InitServic
         Ok(replacements) => replacements,
         Err(message) => return fail(err, &message),
     };
-    let replace = args.yes || args.replace_scripts || !replacements.is_empty() && confirm_replacements(&replacements, console, out);
+    let replace = args.approval.yes || args.approval.replace_scripts || !replacements.is_empty() && confirm_replacements(&replacements, console, out);
     if let Some(exit) = review_exit(review.then(|| wizard.review(out)), out, err) {
         return exit;
     }
@@ -328,70 +328,92 @@ fn merge(known: &mut PlannedFileChange, change: &PlannedFileChange) {
 
 /// Whether a terminal run without `--yes` shows the plan and asks before writing.
 fn reviews(args: &InitArgs, wizard: &Wizard) -> bool {
-    wizard.terminal() && !args.yes
+    wizard.terminal() && !args.approval.yes
 }
 
 /// Whether unanswered questions take their defaults: with `--yes`, or when input that is not a
 /// terminal comes with a preset, a gate or an integration.
 fn use_defaults(args: &InitArgs, wizard: &Wizard) -> bool {
-    args.yes || !wizard.terminal() && (args.preset.is_some() || !args.gates.is_empty() || !args.integrations.is_empty())
+    args.approval.yes || !wizard.terminal() && (args.preset.is_some() || !args.gates.is_empty() || !args.integrations.is_empty())
 }
 
 /// The selection the options give, with the wizard asking for what they leave out.
 fn selection(args: &InitArgs, project: &Project, service: &InitService, wizard: &mut Wizard, previous: &[String], out: &mut dyn Write) -> Result<InitSelection, String> {
     let defaults = use_defaults(args, wizard);
     let gates_given = args.preset.is_some() || !args.gates.is_empty();
-    let hooks_given = args.quality_hooks || args.shared_hooks.is_some();
+    let hooks_given = args.hooks.install || args.shared_hooks.is_some();
     if !defaults {
-        wizard.expect(usize::from(!gates_given) * 2 + usize::from(args.integrations.is_empty()) + usize::from(!hooks_given));
+        wizard.add_questions(usize::from(!gates_given) * 2 + usize::from(args.integrations.is_empty()) + usize::from(!hooks_given));
     }
-    let preset = if gates_given {
-        args.preset.as_deref().map(Preset::parse).transpose()?
-    } else if args.yes {
-        Some(Preset::Standard)
+    let preset = choose_preset(args, defaults, gates_given, wizard, out)?;
+    let integrations = choose_integrations(args, defaults, wizard, out)?;
+    let gates = choose_gates(args, (preset, gates_given), (project, service), previous, wizard, out)?;
+    let (architecture, architecture_chosen) = choose_architecture(args, preset, defaults || gates_given, wizard, out)?;
+    InitService::validate_architecture(&architecture)?;
+    let quality_hooks = choose_hooks(args, hooks_given || defaults, wizard, out);
+    Ok(InitSelection { preset, gates, integrations, architecture, architecture_chosen, quality_hooks, ci: args.ci.clone(), agent_files: args.agent_files, replace_scripts: args.approval.yes || args.approval.replace_scripts })
+}
+
+fn choose_preset(args: &InitArgs, defaults: bool, gates_given: bool, wizard: &mut Wizard, out: &mut dyn Write) -> Result<Option<Preset>, String> {
+    if gates_given {
+        args.preset.as_deref().map(Preset::parse).transpose()
+    } else if args.approval.yes {
+        Ok(Some(Preset::Standard))
     } else if defaults {
-        return Err(format!("No gate selection given. {NO_GATES}"));
+        Err(format!("No gate selection given. {NO_GATES}"))
     } else {
         wizard.step(out);
-        wizard.preset(out)?
-    };
-    let integrations = if !args.integrations.is_empty() {
-        args.integrations.clone()
+        wizard.preset(out)
+    }
+}
+
+fn choose_integrations(args: &InitArgs, defaults: bool, wizard: &mut Wizard, out: &mut dyn Write) -> Result<Vec<String>, String> {
+    if !args.integrations.is_empty() {
+        Ok(args.integrations.clone())
     } else if defaults {
-        vec![NO_INTEGRATION.to_owned()]
+        Ok(vec![NO_INTEGRATION.to_owned()])
     } else {
         wizard.step(out);
-        wizard.integrations(out)?
-    };
-    let gates = match preset {
-        Some(chosen) if gates_given || args.yes => service.preset_gates(chosen, project, &args.gates)?,
-        None if gates_given => args.gates.clone(),
+        wizard.integrations(out)
+    }
+}
+
+/// The gates the options name, those of the preset, or the ones the wizard asks for.
+fn choose_gates(args: &InitArgs, (preset, gates_given): (Option<Preset>, bool), (project, service): (&Project, &InitService), previous: &[String], wizard: &mut Wizard, out: &mut dyn Write) -> Result<Vec<String>, String> {
+    match preset {
+        Some(chosen) if gates_given || args.approval.yes => service.preset_gates(chosen, project, &args.gates),
+        None if gates_given => Ok(args.gates.clone()),
         _ => {
             wizard.step(out);
             let preselected = match preset {
                 Some(chosen) => service.preset_gates(chosen, project, &[])?,
                 None => previous.to_vec(),
             };
-            wizard_gates(project, service, &preselected, wizard, out)?
+            wizard_gates(project, service, &preselected, wizard, out)
         }
-    };
-    let (architecture, architecture_chosen) = match &args.architecture {
-        Some(architecture) => (architecture.clone(), true),
-        None if defaults || gates_given || preset != Some(Preset::Strict) => (DEFAULT_ARCHITECTURE.to_owned(), false),
+    }
+}
+
+/// The architecture style, and whether the user chose it.
+fn choose_architecture(args: &InitArgs, preset: Option<Preset>, unasked: bool, wizard: &mut Wizard, out: &mut dyn Write) -> Result<(String, bool), String> {
+    match &args.architecture {
+        Some(architecture) => Ok((architecture.clone(), true)),
+        None if unasked || preset != Some(Preset::Strict) => Ok((DEFAULT_ARCHITECTURE.to_owned(), false)),
         None => {
-            wizard.expect(1);
+            wizard.add_questions(1);
             wizard.step(out);
-            (wizard.architecture(DEFAULT_ARCHITECTURE, out)?, true)
+            Ok((wizard.architecture(DEFAULT_ARCHITECTURE, out)?, true))
         }
-    };
-    InitService::validate_architecture(&architecture)?;
-    let quality_hooks = if hooks_given || defaults {
-        args.quality_hooks && args.shared_hooks.is_none()
+    }
+}
+
+fn choose_hooks(args: &InitArgs, decided: bool, wizard: &mut Wizard, out: &mut dyn Write) -> bool {
+    if decided {
+        args.hooks.install && args.shared_hooks.is_none()
     } else {
         wizard.step(out);
         wizard.confirm("Install Ward pre-commit and pre-push quality hooks? [y/N]: ", "quality-hooks", out)
-    };
-    Ok(InitSelection { preset, gates, integrations, architecture, architecture_chosen, quality_hooks, ci: args.ci.clone(), agent_rules: args.agent_rules, prompt_hook: args.prompt_hook, replace_scripts: args.yes || args.replace_scripts })
+    }
 }
 
 /// Asks for the gates, listing those the project's JDK cannot run apart.
@@ -458,7 +480,7 @@ fn run_hooks(service: &InitService, projects: &[&Project], args: &InitArgs, cons
 fn hook_placement(service: &InitService, project: &Project, args: &InitArgs, console: &dyn Console, out: &mut dyn Write) -> Result<HookPlacement, String> {
     let Some(folder) = &args.shared_hooks else { return Ok(HookPlacement::default()) };
     let shared = HookPlacement::shared(folder, false)?;
-    let set = !args.dry_run && set_hooks_path(shared.shared_folder.as_deref().unwrap_or_default(), service.hooks_path(project), args.yes, console, out);
+    let set = !args.dry_run && set_hooks_path(shared.shared_folder.as_deref().unwrap_or_default(), service.hooks_path(project), args.approval.yes, console, out);
     log::info!("event=shared-hooks hooks-path-set={set}");
     HookPlacement::shared(folder, set)
 }
@@ -503,7 +525,7 @@ fn report_gates(service: &InitService, project: &Project, selection: &InitSelect
 
 /// What `--prompt-hook` does for the selected integrations, before the plan.
 fn report_prompt_hook(selection: &InitSelection, out: &mut dyn Write) {
-    if !selection.prompt_hook {
+    if !selection.agent_files.prompt_hook {
         return;
     }
     let agents: Vec<&String> = selection.integrations.iter().filter(|id| agent_ids().contains(&id.as_str())).collect();

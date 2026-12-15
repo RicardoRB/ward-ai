@@ -102,7 +102,7 @@ fn claude_code(args: &HookArgs, directory: &Path, services: &Services, out: &mut
     if failed {
         let mut lines = vec![failure_text(&report)];
         lines.extend(instructions);
-        emit(err, &lines.iter().map(|line| format!("{line}\n")).collect::<String>());
+        emit(err, &lines.iter().map(|line| format!("{line}\n")).collect::<Vec<_>>().concat());
     } else if !instructions.is_empty() {
         let context = json!({ "hookSpecificOutput": { "hookEventName": "PostToolUse", "additionalContext": instructions.join("\n") } });
         emit(out, &format!("{context}\n"));

@@ -54,14 +54,14 @@ pub fn run(args: &IntegrateArgs, env: &Environment, services: &Services, out: &m
     emit(out, &text);
     let conflict = result.status == IntegrationStatus::Conflict;
     if args.prompt_hook && !args.remove && !conflict {
-        if !PROMPT_HOOK_IDS.contains(&agent.as_str()) {
-            emit(out, &format!("Prompt hook is not supported for {agent}; none was installed.\n"));
-        } else {
+        if PROMPT_HOOK_IDS.contains(&agent.as_str()) {
             match agents.prompt_tables.enable(&directory) {
                 Ok(Some(line)) => emit(out, &format!("{line}\n")),
                 Ok(None) => {}
                 Err(message) => return fail(err, &message),
             }
+        } else {
+            emit(out, &format!("Prompt hook is not supported for {agent}; none was installed.\n"));
         }
     }
     if conflict { ERROR } else { OK }
