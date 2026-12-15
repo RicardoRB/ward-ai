@@ -57,7 +57,7 @@ fn uses_and_unresolved_references_are_listed() {
     assert_eq!(uses, [3, 5]);
     assert_eq!(unit.unresolved().len(), 1);
     assert_eq!(unit.bindings().len(), 1);
-    assert!(unit.uses_of(&unit.bindings()[0].clone()).len() == 2);
+    assert_eq!(unit.uses_of(&unit.bindings()[0].clone()).len(), 2);
     assert_eq!(unit.children(&unit.scopes()[BUILTIN_ID]).len(), 1);
 }
 

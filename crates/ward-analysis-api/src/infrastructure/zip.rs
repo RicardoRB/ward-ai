@@ -240,17 +240,17 @@ fn archive(entries: &[(&str, &[u8])], method: u16, zip64: bool) -> Vec<u8> {
         crc.update(body);
         let data = packed(body, method);
         let offset = le32(out.len());
-        let common = [&20u16.to_le_bytes()[..], &[0; 2], &method.to_le_bytes(), &[0; 4], &crc.sum().to_le_bytes(), &le32(data.len()), &le32(body.len()), &le16(name.len()), &[0; 2]].concat();
+        let common = [&20_u16.to_le_bytes()[..], &[0; 2], &method.to_le_bytes(), &[0; 4], &crc.sum().to_le_bytes(), &le32(data.len()), &le32(body.len()), &le16(name.len()), &[0; 2]].concat();
         out.extend([&LOCAL.to_le_bytes()[..], &common, name.as_bytes(), &data].concat());
-        central.extend([&CENTRAL.to_le_bytes()[..], &20u16.to_le_bytes(), &common, &[0; 10], &offset, name.as_bytes()].concat());
+        central.extend([&CENTRAL.to_le_bytes()[..], &20_u16.to_le_bytes(), &common, &[0; 10], &offset, name.as_bytes()].concat());
     }
     let (start, length, count) = (out.len(), central.len(), entries.len());
     out.extend(central);
     if zip64 {
         let end64 = out.len() as u64;
         let wide = |value: usize| (value as u64).to_le_bytes();
-        out.extend([&END64.to_le_bytes()[..], &44u64.to_le_bytes(), &[0; 12], &wide(count), &wide(count), &wide(length), &wide(start)].concat());
-        out.extend([&LOCATOR64.to_le_bytes()[..], &[0; 4], &end64.to_le_bytes(), &1u32.to_le_bytes()].concat());
+        out.extend([&END64.to_le_bytes()[..], &44_u64.to_le_bytes(), &[0; 12], &wide(count), &wide(count), &wide(length), &wide(start)].concat());
+        out.extend([&LOCATOR64.to_le_bytes()[..], &[0; 4], &end64.to_le_bytes(), &1_u32.to_le_bytes()].concat());
         out.extend([&END.to_le_bytes()[..], &[0; 4], &[0xFF; 12], &[0; 2]].concat());
     } else {
         out.extend([&END.to_le_bytes()[..], &[0; 4], &le16(count), &le16(count), &le32(length), &le32(start), &[0; 2]].concat());
