@@ -80,3 +80,55 @@ check = "csharp-typed"
 rule = "insecure-xml-processing"
 message = "a class derived from XmlDocument or XmlTextReader keeps the default resolver unless its constructor replaces it, so documents can pull external resources; set XmlResolver to null in every constructor"
 '''
+
+[[rules]]
+id = "ward:csharp/dangerous-call-in-deserialization-callback"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "dangerous-call-in-deserialization-callback"
+message = "this method runs while untrusted data is turned back into an object, and it writes, copies or deletes a file or loads an assembly; crafted data can use it to change files or run code, so keep such calls out of deserialization callbacks"
+'''
+
+[[rules]]
+id = "ward:csharp/xml-validating-reader-without-xml-reader"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "xml-validating-reader-without-xml-reader"
+message = "this reader is built from a stream, text reader or string, so its document type definition handling cannot be turned off; build an XmlReader with XmlReaderSettings that prohibits the DTD and pass that instead"
+'''
+
+[[rules]]
+id = "ward:csharp/reference-cycle-in-deserialized-graph"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "reference-cycle-in-deserialized-graph"
+message = "this serializable type holds a reference to its own type, so crafted data can build a cycle that code walking the graph never leaves; mark the member NonSerialized or restructure the type"
+'''
+
+[[rules]]
+id = "ward:csharp/sealed-method-for-private-interface"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "sealed-method-for-private-interface"
+message = "this public virtual method implements a method of an interface the assembly keeps internal, so a class outside the assembly can derive from this one and override it; seal the class or the method, or implement the interface explicitly"
+'''
