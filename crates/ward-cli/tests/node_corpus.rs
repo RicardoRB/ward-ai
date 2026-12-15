@@ -13,7 +13,7 @@
 #[path = "../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
 
-use precision::{found_places, label_problems, read_corpus, rule_line};
+use precision::{found_places, label_problems, limit, read_corpus, rule_line};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -117,12 +117,13 @@ fn counts(root: &Path, rules: &[RuleDefinition], prefix: &str) -> BTreeMap<Strin
 /// The TypeScript and JavaScript rules of the catalog, limited by `WARD_CORPUS_RULES`.
 fn rules() -> Vec<RuleDefinition> {
     let only: Vec<String> = std::env::var("WARD_CORPUS_RULES").map(|v| v.split(',').map(str::to_owned).collect()).unwrap_or_default();
-    bundled_toolkit()
+    let catalog = bundled_toolkit()
         .catalog
         .into_iter()
         .filter(|rule| rule.id().starts_with("ward:typescript/") || rule.id().starts_with("ward:javascript/"))
         .filter(|rule| only.is_empty() || only.iter().any(|id| id == rule.id()))
-        .collect()
+        .collect();
+    limit(catalog)
 }
 
 /// The `rule | findings N` lines of a committed report, rules without findings or not run left out.

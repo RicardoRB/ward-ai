@@ -9,6 +9,25 @@ use std::path::Path;
 use ward_analysis_api::domain::ir::{AnalysisFinding, Certainty};
 use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
 
+/// `WARD_CORPUS_CHANGED=a,b` (full rule ids): the corpus test runs only those rules and compares only their
+/// rows with the committed report, as the pull-request job does for the rules a pull request changes.
+pub fn changed() -> Option<BTreeSet<String>> {
+    std::env::var("WARD_CORPUS_CHANGED").ok().map(|ids| ids.split(',').filter(|id| !id.is_empty()).map(str::to_owned).collect())
+}
+
+/// `rules` limited to the ids in `ids`.
+pub fn limit_to(rules: Vec<RuleDefinition>, ids: &BTreeSet<String>) -> Vec<RuleDefinition> {
+    rules.into_iter().filter(|rule| ids.contains(rule.id())).collect()
+}
+
+/// `rules` limited by `WARD_CORPUS_CHANGED`, all of them when it is not set.
+pub fn limit(rules: Vec<RuleDefinition>) -> Vec<RuleDefinition> {
+    match changed() {
+        Some(ids) => limit_to(rules, &ids),
+        None => rules,
+    }
+}
+
 /// A finding's rule and its `file:line`.
 pub type Place = (String, String);
 
@@ -148,8 +167,13 @@ pub fn label_problems(
     listed: &BTreeSet<Place>,
     needs_label: impl Fn(&Place) -> bool,
 ) -> Vec<String> {
-    let mut problems: Vec<String> =
-        labels.keys().filter(|place| !found.contains(*place)).map(|place| format!("label without a finding: {place:?}")).collect();
+    // A run limited by `WARD_CORPUS_CHANGED` finds nothing of the other rules, so only the labels of its rules can be stale.
+    let limited = changed();
+    let mut problems: Vec<String> = labels
+        .keys()
+        .filter(|place| !found.contains(*place) && limited.as_ref().is_none_or(|ids| ids.contains(&place.0)))
+        .map(|place| format!("label without a finding: {place:?}"))
+        .collect();
     for rule in rules {
         let (high, guessed) = split(rule.id(), found, low);
         for group in [&high, &guessed] {

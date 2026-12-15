@@ -223,3 +223,104 @@ jobs:
           testdata/corpus/archives.txt "$CORPUS/cache" "$CORPUS/out" "${{ matrix.groups }}"
       - name: Corpus test
         run: ${{ matrix.run }}
+
+  # The corpus counts of the rules a pull request changes (ADR 0001, #760): a pull request into a work branch runs only the
+  # corpora and rules that `testdata/corpus/affected.sh` derives from the files it changes, and compares their rows with the
+  # committed reports (`WARD_CORPUS_CHANGED`). A change to a check, a taint spec, the engine, a frontend or the api means every
+  # rule of the languages it reaches. Pull requests into main run the full `corpus` job instead. The matrix repeats that of
+  # `corpus` (`crates/ward-parity/tests/corpus_affected.rs` checks the two are equal).
+  corpus-plan:
+    name: corpus plan
+    if: github.event_name == 'pull_request' && github.base_ref != 'main'
+    runs-on: ubuntu-24.04
+    outputs:
+      names: ${{ steps.plan.outputs.names }}
+      selection: ${{ steps.plan.outputs.selection }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Corpora and rules the pull request can change
+        id: plan
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --name-only "$BASE...$HEAD" | sh testdata/corpus/affected.sh > affected.txt
+          cat affected.txt
+          echo "names=$(jq -R -s -c 'split("\n") | map(select(. != "") | split(" ")[0])' affected.txt)" >> "$GITHUB_OUTPUT"
+          echo "selection=$(jq -R -s -c 'split("\n") | map(select(. != "") | split(" ") | {key: .[0], value: .[1]}) | from_entries' affected.txt)" >> "$GITHUB_OUTPUT"
+
+  corpus-changed:
+    name: corpus (changed) ${{ matrix.name }}
+    needs: corpus-plan
+    # The matrix context is not available to a job `if`: a row that no change reaches skips every step below and passes.
+    if: needs.corpus-plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: python
+            groups: python flask
+            run: WARD_CORPUS_PYTHON=1 cargo test --locked -p ward-lang-python --test python_fixtures
+          - name: java
+            groups: java
+            run: WARD_CORPUS_JAVA=1 cargo test --locked --release -p ward-lang-jvm --test java_corpus
+          - name: swift
+            groups: swift
+            run: WARD_CORPUS_SWIFT=1 cargo test --locked --release -p ward-lang-swift --test swift_corpus
+          - name: node
+            groups: got juice
+            run: WARD_CORPUS_GOT=1 WARD_CORPUS_JUICE_SHOP=1 cargo test --locked --release -p ward-cli --test node_corpus
+          - name: kotlin
+            groups: kotlin
+            run: WARD_CORPUS_KOTLIN=1 cargo test --locked --release -p ward-lang-jvm --test kotlin_corpus
+          - name: csharp
+            groups: csharp
+            run: WARD_CORPUS_CSHARP=1 cargo test --locked --release -p ward-lang-csharp --test csharp_fixtures corpora
+          - name: typescript
+            groups: typescript
+            run: WARD_CORPUS_TYPESCRIPT=1 cargo test --locked --release -p ward-cli --test typescript_javascript_corpus the_typescript
+          - name: javascript
+            groups: javascript
+            run: WARD_CORPUS_JAVASCRIPT=1 cargo test --locked --release -p ward-cli --test typescript_javascript_corpus the_javascript
+          - name: rust
+            groups: rust
+            run: WARD_CORPUS_RUST=1 cargo test --locked --release -p ward-lang-rust --test rust_fixtures corpus
+    env:
+      CORPUS: ${{ github.workspace }}/target/corpus
+      SELECTION: ${{ fromJson(needs.corpus-plan.outputs.selection)[matrix.name] }}
+    steps:
+      - uses: actions/checkout@v5
+        if: ${{ contains(fromJson(needs.corpus-plan.outputs.names), matrix.name) }}
+      - name: Toolchain from rust-toolchain.toml
+        if: ${{ contains(fromJson(needs.corpus-plan.outputs.names), matrix.name) }}
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/cache@v4
+        if: ${{ contains(fromJson(needs.corpus-plan.outputs.names), matrix.name) }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            !target/corpus
+          key: rust-corpus-${{ matrix.name }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Archive cache (by pinned hash)
+        if: ${{ contains(fromJson(needs.corpus-plan.outputs.names), matrix.name) }}
+        uses: actions/cache@v4
+        with:
+          path: target/corpus/cache
+          key: corpus-archives-${{ matrix.name }}-${{ hashFiles('testdata/corpus/archives.txt') }}
+      - name: Fetch the pinned archives (sha-256 checked)
+        if: ${{ contains(fromJson(needs.corpus-plan.outputs.names), matrix.name) }}
+        run: >-
+          sh testdata/corpus/fetch-corpora.sh
+          testdata/corpus/archives.txt "$CORPUS/cache" "$CORPUS/out" "${{ matrix.groups }}"
+      - name: Corpus test of the changed rules
+        if: ${{ contains(fromJson(needs.corpus-plan.outputs.names), matrix.name) }}
+        run: |
+          # `*` means every rule of the corpus; else the changed rule ids limit the run and its comparison.
+          if [ "$SELECTION" != "*" ]; then export WARD_CORPUS_CHANGED="$SELECTION"; fi
+          ${{ matrix.run }}

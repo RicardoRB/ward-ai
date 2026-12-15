@@ -18,7 +18,11 @@
 
 #[path = "../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
-use precision::{found_places, label_problems, read_corpus, rule_line};
+use precision::{changed, found_places, label_problems, limit, read_corpus, rule_line};
+#[path = "../../ward-analysis-engine/tests/support/report_rows.rs"]
+mod report_rows;
+use report_rows::rule_rows;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -116,6 +120,7 @@ fn engine() -> (RuleEngine, Vec<FrontendSupport>) {
 /// `WARD_CORPUS_RULE=a,b` runs only the rules with those ids and prints each of their findings
 /// (`rule | file:line:column | message`) with the errors of the run, and skips the comparison.
 fn only(rules: Vec<RuleDefinition>) -> Vec<RuleDefinition> {
+    let rules = limit(rules);
     let Ok(wanted) = std::env::var("WARD_CORPUS_RULE") else {
         return rules;
     };
@@ -247,6 +252,9 @@ fn the_corpora_give_the_committed_report() {
     report.extend(rules.iter().map(|rule| {
         if not_run.contains(rule.id()) { format!("{} | not run", rule.id()) } else { rule_line(rule, &found, &low, &labels) }
     }));
+    // A run limited by `WARD_CORPUS_CHANGED` compares only the rows of its rules.
+    let partial = changed().is_some();
+    let report = if partial { rule_rows(report) } else { report };
     let committed: Vec<String> =
         benchmark("java-corpus-report.txt").lines().filter(|line| !line.starts_with('#')).map(str::to_owned).collect();
     fs::write(repository().join("target/java-corpus-report.txt"), report.join("\n") + "\n").expect("write the report");
@@ -266,5 +274,5 @@ fn the_corpora_give_the_committed_report() {
     });
     assert!(failed.is_empty(), "files left without analysis: {failed:?}");
     assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
-    assert!(differing.is_empty() && report.len() == committed.len(), "{} report lines differ: {differing:?}", differing.len());
+    assert!(differing.is_empty() && (partial || report.len() == committed.len()), "{} report lines differ: {differing:?}", differing.len());
 }

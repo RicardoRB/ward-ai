@@ -5,7 +5,7 @@
 use std::fs;
 #[path = "../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
-use precision::{found_places, label_problems, read_corpus, rule_line};
+use precision::{changed, found_places, label_problems, limit, read_corpus, rule_line};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
@@ -356,7 +356,7 @@ fn the_corpora_give_the_committed_counts() {
         ("fluentvalidation", "FluentValidation-12.2.0"),
     ];
     let engine = engine();
-    let rules = rules();
+    let rules = limit(rules());
     let mut counts: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
     let mut lines = Vec::new();
     let mut findings = Vec::new();
@@ -395,5 +395,12 @@ fn the_corpora_give_the_committed_counts() {
         .collect();
     let mut ours = lines;
     ours[4..].sort();
+    if changed().is_some() {
+        // A limited run compares only the rows of its rules.
+        let rows: Vec<String> = ours.split_off(4);
+        let committed: Vec<String> = committed.into_iter().filter(|line| rows.iter().any(|row| row.split(" | ").next() == line.split(" | ").next())).collect();
+        assert_eq!(rows, committed);
+        return;
+    }
     assert_eq!(ours, committed);
 }

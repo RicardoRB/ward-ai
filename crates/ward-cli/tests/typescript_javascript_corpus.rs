@@ -17,7 +17,11 @@
 #[path = "../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
 
-use precision::{Place, found_places, label_problems, read_corpus, rule_line};
+use precision::{Place, changed, found_places, label_problems, limit, read_corpus, rule_line};
+#[path = "../../ward-analysis-engine/tests/support/report_rows.rs"]
+mod report_rows;
+use report_rows::rule_rows;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -120,7 +124,7 @@ fn selected(corpus: &Corpus) -> Vec<RuleDefinition> {
         .filter(|rule| only.is_empty() || only.iter().any(|id| id == rule.id()))
         .collect();
     chosen.sort_by(|a, b| a.id().cmp(b.id()));
-    chosen
+    limit(chosen)
 }
 
 /// What one project gave: its places (path prefixed with the project name), the low-confidence
@@ -245,6 +249,9 @@ fn corpus_gives_the_committed_report(corpus: &Corpus) {
         .collect();
     report.push(format!("rules {} | findings {}", rules.len(), found.len()));
     report.extend(rules.iter().map(|rule| rule_line(rule, &found, &low, &labels)));
+    // A run limited by `WARD_CORPUS_CHANGED` compares only the rows of its rules.
+    let partial = changed().is_some();
+    let report = if partial { rule_rows(report) } else { report };
     let committed: Vec<String> = benchmark(&format!("{}-report.txt", corpus.prefix)).lines().filter(|line| !line.starts_with('#')).map(str::to_owned).collect();
     fs::write(repository().join(format!("target/{}-report.txt", corpus.prefix)), report.join("\n") + "\n").expect("write the report");
     // a security row is `security | <rule> | ...`: the rule names it, the first field is the same for all
@@ -263,7 +270,7 @@ fn corpus_gives_the_committed_report(corpus: &Corpus) {
     let unmet = label_problems(&rules, &found, &low, &labels, &approximations, |_| true);
     assert!(failed.is_empty(), "files left without analysis: {failed:?}");
     assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
-    assert!(differing.is_empty() && report.len() == committed.len(), "{} report lines differ: {differing:?}", differing.len());
+    assert!(differing.is_empty() && (partial || report.len() == committed.len()), "{} report lines differ: {differing:?}", differing.len());
 }
 
 #[test]
