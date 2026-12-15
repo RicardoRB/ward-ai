@@ -134,20 +134,20 @@ impl PlistParser<'_> {
     }
 
     fn dictionary(&mut self) -> Option<Plist> {
-        self.consume(b'{')?;
+        self.expect(b'{')?;
         let mut entries = Vec::new();
         while self.peek()? != b'}' {
             let key = self.string()?;
-            self.consume(b'=')?;
+            self.expect(b'=')?;
             entries.push((key, self.value()?));
-            self.consume(b';')?;
+            self.expect(b';')?;
         }
-        self.consume(b'}')?;
+        self.expect(b'}')?;
         Some(Plist::Dictionary(entries))
     }
 
     fn list(&mut self) -> Option<Plist> {
-        self.consume(b'(')?;
+        self.expect(b'(')?;
         let mut items = Vec::new();
         while self.peek()? != b')' {
             items.push(self.value()?);
@@ -155,7 +155,7 @@ impl PlistParser<'_> {
                 self.position += 1;
             }
         }
-        self.consume(b')')?;
+        self.expect(b')')?;
         Some(Plist::List(items))
     }
 
@@ -189,7 +189,7 @@ impl PlistParser<'_> {
             value.push(self.text[self.position]);
             self.position += 1;
         }
-        self.consume(b'"')?;
+        self.expect(b'"')?;
         Some(String::from_utf8_lossy(&value).into_owned())
     }
 
@@ -198,7 +198,7 @@ impl PlistParser<'_> {
         self.text.get(self.position).copied()
     }
 
-    fn consume(&mut self, expected: u8) -> Option<()> {
+    fn expect(&mut self, expected: u8) -> Option<()> {
         (self.peek()? == expected).then(|| self.position += 1)
     }
 

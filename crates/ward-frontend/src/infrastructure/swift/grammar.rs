@@ -208,7 +208,7 @@ impl Reader {
         self.peek() == Some(&T::Punct(c))
     }
 
-    fn eat(&mut self, c: char) -> Result<(), String> {
+    fn expect(&mut self, c: char) -> Result<(), String> {
         if self.punct(c) {
             self.at += 1;
             Ok(())
@@ -306,9 +306,9 @@ fn read(text: &str) -> Result<Grammar, String> {
             }
             T::Word(name) => {
                 reader.at += 1;
-                reader.eat(':')?;
+                reader.expect(':')?;
                 let alts = reader.alternatives()?;
-                reader.eat(';')?;
+                reader.expect(';')?;
                 raw.push((name, alts));
             }
             other => return Err(format!("unexpected {other:?} at token {}", reader.at)),
