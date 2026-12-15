@@ -424,8 +424,8 @@ T System.TimeoutException class : System.SystemException
   c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.IDisposable interface all :
   m Dispose() -> void
-T System.IAsyncDisposable interface all :
-  m DisposeAsync() -> System.Threading.Tasks.ValueTask [since=3]
+T System.IAsyncDisposable interface all since=3 :
+  m DisposeAsync() -> System.Threading.Tasks.ValueTask
 T System.IComparable interface all :
   m CompareTo(object) -> int
 T System.IComparable<T> interface all :
@@ -775,9 +775,9 @@ T System.Collections.IEnumerator interface :
   m MoveNext() -> bool
   m Reset() -> void
   p Current -> object
-T System.Collections.IEnumerable interface :
+T System.Collections.IEnumerable interface all :
   m GetEnumerator() -> System.Collections.IEnumerator
-T System.Collections.ICollection interface : System.Collections.IEnumerable
+T System.Collections.ICollection interface all : System.Collections.IEnumerable
   p Count -> int
   p IsSynchronized -> bool
   p SyncRoot -> object
@@ -1187,9 +1187,23 @@ T System.Linq.Enumerable class static open : System.Object
   m Zip<TFirst,TSecond,TResult>(this System.Collections.Generic.IEnumerable<TFirst>, System.Collections.Generic.IEnumerable<TSecond>, System.Func<TFirst,TSecond,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
   m Zip<TFirst,TSecond,TThird>(this System.Collections.Generic.IEnumerable<TFirst>, System.Collections.Generic.IEnumerable<TSecond>, System.Collections.Generic.IEnumerable<TThird>) -> System.Collections.Generic.IEnumerable<System.ValueTuple<TFirst,TSecond,TThird>> [ext]
 # ---- threading ----
-T System.Threading.CancellationToken struct : System.IEquatable<System.Threading.CancellationToken>
+T System.Threading.CancellationToken struct all : System.IEquatable<System.Threading.CancellationToken>
+  c (bool)
+  p CanBeCanceled -> bool
   p IsCancellationRequested -> bool
+  p None -> System.Threading.CancellationToken [static]
+  p WaitHandle -> System.Threading.WaitHandle
+  m Equals(object) -> bool [override]
+  m Equals(System.Threading.CancellationToken) -> bool
+  m GetHashCode() -> int [override]
+  m Register(System.Action) -> System.Threading.CancellationTokenRegistration
+  m Register(System.Action, bool) -> System.Threading.CancellationTokenRegistration
+  m Register(System.Action<object,System.Threading.CancellationToken>, object) -> System.Threading.CancellationTokenRegistration
+  m Register(System.Action<object>, object) -> System.Threading.CancellationTokenRegistration
+  m Register(System.Action<object>, object, bool) -> System.Threading.CancellationTokenRegistration
   m ThrowIfCancellationRequested() -> void
+  m UnsafeRegister(System.Action<object,System.Threading.CancellationToken>, object) -> System.Threading.CancellationTokenRegistration
+  m UnsafeRegister(System.Action<object>, object) -> System.Threading.CancellationTokenRegistration
 T System.Runtime.CompilerServices.ConfiguredTaskAwaitable struct open
 T System.Runtime.CompilerServices.ConfiguredTaskAwaitable<TResult> struct open
 T System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable struct open
@@ -1382,7 +1396,7 @@ T System.Threading.Tasks.ValueTask<TResult> struct : System.IEquatable<System.Th
   m Preserve() -> System.Threading.Tasks.ValueTask<TResult>
   m ToString() -> string [override]
 # ---- I/O ----
-T System.Runtime.Serialization.ISerializable interface :
+T System.Runtime.Serialization.ISerializable interface all :
   m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void
 T System.Runtime.Serialization.SerializationInfo class open : System.Object
 T System.Runtime.Serialization.StreamingContext struct open
@@ -2777,15 +2791,30 @@ T System.Xml.XPath.XPathDocument class open : System.Object, System.Xml.XPath.IX
   c (System.Xml.XmlReader, System.Xml.XmlSpace)
   m CreateNavigator() -> System.Xml.XPath.XPathNavigator
 T System.Xml.XmlSpace enum open
-T System.Xml.Schema.XmlSchemaSet class open : System.Object
+T System.Xml.Schema.XmlSchemaSet class all : System.Object
   c ()
   c (System.Xml.XmlNameTable)
-  p XmlResolver
-  m Add(string, string) -> System.Xml.Schema.XmlSchema
-  m Add(string, System.Xml.XmlReader) -> System.Xml.Schema.XmlSchema
+  p CompilationSettings -> System.Xml.Schema.XmlSchemaCompilationSettings
+  p Count -> int
+  p GlobalAttributes -> System.Xml.Schema.XmlSchemaObjectTable
+  p GlobalElements -> System.Xml.Schema.XmlSchemaObjectTable
+  p GlobalTypes -> System.Xml.Schema.XmlSchemaObjectTable
+  p IsCompiled -> bool
+  p NameTable -> System.Xml.XmlNameTable
+  p XmlResolver -> System.Xml.XmlResolver
   m Add(System.Xml.Schema.XmlSchema) -> System.Xml.Schema.XmlSchema
   m Add(System.Xml.Schema.XmlSchemaSet) -> void
+  m Add(string, string) -> System.Xml.Schema.XmlSchema
+  m Add(string, System.Xml.XmlReader) -> System.Xml.Schema.XmlSchema
   m Compile() -> void
+  m Contains(string) -> bool
+  m Contains(System.Xml.Schema.XmlSchema) -> bool
+  m CopyTo(System.Xml.Schema.XmlSchema[], int) -> void
+  m Remove(System.Xml.Schema.XmlSchema) -> System.Xml.Schema.XmlSchema
+  m RemoveRecursive(System.Xml.Schema.XmlSchema) -> bool
+  m Reprocess(System.Xml.Schema.XmlSchema) -> System.Xml.Schema.XmlSchema
+  m Schemas() -> System.Collections.ICollection
+  m Schemas(string) -> System.Collections.ICollection
 T System.Xml.Schema.XmlSchema class open : System.Xml.Schema.XmlSchemaObject
   c ()
   p AttributeFormDefault -> System.Xml.Schema.XmlSchemaForm
@@ -5018,3 +5047,376 @@ T System.NonSerializedAttribute class sealed : System.Attribute
   c ()
 T System.SerializableAttribute class sealed : System.Attribute
   c ()
+
+# ---- the API reference pass: complete overload sets ----
+T System.Collections.ArrayList class all : System.Object, System.Collections.ICollection, System.Collections.IEnumerable, System.Collections.IList, System.ICloneable
+  c ()
+  c (System.Collections.ICollection)
+  c (int)
+  p Capacity -> int [virtual]
+  p Count -> int [virtual]
+  p IsFixedSize -> bool [virtual]
+  p IsReadOnly -> bool [virtual]
+  p IsSynchronized -> bool [virtual]
+  p SyncRoot -> object [virtual]
+  m Adapter(System.Collections.IList) -> System.Collections.ArrayList [static]
+  m Add(object) -> int [virtual]
+  m AddRange(System.Collections.ICollection) -> void [virtual]
+  m BinarySearch(object) -> int [virtual]
+  m BinarySearch(object, System.Collections.IComparer) -> int [virtual]
+  m BinarySearch(int, int, object, System.Collections.IComparer) -> int [virtual]
+  m Clear() -> void [virtual]
+  m Clone() -> object [virtual]
+  m Contains(object) -> bool [virtual]
+  m CopyTo(System.Array) -> void [virtual]
+  m CopyTo(System.Array, int) -> void [virtual]
+  m CopyTo(int, System.Array, int, int) -> void [virtual]
+  m FixedSize(System.Collections.ArrayList) -> System.Collections.ArrayList [static]
+  m FixedSize(System.Collections.IList) -> System.Collections.IList [static]
+  m GetEnumerator() -> System.Collections.IEnumerator [virtual]
+  m GetEnumerator(int, int) -> System.Collections.IEnumerator [virtual]
+  m GetRange(int, int) -> System.Collections.ArrayList [virtual]
+  m IndexOf(object) -> int [virtual]
+  m IndexOf(object, int) -> int [virtual]
+  m IndexOf(object, int, int) -> int [virtual]
+  m Insert(int, object) -> void [virtual]
+  m InsertRange(int, System.Collections.ICollection) -> void [virtual]
+  m LastIndexOf(object) -> int [virtual]
+  m LastIndexOf(object, int) -> int [virtual]
+  m LastIndexOf(object, int, int) -> int [virtual]
+  m ReadOnly(System.Collections.ArrayList) -> System.Collections.ArrayList [static]
+  m ReadOnly(System.Collections.IList) -> System.Collections.IList [static]
+  m Remove(object) -> void [virtual]
+  m RemoveAt(int) -> void [virtual]
+  m RemoveRange(int, int) -> void [virtual]
+  m Repeat(object, int) -> System.Collections.ArrayList [static]
+  m Reverse() -> void [virtual]
+  m Reverse(int, int) -> void [virtual]
+  m SetRange(int, System.Collections.ICollection) -> void [virtual]
+  m Sort() -> void [virtual]
+  m Sort(System.Collections.IComparer) -> void [virtual]
+  m Sort(int, int, System.Collections.IComparer) -> void [virtual]
+  m Synchronized(System.Collections.ArrayList) -> System.Collections.ArrayList [static]
+  m Synchronized(System.Collections.IList) -> System.Collections.IList [static]
+  m ToArray() -> object[] [virtual]
+  m ToArray(System.Type) -> System.Array [virtual]
+  m TrimToSize() -> void [virtual]
+T System.Collections.CollectionBase class abstract all : System.Object, System.Collections.ICollection, System.Collections.IEnumerable, System.Collections.IList
+  c () [protected]
+  c (int) [protected]
+  p Capacity -> int
+  p Count -> int
+  p InnerList -> System.Collections.ArrayList [protected]
+  p List -> System.Collections.IList [protected]
+  m Clear() -> void
+  m GetEnumerator() -> System.Collections.IEnumerator
+  m OnClear() -> void [virtual protected]
+  m OnClearComplete() -> void [virtual protected]
+  m OnInsert(int, object) -> void [virtual protected]
+  m OnInsertComplete(int, object) -> void [virtual protected]
+  m OnRemove(int, object) -> void [virtual protected]
+  m OnRemoveComplete(int, object) -> void [virtual protected]
+  m OnSet(int, object, object) -> void [virtual protected]
+  m OnSetComplete(int, object, object) -> void [virtual protected]
+  m OnValidate(object) -> void [virtual protected]
+  m RemoveAt(int) -> void
+T System.Collections.Hashtable class all : System.Object, System.Collections.ICollection, System.Collections.IDictionary, System.Collections.IEnumerable, System.ICloneable, System.Runtime.Serialization.IDeserializationCallback, System.Runtime.Serialization.ISerializable
+  c ()
+  c (System.Collections.IDictionary)
+  c (System.Collections.IEqualityComparer)
+  c (int)
+  c (System.Collections.IDictionary, System.Collections.IEqualityComparer)
+  c (System.Collections.IDictionary, float)
+  c (System.Collections.IHashCodeProvider, System.Collections.IComparer)
+  c (int, System.Collections.IEqualityComparer)
+  c (int, float)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  c (System.Collections.IDictionary, System.Collections.IHashCodeProvider, System.Collections.IComparer)
+  c (System.Collections.IDictionary, float, System.Collections.IEqualityComparer)
+  c (int, System.Collections.IHashCodeProvider, System.Collections.IComparer)
+  c (int, float, System.Collections.IEqualityComparer)
+  c (System.Collections.IDictionary, float, System.Collections.IHashCodeProvider, System.Collections.IComparer)
+  c (int, float, System.Collections.IHashCodeProvider, System.Collections.IComparer)
+  p comparer -> System.Collections.IComparer [protected]
+  p Count -> int [virtual]
+  p EqualityComparer -> System.Collections.IEqualityComparer [protected]
+  p hcp -> System.Collections.IHashCodeProvider [protected]
+  p IsFixedSize -> bool [virtual]
+  p IsReadOnly -> bool [virtual]
+  p IsSynchronized -> bool [virtual]
+  p Keys -> System.Collections.ICollection [virtual]
+  p SyncRoot -> object [virtual]
+  p Values -> System.Collections.ICollection [virtual]
+  m Add(object, object) -> void [virtual]
+  m Clear() -> void [virtual]
+  m Clone() -> object [virtual]
+  m Contains(object) -> bool [virtual]
+  m ContainsKey(object) -> bool [virtual]
+  m ContainsValue(object) -> bool [virtual]
+  m CopyTo(System.Array, int) -> void [virtual]
+  m GetEnumerator() -> System.Collections.IDictionaryEnumerator [virtual]
+  m GetHash(object) -> int [virtual protected]
+  m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [virtual]
+  m KeyEquals(object, object) -> bool [virtual protected]
+  m OnDeserialization(object) -> void [virtual]
+  m Remove(object) -> void [virtual]
+  m Synchronized(System.Collections.Hashtable) -> System.Collections.Hashtable [static]
+T System.Collections.IDictionary interface all : System.Collections.ICollection, System.Collections.IEnumerable
+  p IsFixedSize -> bool
+  p IsReadOnly -> bool
+  p Keys -> System.Collections.ICollection
+  p Values -> System.Collections.ICollection
+  m Add(object, object) -> void
+  m Clear() -> void
+  m Contains(object) -> bool
+  m GetEnumerator() -> System.Collections.IDictionaryEnumerator
+  m Remove(object) -> void
+T System.IO.DirectoryInfo class sealed all : System.IO.FileSystemInfo
+  c (string)
+  p Exists -> bool [override]
+  p Name -> string [override]
+  p Parent -> System.IO.DirectoryInfo
+  p Root -> System.IO.DirectoryInfo
+  m Create() -> void
+  m CreateSubdirectory(string) -> System.IO.DirectoryInfo
+  m Delete() -> void [override]
+  m Delete(bool) -> void
+  m EnumerateDirectories() -> System.Collections.Generic.IEnumerable<System.IO.DirectoryInfo>
+  m EnumerateDirectories(string) -> System.Collections.Generic.IEnumerable<System.IO.DirectoryInfo>
+  m EnumerateDirectories(string, System.IO.EnumerationOptions) -> System.Collections.Generic.IEnumerable<System.IO.DirectoryInfo> [since=3]
+  m EnumerateDirectories(string, System.IO.SearchOption) -> System.Collections.Generic.IEnumerable<System.IO.DirectoryInfo>
+  m EnumerateFiles() -> System.Collections.Generic.IEnumerable<System.IO.FileInfo>
+  m EnumerateFiles(string) -> System.Collections.Generic.IEnumerable<System.IO.FileInfo>
+  m EnumerateFiles(string, System.IO.EnumerationOptions) -> System.Collections.Generic.IEnumerable<System.IO.FileInfo> [since=3]
+  m EnumerateFiles(string, System.IO.SearchOption) -> System.Collections.Generic.IEnumerable<System.IO.FileInfo>
+  m EnumerateFileSystemInfos() -> System.Collections.Generic.IEnumerable<System.IO.FileSystemInfo>
+  m EnumerateFileSystemInfos(string) -> System.Collections.Generic.IEnumerable<System.IO.FileSystemInfo>
+  m EnumerateFileSystemInfos(string, System.IO.EnumerationOptions) -> System.Collections.Generic.IEnumerable<System.IO.FileSystemInfo> [since=3]
+  m EnumerateFileSystemInfos(string, System.IO.SearchOption) -> System.Collections.Generic.IEnumerable<System.IO.FileSystemInfo>
+  m GetDirectories() -> System.IO.DirectoryInfo[]
+  m GetDirectories(string) -> System.IO.DirectoryInfo[]
+  m GetDirectories(string, System.IO.EnumerationOptions) -> System.IO.DirectoryInfo[] [since=3]
+  m GetDirectories(string, System.IO.SearchOption) -> System.IO.DirectoryInfo[]
+  m GetFiles() -> System.IO.FileInfo[]
+  m GetFiles(string) -> System.IO.FileInfo[]
+  m GetFiles(string, System.IO.EnumerationOptions) -> System.IO.FileInfo[] [since=3]
+  m GetFiles(string, System.IO.SearchOption) -> System.IO.FileInfo[]
+  m GetFileSystemInfos() -> System.IO.FileSystemInfo[]
+  m GetFileSystemInfos(string) -> System.IO.FileSystemInfo[]
+  m GetFileSystemInfos(string, System.IO.EnumerationOptions) -> System.IO.FileSystemInfo[] [since=3]
+  m GetFileSystemInfos(string, System.IO.SearchOption) -> System.IO.FileSystemInfo[]
+  m MoveTo(string) -> void
+  m ToString() -> string [override]
+T System.IO.FileInfo class sealed all : System.IO.FileSystemInfo
+  c (string)
+  p Directory -> System.IO.DirectoryInfo
+  p DirectoryName -> string
+  p Exists -> bool [override]
+  p IsReadOnly -> bool
+  p Length -> long
+  p Name -> string [override]
+  m AppendText() -> System.IO.StreamWriter
+  m CopyTo(string) -> System.IO.FileInfo
+  m CopyTo(string, bool) -> System.IO.FileInfo
+  m Create() -> System.IO.FileStream
+  m CreateAsHardLink(string) -> void [since=11]
+  m CreateText() -> System.IO.StreamWriter
+  m Decrypt() -> void
+  m Delete() -> void [override]
+  m Encrypt() -> void
+  m MoveTo(string) -> void
+  m MoveTo(string, bool) -> void
+  m Open(System.IO.FileMode) -> System.IO.FileStream
+  m Open(System.IO.FileStreamOptions) -> System.IO.FileStream
+  m Open(System.IO.FileMode, System.IO.FileAccess) -> System.IO.FileStream
+  m Open(System.IO.FileMode, System.IO.FileAccess, System.IO.FileShare) -> System.IO.FileStream
+  m OpenRead() -> System.IO.FileStream
+  m OpenText() -> System.IO.StreamReader
+  m OpenWrite() -> System.IO.FileStream
+  m Replace(string, string) -> System.IO.FileInfo
+  m Replace(string, string, bool) -> System.IO.FileInfo
+T System.IO.FileSystemInfo class abstract all : System.MarshalByRefObject, System.Runtime.Serialization.ISerializable
+  c () [protected]
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p Attributes -> System.IO.FileAttributes
+  p CreationTime -> System.DateTime
+  p CreationTimeUtc -> System.DateTime
+  p Exists -> bool [abstract]
+  p Extension -> string
+  p FullName -> string [virtual]
+  p LastAccessTime -> System.DateTime
+  p LastAccessTimeUtc -> System.DateTime
+  p LastWriteTime -> System.DateTime
+  p LastWriteTimeUtc -> System.DateTime
+  p LinkTarget -> string
+  p Name -> string [abstract]
+  p UnixFileMode -> System.IO.UnixFileMode
+  m CreateAsSymbolicLink(string) -> void
+  m Delete() -> void [abstract]
+  m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [virtual]
+  m Refresh() -> void
+  m ResolveLinkTarget(bool) -> System.IO.FileSystemInfo
+  m ToString() -> string [override since=3]
+T System.Reflection.Assembly class abstract open : System.Object, System.Runtime.Serialization.ISerializable
+  c () [protected]
+  p CodeBase -> string [virtual]
+  p CustomAttributes -> System.Collections.Generic.IEnumerable<System.Reflection.CustomAttributeData> [virtual]
+  p DefinedTypes -> System.Collections.Generic.IEnumerable<System.Reflection.TypeInfo> [virtual]
+  p EntryPoint -> System.Reflection.MethodInfo [virtual]
+  p EscapedCodeBase -> string [virtual]
+  p ExportedTypes -> System.Collections.Generic.IEnumerable<System.Type> [virtual]
+  p FullName -> string [virtual]
+  p GlobalAssemblyCache -> bool [virtual]
+  p HostContext -> long [virtual]
+  p ImageRuntimeVersion -> string [virtual]
+  p IsCollectible -> bool [virtual]
+  p IsDynamic -> bool [virtual]
+  p IsFullyTrusted -> bool
+  p Location -> string [virtual]
+  p ManifestModule -> System.Reflection.Module [virtual]
+  p Modules -> System.Collections.Generic.IEnumerable<System.Reflection.Module> [virtual]
+  p ReflectionOnly -> bool [virtual]
+  p SecurityRuleSet -> System.Security.SecurityRuleSet [virtual]
+  m CreateInstance(string) -> object
+  m CreateInstance(string, bool) -> object
+  m CreateInstance(string, bool, System.Reflection.BindingFlags, System.Reflection.Binder, object[], System.Globalization.CultureInfo, object[]) -> object [virtual]
+  m CreateQualifiedName(string, string) -> string [static]
+  m Equals(object) -> bool [override]
+  m GetAssembly(System.Type) -> System.Reflection.Assembly [static]
+  m GetCallingAssembly() -> System.Reflection.Assembly [static]
+  m GetCustomAttributes(bool) -> object[] [virtual]
+  m GetCustomAttributes(System.Type, bool) -> object[] [virtual]
+  m GetCustomAttributesData() -> System.Collections.Generic.IList<System.Reflection.CustomAttributeData> [virtual]
+  m GetEntryAssembly() -> System.Reflection.Assembly [static]
+  m GetExecutingAssembly() -> System.Reflection.Assembly [static]
+  m GetExportedTypes() -> System.Type[] [virtual]
+  m GetFile(string) -> System.IO.FileStream [virtual]
+  m GetFiles() -> System.IO.FileStream[] [virtual]
+  m GetFiles(bool) -> System.IO.FileStream[] [virtual]
+  m GetForwardedTypes() -> System.Type[] [virtual since=3]
+  m GetHashCode() -> int [override]
+  m GetLoadedModules() -> System.Reflection.Module[]
+  m GetLoadedModules(bool) -> System.Reflection.Module[] [virtual]
+  m GetManifestResourceInfo(string) -> System.Reflection.ManifestResourceInfo [virtual]
+  m GetManifestResourceNames() -> string[] [virtual]
+  m GetManifestResourceStream(string) -> System.IO.Stream [virtual]
+  m GetManifestResourceStream(System.Type, string) -> System.IO.Stream [virtual]
+  m GetModule(string) -> System.Reflection.Module [virtual]
+  m GetModules() -> System.Reflection.Module[]
+  m GetModules(bool) -> System.Reflection.Module[] [virtual]
+  m GetName() -> System.Reflection.AssemblyName [virtual]
+  m GetName(bool) -> System.Reflection.AssemblyName [virtual]
+  m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [virtual]
+  m GetReferencedAssemblies() -> System.Reflection.AssemblyName[] [virtual]
+  m GetSatelliteAssembly(System.Globalization.CultureInfo) -> System.Reflection.Assembly [virtual]
+  m GetSatelliteAssembly(System.Globalization.CultureInfo, System.Version) -> System.Reflection.Assembly [virtual]
+  m GetType(string) -> System.Type [virtual]
+  m GetType(string, bool) -> System.Type [virtual]
+  m GetType(string, bool, bool) -> System.Type [virtual]
+  m GetTypes() -> System.Type[] [virtual]
+  m IsDefined(System.Type, bool) -> bool [virtual]
+  m Load(byte[]) -> System.Reflection.Assembly [static]
+  m Load(System.Reflection.AssemblyName) -> System.Reflection.Assembly [static]
+  m Load(string) -> System.Reflection.Assembly [static]
+  m Load(byte[], byte[]) -> System.Reflection.Assembly [static]
+  m LoadFile(string) -> System.Reflection.Assembly [static]
+  m LoadFrom(string) -> System.Reflection.Assembly [static]
+  m LoadFrom(string, byte[], System.Configuration.Assemblies.AssemblyHashAlgorithm) -> System.Reflection.Assembly [static]
+  m LoadModule(string, byte[]) -> System.Reflection.Module
+  m LoadModule(string, byte[], byte[]) -> System.Reflection.Module [virtual]
+  m LoadWithPartialName(string) -> System.Reflection.Assembly [static]
+  m ReflectionOnlyLoad(byte[]) -> System.Reflection.Assembly [static]
+  m ReflectionOnlyLoad(string) -> System.Reflection.Assembly [static]
+  m ReflectionOnlyLoadFrom(string) -> System.Reflection.Assembly [static]
+  m SetEntryAssembly(System.Reflection.Assembly) -> void [static since=9]
+  m ToString() -> string [override]
+  m UnsafeLoadFrom(string) -> System.Reflection.Assembly [static]
+T System.Runtime.Serialization.IDeserializationCallback interface all
+  m OnDeserialization(object) -> void
+T System.Runtime.Serialization.OnDeserializedAttribute class sealed all : System.Attribute
+  c ()
+T System.Runtime.Serialization.OnDeserializingAttribute class sealed all : System.Attribute
+  c ()
+T System.Threading.Lock class sealed all since=9 : System.Object
+  c ()
+  p IsHeldByCurrentThread -> bool
+  m Enter() -> void
+  m EnterScope() -> System.Threading.Lock.Scope
+  m Exit() -> void
+  m TryEnter() -> bool
+  m TryEnter(int) -> bool
+  m TryEnter(System.TimeSpan) -> bool
+T System.Xml.XmlValidatingReader class open : System.Xml.XmlReader
+  c (System.Xml.XmlReader)
+  c (System.IO.Stream, System.Xml.XmlNodeType, System.Xml.XmlParserContext)
+  c (string, System.Xml.XmlNodeType, System.Xml.XmlParserContext)
+  p AttributeCount -> int [override]
+  p BaseURI -> string [override]
+  p CanReadBinaryContent -> bool [override]
+  p CanResolveEntity -> bool [override]
+  p Depth -> int [override]
+  p Encoding -> System.Text.Encoding
+  p EntityHandling -> System.Xml.EntityHandling
+  p EOF -> bool [override]
+  p HasValue -> bool [override]
+  p IsDefault -> bool [override]
+  p IsEmptyElement -> bool [override]
+  p LineNumber -> int
+  p LinePosition -> int
+  p LocalName -> string [override]
+  p Name -> string [override]
+  p Namespaces -> bool
+  p NamespaceURI -> string [override]
+  p NameTable -> System.Xml.XmlNameTable [override]
+  p NodeType -> System.Xml.XmlNodeType [override]
+  p Prefix -> string [override]
+  p QuoteChar -> char [override]
+  p Reader -> System.Xml.XmlReader
+  p ReadState -> System.Xml.ReadState [override]
+  p Schemas -> System.Xml.Schema.XmlSchemaCollection
+  p SchemaType -> object
+  p ValidationType -> System.Xml.ValidationType
+  p Value -> string [override]
+  p XmlLang -> string [override]
+  p XmlResolver -> System.Xml.XmlResolver
+  p XmlSpace -> System.Xml.XmlSpace [override]
+  m Close() -> void [override]
+  m GetAttribute(int) -> string [override]
+  m GetAttribute(string) -> string [override]
+  m GetAttribute(string, string) -> string [override]
+  m HasLineInfo() -> bool
+  m LookupNamespace(string) -> string [override]
+  m MoveToAttribute(int) -> void [override]
+  m MoveToAttribute(string) -> bool [override]
+  m MoveToAttribute(string, string) -> bool [override]
+  m MoveToElement() -> bool [override]
+  m MoveToFirstAttribute() -> bool [override]
+  m MoveToNextAttribute() -> bool [override]
+  m Read() -> bool [override]
+  m ReadAttributeValue() -> bool [override]
+  m ReadContentAsBase64(byte[], int, int) -> int [override]
+  m ReadContentAsBinHex(byte[], int, int) -> int [override]
+  m ReadElementContentAsBase64(byte[], int, int) -> int [override]
+  m ReadElementContentAsBinHex(byte[], int, int) -> int [override]
+  m ReadString() -> string [override]
+  m ReadTypedValue() -> object
+  m ResolveEntity() -> void [override]
+T System.EventArgs class all : System.Object
+  c ()
+T System.EventHandler delegate open
+T System.EventHandler<TEventArgs> delegate open
+T System.HashCode struct all since=3
+  m Add<T>(T) -> void
+  m Add<T>(T, System.Collections.Generic.IEqualityComparer<T>) -> void
+  m AddBytes(System.ReadOnlySpan<byte>) -> void
+  m Combine<T1>(T1) -> int [static]
+  m Combine<T1,T2>(T1, T2) -> int [static]
+  m Combine<T1,T2,T3>(T1, T2, T3) -> int [static]
+  m Combine<T1,T2,T3,T4>(T1, T2, T3, T4) -> int [static]
+  m Combine<T1,T2,T3,T4,T5>(T1, T2, T3, T4, T5) -> int [static]
+  m Combine<T1,T2,T3,T4,T5,T6>(T1, T2, T3, T4, T5, T6) -> int [static]
+  m Combine<T1,T2,T3,T4,T5,T6,T7>(T1, T2, T3, T4, T5, T6, T7) -> int [static]
+  m Combine<T1,T2,T3,T4,T5,T6,T7,T8>(T1, T2, T3, T4, T5, T6, T7, T8) -> int [static]
+  m Equals(object) -> bool [override]
+  m GetHashCode() -> int [override]
+  m ToHashCode() -> int
