@@ -1,7 +1,7 @@
 //! What a Kotlin file says about its names: the imports and package, the types of properties,
 //! parameters and function results, the extension functions, and the allow-list collections.
 
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::super::types::TypeNames;
 use super::calls::{created_type, erased_nullability, receiver_of};
 use super::syntax::{child, children, has_token, parts, text, token_text};

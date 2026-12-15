@@ -1,5 +1,5 @@
 //! The `for-loop-can-be-foreach` check: a counting loop whose index only reads elements.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::support::all_descendants;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};

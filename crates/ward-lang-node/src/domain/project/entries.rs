@@ -6,14 +6,14 @@ use super::manifests::{Manifest, by_directory};
 use super::tool_commands;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
-use crate::domain::pattern::Pattern;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::ProjectFiles;
 
 const ENTRY_FIELDS: [&str; 6] = ["main", "module", "types", "typings", "bin", "exports"];
 const WILDCARD: char = '*';
 const INDEX_HTML: &str = "index.html";
-static SCRIPT_SOURCE: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new("<script[^>]*\\ssrc\\s*=\\s*[\"']([^\"']+)[\"']")
+static SCRIPT_SOURCE: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("<script[^>]*\\ssrc\\s*=\\s*[\"']([^\"']+)[\"']")
 });
 
 pub(super) const SOURCE_EXTENSIONS: [&str; 8] = ["ts", "tsx", "js", "jsx", "mjs", "cjs", "mts", "cts"];

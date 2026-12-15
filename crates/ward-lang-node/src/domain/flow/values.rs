@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RelatedFile;
-use crate::domain::pattern::{Pattern, pattern};
+use ward_analysis_engine::domain::regex::Builtin;
 
 const SINGLE: &str = "singleExpression";
 const MAX_DEPTH: usize = 12;
@@ -43,23 +43,23 @@ const BRACKETS: &str = "[]";
 const SCHEME: &str = "://";
 
 /// `name = 'host'` (`group 2` is set only for a loopback or reserved host).
-static DECLARED_HOST: LazyLock<Pattern> = LazyLock::new(|| {
-    pattern("([A-Za-z_$][\\w$]*)(?::[^=]+)?=(?:['\"`]((?:localhost|127\\.0\\.0\\.1|\\[?::1\\]?|example\\.(?:com|org|net)|[\\w.-]+\\.test))['\"`])?.*")
+static DECLARED_HOST: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("([A-Za-z_$][\\w$]*)(?::[^=]+)?=(?:['\"`]((?:localhost|127\\.0\\.0\\.1|\\[?::1\\]?|example\\.(?:com|org|net)|[\\w.-]+\\.test))['\"`])?.*")
 });
 /// `[a,b]=await helper.getLoopbackHost()`.
-static LOOPBACK_HELPER: LazyLock<Pattern> = LazyLock::new(|| {
-    pattern("\\[([A-Za-z_$][\\w$]*(?:,[A-Za-z_$][\\w$]*)*)\\]=(?:await)?(?:[\\w$]+\\.)*get(?:Loopback|Localhost)\\w*\\([^()]*\\)")
+static LOOPBACK_HELPER: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("\\[([A-Za-z_$][\\w$]*(?:,[A-Za-z_$][\\w$]*)*)\\]=(?:await)?(?:[\\w$]+\\.)*get(?:Loopback|Localhost)\\w*\\([^()]*\\)")
 });
-static IDENTIFIER: LazyLock<Pattern> = LazyLock::new(|| pattern("[A-Za-z_$][\\w$]*"));
-static ADDRESS_CALL: LazyLock<Pattern> = LazyLock::new(|| pattern(".*\\.address\\(\\)"));
+static IDENTIFIER: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("[A-Za-z_$][\\w$]*"));
+static ADDRESS_CALL: LazyLock<Builtin> = LazyLock::new(|| Builtin::new(".*\\.address\\(\\)"));
 /// A call that starts a server of this machine for the code to talk to: `x.address()` of a Node
 /// server, or the local worker that a worker test starts for itself.
-static LOCAL_SERVER_START: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("(?:await)?unstable_dev\\([\\s\\S]*\\)"));
-static NUMERIC_CALL: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("(?:Number|parseInt|parseFloat|Boolean|Math\\.\\w+|Date\\.now)"));
-static NUMERIC_METHOD: LazyLock<Pattern> =
-    LazyLock::new(|| pattern(".*\\.(?:toFixed|toPrecision|toExponential)"));
+static LOCAL_SERVER_START: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("(?:await)?unstable_dev\\([\\s\\S]*\\)"));
+static NUMERIC_CALL: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("(?:Number|parseInt|parseFloat|Boolean|Math\\.\\w+|Date\\.now)"));
+static NUMERIC_METHOD: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new(".*\\.(?:toFixed|toPrecision|toExponential)"));
 
 /// What a safe value is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

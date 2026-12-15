@@ -1,5 +1,5 @@
 //! Checks on static initialization order, assisted parameters, nested class fields and static writes.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{
     field_names, holder_modifiers, kid, kids, members_of, modifiers, parameter_types,
 };

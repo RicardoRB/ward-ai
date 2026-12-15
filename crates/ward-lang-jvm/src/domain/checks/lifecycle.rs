@@ -1,5 +1,5 @@
 //! Checks on lifecycle methods and loggers of a class.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, holder_modifiers, kid, members_of, name};
 use super::members;
 use super::support::{FindBoxed, Hit, TypedHitFind};

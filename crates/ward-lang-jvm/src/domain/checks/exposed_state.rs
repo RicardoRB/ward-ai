@@ -4,7 +4,7 @@
 //! a field; in store mode a method stores a mutable parameter, or a buffer around an array
 //! parameter, in a field. A name that a local or parameter shadows is not told apart, since the
 //! syntax tree does not bind names.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jsyntax::{assignment_target, assignment_value, assignments, modifier_texts};
 use super::members::{self, declaration, declaration_of};
 use super::support::{FindBoxed, Hit, all_descendants};

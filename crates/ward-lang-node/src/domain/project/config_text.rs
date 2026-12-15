@@ -7,33 +7,33 @@
 
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
-use crate::domain::pattern::{Pattern, pattern};
+use ward_analysis_engine::domain::regex::Builtin;
 
-static IMPORT_HELPERS: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("\"importHelpers\"\\s*:\\s*true"));
-static EXTENDS: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("\"extends\"\\s*:\\s*(\\[[^\\]]*\\]|\"[^\"]*\")"));
-static PLUGINS: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("\"plugins\"\\s*:\\s*\\[([^\\]]*)\\]"));
-static PLUGIN_NAME: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("\"name\"\\s*:\\s*\"([^\"]+)\""));
-static JSX_IMPORT_SOURCE: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("\"jsxImportSource\"\\s*:\\s*\"([^\"]+)\""));
+static IMPORT_HELPERS: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("\"importHelpers\"\\s*:\\s*true"));
+static EXTENDS: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("\"extends\"\\s*:\\s*(\\[[^\\]]*\\]|\"[^\"]*\")"));
+static PLUGINS: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("\"plugins\"\\s*:\\s*\\[([^\\]]*)\\]"));
+static PLUGIN_NAME: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("\"name\"\\s*:\\s*\"([^\"]+)\""));
+static JSX_IMPORT_SOURCE: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("\"jsxImportSource\"\\s*:\\s*\"([^\"]+)\""));
 /// The package of an Angular builder, as `"builder": "@angular/build:application"`.
-static BUILDER: LazyLock<Pattern> = LazyLock::new(|| pattern("\"builder\"\\s*:\\s*\"([^\":]+):"));
+static BUILDER: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("\"builder\"\\s*:\\s*\"([^\":]+):"));
 /// The packages a tsconfig `types` list names.
-static TYPES: LazyLock<Pattern> = LazyLock::new(|| pattern("\"types\"\\s*:\\s*\\[([^\\]]*)\\]"));
+static TYPES: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("\"types\"\\s*:\\s*\\[([^\\]]*)\\]"));
 /// The stylesheet at-rules that load a package: `@import "x"`, `@plugin "x"`, `@config "x"`.
-static STYLE_PACKAGE: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("@(?:import|plugin|config)\\s+(?:url\\()?[\"']([^\"']+)[\"']"));
+static STYLE_PACKAGE: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("@(?:import|plugin|config)\\s+(?:url\\()?[\"']([^\"']+)[\"']"));
 /// The module of an `import` line of an MDX document.
-static MDX_IMPORT: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("(?m)^import\\s[^\\n]*[\"']([^\"'\\n]+)[\"']"));
+static MDX_IMPORT: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("(?m)^import\\s[^\\n]*[\"']([^\"'\\n]+)[\"']"));
 /// A quoted value of a config.
-pub(super) static QUOTED: LazyLock<Pattern> = LazyLock::new(|| pattern("[\"']([^\"'\\s]+)[\"']"));
+pub(super) static QUOTED: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("[\"']([^\"'\\s]+)[\"']"));
 /// A gate command string in `ward.toml`, as `command = "npx astro check"`.
-static GATE_COMMAND: LazyLock<Pattern> =
-    LazyLock::new(|| pattern("command\\s*=\\s*\"([^\"]*)\""));
+static GATE_COMMAND: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("command\\s*=\\s*\"([^\"]*)\""));
 
 const ASTRO: &str = "astro";
 const CHECK: &str = "check";
@@ -123,7 +123,7 @@ fn package_of(specifier: &str) -> String {
 }
 
 /// The first group of every match of `pattern` in `text`.
-pub(super) fn all_matches(pattern: &Pattern, text: &str) -> Vec<String> {
+pub(super) fn all_matches(pattern: &Builtin, text: &str) -> Vec<String> {
     pattern
         .captures_all(text)
         .iter()
@@ -131,7 +131,7 @@ pub(super) fn all_matches(pattern: &Pattern, text: &str) -> Vec<String> {
         .collect()
 }
 
-fn first_group(pattern: &Pattern, text: &str) -> Option<String> {
+fn first_group(pattern: &Builtin, text: &str) -> Option<String> {
     pattern.captures(text).map(|found| found.text(1).to_owned())
 }
 

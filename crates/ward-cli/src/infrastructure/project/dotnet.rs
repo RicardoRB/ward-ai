@@ -3,7 +3,7 @@
 
 use crate::domain::paths;
 use crate::domain::project::{BuildTool, Framework, Language, Project};
-use ward_native_gates::infrastructure::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -42,7 +42,7 @@ pub fn declared_projects(dir: &Path) -> Vec<PathBuf> {
 /// The directories of the projects that the solutions in `dir` list.
 fn members(dir: &Path) -> HashSet<PathBuf> {
     // A .sln writes the path as "..\A\A.csproj", a .slnx as Path="A/A.csproj".
-    let listed = Pattern::new(r#"(?i)["']([^"']+\.csproj)["']"#);
+    let listed = StdBuiltin::new(r#"(?i)["']([^"']+\.csproj)["']"#);
     let Ok(entries) = fs::read_dir(dir) else {
         return HashSet::new();
     };
@@ -91,7 +91,7 @@ fn default_root_namespace(file_name: &str) -> String {
 
 fn settings_of(root: &Path, folder: &Path, inherited: &ProjectSettings, file_name: &str, text: &str) -> ProjectSettings {
     let own = read_settings(text);
-    let sdk = Pattern::new(r#"<Project[^>]*\sSdk\s*=\s*"([^"]+)""#).captures(text).map(|found| found[1].to_owned());
+    let sdk = StdBuiltin::new(r#"<Project[^>]*\sSdk\s*=\s*"([^"]+)""#).captures(text).map(|found| found[1].to_owned());
     let generate = generates_assembly_info(&own, inherited, text);
     let relative = folder.strip_prefix(root).map(|path| path.to_string_lossy().replace('\\', "/")).unwrap_or_default();
     ProjectSettings {
@@ -121,7 +121,7 @@ fn generates_assembly_info(own: &ProjectSettings, inherited: &ProjectSettings, t
     if let Some(inherited) = inherited.generate_assembly_info {
         return Some(inherited);
     }
-    if Pattern::new(r"<Project[^>]*\sSdk\s*=").is_match(text) {
+    if StdBuiltin::new(r"<Project[^>]*\sSdk\s*=").is_match(text) {
         return Some(true);
     }
     (text.contains("Microsoft.CSharp.targets") && !text.contains("<Sdk ")).then_some(false)
@@ -139,11 +139,11 @@ fn has_resources(folder: &Path) -> bool {
 /// The values the MSBuild text itself writes.
 fn read_settings(text: &str) -> ProjectSettings {
     let property = |name: &str| -> Option<String> {
-        let pattern = Pattern::new(&format!(r"<{name}>\s*([^<]*?)\s*</{name}>"));
+        let pattern = StdBuiltin::new(&format!(r"<{name}>\s*([^<]*?)\s*</{name}>"));
         pattern.captures(text).map(|found| found[1].to_owned()).filter(|value| !value.is_empty() && !value.contains("$("))
     };
     let items = |attribute: &str| -> Vec<String> {
-        let pattern = Pattern::new(&format!(r#"<Using\s+{attribute}\s*=\s*"([^"]+)"\s*/?>"#));
+        let pattern = StdBuiltin::new(&format!(r#"<Using\s+{attribute}\s*=\s*"([^"]+)"\s*/?>"#));
         pattern.captures_iter(text).map(|found| found[1].to_owned()).collect()
     };
     let frameworks = property("TargetFrameworks").or_else(|| property("TargetFramework")).map(|value| value.split(';').map(|part| part.trim().to_owned()).filter(|part| !part.is_empty()).collect()).unwrap_or_default();
@@ -159,7 +159,7 @@ fn read_settings(text: &str) -> ProjectSettings {
         internals_visible: text.contains("<InternalsVisibleTo"),
         generate_assembly_info: property("GenerateAssemblyInfo").and_then(|value| value.to_ascii_lowercase().parse().ok()),
         neutral_language: text.contains("<NeutralLanguage"),
-        assembly_attributes: Pattern::new(r#"<AssemblyAttribute\s+Include\s*=\s*"([^"]+)""#).captures_iter(text).map(|found| if found[1].contains("$(") { "*".to_owned() } else { found[1].to_owned() }).collect(),
+        assembly_attributes: StdBuiltin::new(r#"<AssemblyAttribute\s+Include\s*=\s*"([^"]+)""#).captures_iter(text).map(|found| if found[1].contains("$(") { "*".to_owned() } else { found[1].to_owned() }).collect(),
         ..ProjectSettings::default()
     }
 }

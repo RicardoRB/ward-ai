@@ -1,5 +1,5 @@
 //! Javadoc checks that read the declaration a comment documents.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::javadoc::{Declaration, MODIFIER_KINDS, comment_text, is_javadoc, kinds_of, rows_of};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;

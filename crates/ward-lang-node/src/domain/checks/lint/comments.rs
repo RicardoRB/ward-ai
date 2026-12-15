@@ -3,20 +3,20 @@
 use super::text::{COMMENT, first_code_line, java_length, java_trim, leaves, nodes_of, text_of};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
-use crate::domain::pattern::Pattern;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::regex::{Captures, JavaRegex};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
-static PRAGMA: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new("^//\\/?\\s*@ts-(check|nocheck)(.*)$")
+static PRAGMA: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("^//\\/?\\s*@ts-(check|nocheck)(.*)$")
 });
-static LINE: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new("(?s)^/*\\s*@ts-(expect-error|ignore)(.*)$")
+static LINE: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("(?s)^/*\\s*@ts-(expect-error|ignore)(.*)$")
 });
-static BLOCK: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new("^\\s*(?:/|\\*)*\\s*@ts-(expect-error|ignore)(.*)$")
+static BLOCK: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("^\\s*(?:/|\\*)*\\s*@ts-(expect-error|ignore)(.*)$")
 });
 
 /// The characters Java's `\R` breaks a line at, one by one.
@@ -109,11 +109,11 @@ impl RuleCheck for BanTsCommentCheck {
     }
 }
 
-static REFERENCE: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new("^///\\s*<reference\\s+(types|path|lib)\\s*=\\s*[\"']([^\"']*)[\"']")
+static REFERENCE: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("^///\\s*<reference\\s+(types|path|lib)\\s*=\\s*[\"']([^\"']*)[\"']")
 });
-static QUOTED: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new("^[\"'](.*)[\"']$"));
+static QUOTED: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^[\"'](.*)[\"']$"));
 
 /// Reports a triple-slash reference in the header of a file, as typescript-eslint does: a `lib` or
 /// `path` reference by its option, and a `types` reference only when the file also imports that

@@ -1,14 +1,14 @@
 //! The package locations a `Package.swift` or an Xcode project declares.
 
 use super::locations::normalize;
-use crate::infrastructure::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
-static PACKAGE_CALL: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\.package\s*\("));
-static URL_ARGUMENT: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"\.package\s*\(\s*(?:name:\s*"[^"]*"\s*,\s*)?url:\s*"([^"]+)""#));
-static PATH_ARGUMENT: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"\.package\s*\(\s*(?:name:\s*"[^"]*"\s*,\s*)?path:\s*"[^"]+""#));
-static REPOSITORY_URL: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"repositoryURL\s*=\s*"([^"]+)""#));
+static PACKAGE_CALL: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"\.package\s*\("));
+static URL_ARGUMENT: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r#"\.package\s*\(\s*(?:name:\s*"[^"]*"\s*,\s*)?url:\s*"([^"]+)""#));
+static PATH_ARGUMENT: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r#"\.package\s*\(\s*(?:name:\s*"[^"]*"\s*,\s*)?path:\s*"[^"]+""#));
+static REPOSITORY_URL: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r#"repositoryURL\s*=\s*"([^"]+)""#));
 
 /// The remote packages of a `Package.swift`; a `.package` call whose location is not a string
 /// literal cannot be matched to a pin and is an error.

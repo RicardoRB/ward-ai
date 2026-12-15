@@ -8,7 +8,7 @@ use super::{Aliases, import_aliases, module_name, top_level_class_bases};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::ProjectContext;
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 
 const ALIAS: &str = "=";
 const EXCEPTIONS: &str = "\\w*(?:Exception|Error|Warning)|KeyboardInterrupt|SystemExit|GeneratorExit|StopIteration|StopAsyncIteration";

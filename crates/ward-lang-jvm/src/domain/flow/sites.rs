@@ -1,7 +1,7 @@
 //! The flow sites of Java nodes: calls, member reads and writes, literals, parameters with
 //! annotations and the synthetic sites that mark what a call does to its value.
 
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::accesses::Accesses;
 use super::calls::{
     DECODED_URI, PRIMITIVE, PROPERTY, REQUEST_URI, arguments_of, called_name, created_type,

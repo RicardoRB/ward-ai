@@ -1,7 +1,7 @@
 //! Checks of calls into APIs that the target declares restricted, internal or pointless: an
 //! `@RestrictedApi` call, a JDK-internal import or call, a constant null check and an empty mock
 //! verification.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::call_match::call_arguments;
 use super::support::Hit;
 use super::type_compat::{EXPRESSION, expressions};

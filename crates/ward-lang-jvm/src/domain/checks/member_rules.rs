@@ -1,6 +1,6 @@
 //! Java checks that read the members of one class: what a class declares against what it says it
 //! is, which fields a constructor or a lock touches, and annotations that do not fit a member.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{
     field_names, holder_modifiers, imported, kid, kids, members_of, modifiers, name,
     parameter_types, simple_name,

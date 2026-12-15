@@ -4,12 +4,12 @@ use super::shapes::is_member;
 use crate::domain::syntax::{parts, text};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use crate::domain::pattern::Pattern;
+use ward_analysis_engine::domain::regex::Builtin;
 
-static COERCION: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new("\\b(?:Number|parseInt|parseFloat)\\("));
-static WRITE: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new("\\.params\\.([A-Za-z_$][\\w$]*)\\s*=[^=]"));
+static COERCION: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("\\b(?:Number|parseInt|parseFloat)\\("));
+static WRITE: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("\\.params\\.([A-Za-z_$][\\w$]*)\\s*=[^=]"));
 
 /// The names `n` such that a `.param(...)` call has a callback that converts a value with Number,
 /// parseInt or parseFloat and assigns `.params.n`, each with the span of the function around that

@@ -1,5 +1,5 @@
 //! Checks on concurrent maps, JDK 8 APIs and AutoValue constructor order.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{imported, kid, kids, members_of, modifiers, name, resolves};
 use super::members;
 use super::support::{FindBoxed, Hit, TypedHitFind, all_descendants};

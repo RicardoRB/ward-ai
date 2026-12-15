@@ -6,7 +6,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{
     COMMENT_KIND, leaf_text, leaves, spaced_text, text, visits,
 };
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 
 const CLOSE: &str = "'}'";
 const OPEN: &str = "'{'";

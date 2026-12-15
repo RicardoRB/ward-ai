@@ -1,5 +1,5 @@
 //! Checks on the fields a class declares: immutable, singular and uninitialized fields.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, holder_modifiers, kid};
 use super::jsyntax::{annotations_of, assignment_target, assignments};
 use super::members::{self, FIELD};

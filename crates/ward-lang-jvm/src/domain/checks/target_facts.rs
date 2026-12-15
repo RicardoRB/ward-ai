@@ -1,7 +1,7 @@
 //! Checks that judge a call by the target and argument types the resolver gives: a format string
 //! that is computed, private proto accessors, `from` on an unrelated temporal type, a cast of
 //! `toArray()`, mocks of `@DoNotMock` types, and `==` on a string parameter.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::call_match::call_arguments;
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;

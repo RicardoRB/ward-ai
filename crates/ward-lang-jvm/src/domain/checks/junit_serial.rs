@@ -1,5 +1,5 @@
 //! Checks on JUnit 3 tests, JUnitParams methods, serial constructors and incompatible modifiers.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{kid, kids, members_of, modifiers, name};
 use super::members;
 use super::serialization::simple;

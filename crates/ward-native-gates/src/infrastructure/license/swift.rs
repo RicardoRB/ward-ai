@@ -6,7 +6,7 @@
 use crate::domain::dependency::Dependency;
 use crate::domain::license::{DeclaredLicense, LicenseLookup, LicenseMetadata, LicenseTexts, Reason};
 use crate::domain::project::Project;
-use crate::infrastructure::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -101,8 +101,8 @@ fn normalize(text: &str) -> String {
             kept.push(' ');
         }
     }
-    let years = Pattern::new(r"\b(19|20)\d{2}(\s*[-,]\s*(19|20)\d{2})*\b");
-    let spaces = Pattern::new(r"\s+");
+    let years = StdBuiltin::new(r"\b(19|20)\d{2}(\s*[-,]\s*(19|20)\d{2})*\b");
+    let spaces = StdBuiltin::new(r"\s+");
     spaces.replace_all(&years.replace_all(&kept, ""), " ").trim().to_owned()
 }
 

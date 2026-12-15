@@ -10,12 +10,12 @@ use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SyntaxNode};
 use ward_analysis_api::domain::port::ProjectContext;
-use crate::domain::pattern::Pattern;
+use ward_analysis_engine::domain::regex::Builtin;
 
-static NAME: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new("[A-Za-z_$][\\w$]*"));
-static MENTIONS: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new(":\\s*never\\b"));
+static NAME: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("[A-Za-z_$][\\w$]*"));
+static MENTIONS: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new(":\\s*never\\b"));
 
 /// The never-returning functions of a file and of its project.
 #[derive(Debug, Clone, Default)]

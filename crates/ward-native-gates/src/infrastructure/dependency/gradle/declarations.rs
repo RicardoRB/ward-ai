@@ -1,15 +1,15 @@
 //! The modules a Gradle build script declares, as `group:name`: string coordinates, map notation
 //! and `libs.` aliases of the version catalog.
 
-use crate::infrastructure::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::LazyLock;
 use toml::{Table, Value};
 
-static COORDINATE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"["']([A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+)(?::[^"'\s]*)?["']"#));
-static MAP_NOTATION: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"group\s*[:=]\s*["']([^"']+)["']\s*,\s*name\s*[:=]\s*["']([^"']+)["']"#));
-static ALIAS: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\blibs\.([A-Za-z0-9_.]+)"));
+static COORDINATE: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r#"["']([A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+)(?::[^"'\s]*)?["']"#));
+static MAP_NOTATION: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r#"group\s*[:=]\s*["']([^"']+)["']\s*,\s*name\s*[:=]\s*["']([^"']+)["']"#));
+static ALIAS: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"\blibs\.([A-Za-z0-9_.]+)"));
 
 pub struct GradleDeclarations {
     catalog: HashMap<String, String>,

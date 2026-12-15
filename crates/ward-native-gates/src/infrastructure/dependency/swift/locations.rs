@@ -1,11 +1,11 @@
 //! Package locations in one spelling: no scheme, user, `.git` suffix or trailing slash, lower case.
 
-use crate::infrastructure::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::sync::LazyLock;
 
-static SCHEME: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^[A-Za-z][A-Za-z0-9+.-]*://"));
-static SCP_LIKE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^[^@/:]+@([^:/]+):(.*)$"));
-static USER: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^[^/@]*@"));
+static SCHEME: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"^[A-Za-z][A-Za-z0-9+.-]*://"));
+static SCP_LIKE: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"^[^@/:]+@([^:/]+):(.*)$"));
+static USER: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"^[^/@]*@"));
 const GIT_SUFFIX: &str = ".git";
 
 pub fn normalize(location: &str) -> String {

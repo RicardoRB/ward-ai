@@ -1,6 +1,6 @@
 //! Checks on the block tags and inline tags of Javadoc: where a tag may stand, which tags exist,
 //! and the forms of a tag that Javadoc cannot read.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::javadoc::{
     MODIFIER_KINDS, Row, Tag, documented_by, first_word, is_javadoc, kinds_of, methods,
     parameter_names, rows_of, tags_of,

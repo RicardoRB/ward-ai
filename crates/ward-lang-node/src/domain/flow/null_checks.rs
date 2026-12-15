@@ -9,26 +9,26 @@ use crate::domain::syntax::text;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{ControlFlowBuilder, FlowSiteKind, Span, SyntaxNode};
-use crate::domain::pattern::{Pattern, pattern};
+use ward_analysis_engine::domain::regex::Builtin;
 
 const NAME: &str = "([A-Za-z_$][\\w$]*)";
 const NULL_CHECKED: &str = "<null-checked>";
 const LENGTH_CHECKED: &str = "<length-checked>";
 
-static CALL_ASSIGN: LazyLock<Pattern> = LazyLock::new(|| {
-    pattern(&format!(
+static CALL_ASSIGN: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(&format!(
         "^(?:(?:const|let|var))?{NAME}(?::[^=]+)?=await{NAME}\\({NAME}\\);?$"
     ))
 });
-static NULL_TEST: LazyLock<Pattern> =
-    LazyLock::new(|| pattern(&format!("^(?:{NAME}==null|!{NAME})$")));
-static CALL_ASSIGN_ANY: LazyLock<Pattern> = LazyLock::new(|| {
-    pattern(&format!(
+static NULL_TEST: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new(&format!("^(?:{NAME}==null|!{NAME})$")));
+static CALL_ASSIGN_ANY: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(&format!(
         "^(?:(?:const|let|var))?{NAME}(?::[^=]+)?=(?:await)?{NAME}\\({NAME}\\);?$"
     ))
 });
-static EMPTY_TEST: LazyLock<Pattern> = LazyLock::new(|| {
-    pattern(&format!(
+static EMPTY_TEST: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(&format!(
         "^(?:{NAME}\\.{NAME}\\.length===?0|!{NAME}\\.{NAME}\\.length)$"
     ))
 });

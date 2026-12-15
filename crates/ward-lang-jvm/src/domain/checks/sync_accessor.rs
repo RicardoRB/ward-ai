@@ -1,5 +1,5 @@
 //! A getter that is not synchronized while the setter of the same field is.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{Member, field_names, holder_modifiers, kid, members_of, name};
 use super::jsyntax::{assignment_target, assignments};
 use super::members;

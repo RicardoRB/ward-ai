@@ -1,5 +1,5 @@
 //! Checks on locks: lazy static initialization and `wait` calls.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, holder_modifiers, kid, kids, members_of};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;

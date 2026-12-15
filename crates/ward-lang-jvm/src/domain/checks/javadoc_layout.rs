@@ -1,5 +1,5 @@
 //! Checks on where Javadoc text, tags and leading asterisks sit.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::javadoc::{Row, comment_text, is_javadoc, rows_of, tags_of};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;

@@ -3,23 +3,23 @@
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, Visit, text, visits};
-use crate::domain::pattern::Pattern;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
-static SHELL: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new("^shell:(?:true|[\"'`][^\"'`]+[\"'`])$")
+static SHELL: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("^shell:(?:true|[\"'`][^\"'`]+[\"'`])$")
 });
-static MODULE: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new("[\"'](?:node:)?child_process[\"']|[\"']execa[\"']")
+static MODULE: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("[\"'](?:node:)?child_process[\"']|[\"']execa[\"']")
 });
-static PROCESS_CALL: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new(concat!(
+static PROCESS_CALL: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(concat!(
         "^(?:[\\w$]+\\.)*(?:spawn|spawnSync|exec|execSync|execFile|execFileSync|fork|execa|",
         "execaSync|execaNode|execaCommand|execaCommandSync)\\("
     ))
 });
-static NAME: LazyLock<Pattern> =
-    LazyLock::new(|| Pattern::new("^[\\w$]+"));
+static NAME: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^[\\w$]+"));
 
 const ARGUMENTS: &str = "arguments";
 const WRAPPERS: [&str; 4] = [

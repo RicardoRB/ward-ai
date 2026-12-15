@@ -1,6 +1,6 @@
 //! Checks of calls that name a type the call target already fixes: a static import through a
 //! subtype of the declaring class, and an explicit type argument that inference gives anyway.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::support::{Hit, TypedHitFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, FactKind, UnitTypeFacts};

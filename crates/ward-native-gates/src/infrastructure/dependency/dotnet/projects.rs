@@ -1,12 +1,12 @@
 //! The `.csproj` files of a .NET project: the root's and those of the solution's members.
 
 use crate::domain::path::normalized;
-use crate::infrastructure::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-static LISTED_PROJECT: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"(?i)["']([^"']+\.csproj)["']"#));
+static LISTED_PROJECT: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r#"(?i)["']([^"']+\.csproj)["']"#));
 
 /// The project files, sorted by path.
 pub fn project_files(root: &Path) -> Vec<PathBuf> {

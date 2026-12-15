@@ -1,6 +1,6 @@
 //! Responses that declare a JSON content type, whose body writes are not injection sinks.
 
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::calls::arguments_of;
 use super::names::identifier_of;
 use super::syntax::text;

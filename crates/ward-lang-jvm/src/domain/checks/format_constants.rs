@@ -1,7 +1,7 @@
 //! The final fields of a Java file that hold a string literal, or a concatenation of literals, read
 //! as the format of a formatting call. A name that the file declares more than once, as a field, a
 //! parameter or a local variable, is not read, because the call may mean another declaration.
-use crate::domain::builtin_pattern::Builtin;
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{kid, modifiers};
 use super::support::all_descendants;
 use std::collections::BTreeMap;

@@ -1,12 +1,12 @@
 //! `gradle.lockfile` and the legacy `gradle/dependency-locks/*.lockfile` of one project.
 
 use crate::domain::dependency::{DependencyScope, InventoryError};
-use crate::infrastructure::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-static LOCK_LINE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^([^:=\s]+):([^:=\s]+):([^=\s]+)(?:=(.*))?$"));
+static LOCK_LINE: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"^([^:=\s]+):([^:=\s]+):([^=\s]+)(?:=(.*))?$"));
 const LOCKFILE: &str = "gradle.lockfile";
 const LEGACY: &str = "gradle/dependency-locks";
 

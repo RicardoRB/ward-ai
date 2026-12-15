@@ -2,7 +2,7 @@
 //! overwrites or removes one that does not.
 
 use crate::domain::agent::{FileAction, IntegrationResult, IntegrationStatus, PlannedFileChange};
-use ward_native_gates::infrastructure::pattern::Pattern;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -157,8 +157,8 @@ pub fn delete_empty(directory: Option<&Path>) -> Result<(), String> {
 /// `marker`; a file with the same name and other content is the user's.
 pub struct LegacyFiles {
     pub directory: PathBuf,
-    pub name: Pattern,
-    pub marker: Pattern,
+    pub name: StdBuiltin,
+    pub marker: StdBuiltin,
 }
 
 impl LegacyFiles {
@@ -199,13 +199,13 @@ impl LegacyFiles {
 }
 
 /// A whole-name pattern for `pattern`; the patterns are fixed in the code, and one that fails to compile matches nothing.
-pub fn whole(pattern: &str) -> Pattern {
-    Pattern::new(&format!("^(?:{pattern})$"))
+pub fn whole(pattern: &str) -> StdBuiltin {
+    StdBuiltin::new(&format!("^(?:{pattern})$"))
 }
 
 /// A pattern that finds `pattern` anywhere.
-pub fn anywhere(pattern: &str) -> Pattern {
-    Pattern::new(pattern)
+pub fn anywhere(pattern: &str) -> StdBuiltin {
+    StdBuiltin::new(pattern)
 }
 
 /// The content of files before a change, to restore them when the change fails.
