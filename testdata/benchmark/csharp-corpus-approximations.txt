@@ -2,4 +2,3 @@
 # Format: rule | file:line | reason | #issue. The run fails for an fp label that is not listed here with an issue number.
 ward:csharp/reserved-exception-type | newtonsoft-json/Src/Newtonsoft.Json.Tests/ExceptionTests.cs:71 | the general exception is built as the inner exception of another one and is not thrown | #1031
 # untrusted-deserialization matches the setting or the formatter by text, so it reports serialize-only uses too; the rule is in no preset until a use of the setting is checked.
-ward:csharp/if-else-assignment-conditional | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonConvertTest.cs:977 | the else branch holds its only assignment inside an #if block, so the pair is not a plain assignment in both branches and one conditional expression cannot replace it | #1240

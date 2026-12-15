@@ -286,6 +286,7 @@ kinds = ["if_statement"]
 shape = [
   "(if_statement 'if' '(' _ ')' (embedded_statement (| (expression_statement (expression $a (assignment_operator '=') _) ';') (block '{' (statement_list (expression_statement (expression $a (assignment_operator '=') _) ';')) '}'))) 'else' (embedded_statement (| (expression_statement (expression $a (assignment_operator '=') _) ';') (block '{' (statement_list (expression_statement (expression $a (assignment_operator '=') _) ';')) '}'))))",
 ]
+not-source-text = '(?m)^[ \t]*#'
 message = "both branches assign the same target; assign once with a conditional expression"
 '''
 
