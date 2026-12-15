@@ -41,58 +41,285 @@ T System.Object class all :
   c ()
   m Equals(object) -> bool [virtual]
   m Equals(object, object) -> bool [static]
+  m Finalize() -> void [virtual protected]
   m GetHashCode() -> int [virtual]
   m GetType() -> System.Type
-  m ToString() -> string [virtual]
-  m ReferenceEquals(object, object) -> bool [static]
-  m Finalize() -> void [virtual protected]
   m MemberwiseClone() -> object [protected]
+  m ReferenceEquals(object, object) -> bool [static]
+  m ToString() -> string [virtual]
 T System.ValueType class abstract open : System.Object
 T System.Enum class abstract open : System.ValueType
+  c () [protected]
+  m CompareTo(object) -> int
+  m Equals(object) -> bool [override]
+  m Format(System.Type, object, string) -> string [static]
+  m GetHashCode() -> int [override]
+  m GetName(System.Type, object) -> string [static]
+  m GetName<TEnum>(TEnum) -> string [static]
+  m GetNames(System.Type) -> string[] [static]
+  m GetNames<TEnum>() -> string[] [static]
+  m GetTypeCode() -> System.TypeCode
+  m GetUnderlyingType(System.Type) -> System.Type [static]
+  m GetValues(System.Type) -> System.Array [static]
+  m GetValues<TEnum>() -> TEnum[] [static]
+  m GetValuesAsUnderlyingType(System.Type) -> System.Array [static]
+  m GetValuesAsUnderlyingType<TEnum>() -> System.Array [static]
+  m HasFlag(System.Enum) -> bool
+  m IsDefined(System.Type, object) -> bool [static]
+  m IsDefined<TEnum>(TEnum) -> bool [static]
+  m Parse(System.Type, System.ReadOnlySpan<char>) -> object [static]
+  m Parse(System.Type, string) -> object [static]
+  m Parse(System.Type, System.ReadOnlySpan<char>, bool) -> object [static]
+  m Parse(System.Type, string, bool) -> object [static]
+  m Parse<TEnum>(System.ReadOnlySpan<char>) -> TEnum [static]
+  m Parse<TEnum>(string) -> TEnum [static since=3]
+  m Parse<TEnum>(System.ReadOnlySpan<char>, bool) -> TEnum [static]
+  m Parse<TEnum>(string, bool) -> TEnum [static since=3]
+  m ToObject(System.Type, byte) -> object [static]
+  m ToObject(System.Type, short) -> object [static]
+  m ToObject(System.Type, int) -> object [static]
+  m ToObject(System.Type, long) -> object [static]
+  m ToObject(System.Type, object) -> object [static]
+  m ToObject(System.Type, sbyte) -> object [static]
+  m ToObject(System.Type, ushort) -> object [static]
+  m ToObject(System.Type, uint) -> object [static]
+  m ToObject(System.Type, ulong) -> object [static]
+  m ToString() -> string [override]
+  m ToString(System.IFormatProvider) -> string
+  m ToString(string) -> string
+  m ToString(string, System.IFormatProvider) -> string
+  m TryFormat<TEnum>(TEnum, System.Span<char>, out int, opt System.ReadOnlySpan<char>) -> bool [static]
+  m TryParse(System.Type, System.ReadOnlySpan<char>, out object) -> bool [static]
+  m TryParse(System.Type, string, out object) -> bool [static since=3]
+  m TryParse(System.Type, System.ReadOnlySpan<char>, bool, out object) -> bool [static]
+  m TryParse(System.Type, string, bool, out object) -> bool [static since=3]
+  m TryParse<TEnum>(System.ReadOnlySpan<char>, out TEnum) -> bool [static]
+  m TryParse<TEnum>(string, out TEnum) -> bool [static]
+  m TryParse<TEnum>(System.ReadOnlySpan<char>, bool, out TEnum) -> bool [static]
+  m TryParse<TEnum>(string, bool, out TEnum) -> bool [static]
 T System.String class sealed open : System.Object
+  c (char[])
+  c (System.ReadOnlySpan<char>) [since=3]
+  c (char, int)
+  c (char[], int, int)
   p Length -> int
+  m Clone() -> object
+  m Compare(string, string) -> int [static]
+  m Compare(string, string, bool) -> int [static]
+  m Compare(string, string, System.StringComparison) -> int [static]
+  m Compare(string, string, bool, System.Globalization.CultureInfo) -> int [static]
+  m Compare(string, string, System.Globalization.CultureInfo, System.Globalization.CompareOptions) -> int [static]
+  m Compare(string, int, string, int, int) -> int [static]
+  m Compare(string, int, string, int, int, bool) -> int [static]
+  m Compare(string, int, string, int, int, System.StringComparison) -> int [static]
+  m Compare(string, int, string, int, int, bool, System.Globalization.CultureInfo) -> int [static]
+  m Compare(string, int, string, int, int, System.Globalization.CultureInfo, System.Globalization.CompareOptions) -> int [static]
+  m CompareOrdinal(string, string) -> int [static]
+  m CompareOrdinal(string, int, string, int, int) -> int [static]
+  m CompareTo(object) -> int
+  m CompareTo(string) -> int
+  m Concat(System.Collections.Generic.IEnumerable<string>) -> string [static]
+  m Concat(object) -> string [static]
+  m Concat(params object[]) -> string [static]
+  m Concat(params System.ReadOnlySpan<object>) -> string [static since=9]
+  m Concat(params System.ReadOnlySpan<string>) -> string [static since=9]
+  m Concat(params string[]) -> string [static]
+  m Concat(object, object) -> string [static]
+  m Concat(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> string [static]
+  m Concat(string, string) -> string [static]
+  m Concat(object, object, object) -> string [static]
+  m Concat(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> string [static]
+  m Concat(string, string, string) -> string [static]
+  m Concat(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> string [static]
+  m Concat(string, string, string, string) -> string [static]
+  m Concat<T>(System.Collections.Generic.IEnumerable<T>) -> string [static]
+  m Contains(char) -> bool [since=3]
+  m Contains(string) -> bool
+  m Contains(System.Text.Rune) -> bool [since=11]
+  m Contains(char, System.StringComparison) -> bool [since=3]
+  m Contains(string, System.StringComparison) -> bool [since=3]
+  m Contains(System.Text.Rune, System.StringComparison) -> bool [since=11]
+  m Copy(string) -> string [static]
+  m CopyTo(System.Span<char>) -> void
+  m CopyTo(int, char[], int, int) -> void
+  m Create(System.IFormatProvider, ref System.Runtime.CompilerServices.DefaultInterpolatedStringHandler) -> string [static]
+  m Create(System.IFormatProvider, System.Span<char>, ref System.Runtime.CompilerServices.DefaultInterpolatedStringHandler) -> string [static]
+  m Create<TState>(int, TState, System.Buffers.SpanAction<char,TState>) -> string [static since=3]
+  m EndsWith(char) -> bool [since=3]
+  m EndsWith(string) -> bool
+  m EndsWith(System.Text.Rune) -> bool [since=11]
+  m EndsWith(char, System.StringComparison) -> bool [since=11]
+  m EndsWith(string, System.StringComparison) -> bool
+  m EndsWith(System.Text.Rune, System.StringComparison) -> bool [since=11]
+  m EndsWith(string, bool, System.Globalization.CultureInfo) -> bool
+  m EnumerateRunes() -> System.Text.StringRuneEnumerator
+  m Equals(object) -> bool [override]
+  m Equals(string) -> bool
+  m Equals(string, string) -> bool [static]
+  m Equals(string, System.StringComparison) -> bool
+  m Equals(string, string, System.StringComparison) -> bool [static]
+  m Format(string, object) -> string [static]
+  m Format(string, params object[]) -> string [static]
+  m Format(string, params System.ReadOnlySpan<object>) -> string [static since=9]
+  m Format(System.IFormatProvider, string, object) -> string [static]
+  m Format(System.IFormatProvider, string, params object[]) -> string [static]
+  m Format(System.IFormatProvider, string, params System.ReadOnlySpan<object>) -> string [static since=9]
+  m Format(System.IFormatProvider, System.Text.CompositeFormat, params object[]) -> string [static]
+  m Format(System.IFormatProvider, System.Text.CompositeFormat, params System.ReadOnlySpan<object>) -> string [static]
+  m Format(string, object, object) -> string [static]
+  m Format(System.IFormatProvider, string, object, object) -> string [static]
+  m Format(string, object, object, object) -> string [static]
+  m Format(System.IFormatProvider, string, object, object, object) -> string [static]
+  m Format<TArg0>(System.IFormatProvider, System.Text.CompositeFormat, TArg0) -> string [static]
+  m Format<TArg0,TArg1>(System.IFormatProvider, System.Text.CompositeFormat, TArg0, TArg1) -> string [static]
+  m Format<TArg0,TArg1,TArg2>(System.IFormatProvider, System.Text.CompositeFormat, TArg0, TArg1, TArg2) -> string [static]
+  m GetEnumerator() -> System.CharEnumerator
+  m GetHashCode() -> int [override]
+  m GetHashCode(System.ReadOnlySpan<char>) -> int [static]
+  m GetHashCode(System.StringComparison) -> int [since=3]
+  m GetHashCode(System.ReadOnlySpan<char>, System.StringComparison) -> int [static]
+  m GetPinnableReference() -> char
+  m GetTypeCode() -> System.TypeCode
+  m IndexOf(char) -> int
+  m IndexOf(string) -> int
+  m IndexOf(System.Text.Rune) -> int [since=11]
+  m IndexOf(char, int) -> int
+  m IndexOf(char, System.StringComparison) -> int [since=3]
+  m IndexOf(string, int) -> int
+  m IndexOf(string, System.StringComparison) -> int
+  m IndexOf(System.Text.Rune, int) -> int [since=11]
+  m IndexOf(System.Text.Rune, System.StringComparison) -> int [since=11]
+  m IndexOf(char, int, int) -> int
+  m IndexOf(char, int, System.StringComparison) -> int [since=11]
+  m IndexOf(string, int, int) -> int
+  m IndexOf(string, int, System.StringComparison) -> int
+  m IndexOf(System.Text.Rune, int, int) -> int [since=11]
+  m IndexOf(System.Text.Rune, int, System.StringComparison) -> int [since=11]
+  m IndexOf(char, int, int, System.StringComparison) -> int [since=11]
+  m IndexOf(string, int, int, System.StringComparison) -> int
+  m IndexOf(System.Text.Rune, int, int, System.StringComparison) -> int [since=11]
+  m IndexOfAny(char[]) -> int
+  m IndexOfAny(char[], int) -> int
+  m IndexOfAny(char[], int, int) -> int
+  m Insert(int, string) -> string
+  m Intern(string) -> string [static]
+  m IsInterned(string) -> string [static]
+  m IsNormalized() -> bool
+  m IsNormalized(System.Text.NormalizationForm) -> bool
   m IsNullOrEmpty(string) -> bool [static]
   m IsNullOrWhiteSpace(string) -> bool [static]
-  m Contains(string) -> bool
-  m Contains(char) -> bool [since=3]
-  m Contains(string, System.StringComparison) -> bool [since=3]
-  m Contains(char, System.StringComparison) -> bool [since=3]
-  m StartsWith(string) -> bool
+  m Join(char, params object[]) -> string [static since=3]
+  m Join(char, params System.ReadOnlySpan<object>) -> string [static since=9]
+  m Join(char, params System.ReadOnlySpan<string>) -> string [static since=9]
+  m Join(char, params string[]) -> string [static since=3]
+  m Join(string, System.Collections.Generic.IEnumerable<string>) -> string [static]
+  m Join(string, params object[]) -> string [static]
+  m Join(string, params System.ReadOnlySpan<object>) -> string [static since=9]
+  m Join(string, params System.ReadOnlySpan<string>) -> string [static since=9]
+  m Join(string, params string[]) -> string [static]
+  m Join(char, string[], int, int) -> string [static since=3]
+  m Join(string, string[], int, int) -> string [static]
+  m Join<T>(char, System.Collections.Generic.IEnumerable<T>) -> string [static since=3]
+  m Join<T>(string, System.Collections.Generic.IEnumerable<T>) -> string [static]
+  m LastIndexOf(char) -> int
+  m LastIndexOf(string) -> int
+  m LastIndexOf(System.Text.Rune) -> int [since=11]
+  m LastIndexOf(char, int) -> int
+  m LastIndexOf(char, System.StringComparison) -> int [since=11]
+  m LastIndexOf(string, int) -> int
+  m LastIndexOf(string, System.StringComparison) -> int
+  m LastIndexOf(System.Text.Rune, int) -> int [since=11]
+  m LastIndexOf(System.Text.Rune, System.StringComparison) -> int [since=11]
+  m LastIndexOf(char, int, int) -> int
+  m LastIndexOf(char, int, System.StringComparison) -> int [since=11]
+  m LastIndexOf(string, int, int) -> int
+  m LastIndexOf(string, int, System.StringComparison) -> int
+  m LastIndexOf(System.Text.Rune, int, int) -> int [since=11]
+  m LastIndexOf(System.Text.Rune, int, System.StringComparison) -> int [since=11]
+  m LastIndexOf(char, int, int, System.StringComparison) -> int [since=11]
+  m LastIndexOf(string, int, int, System.StringComparison) -> int
+  m LastIndexOf(System.Text.Rune, int, int, System.StringComparison) -> int [since=11]
+  m LastIndexOfAny(char[]) -> int
+  m LastIndexOfAny(char[], int) -> int
+  m LastIndexOfAny(char[], int, int) -> int
+  m Normalize() -> string
+  m Normalize(System.Text.NormalizationForm) -> string
+  m PadLeft(int) -> string
+  m PadLeft(int, char) -> string
+  m PadRight(int) -> string
+  m PadRight(int, char) -> string
+  m Remove(int) -> string
+  m Remove(int, int) -> string
+  m Replace(char, char) -> string
+  m Replace(string, string) -> string
+  m Replace(System.Text.Rune, System.Text.Rune) -> string [since=11]
+  m Replace(string, string, System.StringComparison) -> string [since=3]
+  m Replace(string, string, bool, System.Globalization.CultureInfo) -> string [since=3]
+  m ReplaceLineEndings() -> string
+  m ReplaceLineEndings(string) -> string
+  m Split(params char[]) -> string
+  m Split(params System.ReadOnlySpan<char>) -> string[] [since=9]
+  m Split(char, opt System.StringSplitOptions) -> string[] [since=3]
+  m Split(char[], int) -> string
+  m Split(char[], System.StringSplitOptions) -> string
+  m Split(string, opt System.StringSplitOptions) -> string[] [since=3]
+  m Split(string[], System.StringSplitOptions) -> string
+  m Split(System.Text.Rune, opt System.StringSplitOptions) -> string[] [since=11]
+  m Split(char, int, opt System.StringSplitOptions) -> string[] [since=3]
+  m Split(char[], int, System.StringSplitOptions) -> string
+  m Split(string, int, opt System.StringSplitOptions) -> string[] [since=3]
+  m Split(string[], int, System.StringSplitOptions) -> string
+  m Split(System.Text.Rune, int, opt System.StringSplitOptions) -> string[] [since=11]
   m StartsWith(char) -> bool [since=3]
+  m StartsWith(string) -> bool
+  m StartsWith(System.Text.Rune) -> bool [since=11]
+  m StartsWith(char, System.StringComparison) -> bool [since=11]
   m StartsWith(string, System.StringComparison) -> bool
+  m StartsWith(System.Text.Rune, System.StringComparison) -> bool [since=11]
   m StartsWith(string, bool, System.Globalization.CultureInfo) -> bool
-  m EndsWith(string) -> bool
-  m EndsWith(char) -> bool [since=3]
-  m EndsWith(string, System.StringComparison) -> bool
-  m EndsWith(string, bool, System.Globalization.CultureInfo) -> bool
-  m Equals(string) -> bool
-  m Equals(string, System.StringComparison) -> bool
-  m Equals(object) -> bool [override]
-  m Equals(string, string) -> bool [static]
-  m Equals(string, string, System.StringComparison) -> bool [static]
+  m Substring(int) -> string
+  m Substring(int, int) -> string
+  m ToCharArray() -> char
+  m ToCharArray(int, int) -> char
   m ToLower() -> string
   m ToLower(System.Globalization.CultureInfo) -> string
+  m ToLowerInvariant() -> string
+  m ToLowerOrdinal() -> string [since=11]
+  m ToString() -> string [override]
+  m ToString(System.IFormatProvider) -> string
   m ToUpper() -> string
   m ToUpper(System.Globalization.CultureInfo) -> string
-  m ToLowerInvariant() -> string
   m ToUpperInvariant() -> string
+  m ToUpperOrdinal() -> string [since=11]
   m Trim() -> string
   m Trim(char) -> string [since=3]
   m Trim(params char[]) -> string
-  m Substring(int) -> string
-  m Substring(int, int) -> string
-  m ToString() -> string [override]
-  m ToString(System.IFormatProvider) -> string
+  m Trim(System.Text.Rune) -> string [since=11]
+  m TrimEnd() -> string [since=3]
+  m TrimEnd(char) -> string [since=3]
+  m TrimEnd(params char[]) -> string
+  m TrimEnd(System.Text.Rune) -> string [since=11]
+  m TrimStart() -> string [since=3]
+  m TrimStart(char) -> string [since=3]
+  m TrimStart(params char[]) -> string
+  m TrimStart(System.Text.Rune) -> string [since=11]
+  m TryCopyTo(System.Span<char>) -> bool
 T System.Exception class : System.Object, System.Runtime.Serialization.ISerializable
   c ()
   c (string)
-  c (string, System.Exception)
   c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
-  p Message -> string [virtual]
+  c (string, System.Exception)
+  p Data -> System.Collections.IDictionary [virtual]
+  p HelpLink -> string [virtual]
+  p HResult -> int
   p InnerException -> System.Exception
-  p StackTrace -> string [virtual]
+  p Message -> string [virtual]
   p Source -> string [virtual]
+  p StackTrace -> string [virtual]
+  p TargetSite -> System.Reflection.MethodBase
   m GetBaseException() -> System.Exception [virtual]
+  m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [virtual]
+  m GetType() -> System.Type
   m ToString() -> string [override]
 T System.SystemException class : System.Exception
   c ()
@@ -105,67 +332,73 @@ T System.ApplicationException class : System.Exception
   c (string, System.Exception)
   c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.ArgumentException class : System.SystemException
-  p ParamName -> string [virtual]
   c ()
   c (string)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
   c (string, System.Exception)
   c (string, string)
   c (string, string, System.Exception)
-  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p Message -> string [override]
+  p ParamName -> string [virtual]
+  m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [override]
   m ThrowIfNullOrEmpty(string, opt string) -> void [static since=8]
   m ThrowIfNullOrWhiteSpace(string, opt string) -> void [static since=8]
 T System.ArgumentNullException class : System.ArgumentException
-  m ThrowIfNull(object, opt string) -> void [static since=6]
   c ()
   c (string)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
   c (string, System.Exception)
   c (string, string)
-  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  m ThrowIfNull(object, opt string) -> void [static since=6]
 T System.ArgumentOutOfRangeException class : System.ArgumentException
+  c ()
+  c (string)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  c (string, System.Exception)
+  c (string, string)
+  c (string, object, string)
+  p ActualValue -> object [virtual]
+  p Message -> string [override]
+  m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [override]
   m ThrowIfEqual<T>(T, T, opt string) -> void [static since=8]
-  m ThrowIfNotEqual<T>(T, T, opt string) -> void [static since=8]
   m ThrowIfGreaterThan<T>(T, T, opt string) -> void [static since=8]
   m ThrowIfGreaterThanOrEqual<T>(T, T, opt string) -> void [static since=8]
   m ThrowIfLessThan<T>(T, T, opt string) -> void [static since=8]
   m ThrowIfLessThanOrEqual<T>(T, T, opt string) -> void [static since=8]
   m ThrowIfNegative<T>(T, opt string) -> void [static since=8]
   m ThrowIfNegativeOrZero<T>(T, opt string) -> void [static since=8]
+  m ThrowIfNotEqual<T>(T, T, opt string) -> void [static since=8]
   m ThrowIfZero<T>(T, opt string) -> void [static since=8]
-  c ()
-  c (string)
-  c (string, System.Exception)
-  c (string, string)
-  c (string, object, string)
-  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
-  p ActualValue -> object
 T System.InvalidOperationException class : System.SystemException
   c ()
   c (string)
-  c (string, System.Exception)
   c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  c (string, System.Exception)
 T System.NotSupportedException class : System.SystemException
   c ()
   c (string)
-  c (string, System.Exception)
   c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  c (string, System.Exception)
 T System.NotImplementedException class : System.SystemException
   c ()
   c (string)
-  c (string, System.Exception)
   c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  c (string, System.Exception)
 T System.NullReferenceException class : System.SystemException
   c ()
   c (string)
   c (string, System.Exception)
   c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
 T System.ObjectDisposedException class : System.InvalidOperationException
-  m ThrowIf(bool, object) -> void [static since=7]
-  m ThrowIf(bool, System.Type) -> void [static since=7]
   c (string)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
   c (string, System.Exception)
   c (string, string)
-  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p Message -> string [override]
   p ObjectName -> string
+  m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [override]
+  m ThrowIf(bool, object) -> void [static since=7]
+  m ThrowIf(bool, System.Type) -> void [static since=7]
 T System.OperationCanceledException class : System.SystemException
   c ()
   c (string)
@@ -208,7 +441,205 @@ T System.IFormatProvider interface all :
   m GetFormat(System.Type) -> object
 T System.Reflection.MemberInfo class abstract open : System.Object
 T System.Type class abstract open : System.Reflection.MemberInfo
-  p FullName -> string [virtual]
+  c () [protected]
+  p Assembly -> System.Reflection.Assembly [abstract]
+  p AssemblyQualifiedName -> string [abstract]
+  p Attributes -> System.Reflection.TypeAttributes
+  p BaseType -> System.Type [abstract]
+  p ContainsGenericParameters -> bool [virtual]
+  p DeclaringMethod -> System.Reflection.MethodBase [virtual]
+  p DeclaringType -> System.Type [override]
+  p DefaultBinder -> System.Reflection.Binder [static]
+  p FullName -> string [abstract]
+  p GenericParameterAttributes -> System.Reflection.GenericParameterAttributes [virtual]
+  p GenericParameterPosition -> int [virtual]
+  p GenericTypeArguments -> System.Type[] [virtual]
+  p GUID -> System.Guid [abstract]
+  p HasElementType -> bool
+  p IsAbstract -> bool
+  p IsAnsiClass -> bool
+  p IsArray -> bool
+  p IsAutoClass -> bool
+  p IsAutoLayout -> bool
+  p IsByRef -> bool
+  p IsByRefLike -> bool [virtual since=3]
+  p IsClass -> bool
+  p IsCOMObject -> bool
+  p IsConstructedGenericType -> bool [virtual]
+  p IsContextful -> bool
+  p IsEnum -> bool [virtual]
+  p IsExplicitLayout -> bool
+  p IsFunctionPointer -> bool [virtual]
+  p IsGenericMethodParameter -> bool [virtual since=3]
+  p IsGenericParameter -> bool [virtual]
+  p IsGenericType -> bool [virtual]
+  p IsGenericTypeDefinition -> bool [virtual]
+  p IsGenericTypeParameter -> bool [virtual since=3]
+  p IsImport -> bool
+  p IsInterface -> bool
+  p IsLayoutSequential -> bool
+  p IsMarshalByRef -> bool
+  p IsNested -> bool
+  p IsNestedAssembly -> bool
+  p IsNestedFamANDAssem -> bool
+  p IsNestedFamily -> bool
+  p IsNestedFamORAssem -> bool
+  p IsNestedPrivate -> bool
+  p IsNestedPublic -> bool
+  p IsNotPublic -> bool
+  p IsPointer -> bool
+  p IsPrimitive -> bool
+  p IsPublic -> bool
+  p IsSealed -> bool
+  p IsSecurityCritical -> bool [virtual]
+  p IsSecuritySafeCritical -> bool [virtual]
+  p IsSecurityTransparent -> bool [virtual]
+  p IsSerializable -> bool [virtual]
+  p IsSignatureType -> bool [virtual since=3]
+  p IsSpecialName -> bool
+  p IsSZArray -> bool [virtual since=3]
+  p IsTypeDefinition -> bool [virtual since=3]
+  p IsUnicodeClass -> bool
+  p IsUnmanagedFunctionPointer -> bool [virtual]
+  p IsValueType -> bool
+  p IsVariableBoundArray -> bool [virtual since=3]
+  p IsVisible -> bool
+  p MemberType -> System.Reflection.MemberTypes [override]
+  p Module -> System.Reflection.Module [abstract]
+  p Namespace -> string [abstract]
+  p ReflectedType -> System.Type [override]
+  p StructLayoutAttribute -> System.Runtime.InteropServices.StructLayoutAttribute [virtual]
+  p TypeHandle -> System.RuntimeTypeHandle [virtual]
+  p TypeInitializer -> System.Reflection.ConstructorInfo
+  p UnderlyingSystemType -> System.Type [abstract]
+  m Equals(object) -> bool [override]
+  m Equals(System.Type) -> bool [virtual]
+  m FindInterfaces(System.Reflection.TypeFilter, object) -> System.Type[] [virtual]
+  m FindMembers(System.Reflection.MemberTypes, System.Reflection.BindingFlags, System.Reflection.MemberFilter, object) -> System.Reflection.MemberInfo[] [virtual]
+  m GetArrayRank() -> int [virtual]
+  m GetAttributeFlagsImpl() -> System.Reflection.TypeAttributes [abstract protected]
+  m GetConstructor(System.Type[]) -> System.Reflection.ConstructorInfo
+  m GetConstructor(System.Reflection.BindingFlags, System.Type[]) -> System.Reflection.ConstructorInfo
+  m GetConstructor(System.Reflection.BindingFlags, System.Reflection.Binder, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.ConstructorInfo
+  m GetConstructor(System.Reflection.BindingFlags, System.Reflection.Binder, System.Reflection.CallingConventions, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.ConstructorInfo
+  m GetConstructorImpl(System.Reflection.BindingFlags, System.Reflection.Binder, System.Reflection.CallingConventions, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.ConstructorInfo [abstract protected]
+  m GetConstructors() -> System.Reflection.ConstructorInfo
+  m GetConstructors(System.Reflection.BindingFlags) -> System.Reflection.ConstructorInfo[] [abstract]
+  m GetDefaultMembers() -> System.Reflection.MemberInfo[] [virtual]
+  m GetElementType() -> System.Type [abstract]
+  m GetEnumName(object) -> string [virtual]
+  m GetEnumNames() -> string[] [virtual]
+  m GetEnumUnderlyingType() -> System.Type [virtual]
+  m GetEnumValues() -> System.Array [virtual]
+  m GetEnumValuesAsUnderlyingType() -> System.Array [virtual]
+  m GetEvent(string) -> System.Reflection.EventInfo
+  m GetEvent(string, System.Reflection.BindingFlags) -> System.Reflection.EventInfo [abstract]
+  m GetEvents() -> System.Reflection.EventInfo[] [virtual]
+  m GetEvents(System.Reflection.BindingFlags) -> System.Reflection.EventInfo[] [abstract]
+  m GetField(string) -> System.Reflection.FieldInfo
+  m GetField(string, System.Reflection.BindingFlags) -> System.Reflection.FieldInfo [abstract]
+  m GetFields() -> System.Reflection.FieldInfo
+  m GetFields(System.Reflection.BindingFlags) -> System.Reflection.FieldInfo[] [abstract]
+  m GetFunctionPointerCallingConventions() -> System.Type[] [virtual]
+  m GetFunctionPointerParameterTypes() -> System.Type[] [virtual]
+  m GetFunctionPointerReturnType() -> System.Type [virtual]
+  m GetGenericArguments() -> System.Type[] [virtual]
+  m GetGenericParameterConstraints() -> System.Type[] [virtual]
+  m GetGenericTypeDefinition() -> System.Type [virtual]
+  m GetHashCode() -> int [override]
+  m GetInterface(string) -> System.Type
+  m GetInterface(string, bool) -> System.Type [abstract]
+  m GetInterfaceMap(System.Type) -> System.Reflection.InterfaceMapping [virtual]
+  m GetInterfaces() -> System.Type[] [abstract]
+  m GetMember(string) -> System.Reflection.MemberInfo
+  m GetMember(string, System.Reflection.BindingFlags) -> System.Reflection.MemberInfo[] [virtual]
+  m GetMember(string, System.Reflection.MemberTypes, System.Reflection.BindingFlags) -> System.Reflection.MemberInfo[] [virtual]
+  m GetMembers() -> System.Reflection.MemberInfo
+  m GetMembers(System.Reflection.BindingFlags) -> System.Reflection.MemberInfo[] [abstract]
+  m GetMemberWithSameMetadataDefinitionAs(System.Reflection.MemberInfo) -> System.Reflection.MemberInfo [virtual]
+  m GetMethod(string) -> System.Reflection.MethodInfo
+  m GetMethod(string, System.Reflection.BindingFlags) -> System.Reflection.MethodInfo
+  m GetMethod(string, System.Type[]) -> System.Reflection.MethodInfo
+  m GetMethod(string, int, System.Type[]) -> System.Reflection.MethodInfo [since=3]
+  m GetMethod(string, System.Reflection.BindingFlags, System.Type[]) -> System.Reflection.MethodInfo
+  m GetMethod(string, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.MethodInfo
+  m GetMethod(string, int, System.Reflection.BindingFlags, System.Type[]) -> System.Reflection.MethodInfo [since=9]
+  m GetMethod(string, int, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.MethodInfo [since=3]
+  m GetMethod(string, System.Reflection.BindingFlags, System.Reflection.Binder, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.MethodInfo
+  m GetMethod(string, int, System.Reflection.BindingFlags, System.Reflection.Binder, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.MethodInfo [since=3]
+  m GetMethod(string, System.Reflection.BindingFlags, System.Reflection.Binder, System.Reflection.CallingConventions, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.MethodInfo
+  m GetMethod(string, int, System.Reflection.BindingFlags, System.Reflection.Binder, System.Reflection.CallingConventions, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.MethodInfo [since=3]
+  m GetMethodImpl(string, System.Reflection.BindingFlags, System.Reflection.Binder, System.Reflection.CallingConventions, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.MethodInfo [abstract protected]
+  m GetMethodImpl(string, int, System.Reflection.BindingFlags, System.Reflection.Binder, System.Reflection.CallingConventions, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.MethodInfo [virtual protected since=3]
+  m GetMethods() -> System.Reflection.MethodInfo
+  m GetMethods(System.Reflection.BindingFlags) -> System.Reflection.MethodInfo[] [abstract]
+  m GetNestedType(string) -> System.Type
+  m GetNestedType(string, System.Reflection.BindingFlags) -> System.Type [abstract]
+  m GetNestedTypes() -> System.Type
+  m GetNestedTypes(System.Reflection.BindingFlags) -> System.Type[] [abstract]
+  m GetNullableUnderlyingType() -> System.Type [virtual since=11]
+  m GetOptionalCustomModifiers() -> System.Type[] [virtual]
+  m GetProperties() -> System.Reflection.PropertyInfo
+  m GetProperties(System.Reflection.BindingFlags) -> System.Reflection.PropertyInfo[] [abstract]
+  m GetProperty(string) -> System.Reflection.PropertyInfo
+  m GetProperty(string, System.Reflection.BindingFlags) -> System.Reflection.PropertyInfo
+  m GetProperty(string, System.Type) -> System.Reflection.PropertyInfo
+  m GetProperty(string, System.Type[]) -> System.Reflection.PropertyInfo
+  m GetProperty(string, System.Type, System.Type[]) -> System.Reflection.PropertyInfo
+  m GetProperty(string, System.Type, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.PropertyInfo
+  m GetProperty(string, System.Reflection.BindingFlags, System.Reflection.Binder, System.Type, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.PropertyInfo
+  m GetPropertyImpl(string, System.Reflection.BindingFlags, System.Reflection.Binder, System.Type, System.Type[], System.Reflection.ParameterModifier[]) -> System.Reflection.PropertyInfo [abstract protected]
+  m GetRequiredCustomModifiers() -> System.Type[] [virtual]
+  m GetType() -> System.Type
+  m GetType(string) -> System.Type [static]
+  m GetType(string, bool) -> System.Type [static]
+  m GetType(string, bool, bool) -> System.Type [static]
+  m GetType(string, System.Func<System.Reflection.AssemblyName,System.Reflection.Assembly>, System.Func<System.Reflection.Assembly,string,bool,System.Type>) -> System.Type [static]
+  m GetType(string, System.Func<System.Reflection.AssemblyName,System.Reflection.Assembly>, System.Func<System.Reflection.Assembly,string,bool,System.Type>, bool) -> System.Type [static]
+  m GetType(string, System.Func<System.Reflection.AssemblyName,System.Reflection.Assembly>, System.Func<System.Reflection.Assembly,string,bool,System.Type>, bool, bool) -> System.Type [static]
+  m GetTypeArray(object[]) -> System.Type[] [static]
+  m GetTypeCode(System.Type) -> System.TypeCode [static]
+  m GetTypeCodeImpl() -> System.TypeCode [virtual protected]
+  m GetTypeFromCLSID(System.Guid) -> System.Type [static]
+  m GetTypeFromCLSID(System.Guid, bool) -> System.Type [static]
+  m GetTypeFromCLSID(System.Guid, string) -> System.Type [static]
+  m GetTypeFromCLSID(System.Guid, string, bool) -> System.Type [static]
+  m GetTypeFromHandle(System.RuntimeTypeHandle) -> System.Type [static]
+  m GetTypeFromProgID(string) -> System.Type [static]
+  m GetTypeFromProgID(string, bool) -> System.Type [static]
+  m GetTypeFromProgID(string, string) -> System.Type [static]
+  m GetTypeFromProgID(string, string, bool) -> System.Type [static]
+  m GetTypeHandle(object) -> System.RuntimeTypeHandle [static]
+  m HasElementTypeImpl() -> bool [abstract protected]
+  m InvokeMember(string, System.Reflection.BindingFlags, System.Reflection.Binder, object, object[]) -> object
+  m InvokeMember(string, System.Reflection.BindingFlags, System.Reflection.Binder, object, object[], System.Globalization.CultureInfo) -> object
+  m InvokeMember(string, System.Reflection.BindingFlags, System.Reflection.Binder, object, object[], System.Reflection.ParameterModifier[], System.Globalization.CultureInfo, string[]) -> object [abstract]
+  m IsArrayImpl() -> bool [abstract protected]
+  m IsAssignableFrom(System.Type) -> bool [virtual]
+  m IsAssignableTo(System.Type) -> bool
+  m IsByRefImpl() -> bool [abstract protected]
+  m IsCOMObjectImpl() -> bool [abstract protected]
+  m IsContextfulImpl() -> bool [virtual protected]
+  m IsEnumDefined(object) -> bool [virtual]
+  m IsEquivalentTo(System.Type) -> bool [virtual]
+  m IsInstanceOfType(object) -> bool [virtual]
+  m IsMarshalByRefImpl() -> bool [virtual protected]
+  m IsPointerImpl() -> bool [abstract protected]
+  m IsPrimitiveImpl() -> bool [abstract protected]
+  m IsSubclassOf(System.Type) -> bool [virtual]
+  m IsValueTypeImpl() -> bool [virtual protected]
+  m MakeArrayType() -> System.Type [virtual]
+  m MakeArrayType(int) -> System.Type [virtual]
+  m MakeByRefType() -> System.Type [virtual]
+  m MakeFunctionPointerSignatureType(System.Type, System.Type[], opt bool, opt System.Type[]) -> System.Type [static since=11]
+  m MakeFunctionPointerType(System.Type[], opt bool) -> System.Type [virtual since=11]
+  m MakeGenericMethodParameter(int) -> System.Type [static since=3]
+  m MakeGenericSignatureType(System.Type, params System.Type[]) -> System.Type [static]
+  m MakeGenericType(params System.Type[]) -> System.Type [virtual]
+  m MakeModifiedSignatureType(System.Type, System.Type[], System.Type[]) -> System.Type [static since=11]
+  m MakePointerType() -> System.Type [virtual]
+  m ReflectionOnlyGetType(string, bool, bool) -> System.Type [static]
+  m ToString() -> string [override]
   p Name -> string [abstract]
 T System.Array class abstract open : System.Object, System.Collections.ICollection, System.Collections.IEnumerable, System.Collections.IList, System.ICloneable
   p Length -> int
@@ -229,8 +660,114 @@ T System.TimeSpan struct open
 T System.DateTime struct open
 T System.Guid struct open
 T System.Uri class open : System.Object
+  c (string)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  c (string, bool)
+  c (string, ref System.UriCreationOptions)
+  c (string, System.UriKind)
+  c (System.Uri, string)
+  c (System.Uri, System.Uri)
+  c (System.Uri, string, bool)
+  p AbsolutePath -> string
+  p AbsoluteUri -> string
+  p Authority -> string
+  p DnsSafeHost -> string
+  p Fragment -> string
+  p Host -> string
+  p HostNameType -> System.UriHostNameType
+  p IdnHost -> string
+  p IsAbsoluteUri -> bool
+  p IsDefaultPort -> bool
+  p IsFile -> bool
+  p IsLoopback -> bool
+  p IsUnc -> bool
+  p LocalPath -> string
+  p OriginalString -> string
+  p PathAndQuery -> string
+  p Port -> int
+  p Query -> string
+  p Scheme -> string
+  p Segments -> string
+  p UserEscaped -> bool
+  p UserInfo -> string
+  m Canonicalize() -> void [virtual protected]
+  m CheckHostName(string) -> System.UriHostNameType [static]
+  m CheckSchemeName(string) -> bool [static]
+  m CheckSecurity() -> void [virtual protected]
+  m Compare(System.Uri, System.Uri, System.UriComponents, System.UriFormat, System.StringComparison) -> int [static]
+  m Equals(object) -> bool [override]
+  m Equals(System.Uri) -> bool [since=9]
+  m Escape() -> void [virtual protected]
+  m EscapeDataString(System.ReadOnlySpan<char>) -> string [static since=9]
+  m EscapeDataString(string) -> string [static]
+  m EscapeString(string) -> string [static protected]
+  m EscapeUriString(string) -> string [static]
+  m FromHex(char) -> int [static]
+  m GetComponents(System.UriComponents, System.UriFormat) -> string
+  m GetHashCode() -> int [override]
+  m GetLeftPart(System.UriPartial) -> string
+  m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [protected]
+  m HexEscape(char) -> string [static]
+  m HexUnescape(string, ref int) -> char [static]
+  m IsBadFileSystemCharacter(char) -> bool [virtual protected]
+  m IsBaseOf(System.Uri) -> bool
+  m IsExcludedCharacter(char) -> bool [static protected]
+  m IsHexDigit(char) -> bool [static]
+  m IsHexEncoding(string, int) -> bool [static]
+  m IsReservedCharacter(char) -> bool [virtual protected]
+  m IsWellFormedOriginalString() -> bool
+  m IsWellFormedUriString(string, System.UriKind) -> bool [static]
+  m MakeRelative(System.Uri) -> string
+  m MakeRelativeUri(System.Uri) -> System.Uri
+  m Parse() -> void [virtual protected]
+  m ToString() -> string [override]
+  m TryCreate(string, ref System.UriCreationOptions, out System.Uri) -> bool [static]
+  m TryCreate(string, System.UriKind, out System.Uri) -> bool [static]
+  m TryCreate(System.Uri, string, out System.Uri) -> bool [static]
+  m TryCreate(System.Uri, System.Uri, out System.Uri) -> bool [static]
+  m TryEscapeDataString(System.ReadOnlySpan<char>, System.Span<char>, out int) -> bool [static since=9]
+  m TryFormat(System.Span<char>, out int) -> bool
+  m TryUnescapeDataString(System.ReadOnlySpan<char>, System.Span<char>, out int) -> bool [static since=9]
+  m Unescape(string) -> string [virtual protected]
+  m UnescapeDataString(System.ReadOnlySpan<char>) -> string [static since=9]
+  m UnescapeDataString(string) -> string [static]
 T System.ReadOnlySpan<T> struct open
+  c (ref T)
+  c (T[])
+  c (T[], int, int)
+  p Empty -> System.ReadOnlySpan<T> [static]
+  p IsEmpty -> bool
+  p Length -> int
+  m CastUp<TDerived>(System.ReadOnlySpan<TDerived>) -> System.ReadOnlySpan<T> [static since=9]
+  m CopyTo(System.Span<T>) -> void
+  m Equals(object) -> bool [override]
+  m GetEnumerator() -> System.ReadOnlySpan<T>.Enumerator
+  m GetHashCode() -> int [override]
+  m GetPinnableReference() -> T
+  m Slice(int) -> System.ReadOnlySpan<T>
+  m Slice(int, int) -> System.ReadOnlySpan<T>
+  m ToArray() -> T
+  m ToString() -> string [override]
+  m TryCopyTo(System.Span<T>) -> bool
 T System.Span<T> struct open
+  c (ref T)
+  c (T[])
+  c (T[], int, int)
+  p Empty -> System.Span<T> [static]
+  p IsEmpty -> bool
+  p Length -> int
+  m Clear() -> void
+  m CopyTo(System.Span<T>) -> void
+  m Equals(object) -> bool [override]
+  m Fill(T) -> void
+  m GetEnumerator() -> System.Span<T>.Enumerator
+  m GetHashCode() -> int [override]
+  m GetPinnableReference() -> T
+  m Slice(int) -> System.Span<T>
+  m Slice(int, int) -> System.Span<T>
+  m ToArray() -> T
+  m ToString() -> string [override]
+  m TryCopyTo(System.Span<T>) -> bool
 T System.TimeProvider class abstract open since=8 : System.Object
 T System.Nullable<T> struct open
 # ---- collections ----
@@ -284,43 +821,129 @@ T System.Collections.Generic.IEqualityComparer<T> interface all :
   m Equals(T, T) -> bool
   m GetHashCode(T) -> int
 T System.Collections.Generic.List<T> class : System.Object, System.Collections.Generic.IList<T>, System.Collections.Generic.ICollection<T>, System.Collections.Generic.IEnumerable<T>, System.Collections.IList, System.Collections.ICollection, System.Collections.IEnumerable, System.Collections.Generic.IReadOnlyList<T>, System.Collections.Generic.IReadOnlyCollection<T>
-  p Count -> int
+  c ()
+  c (System.Collections.Generic.IEnumerable<T>)
+  c (int)
   p Capacity -> int
+  p Count -> int
   m Add(T) -> void
   m AddRange(System.Collections.Generic.IEnumerable<T>) -> void
+  m AsReadOnly() -> System.Collections.ObjectModel.ReadOnlyCollection<T>
+  m BinarySearch(T) -> int
+  m BinarySearch(T, System.Collections.Generic.IComparer<T>) -> int
+  m BinarySearch(int, int, T, System.Collections.Generic.IComparer<T>) -> int
   m Clear() -> void
   m Contains(T) -> bool
-  m Remove(T) -> bool
-  m RemoveAt(int) -> void
-  m Insert(int, T) -> void
+  m ConvertAll<TOutput>(System.Converter<T,TOutput>) -> System.Collections.Generic.List<TOutput>
+  m CopyTo(T[]) -> void
+  m CopyTo(T[], int) -> void
+  m CopyTo(int, T[], int, int) -> void
+  m EnsureCapacity(int) -> int
+  m Exists(System.Predicate<T>) -> bool
+  m Find(System.Predicate<T>) -> T
+  m FindAll(System.Predicate<T>) -> System.Collections.Generic.List<T>
+  m FindIndex(System.Predicate<T>) -> int
+  m FindIndex(int, System.Predicate<T>) -> int
+  m FindIndex(int, int, System.Predicate<T>) -> int
+  m FindLast(System.Predicate<T>) -> T
+  m FindLastIndex(System.Predicate<T>) -> int
+  m FindLastIndex(int, System.Predicate<T>) -> int
+  m FindLastIndex(int, int, System.Predicate<T>) -> int
+  m ForEach(System.Action<T>) -> void
+  m GetEnumerator() -> System.Collections.Generic.List<T>.Enumerator
+  m GetRange(int, int) -> System.Collections.Generic.List<T>
   m IndexOf(T) -> int
   m IndexOf(T, int) -> int
   m IndexOf(T, int, int) -> int
-  m ToArray() -> T[]
+  m Insert(int, T) -> void
+  m InsertRange(int, System.Collections.Generic.IEnumerable<T>) -> void
+  m LastIndexOf(T) -> int
+  m LastIndexOf(T, int) -> int
+  m LastIndexOf(T, int, int) -> int
+  m Remove(T) -> bool
+  m RemoveAll(System.Predicate<T>) -> int
+  m RemoveAt(int) -> void
+  m RemoveRange(int, int) -> void
+  m Reverse() -> void
+  m Reverse(int, int) -> void
+  m Slice(int, int) -> System.Collections.Generic.List<T>
   m Sort() -> void
-  m Sort(System.Comparison<T>) -> void
   m Sort(System.Collections.Generic.IComparer<T>) -> void
+  m Sort(System.Comparison<T>) -> void
   m Sort(int, int, System.Collections.Generic.IComparer<T>) -> void
+  m ToArray() -> T
+  m TrimExcess() -> void
+  m TrueForAll(System.Predicate<T>) -> bool
 T System.Collections.Generic.Dictionary<TKey,TValue> class open : System.Object, System.Collections.Generic.IDictionary<TKey,TValue>
+  c ()
+  c (System.Collections.Generic.IDictionary<TKey,TValue>)
+  c (System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,TValue>>) [since=3]
+  c (System.Collections.Generic.IEqualityComparer<TKey>)
+  c (int)
+  c (System.Collections.Generic.IDictionary<TKey,TValue>, System.Collections.Generic.IEqualityComparer<TKey>)
+  c (System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,TValue>>, System.Collections.Generic.IEqualityComparer<TKey>) [since=3]
+  c (int, System.Collections.Generic.IEqualityComparer<TKey>)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p Capacity -> int [since=9]
+  p Comparer -> System.Collections.Generic.IEqualityComparer<TKey>
   p Count -> int
+  p Keys -> System.Collections.Generic.Dictionary<TKey,TValue>.KeyCollection
+  p Values -> System.Collections.Generic.Dictionary<TKey,TValue>.ValueCollection
   m Add(TKey, TValue) -> void
+  m Clear() -> void
   m ContainsKey(TKey) -> bool
   m ContainsValue(TValue) -> bool
-  m TryGetValue(TKey, out TValue) -> bool
-  m TryAdd(TKey, TValue) -> bool [since=3]
+  m EnsureCapacity(int) -> int [since=3]
+  m GetAlternateLookup<TAlternateKey>() -> System.Collections.Generic.Dictionary<TKey,TValue>.AlternateLookup<TAlternateKey> [since=9]
+  m GetEnumerator() -> System.Collections.Generic.Dictionary<TKey,TValue>.Enumerator
+  m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [virtual]
+  m OnDeserialization(object) -> void [virtual]
   m Remove(TKey) -> bool
   m Remove(TKey, out TValue) -> bool [since=3]
-  m Clear() -> void
-  p Keys
-  p Values
-  p Comparer -> System.Collections.Generic.IEqualityComparer<TKey>
-  m EnsureCapacity(int) -> int [since=3]
+  m TrimExcess() -> void [since=3]
+  m TrimExcess(int) -> void [since=3]
+  m TryAdd(TKey, TValue) -> bool [since=3]
+  m TryGetAlternateLookup<TAlternateKey>(out System.Collections.Generic.Dictionary<TKey,TValue>.AlternateLookup<TAlternateKey>) -> bool [since=9]
+  m TryGetValue(TKey, out TValue) -> bool
 T System.Collections.Generic.HashSet<T> class open : System.Object, System.Collections.Generic.ISet<T>
+  c ()
+  c (System.Collections.Generic.IEnumerable<T>)
+  c (System.Collections.Generic.IEqualityComparer<T>)
+  c (int)
+  c (System.Collections.Generic.IEnumerable<T>, System.Collections.Generic.IEqualityComparer<T>)
+  c (int, System.Collections.Generic.IEqualityComparer<T>)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  p Capacity -> int [since=9]
+  p Comparer -> System.Collections.Generic.IEqualityComparer<T>
   p Count -> int
   m Add(T) -> bool
-  m Contains(T) -> bool
-  m Remove(T) -> bool
   m Clear() -> void
+  m Contains(T) -> bool
+  m CopyTo(T[]) -> void
+  m CopyTo(T[], int) -> void
+  m CopyTo(T[], int, int) -> void
+  m CreateSetComparer() -> System.Collections.Generic.IEqualityComparer<System.Collections.Generic.HashSet<T>> [static]
+  m EnsureCapacity(int) -> int [since=3]
+  m ExceptWith(System.Collections.Generic.IEnumerable<T>) -> void
+  m GetAlternateLookup<TAlternate>() -> System.Collections.Generic.HashSet<T>.AlternateLookup<TAlternate> [since=9]
+  m GetEnumerator() -> System.Collections.Generic.HashSet<T>.Enumerator
+  m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [virtual]
+  m IntersectWith(System.Collections.Generic.IEnumerable<T>) -> void
+  m IsProperSubsetOf(System.Collections.Generic.IEnumerable<T>) -> bool
+  m IsProperSupersetOf(System.Collections.Generic.IEnumerable<T>) -> bool
+  m IsSubsetOf(System.Collections.Generic.IEnumerable<T>) -> bool
+  m IsSupersetOf(System.Collections.Generic.IEnumerable<T>) -> bool
+  m OnDeserialization(object) -> void [virtual]
+  m Overlaps(System.Collections.Generic.IEnumerable<T>) -> bool
+  m Remove(T) -> bool
+  m RemoveWhere(System.Predicate<T>) -> int
+  m SetEquals(System.Collections.Generic.IEnumerable<T>) -> bool
+  m SymmetricExceptWith(System.Collections.Generic.IEnumerable<T>) -> void
+  m TrimExcess() -> void
+  m TrimExcess(int) -> void [since=9]
+  m TryGetAlternateLookup<TAlternate>(out System.Collections.Generic.HashSet<T>.AlternateLookup<TAlternate>) -> bool [since=9]
+  m TryGetValue(T, out T) -> bool
+  m UnionWith(System.Collections.Generic.IEnumerable<T>) -> void
 T System.Collections.Generic.KeyNotFoundException class : System.SystemException
   c ()
   c (string)
@@ -329,46 +952,240 @@ T System.Collections.Generic.KeyNotFoundException class : System.SystemException
 # ---- LINQ ----
 T System.Linq.IOrderedEnumerable<T> interface : System.Collections.Generic.IEnumerable<T>, System.Collections.IEnumerable
 T System.Linq.Enumerable class static open : System.Object
+  m Aggregate<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TSource,TSource>) -> TSource [ext]
+  m Aggregate<TSource,TAccumulate>(this System.Collections.Generic.IEnumerable<TSource>, TAccumulate, System.Func<TAccumulate,TSource,TAccumulate>) -> TAccumulate [ext]
+  m Aggregate<TSource,TAccumulate,TResult>(this System.Collections.Generic.IEnumerable<TSource>, TAccumulate, System.Func<TAccumulate,TSource,TAccumulate>, System.Func<TAccumulate,TResult>) -> TResult [ext]
+  m AggregateBy<TSource,TKey,TAccumulate>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Func<TKey,TAccumulate>, System.Func<TAccumulate,TSource,TAccumulate>, opt System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,TAccumulate>> [ext since=9]
+  m AggregateBy<TSource,TKey,TAccumulate>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, TAccumulate, System.Func<TAccumulate,TSource,TAccumulate>, opt System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,TAccumulate>> [ext since=9]
+  m All<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> bool [ext]
   m Any<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> bool [ext]
   m Any<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> bool [ext]
-  m All<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> bool [ext]
+  m Append<TSource>(this System.Collections.Generic.IEnumerable<TSource>, TSource) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m AsEnumerable<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m Average(this System.Collections.Generic.IEnumerable<decimal>) -> decimal [ext]
+  m Average(this System.Collections.Generic.IEnumerable<double>) -> double [ext]
+  m Average(this System.Collections.Generic.IEnumerable<int>) -> double [ext]
+  m Average(this System.Collections.Generic.IEnumerable<long>) -> double [ext]
+  m Average(this System.Collections.Generic.IEnumerable<decimal?>) -> decimal? [ext]
+  m Average(this System.Collections.Generic.IEnumerable<double?>) -> double? [ext]
+  m Average(this System.Collections.Generic.IEnumerable<int?>) -> double? [ext]
+  m Average(this System.Collections.Generic.IEnumerable<long?>) -> double? [ext]
+  m Average(this System.Collections.Generic.IEnumerable<float?>) -> float? [ext]
+  m Average(this System.Collections.Generic.IEnumerable<float>) -> float [ext]
+  m Average<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,decimal>) -> decimal [ext]
+  m Average<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,double>) -> double [ext]
+  m Average<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int>) -> double [ext]
+  m Average<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,long>) -> double [ext]
+  m Average<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,decimal?>) -> decimal? [ext]
+  m Average<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,double?>) -> double? [ext]
+  m Average<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int?>) -> double? [ext]
+  m Average<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,long?>) -> double? [ext]
+  m Average<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,float?>) -> float? [ext]
+  m Average<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,float>) -> float [ext]
+  m Cast<TResult>(this System.Collections.IEnumerable) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m Chunk<TSource>(this System.Collections.Generic.IEnumerable<TSource>, int) -> System.Collections.Generic.IEnumerable<TSource[]> [ext]
+  m Concat<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m Contains<TSource>(this System.Collections.Generic.IEnumerable<TSource>, TSource) -> bool [ext]
+  m Contains<TSource>(this System.Collections.Generic.IEnumerable<TSource>, TSource, System.Collections.Generic.IEqualityComparer<TSource>) -> bool [ext]
   m Count<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> int [ext]
   m Count<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> int [ext]
+  m CountBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, opt System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,int>> [ext since=9]
+  m DefaultIfEmpty<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m DefaultIfEmpty<TSource>(this System.Collections.Generic.IEnumerable<TSource>, TSource) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m Distinct<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m Distinct<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEqualityComparer<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m DistinctBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m DistinctBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m ElementAt<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Index) -> TSource [ext]
+  m ElementAt<TSource>(this System.Collections.Generic.IEnumerable<TSource>, int) -> TSource [ext]
+  m ElementAtOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Index) -> TSource [ext]
+  m ElementAtOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>, int) -> TSource [ext]
+  m Empty<TResult>() -> System.Collections.Generic.IEnumerable<TResult> [static]
+  m Except<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m Except<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEqualityComparer<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m ExceptBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TKey>, System.Func<TSource,TKey>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m ExceptBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TKey>, System.Func<TSource,TKey>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
   m First<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> TSource [ext]
   m First<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> TSource [ext]
   m FirstOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> TSource [ext]
   m FirstOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> TSource [ext]
   m FirstOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>, TSource) -> TSource [ext since=6]
   m FirstOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>, TSource) -> TSource [ext since=6]
+  m FullJoin<TOuter,TInner,TKey>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, opt System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<System.ValueTuple<TOuter,TInner>> [ext since=11]
+  m FullJoin<TOuter,TInner,TKey,TResult>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, System.Func<TOuter,TInner,TResult>, opt System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<TResult> [ext since=11]
+  m GroupBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>) -> System.Collections.Generic.IEnumerable<System.Linq.IGrouping<TKey,TSource>> [ext]
+  m GroupBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<System.Linq.IGrouping<TKey,TSource>> [ext]
+  m GroupBy<TSource,TKey,TElement>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Func<TSource,TElement>) -> System.Collections.Generic.IEnumerable<System.Linq.IGrouping<TKey,TElement>> [ext]
+  m GroupBy<TSource,TKey,TElement>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Func<TSource,TElement>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<System.Linq.IGrouping<TKey,TElement>> [ext]
+  m GroupBy<TSource,TKey,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Func<TKey,System.Collections.Generic.IEnumerable<TSource>,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m GroupBy<TSource,TKey,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Func<TKey,System.Collections.Generic.IEnumerable<TSource>,TResult>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m GroupBy<TSource,TKey,TElement,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Func<TSource,TElement>, System.Func<TKey,System.Collections.Generic.IEnumerable<TElement>,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m GroupBy<TSource,TKey,TElement,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Func<TSource,TElement>, System.Func<TKey,System.Collections.Generic.IEnumerable<TElement>,TResult>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m GroupJoin<TOuter,TInner,TKey>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, opt System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<System.Linq.IGrouping<TOuter,TInner>> [ext since=11]
+  m GroupJoin<TOuter,TInner,TKey,TResult>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, System.Func<TOuter,System.Collections.Generic.IEnumerable<TInner>,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m GroupJoin<TOuter,TInner,TKey,TResult>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, System.Func<TOuter,System.Collections.Generic.IEnumerable<TInner>,TResult>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m Index<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.IEnumerable<System.ValueTuple<int,TSource>> [ext since=9]
+  m InfiniteSequence<T>(T, T) -> System.Collections.Generic.IEnumerable<T> [static since=10]
+  m Intersect<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m Intersect<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEqualityComparer<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m IntersectBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TKey>, System.Func<TSource,TKey>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m IntersectBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TKey>, System.Func<TSource,TKey>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m Join<TOuter,TInner,TKey>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, opt System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<System.ValueTuple<TOuter,TInner>> [ext since=11]
+  m Join<TOuter,TInner,TKey,TResult>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, System.Func<TOuter,TInner,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m Join<TOuter,TInner,TKey,TResult>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, System.Func<TOuter,TInner,TResult>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
   m Last<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> TSource [ext]
   m Last<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> TSource [ext]
   m LastOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> TSource [ext]
   m LastOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> TSource [ext]
   m LastOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>, TSource) -> TSource [ext since=6]
   m LastOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>, TSource) -> TSource [ext since=6]
+  m LeftJoin<TOuter,TInner,TKey>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, opt System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<System.ValueTuple<TOuter,TInner>> [ext since=11]
+  m LeftJoin<TOuter,TInner,TKey,TResult>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, System.Func<TOuter,TInner,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext since=10]
+  m LeftJoin<TOuter,TInner,TKey,TResult>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, System.Func<TOuter,TInner,TResult>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<TResult> [ext since=10]
+  m LongCount<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> long [ext]
+  m LongCount<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> long [ext]
+  m Max(this System.Collections.Generic.IEnumerable<decimal>) -> decimal [ext]
+  m Max(this System.Collections.Generic.IEnumerable<double>) -> double [ext]
+  m Max(this System.Collections.Generic.IEnumerable<int>) -> int [ext]
+  m Max(this System.Collections.Generic.IEnumerable<long>) -> long [ext]
+  m Max(this System.Collections.Generic.IEnumerable<decimal?>) -> decimal? [ext]
+  m Max(this System.Collections.Generic.IEnumerable<double?>) -> double? [ext]
+  m Max(this System.Collections.Generic.IEnumerable<int?>) -> int? [ext]
+  m Max(this System.Collections.Generic.IEnumerable<long?>) -> long? [ext]
+  m Max(this System.Collections.Generic.IEnumerable<float?>) -> float? [ext]
+  m Max(this System.Collections.Generic.IEnumerable<float>) -> float [ext]
+  m Max<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> TSource [ext]
+  m Max<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IComparer<TSource>) -> TSource [ext]
+  m Max<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,decimal>) -> decimal [ext]
+  m Max<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,double>) -> double [ext]
+  m Max<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int>) -> int [ext]
+  m Max<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,long>) -> long [ext]
+  m Max<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,decimal?>) -> decimal? [ext]
+  m Max<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,double?>) -> double? [ext]
+  m Max<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int?>) -> int? [ext]
+  m Max<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,long?>) -> long? [ext]
+  m Max<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,float?>) -> float? [ext]
+  m Max<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,float>) -> float [ext]
+  m Max<TSource,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TResult>) -> TResult [ext]
+  m MaxBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>) -> TSource [ext]
+  m MaxBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Collections.Generic.IComparer<TKey>) -> TSource [ext]
+  m Min(this System.Collections.Generic.IEnumerable<decimal>) -> decimal [ext]
+  m Min(this System.Collections.Generic.IEnumerable<double>) -> double [ext]
+  m Min(this System.Collections.Generic.IEnumerable<int>) -> int [ext]
+  m Min(this System.Collections.Generic.IEnumerable<long>) -> long [ext]
+  m Min(this System.Collections.Generic.IEnumerable<decimal?>) -> decimal? [ext]
+  m Min(this System.Collections.Generic.IEnumerable<double?>) -> double? [ext]
+  m Min(this System.Collections.Generic.IEnumerable<int?>) -> int? [ext]
+  m Min(this System.Collections.Generic.IEnumerable<long?>) -> long? [ext]
+  m Min(this System.Collections.Generic.IEnumerable<float?>) -> float? [ext]
+  m Min(this System.Collections.Generic.IEnumerable<float>) -> float [ext]
+  m Min<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> TSource [ext]
+  m Min<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IComparer<TSource>) -> TSource [ext]
+  m Min<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,decimal>) -> decimal [ext]
+  m Min<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,double>) -> double [ext]
+  m Min<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int>) -> int [ext]
+  m Min<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,long>) -> long [ext]
+  m Min<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,decimal?>) -> decimal? [ext]
+  m Min<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,double?>) -> double? [ext]
+  m Min<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int?>) -> int? [ext]
+  m Min<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,long?>) -> long? [ext]
+  m Min<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,float?>) -> float? [ext]
+  m Min<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,float>) -> float [ext]
+  m Min<TSource,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TResult>) -> TResult [ext]
+  m MinBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>) -> TSource [ext]
+  m MinBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Collections.Generic.IComparer<TKey>) -> TSource [ext]
+  m OfType<TResult>(this System.Collections.IEnumerable) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m Order<T>(this System.Collections.Generic.IEnumerable<T>) -> System.Linq.IOrderedEnumerable<T> [ext]
+  m Order<T>(this System.Collections.Generic.IEnumerable<T>, System.Collections.Generic.IComparer<T>) -> System.Linq.IOrderedEnumerable<T> [ext]
+  m OrderBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>) -> System.Linq.IOrderedEnumerable<TSource> [ext]
+  m OrderBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Collections.Generic.IComparer<TKey>) -> System.Linq.IOrderedEnumerable<TSource> [ext]
+  m OrderByDescending<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>) -> System.Linq.IOrderedEnumerable<TSource> [ext]
+  m OrderByDescending<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Collections.Generic.IComparer<TKey>) -> System.Linq.IOrderedEnumerable<TSource> [ext]
+  m OrderDescending<T>(this System.Collections.Generic.IEnumerable<T>) -> System.Linq.IOrderedEnumerable<T> [ext]
+  m OrderDescending<T>(this System.Collections.Generic.IEnumerable<T>, System.Collections.Generic.IComparer<T>) -> System.Linq.IOrderedEnumerable<T> [ext]
+  m Prepend<TSource>(this System.Collections.Generic.IEnumerable<TSource>, TSource) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m Range(int, int) -> System.Collections.Generic.IEnumerable<int> [static]
+  m Repeat<TResult>(TResult, int) -> System.Collections.Generic.IEnumerable<TResult> [static]
+  m Reverse<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m Reverse<TSource>(this TSource[]) -> System.Collections.Generic.IEnumerable<TSource> [ext since=10]
+  m RightJoin<TOuter,TInner,TKey>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, opt System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<System.ValueTuple<TOuter,TInner>> [ext since=11]
+  m RightJoin<TOuter,TInner,TKey,TResult>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, System.Func<TOuter,TInner,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext since=10]
+  m RightJoin<TOuter,TInner,TKey,TResult>(this System.Collections.Generic.IEnumerable<TOuter>, System.Collections.Generic.IEnumerable<TInner>, System.Func<TOuter,TKey>, System.Func<TInner,TKey>, System.Func<TOuter,TInner,TResult>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<TResult> [ext since=10]
+  m Select<TSource,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m Select<TSource,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m SelectMany<TSource,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,System.Collections.Generic.IEnumerable<TResult>>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m SelectMany<TSource,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int,System.Collections.Generic.IEnumerable<TResult>>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m SelectMany<TSource,TCollection,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,System.Collections.Generic.IEnumerable<TCollection>>, System.Func<TSource,TCollection,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m SelectMany<TSource,TCollection,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int,System.Collections.Generic.IEnumerable<TCollection>>, System.Func<TSource,TCollection,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m Sequence<T>(T, T, T) -> System.Collections.Generic.IEnumerable<T> [static since=10]
+  m SequenceEqual<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TSource>) -> bool [ext]
+  m SequenceEqual<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEqualityComparer<TSource>) -> bool [ext]
+  m Shuffle<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext since=10]
   m Single<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> TSource [ext]
   m Single<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> TSource [ext]
   m SingleOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> TSource [ext]
   m SingleOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> TSource [ext]
   m SingleOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>, TSource) -> TSource [ext since=6]
   m SingleOrDefault<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>, TSource) -> TSource [ext since=6]
+  m Skip<TSource>(this System.Collections.Generic.IEnumerable<TSource>, int) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m SkipLast<TSource>(this System.Collections.Generic.IEnumerable<TSource>, int) -> System.Collections.Generic.IEnumerable<TSource> [ext since=3]
+  m SkipWhile<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m SkipWhile<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int,bool>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m Sum(this System.Collections.Generic.IEnumerable<decimal>) -> decimal [ext]
+  m Sum(this System.Collections.Generic.IEnumerable<double>) -> double [ext]
+  m Sum(this System.Collections.Generic.IEnumerable<int>) -> int [ext]
+  m Sum(this System.Collections.Generic.IEnumerable<long>) -> long [ext]
+  m Sum(this System.Collections.Generic.IEnumerable<decimal?>) -> decimal? [ext]
+  m Sum(this System.Collections.Generic.IEnumerable<double?>) -> double? [ext]
+  m Sum(this System.Collections.Generic.IEnumerable<int?>) -> int? [ext]
+  m Sum(this System.Collections.Generic.IEnumerable<long?>) -> long? [ext]
+  m Sum(this System.Collections.Generic.IEnumerable<float?>) -> float? [ext]
+  m Sum(this System.Collections.Generic.IEnumerable<float>) -> float [ext]
+  m Sum<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,decimal>) -> decimal [ext]
+  m Sum<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,double>) -> double [ext]
+  m Sum<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int>) -> int [ext]
+  m Sum<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,long>) -> long [ext]
+  m Sum<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,decimal?>) -> decimal? [ext]
+  m Sum<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,double?>) -> double? [ext]
+  m Sum<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int?>) -> int? [ext]
+  m Sum<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,long?>) -> long? [ext]
+  m Sum<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,float?>) -> float? [ext]
+  m Sum<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,float>) -> float [ext]
+  m Take<TSource>(this System.Collections.Generic.IEnumerable<TSource>, int) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m Take<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Range) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m TakeLast<TSource>(this System.Collections.Generic.IEnumerable<TSource>, int) -> System.Collections.Generic.IEnumerable<TSource> [ext since=3]
+  m TakeWhile<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m TakeWhile<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int,bool>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m ThenBy<TSource,TKey>(this System.Linq.IOrderedEnumerable<TSource>, System.Func<TSource,TKey>) -> System.Linq.IOrderedEnumerable<TSource> [ext]
+  m ThenBy<TSource,TKey>(this System.Linq.IOrderedEnumerable<TSource>, System.Func<TSource,TKey>, System.Collections.Generic.IComparer<TKey>) -> System.Linq.IOrderedEnumerable<TSource> [ext]
+  m ThenByDescending<TSource,TKey>(this System.Linq.IOrderedEnumerable<TSource>, System.Func<TSource,TKey>) -> System.Linq.IOrderedEnumerable<TSource> [ext]
+  m ThenByDescending<TSource,TKey>(this System.Linq.IOrderedEnumerable<TSource>, System.Func<TSource,TKey>, System.Collections.Generic.IComparer<TKey>) -> System.Linq.IOrderedEnumerable<TSource> [ext]
+  m ToArray<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> TSource[] [ext]
+  m ToDictionary<TKey,TValue>(this System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,TValue>>) -> System.Collections.Generic.Dictionary<TKey,TValue> [ext]
+  m ToDictionary<TKey,TValue>(this System.Collections.Generic.IEnumerable<System.ValueTuple<TKey,TValue>>) -> System.Collections.Generic.Dictionary<TKey,TValue> [ext]
+  m ToDictionary<TKey,TValue>(this System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,TValue>>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.Dictionary<TKey,TValue> [ext]
+  m ToDictionary<TKey,TValue>(this System.Collections.Generic.IEnumerable<System.ValueTuple<TKey,TValue>>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.Dictionary<TKey,TValue> [ext]
+  m ToDictionary<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>) -> System.Collections.Generic.Dictionary<TKey,TSource> [ext]
+  m ToDictionary<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.Dictionary<TKey,TSource> [ext]
+  m ToDictionary<TSource,TKey,TElement>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Func<TSource,TElement>) -> System.Collections.Generic.Dictionary<TKey,TElement> [ext]
+  m ToDictionary<TSource,TKey,TElement>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Func<TSource,TElement>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.Dictionary<TKey,TElement> [ext]
+  m ToHashSet<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.HashSet<TSource> [ext]
+  m ToHashSet<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEqualityComparer<TSource>) -> System.Collections.Generic.HashSet<TSource> [ext]
+  m ToList<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.List<TSource> [ext]
+  m ToLookup<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>) -> System.Linq.ILookup<TKey,TSource> [ext]
+  m ToLookup<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Linq.ILookup<TKey,TSource> [ext]
+  m ToLookup<TSource,TKey,TElement>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Func<TSource,TElement>) -> System.Linq.ILookup<TKey,TElement> [ext]
+  m ToLookup<TSource,TKey,TElement>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Func<TSource,TElement>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Linq.ILookup<TKey,TElement> [ext]
+  m TryGetNonEnumeratedCount<TSource>(this System.Collections.Generic.IEnumerable<TSource>, out int) -> bool [ext]
+  m Union<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m Union<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEqualityComparer<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m UnionBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
+  m UnionBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Collections.Generic.IEqualityComparer<TKey>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
   m Where<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,bool>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
   m Where<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int,bool>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
-  m Select<TSource,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
-  m Select<TSource,TResult>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,int,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
-  m ToList<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.List<TSource> [ext]
-  m ToArray<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> TSource[] [ext]
-  m Contains<TSource>(this System.Collections.Generic.IEnumerable<TSource>, TSource) -> bool [ext]
-  m Contains<TSource>(this System.Collections.Generic.IEnumerable<TSource>, TSource, System.Collections.Generic.IEqualityComparer<TSource>) -> bool [ext]
-  m OrderBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>) -> System.Linq.IOrderedEnumerable<TSource> [ext]
-  m OrderBy<TSource,TKey>(this System.Collections.Generic.IEnumerable<TSource>, System.Func<TSource,TKey>, System.Collections.Generic.IComparer<TKey>) -> System.Linq.IOrderedEnumerable<TSource> [ext]
-  m Distinct<TSource>(this System.Collections.Generic.IEnumerable<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
-  m Distinct<TSource>(this System.Collections.Generic.IEnumerable<TSource>, System.Collections.Generic.IEqualityComparer<TSource>) -> System.Collections.Generic.IEnumerable<TSource> [ext]
-  m Skip<TSource>(this System.Collections.Generic.IEnumerable<TSource>, int) -> System.Collections.Generic.IEnumerable<TSource> [ext]
-  m Cast<TResult>(this System.Collections.IEnumerable) -> System.Collections.Generic.IEnumerable<TResult> [ext]
-  m OfType<TResult>(this System.Collections.IEnumerable) -> System.Collections.Generic.IEnumerable<TResult> [ext]
-  m Empty<TResult>() -> System.Collections.Generic.IEnumerable<TResult> [static]
-  m Range(int, int) -> System.Collections.Generic.IEnumerable<int> [static]
+  m Zip<TFirst,TSecond>(this System.Collections.Generic.IEnumerable<TFirst>, System.Collections.Generic.IEnumerable<TSecond>) -> System.Collections.Generic.IEnumerable<System.ValueTuple<TFirst,TSecond>> [ext]
+  m Zip<TFirst,TSecond,TResult>(this System.Collections.Generic.IEnumerable<TFirst>, System.Collections.Generic.IEnumerable<TSecond>, System.Func<TFirst,TSecond,TResult>) -> System.Collections.Generic.IEnumerable<TResult> [ext]
+  m Zip<TFirst,TSecond,TThird>(this System.Collections.Generic.IEnumerable<TFirst>, System.Collections.Generic.IEnumerable<TSecond>, System.Collections.Generic.IEnumerable<TThird>) -> System.Collections.Generic.IEnumerable<System.ValueTuple<TFirst,TSecond,TThird>> [ext]
 # ---- threading ----
 T System.Threading.CancellationToken struct : System.IEquatable<System.Threading.CancellationToken>
   p IsCancellationRequested -> bool
@@ -380,37 +1197,118 @@ T System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable<TResult> struct o
 T System.Threading.Tasks.ConfigureAwaitOptions enum open since=8
 T System.IAsyncResult interface open
 T System.Threading.Tasks.Task class : System.Object, System.IAsyncResult, System.IDisposable
-  p IsCompleted -> bool
-  p IsFaulted -> bool
-  p IsCanceled -> bool
+  c (System.Action)
+  c (System.Action, System.Threading.CancellationToken)
+  c (System.Action, System.Threading.Tasks.TaskCreationOptions)
+  c (System.Action<object>, object)
+  c (System.Action, System.Threading.CancellationToken, System.Threading.Tasks.TaskCreationOptions)
+  c (System.Action<object>, object, System.Threading.CancellationToken)
+  c (System.Action<object>, object, System.Threading.Tasks.TaskCreationOptions)
+  c (System.Action<object>, object, System.Threading.CancellationToken, System.Threading.Tasks.TaskCreationOptions)
+  p AsyncState -> object
+  p CompletedTask -> System.Threading.Tasks.Task [static]
+  p CreationOptions -> System.Threading.Tasks.TaskCreationOptions
+  p CurrentId -> int? [static]
   p Exception -> System.AggregateException
+  p Factory -> System.Threading.Tasks.TaskFactory [static]
+  p Id -> int
+  p IsCanceled -> bool
+  p IsCompleted -> bool
+  p IsCompletedSuccessfully -> bool [since=3]
+  p IsFaulted -> bool
+  p Status -> System.Threading.Tasks.TaskStatus
   m ConfigureAwait(bool) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable
   m ConfigureAwait(System.Threading.Tasks.ConfigureAwaitOptions) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable [since=8]
+  m ContinueWith(System.Action<System.Threading.Tasks.Task>) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task,object>, object) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task>, System.Threading.CancellationToken) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task>, System.Threading.Tasks.TaskContinuationOptions) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task>, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task,object>, object, System.Threading.CancellationToken) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task,object>, object, System.Threading.Tasks.TaskContinuationOptions) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task,object>, object, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task>, System.Threading.CancellationToken, System.Threading.Tasks.TaskContinuationOptions, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task,object>, object, System.Threading.CancellationToken, System.Threading.Tasks.TaskContinuationOptions, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task
+  m ContinueWith<TResult>(System.Func<System.Threading.Tasks.Task,TResult>) -> System.Threading.Tasks.Task<TResult>
+  m ContinueWith<TResult>(System.Func<System.Threading.Tasks.Task,object,TResult>, object) -> System.Threading.Tasks.Task<TResult>
+  m ContinueWith<TResult>(System.Func<System.Threading.Tasks.Task,TResult>, System.Threading.CancellationToken) -> System.Threading.Tasks.Task<TResult>
+  m ContinueWith<TResult>(System.Func<System.Threading.Tasks.Task,TResult>, System.Threading.Tasks.TaskContinuationOptions) -> System.Threading.Tasks.Task<TResult>
+  m ContinueWith<TResult>(System.Func<System.Threading.Tasks.Task,TResult>, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task<TResult>
+  m ContinueWith<TResult>(System.Func<System.Threading.Tasks.Task,object,TResult>, object, System.Threading.CancellationToken) -> System.Threading.Tasks.Task<TResult>
+  m ContinueWith<TResult>(System.Func<System.Threading.Tasks.Task,object,TResult>, object, System.Threading.Tasks.TaskContinuationOptions) -> System.Threading.Tasks.Task<TResult>
+  m ContinueWith<TResult>(System.Func<System.Threading.Tasks.Task,object,TResult>, object, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task<TResult>
+  m ContinueWith<TResult>(System.Func<System.Threading.Tasks.Task,TResult>, System.Threading.CancellationToken, System.Threading.Tasks.TaskContinuationOptions, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task<TResult>
+  m ContinueWith<TResult>(System.Func<System.Threading.Tasks.Task,object,TResult>, object, System.Threading.CancellationToken, System.Threading.Tasks.TaskContinuationOptions, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task<TResult>
   m Delay(int) -> System.Threading.Tasks.Task [static]
   m Delay(System.TimeSpan) -> System.Threading.Tasks.Task [static]
   m Delay(int, System.Threading.CancellationToken) -> System.Threading.Tasks.Task [static]
   m Delay(System.TimeSpan, System.Threading.CancellationToken) -> System.Threading.Tasks.Task [static]
   m Delay(System.TimeSpan, System.TimeProvider) -> System.Threading.Tasks.Task [static since=8]
   m Delay(System.TimeSpan, System.TimeProvider, System.Threading.CancellationToken) -> System.Threading.Tasks.Task [static since=8]
+  m Dispose() -> void
+  m Dispose(bool) -> void [virtual protected]
+  m FromCanceled(System.Threading.CancellationToken) -> System.Threading.Tasks.Task [static]
+  m FromCanceled<TResult>(System.Threading.CancellationToken) -> System.Threading.Tasks.Task<TResult> [static]
+  m FromException(System.Exception) -> System.Threading.Tasks.Task [static]
+  m FromException<TResult>(System.Exception) -> System.Threading.Tasks.Task<TResult> [static]
   m FromResult<TResult>(TResult) -> System.Threading.Tasks.Task<TResult> [static]
+  m GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter
   m Run(System.Action) -> System.Threading.Tasks.Task [static]
-  m Run(System.Action, System.Threading.CancellationToken) -> System.Threading.Tasks.Task [static]
   m Run(System.Func<System.Threading.Tasks.Task>) -> System.Threading.Tasks.Task [static]
+  m Run(System.Action, System.Threading.CancellationToken) -> System.Threading.Tasks.Task [static]
   m Run(System.Func<System.Threading.Tasks.Task>, System.Threading.CancellationToken) -> System.Threading.Tasks.Task [static]
-  m Run<TResult>(System.Func<TResult>) -> System.Threading.Tasks.Task<TResult> [static]
-  m Run<TResult>(System.Func<TResult>, System.Threading.CancellationToken) -> System.Threading.Tasks.Task<TResult> [static]
   m Run<TResult>(System.Func<System.Threading.Tasks.Task<TResult>>) -> System.Threading.Tasks.Task<TResult> [static]
+  m Run<TResult>(System.Func<TResult>) -> System.Threading.Tasks.Task<TResult> [static]
   m Run<TResult>(System.Func<System.Threading.Tasks.Task<TResult>>, System.Threading.CancellationToken) -> System.Threading.Tasks.Task<TResult> [static]
-  m WhenAll(params System.Threading.Tasks.Task[]) -> System.Threading.Tasks.Task [static]
+  m Run<TResult>(System.Func<TResult>, System.Threading.CancellationToken) -> System.Threading.Tasks.Task<TResult> [static]
+  m RunSynchronously() -> void
+  m RunSynchronously(System.Threading.Tasks.TaskScheduler) -> void
+  m Start() -> void
+  m Start(System.Threading.Tasks.TaskScheduler) -> void
+  m Wait() -> void
+  m Wait(int) -> bool
+  m Wait(System.Threading.CancellationToken) -> void
+  m Wait(System.TimeSpan) -> bool
+  m Wait(int, System.Threading.CancellationToken) -> bool
+  m Wait(System.TimeSpan, System.Threading.CancellationToken) -> bool
+  m WaitAll(params System.ReadOnlySpan<System.Threading.Tasks.Task>) -> void [static since=9]
+  m WaitAll(params System.Threading.Tasks.Task[]) -> void [static]
+  m WaitAll(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task>, opt System.Threading.CancellationToken) -> void [static since=9]
+  m WaitAll(System.Threading.Tasks.Task[], int) -> bool [static]
+  m WaitAll(System.Threading.Tasks.Task[], System.Threading.CancellationToken) -> void [static]
+  m WaitAll(System.Threading.Tasks.Task[], System.TimeSpan) -> bool [static]
+  m WaitAll(System.Threading.Tasks.Task[], int, System.Threading.CancellationToken) -> bool [static]
+  m WaitAny(params System.Threading.Tasks.Task[]) -> int [static]
+  m WaitAny(System.Threading.Tasks.Task[], int) -> int [static]
+  m WaitAny(System.Threading.Tasks.Task[], System.Threading.CancellationToken) -> int [static]
+  m WaitAny(System.Threading.Tasks.Task[], System.TimeSpan) -> int [static]
+  m WaitAny(System.Threading.Tasks.Task[], int, System.Threading.CancellationToken) -> int [static]
+  m WaitAsync(System.Threading.CancellationToken) -> System.Threading.Tasks.Task
+  m WaitAsync(System.TimeSpan) -> System.Threading.Tasks.Task
+  m WaitAsync(System.TimeSpan, System.Threading.CancellationToken) -> System.Threading.Tasks.Task
+  m WaitAsync(System.TimeSpan, System.TimeProvider) -> System.Threading.Tasks.Task
+  m WaitAsync(System.TimeSpan, System.TimeProvider, System.Threading.CancellationToken) -> System.Threading.Tasks.Task
   m WhenAll(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task>) -> System.Threading.Tasks.Task [static]
-  m WhenAll<TResult>(params System.Threading.Tasks.Task<TResult>[]) -> System.Threading.Tasks.Task<TResult[]> [static]
+  m WhenAll(params System.ReadOnlySpan<System.Threading.Tasks.Task>) -> System.Threading.Tasks.Task [static since=9]
+  m WhenAll(params System.Threading.Tasks.Task[]) -> System.Threading.Tasks.Task [static]
   m WhenAll<TResult>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<TResult>>) -> System.Threading.Tasks.Task<TResult[]> [static]
-  m WhenAny(System.Threading.Tasks.Task, System.Threading.Tasks.Task) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task> [static since=5]
-  m WhenAny(params System.Threading.Tasks.Task[]) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task> [static]
+  m WhenAll<TResult>(params System.ReadOnlySpan<System.Threading.Tasks.Task<TResult>>) -> System.Threading.Tasks.Task<TResult[]> [static since=9]
+  m WhenAll<TResult>(params System.Threading.Tasks.Task<TResult>[]) -> System.Threading.Tasks.Task<TResult[]> [static]
   m WhenAny(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task>) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task> [static]
-  m WhenAny<TResult>(System.Threading.Tasks.Task<TResult>, System.Threading.Tasks.Task<TResult>) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task<TResult>> [static since=5]
-  m WhenAny<TResult>(params System.Threading.Tasks.Task<TResult>[]) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task<TResult>> [static]
+  m WhenAny(params System.ReadOnlySpan<System.Threading.Tasks.Task>) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task> [static since=9]
+  m WhenAny(params System.Threading.Tasks.Task[]) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task> [static]
+  m WhenAny(System.Threading.Tasks.Task, System.Threading.Tasks.Task) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task> [static since=5]
   m WhenAny<TResult>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<TResult>>) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task<TResult>> [static]
+  m WhenAny<TResult>(params System.ReadOnlySpan<System.Threading.Tasks.Task<TResult>>) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task<TResult>> [static since=9]
+  m WhenAny<TResult>(params System.Threading.Tasks.Task<TResult>[]) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task<TResult>> [static]
+  m WhenAny<TResult>(System.Threading.Tasks.Task<TResult>, System.Threading.Tasks.Task<TResult>) -> System.Threading.Tasks.Task<System.Threading.Tasks.Task<TResult>> [static since=5]
+  m WhenEach(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task>) -> System.Collections.Generic.IAsyncEnumerable<System.Threading.Tasks.Task> [static since=9]
+  m WhenEach(params System.ReadOnlySpan<System.Threading.Tasks.Task>) -> System.Collections.Generic.IAsyncEnumerable<System.Threading.Tasks.Task> [static since=9]
+  m WhenEach(params System.Threading.Tasks.Task[]) -> System.Collections.Generic.IAsyncEnumerable<System.Threading.Tasks.Task> [static since=9]
+  m WhenEach<TResult>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<TResult>>) -> System.Collections.Generic.IAsyncEnumerable<System.Threading.Tasks.Task<TResult>> [static since=9]
+  m WhenEach<TResult>(params System.ReadOnlySpan<System.Threading.Tasks.Task<TResult>>) -> System.Collections.Generic.IAsyncEnumerable<System.Threading.Tasks.Task<TResult>> [static since=9]
+  m WhenEach<TResult>(params System.Threading.Tasks.Task<TResult>[]) -> System.Collections.Generic.IAsyncEnumerable<System.Threading.Tasks.Task<TResult>> [static since=9]
+  m Yield() -> System.Runtime.CompilerServices.YieldAwaitable [static]
 T System.AggregateException class open : System.Exception
   c ()
   c (string)
@@ -424,18 +1322,65 @@ T System.AggregateException class open : System.Exception
   m Flatten() -> System.AggregateException
   m Handle(System.Func<System.Exception,bool>) -> void
 T System.Threading.Tasks.Task<TResult> class : System.Threading.Tasks.Task
+  c (System.Func<TResult>)
+  c (System.Func<object,TResult>, object)
+  c (System.Func<TResult>, System.Threading.CancellationToken)
+  c (System.Func<TResult>, System.Threading.Tasks.TaskCreationOptions)
+  c (System.Func<object,TResult>, object, System.Threading.CancellationToken)
+  c (System.Func<object,TResult>, object, System.Threading.Tasks.TaskCreationOptions)
+  c (System.Func<TResult>, System.Threading.CancellationToken, System.Threading.Tasks.TaskCreationOptions)
+  c (System.Func<object,TResult>, object, System.Threading.CancellationToken, System.Threading.Tasks.TaskCreationOptions)
+  p Factory -> System.Threading.Tasks.TaskFactory<TResult> [static]
   p Result -> TResult
   m ConfigureAwait(bool) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<TResult>
   m ConfigureAwait(System.Threading.Tasks.ConfigureAwaitOptions) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<TResult> [since=8]
+  m ContinueWith(System.Action<System.Threading.Tasks.Task<TResult>>) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task<TResult>,object>, object) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task<TResult>>, System.Threading.CancellationToken) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task<TResult>>, System.Threading.Tasks.TaskContinuationOptions) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task<TResult>>, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task<TResult>,object>, object, System.Threading.CancellationToken) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task<TResult>,object>, object, System.Threading.Tasks.TaskContinuationOptions) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task<TResult>,object>, object, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task<TResult>>, System.Threading.CancellationToken, System.Threading.Tasks.TaskContinuationOptions, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task
+  m ContinueWith(System.Action<System.Threading.Tasks.Task<TResult>,object>, object, System.Threading.CancellationToken, System.Threading.Tasks.TaskContinuationOptions, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task
+  m ContinueWith<TNewResult>(System.Func<System.Threading.Tasks.Task<TResult>,TNewResult>) -> System.Threading.Tasks.Task<TNewResult>
+  m ContinueWith<TNewResult>(System.Func<System.Threading.Tasks.Task<TResult>,object,TNewResult>, object) -> System.Threading.Tasks.Task<TNewResult>
+  m ContinueWith<TNewResult>(System.Func<System.Threading.Tasks.Task<TResult>,TNewResult>, System.Threading.CancellationToken) -> System.Threading.Tasks.Task<TNewResult>
+  m ContinueWith<TNewResult>(System.Func<System.Threading.Tasks.Task<TResult>,TNewResult>, System.Threading.Tasks.TaskContinuationOptions) -> System.Threading.Tasks.Task<TNewResult>
+  m ContinueWith<TNewResult>(System.Func<System.Threading.Tasks.Task<TResult>,TNewResult>, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task<TNewResult>
+  m ContinueWith<TNewResult>(System.Func<System.Threading.Tasks.Task<TResult>,object,TNewResult>, object, System.Threading.CancellationToken) -> System.Threading.Tasks.Task<TNewResult>
+  m ContinueWith<TNewResult>(System.Func<System.Threading.Tasks.Task<TResult>,object,TNewResult>, object, System.Threading.Tasks.TaskContinuationOptions) -> System.Threading.Tasks.Task<TNewResult>
+  m ContinueWith<TNewResult>(System.Func<System.Threading.Tasks.Task<TResult>,object,TNewResult>, object, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task<TNewResult>
+  m ContinueWith<TNewResult>(System.Func<System.Threading.Tasks.Task<TResult>,TNewResult>, System.Threading.CancellationToken, System.Threading.Tasks.TaskContinuationOptions, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task<TNewResult>
+  m ContinueWith<TNewResult>(System.Func<System.Threading.Tasks.Task<TResult>,object,TNewResult>, object, System.Threading.CancellationToken, System.Threading.Tasks.TaskContinuationOptions, System.Threading.Tasks.TaskScheduler) -> System.Threading.Tasks.Task<TNewResult>
+  m GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<TResult>
+  m WaitAsync(System.Threading.CancellationToken) -> System.Threading.Tasks.Task<TResult>
+  m WaitAsync(System.TimeSpan) -> System.Threading.Tasks.Task<TResult>
+  m WaitAsync(System.TimeSpan, System.Threading.CancellationToken) -> System.Threading.Tasks.Task<TResult>
+  m WaitAsync(System.TimeSpan, System.TimeProvider) -> System.Threading.Tasks.Task<TResult>
+  m WaitAsync(System.TimeSpan, System.TimeProvider, System.Threading.CancellationToken) -> System.Threading.Tasks.Task<TResult>
 T System.Threading.Tasks.ValueTask struct : System.IEquatable<System.Threading.Tasks.ValueTask>
   p IsCompleted -> bool
   m AsTask() -> System.Threading.Tasks.Task
   m ConfigureAwait(bool) -> System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable
 T System.Threading.Tasks.ValueTask<TResult> struct : System.IEquatable<System.Threading.Tasks.ValueTask<TResult>>
+  c (System.Threading.Tasks.Task<TResult>)
+  c (TResult)
+  c (System.Threading.Tasks.Sources.IValueTaskSource<TResult>, short)
+  p IsCanceled -> bool
   p IsCompleted -> bool
+  p IsCompletedSuccessfully -> bool
+  p IsFaulted -> bool
   p Result -> TResult
   m AsTask() -> System.Threading.Tasks.Task<TResult>
   m ConfigureAwait(bool) -> System.Runtime.CompilerServices.ConfiguredValueTaskAwaitable<TResult>
+  m Equals(object) -> bool [override]
+  m Equals(System.Threading.Tasks.ValueTask<TResult>) -> bool
+  m GetAwaiter() -> System.Runtime.CompilerServices.ValueTaskAwaiter<TResult>
+  m GetHashCode() -> int [override]
+  m Preserve() -> System.Threading.Tasks.ValueTask<TResult>
+  m ToString() -> string [override]
 # ---- I/O ----
 T System.Runtime.Serialization.ISerializable interface :
   m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void
@@ -457,22 +1402,57 @@ T System.IO.FileNotFoundException class open : System.IO.IOException
   c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
   p FileName -> string
 T System.IO.Stream class abstract : System.MarshalByRefObject, System.IDisposable, System.IAsyncDisposable
+  c () [protected]
   p CanRead -> bool [abstract]
   p CanSeek -> bool [abstract]
+  p CanTimeout -> bool [virtual]
   p CanWrite -> bool [abstract]
   p Length -> long [abstract]
+  p Position -> long [abstract]
+  p ReadTimeout -> int [virtual]
+  p WriteTimeout -> int [virtual]
+  m BeginRead(byte[], int, int, System.AsyncCallback, object) -> System.IAsyncResult [virtual]
+  m BeginWrite(byte[], int, int, System.AsyncCallback, object) -> System.IAsyncResult [virtual]
   m Close() -> void [virtual]
-  m Dispose() -> void
-  m DisposeAsync() -> System.Threading.Tasks.ValueTask [virtual since=3]
-  m Flush() -> void [abstract]
-  m FlushAsync() -> System.Threading.Tasks.Task
-  m FlushAsync(System.Threading.CancellationToken) -> System.Threading.Tasks.Task [virtual]
   m CopyTo(System.IO.Stream) -> void
   m CopyTo(System.IO.Stream, int) -> void [virtual]
   m CopyToAsync(System.IO.Stream) -> System.Threading.Tasks.Task
   m CopyToAsync(System.IO.Stream, int) -> System.Threading.Tasks.Task
-  m CopyToAsync(System.IO.Stream, System.Threading.CancellationToken) -> System.Threading.Tasks.Task
+  m CopyToAsync(System.IO.Stream, System.Threading.CancellationToken) -> System.Threading.Tasks.Task [since=3]
   m CopyToAsync(System.IO.Stream, int, System.Threading.CancellationToken) -> System.Threading.Tasks.Task [virtual]
+  m CreateWaitHandle() -> System.Threading.WaitHandle [virtual protected]
+  m Dispose() -> void
+  m Dispose(bool) -> void [virtual protected]
+  m DisposeAsync() -> System.Threading.Tasks.ValueTask [virtual since=3]
+  m EndRead(System.IAsyncResult) -> int [virtual]
+  m EndWrite(System.IAsyncResult) -> void [virtual]
+  m Flush() -> void [abstract]
+  m FlushAsync() -> System.Threading.Tasks.Task
+  m FlushAsync(System.Threading.CancellationToken) -> System.Threading.Tasks.Task [virtual]
+  m ObjectInvariant() -> void [virtual protected]
+  m Read(System.Span<byte>) -> int [virtual since=3]
+  m Read(byte[], int, int) -> int [abstract]
+  m ReadAsync(System.Memory<byte>, opt System.Threading.CancellationToken) -> System.Threading.Tasks.ValueTask<int> [virtual since=3]
+  m ReadAsync(byte[], int, int) -> System.Threading.Tasks.Task<int>
+  m ReadAsync(byte[], int, int, System.Threading.CancellationToken) -> System.Threading.Tasks.Task<int> [virtual]
+  m ReadAtLeast(System.Span<byte>, int, opt bool) -> int
+  m ReadAtLeastAsync(System.Memory<byte>, int, opt bool, opt System.Threading.CancellationToken) -> System.Threading.Tasks.ValueTask<int>
+  m ReadByte() -> int [virtual]
+  m ReadExactly(System.Span<byte>) -> void
+  m ReadExactly(byte[], int, int) -> void
+  m ReadExactlyAsync(System.Memory<byte>, opt System.Threading.CancellationToken) -> System.Threading.Tasks.ValueTask
+  m ReadExactlyAsync(byte[], int, int, opt System.Threading.CancellationToken) -> System.Threading.Tasks.ValueTask
+  m Seek(long, System.IO.SeekOrigin) -> long [abstract]
+  m SetLength(long) -> void [abstract]
+  m Synchronized(System.IO.Stream) -> System.IO.Stream [static]
+  m ValidateBufferArguments(byte[], int, int) -> void [static protected]
+  m ValidateCopyToArguments(System.IO.Stream, int) -> void [static protected]
+  m Write(System.ReadOnlySpan<byte>) -> void [virtual since=3]
+  m Write(byte[], int, int) -> void [abstract]
+  m WriteAsync(System.ReadOnlyMemory<byte>, opt System.Threading.CancellationToken) -> System.Threading.Tasks.ValueTask [virtual since=3]
+  m WriteAsync(byte[], int, int) -> System.Threading.Tasks.Task
+  m WriteAsync(byte[], int, int, System.Threading.CancellationToken) -> System.Threading.Tasks.Task [virtual]
+  m WriteByte(byte) -> void [virtual]
 T System.IO.MemoryStream class open : System.IO.Stream
 T System.IO.FileStream class open : System.IO.Stream
 T System.IO.TextReader class abstract open : System.MarshalByRefObject, System.IDisposable
@@ -488,28 +1468,90 @@ T System.Text.RegularExpressions.Group class open : System.Object
 T System.Text.RegularExpressions.Match class open : System.Text.RegularExpressions.Group
 T System.Text.RegularExpressions.MatchCollection class open : System.Object
 T System.Text.RegularExpressions.Regex class : System.Object, System.Runtime.Serialization.ISerializable
-  m IsMatch(string, string) -> bool [static]
-  m IsMatch(string, string, System.Text.RegularExpressions.RegexOptions) -> bool [static]
-  m IsMatch(string, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> bool [static]
-  m IsMatch(System.ReadOnlySpan<char>, string) -> bool [static since=7]
-  m IsMatch(System.ReadOnlySpan<char>, string, System.Text.RegularExpressions.RegexOptions) -> bool [static since=7]
-  m IsMatch(System.ReadOnlySpan<char>, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> bool [static since=7]
-  m IsMatch(string) -> bool
-  m IsMatch(string, int) -> bool
+  c () [protected]
+  c (string)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  c (string, System.Text.RegularExpressions.RegexOptions)
+  c (string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan)
+  p CacheSize -> int [static]
+  p CapNames -> System.Collections.IDictionary [protected]
+  p Caps -> System.Collections.IDictionary [protected]
+  p MatchTimeout -> System.TimeSpan
+  p Options -> System.Text.RegularExpressions.RegexOptions
+  p RightToLeft -> bool
+  m CompileToAssembly(System.Text.RegularExpressions.RegexCompilationInfo[], System.Reflection.AssemblyName) -> void [static]
+  m CompileToAssembly(System.Text.RegularExpressions.RegexCompilationInfo[], System.Reflection.AssemblyName, System.Reflection.Emit.CustomAttributeBuilder[]) -> void [static]
+  m CompileToAssembly(System.Text.RegularExpressions.RegexCompilationInfo[], System.Reflection.AssemblyName, System.Reflection.Emit.CustomAttributeBuilder[], string) -> void [static]
+  m Count(System.ReadOnlySpan<char>) -> int
+  m Count(string) -> int
+  m Count(System.ReadOnlySpan<char>, int) -> int
+  m Count(System.ReadOnlySpan<char>, string) -> int [static]
+  m Count(string, string) -> int [static]
+  m Count(System.ReadOnlySpan<char>, string, System.Text.RegularExpressions.RegexOptions) -> int [static]
+  m Count(string, string, System.Text.RegularExpressions.RegexOptions) -> int [static]
+  m Count(System.ReadOnlySpan<char>, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> int [static]
+  m Count(string, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> int [static]
+  m EnumerateMatches(System.ReadOnlySpan<char>) -> System.Text.RegularExpressions.Regex.ValueMatchEnumerator
+  m EnumerateMatches(System.ReadOnlySpan<char>, int) -> System.Text.RegularExpressions.Regex.ValueMatchEnumerator
+  m EnumerateMatches(System.ReadOnlySpan<char>, string) -> System.Text.RegularExpressions.Regex.ValueMatchEnumerator [static]
+  m EnumerateMatches(System.ReadOnlySpan<char>, string, System.Text.RegularExpressions.RegexOptions) -> System.Text.RegularExpressions.Regex.ValueMatchEnumerator [static]
+  m EnumerateMatches(System.ReadOnlySpan<char>, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> System.Text.RegularExpressions.Regex.ValueMatchEnumerator [static]
+  m EnumerateSplits(System.ReadOnlySpan<char>) -> System.Text.RegularExpressions.Regex.ValueSplitEnumerator [since=9]
+  m EnumerateSplits(System.ReadOnlySpan<char>, int) -> System.Text.RegularExpressions.Regex.ValueSplitEnumerator [since=9]
+  m EnumerateSplits(System.ReadOnlySpan<char>, string) -> System.Text.RegularExpressions.Regex.ValueSplitEnumerator [static since=9]
+  m EnumerateSplits(System.ReadOnlySpan<char>, int, int) -> System.Text.RegularExpressions.Regex.ValueSplitEnumerator [since=9]
+  m EnumerateSplits(System.ReadOnlySpan<char>, string, System.Text.RegularExpressions.RegexOptions) -> System.Text.RegularExpressions.Regex.ValueSplitEnumerator [static since=9]
+  m EnumerateSplits(System.ReadOnlySpan<char>, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> System.Text.RegularExpressions.Regex.ValueSplitEnumerator [static since=9]
+  m Escape(string) -> string [static]
+  m GetGroupNames() -> string
+  m GetGroupNumbers() -> int
+  m GroupNameFromNumber(int) -> string
+  m GroupNumberFromName(string) -> int
+  m InitializeReferences() -> void [protected]
   m IsMatch(System.ReadOnlySpan<char>) -> bool [since=7]
+  m IsMatch(string) -> bool
   m IsMatch(System.ReadOnlySpan<char>, int) -> bool [since=7]
-  m Match(string, string) -> System.Text.RegularExpressions.Match [static]
-  m Match(string, string, System.Text.RegularExpressions.RegexOptions) -> System.Text.RegularExpressions.Match [static]
-  m Match(string, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> System.Text.RegularExpressions.Match [static]
+  m IsMatch(System.ReadOnlySpan<char>, string) -> bool [static since=7]
+  m IsMatch(string, int) -> bool
+  m IsMatch(string, string) -> bool [static]
+  m IsMatch(System.ReadOnlySpan<char>, string, System.Text.RegularExpressions.RegexOptions) -> bool [static since=7]
+  m IsMatch(string, string, System.Text.RegularExpressions.RegexOptions) -> bool [static]
+  m IsMatch(System.ReadOnlySpan<char>, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> bool [static since=7]
+  m IsMatch(string, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> bool [static]
   m Match(string) -> System.Text.RegularExpressions.Match
   m Match(string, int) -> System.Text.RegularExpressions.Match
+  m Match(string, string) -> System.Text.RegularExpressions.Match [static]
   m Match(string, int, int) -> System.Text.RegularExpressions.Match
+  m Match(string, string, System.Text.RegularExpressions.RegexOptions) -> System.Text.RegularExpressions.Match [static]
+  m Match(string, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> System.Text.RegularExpressions.Match [static]
+  m Matches(string) -> System.Text.RegularExpressions.MatchCollection
+  m Matches(string, int) -> System.Text.RegularExpressions.MatchCollection
   m Matches(string, string) -> System.Text.RegularExpressions.MatchCollection [static]
   m Matches(string, string, System.Text.RegularExpressions.RegexOptions) -> System.Text.RegularExpressions.MatchCollection [static]
   m Matches(string, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> System.Text.RegularExpressions.MatchCollection [static]
-  m Matches(string) -> System.Text.RegularExpressions.MatchCollection
-  m Matches(string, int) -> System.Text.RegularExpressions.MatchCollection
-  m Escape(string) -> string [static]
+  m Replace(string, string) -> string
+  m Replace(string, System.Text.RegularExpressions.MatchEvaluator) -> string
+  m Replace(string, string, int) -> string
+  m Replace(string, string, string) -> string [static]
+  m Replace(string, string, System.Text.RegularExpressions.MatchEvaluator) -> string [static]
+  m Replace(string, System.Text.RegularExpressions.MatchEvaluator, int) -> string
+  m Replace(string, string, int, int) -> string
+  m Replace(string, string, string, System.Text.RegularExpressions.RegexOptions) -> string [static]
+  m Replace(string, string, System.Text.RegularExpressions.MatchEvaluator, System.Text.RegularExpressions.RegexOptions) -> string [static]
+  m Replace(string, System.Text.RegularExpressions.MatchEvaluator, int, int) -> string
+  m Replace(string, string, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> string [static]
+  m Replace(string, string, System.Text.RegularExpressions.MatchEvaluator, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> string [static]
+  m Split(string) -> string
+  m Split(string, int) -> string
+  m Split(string, string) -> string[] [static]
+  m Split(string, int, int) -> string
+  m Split(string, string, System.Text.RegularExpressions.RegexOptions) -> string[] [static]
+  m Split(string, string, System.Text.RegularExpressions.RegexOptions, System.TimeSpan) -> string[] [static]
+  m ToString() -> string [override]
+  m Unescape(string) -> string [static]
+  m UseOptionC() -> bool [protected]
+  m UseOptionR() -> bool [protected]
+  m ValidateMatchTimeout(System.TimeSpan) -> void [static protected]
 # ---- logging ----
 T Microsoft.Extensions.Logging.LogLevel enum open
 T Microsoft.Extensions.Logging.EventId struct open
@@ -607,10 +1649,181 @@ T System.Security.Cryptography.Rijndael class abstract open : System.Security.Cr
 T System.Security.Cryptography.RijndaelManaged class open : System.Security.Cryptography.Rijndael
 T System.Security.Cryptography.AsymmetricAlgorithm class abstract open : System.Object, System.IDisposable
 T System.Security.Cryptography.RSA class abstract open : System.Security.Cryptography.AsymmetricAlgorithm
+  c () [protected]
+  p KeyExchangeAlgorithm -> string [override]
+  p SignatureAlgorithm -> string [override]
+  m Create() -> System.Security.Cryptography.RSA [static]
+  m Create(int) -> System.Security.Cryptography.RSA [static]
+  m Create(System.Security.Cryptography.RSAParameters) -> System.Security.Cryptography.RSA [static]
+  m Create(string) -> System.Security.Cryptography.RSA [static]
+  m Decrypt(byte[], System.Security.Cryptography.RSAEncryptionPadding) -> byte[] [virtual]
+  m Decrypt(System.ReadOnlySpan<byte>, System.Security.Cryptography.RSAEncryptionPadding) -> byte
+  m Decrypt(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.RSAEncryptionPadding) -> int
+  m DecryptValue(byte[]) -> byte[] [virtual]
+  m Encrypt(byte[], System.Security.Cryptography.RSAEncryptionPadding) -> byte[] [virtual]
+  m Encrypt(System.ReadOnlySpan<byte>, System.Security.Cryptography.RSAEncryptionPadding) -> byte
+  m Encrypt(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.RSAEncryptionPadding) -> int
+  m EncryptValue(byte[]) -> byte[] [virtual]
+  m ExportParameters(bool) -> System.Security.Cryptography.RSAParameters [abstract]
+  m ExportRSAPrivateKey() -> byte[] [virtual since=3]
+  m ExportRSAPrivateKeyPem() -> string
+  m ExportRSAPublicKey() -> byte[] [virtual since=3]
+  m ExportRSAPublicKeyPem() -> string
+  m FromXmlString(string) -> void [override]
+  m GetMaxOutputSize() -> int
+  m HashData(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual protected]
+  m HashData(byte[], int, int, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual protected]
+  m ImportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, out int) -> void [override since=3]
+  m ImportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<char>, System.ReadOnlySpan<byte>, out int) -> void [override since=3]
+  m ImportFromEncryptedPem(System.ReadOnlySpan<char>, System.ReadOnlySpan<byte>) -> void [override since=5]
+  m ImportFromEncryptedPem(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> void [override since=5]
+  m ImportFromPem(System.ReadOnlySpan<char>) -> void [override since=5]
+  m ImportParameters(System.Security.Cryptography.RSAParameters) -> void [abstract]
+  m ImportPkcs8PrivateKey(System.ReadOnlySpan<byte>, out int) -> void [override since=3]
+  m ImportRSAPrivateKey(System.ReadOnlySpan<byte>, out int) -> void [virtual since=3]
+  m ImportRSAPublicKey(System.ReadOnlySpan<byte>, out int) -> void [virtual since=3]
+  m ImportSubjectPublicKeyInfo(System.ReadOnlySpan<byte>, out int) -> void [override since=3]
+  m SignData(byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte
+  m SignData(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte[] [virtual]
+  m SignData(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte
+  m SignData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> int
+  m SignData(byte[], int, int, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte[] [virtual]
+  m SignHash(byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte[] [virtual]
+  m SignHash(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> byte
+  m SignHash(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> int
+  m ToXmlString(bool) -> string [override]
+  m TryDecrypt(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.RSAEncryptionPadding, out int) -> bool [virtual since=3]
+  m TryEncrypt(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.RSAEncryptionPadding, out int) -> bool [virtual since=3]
+  m TryExportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<byte>, System.Security.Cryptography.PbeParameters, System.Span<byte>, out int) -> bool [override since=3]
+  m TryExportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<char>, System.Security.Cryptography.PbeParameters, System.Span<byte>, out int) -> bool [override since=3]
+  m TryExportPkcs8PrivateKey(System.Span<byte>, out int) -> bool [override since=3]
+  m TryExportRSAPrivateKey(System.Span<byte>, out int) -> bool [virtual since=3]
+  m TryExportRSAPrivateKeyPem(System.Span<char>, out int) -> bool
+  m TryExportRSAPublicKey(System.Span<byte>, out int) -> bool [virtual since=3]
+  m TryExportRSAPublicKeyPem(System.Span<char>, out int) -> bool
+  m TryExportSubjectPublicKeyInfo(System.Span<byte>, out int) -> bool [override since=3]
+  m TryHashData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, out int) -> bool [virtual protected since=3]
+  m TrySignData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding, out int) -> bool [virtual since=3]
+  m TrySignHash(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding, out int) -> bool [virtual since=3]
+  m VerifyData(byte[], byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> bool
+  m VerifyData(System.IO.Stream, byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> bool
+  m VerifyData(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> bool [virtual since=3]
+  m VerifyData(byte[], int, int, byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> bool [virtual]
+  m VerifyHash(byte[], byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> bool [virtual]
+  m VerifyHash(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.RSASignaturePadding) -> bool [virtual since=3]
 T System.Security.Cryptography.RSACryptoServiceProvider class open : System.Security.Cryptography.RSA
 T System.Security.Cryptography.DSA class abstract open : System.Security.Cryptography.AsymmetricAlgorithm
+  c () [protected]
+  m Create() -> System.Security.Cryptography.DSA [static]
+  m Create(int) -> System.Security.Cryptography.DSA [static]
+  m Create(System.Security.Cryptography.DSAParameters) -> System.Security.Cryptography.DSA [static]
+  m Create(string) -> System.Security.Cryptography.DSA [static]
+  m CreateSignature(byte[]) -> byte[] [abstract]
+  m CreateSignature(byte[], System.Security.Cryptography.DSASignatureFormat) -> byte[] [since=5]
+  m CreateSignatureCore(System.ReadOnlySpan<byte>, System.Security.Cryptography.DSASignatureFormat) -> byte[] [virtual protected since=5]
+  m ExportParameters(bool) -> System.Security.Cryptography.DSAParameters [abstract]
+  m FromXmlString(string) -> void [override]
+  m GetMaxSignatureSize(System.Security.Cryptography.DSASignatureFormat) -> int [since=5]
+  m HashData(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual protected]
+  m HashData(byte[], int, int, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual protected]
+  m ImportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, out int) -> void [override since=3]
+  m ImportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<char>, System.ReadOnlySpan<byte>, out int) -> void [override since=3]
+  m ImportFromEncryptedPem(System.ReadOnlySpan<char>, System.ReadOnlySpan<byte>) -> void [override since=5]
+  m ImportFromEncryptedPem(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> void [override since=5]
+  m ImportFromPem(System.ReadOnlySpan<char>) -> void [override since=5]
+  m ImportParameters(System.Security.Cryptography.DSAParameters) -> void [abstract]
+  m ImportPkcs8PrivateKey(System.ReadOnlySpan<byte>, out int) -> void [override since=3]
+  m ImportSubjectPublicKeyInfo(System.ReadOnlySpan<byte>, out int) -> void [override since=3]
+  m SignData(byte[], System.Security.Cryptography.HashAlgorithmName) -> byte
+  m SignData(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual]
+  m SignData(byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [since=5]
+  m SignData(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [since=5]
+  m SignData(byte[], int, int, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual]
+  m SignData(byte[], int, int, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [since=5]
+  m SignDataCore(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [virtual protected since=5]
+  m SignDataCore(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [virtual protected since=5]
+  m ToXmlString(bool) -> string [override]
+  m TryCreateSignature(System.ReadOnlySpan<byte>, System.Span<byte>, out int) -> bool [virtual since=3]
+  m TryCreateSignature(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.DSASignatureFormat, out int) -> bool [since=5]
+  m TryCreateSignatureCore(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.DSASignatureFormat, out int) -> bool [virtual protected since=5]
+  m TryExportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<byte>, System.Security.Cryptography.PbeParameters, System.Span<byte>, out int) -> bool [override since=3]
+  m TryExportEncryptedPkcs8PrivateKey(System.ReadOnlySpan<char>, System.Security.Cryptography.PbeParameters, System.Span<byte>, out int) -> bool [override since=3]
+  m TryExportPkcs8PrivateKey(System.Span<byte>, out int) -> bool [override since=3]
+  m TryExportSubjectPublicKeyInfo(System.Span<byte>, out int) -> bool [override since=3]
+  m TryHashData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, out int) -> bool [virtual protected since=3]
+  m TrySignData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, out int) -> bool [virtual since=3]
+  m TrySignData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat, out int) -> bool [since=5]
+  m TrySignDataCore(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat, out int) -> bool [virtual protected since=5]
+  m VerifyData(byte[], byte[], System.Security.Cryptography.HashAlgorithmName) -> bool
+  m VerifyData(System.IO.Stream, byte[], System.Security.Cryptography.HashAlgorithmName) -> bool [virtual]
+  m VerifyData(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName) -> bool [virtual since=3]
+  m VerifyData(byte[], byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> bool [since=5]
+  m VerifyData(System.IO.Stream, byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> bool [since=5]
+  m VerifyData(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> bool [since=5]
+  m VerifyData(byte[], int, int, byte[], System.Security.Cryptography.HashAlgorithmName) -> bool [virtual]
+  m VerifyData(byte[], int, int, byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> bool [since=5]
+  m VerifyDataCore(System.IO.Stream, System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> bool [virtual protected since=5]
+  m VerifyDataCore(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> bool [virtual protected since=5]
+  m VerifySignature(byte[], byte[]) -> bool [abstract]
+  m VerifySignature(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>) -> bool [virtual since=3]
+  m VerifySignature(byte[], byte[], System.Security.Cryptography.DSASignatureFormat) -> bool [since=5]
+  m VerifySignature(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, System.Security.Cryptography.DSASignatureFormat) -> bool [since=5]
+  m VerifySignatureCore(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, System.Security.Cryptography.DSASignatureFormat) -> bool [virtual protected since=5]
 T System.Security.Cryptography.DSACryptoServiceProvider class open : System.Security.Cryptography.DSA
 T System.Security.Cryptography.ECDsa class abstract open : System.Security.Cryptography.AsymmetricAlgorithm
+  c () [protected]
+  p KeyExchangeAlgorithm -> string [override]
+  p SignatureAlgorithm -> string [override]
+  m Create() -> System.Security.Cryptography.ECDsa [static]
+  m Create(System.Security.Cryptography.ECCurve) -> System.Security.Cryptography.ECDsa [static]
+  m Create(System.Security.Cryptography.ECParameters) -> System.Security.Cryptography.ECDsa [static]
+  m Create(string) -> System.Security.Cryptography.ECDsa [static]
+  m FromXmlString(string) -> void [override since=3]
+  m GetMaxSignatureSize(System.Security.Cryptography.DSASignatureFormat) -> int [since=5]
+  m HashData(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual protected]
+  m HashData(byte[], int, int, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual protected]
+  m SignData(byte[], System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual]
+  m SignData(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual]
+  m SignData(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName) -> byte
+  m SignData(byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [since=5]
+  m SignData(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [since=5]
+  m SignData(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte
+  m SignData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName) -> int
+  m SignData(byte[], int, int, System.Security.Cryptography.HashAlgorithmName) -> byte[] [virtual]
+  m SignData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> int
+  m SignData(byte[], int, int, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [since=5]
+  m SignDataCore(System.IO.Stream, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [virtual protected since=5]
+  m SignDataCore(System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> byte[] [virtual protected since=5]
+  m SignHash(byte[]) -> byte[] [abstract]
+  m SignHash(System.ReadOnlySpan<byte>) -> byte
+  m SignHash(byte[], System.Security.Cryptography.DSASignatureFormat) -> byte[] [since=5]
+  m SignHash(System.ReadOnlySpan<byte>, System.Security.Cryptography.DSASignatureFormat) -> byte
+  m SignHash(System.ReadOnlySpan<byte>, System.Span<byte>) -> int
+  m SignHash(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.DSASignatureFormat) -> int
+  m SignHashCore(System.ReadOnlySpan<byte>, System.Security.Cryptography.DSASignatureFormat) -> byte[] [virtual protected since=5]
+  m ToXmlString(bool) -> string [override since=3]
+  m TryHashData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, out int) -> bool [virtual protected since=3]
+  m TrySignData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, out int) -> bool [virtual since=3]
+  m TrySignData(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat, out int) -> bool [since=5]
+  m TrySignDataCore(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat, out int) -> bool [virtual protected since=5]
+  m TrySignHash(System.ReadOnlySpan<byte>, System.Span<byte>, out int) -> bool [virtual since=3]
+  m TrySignHash(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.DSASignatureFormat, out int) -> bool [since=5]
+  m TrySignHashCore(System.ReadOnlySpan<byte>, System.Span<byte>, System.Security.Cryptography.DSASignatureFormat, out int) -> bool [virtual protected since=5]
+  m VerifyData(byte[], byte[], System.Security.Cryptography.HashAlgorithmName) -> bool
+  m VerifyData(System.IO.Stream, byte[], System.Security.Cryptography.HashAlgorithmName) -> bool
+  m VerifyData(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName) -> bool [virtual since=3]
+  m VerifyData(byte[], byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> bool [since=5]
+  m VerifyData(System.IO.Stream, byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> bool [since=5]
+  m VerifyData(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> bool [since=5]
+  m VerifyData(byte[], int, int, byte[], System.Security.Cryptography.HashAlgorithmName) -> bool [virtual]
+  m VerifyData(byte[], int, int, byte[], System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> bool [since=5]
+  m VerifyDataCore(System.IO.Stream, System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> bool [virtual protected since=5]
+  m VerifyDataCore(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, System.Security.Cryptography.HashAlgorithmName, System.Security.Cryptography.DSASignatureFormat) -> bool [virtual protected since=5]
+  m VerifyHash(byte[], byte[]) -> bool [abstract]
+  m VerifyHash(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>) -> bool [virtual since=3]
+  m VerifyHash(byte[], byte[], System.Security.Cryptography.DSASignatureFormat) -> bool [since=5]
+  m VerifyHash(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, System.Security.Cryptography.DSASignatureFormat) -> bool [since=5]
+  m VerifyHashCore(System.ReadOnlySpan<byte>, System.ReadOnlySpan<byte>, System.Security.Cryptography.DSASignatureFormat) -> bool [virtual protected since=5]
 T System.Security.Cryptography.RandomNumberGenerator class abstract open : System.Object, System.IDisposable
 T System.Security.Cryptography.RNGCryptoServiceProvider class open : System.Security.Cryptography.RandomNumberGenerator
 T System.Security.Cryptography.DeriveBytes class abstract open : System.Object, System.IDisposable
@@ -657,21 +1870,66 @@ T System.Xml.XmlNode class abstract open : System.Object
   m SelectSingleNode(string, System.Xml.XmlNamespaceManager) -> System.Xml.XmlNode
 T System.Xml.XmlDocument class open : System.Xml.XmlNode
   c ()
+  c (System.Xml.XmlImplementation) [protected]
   c (System.Xml.XmlNameTable)
-  c (System.Xml.XmlImplementation)
-  p XmlResolver -> System.Xml.XmlResolver [virtual]
+  p BaseURI -> string [override]
   p DocumentElement -> System.Xml.XmlElement
   p DocumentType -> System.Xml.XmlDocumentType [virtual]
   p Implementation -> System.Xml.XmlImplementation
+  p InnerText -> string [override]
   p InnerXml -> string [override]
-  p PreserveWhitespace -> bool
+  p IsReadOnly -> bool [override]
+  p LocalName -> string [override]
+  p Name -> string [override]
   p NameTable -> System.Xml.XmlNameTable
+  p NodeType -> System.Xml.XmlNodeType [override]
+  p OwnerDocument -> System.Xml.XmlDocument [override]
+  p ParentNode -> System.Xml.XmlNode [override]
+  p PreserveWhitespace -> bool
+  p SchemaInfo -> System.Xml.Schema.IXmlSchemaInfo [override]
   p Schemas -> System.Xml.Schema.XmlSchemaSet
+  p XmlResolver -> System.Xml.XmlResolver [virtual]
+  m CloneNode(bool) -> System.Xml.XmlNode [override]
+  m CreateAttribute(string) -> System.Xml.XmlAttribute
+  m CreateAttribute(string, string) -> System.Xml.XmlAttribute
+  m CreateAttribute(string, string, string) -> System.Xml.XmlAttribute [virtual]
+  m CreateCDataSection(string) -> System.Xml.XmlCDataSection [virtual]
+  m CreateComment(string) -> System.Xml.XmlComment [virtual]
+  m CreateDefaultAttribute(string, string, string) -> System.Xml.XmlAttribute [virtual protected]
+  m CreateDocumentFragment() -> System.Xml.XmlDocumentFragment [virtual]
+  m CreateDocumentType(string, string, string, string) -> System.Xml.XmlDocumentType [virtual]
+  m CreateElement(string) -> System.Xml.XmlElement
+  m CreateElement(string, string) -> System.Xml.XmlElement
+  m CreateElement(string, string, string) -> System.Xml.XmlElement [virtual]
+  m CreateEntityReference(string) -> System.Xml.XmlEntityReference [virtual]
+  m CreateNavigator() -> System.Xml.XPath.XPathNavigator [override]
+  m CreateNavigator(System.Xml.XmlNode) -> System.Xml.XPath.XPathNavigator [virtual protected]
+  m CreateNode(string, string, string) -> System.Xml.XmlNode [virtual]
+  m CreateNode(System.Xml.XmlNodeType, string, string) -> System.Xml.XmlNode [virtual]
+  m CreateNode(System.Xml.XmlNodeType, string, string, string) -> System.Xml.XmlNode [virtual]
+  m CreateProcessingInstruction(string, string) -> System.Xml.XmlProcessingInstruction [virtual]
+  m CreateSignificantWhitespace(string) -> System.Xml.XmlSignificantWhitespace [virtual]
+  m CreateTextNode(string) -> System.Xml.XmlText [virtual]
+  m CreateWhitespace(string) -> System.Xml.XmlWhitespace [virtual]
+  m CreateXmlDeclaration(string, string, string) -> System.Xml.XmlDeclaration [virtual]
+  m GetElementById(string) -> System.Xml.XmlElement [virtual]
+  m GetElementsByTagName(string) -> System.Xml.XmlNodeList [virtual]
+  m GetElementsByTagName(string, string) -> System.Xml.XmlNodeList [virtual]
+  m ImportNode(System.Xml.XmlNode, bool) -> System.Xml.XmlNode [virtual]
   m Load(System.IO.Stream) -> void [virtual]
-  m Load(string) -> void [virtual]
   m Load(System.IO.TextReader) -> void [virtual]
+  m Load(string) -> void [virtual]
   m Load(System.Xml.XmlReader) -> void [virtual]
   m LoadXml(string) -> void [virtual]
+  m ReadNode(System.Xml.XmlReader) -> System.Xml.XmlNode [virtual]
+  m Save(System.IO.Stream) -> void [virtual]
+  m Save(System.IO.TextWriter) -> void [virtual]
+  m Save(string) -> void [virtual]
+  m Save(System.Xml.XmlWriter) -> void [virtual]
+  m Validate(System.Xml.Schema.ValidationEventHandler) -> void
+  m Validate(System.Xml.Schema.ValidationEventHandler, System.Xml.XmlNode) -> void
+  m WriteContentTo(System.Xml.XmlWriter) -> void [override]
+  m WriteTo(System.Xml.XmlWriter) -> void [override]
 T System.Xml.XmlResolver class abstract open : System.Object
   c ()
   p Credentials
@@ -682,19 +1940,137 @@ T System.Xml.XmlUrlResolver class open : System.Xml.XmlResolver
   m GetEntity(System.Uri, string, System.Type) -> object [override]
   m ResolveUri(System.Uri, string) -> System.Uri [override]
 T System.Xml.XmlReader class abstract open : System.Object, System.IDisposable
+  c () [protected]
+  p AttributeCount -> int [abstract]
+  p BaseURI -> string [abstract]
+  p CanReadBinaryContent -> bool [virtual]
+  p CanReadValueChunk -> bool [virtual]
+  p CanResolveEntity -> bool [virtual]
+  p Depth -> int [abstract]
+  p EOF -> bool [abstract]
+  p HasAttributes -> bool [virtual]
+  p HasValue -> bool [virtual]
+  p IsDefault -> bool [virtual]
+  p IsEmptyElement -> bool [abstract]
+  p LocalName -> string [abstract]
+  p Name -> string [virtual]
+  p NamespaceURI -> string [abstract]
+  p NameTable -> System.Xml.XmlNameTable [abstract]
+  p NodeType -> System.Xml.XmlNodeType [abstract]
+  p Prefix -> string [abstract]
+  p QuoteChar -> char [virtual]
+  p ReadState -> System.Xml.ReadState [abstract]
+  p SchemaInfo -> System.Xml.Schema.IXmlSchemaInfo [virtual]
+  p Settings -> System.Xml.XmlReaderSettings [virtual]
+  p Value -> string [abstract]
+  p ValueType -> System.Type [virtual]
+  p XmlLang -> string [virtual]
+  p XmlSpace -> System.Xml.XmlSpace [virtual]
+  m Close() -> void [virtual]
   m Create(System.IO.Stream) -> System.Xml.XmlReader [static]
+  m Create(System.IO.TextReader) -> System.Xml.XmlReader [static]
+  m Create(string) -> System.Xml.XmlReader [static]
   m Create(System.IO.Stream, System.Xml.XmlReaderSettings) -> System.Xml.XmlReader [static]
+  m Create(System.IO.TextReader, System.Xml.XmlReaderSettings) -> System.Xml.XmlReader [static]
+  m Create(string, System.Xml.XmlReaderSettings) -> System.Xml.XmlReader [static]
+  m Create(System.Xml.XmlReader, System.Xml.XmlReaderSettings) -> System.Xml.XmlReader [static]
   m Create(System.IO.Stream, System.Xml.XmlReaderSettings, string) -> System.Xml.XmlReader [static]
   m Create(System.IO.Stream, System.Xml.XmlReaderSettings, System.Xml.XmlParserContext) -> System.Xml.XmlReader [static]
-  m Create(string) -> System.Xml.XmlReader [static]
-  m Create(string, System.Xml.XmlReaderSettings) -> System.Xml.XmlReader [static]
-  m Create(string, System.Xml.XmlReaderSettings, System.Xml.XmlParserContext) -> System.Xml.XmlReader [static]
-  m Create(System.IO.TextReader) -> System.Xml.XmlReader [static]
-  m Create(System.IO.TextReader, System.Xml.XmlReaderSettings) -> System.Xml.XmlReader [static]
   m Create(System.IO.TextReader, System.Xml.XmlReaderSettings, string) -> System.Xml.XmlReader [static]
   m Create(System.IO.TextReader, System.Xml.XmlReaderSettings, System.Xml.XmlParserContext) -> System.Xml.XmlReader [static]
-  m Create(System.Xml.XmlReader, System.Xml.XmlReaderSettings) -> System.Xml.XmlReader [static]
-  p Settings -> System.Xml.XmlReaderSettings [virtual]
+  m Create(string, System.Xml.XmlReaderSettings, System.Xml.XmlParserContext) -> System.Xml.XmlReader [static]
+  m Dispose() -> void
+  m Dispose(bool) -> void [virtual protected]
+  m GetAttribute(int) -> string [abstract]
+  m GetAttribute(string) -> string [abstract]
+  m GetAttribute(string, string) -> string [abstract]
+  m GetValueAsync() -> System.Threading.Tasks.Task<string> [virtual]
+  m IsName(string) -> bool [static]
+  m IsNameToken(string) -> bool [static]
+  m IsStartElement() -> bool [virtual]
+  m IsStartElement(string) -> bool [virtual]
+  m IsStartElement(string, string) -> bool [virtual]
+  m LookupNamespace(string) -> string [abstract]
+  m MoveToAttribute(int) -> void [virtual]
+  m MoveToAttribute(string) -> bool [abstract]
+  m MoveToAttribute(string, string) -> bool [abstract]
+  m MoveToContent() -> System.Xml.XmlNodeType [virtual]
+  m MoveToContentAsync() -> System.Threading.Tasks.Task<System.Xml.XmlNodeType> [virtual]
+  m MoveToElement() -> bool [abstract]
+  m MoveToFirstAttribute() -> bool [abstract]
+  m MoveToNextAttribute() -> bool [abstract]
+  m Read() -> bool [abstract]
+  m ReadAsync() -> System.Threading.Tasks.Task<bool> [virtual]
+  m ReadAttributeValue() -> bool [abstract]
+  m ReadContentAs(System.Type, System.Xml.IXmlNamespaceResolver) -> object [virtual]
+  m ReadContentAsAsync(System.Type, System.Xml.IXmlNamespaceResolver) -> System.Threading.Tasks.Task<object> [virtual]
+  m ReadContentAsBase64(byte[], int, int) -> int [virtual]
+  m ReadContentAsBase64Async(byte[], int, int) -> System.Threading.Tasks.Task<int> [virtual]
+  m ReadContentAsBinHex(byte[], int, int) -> int [virtual]
+  m ReadContentAsBinHexAsync(byte[], int, int) -> System.Threading.Tasks.Task<int> [virtual]
+  m ReadContentAsBoolean() -> bool [virtual]
+  m ReadContentAsDateTime() -> System.DateTime [virtual]
+  m ReadContentAsDateTimeOffset() -> System.DateTimeOffset [virtual]
+  m ReadContentAsDecimal() -> decimal [virtual]
+  m ReadContentAsDouble() -> double [virtual]
+  m ReadContentAsFloat() -> float [virtual]
+  m ReadContentAsInt() -> int [virtual]
+  m ReadContentAsLong() -> long [virtual]
+  m ReadContentAsObject() -> object [virtual]
+  m ReadContentAsObjectAsync() -> System.Threading.Tasks.Task<object> [virtual]
+  m ReadContentAsString() -> string [virtual]
+  m ReadContentAsStringAsync() -> System.Threading.Tasks.Task<string> [virtual]
+  m ReadElementContentAs(System.Type, System.Xml.IXmlNamespaceResolver) -> object [virtual]
+  m ReadElementContentAs(System.Type, System.Xml.IXmlNamespaceResolver, string, string) -> object [virtual]
+  m ReadElementContentAsAsync(System.Type, System.Xml.IXmlNamespaceResolver) -> System.Threading.Tasks.Task<object> [virtual]
+  m ReadElementContentAsBase64(byte[], int, int) -> int [virtual]
+  m ReadElementContentAsBase64Async(byte[], int, int) -> System.Threading.Tasks.Task<int> [virtual]
+  m ReadElementContentAsBinHex(byte[], int, int) -> int [virtual]
+  m ReadElementContentAsBinHexAsync(byte[], int, int) -> System.Threading.Tasks.Task<int> [virtual]
+  m ReadElementContentAsBoolean() -> bool [virtual]
+  m ReadElementContentAsBoolean(string, string) -> bool [virtual]
+  m ReadElementContentAsDateTime() -> System.DateTime [virtual]
+  m ReadElementContentAsDateTime(string, string) -> System.DateTime [virtual]
+  m ReadElementContentAsDecimal() -> decimal [virtual]
+  m ReadElementContentAsDecimal(string, string) -> decimal [virtual]
+  m ReadElementContentAsDouble() -> double [virtual]
+  m ReadElementContentAsDouble(string, string) -> double [virtual]
+  m ReadElementContentAsFloat() -> float [virtual]
+  m ReadElementContentAsFloat(string, string) -> float [virtual]
+  m ReadElementContentAsInt() -> int [virtual]
+  m ReadElementContentAsInt(string, string) -> int [virtual]
+  m ReadElementContentAsLong() -> long [virtual]
+  m ReadElementContentAsLong(string, string) -> long [virtual]
+  m ReadElementContentAsObject() -> object [virtual]
+  m ReadElementContentAsObject(string, string) -> object [virtual]
+  m ReadElementContentAsObjectAsync() -> System.Threading.Tasks.Task<object> [virtual]
+  m ReadElementContentAsString() -> string [virtual]
+  m ReadElementContentAsString(string, string) -> string [virtual]
+  m ReadElementContentAsStringAsync() -> System.Threading.Tasks.Task<string> [virtual]
+  m ReadElementString() -> string [virtual]
+  m ReadElementString(string) -> string [virtual]
+  m ReadElementString(string, string) -> string [virtual]
+  m ReadEndElement() -> void [virtual]
+  m ReadInnerXml() -> string [virtual]
+  m ReadInnerXmlAsync() -> System.Threading.Tasks.Task<string> [virtual]
+  m ReadOuterXml() -> string [virtual]
+  m ReadOuterXmlAsync() -> System.Threading.Tasks.Task<string> [virtual]
+  m ReadStartElement() -> void [virtual]
+  m ReadStartElement(string) -> void [virtual]
+  m ReadStartElement(string, string) -> void [virtual]
+  m ReadString() -> string [virtual]
+  m ReadSubtree() -> System.Xml.XmlReader [virtual]
+  m ReadToDescendant(string) -> bool [virtual]
+  m ReadToDescendant(string, string) -> bool [virtual]
+  m ReadToFollowing(string) -> bool [virtual]
+  m ReadToFollowing(string, string) -> bool [virtual]
+  m ReadToNextSibling(string) -> bool [virtual]
+  m ReadToNextSibling(string, string) -> bool [virtual]
+  m ReadValueChunk(char[], int, int) -> int [virtual]
+  m ReadValueChunkAsync(char[], int, int) -> System.Threading.Tasks.Task<int> [virtual]
+  m ResolveEntity() -> void [abstract]
+  m Skip() -> void [virtual]
+  m SkipAsync() -> System.Threading.Tasks.Task [virtual]
 T System.Xml.XmlTextReader class open : System.Xml.XmlReader
   c ()
   c (System.IO.Stream)
@@ -739,7 +2115,204 @@ T System.Xml.Xsl.XslCompiledTransform class open : System.Object
   m Load(System.Xml.XPath.IXPathNavigable) -> void
   m Load(System.Xml.XPath.IXPathNavigable, System.Xml.Xsl.XsltSettings, System.Xml.XmlResolver) -> void
 T System.Data.DataSet class open : System.Object
+  c ()
+  c (string)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext, bool) [protected]
+  p CaseSensitive -> bool
+  p DataSetName -> string
+  p DefaultViewManager -> System.Data.DataViewManager
+  p EnforceConstraints -> bool
+  p ExtendedProperties -> System.Data.PropertyCollection
+  p HasErrors -> bool
+  p IsInitialized -> bool
+  p Locale -> System.Globalization.CultureInfo
+  p Namespace -> string
+  p Prefix -> string
+  p Relations -> System.Data.DataRelationCollection
+  p RemotingFormat -> System.Data.SerializationFormat
+  p SchemaSerializationMode -> System.Data.SchemaSerializationMode [virtual]
+  p Site -> System.ComponentModel.ISite [override]
+  p Tables -> System.Data.DataTableCollection
+  m AcceptChanges() -> void
+  m BeginInit() -> void
+  m Clear() -> void
+  m Clone() -> System.Data.DataSet [virtual]
+  m Copy() -> System.Data.DataSet
+  m CreateDataReader() -> System.Data.DataTableReader
+  m CreateDataReader(params System.Data.DataTable[]) -> System.Data.DataTableReader
+  m DetermineSchemaSerializationMode(System.Xml.XmlReader) -> System.Data.SchemaSerializationMode [protected]
+  m DetermineSchemaSerializationMode(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> System.Data.SchemaSerializationMode [protected]
+  m EndInit() -> void
+  m GetChanges() -> System.Data.DataSet
+  m GetChanges(System.Data.DataRowState) -> System.Data.DataSet
+  m GetDataSetSchema(System.Xml.Schema.XmlSchemaSet) -> System.Xml.Schema.XmlSchemaComplexType [static]
+  m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [virtual]
+  m GetSchemaSerializable() -> System.Xml.Schema.XmlSchema [virtual protected]
+  m GetSerializationData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [protected]
+  m GetXml() -> string
+  m GetXmlSchema() -> string
+  m HasChanges() -> bool
+  m HasChanges(System.Data.DataRowState) -> bool
+  m InferXmlSchema(System.IO.Stream, string[]) -> void
+  m InferXmlSchema(System.IO.TextReader, string[]) -> void
+  m InferXmlSchema(string, string[]) -> void
+  m InferXmlSchema(System.Xml.XmlReader, string[]) -> void
+  m InitializeDerivedDataSet() -> void [virtual protected]
+  m IsBinarySerialized(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> bool [protected]
+  m Load(System.Data.IDataReader, System.Data.LoadOption, params System.Data.DataTable[]) -> void
+  m Load(System.Data.IDataReader, System.Data.LoadOption, params string[]) -> void
+  m Load(System.Data.IDataReader, System.Data.LoadOption, System.Data.FillErrorEventHandler, params System.Data.DataTable[]) -> void [virtual]
+  m Merge(System.Data.DataRow[]) -> void
+  m Merge(System.Data.DataSet) -> void
+  m Merge(System.Data.DataTable) -> void
+  m Merge(System.Data.DataSet, bool) -> void
+  m Merge(System.Data.DataRow[], bool, System.Data.MissingSchemaAction) -> void
+  m Merge(System.Data.DataSet, bool, System.Data.MissingSchemaAction) -> void
+  m Merge(System.Data.DataTable, bool, System.Data.MissingSchemaAction) -> void
+  m OnPropertyChanging(System.ComponentModel.PropertyChangedEventArgs) -> void [virtual protected]
+  m OnRemoveRelation(System.Data.DataRelation) -> void [virtual protected]
+  m OnRemoveTable(System.Data.DataTable) -> void [virtual protected]
+  m RaisePropertyChanging(string) -> void [protected]
+  m ReadXml(System.IO.Stream) -> System.Data.XmlReadMode
+  m ReadXml(System.IO.TextReader) -> System.Data.XmlReadMode
+  m ReadXml(string) -> System.Data.XmlReadMode
+  m ReadXml(System.Xml.XmlReader) -> System.Data.XmlReadMode
+  m ReadXml(System.IO.Stream, System.Data.XmlReadMode) -> System.Data.XmlReadMode
+  m ReadXml(System.IO.TextReader, System.Data.XmlReadMode) -> System.Data.XmlReadMode
+  m ReadXml(string, System.Data.XmlReadMode) -> System.Data.XmlReadMode
+  m ReadXml(System.Xml.XmlReader, System.Data.XmlReadMode) -> System.Data.XmlReadMode
+  m ReadXmlSchema(System.IO.Stream) -> void
+  m ReadXmlSchema(System.IO.TextReader) -> void
+  m ReadXmlSchema(string) -> void
+  m ReadXmlSchema(System.Xml.XmlReader) -> void
+  m ReadXmlSerializable(System.Xml.XmlReader) -> void [virtual protected]
+  m RejectChanges() -> void [virtual]
+  m Reset() -> void [virtual]
+  m ShouldSerializeRelations() -> bool [virtual protected]
+  m ShouldSerializeTables() -> bool [virtual protected]
+  m WriteXml(System.IO.Stream) -> void
+  m WriteXml(System.IO.TextWriter) -> void
+  m WriteXml(string) -> void
+  m WriteXml(System.Xml.XmlWriter) -> void
+  m WriteXml(System.IO.Stream, System.Data.XmlWriteMode) -> void
+  m WriteXml(System.IO.TextWriter, System.Data.XmlWriteMode) -> void
+  m WriteXml(string, System.Data.XmlWriteMode) -> void
+  m WriteXml(System.Xml.XmlWriter, System.Data.XmlWriteMode) -> void
+  m WriteXmlSchema(System.IO.Stream) -> void
+  m WriteXmlSchema(System.IO.TextWriter) -> void
+  m WriteXmlSchema(string) -> void
+  m WriteXmlSchema(System.Xml.XmlWriter) -> void
+  m WriteXmlSchema(System.IO.Stream, System.Converter<System.Type,string>) -> void
+  m WriteXmlSchema(System.IO.TextWriter, System.Converter<System.Type,string>) -> void
+  m WriteXmlSchema(string, System.Converter<System.Type,string>) -> void
+  m WriteXmlSchema(System.Xml.XmlWriter, System.Converter<System.Type,string>) -> void
 T System.Data.DataTable class open : System.Object
+  c ()
+  c (string)
+  c (System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) [protected]
+  c (string, string)
+  p CaseSensitive -> bool
+  p ChildRelations -> System.Data.DataRelationCollection
+  p Columns -> System.Data.DataColumnCollection
+  p Constraints -> System.Data.ConstraintCollection
+  p DataSet -> System.Data.DataSet
+  p DefaultView -> System.Data.DataView
+  p DisplayExpression -> string
+  p ExtendedProperties -> System.Data.PropertyCollection
+  p HasErrors -> bool
+  p IsInitialized -> bool
+  p Locale -> System.Globalization.CultureInfo
+  p MinimumCapacity -> int
+  p Namespace -> string
+  p ParentRelations -> System.Data.DataRelationCollection
+  p Prefix -> string
+  p PrimaryKey -> System.Data.DataColumn
+  p RemotingFormat -> System.Data.SerializationFormat
+  p Rows -> System.Data.DataRowCollection
+  p Site -> System.ComponentModel.ISite [override]
+  p TableName -> string
+  m AcceptChanges() -> void
+  m BeginInit() -> void [virtual]
+  m BeginLoadData() -> void
+  m Clear() -> void
+  m Clone() -> System.Data.DataTable [virtual]
+  m Compute(string, string) -> object
+  m Copy() -> System.Data.DataTable
+  m CreateDataReader() -> System.Data.DataTableReader
+  m CreateInstance() -> System.Data.DataTable [virtual protected]
+  m EndInit() -> void [virtual]
+  m EndLoadData() -> void
+  m GetChanges() -> System.Data.DataTable
+  m GetChanges(System.Data.DataRowState) -> System.Data.DataTable
+  m GetDataTableSchema(System.Xml.Schema.XmlSchemaSet) -> System.Xml.Schema.XmlSchemaComplexType [static]
+  m GetErrors() -> System.Data.DataRow
+  m GetObjectData(System.Runtime.Serialization.SerializationInfo, System.Runtime.Serialization.StreamingContext) -> void [virtual]
+  m GetRowType() -> System.Type [virtual protected]
+  m GetSchema() -> System.Xml.Schema.XmlSchema [virtual protected]
+  m ImportRow(System.Data.DataRow) -> void
+  m Load(System.Data.IDataReader) -> void
+  m Load(System.Data.IDataReader, System.Data.LoadOption) -> void
+  m Load(System.Data.IDataReader, System.Data.LoadOption, System.Data.FillErrorEventHandler) -> void [virtual]
+  m LoadDataRow(object[], bool) -> System.Data.DataRow
+  m LoadDataRow(object[], System.Data.LoadOption) -> System.Data.DataRow
+  m Merge(System.Data.DataTable) -> void
+  m Merge(System.Data.DataTable, bool) -> void
+  m Merge(System.Data.DataTable, bool, System.Data.MissingSchemaAction) -> void
+  m NewRow() -> System.Data.DataRow
+  m NewRowArray(int) -> System.Data.DataRow[] [protected]
+  m NewRowFromBuilder(System.Data.DataRowBuilder) -> System.Data.DataRow [virtual protected]
+  m OnColumnChanged(System.Data.DataColumnChangeEventArgs) -> void [virtual protected]
+  m OnColumnChanging(System.Data.DataColumnChangeEventArgs) -> void [virtual protected]
+  m OnPropertyChanging(System.ComponentModel.PropertyChangedEventArgs) -> void [virtual protected]
+  m OnRemoveColumn(System.Data.DataColumn) -> void [virtual protected]
+  m OnRowChanged(System.Data.DataRowChangeEventArgs) -> void [virtual protected]
+  m OnRowChanging(System.Data.DataRowChangeEventArgs) -> void [virtual protected]
+  m OnRowDeleted(System.Data.DataRowChangeEventArgs) -> void [virtual protected]
+  m OnRowDeleting(System.Data.DataRowChangeEventArgs) -> void [virtual protected]
+  m OnTableCleared(System.Data.DataTableClearEventArgs) -> void [virtual protected]
+  m OnTableClearing(System.Data.DataTableClearEventArgs) -> void [virtual protected]
+  m OnTableNewRow(System.Data.DataTableNewRowEventArgs) -> void [virtual protected]
+  m ReadXml(System.IO.Stream) -> System.Data.XmlReadMode
+  m ReadXml(System.IO.TextReader) -> System.Data.XmlReadMode
+  m ReadXml(string) -> System.Data.XmlReadMode
+  m ReadXml(System.Xml.XmlReader) -> System.Data.XmlReadMode
+  m ReadXmlSchema(System.IO.Stream) -> void
+  m ReadXmlSchema(System.IO.TextReader) -> void
+  m ReadXmlSchema(string) -> void
+  m ReadXmlSchema(System.Xml.XmlReader) -> void
+  m ReadXmlSerializable(System.Xml.XmlReader) -> void [virtual protected]
+  m RejectChanges() -> void
+  m Reset() -> void [virtual]
+  m Select() -> System.Data.DataRow
+  m Select(string) -> System.Data.DataRow
+  m Select(string, string) -> System.Data.DataRow
+  m Select(string, string, System.Data.DataViewRowState) -> System.Data.DataRow
+  m ToString() -> string [override]
+  m WriteXml(System.IO.Stream) -> void
+  m WriteXml(System.IO.TextWriter) -> void
+  m WriteXml(string) -> void
+  m WriteXml(System.Xml.XmlWriter) -> void
+  m WriteXml(System.IO.Stream, bool) -> void
+  m WriteXml(System.IO.Stream, System.Data.XmlWriteMode) -> void
+  m WriteXml(System.IO.TextWriter, bool) -> void
+  m WriteXml(System.IO.TextWriter, System.Data.XmlWriteMode) -> void
+  m WriteXml(string, bool) -> void
+  m WriteXml(string, System.Data.XmlWriteMode) -> void
+  m WriteXml(System.Xml.XmlWriter, bool) -> void
+  m WriteXml(System.Xml.XmlWriter, System.Data.XmlWriteMode) -> void
+  m WriteXml(System.IO.Stream, System.Data.XmlWriteMode, bool) -> void
+  m WriteXml(System.IO.TextWriter, System.Data.XmlWriteMode, bool) -> void
+  m WriteXml(string, System.Data.XmlWriteMode, bool) -> void
+  m WriteXml(System.Xml.XmlWriter, System.Data.XmlWriteMode, bool) -> void
+  m WriteXmlSchema(System.IO.Stream) -> void
+  m WriteXmlSchema(System.IO.TextWriter) -> void
+  m WriteXmlSchema(string) -> void
+  m WriteXmlSchema(System.Xml.XmlWriter) -> void
+  m WriteXmlSchema(System.IO.Stream, bool) -> void
+  m WriteXmlSchema(System.IO.TextWriter, bool) -> void
+  m WriteXmlSchema(string, bool) -> void
+  m WriteXmlSchema(System.Xml.XmlWriter, bool) -> void
 T System.Net.ServicePointManager class static open : System.Object
   p CheckCertificateRevocationList -> bool [static]
   p Expect100Continue -> bool [static]
@@ -961,47 +2534,48 @@ T System.Net.WebResponse class abstract open : System.MarshalByRefObject, System
   m GetResponseStream() -> System.IO.Stream [virtual]
 T System.IO.Path class static open : System.Object
   m ChangeExtension(string, string) -> string [static]
+  m Combine(params System.ReadOnlySpan<string>) -> string [static since=9]
+  m Combine(params string[]) -> string [static]
   m Combine(string, string) -> string [static]
   m Combine(string, string, string) -> string [static]
   m Combine(string, string, string, string) -> string [static]
-  m Combine(params string[]) -> string [static]
-  m Combine(params System.ReadOnlySpan<string>) -> string [static since=9]
-  m EndsInDirectorySeparator(string) -> bool [static since=3]
   m EndsInDirectorySeparator(System.ReadOnlySpan<char>) -> bool [static since=3]
-  m GetDirectoryName(string) -> string [static]
+  m EndsInDirectorySeparator(string) -> bool [static since=3]
+  m Exists(string) -> bool [static]
   m GetDirectoryName(System.ReadOnlySpan<char>) -> System.ReadOnlySpan<char> [static since=3]
-  m GetExtension(string) -> string [static]
+  m GetDirectoryName(string) -> string [static]
   m GetExtension(System.ReadOnlySpan<char>) -> System.ReadOnlySpan<char> [static since=3]
-  m GetFileName(string) -> string [static]
+  m GetExtension(string) -> string [static]
   m GetFileName(System.ReadOnlySpan<char>) -> System.ReadOnlySpan<char> [static since=3]
-  m GetFileNameWithoutExtension(string) -> string [static]
+  m GetFileName(string) -> string [static]
   m GetFileNameWithoutExtension(System.ReadOnlySpan<char>) -> System.ReadOnlySpan<char> [static since=3]
+  m GetFileNameWithoutExtension(string) -> string [static]
   m GetFullPath(string) -> string [static]
   m GetFullPath(string, string) -> string [static since=3]
   m GetInvalidFileNameChars() -> char[] [static]
   m GetInvalidPathChars() -> char[] [static]
-  m GetPathRoot(string) -> string [static]
   m GetPathRoot(System.ReadOnlySpan<char>) -> System.ReadOnlySpan<char> [static since=3]
+  m GetPathRoot(string) -> string [static]
   m GetRandomFileName() -> string [static]
   m GetRelativePath(string, string) -> string [static since=3]
   m GetTempFileName() -> string [static]
   m GetTempPath() -> string [static]
-  m HasExtension(string) -> bool [static]
   m HasExtension(System.ReadOnlySpan<char>) -> bool [static since=3]
-  m IsPathFullyQualified(string) -> bool [static since=3]
+  m HasExtension(string) -> bool [static]
   m IsPathFullyQualified(System.ReadOnlySpan<char>) -> bool [static since=3]
-  m IsPathRooted(string) -> bool [static]
+  m IsPathFullyQualified(string) -> bool [static since=3]
   m IsPathRooted(System.ReadOnlySpan<char>) -> bool [static since=3]
-  m Join(string, string) -> string [static since=3]
-  m Join(string, string, string) -> string [static since=3]
-  m Join(string, string, string, string) -> string [static since=3]
-  m Join(params string[]) -> string [static since=3]
+  m IsPathRooted(string) -> bool [static]
   m Join(params System.ReadOnlySpan<string>) -> string [static since=9]
+  m Join(params string[]) -> string [static since=3]
   m Join(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> string [static since=3]
+  m Join(string, string) -> string [static since=3]
   m Join(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> string [static since=3]
+  m Join(string, string, string) -> string [static since=3]
   m Join(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> string [static since=3]
-  m TrimEndingDirectorySeparator(string) -> string [static since=3]
+  m Join(string, string, string, string) -> string [static since=3]
   m TrimEndingDirectorySeparator(System.ReadOnlySpan<char>) -> System.ReadOnlySpan<char> [static since=3]
+  m TrimEndingDirectorySeparator(string) -> string [static since=3]
   m TryJoin(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.Span<char>, out int) -> bool [static since=3]
   m TryJoin(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.ReadOnlySpan<char>, System.Span<char>, out int) -> bool [static since=3]
 T System.Buffers.SearchValues class static open since=8 : System.Object
@@ -1012,12 +2586,12 @@ T System.Buffers.SearchValues<T> class open since=8 : System.Object
   m Contains(T) -> bool
 T System.Collections.Concurrent.ConcurrentDictionary<TKey,TValue> class open : System.Object, System.Collections.Generic.IDictionary<TKey,TValue>, System.Collections.Generic.IReadOnlyDictionary<TKey,TValue>
   c ()
-  c (System.Collections.Generic.IEqualityComparer<TKey>)
   c (System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,TValue>>)
+  c (System.Collections.Generic.IEqualityComparer<TKey>)
   c (System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,TValue>>, System.Collections.Generic.IEqualityComparer<TKey>)
   c (int, int)
-  c (int, int, System.Collections.Generic.IEqualityComparer<TKey>)
   c (int, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey,TValue>>, System.Collections.Generic.IEqualityComparer<TKey>)
+  c (int, int, System.Collections.Generic.IEqualityComparer<TKey>)
   p Comparer -> System.Collections.Generic.IEqualityComparer<TKey>
   p Count -> int
   p IsEmpty -> bool
@@ -1026,17 +2600,20 @@ T System.Collections.Concurrent.ConcurrentDictionary<TKey,TValue> class open : S
   m AddOrUpdate(TKey, System.Func<TKey,TValue>, System.Func<TKey,TValue,TValue>) -> TValue
   m AddOrUpdate(TKey, TValue, System.Func<TKey,TValue,TValue>) -> TValue
   m AddOrUpdate<TArg>(TKey, System.Func<TKey,TArg,TValue>, System.Func<TKey,TValue,TArg,TValue>, TArg) -> TValue
-  m Clear() -> void [virtual]
-  m ContainsKey(TKey) -> bool [virtual]
+  m Clear() -> void
+  m ContainsKey(TKey) -> bool
+  m GetAlternateLookup<TAlternateKey>() -> System.Collections.Concurrent.ConcurrentDictionary<TKey,TValue>.AlternateLookup<TAlternateKey> [since=9]
+  m GetEnumerator() -> System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<TKey,TValue>>
   m GetOrAdd(TKey, System.Func<TKey,TValue>) -> TValue
   m GetOrAdd(TKey, TValue) -> TValue
   m GetOrAdd<TArg>(TKey, System.Func<TKey,TArg,TValue>, TArg) -> TValue
+  m ToArray() -> System.Collections.Generic.KeyValuePair<TKey,TValue>
   m TryAdd(TKey, TValue) -> bool
-  m TryGetValue(TKey, out TValue) -> bool [virtual]
+  m TryGetAlternateLookup<TAlternateKey>(out System.Collections.Concurrent.ConcurrentDictionary<TKey,TValue>.AlternateLookup<TAlternateKey>) -> bool [since=9]
+  m TryGetValue(TKey, out TValue) -> bool
   m TryRemove(System.Collections.Generic.KeyValuePair<TKey,TValue>) -> bool
   m TryRemove(TKey, out TValue) -> bool
   m TryUpdate(TKey, TValue, TValue) -> bool
-  m ToArray() -> System.Collections.Generic.KeyValuePair<TKey,TValue>[]
 T System.Security.Cryptography.RSAEncryptionPadding class sealed open : System.Object, System.IEquatable<System.Security.Cryptography.RSAEncryptionPadding>
 T System.Security.Cryptography.RSASignaturePadding class sealed open : System.Object, System.IEquatable<System.Security.Cryptography.RSASignaturePadding>
 T System.Security.Cryptography.HashAlgorithmName struct open : System.IEquatable<System.Security.Cryptography.HashAlgorithmName>
@@ -1204,19 +2781,69 @@ T System.Xml.Schema.XmlSchemaSet class open : System.Object
   m Compile() -> void
 T System.Xml.Schema.XmlSchema class open : System.Xml.Schema.XmlSchemaObject
   c ()
+  p AttributeFormDefault -> System.Xml.Schema.XmlSchemaForm
+  p AttributeGroups -> System.Xml.Schema.XmlSchemaObjectTable
+  p Attributes -> System.Xml.Schema.XmlSchemaObjectTable
+  p BlockDefault -> System.Xml.Schema.XmlSchemaDerivationMethod
+  p ElementFormDefault -> System.Xml.Schema.XmlSchemaForm
+  p Elements -> System.Xml.Schema.XmlSchemaObjectTable
+  p FinalDefault -> System.Xml.Schema.XmlSchemaDerivationMethod
+  p Groups -> System.Xml.Schema.XmlSchemaObjectTable
+  p Id -> string
+  p Includes -> System.Xml.Schema.XmlSchemaObjectCollection
+  p IsCompiled -> bool
+  p Items -> System.Xml.Schema.XmlSchemaObjectCollection
+  p Notations -> System.Xml.Schema.XmlSchemaObjectTable
+  p SchemaTypes -> System.Xml.Schema.XmlSchemaObjectTable
+  p TargetNamespace -> string
+  p UnhandledAttributes -> System.Xml.XmlAttribute
+  p Version -> string
+  m Compile(System.Xml.Schema.ValidationEventHandler) -> void
+  m Compile(System.Xml.Schema.ValidationEventHandler, System.Xml.XmlResolver) -> void
+  m Read(System.IO.Stream, System.Xml.Schema.ValidationEventHandler) -> System.Xml.Schema.XmlSchema [static]
+  m Read(System.IO.TextReader, System.Xml.Schema.ValidationEventHandler) -> System.Xml.Schema.XmlSchema [static]
+  m Read(System.Xml.XmlReader, System.Xml.Schema.ValidationEventHandler) -> System.Xml.Schema.XmlSchema [static]
+  m Write(System.IO.Stream) -> void
+  m Write(System.IO.TextWriter) -> void
+  m Write(System.Xml.XmlWriter) -> void
+  m Write(System.IO.Stream, System.Xml.XmlNamespaceManager) -> void
+  m Write(System.IO.TextWriter, System.Xml.XmlNamespaceManager) -> void
+  m Write(System.Xml.XmlWriter, System.Xml.XmlNamespaceManager) -> void
 T System.Xml.Schema.XmlSchemaObject class abstract open : System.Object
 T System.Xml.Serialization.XmlSerializer class open : System.Object
-  c ()
+  c () [protected]
   c (System.Type)
+  c (System.Xml.Serialization.XmlTypeMapping)
   c (System.Type, string)
   c (System.Type, System.Type[])
-  c (System.Type, System.Xml.Serialization.XmlRootAttribute)
   c (System.Type, System.Xml.Serialization.XmlAttributeOverrides)
-  m CanDeserialize(System.Xml.XmlReader) -> bool
+  c (System.Type, System.Xml.Serialization.XmlRootAttribute)
+  c (System.Type, System.Xml.Serialization.XmlAttributeOverrides, System.Type[], System.Xml.Serialization.XmlRootAttribute, string)
+  c (System.Type, System.Xml.Serialization.XmlAttributeOverrides, System.Type[], System.Xml.Serialization.XmlRootAttribute, string, string)
+  m CanDeserialize(System.Xml.XmlReader) -> bool [virtual]
+  m CreateReader() -> System.Xml.Serialization.XmlSerializationReader [virtual protected]
+  m CreateWriter() -> System.Xml.Serialization.XmlSerializationWriter [virtual protected]
   m Deserialize(System.IO.Stream) -> object
   m Deserialize(System.IO.TextReader) -> object
+  m Deserialize(System.Xml.Serialization.XmlSerializationReader) -> object [virtual protected]
   m Deserialize(System.Xml.XmlReader) -> object
   m Deserialize(System.Xml.XmlReader, string) -> object
+  m Deserialize(System.Xml.XmlReader, System.Xml.Serialization.XmlDeserializationEvents) -> object
+  m Deserialize(System.Xml.XmlReader, string, System.Xml.Serialization.XmlDeserializationEvents) -> object
+  m FromMappings(System.Xml.Serialization.XmlMapping[]) -> System.Xml.Serialization.XmlSerializer[] [static]
+  m FromMappings(System.Xml.Serialization.XmlMapping[], System.Type) -> System.Xml.Serialization.XmlSerializer[] [static]
+  m FromTypes(System.Type[]) -> System.Xml.Serialization.XmlSerializer[] [static]
+  m GetXmlSerializerAssemblyName(System.Type) -> string [static]
+  m GetXmlSerializerAssemblyName(System.Type, string) -> string [static]
+  m Serialize(System.IO.Stream, object) -> void
+  m Serialize(System.IO.TextWriter, object) -> void
+  m Serialize(object, System.Xml.Serialization.XmlSerializationWriter) -> void [virtual protected]
+  m Serialize(System.Xml.XmlWriter, object) -> void
+  m Serialize(System.IO.Stream, object, System.Xml.Serialization.XmlSerializerNamespaces) -> void
+  m Serialize(System.IO.TextWriter, object, System.Xml.Serialization.XmlSerializerNamespaces) -> void
+  m Serialize(System.Xml.XmlWriter, object, System.Xml.Serialization.XmlSerializerNamespaces) -> void
+  m Serialize(System.Xml.XmlWriter, object, System.Xml.Serialization.XmlSerializerNamespaces, string) -> void
+  m Serialize(System.Xml.XmlWriter, object, System.Xml.Serialization.XmlSerializerNamespaces, string, string) -> void
 T System.Runtime.Serialization.SerializationBinder class abstract open : System.Object
 T System.Runtime.Serialization.ISurrogateSelector interface open
 T System.Xml.XmlDictionaryReader class abstract open : System.Xml.XmlReader
@@ -1244,9 +2871,9 @@ T System.Text.StringBuilder class sealed open : System.Object, System.Runtime.Se
   c (int, int)
   c (string, int)
   c (string, int, int, int)
+  p Capacity -> int
   p Length -> int
   p MaxCapacity -> int
-  p Capacity -> int
   m Append(bool) -> System.Text.StringBuilder
   m Append(byte) -> System.Text.StringBuilder
   m Append(char) -> System.Text.StringBuilder
@@ -1257,30 +2884,30 @@ T System.Text.StringBuilder class sealed open : System.Object, System.Runtime.Se
   m Append(int) -> System.Text.StringBuilder
   m Append(long) -> System.Text.StringBuilder
   m Append(object) -> System.Text.StringBuilder
-  m Append(string) -> System.Text.StringBuilder
+  m Append(System.ReadOnlyMemory<char>) -> System.Text.StringBuilder [since=8]
+  m Append(System.ReadOnlySpan<char>) -> System.Text.StringBuilder [since=3]
   m Append(sbyte) -> System.Text.StringBuilder
   m Append(float) -> System.Text.StringBuilder
+  m Append(string) -> System.Text.StringBuilder
+  m Append(System.Text.Rune) -> System.Text.StringBuilder [since=11]
+  m Append(System.Text.StringBuilder) -> System.Text.StringBuilder [since=3]
+  m Append(ref System.Text.StringBuilder.AppendInterpolatedStringHandler) -> System.Text.StringBuilder [since=8]
   m Append(ushort) -> System.Text.StringBuilder
   m Append(uint) -> System.Text.StringBuilder
   m Append(ulong) -> System.Text.StringBuilder
-  m Append(System.ReadOnlyMemory<char>) -> System.Text.StringBuilder [since=8]
-  m Append(System.ReadOnlySpan<char>) -> System.Text.StringBuilder [since=3]
-  m Append(System.Text.StringBuilder) -> System.Text.StringBuilder [since=3]
-  m Append(ref System.Text.StringBuilder.AppendInterpolatedStringHandler) -> System.Text.StringBuilder [since=8]
-  m Append(System.IFormatProvider, ref System.Text.StringBuilder.AppendInterpolatedStringHandler) -> System.Text.StringBuilder [since=8]
   m Append(char, int) -> System.Text.StringBuilder
+  m Append(System.IFormatProvider, ref System.Text.StringBuilder.AppendInterpolatedStringHandler) -> System.Text.StringBuilder [since=8]
   m Append(char[], int, int) -> System.Text.StringBuilder
   m Append(string, int, int) -> System.Text.StringBuilder
   m Append(System.Text.StringBuilder, int, int) -> System.Text.StringBuilder [since=3]
-  m Append(System.Text.Rune) -> System.Text.StringBuilder [since=11]
   m AppendFormat(string, object) -> System.Text.StringBuilder
   m AppendFormat(string, params object[]) -> System.Text.StringBuilder
-  m AppendFormat(string, System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=9]
+  m AppendFormat(string, params System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=9]
   m AppendFormat(System.IFormatProvider, string, object) -> System.Text.StringBuilder
   m AppendFormat(System.IFormatProvider, string, params object[]) -> System.Text.StringBuilder
-  m AppendFormat(System.IFormatProvider, string, System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=9]
+  m AppendFormat(System.IFormatProvider, string, params System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=9]
   m AppendFormat(System.IFormatProvider, System.Text.CompositeFormat, params object[]) -> System.Text.StringBuilder [since=8]
-  m AppendFormat(System.IFormatProvider, System.Text.CompositeFormat, System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=8]
+  m AppendFormat(System.IFormatProvider, System.Text.CompositeFormat, params System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=8]
   m AppendFormat(string, object, object) -> System.Text.StringBuilder
   m AppendFormat(System.IFormatProvider, string, object, object) -> System.Text.StringBuilder
   m AppendFormat(string, object, object, object) -> System.Text.StringBuilder
@@ -1289,14 +2916,14 @@ T System.Text.StringBuilder class sealed open : System.Object, System.Runtime.Se
   m AppendFormat<TArg0,TArg1>(System.IFormatProvider, System.Text.CompositeFormat, TArg0, TArg1) -> System.Text.StringBuilder [since=8]
   m AppendFormat<TArg0,TArg1,TArg2>(System.IFormatProvider, System.Text.CompositeFormat, TArg0, TArg1, TArg2) -> System.Text.StringBuilder [since=8]
   m AppendJoin(char, params object[]) -> System.Text.StringBuilder [since=3]
-  m AppendJoin(char, System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=9]
-  m AppendJoin(char, System.ReadOnlySpan<string>) -> System.Text.StringBuilder [since=9]
+  m AppendJoin(char, params System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=9]
+  m AppendJoin(char, params System.ReadOnlySpan<string>) -> System.Text.StringBuilder [since=9]
   m AppendJoin(char, params string[]) -> System.Text.StringBuilder [since=3]
-  m AppendJoin<T>(char, System.Collections.Generic.IEnumerable<T>) -> System.Text.StringBuilder [since=3]
   m AppendJoin(string, params object[]) -> System.Text.StringBuilder [since=3]
-  m AppendJoin(string, System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=9]
-  m AppendJoin(string, System.ReadOnlySpan<string>) -> System.Text.StringBuilder [since=9]
+  m AppendJoin(string, params System.ReadOnlySpan<object>) -> System.Text.StringBuilder [since=9]
+  m AppendJoin(string, params System.ReadOnlySpan<string>) -> System.Text.StringBuilder [since=9]
   m AppendJoin(string, params string[]) -> System.Text.StringBuilder [since=3]
+  m AppendJoin<T>(char, System.Collections.Generic.IEnumerable<T>) -> System.Text.StringBuilder [since=3]
   m AppendJoin<T>(string, System.Collections.Generic.IEnumerable<T>) -> System.Text.StringBuilder [since=3]
   m AppendLine() -> System.Text.StringBuilder
   m AppendLine(string) -> System.Text.StringBuilder
@@ -1311,7 +2938,6 @@ T System.Text.StringBuilder class sealed open : System.Object, System.Runtime.Se
   m Equals(System.Text.StringBuilder) -> bool
   m GetChunks() -> System.Text.StringBuilder.ChunkEnumerator [since=8]
   m GetRuneAt(int) -> System.Text.Rune [since=11]
-  m MoveChunks(System.Text.StringBuilder) -> System.Text.StringBuilder [static since=11]
   m Insert(int, bool) -> System.Text.StringBuilder
   m Insert(int, byte) -> System.Text.StringBuilder
   m Insert(int, char) -> System.Text.StringBuilder
@@ -1322,7 +2948,7 @@ T System.Text.StringBuilder class sealed open : System.Object, System.Runtime.Se
   m Insert(int, int) -> System.Text.StringBuilder
   m Insert(int, long) -> System.Text.StringBuilder
   m Insert(int, object) -> System.Text.StringBuilder
-  m Insert(int, System.ReadOnlySpan<char>) -> System.Text.StringBuilder [since=8]
+  m Insert(int, System.ReadOnlySpan<char>) -> System.Text.StringBuilder [since=3]
   m Insert(int, sbyte) -> System.Text.StringBuilder
   m Insert(int, float) -> System.Text.StringBuilder
   m Insert(int, string) -> System.Text.StringBuilder
@@ -1332,6 +2958,7 @@ T System.Text.StringBuilder class sealed open : System.Object, System.Runtime.Se
   m Insert(int, ulong) -> System.Text.StringBuilder
   m Insert(int, string, int) -> System.Text.StringBuilder
   m Insert(int, char[], int, int) -> System.Text.StringBuilder
+  m MoveChunks(System.Text.StringBuilder) -> System.Text.StringBuilder [static since=11]
   m Remove(int, int) -> System.Text.StringBuilder
   m Replace(char, char) -> System.Text.StringBuilder
   m Replace(System.ReadOnlySpan<char>, System.ReadOnlySpan<char>) -> System.Text.StringBuilder [since=9]
@@ -1344,3 +2971,4 @@ T System.Text.StringBuilder class sealed open : System.Object, System.Runtime.Se
   m ToString() -> string [override]
   m ToString(int, int) -> string
   m TryGetRuneAt(int, out System.Text.Rune) -> bool [since=11]
+
