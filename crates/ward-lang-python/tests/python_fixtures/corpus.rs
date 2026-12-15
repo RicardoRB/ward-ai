@@ -160,6 +160,25 @@ fn verify(folder: &str, report: &str) {
     verify_all(&[("", folder)], report);
 }
 
+/// The rules that cannot be compared yet: not compiled, or with a check that is not registered.
+fn pending_ids<'r>(rules: &'r [RuleDefinition], uncompiled: &[&str]) -> Vec<&'r str> {
+    let known: Vec<String> = CheckRegistry::new(python_providers())
+        .expect("registry")
+        .names()
+        .iter()
+        .map(|name| (*name).to_owned())
+        .collect();
+    rules
+        .iter()
+        .filter(|rule| {
+            let check = check_of(rule);
+            uncompiled.contains(&rule.id())
+                || (!check.is_empty() && check != "forbidden-node" && !known.contains(&check))
+        })
+        .map(RuleDefinition::id)
+        .collect()
+}
+
 /// One report over several projects: a project with a name has its files listed as `<name>/<path>`.
 fn verify_all(projects: &[(&str, &str)], report: &str) {
     if std::env::var_os("WARD_CORPUS_PYTHON").is_none() {
@@ -168,17 +187,12 @@ fn verify_all(projects: &[(&str, &str)], report: &str) {
     let roots: Vec<_> = projects.iter().map(|(name, folder)| (if name.is_empty() { String::new() } else { format!("{name}/") }, repository().join("target/corpus/out").join(folder))).collect();
     let units: Vec<SourceUnit> = roots.iter().flat_map(|(prefix, root)| sources(root, prefix)).collect();
     let rules = selected();
-    let registry = CheckRegistry::new(python_providers()).expect("registry");
-    let (runner, frontends) = engine(registry);
+    let (runner, frontends) = engine(CheckRegistry::new(python_providers()).expect("registry"));
     let result = runner.run(&units, &frontends, &rules);
     let project = runner.run_project(&units, &frontends, &rules);
     // Graph rules (`cyclic-import`) run only in the gate, not in the corpus run that the committed
     // reports come from, so they are left out here; their fixtures and gate tests cover them.
-    let symbol_rules: Vec<RuleDefinition> = rules
-        .iter()
-        .filter(|rule| rule.id() != "ward:python/cyclic-import")
-        .cloned()
-        .collect();
+    let symbol_rules: Vec<RuleDefinition> = rules.iter().filter(|rule| rule.id() != "ward:python/cyclic-import").cloned().collect();
     let symbols = runner.run_symbols(
         &units,
         &frontends,
@@ -206,12 +220,6 @@ fn verify_all(projects: &[(&str, &str)], report: &str) {
         .iter()
         .map(|rule| rule.rule_id.as_str())
         .collect();
-    let known: Vec<String> = CheckRegistry::new(python_providers())
-        .expect("registry")
-        .names()
-        .iter()
-        .map(|name| (*name).to_owned())
-        .collect();
     // A rule that did not compile has no matcher yet (the measure bodies, the clone detector).
     let uncompiled: Vec<_> = result
         .execution_errors()
@@ -219,15 +227,7 @@ fn verify_all(projects: &[(&str, &str)], report: &str) {
         .filter(|error| error.path.is_none())
         .filter_map(|error| error.rule_id.as_deref())
         .collect();
-    let pending: Vec<_> = rules
-        .iter()
-        .filter(|rule| {
-            let check = check_of(rule);
-            uncompiled.contains(&rule.id())
-                || (!check.is_empty() && check != "forbidden-node" && !known.contains(&check))
-        })
-        .map(RuleDefinition::id)
-        .collect();
+    let pending = pending_ids(&rules, &uncompiled);
     let (differing, matching) = compare_counts(&rules, &pending, &found, &counts);
     eprintln!(
         "{report}: files {} of {files}, rules {} selected, {matching} match, {} differ, {} pending ({} not run by capability)",
