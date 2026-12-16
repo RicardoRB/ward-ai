@@ -51,3 +51,9 @@ class Box {
     return { box: true };
   }
 }
+class Health {
+  @Get()
+  check(): string {
+    return 'ok';
+  }
+}

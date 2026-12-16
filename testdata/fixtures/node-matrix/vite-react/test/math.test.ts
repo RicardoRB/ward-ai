@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { add, average, clamp } from "../src/lib/math";
+import { add, average, clamp } from "../src/lib/math.js";
 
 const FIVE = 5;
 const TEN = 10;
@@ -17,7 +17,7 @@ describe("add", () => {
   });
 });
 
-describe("clamp", () => {
+describe("clamp within and outside the bounds", () => {
   it("keeps a value inside the bounds", () => {
     expect(clamp(FIVE, 0, TEN)).toBe(FIVE);
   });
@@ -25,7 +25,9 @@ describe("clamp", () => {
   it("raises a value below the minimum", () => {
     expect(clamp(MINUS_THREE, 0, TEN)).toBe(0);
   });
+});
 
+describe("clamp upper bound", () => {
   it("lowers a value above the maximum", () => {
     expect(clamp(FORTY_TWO, 0, TEN)).toBe(TEN);
   });
@@ -33,7 +35,9 @@ describe("clamp", () => {
   it("accepts equal bounds", () => {
     expect(clamp(SEVEN, THREE, THREE)).toBe(THREE);
   });
+});
 
+describe("clamp rejections", () => {
   it("rejects bounds in the wrong order", () => {
     expect(() => clamp(1, TEN, 0)).toThrow("min must not exceed max");
   });

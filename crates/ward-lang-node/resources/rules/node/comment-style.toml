@@ -38,7 +38,7 @@ presets = ["strict"]
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = '^(?://|/\*+)[ \t]*(?!(?:eslint|istanbul|jscs|jshint|jslint|globals?|exported|c8|prettier|biome|ward|tslint)\b)(?![^\s:/?#]+://)[a-z]'
+pattern = '^(?://|/\*+)[ \t]*(?!(?:eslint|istanbul|jscs|jshint|jslint|globals?|exported|c8|prettier|biome|ward|managed-by|tslint)\b)(?![^\s:/?#]+://)[a-z]'
 message = "a comment starts with a capital letter"
 '''
 
@@ -52,7 +52,7 @@ presets = ["strict"]
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = '^(?://|/\*+)[ \t]*(?!(?:eslint|istanbul|jscs|jshint|jslint|globals?|exported|c8|prettier|biome|ward|tslint)\b)(?![^\s:/?#]+://)[a-z]'
+pattern = '^(?://|/\*+)[ \t]*(?!(?:eslint|istanbul|jscs|jshint|jslint|globals?|exported|c8|prettier|biome|ward|managed-by|tslint)\b)(?![^\s:/?#]+://)[a-z]'
 message = "a comment starts with a capital letter"
 '''
 

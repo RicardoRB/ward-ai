@@ -343,6 +343,7 @@ not-shape = [
   "(propertyMemberDeclaration (propertyMemberBase .. (accessibilityModifier 'private') ..) ..)",
   "(propertyMemberDeclaration (propertyMemberBase .. 'static' .. 'readonly' ..) ..)",
   "(propertyMemberDeclaration (propertyMemberBase .. 'readonly' .. 'static' ..) ..)",
+  "(propertyMemberDeclaration (propertyMemberBase .. (accessibilityModifier 'protected') .. 'readonly' ..) ..)",
 ]
 not-parent-shape = ["(classElement decoratorList ..)"]
 ancestor-kinds = ["classDeclaration", "classExpression"]

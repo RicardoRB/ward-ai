@@ -99,6 +99,12 @@ low confidence never fails a gate. Cold runs use less CPU and memory than 0.13.0
   (`@Test`, `@BeforeEach`, `@VisibleForTesting` and the like), which are package-private by
   convention. **`final-pattern-variable` reports `instanceof` patterns only**: Ward cannot parse
   `case final T x` yet, so a `case` label could not comply.
+- **Four TypeScript and JavaScript rules are opt-in** because they clash with the rest of the strict
+  preset or with a project's module system: `one-var` (against `multiple-variable-declarations`)
+  and `no-common-js` (a CommonJS project cannot comply). `class-methods-use-this` skips decorated
+  methods, `visibility-modifier` accepts `protected readonly` fields (Angular templates read them),
+  `capitalized-comments` accepts Ward's `managed-by` marker, and the generated Stryker config keeps
+  its keys sorted.
 - **Generated sources are skipped by one function** in the gate and the corpus tests, and scripts
   that open with a third-party library banner count as vendored (#973).
 - The `ward` gate reads the Python `noqa` comment for unused imports as a project suppression and

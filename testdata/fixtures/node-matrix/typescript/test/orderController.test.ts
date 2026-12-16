@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getTotal, postOrder } from "../src/controller/orderController";
+import { getTotal, postOrder } from "../src/controller/orderController.js";
 
 const QUANTITY = 7;
 

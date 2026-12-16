@@ -1,28 +1,51 @@
 /** An order placed by a customer, keyed by its id. */
-export interface Order {
+interface Order {
+  /** The id of the order. */
   readonly id: string;
+  /** The amount of the order. */
   readonly total: number;
 }
 
 const orders = new Map<string, Order>();
 
-export function save(order: Order): void {
+/**
+ * Stores an order.
+ *
+ * @param order the order to store
+ */
+function save(order: Order): void {
   orders.set(order.id, order);
 }
 
-export function placeOrder(id: string, total: number): Order {
+/**
+ * Places an order.
+ *
+ * @param id the order id
+ * @param total the amount, which must be positive
+ * @returns the stored order
+ */
+function placeOrder(id: string, total: number): Order {
   if (total <= 0) {
     throw new Error("total must be positive");
   }
-  const order = { id: id, total };
+  const order = { id, total };
   save(order);
   return order;
 }
 
-export function orderTotal(id: string): number {
+/**
+ * Reads the total of an order.
+ *
+ * @param id the order id
+ * @returns the total
+ */
+function orderTotal(id: string): number {
   const order = orders.get(id);
-  if (order === undefined) {
+  if (!order) {
     throw new Error(`unknown order ${id}`);
   }
   return order.total;
 }
+
+export { orderTotal, placeOrder, save };
+export type { Order };

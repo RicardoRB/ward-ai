@@ -54,7 +54,7 @@ impl ClassMethodsUseThisCheck {
             || element.children.iter().any(|child| child.kind == "'static'" || (child.kind == "identifier" && leaf_text(child) == "static"));
         // `toJSON` is the hook `JSON.stringify` calls on the instance, so it must stay an instance method.
         let constructor = child_of(inner, "classElementName").or_else(|| child_of(inner, "propertyName")).is_some_and(|name| matches!(leaf_text(name).as_str(), "constructor" | "toJSON"));
-        if is_static || constructor || base.is_some_and(|base| has_child(base, "overrideModifier")) {
+        if is_static || constructor || is_decorated(element) || base.is_some_and(|base| has_child(base, "overrideModifier")) {
             return None;
         }
         let function = ["getAccessor", "setAccessor"]
@@ -78,6 +78,12 @@ impl ClassMethodsUseThisCheck {
             self.collect(child, inherits, matches);
         }
     }
+}
+
+/// Whether a decorator is on the element: a framework calls a decorated method on the instance
+/// (a route handler, a lifecycle hook), so it cannot be static.
+fn is_decorated(element: &SyntaxNode) -> bool {
+    element.kind == "decoratorList" || element.kind == "decorator" || (element.kind != "functionBody" && element.children.iter().any(is_decorated))
 }
 
 /// A class declaration, or a class in an expression, which the tree gives as the `class` keyword

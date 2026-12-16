@@ -73,7 +73,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["arrayLiteral"]
 shape = ["(arrayLiteral '[' (elementList .. (arrayElement _ ',')) ']')"]
-message = "the last element of an array literal is not followed by a comma"
+message = "the last element of an array literal is followed by a comma; remove it"
 '''
 
 [[rules]]
@@ -87,7 +87,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["arrayLiteral"]
 shape = ["(arrayLiteral '[' (elementList .. (arrayElement ..) ',') ']')"]
-message = "the last element of an array literal is not followed by a comma"
+message = "the last element of an array literal is followed by a comma; remove it"
 '''
 
 [[rules]]
