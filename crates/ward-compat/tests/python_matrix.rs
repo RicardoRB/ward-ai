@@ -29,7 +29,7 @@ fn matrix(name: &str) -> PathBuf {
 /// The file the engine's layer rule flags in each fixture's seeded violations.
 fn layer_violation(fixture: &str) -> Option<&'static str> {
     match fixture {
-        "basic-uv" | "basic-poetry" | "basic-pip" => Some("src/shop/controller/api.py"),
+        // init writes the controller-repository layers only for JVM sources and the FastAPI layout (#1246).
         "fastapi-uv" => Some("app/routers/cross.py"),
         _ => None,
     }

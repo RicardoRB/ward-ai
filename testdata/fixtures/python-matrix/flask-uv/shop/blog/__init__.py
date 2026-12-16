@@ -1,11 +1,6 @@
+# Copyright 2026 Ward AI.
 """Fixture code for the Python matrix."""
 
-from flask import Blueprint
+from shop.blog.routes import bp
 
-bp = Blueprint("blog", __name__)
-
-
-@bp.route("/posts")
-def posts() -> str:
-    """Answers the posts route."""
-    return "posts"
+__all__ = ["bp"]

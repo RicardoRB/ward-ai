@@ -1,3 +1,4 @@
+# Copyright 2026 Ward AI.
 """Loads the module without calling it."""
 
 from shop import untested

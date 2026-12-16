@@ -1,8 +1,6 @@
+# Copyright 2026 Ward AI.
 """Fixture code for the Python matrix."""
 
+from shop.pricing import price
 
-def price(qty: int) -> int:
-    """Doubles the quantity; a negative quantity costs nothing."""
-    if qty < 0:
-        return 0
-    return qty * 2
+__all__ = ["price"]
