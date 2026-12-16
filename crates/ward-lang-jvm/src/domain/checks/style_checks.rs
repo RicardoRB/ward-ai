@@ -67,7 +67,10 @@ pub fn unfinal_pattern_variable() -> FindBoxed {
                     Some(target) => (target, node),
                     None => continue,
                 }
-            } else if visit.parent().is_some_and(|p| p.kind == EXPRESSION && has(p, "'instanceof'")) {
+            } else if visit.parent().is_some_and(|p| p.kind == EXPRESSION && has(p, "'instanceof'"))
+                // shortcut: Ward's parser rejects `case final T x`, so a case label could not comply; report it once the parser reads it.
+                || visit.ancestors.iter().any(|a| a.kind == "casePattern")
+            {
                 continue;
             } else {
                 (node, node)

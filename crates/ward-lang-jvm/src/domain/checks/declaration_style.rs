@@ -7,6 +7,9 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 
+/// Test frameworks call these members themselves, so they stay package-private by convention.
+const TEST_HOOKS: [&str; 13] = ["Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate", "BeforeEach", "AfterEach", "BeforeAll", "AfterAll", "RegisterExtension", "Before", "After", "VisibleForTesting"];
+
 const LOMBOK: [&str; 6] = ["Data", "Value", "Builder", "NoArgsConstructor", "AllArgsConstructor", "RequiredArgsConstructor"];
 
 fn is_static(member: &Member<'_>) -> bool {
@@ -14,7 +17,9 @@ fn is_static(member: &Member<'_>) -> bool {
 }
 
 fn annotated_with(modifiers: &[String], names: &[&str]) -> bool {
-    modifiers.iter().any(|m| m.strip_prefix('@').is_some_and(|n| names.contains(&n.split('(').next().unwrap_or(n))))
+    // The simple name, so `@org.junit.jupiter.api.Test` matches `Test`.
+    let simple = |n: &str| n.split('(').next().unwrap_or(n).rsplit('.').next().unwrap_or(n).trim().to_owned();
+    modifiers.iter().any(|m| m.strip_prefix('@').is_some_and(|n| names.contains(&simple(n).as_str())))
 }
 
 /// A class that declares no constructor, unless all of its members are static.
@@ -219,7 +224,7 @@ pub fn comment_default_access_modifier() -> FindBoxed {
                 let declared = kid(holder, "memberDeclaration").and_then(|m| m.children.first());
                 let held = holder_modifiers(holder);
                 let visible = held.iter().any(|m| matches!(m.as_str(), "public" | "protected" | "private"));
-                if declared.is_some() && !visible && !says_default(&body.children[..at]) {
+                if declared.is_some() && !visible && !annotated_with(&held, &TEST_HOOKS) && !says_default(&body.children[..at]) {
                     hits.push(Hit::at(holder.span));
                 }
             }

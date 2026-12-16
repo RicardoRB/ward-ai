@@ -5,11 +5,4 @@ class Violating {
     }
     return value instanceof java.util.List<?> list && list.isEmpty();
   }
-
-  String describe(Object value) {
-    return switch (value) {
-      case Integer number -> "number " + number;
-      default -> "other";
-    };
-  }
 }

@@ -6,7 +6,6 @@ public class UnsafeLoader
 {
     public object? Read(Stream input)
     {
-        var formatter = new BinaryFormatter();
-        return formatter.Deserialize(input);
+        return new BinaryFormatter().Deserialize(input);
     }
 }

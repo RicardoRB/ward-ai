@@ -90,7 +90,15 @@ low confidence never fails a gate. Cold runs use less CPU and memory than 0.13.0
 - **Rules match the syntax tree, not the text** (#1032). The remaining forbidden-node text patterns
   of the Java, Kotlin and other rule files are shapes now, and the native regex checks were reviewed.
 - **Rules moved out of the presets** until a corpus run gives their precision, or because another
-  rule already reports the same finding (`utf8-string-literal` is opt-in, for example).
+  rule already reports the same finding (`utf8-string-literal` is opt-in, for example). Three new
+  Java rules are opt-in because the strict preset already asks for the opposite:
+  `unnecessary-final` (against `final-parameters`, `final-local-variable` and
+  `final-pattern-variable`), and `at-least-one-constructor` and `missing-ctor` (against
+  `unnecessary-constructor`).
+- **`comment-default-access-modifier` skips test methods** and the members a test framework calls
+  (`@Test`, `@BeforeEach`, `@VisibleForTesting` and the like), which are package-private by
+  convention. **`final-pattern-variable` reports `instanceof` patterns only**: Ward cannot parse
+  `case final T x` yet, so a `case` label could not comply.
 - **Generated sources are skipped by one function** in the gate and the corpus tests, and scripts
   that open with a third-party library banner count as vendored (#973).
 - The `ward` gate reads the Python `noqa` comment for unused imports as a project suppression and

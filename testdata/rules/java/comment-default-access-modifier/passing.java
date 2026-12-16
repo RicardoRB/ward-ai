@@ -13,6 +13,15 @@ class Sample {
     /* default */ int deep;
   }
 
+  @Test
+  void checksTheCount() {}
+
+  @org.junit.jupiter.api.BeforeEach
+  void setUp() {}
+
+  @VisibleForTesting
+  int probe;
+
   // int lineComment;
   private String text = "int lineComment;";
 }

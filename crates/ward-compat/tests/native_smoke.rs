@@ -276,7 +276,31 @@ fn the_ward_gate_reports_every_language_and_repeats_its_output_from_the_cache() 
     }
     assert!(!cold.stdout.contains(&token()), "the report holds the token");
     assert_eq!(warm.status, FAILED);
-    assert_eq!(without_durations(&warm.stdout), without_durations(&cold.stdout), "a cached run prints the same report");
+    let (warm_files, cold_files) = (file_counts(&warm.stdout), file_counts(&cold.stdout));
+    assert!(warm_files.iter().all(|&(analysed, cached)| analysed == 0 && cached > 0), "the second run reads every file from the cache: {warm_files:?}");
+    assert_eq!(warm_files.iter().map(|&(_, cached)| cached).sum::<u64>(), cold_files.iter().map(|&(analysed, _)| analysed).sum::<u64>());
+    assert_eq!(without_file_counts(&warm.stdout), without_file_counts(&cold.stdout), "a cached run prints the same report");
+}
+
+/// The files each check analysed and read from the cache, for the checks that report them.
+fn file_counts(json: &str) -> Vec<(u64, u64)> {
+    let report: serde_json::Value = serde_json::from_str(json).expect("json report");
+    report["checks"].as_array().into_iter().flatten().filter_map(|check| {
+        let files = check.get("files")?;
+        Some((files["analysed"].as_u64()?, files["fromCache"].as_u64()?))
+    }).collect()
+}
+
+/// The report without run times and without the file counts and summaries, which say how much came from the cache.
+fn without_file_counts(json: &str) -> serde_json::Value {
+    let mut report: serde_json::Value = serde_json::from_str(&without_durations(json)).expect("json report");
+    for check in report["checks"].as_array_mut().into_iter().flatten() {
+        if let Some(fields) = check.as_object_mut() {
+            fields.remove("files");
+            fields.remove("summary");
+        }
+    }
+    report
 }
 
 #[test]

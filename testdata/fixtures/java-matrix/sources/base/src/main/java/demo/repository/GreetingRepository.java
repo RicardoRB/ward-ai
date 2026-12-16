@@ -2,7 +2,7 @@ package demo.repository;
 
 /** Stores the greeting prefix. */
 public final class GreetingRepository {
-    private final String prefix;
+    private final String text;
 
     /**
      * Creates the repository.
@@ -10,7 +10,7 @@ public final class GreetingRepository {
      * @param prefix the text put before every name
      */
     public GreetingRepository(final String prefix) {
-        this.prefix = prefix;
+        text = prefix;
     }
 
     /**
@@ -19,6 +19,6 @@ public final class GreetingRepository {
      * @return the prefix
      */
     public String prefix() {
-        return prefix;
+        return text;
     }
 }

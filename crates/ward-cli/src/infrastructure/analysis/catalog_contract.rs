@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 25] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 292] = [
+const OPT_IN_ONLY: [&str; 295] = [
     // Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
     "ward:kotlin/class-data-abstraction-coupling",
     "ward:kotlin/double-mutability-for-collection",
@@ -200,6 +200,11 @@ const OPT_IN_ONLY: [&str; 292] = [
     "ward:kotlin/array-trailing-comma",
     // asks for the opposite of custom-import-order, which the strict preset of Kotlin enables
     "ward:kotlin/import-order",
+    // unnecessary-constructor reports the constructor these two demand of a class without state
+    "ward:java/at-least-one-constructor",
+    "ward:java/missing-ctor",
+    // final-parameters, final-local-variable and final-pattern-variable demand the final this rule reports
+    "ward:java/unnecessary-final",
     // call-super-in-constructor demands the super() call this rule forbids (#701)
     "ward:java/avoid-no-argument-super-constructor-call",
     // an Android-only compatibility rule must not run on every JVM project (#686)

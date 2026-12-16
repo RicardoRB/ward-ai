@@ -22,7 +22,7 @@ class Passing {
       return "" + count;
     }
     return switch (value) {
-      case final Long number -> "number " + number;
+      case Long number -> "number " + number;
       default -> "other";
     };
   }
