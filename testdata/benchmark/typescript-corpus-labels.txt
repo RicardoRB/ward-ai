@@ -1173,9 +1173,6 @@ ward:typescript/no-bun-modules | hono/adapters/bun/src/server.test.ts:1 | tp | s
 ward:typescript/no-bun-modules | hono/adapters/bun/src/websocket.test.ts:1 | tp | websocket.test.ts imports from bun:test, a Bun built-in module, so the file runs only on Bun (it is a Bun-runtime test, but the rule's claim holds)
 ward:typescript/no-bun-modules | hono/adapters/bun/test/index.test.ts:1 | tp | index.test.ts imports from bun:test, a Bun built-in module, so the file runs only on Bun (it is a Bun-runtime test, but the rule's claim holds)
 ward:typescript/no-bun-modules | hono/runtime-tests/bun/color.test.ts:1 | tp | color.test.ts imports from bun:test, a Bun built-in module, so the file runs only on Bun (it is a Bun-runtime test, but the rule's claim holds)
-ward:typescript/no-common-js | hono/adapters/aws-lambda/test/mock.ts:15 | tp | a CommonJS require('stream') call inside a TypeScript test mock that otherwise uses ES modules
-ward:typescript/no-common-js | zod/packages/bench/failing-safeparse.ts:21 | tp | require() reads a package.json through createRequire; still a CommonJS require call that an import with a JSON attribute could replace
-ward:typescript/no-common-js | zod/packages/bench/failing-safeparse.ts:8 | tp | require() loads the built index.cjs through createRequire; a CommonJS require call, though the ESM bridge is deliberate (doubt: the rule could skip a require bound by createRequire)
 ward:typescript/no-conditional-expect | zod/packages/zod/src/v3/tests/async-parsing.test.ts:169 | tp | the expect is the single statement of an if (!badResult.success) guard; if the guard is false the assertion silently never runs.
 ward:typescript/no-conditional-expect | zod/packages/zod/src/v3/tests/async-parsing.test.ts:94 | tp | the expect is the single statement of an if (!badResult.success) guard; if the guard is false the assertion silently never runs.
 ward:typescript/no-conditional-expect | zod/packages/zod/src/v3/tests/error.test.ts:311 | tp | the expect sits inside the if (!result2.success) block, so it may never run; if the guard is false the assertion silently never runs.
@@ -2558,26 +2555,6 @@ ward:typescript/object-shorthand | zod/packages/zod/src/v3/types.ts:1550 | tp | 
 ward:typescript/object-shorthand | zod/packages/zod/src/v3/types.ts:4026 | tp | same-name property can be written as shorthand
 ward:typescript/object-shorthand | zod/packages/zod/src/v4/core/schemas.ts:3499 | tp | same-name property can be written as shorthand
 ward:typescript/object-shorthand | zod/packages/zod/src/v4/core/schemas.ts:3551 | tp | same-name property can be written as shorthand
-ward:typescript/one-var | hono/adapters/aws-lambda/src/handler.test.ts:455 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | hono/adapters/cloudflare-workers/test/websocket.test.ts:15 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | hono/src/compose.test.ts:57 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | hono/src/helper/route/index.test.ts:81 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | hono/src/helper/ssg/ssg.test.tsx:443 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | hono/src/jsx/components.test.tsx:368 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | hono/src/jsx/context-isolation.test.ts:214 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | hono/src/jsx/context-isolation.test.ts:644 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | hono/src/jsx/dom/index.test.tsx:146 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | hono/src/middleware/cache/index.test.ts:640 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | hono/src/middleware/jwt/index.test.ts:247 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | hono/src/router/common.case.test.ts:1233 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | zod/packages/bench/memory/retainers.ts:39 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | zod/packages/zod/src/v4/classic/tests/enum.test.ts:276 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | zod/packages/zod/src/v4/classic/tests/partial.test.ts:118 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | zod/packages/zod/src/v4/classic/tests/to-json-schema.test.ts:2200 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | zod/packages/zod/src/v4/core/errors.ts:353 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | zod/packages/zod/src/v4/core/to-json-schema.ts:339 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | zod/packages/zod/src/v4/locales/fr.ts:85 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
-ward:typescript/one-var | zod/scripts/write-stub-package-jsons.ts:62 | tp | the declaration directly follows another const declaration in the same block, so the rule wants them merged
 ward:typescript/only-throw-error | hono/src/compose.test.ts:279 | tp | throws a plain object that is not an Error
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1433 | tp | throws a string literal
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1470 | tp | throws null

@@ -679,26 +679,6 @@ ward:javascript/no-bitwise | express/lib/utils.js:62 | tp | ~ applied to indexOf
 ward:javascript/no-bitwise | express/test/express.static.js:14 | tp | ~ on an indexOf result as a boolean, bitwise operator in use
 ward:javascript/no-bitwise | fastify/lib/req-id-gen-factory.js:41 | tp | counter wrapped with & maxInt, a deliberate bitwise AND the rule reports
 ward:javascript/no-case-declarations | express/lib/response.js:138 | tp | const type declared directly in case 'string' without braces, the lexical scope leaks to other cases
-ward:javascript/no-common-js | express/examples/view-locals/user.js:3 | tp | module.exports assigned in a CommonJS example module
-ward:javascript/no-common-js | express/lib/application.js:20 | tp | require(...).methods in a CommonJS file
-ward:javascript/no-common-js | express/lib/response.js:23 | tp | require of node:path as a CommonJS import
-ward:javascript/no-common-js | express/test/req.subdomains.js:4 | tp | require of supertest in a var list, CommonJS
-ward:javascript/no-common-js | fastify/fastify.js:45 | tp | require of a local module in CommonJS code
-ward:javascript/no-common-js | fastify/lib/request.js:19 | tp | destructured require of the errors module
-ward:javascript/no-common-js | fastify/test/bundler/esbuild/bundler-test.js:5 | tp | require of a bundled dist file in a CommonJS test
-ward:javascript/no-common-js | fastify/test/bundler/webpack/webpack.config.js:5 | tp | module.exports of the webpack config, CommonJS
-ward:javascript/no-common-js | fastify/test/custom-http-server.test.js:4 | tp | require of node:http in a CommonJS test
-ward:javascript/no-common-js | fastify/test/custom-parser-async.test.js:3 | tp | require of node:test in a CommonJS test
-ward:javascript/no-common-js | fastify/test/diagnostics-channel/async-error-handler.test.js:6 | tp | require of lib/request in a CommonJS test
-ward:javascript/no-common-js | fastify/test/handler-context.test.js:4 | tp | require of the package root in a CommonJS test
-ward:javascript/no-common-js | fastify/test/http-methods/head.test.js:4 | tp | require of the package root called immediately, CommonJS
-ward:javascript/no-common-js | fastify/test/internals/hooks.test.js:4 | tp | destructured require of lib/hooks, CommonJS
-ward:javascript/no-common-js | fastify/test/internals/reply.test.js:1203 | tp | require call inside a test body, still CommonJS
-ward:javascript/no-common-js | fastify/test/listen.3.test.js:3 | tp | require of node:os in a CommonJS test
-ward:javascript/no-common-js | fastify/test/post-empty-body.test.js:3 | tp | require of node:test in a CommonJS test
-ward:javascript/no-common-js | fastify/test/request-id.test.js:3 | tp | require of node:test in a CommonJS test
-ward:javascript/no-common-js | fastify/test/schema-validation.test.js:4 | tp | require of the package root in a CommonJS test
-ward:javascript/no-common-js | fastify/test/web-api.test.js:6 | tp | destructured require of node:stream, CommonJS
 ward:javascript/no-console | express/examples/auth/index.js:61 | tp | console.log in an example auth helper
 ward:javascript/no-console | express/examples/cookie-sessions/index.js:24 | tp | console.log startup message in an example app
 ward:javascript/no-console | express/examples/downloads/index.js:39 | tp | console.log startup message in an example app
@@ -1250,26 +1230,6 @@ ward:javascript/one-statement-per-line | fastify/test/scripts/validate-ecosystem
 ward:javascript/one-statement-per-line | fastify/test/scripts/validate-ecosystem-links.test.js:269 | tp | fn() call and return share one line in the stub body
 ward:javascript/one-statement-per-line | fastify/test/scripts/validate-ecosystem-links.test.js:295 | tp | requests++ and return share one line
 ward:javascript/one-statement-per-line | fastify/test/scripts/validate-ecosystem-links.test.js:299 | tp | requests++ and return share one line
-ward:javascript/one-var | express/examples/auth/index.js:32 | tp | `var msg` sits right under `var err` in the middleware body, two adjacent var statements that could be one
-ward:javascript/one-var | express/lib/application.js:21 | tp | `var compileETag` follows another `var x = require('./utils').x` line in the require block, adjacent same-kind declarations
-ward:javascript/one-var | express/lib/express.js:21 | tp | `var res = require('./response')` is the next var after `var req` in the require block, mergeable
-ward:javascript/one-var | express/test/express.text.js:136 | tp | `var options` comes straight after `var buf` in the test body, two adjacent var statements
-ward:javascript/one-var | fastify/fastify.js:134 | tp | `const setupResponseListeners` follows the destructuring `const` of createServer with only a blank line between, adjacent const statements
-ward:javascript/one-var | fastify/lib/route.js:58 | tp | `const { buildErrorHandler }` directly follows the big destructured `const` from symbols.js, adjacent same-kind statements
-ward:javascript/one-var | fastify/lib/warnings.js:56 | tp | `const FSTSEC003` follows the `const FSTSEC002 = createWarning(...)` statement, adjacent const declarations
-ward:javascript/one-var | fastify/scripts/validate-ecosystem-links.js:101 | tp | `const links` directly follows `const content` in the script function, adjacent const statements
-ward:javascript/one-var | fastify/test/404s.test.js:1629 | tp | `const order` directly follows `const fastify = Fastify()` in the test body
-ward:javascript/one-var | fastify/test/async_hooks.test.js:4 | tp | `const { test }` is the line after `const { createHook }`, adjacent const requires
-ward:javascript/one-var | fastify/test/http-methods/lock.test.js:4 | tp | `const fastify = require(...)()` follows `const { test }`, adjacent const statements
-ward:javascript/one-var | fastify/test/internals/errors.test.js:961 | tp | `const matches` follows `const matchRE`, adjacent const statements in the test
-ward:javascript/one-var | fastify/test/internals/initial-config.test.js:8 | tp | `const split` is in a run of consecutive const requires
-ward:javascript/one-var | fastify/test/internals/reply-serialize.test.js:657 | tp | `const serializerCompiler` follows `const serializer` arrow in the same test callback
-ward:javascript/one-var | fastify/test/internals/reply.test.js:1217 | tp | `const response` follows `const fastifyServer`, adjacent const statements
-ward:javascript/one-var | fastify/test/listen.3.test.js:5 | tp | `const fs = require('node:fs')` follows `const path`, in a run of const requires
-ward:javascript/one-var | fastify/test/plugin.4.test.js:4 | tp | `const Fastify = require('../fastify')` follows `const { test, describe }`, adjacent const
-ward:javascript/one-var | fastify/test/router-compile.test.js:8 | tp | `const RouterPrototype` follows the const requires above it, adjacent same-kind declarations
-ward:javascript/one-var | fastify/test/schema-examples.test.js:98 | tp | `const r2` sits between `const r1` and `const r3`, three adjacent const statements
-ward:javascript/one-var | fastify/test/throw.test.js:167 | tp | `const foo2Obj` follows `const fastify = Fastify()`, adjacent const statements
 ward:javascript/operator-assignment | fastify/test/helper.js:109 | tp | `req.body.hello = req.body.hello + req.query.foo` repeats the same target on both sides, so `+=` states it
 ward:javascript/operator-assignment | fastify/test/route.6.test.js:215 | tp | `counter = counter + 1` is the plain increment form `counter += 1` replaces
 ward:javascript/parameter-assignment | express/examples/route-map/index.js:15 | tp | `route = route || ''` assigns the `route` parameter of app.map to default it
