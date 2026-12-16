@@ -8,7 +8,7 @@ use super::common::engine;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::ProjectContext;
+use ward_analysis_api::domain::port::{ProjectContext, WorkLimit};
 use ward_analysis_engine::application::rule::{CheckProvider, CheckRegistry, CoreCheckProvider, FrontendSupport, RuleFile, TaintCheckProvider};
 use ward_frontend::infrastructure::python::PythonFrontend;
 use ward_lang_python::application::checks::PythonCheckProvider;
@@ -54,7 +54,7 @@ fn places() -> Vec<String> {
     let providers: Vec<Box<dyn CheckProvider>> = vec![Box::new(CoreCheckProvider), Box::new(PythonCheckProvider), Box::new(TaintCheckProvider::new(spec))];
     let (runner, frontends) = engine(CheckRegistry::new(providers).expect("registry"));
     let units: Vec<SourceUnit> = FILES.iter().map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Python, *text).expect("unit")).collect();
-    let project = ProjectContext { units: units.clone(), files: BTreeMap::new(), frontend: Arc::new(PythonFrontend) };
+    let project = ProjectContext { units: units.clone(), files: BTreeMap::new(), frontend: Arc::new(PythonFrontend), limit: Arc::new(WorkLimit::serial()) };
     let frontends: Vec<FrontendSupport> = frontends.iter().map(|support| support.for_project(&project)).collect();
     let rules = RuleFile::read("contract.toml", RULE).expect("rule file");
     let result = runner.run(&units, &frontends, &rules);

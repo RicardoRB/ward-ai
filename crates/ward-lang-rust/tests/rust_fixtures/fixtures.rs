@@ -54,7 +54,7 @@ fn positions(
     let mut units = vec![SourceUnit::new(&name, AnalysisLanguage::Rust, &text).expect("unit")];
     units.extend(peers(file));
     // The files of the fixture are the project, as a check of a real project gives it.
-    let frontends: Vec<FrontendSupport> = engine.1.iter().map(|support| support.for_units(&units, &BTreeMap::new())).collect();
+    let frontends: Vec<FrontendSupport> = engine.1.iter().map(|support| support.for_units(&units, &BTreeMap::new(), &std::sync::Arc::new(ward_analysis_api::domain::port::WorkLimit::serial()))).collect();
     let engine = &(engine.0.clone(), frontends);
     let result = engine.0.run(&units, &engine.1, std::slice::from_ref(rule));
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {

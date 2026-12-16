@@ -99,7 +99,7 @@ impl AnalysisGate {
         let (files, frontends, dependencies) = toolkit.engine.phase("project index", || {
             // Each language's analyses also know the classes and names the other files declare.
             let files = self.sources.manifests(root, &names);
-            let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| with_types(support, typed).for_units(units, &files)).collect();
+            let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| with_types(support, typed).for_units(units, &files, toolkit.engine.limit())).collect();
             let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
             (files, frontends, dependencies)
         });

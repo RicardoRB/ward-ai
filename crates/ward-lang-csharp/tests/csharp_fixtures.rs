@@ -138,7 +138,7 @@ fn fixture_folder(file: &Path) -> Option<String> {
 /// The supports with the type facts of the project the units of a run make up.
 fn with_project_types(supports: &[FrontendSupport], units: &[SourceUnit], settings: Vec<ProjectSettings>) -> Vec<FrontendSupport> {
     let facts: Arc<dyn TypeFacts> = Arc::new(CSharpTypeFacts::with_settings(settings));
-    supports.iter().map(|support| support.clone().with_type_facts(Arc::clone(&facts)).for_units(units, &std::collections::BTreeMap::new())).collect()
+    supports.iter().map(|support| support.clone().with_type_facts(Arc::clone(&facts)).for_units(units, &std::collections::BTreeMap::new(), &std::sync::Arc::new(ward_analysis_api::domain::port::WorkLimit::serial()))).collect()
 }
 
 /// The target framework a case file names with a suffix such as `-net6` or `-net48`.

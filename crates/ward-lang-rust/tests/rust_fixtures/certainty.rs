@@ -9,7 +9,7 @@ use ward_lang_rust::application::checks::rust_providers;
 fn certainties(rule: &str, source: &str) -> Vec<Certainty> {
     let engine = engine(CheckRegistry::new(rust_providers()).expect("registry"));
     let units = vec![SourceUnit::new("m.rs", AnalysisLanguage::Rust, source).expect("unit")];
-    let frontends: Vec<_> = engine.1.iter().map(|support| support.for_units(&units, &Default::default())).collect();
+    let frontends: Vec<_> = engine.1.iter().map(|support| support.for_units(&units, &Default::default(), &std::sync::Arc::new(ward_analysis_api::domain::port::WorkLimit::serial()))).collect();
     let definition: Vec<_> = rules().into_iter().filter(|r| r.id() == format!("ward:rust/{rule}")).collect();
     assert_eq!(definition.len(), 1, "{rule} is a bundled rule");
     let result = engine.0.run(&units, &frontends, &definition);

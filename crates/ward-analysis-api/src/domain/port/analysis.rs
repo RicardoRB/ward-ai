@@ -54,6 +54,8 @@ pub struct ProjectContext {
     pub files: BTreeMap<String, String>,
     /// The frontend of the language.
     pub frontend: Arc<dyn LanguageFrontend>,
+    /// The threads that per-file work of the project, such as parsing every file, may use.
+    pub limit: Arc<super::WorkLimit>,
 }
 
 /// Builds the scopes of a file.

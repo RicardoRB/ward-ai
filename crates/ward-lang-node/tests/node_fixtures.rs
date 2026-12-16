@@ -201,7 +201,7 @@ fn positions(
             if texts.is_empty() {
                 support.clone()
             } else {
-                support.for_units(&units, &texts)
+                support.for_units(&units, &texts, &std::sync::Arc::new(ward_analysis_api::domain::port::WorkLimit::serial()))
             }
         })
         .collect();

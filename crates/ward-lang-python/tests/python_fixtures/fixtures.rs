@@ -55,7 +55,7 @@ fn positions(
     units.extend(peers(file));
     // a fixture with a peer file is a project: the frontends learn what the files declare
     let supports: Vec<FrontendSupport> = if units.len() > 1 {
-        engine.1.iter().map(|support| support.for_units(&units, &BTreeMap::new())).collect()
+        engine.1.iter().map(|support| support.for_units(&units, &BTreeMap::new(), &std::sync::Arc::new(ward_analysis_api::domain::port::WorkLimit::serial()))).collect()
     } else {
         engine.1.clone()
     };

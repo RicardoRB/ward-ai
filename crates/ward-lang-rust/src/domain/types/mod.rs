@@ -66,12 +66,9 @@ impl TypeFacts for RustTypeFacts {
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
-        let trees: BTreeMap<String, SyntaxNode> = project
-            .units
-            .iter()
-            .filter(|unit| unit.language() == AnalysisLanguage::Rust)
-            .map(|unit| (unit.path().to_owned(), project.frontend.parse(unit).tree))
-            .collect();
+        let rust: Vec<&SourceUnit> = project.units.iter().filter(|unit| unit.language() == AnalysisLanguage::Rust).collect();
+        // Every file is parsed again on each run, warm ones too, so the parses share the analysis threads.
+        let trees: BTreeMap<String, SyntaxNode> = project.limit.map(&rust, |unit| (unit.path().to_owned(), project.frontend.parse(unit).tree)).into_iter().collect();
         Some(Arc::new(Self::of(layout_of(&project.files), trees)))
     }
 

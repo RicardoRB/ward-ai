@@ -27,7 +27,7 @@ mod tests {
     use super::*;
     use std::collections::BTreeSet;
     use ward_analysis_api::domain::ir::{SourceUnit, Span};
-    use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext};
+    use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, WorkLimit};
     use ward_analysis_api::domain::types::FactKind;
     use ward_frontend::infrastructure::csharp::CSharpFrontend;
 
@@ -40,7 +40,7 @@ mod tests {
         let kinds = BTreeSet::from([FactKind::Type]);
         assert!(facts.facts_of(&unit, &[span], &kinds).is_empty());
         assert_eq!(facts.project_digest(), "");
-        let project = ProjectContext { units: vec![unit.clone()], files: Default::default(), frontend: Arc::new(CSharpFrontend) as Arc<dyn LanguageFrontend> };
+        let project = ProjectContext { units: vec![unit.clone()], files: Default::default(), frontend: Arc::new(CSharpFrontend) as Arc<dyn LanguageFrontend>, limit: Arc::new(WorkLimit::serial()) };
         let known = facts.for_project(&project).expect("the facts know the project");
         assert_ne!(known.project_digest(), "");
         assert_eq!(known.facts_of(&unit, &[span], &kinds).type_of(&span).map(|ty| ty.name.as_str()), Some("N.A"));
@@ -56,7 +56,7 @@ mod tests {
         let text = "class A { List<int> l; }";
         let unit = SourceUnit::new("src/App/A.cs", AnalysisLanguage::CSharp, text).expect("unit");
         let span = Span::from_byte_range(text, 10..19).expect("span");
-        let project = ProjectContext { units: vec![unit.clone()], files: Default::default(), frontend: Arc::new(CSharpFrontend) as Arc<dyn LanguageFrontend> };
+        let project = ProjectContext { units: vec![unit.clone()], files: Default::default(), frontend: Arc::new(CSharpFrontend) as Arc<dyn LanguageFrontend>, limit: Arc::new(WorkLimit::serial()) };
         let known = facts.for_project(&project).expect("the facts know the project");
         let kinds = BTreeSet::from([FactKind::Type]);
         assert_eq!(known.facts_of(&unit, &[span], &kinds).type_of(&span).map(|ty| ty.name.as_str()), Some("System.Collections.Generic.List"));

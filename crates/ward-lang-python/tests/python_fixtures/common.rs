@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::{DependencySupport, LanguageFrontend, ProjectContext};
+use ward_analysis_api::domain::port::{DependencySupport, LanguageFrontend, ProjectContext, WorkLimit};
 use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine, RuleFile,
 };
@@ -144,6 +144,7 @@ pub fn project_lines(rule: &str, sources: &[(&str, &str)]) -> Vec<String> {
         units: units.clone(),
         files: std::collections::BTreeMap::new(),
         frontend: Arc::new(PythonFrontend),
+        limit: Arc::new(WorkLimit::serial()),
     };
     let frontends: Vec<FrontendSupport> =
         frontends.iter().map(|support| support.for_project(&project)).collect();

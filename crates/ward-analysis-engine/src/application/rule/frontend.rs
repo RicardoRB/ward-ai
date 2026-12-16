@@ -6,7 +6,7 @@ use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
     ControlFlowLowering, FindingSuppression, LanguageFrontend, ParseResult, ProjectContext,
-    ScopeAnalysis, SuppressionDeclared, TypeFacts,
+    ScopeAnalysis, SuppressionDeclared, TypeFacts, WorkLimit,
 };
 
 /// The frontend of a language and the capabilities it provides.
@@ -132,13 +132,15 @@ impl FrontendSupport {
         projected
     }
 
-    /// The same frontend, knowing the project made of `units` and the other `files` by path.
+    /// The same frontend, knowing the project made of `units` and the other `files` by path; its
+    /// per-file project work runs on the threads of `limit`.
     #[must_use]
-    pub fn for_units(&self, units: &[SourceUnit], files: &BTreeMap<String, String>) -> Self {
+    pub fn for_units(&self, units: &[SourceUnit], files: &BTreeMap<String, String>, limit: &Arc<WorkLimit>) -> Self {
         self.for_project(&ProjectContext {
             units: units.to_vec(),
             files: files.clone(),
             frontend: Arc::clone(&self.frontend),
+            limit: Arc::clone(limit),
         })
     }
 

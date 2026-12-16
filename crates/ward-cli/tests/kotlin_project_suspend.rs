@@ -42,7 +42,7 @@ fn findings(name: &str) -> Vec<String> {
         .frontends
         .iter()
         .map(|support| match typed.iter().find(|(language, _)| *language == support.language()) {
-            Some((_, facts)) => support.clone().with_type_facts(facts.clone()).for_units(&units, &BTreeMap::new()),
+            Some((_, facts)) => support.clone().with_type_facts(facts.clone()).for_units(&units, &BTreeMap::new(), &std::sync::Arc::new(ward_analysis_api::domain::port::WorkLimit::serial())),
             None => support.clone(),
         })
         .collect();

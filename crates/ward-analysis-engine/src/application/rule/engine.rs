@@ -72,7 +72,7 @@ impl RuleEngine {
 
     /// The limit of the threads that analyse units.
     #[must_use]
-    pub fn limit(&self) -> &WorkLimit {
+    pub fn limit(&self) -> &Arc<WorkLimit> {
         &self.limit
     }
 

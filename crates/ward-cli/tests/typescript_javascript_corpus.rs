@@ -150,7 +150,7 @@ fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Ru
     // The gate gives each frontend the manifests of the project too, as the runtime globals a config declares.
     let files = manifests(root);
     let texts: BTreeMap<String, String> = files.paths().filter_map(|path| files.text(path).map(|text| (path.to_owned(), text.to_owned()))).collect();
-    let frontends: Vec<_> = frontends.iter().map(|support| support.for_units(&units, &texts)).collect();
+    let frontends: Vec<_> = frontends.iter().map(|support| support.for_units(&units, &texts, &std::sync::Arc::new(ward_analysis_api::domain::port::WorkLimit::serial()))).collect();
     let result = toolkit.engine.clone().with_dependencies(dependencies).run(&units, &frontends, rules);
     // The gate runs the rules that read the manifests of the project in a stage of their own.
     // The project stage of the gate also reads the JavaScript files of a TypeScript project.
