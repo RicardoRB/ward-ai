@@ -65,6 +65,8 @@ jobs:
   # One job per cell group of each matrix, read from the same CSV files the drivers read. Python,
   # Node and Swift group by version, not by fixture: their cells run in about a minute, so a job per
   # fixture spent most of a run waiting for a runner. Node splits off the fixtures that need a newer npm.
+  # Swift groups by runner label and runs its Xcode versions one after another: macOS runners are
+  # scarce, and parallel jobs on one label were cancelled without ever getting a machine.
   cells:
     name: Matrix cells
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
@@ -93,7 +95,8 @@ jobs:
           swift=$(tail -n +2 $d/swift-matrix/cells.csv | cut -d, -f1 | sort -u \
             | awk -F, 'NR == FNR { runner[$1] = $2; next } { print $1 "," runner[$1] }' \
                 $d/swift-matrix/xcodes.csv - \
-            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {xcode: .[0], runner: .[1]})')
+            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {xcode: .[0], runner: .[1]})
+                | group_by(.runner) | map({runner: .[0].runner, xcodes: (map(.xcode) | join(" "))})')
           java=$(tail -n +2 $d/java-matrix/jdks.csv \
             | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {jdk: .[0], gradle: .[1]})')
           rust=$(tail -n +2 $d/rust-matrix/cells.csv | cut -d, -f1 | sort -u \
@@ -181,10 +184,10 @@ jobs:
         run: cargo test -p ward-compat --test node_matrix -- --nocapture
 
   swift-matrix:
-    name: Xcode ${{ matrix.cell.xcode }} on the Rust binary
+    name: Xcode ${{ matrix.cell.xcodes }} on the Rust binary
     needs: [package, cells]
     runs-on: ${{ matrix.cell.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -204,11 +207,22 @@ jobs:
           path: ${{ runner.temp }}/package
       - name: Unpack the Rust binary
         run: tar -xzf "$RUNNER_TEMP/package/ward-macos-aarch64.tar.gz" -C "$RUNNER_TEMP" ward
-      - name: Run the cells for Xcode ${{ matrix.cell.xcode }}
+      # Every Xcode of the runner runs even when one fails; the step fails if any did.
+      - name: Run the cells for Xcode ${{ matrix.cell.xcodes }}
         env:
           WARD_BINARY: ${{ runner.temp }}/ward
-          WARD_MATRIX_SWIFT: ${{ matrix.cell.xcode }}
-        run: cargo test -p ward-compat --test swift_matrix -- --nocapture
+          XCODES: ${{ matrix.cell.xcodes }}
+        run: |
+          failed=""
+          for xcode in $XCODES; do
+            echo "::group::Xcode $xcode"
+            WARD_MATRIX_SWIFT="$xcode" cargo test -p ward-compat --test swift_matrix -- --nocapture || failed="$failed $xcode"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::Swift cells failed on Xcode$failed"
+            exit 1
+          fi
 
   java-matrix:
     name: JDK ${{ matrix.cell.jdk }} on the Rust binary
