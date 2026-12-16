@@ -59,8 +59,22 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  package:
+  # The build is split by the platforms the jobs below use, so a platform that waits for a runner
+  # (macOS runners are scarce) holds back only the jobs that need it.
+  package-linux:
     uses: ./.github/workflows/rust-package.yml
+    with:
+      platforms: linux-x86_64
+
+  package-macos:
+    uses: ./.github/workflows/rust-package.yml
+    with:
+      platforms: macos-aarch64
+
+  package-others:
+    uses: ./.github/workflows/rust-package.yml
+    with:
+      platforms: linux-aarch64 macos-x86_64 windows-x86_64 windows-aarch64
 
   # One job per cell group of each matrix, read from the same CSV files the drivers read. Python,
   # Node and Swift group by version, not by fixture: their cells run in about a minute, so a job per
@@ -114,7 +128,7 @@ jobs:
 
   python-matrix:
     name: Python ${{ matrix.cell.python }} on the Rust binary
-    needs: [package, cells]
+    needs: [package-linux, cells]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -148,7 +162,7 @@ jobs:
 
   node-matrix:
     name: Node ${{ matrix.cell.node }} ${{ matrix.cell.fixtures }} on the Rust binary
-    needs: [package, cells]
+    needs: [package-linux, cells]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -185,7 +199,7 @@ jobs:
 
   swift-matrix:
     name: Xcode ${{ matrix.cell.xcodes }} on the Rust binary
-    needs: [package, cells]
+    needs: [package-macos, cells]
     runs-on: ${{ matrix.cell.runner }}
     timeout-minutes: 150
     strategy:
@@ -226,7 +240,7 @@ jobs:
 
   java-matrix:
     name: JDK ${{ matrix.cell.jdk }} on the Rust binary
-    needs: [package, cells]
+    needs: [package-linux, cells]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -297,7 +311,7 @@ jobs:
           key: java-matrix-repo-${{ matrix.cell.jdk }}-${{ hashFiles('crates/ward-cli/src/domain/init/compatibility.rs', 'crates/ward-cli/src/infrastructure/init/jvm/**', 'testdata/java-matrix/**', 'testdata/fixtures/java-matrix/**') }}-${{ github.run_id }}
   rust-matrix:
     name: Rust ${{ matrix.cell.toolchain }} on the Rust binary
-    needs: [package, cells]
+    needs: [package-linux, cells]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -331,7 +345,7 @@ jobs:
 
   csharp-matrix:
     name: .NET ${{ matrix.cell.dotnet }} ${{ matrix.cell.fixture }} on the Rust binary
-    needs: [package, cells]
+    needs: [package-linux, cells]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -365,7 +379,7 @@ jobs:
   native-smoke:
     name: Native smoke tests on the Rust binary (${{ matrix.os }})
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
-    needs: package
+    needs: [package-linux, package-macos]
     strategy:
       fail-fast: false
       matrix:
@@ -405,7 +419,7 @@ jobs:
   spectral-parity:
     name: OpenAPI lint parity of the Rust binary with Spectral
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
-    needs: package
+    needs: package-linux
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -440,7 +454,7 @@ jobs:
   oasdiff-parity:
     name: OpenAPI breaking-change parity of the Rust binary with oasdiff
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
-    needs: package
+    needs: package-linux
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -468,7 +482,7 @@ jobs:
 
   names:
     name: artifact names equal those of 0.12.x
-    needs: package
+    needs: [package-linux, package-macos, package-others]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v7
@@ -495,7 +509,7 @@ jobs:
 
   install:
     name: install (${{ matrix.platform }})
-    needs: package
+    needs: [package-linux, package-macos, package-others]
     strategy:
       fail-fast: false
       matrix:
