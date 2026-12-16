@@ -6,6 +6,147 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Ward is in alpha, so minor versions may
 still change behavior. Breaking changes are called out under **Changed**.
 
+## [0.13.1] - 2026-12-16
+
+Ward 0.13.1 covers the rule catalog of every language with native rules, adds type-aware rules for
+Rust and C#, and makes findings more precise: a rule that cannot be sure says so, and a finding with
+low confidence never fails a gate. Cold runs use less CPU and memory than 0.13.0 on most projects.
+
+### Added
+
+- **Native rules for the planned rows of each language's rule catalog** (#1084, #1086, #1087, #1088,
+  #1089, #1090, #1091, #1092). Several hundred new rules cover the Python, Java, Kotlin, TypeScript,
+  JavaScript, Swift, Rust and C# rows that were planned, so a project no longer needs an external
+  lint check for them. Rows that duplicate another rule were folded into it, and rows that do not
+  apply to a language are marked as such. Rules that another rule already covers stay out of the
+  presets.
+- **More security rules** (#1085). Every row of the security catalog has a status in every language,
+  and the gaps of the CWE Top 25 are filled: cookie, CORS, CSRF, token, TLS version, weak cipher and
+  mode, password hash, SQL, NoSQL, XPath, LDAP, template and expression injection, and cloud
+  infrastructure settings, with a rule or a documented reason for each language.
+- **Rust type facts and the Rust rules that read them** (#681, #682, #683). Ward indexes the items
+  and modules of a Rust project and types expressions, patterns, trait paths and std paths, so the
+  Clippy-style rules that need a receiver or argument type run natively. Rules that syntax, scopes
+  or flow can decide, and the `Cargo.toml` rules (common metadata, duplicate crate versions, feature
+  names, wildcard dependencies), are native too. The rows that still need name resolution are
+  tracked in #1247.
+- **C# type-aware rules** (#677, #678, #679, #680). Ward has a native C# type resolver for
+  declarations, namespaces, usings and partial types, a table of the .NET library types, resolved
+  calls with overloads, constant values, base classes, and the project's frameworks, implicit usings
+  and settings. On it run the design, usage, performance, reliability, globalization, code-style and
+  documentation rules of the .NET analyzers, a set of flow rules over method bodies (a disposable
+  lost before it is disposed, among others), and new C# security rules (archive path traversal,
+  DataSet XML reads, antiforgery and HTTP verb, constant IV, SAS, weak protocol choice, HTML, XML and
+  XAML injection). A rule that reads types stays silent when it cannot resolve one.
+- **More Java rules** (#932, #1087). Rules added to the reference tools this year, plus switch forms,
+  declarations, date and time calls, logging, injection modules, JUnit, Guice and test libraries,
+  nullness annotations, Javadoc tags and security settings.
+- **Java taint across files** (#639). The taint analysis follows a flow through callers, static
+  fields, getters and `this.other.f`, and reports it at the sink's file.
+- **`fail-on = "error" | "warning"` for `uses = "ward"` checks.** With `fail-on = "warning"` a
+  confident warning fails the check too; the default stays `error`. Ward's own crates now run with
+  it, and their findings are fixed (#1237).
+- **Findings carry a confidence** (#1029, #1030). A rule that decides from a name it cannot resolve,
+  or from a shape that the target language may change, reports low confidence; low-confidence
+  findings never fail a gate and never reach an agent. A type rule whose type is unknown stays
+  silent instead.
+- **Precision measured per rule** (#1031, #1033). Every language has pinned corpora with a labelled
+  sample of 20 findings per rule and a minimum precision per preset; a rule below its minimum was
+  fixed at its root cause or moved out of the presets.
+- **A per-pull-request corpus check in CI** (#760). A pull request that changes a rule runs the
+  corpus counts of that rule and fails when they differ from the committed report.
+- **The edit and turn-end hooks show the findings to the agent** (#1245), so the agent fixes what
+  failed without running the check again. The guides for Spring Boot, Django, FastAPI and Vite with
+  TypeScript, an FAQ and Spanish Getting started pages are new on the website (#159-#164).
+- **The `crap` gate measures Rust and C# functions, members of every build module, and runs on
+  Ward's own repository** (#1223-#1229). `ward init` offers it for Cargo and .NET projects and reads
+  the coverage report init configured. The docs list the complexity measure and report of each
+  language, and a contract test fails when a supported language has no function measure.
+- **Architecture rules** (#1195, #1196, #1200). A class written with its fully qualified name and no
+  import is no longer a dependency; a selector can capture a folder name and reuse it in the target,
+  so one rule serves every feature; a rule can require that each table has exactly one JPA entity.
+
+### Changed
+
+- **Less CPU and memory in cold runs** (#1080, #1217, #1218). Against 0.13.0, cold runs use 4 to 27 %
+  less CPU on most projects and peak memory is 13 to 52 % lower. The project phase of Java
+  cross-file taint shares graphs, reads facts from a catalog built once, keeps node fields compact
+  and frees its temporaries. C# and Rust runs cost more than before because they run many more
+  rules: 478 C# rules against 37, and 828 Rust rules against 97.
+- **Lower peak memory on large Java projects** (#1207). The taint preparation keeps its graphs
+  compact and holds no syntax trees of files no rule reads, so peak memory on projects of 1,500 to
+  3,500 files drops by about half.
+- **Very large and minified files are skipped and counted** (#1198, #1199). A source file over 1 MiB
+  is not analysed and is listed as `too-large`, with its size and the limit; a file named by `--path`
+  or an agent edit fails the gate instead of passing silently. Scripts with a trailing source map
+  comment, or long lines and few code words, count as minified. The `ward` gate summary and the JSON
+  report how many files were analysed, read from the cache and skipped, by reason.
+- **`ward init` names only the project's languages and layers** (#1246). The generated files list the
+  languages the project has, and the controller and repository layers are written only where they
+  fit.
+- **Unresolved types read as unknown.** A type rule reports nothing for a type it cannot resolve
+  rather than a low-confidence finding, which flooded Java runs; type aliases are expanded in the
+  type facts.
+- **Rules match the syntax tree, not the text** (#1032). The remaining forbidden-node text patterns
+  of the Java, Kotlin and other rule files are shapes now, and the native regex checks were reviewed.
+- **Rules moved out of the presets** until a corpus run gives their precision, or because another
+  rule already reports the same finding (`utf8-string-literal` is opt-in, for example).
+- **Generated sources are skipped by one function** in the gate and the corpus tests, and scripts
+  that open with a third-party library banner count as vendored (#973).
+- The `ward` gate reads the Python `noqa` comment for unused imports as a project suppression and
+  lists it apart (#974).
+- The `vulnerabilities` gate says which configuration a vulnerable package comes from (#949), and
+  Gradle findings point at a build file that exists (#1071). Ward says which gates run the project's
+  build tool, and `vulnerabilities` has a lockfile-only mode (#980).
+
+### Fixed
+
+- **False positives from the corpora of every language** (#1215, #1238-#1244). Rules no longer report
+  the shapes they do not describe:
+  - Kotlin: annotations above a declaration, bracketed `@param` names and names in their own
+    initializer (#1238).
+  - Swift: a freestanding macro with attributes parsed as a declaration, and several parser and
+    formatter gaps (#1239).
+  - C#: `if`/`else` assignment pairs that hold a preprocessor directive, the `List`/`IList` overload
+    choice, deserialization (high only when the setting is written in the call), cleartext URLs, and
+    shapes of the new typed rules (#1240, #1232).
+  - Python: registered callbacks and reStructuredText titles in the parameter and docstring rules,
+    `assert` inside test functions, and name-based rules without evidence in the file (#1241).
+  - Rust: a borrowed receiver in `return-self-not-must-use`, a number type's method cast to a
+    function pointer, and rules that guessed from a method name on an unseen receiver (#1242).
+  - JavaScript and TypeScript: JSX components, shadowing loops, browser and dynamic-import scripts,
+    framework route files, declaration merging, `xss`, `log-forging` and `cleartext-transport`
+    (#1243, #1244).
+  - Java: five rules found by the corpus run, and Java security rules that reported a request value
+    checked with `equals` against constants, a required regex group after `matches()`, or a
+    `computeIfAbsent` followed by `get` (#1208, #1209, #1211).
+- **Java rule false positives** reported by users (#938, #1020, #1061, #1063, #1064, #1065, #1067,
+  #1069, #1070): guarded `substring`, ORs of non-negative byte constants, method references in
+  `case` labels, `return field++` in an anonymous class, `Pattern.LITERAL`, `return null` in an
+  `Optional.map` lambda, field writes next to a same-name local, and `equals` of a subclass or a
+  nested class.
+- **Secrets and Python** (#1212, #1213, #1214): `ward check` no longer panics on an f-string with a
+  multi-byte character before a placeholder; `generic-api-key` no longer reports time-zone names or
+  GPG fingerprints; `path-injection` no longer reports UUID or Enum route parameters and paths
+  checked with `is_relative_to`.
+- **Taint** now treats a `Yaml` made with a `SafeConstructor` as safe, hex and Base64 text as clean
+  for header splitting, and values that only fill the query of an address as clean for
+  server-side request forgery.
+- **Git hooks no longer leak `GIT_*` variables into the git commands Ward starts.** Pushing from a
+  linked worktree ran Ward's checks with `GIT_DIR` set, which made them act on the wrong repository.
+- A Swift view-model data-source file is analysed (#993), and the style and project-policy rules
+  have the right category (#972).
+- A workspace glob with a negated character class matches as it did in 0.12.x.
+
+### Known limits
+
+- Rust warm runs use about 25 % more CPU than 0.13.0, because the Rust type facts parse every file
+  of the project on each run. The next release caches them per file (#1249).
+- Clippy still runs next to Ward's Rust rules until Rust name and type facts land (#1248); the rows
+  that need them are listed in #1247.
+- The rule rows that need facts Ward does not have yet (#1222, #1230-#1236, #1247) and the other
+  issues not done in this release move to 0.14.0.
+
 ## [0.13.0] - 2026-12-10
 
 Ward is now a single native Rust binary. It needs no JVM to run, starts at once, and is built and
