@@ -234,26 +234,6 @@ ward:java/assignment-in-operand | commons-lang/src/test/java/org/apache/commons/
 ward:java/assignment-in-operand | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableTest.java:108 | tp | an increment, decrement or assignment sits inside the condition of an if or while
 ward:java/assignment-in-operand | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableTest.java:114 | tp | an increment, decrement or assignment sits inside the condition of an if or while
 ward:java/assignment-in-operand | spring-data-examples/redis/util/src/main/java/example/springdata/redis/test/condition/ShutdownQueue.java:37 | tp | an increment, decrement or assignment sits inside the condition of an if or while
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/ClassUtilsOssFuzzTest.java:27 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/ClassUtilsTest.java:60 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/StringUtilsJoinBenchmark.java:187 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/StringUtilsJoinBenchmark.java:346 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/ValidateTest.java:48 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/ValidateTest.java:990 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/builder/JsonToStringStyleTest.java:109 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/builder/ReflectionDiffBuilderTest.java:260 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/builder/ReflectionToStringBuilderIncludeNoForceTest.java:26 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/builder/ToStringBuilderTest.java:67 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableDoubleConsumerTest.java:34 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/text/ExtendedMessageFormatTest.java:71 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/time/FastTimeZoneTest.java:39 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | commons-lang/src/test/java/org/apache/commons/lang3/time/TimeZonesGmtTest.java:42 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | spring-data-examples/cassandra/reactive/src/test/java/example/springdata/cassandra/auditing/AuditingIntegrationTests.java:37 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | spring-data-examples/jdbc/jooq/src/main/java/example/springdata/jdbc/jooq/Output.java:29 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | spring-data-examples/jpa/example/src/main/java/example/springdata/jpa/customall/User.java:29 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | spring-data-examples/jpa/jpa21/src/test/java/example/springdata/jpa/storedprocedures/UserRepositoryIntegrationTests.java:39 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | spring-data-examples/jpa/multitenant/db/src/main/java/example/springdata/jpa/hibernatemultitenant/db/NoOpConnectionProvider.java:31 | tp | the class declares no constructor
-ward:java/at-least-one-constructor | spring-data-examples/redis/streams/src/test/java/example/springdata/redis/reactive/ReactiveStreamApiTests.java:55 | tp | the class declares no constructor
 ward:java/at-nonatomic-operations-on-shared-variable | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/MultiBackgroundInitializerTest.java:133 | tp | a volatile field is incremented without a lock
 ward:java/at-stale-thread-write-of-primitive | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/MultiBackgroundInitializerTest.java:69 | tp | a plain field read by another thread is written without a lock
 ward:java/atclause-order | commons-lang/src/main/java/org/apache/commons/lang3/ArrayUtils.java:8239 | tp | a block tag comes after a tag that the configured order puts later
@@ -647,24 +627,9 @@ ward:java/collapsible-if-statements | commons-lang/src/main/java/org/apache/comm
 ward:java/collapsible-if-statements | commons-lang/src/main/java/org/apache/commons/lang3/builder/HashCodeBuilder.java:285 | tp | an if without else holds only another if without else, so the two can be merged
 ward:java/collapsible-if-statements | spring-data-examples/cassandra/util/src/main/java/example/springdata/cassandra/util/CassandraServer.java:94 | tp | an if without else holds only another if without else, so the two can be merged
 ward:java/collapsible-if-statements | spring-petclinic/src/main/java/org/springframework/samples/petclinic/owner/Owner.java:150 | tp | an if without else whose whole body is another if without else
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/ArrayUtilsRemoveMultipleTest.java:472 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/ArrayUtilsTest.java:5107 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/ArrayUtilsTest.java:5304 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/ArrayUtilsTest.java:5571 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/ConversionTest.java:686 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/LongRangeTest.java:170 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/RangeTest.java:245 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/builder/CompareToBuilderTest.java:735 | tp | the member has package visibility with no modifier or marker comment
 ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/builder/HashCodeBuilderTest.java:206 | tp | the member has package visibility with no modifier or marker comment
 ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/builder/RecursiveToStringStyleTest.java:72 | tp | the member has package visibility with no modifier or marker comment
 ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/TimedSemaphoreTest.java:71 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/exception/DefaultExceptionContextTest.java:51 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableTest.java:1734 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableTest.java:2219 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/math/NumberUtilsTest.java:1604 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/reflect/TypeUtilsTest.java:1327 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/time/DurationUtilsTest.java:142 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-default-access-modifier | spring-data-examples/mongodb/example/src/test/java/example/springdata/mongodb/unwrapping/UnwrappingIntegrationTests.java:87 | tp | the member has package visibility with no modifier or marker comment
 ward:java/comment-default-access-modifier | spring-data-examples/rest/security/src/main/java/example/springdata/rest/security/Item.java:39 | tp | the member has package visibility with no modifier or marker comment
 ward:java/comment-default-access-modifier | spring-data-examples/web/projection/src/test/java/example/users/UserControllerClientTests.java:61 | tp | the member has package visibility with no modifier or marker comment
 ward:java/comment-size | commons-lang/src/main/java/org/apache/commons/lang3/ClassUtils.java:1683 | tp | the comment is longer than six lines or has a line over eighty characters
@@ -1958,26 +1923,6 @@ ward:java/method-returns-internal-array | commons-lang/src/test/java/org/apache/
 ward:java/method-returns-internal-array | spring-data-examples/jpa/vector-search/src/main/java/example/springdata/vector/Comment.java:68 | tp | the method returns a field that holds an array without copying it
 ward:java/misleading-empty-varargs | commons-lang/src/test/java/org/apache/commons/lang3/util/IterableStringTokenizerTest.java:153 | tp | Arrays.asList with no argument
 ward:java/misleading-empty-varargs | commons-lang/src/test/java/org/apache/commons/lang3/util/IterableStringTokenizerTest.java:165 | tp | Arrays.asList with no argument
-ward:java/missing-ctor | commons-lang/src/test/java/org/apache/commons/lang3/EnumUtilsTest.java:49 | tp | the class declares no constructor
-ward:java/missing-ctor | commons-lang/src/test/java/org/apache/commons/lang3/ValidateTest.java:298 | tp | the class declares no constructor
-ward:java/missing-ctor | commons-lang/src/test/java/org/apache/commons/lang3/ValidateTest.java:579 | tp | the class declares no constructor
-ward:java/missing-ctor | commons-lang/src/test/java/org/apache/commons/lang3/builder/ReflectionDiffBuilderTest.java:260 | tp | the class declares no constructor
-ward:java/missing-ctor | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/AtomicSafeInitializerSupplierTest.java:33 | tp | the class declares no constructor
-ward:java/missing-ctor | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/AtomicSafeInitializerTest.java:49 | tp | the class declares no constructor
-ward:java/missing-ctor | commons-lang/src/test/java/org/apache/commons/lang3/function/MethodInvokersFunctionTest.java:42 | tp | the class declares no constructor
-ward:java/missing-ctor | commons-lang/src/test/java/org/apache/commons/lang3/mutable/MutableShortTest.java:31 | tp | the class declares no constructor
-ward:java/missing-ctor | commons-lang/src/test/java/org/apache/commons/lang3/mutable/PrintAtomicVsMutable.java:27 | tp | the class declares no constructor
-ward:java/missing-ctor | commons-lang/src/test/java/org/apache/commons/lang3/text/translate/UnicodeUnescaperTest.java:29 | tp | the class declares no constructor
-ward:java/missing-ctor | spring-data-examples/elasticsearch/reactive/src/test/java/example/springdata/elasticsearch/conference/ReactiveElasticsearchRepositoryTest.java:47 | tp | the class declares no constructor
-ward:java/missing-ctor | spring-data-examples/jpa/example/src/main/java/example/springdata/jpa/caching/CachingConfiguration.java:36 | tp | the class declares no constructor
-ward:java/missing-ctor | spring-data-examples/jpa/jpa21/src/test/java/example/springdata/jpa/resultsetmappings/SubscriptionRepositoryIntegrationTests.java:34 | tp | the class declares no constructor
-ward:java/missing-ctor | spring-data-examples/jpa/multitenant/partition/src/main/java/example/springdata/jpa/hibernatemultitenant/partition/Person.java:25 | tp | the class declares no constructor
-ward:java/missing-ctor | spring-data-examples/mongodb/example/src/main/java/example/springdata/mongodb/advanced/ApplicationConfiguration.java:32 | tp | the class declares no constructor
-ward:java/missing-ctor | spring-data-examples/mongodb/vector-search/src/test/java/example/springdata/vector/MongoDBConfiguration.java:27 | tp | the class declares no constructor
-ward:java/missing-ctor | spring-data-examples/r2dbc/example/src/test/java/example/springdata/r2dbc/entitycallback/CustomerRepositoryIntegrationTests.java:38 | tp | the class declares no constructor
-ward:java/missing-ctor | spring-data-examples/redis/streams/src/test/java/example/springdata/redis/reactive/ReactiveRedisTestConfiguration.java:32 | tp | the class declares no constructor
-ward:java/missing-ctor | spring-petclinic/src/main/java/org/springframework/samples/petclinic/system/CacheConfiguration.java:33 | tp | the class declares no constructor
-ward:java/missing-ctor | spring-petclinic/src/test/java/org/springframework/samples/petclinic/owner/PetControllerTests.java:215 | tp | the class declares no constructor
 ward:java/missing-javadoc | commons-lang/src/test/java/org/apache/commons/lang3/StringUtilsJoinBenchmark.java:257 | tp | a public method with no Javadoc
 ward:java/missing-javadoc | spring-data-examples/jpa/aot-optimization/src/main/java/example/springdata/aot/Post.java:46 | tp | the public declaration has no Javadoc comment
 ward:java/missing-javadoc | spring-data-examples/jpa/deferred/src/main/java/example/model/Customer1120.java:17 | tp | the public declaration has no Javadoc comment
@@ -3384,26 +3329,6 @@ ward:java/unnecessary-constructor | commons-lang/src/main/java/org/apache/common
 ward:java/unnecessary-constructor | commons-lang/src/test/java/org/apache/commons/lang3/reflect/PackageBean.java:34 | tp | the constructor does what the generated one does
 ward:java/unnecessary-constructor | commons-lang/src/test/java/org/apache/commons/lang3/reflect/PublicSubBean.java:37 | tp | the constructor does what the generated one does
 ward:java/unnecessary-constructor | commons-lang/src/test/java/org/apache/commons/lang3/reflect/testbed/PublicSubBeanOtherPackage.java:37 | tp | the constructor does what the generated one does
-ward:java/unnecessary-final | commons-lang/src/main/java/org/apache/commons/lang3/BooleanUtils.java:916 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/main/java/org/apache/commons/lang3/LocaleUtils.java:355 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/main/java/org/apache/commons/lang3/concurrent/ThresholdCircuitBreaker.java:136 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/main/java/org/apache/commons/lang3/exception/ExceptionUtils.java:259 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/main/java/org/apache/commons/lang3/text/StrBuilder.java:583 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/main/java/org/apache/commons/lang3/text/StrSubstitutor.java:594 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/AnnotationUtilsTest.java:549 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/ValidateTest.java:144 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/ValidateTest.java:1494 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/builder/EqualsBuilderReflectJreImplementationTest.java:160 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/builder/ReflectionDiffBuilderTest.java:564 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/builder/ToStringBuilderTest.java:1201 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/builder/ToStringBuilderTraversalTest.java:288 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/UncheckedFutureTest.java:107 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/math/IEEE754rUtilsTest.java:58 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/stream/StreamsTest.java:108 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/text/StrTokenizerTest.java:138 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/time/FastDatePrinterTest.java:157 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/tuple/PairTest.java:57 | tp | final on a parameter or a local variable adds nothing
-ward:java/unnecessary-final | commons-lang/src/test/java/org/apache/commons/lang3/util/FluentBitSetTest.java:1123 | tp | final on a parameter or a local variable adds nothing
 ward:java/unnecessary-fully-qualified-name | commons-lang/src/main/java/org/apache/commons/lang3/AnnotationUtils.java:82 | tp | the qualifier is not needed because the simple name is in scope
 ward:java/unnecessary-fully-qualified-name | commons-lang/src/main/java/org/apache/commons/lang3/RandomUtils.java:77 | tp | the qualifier is not needed because the simple name is in scope
 ward:java/unnecessary-fully-qualified-name | commons-lang/src/main/java/org/apache/commons/lang3/builder/RecursiveToStringStyle.java:128 | tp | the qualifier is not needed because the simple name is in scope
@@ -3898,9 +3823,6 @@ ward:java/assignment-in-operand | jsoup/src/main/java/org/jsoup/parser/Character
 ward:java/assignment-in-operand | jsoup/src/main/java/org/jsoup/select/QueryParser.java:610 | tp | if condition assigns stepOffsetM from the matcher call
 ward:java/assignment-in-operand | jsoup/src/test/java/org/jsoup/internal/ControllableInputStreamTest.java:151 | tp | while condition assigns read from in.read
 ward:java/assignment-in-operand | jsoup/src/test/java/org/jsoup/parser/StreamParserTest.java:538 | tp | while condition assigns e from streamer.selectNext
-ward:java/at-least-one-constructor | jsoup/src/test/java/org/jsoup/parser/TokeniserTest.java:16 | tp | class TokeniserTest has non-static test members and declares no constructor
-ward:java/at-least-one-constructor | jsoup/src/test/java/org/jsoup/select/CompiledQueryTest.java:29 | tp | class CompiledQueryTest has non-static test members and declares no constructor
-ward:java/at-least-one-constructor | spring-petclinic-microservices/spring-petclinic-api-gateway/src/test/java/org/springframework/samples/petclinic/api/ApiGatewayApplicationRouterTest.java:7 | tp | class ApiGatewayApplicationRouterTest has an instance field and declares no constructor
 ward:java/atclause-order | jsoup/src/main/java/org/jsoup/nodes/Element.java:523 | tp | throws tag comes after the two see tags but the configured order puts throws before see
 ward:java/atclause-order | jsoup/src/main/java/org/jsoup/select/Elements.java:69 | tp | see tag comes after since but the configured order puts see before since
 ward:java/avoid-accessibility-alteration | jsoup/src/test/java/org/jsoup/integration/SessionTest.java:179 | tp | tagsField.setAccessible(true) opens a private field via reflection
@@ -4047,7 +3969,19 @@ ward:java/cognitive-complexity | jsoup/src/main/java/org/jsoup/select/Structural
 ward:java/collapsible-if-statements | jsoup/src/main/java/org/jsoup/parser/TreeBuilder.java:387 | tp | outer if contains only an inner if and neither has an else, so the two could be merged with &&
 ward:java/comment-default-access-modifier | jsoup/src/main/java/org/jsoup/nodes/Node.java:970 | tp | method ensureSpans has no access modifier and no default comment before it
 ward:java/comment-default-access-modifier | jsoup/src/main/java/org/jsoup/safety/Safelist.java:649 | tp | nested class AttributeValue is package-private with no default comment
-ward:java/comment-default-access-modifier | jsoup/src/test/java/org/jsoup/select/SelectorTest.java:1649 | tp | package-private test method descendantComment with no default comment
+ward:java/comment-default-access-modifier | commons-lang/src/main/java/org/apache/commons/lang3/text/StrMatcher.java:76 | tp | the member has package visibility with no modifier or marker comment
+ward:java/comment-default-access-modifier | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDateParser.java:421 | tp | the member has package visibility with no modifier or marker comment
+ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/Supplementary.java:58 | tp | the member has package visibility with no modifier or marker comment
+ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/builder/MultilineRecursiveToStringStyleTest.java:61 | tp | the member has package visibility with no modifier or marker comment
+ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/external/AnnotationEqualsTest.java:67 | tp | the member has package visibility with no modifier or marker comment
+ward:java/comment-default-access-modifier | commons-lang/src/test/java/org/apache/commons/lang3/stream/LangCollectorsTest.java:38 | tp | the member has package visibility with no modifier or marker comment
+ward:java/comment-default-access-modifier | jsoup/src/main/java/org/jsoup/helper/AuthenticationHandler.java:73 | tp | the member has package visibility with no modifier or marker comment
+ward:java/comment-default-access-modifier | jsoup/src/main/java/org/jsoup/parser/Token.java:457 | tp | the member has package visibility with no modifier or marker comment
+ward:java/comment-default-access-modifier | jsoup/src/main/java/org/jsoup/safety/Safelist.java:654 | tp | the member has package visibility with no modifier or marker comment
+ward:java/comment-default-access-modifier | jsoup/src/test/java/org/jsoup/nodes/NodeIteratorTest.java:12 | tp | the member has package visibility with no modifier or marker comment
+ward:java/comment-default-access-modifier | spring-data-examples/jdbc/singlequeryloading/src/main/java/example/springdata/jdbc/singlequeryloading/PetOwner.java:34 | tp | the member has package visibility with no modifier or marker comment
+ward:java/comment-default-access-modifier | spring-data-examples/mongodb/example/src/main/java/example/springdata/mongodb/unwrapping/User.java:54 | tp | the member has package visibility with no modifier or marker comment
+ward:java/comment-default-access-modifier | spring-data-examples/mongodb/query-by-example/src/test/java/example/springdata/mongodb/querybyexample/ContactRepositoryIntegrationTests.java:58 | tp | the member has package visibility with no modifier or marker comment
 ward:java/comment-size | jsoup/src/main/java/org/jsoup/nodes/Attribute.java:93 | tp | javadoc has a first text line of 81 characters, one over the limit of 80
 ward:java/comment-size | jsoup/src/main/java/org/jsoup/select/Elements.java:734 | tp | javadoc first text line is 87 characters, over the limit of 80
 ward:java/confusing-ternary | jsoup/src/main/java/org/jsoup/internal/ControllableInputStream.java:194 | tp | if (maxSize != 0) with a plain else branch; negated condition first
@@ -4532,11 +4466,6 @@ ward:java/method-returns-internal-array | jsoup/src/main/java/org/jsoup/parser/T
 ward:java/method-returns-internal-array | jsoup/src/test/java/org/jsoup/integration/netty/TestPart.java:40 | tp | public bodyBytes returns the bodyBytes field array without a copy
 ward:java/method-returns-internal-array | jsoup/src/test/java/org/jsoup/integration/netty/TestRequest.java:143 | tp | public bodyBytes returns the bodyBytes field array without a copy
 ward:java/method-type-parameter-name | jsoup/src/main/java/org/jsoup/internal/ControllableInputStream.java:287 | tp | type parameter ProgressContext does not match the single letter or name ending in T pattern
-ward:java/missing-ctor | jsoup/src/main/java/org/jsoup/select/NodeEvaluator.java:101 | tp | nested class BlankValue declares no constructor
-ward:java/missing-ctor | jsoup/src/test/java/org/jsoup/helper/AuthenticationHandlerTest.java:3 | tp | class has only a constant and no constructor
-ward:java/missing-ctor | jsoup/src/test/java/org/jsoup/nodes/FormElementTest.java:22 | tp | test class declares no constructor
-ward:java/missing-ctor | jsoup/src/test/java/org/jsoup/parser/StreamParserTest.java:37 | tp | test class declares no constructor
-ward:java/missing-ctor | jsoup/src/test/java/org/jsoup/parser/TokenQueueTest.java:20 | tp | test class declares no constructor
 ward:java/missing-javadoc | jsoup/src/test/java/org/jsoup/parser/HtmlParserTest.java:1493 | tp | public test method handlesSpanInTbody has only a line comment inside and no Javadoc
 ward:java/missing-javadoc | jsoup/src/test/java11/org/jsoup/helper/HttpClientExecutorTest.java:34 | tp | public class has no Javadoc above it
 ward:java/missing-switch-default | jsoup/src/main/java/org/jsoup/parser/CharacterReader.java:521 | tp | switch on char c has only case labels and no default
@@ -4925,7 +4854,6 @@ ward:java/unnecessary-block | jsoup/src/main/java/org/jsoup/parser/HtmlTreeBuild
 ward:java/unnecessary-constructor | jsoup/src/main/java/org/jsoup/internal/NamespaceBindings.java:20 | tp | public no-arg constructor with empty body in a public class equals the compiler default
 ward:java/unnecessary-constructor | jsoup/src/main/java/org/jsoup/parser/TokenData.java:16 | tp | package-private empty constructor in a package-private class equals the compiler default
 ward:java/unnecessary-constructor | jsoup/src/test/java/org/jsoup/select/XpathTest.java:249 | tp | public constructor only calls super() in a public class, same as the default
-ward:java/unnecessary-final | jsoup/src/test/java/org/jsoup/nodes/DocumentTest.java:295 | tp | final on local variable docNoCharset in a test method adds nothing
 ward:java/unnecessary-fully-qualified-name | jsoup/src/main/java/org/jsoup/helper/W3CDom.java:309 | tp | org.w3c.dom.Node is imported as Node in this file so the qualified name is unneeded
 ward:java/unnecessary-fully-qualified-name | jsoup/src/main/java/org/jsoup/helper/W3CDom.java:310 | tp | W3CDom.SourceProperty is qualified with the enclosing class W3CDom itself
 ward:java/unnecessary-fully-qualified-name | jsoup/src/main/java/org/jsoup/nodes/Range.java:273 | tp | Range.Untracked inside nested class AttributeRange of Range is qualified with its own enclosing type
