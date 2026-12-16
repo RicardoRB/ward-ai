@@ -111,3 +111,37 @@ impl Pty {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shell(pty: &Pty, script: &str) -> Child {
+        pty.spawn(Command::new("sh").args(["-c", script])).expect("spawn sh")
+    }
+
+    #[test]
+    fn output_is_awaited_until_it_shows_or_the_process_ends_without_it() {
+        let pty = Pty::open().expect("pty");
+        let mut child = shell(&pty, "sleep 0.2; printf ready; sleep 5");
+        pty.await_output(&mut child, "ready", Duration::from_secs(10)).expect("ready shows");
+        child.kill().expect("kill");
+        let _ = child.wait();
+
+        let pty = Pty::open().expect("pty");
+        let mut child = shell(&pty, "printf other");
+        let error = pty.await_output(&mut child, "ready", Duration::from_secs(10)).expect_err("the process ends without it");
+        assert!(error.to_string().starts_with("waiting for \"ready\""), "{error}");
+        assert_eq!(pty.await_exit(&mut child, Duration::from_secs(10)).expect("exit"), 0);
+    }
+
+    #[test]
+    fn a_process_still_running_after_the_timeout_is_reported() {
+        let pty = Pty::open().expect("pty");
+        let mut child = shell(&pty, "sleep 5");
+        assert!(pty.await_output(&mut child, "ready", Duration::from_millis(100)).is_err());
+        assert!(pty.await_exit(&mut child, Duration::from_millis(100)).is_err());
+        child.kill().expect("kill");
+        let _ = child.wait();
+    }
+}
