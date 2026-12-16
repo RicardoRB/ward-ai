@@ -71,6 +71,9 @@ jobs:
       - name: Branch minimum
         run: |
           awk -F: '/^BRF:/{f+=$2} /^BRH:/{h+=$2} END{p=100*h/f; print "branches " p "%"; exit (p<75)}' .ward/reports/coverage.lcov
+      # The crap gate reads the coverage report this job writes, so it runs here and not in verify.yml.
+      - name: CRAP gate
+        run: cargo run --locked -q -p ward-cli -- check --gate crap
 
   # The workspace has over 12,000 mutants and each runs its package's tests, so the work is split
   # into shards. Pushes and pull requests mutate only the Rust lines they change (8 shards); only a
