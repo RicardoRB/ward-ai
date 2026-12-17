@@ -87,6 +87,10 @@ fn is_mutex_lock(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {
         held = ty.arguments.first();
         references += 1;
     }
+    // A `Box` between the reference and the `Mutex` is dereferenced by the call, and `get_mut` is reached through it.
+    while let Some(ty) = held.filter(|ty| ty.name == "Box" && references > 0) {
+        held = ty.arguments.first();
+    }
     references > 0 && held.is_some_and(|ty| ty.name == "Mutex")
 }
 
@@ -181,12 +185,31 @@ fn is_useless_as_ref(node: &SyntaxNode, types: &UnitTypeFacts, operands: &[Span]
     same && !operands.contains(&node.span) && !(before != after && bodies.contains(&node.span))
 }
 
-/// `as_ref()` or `as_mut()` that gives the type it was called on.
+/// Whether the argument of `map` only clones what it is given: `Clone::clone`, `T::clone` or `|v| v.clone()`.
+fn clones_its_argument(argument: &SyntaxNode) -> bool {
+    let written: String = text(argument).chars().filter(|c| !c.is_whitespace()).collect();
+    if let Some(closure) = written.strip_prefix('|') {
+        return closure.split_once('|').is_some_and(|(parameter, body)| !parameter.is_empty() && parameter.chars().all(|c| c.is_alphanumeric() || c == '_') && body == format!("{parameter}.clone()"));
+    }
+    written.ends_with("::clone") && written.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | ':'))
+}
+
+/// `x.as_ref().map(Clone::clone)` on an `Option` or a `Result`, which gives the type of `x` back.
+fn is_cloning_as_ref(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let Some(map) = method_call(node).filter(|m| m.name == "map" && m.arguments.len() == 1) else { return false };
+    let Some(conversion) = method_call(map.receiver).filter(|m| m.name == "as_ref" && m.arguments.is_empty()) else { return false };
+    let own = types.call_target(&map.receiver.span).is_some_and(|target| declared_in(target, "Option") || declared_in(target, "Result"));
+    let same = peeled(types, conversion.receiver).is_some_and(|(held, _)| types.type_of(&node.span) == Some(held));
+    own && same && clones_its_argument(map.arguments[0])
+}
+
+/// `as_ref()` or `as_mut()` that gives the type it was called on, and `as_ref().map(clone)` of an
+/// `Option` or a `Result`, which is `clone()`.
 #[must_use]
 pub fn useless_asref(message: String) -> Box<dyn RuleCheck> {
     FactCheck::boxed(message, &EXPRESSIONS, |root, types| {
         let (operands, bodies) = (method_operands(root), closure_bodies(root));
-        every(root, "expression").into_iter().filter(|node| is_useless_as_ref(node, types, &operands, &bodies)).map(|node| node.span).collect()
+        every(root, "expression").into_iter().filter(|node| is_useless_as_ref(node, types, &operands, &bodies) || is_cloning_as_ref(node, types)).map(|node| node.span).collect()
     })
 }
 
@@ -320,6 +343,7 @@ fn debugged_paths<'a>(node: &'a SyntaxNode, types: &UnitTypeFacts) -> Vec<&'a Sy
     let expressions: Vec<&SyntaxNode> = children(body, "expression").skip(skipped).collect();
     let Some((format, positional)) = expressions.split_first() else { return Vec::new() };
     let Some(placeholders) = literal(format).as_deref().and_then(debug_placeholders) else { return Vec::new() };
+    let format = *format;
     let named = |wanted: &str| children(body, "macroNamedArgument").find(|a| child(a, "identifier").is_some_and(|i| name(i) == wanted)).and_then(|a| child(a, "expression"));
     placeholders
         .iter()
@@ -329,7 +353,16 @@ fn debugged_paths<'a>(node: &'a SyntaxNode, types: &UnitTypeFacts) -> Vec<&'a Sy
             Argument::Next => None,
         })
         .filter(|argument| peeled(types, argument).is_some_and(|(held, _)| is_path_like(held)))
+        .chain(captured_paths(node, format, &placeholders.iter().filter(|argument| matches!(argument, Argument::Named(wanted) if named(wanted).is_none())).collect::<Vec<_>>(), types))
         .collect()
+}
+
+/// The format string, when a `Debug` placeholder of it captures a name that is a path (`{path:?}`),
+/// which the facts note on the macro call.
+fn captured_paths<'a>(node: &SyntaxNode, format: &'a SyntaxNode, placeholders: &[&Argument], types: &UnitTypeFacts) -> Option<&'a SyntaxNode> {
+    let notes = &types.at(&node.span).annotations;
+    let captured = placeholders.iter().any(|argument| matches!(argument, Argument::Named(wanted) if notes.iter().any(|note| note.strip_prefix("captured-path:") == Some(wanted.as_str()))));
+    captured.then_some(format)
 }
 
 fn collect_debugged(node: &SyntaxNode, in_debug_impl: bool, types: &UnitTypeFacts, found: &mut Vec<Span>) {
@@ -341,11 +374,11 @@ fn collect_debugged(node: &SyntaxNode, in_debug_impl: bool, types: &UnitTypeFact
 }
 
 /// A `Path`, `PathBuf`, `OsStr` or `OsString` formatted with `{:?}` in a format macro, where
-/// `display()` shows the text without the quotes and escapes. Names captured inside the format
-/// string (`{path:?}`) have no expression of their own and are not read.
+/// `display()` shows the text without the quotes and escapes. A name captured inside the format
+/// string (`{path:?}`) is reported at the string.
 #[must_use]
 pub fn unnecessary_debug_formatting(message: String) -> Box<dyn RuleCheck> {
-    FactCheck::boxed(message, &EXPRESSIONS, |root, types| {
+    FactCheck::boxed(message, &["expression", "pathExpression", "literalExpression", "macroInvocationSemi"], |root, types| {
         let mut found = Vec::new();
         collect_debugged(root, false, types, &mut found);
         found
@@ -380,24 +413,13 @@ fn reference_parameters<'a>(node: &'a SyntaxNode, types: &'a UnitTypeFacts) -> V
         .collect()
 }
 
-fn needless_borrows(node: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
-    reference_parameters(node, types)
-        .into_iter()
-        .filter(|(argument, pointee)| {
-            let operand = is_plain_borrow(argument).and_then(|operand| types.type_of(&operand.span));
-            // The parameter that is a reference to a reference needs the borrow.
-            operand.is_some_and(|held| held.name == "&" && !matches!(pointee.name.as_str(), "&" | "&mut"))
-        })
-        .map(|(argument, _)| argument.span)
-        .collect()
-}
-
-/// `&x` passed where a reference is wanted, `x` being a shared reference already: the compiler
-/// dereferences the borrow right away. Only arguments of calls to functions whose parameter type
-/// is named in full are read, so the borrow of a generic argument is left alone.
+/// `&x` where `x` is a shared reference already and the compiler dereferences the borrow at once:
+/// wherever a reference is expected, as an argument, the receiver of a method or a `let` with a
+/// type. The borrow of a reference that is wanted (a `&&T` parameter), of a generic parameter and of
+/// an unsized coercion is left alone, since the compiler does not go through it there.
 #[must_use]
 pub fn needless_borrow(message: String) -> Box<dyn RuleCheck> {
-    FactCheck::boxed(message, &EXPRESSIONS, |root, types| every(root, "expression").into_iter().flat_map(|node| needless_borrows(node, types)).collect())
+    FactCheck::boxed(message, &EXPRESSIONS, |root, types| noted(root, types, &["expression"], |note| note == "borrow:needless"))
 }
 
 /// The borrowed type that a type owns, for the types of the standard library whose borrowed form
@@ -442,12 +464,96 @@ fn unnecessary_owned(node: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
         .collect()
 }
 
+/// The arguments, by position, that the methods of `str` and `Path` take as a pattern or as
+/// something `AsRef<Path>`, which the borrowed form of every owned type of the standard library is too.
+const BORROWED_ARGUMENT: [(&str, &str, usize); 14] = [
+    ("str", "contains", 0),
+    ("str", "starts_with", 0),
+    ("str", "ends_with", 0),
+    ("str", "find", 0),
+    ("str", "rfind", 0),
+    ("str", "split", 0),
+    ("str", "rsplit", 0),
+    ("str", "split_once", 0),
+    ("str", "rsplit_once", 0),
+    ("str", "matches", 0),
+    ("str", "replace", 0),
+    ("Path", "join", 0),
+    ("Path", "starts_with", 0),
+    ("Path", "ends_with", 0),
+];
+
+/// The argument of a call whose parameter takes the borrowed form of what a conversion makes.
+fn borrowed_arguments(node: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
+    let Some(call) = method_call(node) else { return Vec::new() };
+    let Some(target) = types.call_target(&node.span).filter(|target| !target.annotations.iter().any(|note| note == "unresolved")) else { return Vec::new() };
+    BORROWED_ARGUMENT
+        .iter()
+        .filter(|(owner, method, _)| declared_in(target, owner) && *method == call.name)
+        .filter_map(|(_, _, position)| call.arguments.get(*position))
+        .filter(|argument| is_plain_borrow(argument).and_then(|operand| is_owning_conversion(operand, types)).is_some_and(|borrowed| matches!(borrowed.name.as_str(), "str" | "Path" | "OsStr")))
+        .map(|argument| argument.span)
+        .collect()
+}
+
+/// The name a conversion `name.to_string()` is made on, when it is a plain name.
+fn converted_name(conversion: &SyntaxNode) -> Option<String> {
+    let receiver = method_call(conversion)?.receiver;
+    let spelled = text(receiver);
+    (!spelled.is_empty() && spelled.chars().all(|c| c.is_alphanumeric() || c == '_')).then_some(spelled)
+}
+
+/// How many times `node` writes the identifier `name`.
+fn mentions(node: &SyntaxNode, name: &str) -> usize {
+    usize::from(node.kind == "identifier" && text(node) == name) + node.children.iter().map(|c| mentions(c, name)).sum::<usize>()
+}
+
+/// A method of the borrowed form called on the owning conversion of it: `s.to_string().trim()`,
+/// with the name the copy is made of.
+fn borrowed_receiver(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<(Span, String)> {
+    let call = method_call(node)?;
+    let target = types.call_target(&node.span).filter(|target| !target.annotations.iter().any(|note| note == "unresolved" || note.starts_with("trait-fn:")))?;
+    let borrowed = is_owning_conversion(call.receiver, types)?;
+    let shared = types.at(&node.span).annotations.contains(&"receiver:shared".to_owned());
+    (declared_in(target, &borrowed.name) && shared).then(|| converted_name(call.receiver).map(|name| (call.receiver.span, name)))?
+}
+
+/// The iterable of a `for` loop that makes a copy of what it could borrow: `&v.to_vec()`, or
+/// `v.to_vec()` over a slice, with the name the copy is made of.
+fn copied_iterable(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<(Span, String)> {
+    let iterable = child(node, "expression")?;
+    let borrowed = is_plain_borrow(iterable).filter(|operand| is_owning_conversion(operand, types).is_some());
+    let by_value = is_owning_conversion(iterable, types).is_some_and(|wanted| wanted.name == "[]").then_some(iterable);
+    borrowed.or(by_value).and_then(converted_name).map(|name| (iterable.span, name))
+}
+
+/// The copies that could be borrowed in a statement or a loop, left out where the name they are
+/// made of is written anywhere else in it: the copy may be there to let that name change meanwhile.
+fn collect_copies(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
+    let copy = match node.kind.as_str() {
+        "statement" => every(node, "expression").into_iter().filter_map(|each| borrowed_receiver(each, types)).collect(),
+        "iteratorLoopExpression" => copied_iterable(node, types).into_iter().collect(),
+        _ => Vec::new(),
+    };
+    found.extend(copy.into_iter().filter(|(_, name)| mentions(node, name) == 1).map(|(span, _)| span));
+    node.children.iter().for_each(|c| collect_copies(c, types, found));
+}
+
 /// `&s.to_string()`, `&v.to_vec()` and the like passed where the borrowed form (`&str`, `&[T]`,
-/// `&Path`) is wanted, which the value it is made from already gives. Only arguments of calls to
-/// functions whose parameter type is named in full are read.
+/// `&Path`) is wanted, which the value it is made from already gives; the same given to a pattern
+/// or path parameter of a method of `str` or `Path`; a method of the borrowed form called on the
+/// copy (`s.to_string().len()`); and a `for` loop over a copy of a slice. Only arguments of calls
+/// to functions whose parameter type is named in full are read.
 #[must_use]
 pub fn unnecessary_to_owned(message: String) -> Box<dyn RuleCheck> {
-    FactCheck::boxed(message, &EXPRESSIONS, |root, types| every(root, "expression").into_iter().flat_map(|node| unnecessary_owned(node, types)).collect())
+    FactCheck::boxed(message, &["expression", "iteratorLoopExpression"], |root, types| {
+        let mut found: Vec<Span> = every(root, "expression")
+            .into_iter()
+            .flat_map(|node| unnecessary_owned(node, types).into_iter().chain(borrowed_arguments(node, types)))
+            .collect();
+        collect_copies(root, types, &mut found);
+        found
+    })
 }
 
 /// The first place of each top pattern that a reference is matched through without the pattern saying so.
@@ -463,6 +569,7 @@ fn first_adjusted(pattern: &SyntaxNode, types: &UnitTypeFacts) -> Option<Span> {
 fn collect_mismatches(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
     match node.kind.as_str() {
         "letStatement" => found.extend(child(node, "patternNoTopAlt").and_then(|p| first_adjusted(p, types))),
+        "iteratorLoopExpression" => found.extend(child(node, "pattern").and_then(|p| first_adjusted(p, types))),
         "closureParam" => found.extend(child(node, "patternNoTopAlt").and_then(|p| first_adjusted(p, types))),
         "functionParamPattern" => found.extend(child(node, "pattern").and_then(|p| first_adjusted(p, types))),
         "expression" if node.children.first().is_some_and(|c| c.kind == "'let'") => found.extend(child(node, "pattern").and_then(|p| first_adjusted(p, types))),
@@ -473,7 +580,7 @@ fn collect_mismatches(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<
 }
 
 /// A pattern that matches a reference with a pattern of the referent, the compiler dereferencing
-/// for it. The patterns of a `for` loop are not read.
+/// for it. Of the nested patterns of one pattern, the first that does is reported.
 #[must_use]
 pub fn pattern_type_mismatch(message: String) -> Box<dyn RuleCheck> {
     FactCheck::boxed(message, &["patternWithoutRange"], |root, types| {

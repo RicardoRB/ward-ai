@@ -28,3 +28,10 @@ pub fn hashed<T: Hash>(value: &T) -> u64 {
   value.hash(&mut hasher);
   hasher.finish()
 }
+
+mod shared;
+use std::ops::Not;
+
+pub fn flipped(flag: bool) -> bool {
+  flag.not()
+}

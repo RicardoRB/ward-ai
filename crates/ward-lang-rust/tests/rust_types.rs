@@ -220,6 +220,20 @@ fn a_body_with_an_expression_the_compiler_cannot_type_gives_no_unit_type() {
     assert_eq!(one(unsettled, "master"), None);
 }
 
+#[test]
+fn a_name_of_an_unresolved_type_takes_only_the_types_of_what_depends_on_it() {
+    let parameter = "fn run(gate: &Missing) { let size = 3u16; size; let copy = gate; copy; let sum = size + 1; sum; }";
+    assert_eq!(one(parameter, "size").as_deref(), Some("u16"));
+    assert_eq!(one(parameter, "sum").as_deref(), Some("u16"));
+    assert_eq!(one(parameter, "copy"), None);
+    assert_eq!(one(parameter, "gate"), None);
+    let annotated = "fn run() { let size = 3u16; size; let held: Missing = Default::default(); let other = held; other; }";
+    assert_eq!(one(annotated, "size").as_deref(), Some("u16"));
+    assert_eq!(one(annotated, "other"), None);
+    let mixed = "fn run(gate: &Missing) { let mut total = 0u8; total; let item = gate; total = item; }";
+    assert_eq!(one(mixed, "total"), None);
+}
+
 /// The notes of the expression `wanted` of `src/lib.rs`, in a package whose manifest is `manifest`.
 fn notes_with_manifest(manifest: &str, source: &str, wanted: &str) -> Vec<String> {
     let unit = SourceUnit::new("src/lib.rs", AnalysisLanguage::Rust, source).expect("unit");

@@ -13,3 +13,13 @@ pub fn suffixed() -> u64 {
   let step = 4u8;
   step as u64 + step as u64
 }
+
+pub fn negative() -> i64 {
+  let offset = -3_i32;
+  offset as i64 + offset as i64
+}
+
+pub fn floats() -> f64 {
+  let ratio = 8_i32;
+  ratio as f64 * ratio as f64
+}

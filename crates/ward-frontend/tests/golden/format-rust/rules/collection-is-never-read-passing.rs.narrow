@@ -37,3 +37,28 @@ pub fn printed() {
   out.push(1);
   println!("{out:?}");
 }
+
+pub fn counted_then_read(words: &[&str]) -> usize {
+  let mut counts = HashMap::new();
+  for word in words {
+    *counts.entry(*word).or_insert(0) += 1;
+  }
+  counts.len()
+}
+
+pub fn slot_read(words: &[&str]) -> usize {
+  let mut counts = HashMap::new();
+  for word in words {
+    let slot = counts.entry(*word).or_insert(0);
+    *slot += 1;
+  }
+  words.len()
+}
+
+pub fn group_read(words: &[&str]) -> usize {
+  let mut groups: HashMap<usize, Vec<&str>> = HashMap::new();
+  for word in words {
+    groups.entry(word.len()).or_default().push(word);
+  }
+  groups.entry(1).or_default().len()
+}

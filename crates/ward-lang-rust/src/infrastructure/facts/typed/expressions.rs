@@ -66,17 +66,20 @@ impl Reader<'_> {
         None
     }
 
-    /// `T::try_from(x)` where `T` has `From` for the type of `x`.
+    /// `T::try_from(x)` where `T` has `From` for the type of `x`, and the call form
+    /// `TryInto::try_into(x)` of the same conversion.
     fn try_from_note(&self, call: &ast::CallExpr) -> Option<&'static str> {
         let ast::Expr::PathExpr(callee) = call.expr()? else { return None };
         let path = callee.path()?;
-        if path.segment()?.name_ref()?.text() != "try_from" {
-            return None;
-        }
+        let trait_name = match path.segment()?.name_ref()?.text().to_string().as_str() {
+            "try_from" => "TryFrom",
+            "try_into" => "TryInto",
+            _ => return None,
+        };
         let Some(hir::PathResolution::Def(hir::ModuleDef::Function(function))) = self.sema.resolve_path(&path) else { return None };
         let mut arguments = call.arg_list()?.args();
         let (argument, None) = (arguments.next()?, arguments.next()) else { return None };
-        if !self.trait_function(function, "TryFrom") {
+        if !self.trait_function(function, trait_name) {
             return None;
         }
         let source = self.sema.type_of_expr(&argument)?.original;
@@ -134,9 +137,8 @@ impl Reader<'_> {
         if nested || !matches!(written, ast::Type::PathType(_) | ast::Type::RefType(_) | ast::Type::SliceType(_) | ast::Type::ArrayType(_) | ast::Type::TupleType(_) | ast::Type::PtrType(_)) {
             return;
         }
-        let unresolved = self.sema.resolve_type(written).is_none_or(|ty| ty.contains_unknown());
-        if let (true, Some(body)) = (unresolved, body_of(node)) {
-            self.tainted.insert(body);
+        if self.sema.resolve_type(written).is_none_or(|ty| ty.contains_unknown()) {
+            self.taint_names(written, node);
         }
     }
 
@@ -202,6 +204,7 @@ impl Reader<'_> {
         let Some(declared) = self.sema.to_def(function) else { return };
         self.large_error(function, declared);
         self.renamed_parameters(function, declared);
+        self.parameter_notes(function, declared);
     }
 
     /// `large-error:<bytes>` on the return type of a function that returns a `Result` whose error is large.

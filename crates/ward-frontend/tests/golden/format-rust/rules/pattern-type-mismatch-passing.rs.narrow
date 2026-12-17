@@ -40,3 +40,19 @@ pub fn unknown(value: &Missing) -> u8 {
     None => 0,
   }
 }
+
+pub fn sum_explicit(pairs: &[(u8, u8)]) -> u8 {
+  let mut total = 0;
+  for &(left, right) in pairs {
+    total += left + right;
+  }
+  total
+}
+
+pub fn count_owned(pairs: Vec<(u8, u8)>) -> u8 {
+  let mut total = 0;
+  for (left, right) in pairs {
+    total += left + right;
+  }
+  total
+}

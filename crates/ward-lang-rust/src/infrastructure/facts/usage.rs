@@ -13,6 +13,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
+/// The methods that only change a collection.
+const WRITES: [&str; 17] = [
+    "push", "push_back", "push_front", "insert", "extend", "clear", "sort", "sort_by", "sort_by_key", "sort_unstable", "sort_unstable_by",
+    "sort_unstable_by_key", "reverse", "dedup", "truncate", "reserve", "shrink_to_fit",
+];
+
 pub(super) const REDUNDANT_CLONE: &str = "usage:redundant-clone";
 pub(super) const COLLECTION_NEVER_READ: &str = "usage:collection-never-read";
 pub(super) const NEEDLESS_TYPE_CAST: &str = "usage:needless-type-cast";
@@ -21,8 +27,8 @@ pub(super) const REDUNDANT_ITER_CLONED: &str = "usage:redundant-iter-cloned";
 pub(super) const UNUSED_TRAIT_NAME: &str = "usage:unused-trait-name";
 
 /// The notes of the unit whose text is `text`, by the key of the span they are given at.
-pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, text: &'a str, root: &SyntaxNode, iterator: Option<hir::Trait>) -> BTreeMap<String, Vec<String>> {
-    let mut usage = Usage { sema, db, text, iterator, notes: BTreeMap::new(), file: root.clone(), traits_called: None };
+pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDatabase, text: &'a str, root: &SyntaxNode, iterator: Option<hir::Trait>, elsewhere: &'a dyn Fn(&str) -> bool) -> BTreeMap<String, Vec<String>> {
+    let mut usage = Usage { sema, db, text, iterator, notes: BTreeMap::new(), file: root.clone(), traits_called: None, elsewhere };
     for node in root.descendants() {
         if let Some(function) = ast::Fn::cast(node.clone()) {
             usage.in_function(&function);
@@ -48,6 +54,8 @@ struct Usage<'a> {
     file: SyntaxNode,
     /// The traits whose methods a call of the file reaches, worked out when a trait import asks.
     traits_called: Option<Vec<hir::Trait>>,
+    /// Whether a file other than this one spells a name.
+    elsewhere: &'a dyn Fn(&str) -> bool,
 }
 
 /// The identifier tokens spelled `name` at or below `node`, in code and in macro calls alike.
@@ -83,6 +91,30 @@ pub(super) fn method_name(call: &ast::MethodCallExpr) -> String {
     call.name_ref().map(|name| name.text().to_string()).unwrap_or_default()
 }
 
+fn is_statement(node: &SyntaxNode) -> bool {
+    node.parent().is_some_and(|parent| ast::ExprStmt::can_cast(parent.kind()))
+}
+
+/// `map.entry(key)` followed by a call that inserts, whose slot is then only written: left as a
+/// statement, set through `*slot = ..` or `*slot += ..`, or changed by a method of `WRITES`.
+fn entry_write(entry: &ast::MethodCallExpr) -> bool {
+    let receiving = |call: &ast::MethodCallExpr, inner: &SyntaxNode| call.receiver().is_some_and(|receiver| receiver.syntax() == inner);
+    let Some(slot) = entry.syntax().parent().and_then(ast::MethodCallExpr::cast).filter(|slot| receiving(slot, entry.syntax())) else { return false };
+    if method_name(entry) != "entry" || !matches!(method_name(&slot).as_str(), "or_insert" | "or_insert_with" | "or_default" | "or_insert_with_key") {
+        return false;
+    }
+    let Some(outer) = slot.syntax().parent() else { return false };
+    if ast::ExprStmt::can_cast(outer.kind()) {
+        return true;
+    }
+    if let Some(deref) = ast::PrefixExpr::cast(outer.clone()) {
+        let assignment = deref.syntax().parent().and_then(ast::BinExpr::cast);
+        let assigned = assignment.is_some_and(|operation| matches!(operation.op_kind(), Some(ast::BinaryOp::Assignment { .. })) && operation.lhs().is_some_and(|lhs| lhs.syntax() == deref.syntax()) && is_statement(operation.syntax()));
+        return deref.op_kind() == Some(ast::UnaryOp::Deref) && assigned;
+    }
+    ast::MethodCallExpr::cast(outer).is_some_and(|write| receiving(&write, slot.syntax()) && WRITES.contains(&method_name(&write).as_str()) && is_statement(write.syntax()))
+}
+
 pub(super) fn no_arguments(call: &ast::MethodCallExpr) -> bool {
     call.arg_list().is_some_and(|arguments| arguments.args().next().is_none())
 }
@@ -102,7 +134,7 @@ pub(super) fn plain(pattern: &ast::IdentPat) -> bool {
 }
 
 /// The tokens spelled `name` in `scope` that are not the name of `binding` itself.
-fn uses_of(scope: &SyntaxNode, name: &str, binding: &ast::IdentPat) -> Vec<SyntaxToken> {
+pub(super) fn uses_of(scope: &SyntaxNode, name: &str, binding: &ast::IdentPat) -> Vec<SyntaxToken> {
     let own = binding.name().map(|n| n.syntax().text_range());
     spelled(scope, name).into_iter().filter(|token| Some(token.text_range()) != own).collect()
 }
@@ -117,6 +149,20 @@ pub(super) fn repeated_between(node: &SyntaxNode, limit: &SyntaxNode) -> bool {
         matches!(ancestor.kind(), SyntaxKind::LOOP_EXPR | SyntaxKind::WHILE_EXPR | SyntaxKind::FOR_EXPR | SyntaxKind::CLOSURE_EXPR | SyntaxKind::FN)
             || ast::BlockExpr::cast(ancestor).is_some_and(|block| block.async_token().is_some() || block.const_token().is_some())
     })
+}
+
+/// Whether at most one of the two nodes runs: they sit in different branches of an `if`, or in
+/// different arms of a `match`, outside the guards.
+fn exclusive(first: &SyntaxNode, second: &SyntaxNode) -> bool {
+    let guarded = |node: &SyntaxNode| node.ancestors().any(|up| ast::MatchGuard::can_cast(up.kind()));
+    let Some(common) = first.ancestors().find(|up| up.text_range().contains_range(second.text_range())) else { return false };
+    if let Some(branching) = ast::IfExpr::cast(common.clone()) {
+        let then = branching.then_branch().map(|branch| branch.syntax().text_range());
+        let otherwise = branching.else_branch().map(|branch| branch.syntax().text_range());
+        let inside = |range: Option<TextRange>, node: &SyntaxNode| range.is_some_and(|range| range.contains_range(node.text_range()));
+        return (inside(then, first) && inside(otherwise, second)) || (inside(otherwise, first) && inside(then, second));
+    }
+    ast::MatchArmList::can_cast(common.kind()) && !guarded(first) && !guarded(second)
 }
 
 impl Usage<'_> {
@@ -179,9 +225,12 @@ impl Usage<'_> {
             }
             calls.push(call);
         }
-        let Some(last) = calls.into_iter().max_by_key(|call| call.syntax().text_range().start()) else { return };
-        if !repeated_between(last.syntax(), &scope) && self.clones_owned_value(&last) && (binding.mut_token().is_some() || !self.used_mutably(&last)) {
-            self.note(last.syntax().text_range(), REDUNDANT_CLONE);
+        // The clones of one branch end a path when no later clone of another path follows them.
+        for call in &calls {
+            let followed = calls.iter().any(|other| other.syntax().text_range().start() > call.syntax().text_range().start() && !exclusive(call.syntax(), other.syntax()));
+            if !followed && !repeated_between(call.syntax(), &scope) && self.clones_owned_value(call) && (binding.mut_token().is_some() || !self.used_mutably(call)) {
+                self.note(call.syntax().text_range(), REDUNDANT_CLONE);
+            }
         }
     }
 
@@ -212,10 +261,6 @@ impl Usage<'_> {
     /// A collection that is only written: every mention of it is a method call that adds to it,
     /// sorts it or empties it, whose result is dropped.
     fn collection_never_read(&mut self, function: &ast::Fn, statement: &ast::LetStmt, pattern: &ast::IdentPat) {
-        const WRITES: [&str; 17] = [
-            "push", "push_back", "push_front", "insert", "extend", "clear", "sort", "sort_by", "sort_by_key", "sort_unstable", "sort_unstable_by",
-            "sort_unstable_by_key", "reverse", "dedup", "truncate", "reserve", "shrink_to_fit",
-        ];
         let name = name_of(pattern);
         let Some(init) = statement.initializer() else { return };
         if pattern.mut_token().is_none() || captured_in_text(function.syntax(), &name) || !self.is_std_collection(&init) || bindings(function.syntax(), &name).len() != 1 {
@@ -224,7 +269,7 @@ impl Usage<'_> {
         let uses = uses_of(function.syntax(), &name, pattern);
         let only_writes = uses.iter().all(|token| {
             let call = local_path(token).and_then(|path| receiver_of(&path));
-            call.is_some_and(|call| WRITES.contains(&method_name(&call).as_str()) && call.syntax().parent().is_some_and(|parent| ast::ExprStmt::can_cast(parent.kind())))
+            call.is_some_and(|call| (WRITES.contains(&method_name(&call).as_str()) && is_statement(call.syntax())) || entry_write(&call))
         });
         if only_writes && !uses.is_empty() && let Some(binding) = pattern.name() {
             self.note(binding.syntax().text_range(), COLLECTION_NEVER_READ);
@@ -262,10 +307,10 @@ impl Usage<'_> {
         self.file.descendants().filter_map(ast::Module::cast).any(|module| module.item_list().is_none())
     }
 
-    /// A binding of an integer type, set from a literal, whose every mention casts it to one other
-    /// integer type that holds the literal.
+    /// A binding of an integer type, set from a literal or its negation, whose every mention casts it
+    /// to one other number type that holds the literal.
     fn needless_cast(&mut self, scope: &SyntaxNode, name: Option<ast::Name>, declared: Option<ast::Type>, value: Option<ast::Expr>, label: &str, own: Option<&ast::IdentPat>) {
-        let Some(ast::Expr::Literal(literal)) = value else { return };
+        let Some((negative, literal)) = signed_literal(value) else { return };
         let LiteralKind::IntNumber(number) = literal.kind() else { return };
         let (Some(name), Ok(amount)) = (name, number.value()) else { return };
         let written = declared.and_then(|ty| primitive(&ty.syntax().text().to_string())).or_else(|| number.suffix().and_then(primitive));
@@ -278,9 +323,9 @@ impl Usage<'_> {
         let mut mentions = 0;
         for token in spelled(scope, label).into_iter().filter(|token| token.text_range() != own_range) {
             let Some(cast) = local_path(&token).and_then(|path| ast::CastExpr::cast(path.syntax().parent()?)) else { return };
-            let to = cast.ty().and_then(|ty| primitive(&ty.syntax().text().to_string()));
+            let to = cast.ty().and_then(|ty| number_type(&ty.syntax().text().to_string()));
             match (to, target) {
-                (Some(to), None) if to != from && holds(to, amount) => target = Some(to),
+                (Some(to), None) if to != from && holds(to, amount, negative) => target = Some(to),
                 (Some(to), Some(known)) if to == known => {}
                 _ => return,
             }
@@ -396,7 +441,7 @@ impl Usage<'_> {
     /// `use path::Trait;` of a private import whose name the file spells nowhere else, where the
     /// calls of the file reach a method of that trait.
     fn unused_trait_names(&mut self, item: &ast::Use) {
-        if item.visibility().is_some() || item.attrs().next().is_some() || self.has_child_files() {
+        if item.visibility().is_some() || item.attrs().next().is_some() {
             return;
         }
         let Some(root) = item.use_tree() else { return };
@@ -421,6 +466,10 @@ impl Usage<'_> {
 
     fn trait_used_only_by_methods(&mut self, path: &ast::Path, found: hir::Trait) -> bool {
         let Some(name) = path.segment().and_then(|segment| segment.name_ref()).map(|name| name.text().to_string()) else { return false };
+        // A module of another file sees this file's imports through `super`, so no file may spell the name.
+        if self.has_child_files() && (self.elsewhere)(&name) {
+            return false;
+        }
         let spelled_once = spelled(&self.file, &name).len() == 1;
         let in_comment = self.file.descendants_with_tokens().filter_map(|element| element.into_token()).any(|token| token.kind() == SyntaxKind::COMMENT && token.text().contains(name.as_str()));
         spelled_once && !in_comment && self.called_traits().contains(&found)
@@ -458,10 +507,42 @@ fn primitive(written: &str) -> Option<&'static str> {
     INTEGERS.iter().find(|(known, _, _)| *known == written.trim()).map(|(known, _, _)| *known)
 }
 
-/// Whether `value` is held by the integer type `ty`, taking the pointer-sized types as the least
-/// they can be.
-fn holds(ty: &str, value: u128) -> bool {
-    let Some((_, bits, signed)) = INTEGERS.iter().find(|(known, _, _)| *known == ty) else { return false };
-    let usable = if *signed { bits - 1 } else { *bits };
-    usable >= 128 || value < (1_u128 << usable)
+/// The integer or float type a written name is, as a static name.
+fn number_type(written: &str) -> Option<&'static str> {
+    match written.trim() {
+        "f32" => Some("f32"),
+        "f64" => Some("f64"),
+        other => primitive(other),
+    }
+}
+
+/// The literal of `-5` or `5`, and whether it is negated.
+fn signed_literal(value: Option<ast::Expr>) -> Option<(bool, ast::Literal)> {
+    match value? {
+        ast::Expr::Literal(literal) => Some((false, literal)),
+        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Neg) => match prefix.expr()? {
+            ast::Expr::Literal(literal) => Some((true, literal)),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Whether the number type `ty` holds the integer literal exactly, negated or not, taking the
+/// pointer-sized integer types as the least they can be and a float as holding the integers up to
+/// the width of its significand.
+fn holds(ty: &str, value: u128, negative: bool) -> bool {
+    match ty {
+        "f32" => value <= 1 << 24,
+        "f64" => value <= 1 << 53,
+        _ => {
+            let Some((_, bits, signed)) = INTEGERS.iter().find(|(known, _, _)| *known == ty) else { return false };
+            let usable = if *signed { bits - 1 } else { *bits };
+            if negative {
+                *signed && value <= 1_u128 << usable
+            } else {
+                usable >= 128 || value < (1_u128 << usable)
+            }
+        }
+    }
 }

@@ -140,13 +140,14 @@ pub fn cast_enum_truncation(message: String) -> Box<dyn RuleCheck> {
     })
 }
 
-/// A cast between raw pointers to a type with a larger alignment than the one it came from.
+/// A cast between raw pointers to a type with a larger alignment than the one it came from, by `as`
+/// or by the `cast` method of a pointer.
 #[must_use]
 pub fn cast_ptr_alignment(message: String) -> Box<dyn RuleCheck> {
     FactCheck::boxed(message, &EXPRESSIONS, |root, types| {
         every(root, "expression")
             .into_iter()
-            .filter(|node| cast(node).is_some() && pair(types, &node.span, "ptr_cast_align:").is_some_and(|(from, to)| from < to))
+            .filter(|node| (cast(node).is_some() || method_call(node).is_some_and(|call| call.name == "cast" && call.arguments.is_empty())) && pair(types, &node.span, "ptr_cast_align:").is_some_and(|(from, to)| from < to))
             .map(|node| node.span)
             .collect()
     })
@@ -189,10 +190,29 @@ fn call_with_note(root: &SyntaxNode, types: &UnitTypeFacts, wanted: &str) -> Vec
     every(root, "expression").into_iter().filter(|node| has_note(types, &node.span, wanted)).map(|node| node.span).collect()
 }
 
-/// `&*value` given where a function takes that very reference type, and `value` is a smart pointer or a collection.
+/// The receiver of a method call written `(*value).method()`, where `value` is a reference and the
+/// method belongs to a type itself (not to a trait, whose methods may differ between a reference
+/// and what it points to): the receiver is dereferenced by the call already.
+fn explicit_deref_receiver<'a>(node: &'a SyntaxNode, types: &UnitTypeFacts) -> Option<&'a SyntaxNode> {
+    let call = method_call(node)?;
+    let target = types.call_target(&node.span)?;
+    let own_method = target.declaring_type.is_some() && !target.annotations.iter().any(|each| each == "unresolved" || each.starts_with("trait-fn:"));
+    let [open, inner, close] = call.receiver.children.as_slice() else { return None };
+    let [star, operand] = inner.children.as_slice() else { return None };
+    let written = open.kind == "'('" && close.kind == "')'" && star.kind == "'*'";
+    let reference = types.type_of(&operand.span).is_some_and(|ty| matches!(ty.name.as_str(), "&" | "&mut"));
+    (own_method && written && reference).then_some(call.receiver)
+}
+
+/// `&*value` given where a function takes that very reference type, or where a `let` writes it, and
+/// `value` is a smart pointer or a collection; and `(*value).method()` where `value` is a reference.
 #[must_use]
 pub fn explicit_auto_deref(message: String) -> Box<dyn RuleCheck> {
-    FactCheck::boxed(message, &EXPRESSIONS, |root, types| call_with_note(root, types, "auto_deref_argument"))
+    FactCheck::boxed(message, &EXPRESSIONS, |root, types| {
+        let mut found = call_with_note(root, types, "auto_deref_argument");
+        found.extend(every(root, "expression").into_iter().filter_map(|node| explicit_deref_receiver(node, types)).map(|receiver| receiver.span));
+        found
+    })
 }
 
 /// `drop(value)` where `value` has nothing to drop and is not `Copy`.
@@ -241,7 +261,7 @@ fn reference_depth(ty: &TypeRef) -> usize {
 }
 
 /// `.to_owned()`, `.to_vec()`, `.to_path_buf()` or `.to_os_string()` of the standard library on a
-/// struct or an enum, where the value it gives has the very type of the value it is called on.
+/// struct, an enum, an array or a tuple that is not `Copy`, where the value it gives has the very type of the value it is called on.
 #[must_use]
 pub fn implicit_clone(message: String) -> Box<dyn RuleCheck> {
     FactCheck::boxed(message, &EXPRESSIONS, |root, types| {
@@ -250,7 +270,7 @@ pub fn implicit_clone(message: String) -> Box<dyn RuleCheck> {
             .filter(|node| {
                 let Some(call) = method_call(node).filter(|call| call.arguments.is_empty() && matches!(call.name.as_str(), "to_owned" | "to_vec" | "to_path_buf" | "to_os_string")) else { return false };
                 let owned = types.at(&node.span);
-                let declared = owned.annotations.iter().any(|each| each == "kind:struct" || each == "kind:enum");
+                let declared = owned.annotations.iter().any(|each| matches!(each.as_str(), "kind:struct" | "kind:enum" | "implicit-clone:aggregate"));
                 let same = types.type_of(&call.receiver.span).map(without_references).zip(owned.ty.as_ref()).is_some_and(|(held, made)| held == made);
                 declared && same && has_note(types, &node.span, "std_method")
             })

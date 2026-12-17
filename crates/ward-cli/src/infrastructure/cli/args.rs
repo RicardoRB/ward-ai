@@ -742,8 +742,8 @@ fn init_action(rest: &[String], base: usize) -> Action {
         Ok(found) => Action::Init(InitArgs {
             directory: found.last("--directory").map(PathBuf::from),
             preset: found.last("--preset").map(str::to_owned),
-            gates: split(found.all("--gate")),
-            integrations: split(found.all("--integration")),
+            gates: split(&found.all("--gate")),
+            integrations: split(&found.all("--integration")),
             architecture: found.last("--architecture").map(str::to_owned),
             ci: found.last("--ci").map(str::to_owned),
             agent_files: AgentFiles { rules: found.has("--agent-rules"), prompt_hook: found.has("--prompt-hook") },
@@ -770,7 +770,7 @@ fn document_action(rest: &[String], base: usize, topic: Topic) -> Action {
             let args = DocumentArgs {
                 directory: found.last("--directory").map(PathBuf::from),
                 output: found.last("--output").map(PathBuf::from),
-                scopes: split(found.all("--scopes")),
+                scopes: split(&found.all("--scopes")),
                 name: found.last("--name").map(str::to_owned),
             };
             if sbom { Action::Sbom(args) } else { Action::Licenses(args) }
@@ -920,7 +920,7 @@ fn check_action(rest: &[String], base: usize, jobs_default: Option<&str>) -> Act
     }
 }
 
-fn split(values: Vec<&str>) -> Vec<String> {
+fn split(values: &[&str]) -> Vec<String> {
     values.iter().flat_map(|value| value.split(',')).map(str::to_owned).collect()
 }
 
@@ -933,8 +933,8 @@ fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, St
         format: found.last("--format").and_then(parse_format).unwrap_or(Format::Text),
         severity: found.last("--severity").and_then(|v| SeverityThreshold::parse(v).ok()).unwrap_or(SeverityThreshold::Warning),
         scope: found.last("--scope").and_then(parse_scope).unwrap_or(ScopeFilter::All),
-        profiles: split(found.all("--profile")),
-        gates: split(found.all("--gate")),
+        profiles: split(&found.all("--profile")),
+        gates: split(&found.all("--gate")),
         paths: found.all("--path").into_iter().map(PathBuf::from).collect(),
         fail_fast: found.has("--fail-fast"),
         jobs,

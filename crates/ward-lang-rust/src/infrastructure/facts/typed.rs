@@ -4,7 +4,10 @@
 //! Ward's own syntax tree gives the same range, and what the analyzer cannot settle (a type it
 //! only partly knows, a call it cannot resolve) is left out, so the rules that read it stay silent.
 use super::asm;
+use super::borrows;
 use super::expression_types;
+mod batch14;
+mod dependent;
 mod expressions;
 
 use super::imports::Imports;
@@ -23,7 +26,8 @@ const EXPANSION_DEPTH: usize = 8;
 
 /// The typed facts of the unit at `path`, whose text is `text`, by span key; none for a file that
 /// the build configuration leaves out of every crate.
-pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: &str, text: &str, minimum: super::gate::msrv::Minimum) -> Option<BTreeMap<String, SpanFacts>> {
+/// `spelled_elsewhere` tells whether a file other than this one spells a name; `minimum` is the least Rust version the package supports.
+pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: &str, text: &str, spelled_elsewhere: &dyn Fn(&str) -> bool, minimum: super::gate::msrv::Minimum) -> Option<BTreeMap<String, SpanFacts>> {
     let file = files.get(path)?;
     hir::attach_db(db, || {
         let sema = Semantics::new(db);
@@ -31,9 +35,9 @@ pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: 
         let tree = sema.parse(editioned);
         let krate = sema.scope(tree.syntax())?.module().krate(db);
         let iterator = FamousDefs(&sema, krate).core_iter_Iterator();
-        let mut reader = Reader { sema: &sema, db, text, file: editioned, iterator, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new() };
+        let mut reader = Reader { sema: &sema, db, text, file: editioned, iterator, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new() };
         reader.walk(tree.syntax(), 0, None);
-        for (key, notes) in super::usage::read(&sema, db, text, tree.syntax(), iterator) {
+        for (key, notes) in super::usage::read(&sema, db, text, tree.syntax(), iterator, spelled_elsewhere) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
         for (key, notes) in super::gate::read(&sema, db, text, tree.syntax(), minimum) {
@@ -41,6 +45,7 @@ pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: 
         }
         reader.drop_fallback_units();
         reader.drop_tainted();
+        reader.drop_dependent();
         Some(reader.facts)
     })
 }
@@ -59,6 +64,8 @@ struct Reader<'a> {
     unsettled: BTreeSet<Body>,
     /// The bodies that name a type the analyzer cannot resolve, whose other types it fills in by unifying.
     tainted: BTreeSet<Body>,
+    /// The patterns that bind names of a type that does not resolve, by body: only what depends on them is dropped.
+    narrow: BTreeMap<Body, Vec<SyntaxNode>>,
 }
 
 /// Where a function, constant or static starts and ends in the file.
@@ -84,6 +91,9 @@ impl Reader<'_> {
     fn macro_call(&mut self, call: &ast::MacroCall, node: &SyntaxNode, depth: usize, inherited: Option<Body>) {
         if depth >= EXPANSION_DEPTH {
             return;
+        }
+        if depth == 0 {
+            self.captured_paths(call, node);
         }
         let Some(expanded) = self.sema.expand_macro_call(call) else { return };
         if asm::nomem_with_pointer(self.sema, &expanded.value) {
@@ -169,6 +179,8 @@ impl Reader<'_> {
             }
         }
         facts.annotations.extend(expression_types::notes(self.sema, self.db, expr));
+        facts.annotations.extend(batch14::expression_notes(self.sema, self.db, expr));
+        facts.annotations.extend(borrows::notes(self.sema, expr));
         if let Some(body) = body {
             if facts.ty.is_none() {
                 self.unsettled.insert(body);

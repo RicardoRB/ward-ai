@@ -25,3 +25,12 @@ pub fn run(owned: String, list: Vec<u8>, boxed: Box<String>, mut buffer: Vec<u8>
 	takes_mut(&mut *buffer);
 	takes(&*owned) + takes_slice(&*list) + takes(&**boxed) + takes(&*wrapper) + counter.count(&*owned)
 }
+pub fn annotated(owned: String, list: Vec<u8>) -> usize {
+	let text: &str = &*owned;
+	let items: &[u8] = &*list;
+	text.len() + items.len()
+}
+pub fn receiver(text: &str, items: &mut Vec<u8>) -> usize {
+	items.clear();
+	(*text).len() + (*items).len()
+}

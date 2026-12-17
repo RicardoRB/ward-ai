@@ -1,5 +1,6 @@
 //! The checks that read the type facts of Rust files (#681): each reports a place only where the
 //! facts say what its decision rests on, and nothing where a type or a target is unknown.
+mod batch14;
 mod blocks_and_numbers;
 mod expression_types;
 mod expressions;
@@ -11,6 +12,7 @@ mod typed;
 mod uninhabited;
 mod usage;
 
+pub use batch14::{needless_pass_by_ref_mut, needless_pass_by_value, transmute_undefined_repr};
 pub use expression_types::{
     cast_enum_truncation, cast_lossless, cast_ptr_alignment, cast_slice_different_sizes, cloned_instead_of_copied, drop_non_drop,
     explicit_auto_deref, flat_map_option, forget_non_drop, ignored_unit_patterns, implicit_clone, inefficient_to_string, large_enum_variant,

@@ -37,3 +37,20 @@ pub fn outer(p: *const u8) -> u8 {
         a + b + raw_read(p)
     }
 }
+
+pub fn in_macro_args(p: *const u8) -> String {
+    unsafe { format!("{}", raw_read(p) + *p) }
+}
+
+pub union Bits {
+    pub whole: u32,
+    pub parts: [u8; 4],
+}
+
+pub fn union_reads(bits: Bits) -> u8 {
+    unsafe { bits.whole as u8 + bits.parts[0] }
+}
+
+pub fn macro_and_call(p: *const u8) {
+    unsafe { println!("{}", *p); let _ = raw_read(p); }
+}

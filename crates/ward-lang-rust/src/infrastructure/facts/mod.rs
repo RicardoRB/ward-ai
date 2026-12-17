@@ -4,6 +4,7 @@
 //! first rule asks for a fact, from the files Ward already read. Anything the load cannot do leaves
 //! the facts empty, so the rules that need them report nothing, and the run says why.
 mod asm;
+mod borrows;
 mod expression_types;
 mod gate;
 mod imports;
@@ -165,7 +166,7 @@ impl Project {
                 let context = queries::Context { db: &db, files: &session.files, surfaces: self.surfaces(), hidden: &self.hidden };
                 queries::answer(&context, path, unit.text())?
             }
-            Part::Typed => typed::answer(&db, &session.files, path, unit.text(), gate::msrv::of_file(&self.manifests, path))?,
+            Part::Typed => typed::answer(&db, &session.files, path, unit.text(), &|name| self.surfaces().spelling(name).any(|other| other != path), gate::msrv::of_file(&self.manifests, path))?,
         };
         let answer = Arc::new(answer);
         log::debug!("event=rust_facts_answered path={path} part={} elapsed_ms={}", if part == Part::Typed { "typed" } else { "resolution" }, started.elapsed().as_millis());

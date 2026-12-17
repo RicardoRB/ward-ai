@@ -11,3 +11,11 @@ pub fn message(file: PathBuf) -> String {
 pub fn named(file: &Path) -> String {
   format!("{shown:?}", shown = file)
 }
+
+pub fn captured(path: &Path) -> String {
+  format!("at {path:?}")
+}
+
+pub fn captured_owned(file: PathBuf) {
+  println!("{file:?} {}", 1);
+}

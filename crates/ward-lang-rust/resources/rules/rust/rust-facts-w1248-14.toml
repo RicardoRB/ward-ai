@@ -1,0 +1,38 @@
+# Rust lints decided by what the compiler's facts say of a parameter or a transmute (#1281): a place is reported only where the facts say what
+# the decision rests on, and nothing where a type is unknown. The groups follow the Clippy group of each lint.
+
+[[rules]]
+id = "ward:rust/needless-pass-by-ref-mut"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-needless-pass-by-ref-mut"
+message = "this parameter is a `&mut` reference that the function only reads through; take a shared reference"
+'''
+
+[[rules]]
+id = "ward:rust/needless-pass-by-value"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-needless-pass-by-value"
+message = "this parameter is taken by value and the function only reads it; take a reference"
+'''
+
+[[rules]]
+id = "ward:rust/transmute-undefined-repr"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-transmute-undefined-repr"
+message = "these two types have no layout defined relative to each other, so the transmute may change meaning with the compiler; give them a `repr` or convert them field by field"
+'''
