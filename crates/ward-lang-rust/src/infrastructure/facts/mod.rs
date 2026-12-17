@@ -8,6 +8,7 @@ mod layout;
 mod queries;
 mod surface;
 mod typed;
+mod usage;
 mod workspace;
 
 use ra_ap_ide_db::RootDatabase;

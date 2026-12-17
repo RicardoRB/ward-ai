@@ -28,6 +28,9 @@ pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: 
         let iterator = FamousDefs(&sema, krate).core_iter_Iterator();
         let mut reader = Reader { sema: &sema, db, text, file: editioned, iterator, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new() };
         reader.walk(tree.syntax(), 0, None);
+        for (key, notes) in super::usage::read(&sema, db, text, tree.syntax(), iterator) {
+            reader.facts.entry(key).or_default().annotations.extend(notes);
+        }
         reader.drop_fallback_units();
         Some(reader.facts)
     })

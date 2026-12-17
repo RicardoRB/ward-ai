@@ -1,0 +1,71 @@
+[[rules]]
+id = "ward:rust/redundant-clone"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-redundant-clone"
+message = "this clone is the last use of the value; move the value instead and skip the copy"
+'''
+
+[[rules]]
+id = "ward:rust/collection-is-never-read"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-collection-is-never-read"
+message = "this collection is filled but nothing ever reads it; read it, or drop it and the work of filling it"
+'''
+
+[[rules]]
+id = "ward:rust/needless-type-cast"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-needless-type-cast"
+message = "every use of this binding casts it to another type; give the binding that type and drop the casts"
+'''
+
+[[rules]]
+id = "ward:rust/readonly-write-lock"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-readonly-write-lock"
+message = "this takes the write lock but only reads through the guard; take the read lock so readers are not blocked"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-iter-cloned"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-redundant-iter-cloned"
+message = "the items are cloned and then only borrowed; drop `cloned()` and work on the references"
+'''
+
+[[rules]]
+id = "ward:rust/unused-trait-names"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-unused-trait-names"
+message = "this trait is imported by name but only its methods are used; import it anonymously with `as _`"
+'''
