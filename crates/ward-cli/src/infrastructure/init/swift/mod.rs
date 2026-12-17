@@ -105,7 +105,7 @@ fn shared_schemes(root: &Path) -> Result<Vec<String>, String> {
     for container in [".xcodeproj", ".xcworkspace"] {
         for name in named(root, container)? {
             let directory = root.join(name).join("xcshareddata/xcschemes");
-            let Ok(entries) = fs::read_dir(&directory) else { continue };
+            let Ok(entries) = fs::read_dir(directory) else { continue };
             names.extend(entries.flatten().filter_map(|entry| entry.file_name().to_string_lossy().strip_suffix(".xcscheme").map(str::to_owned)));
         }
     }

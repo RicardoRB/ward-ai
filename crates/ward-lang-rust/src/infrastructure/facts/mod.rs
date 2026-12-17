@@ -5,6 +5,7 @@
 //! the facts empty, so the rules that need them report nothing, and the run says why.
 mod asm;
 mod expression_types;
+mod gate;
 mod imports;
 mod layout;
 mod queries;
@@ -164,7 +165,7 @@ impl Project {
                 let context = queries::Context { db: &db, files: &session.files, surfaces: self.surfaces(), hidden: &self.hidden };
                 queries::answer(&context, path, unit.text())?
             }
-            Part::Typed => typed::answer(&db, &session.files, path, unit.text())?,
+            Part::Typed => typed::answer(&db, &session.files, path, unit.text(), gate::msrv::of_file(&self.manifests, path))?,
         };
         let answer = Arc::new(answer);
         log::debug!("event=rust_facts_answered path={path} part={} elapsed_ms={}", if part == Part::Typed { "typed" } else { "resolution" }, started.elapsed().as_millis());

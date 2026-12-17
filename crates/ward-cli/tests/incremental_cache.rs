@@ -563,6 +563,28 @@ fn rust_edits(files: &[(&str, &str)], edits: &[(&str, &str, &str)]) -> Vec<usize
         .collect()
 }
 
+/// The minimum Rust version of a package decides whether a lint may suggest `as_chunks` (1.88), so the
+/// `rust-version` of the manifest is part of the key of every file of the package.
+#[test]
+fn rust_minimum_version_in_the_manifest_is_part_of_the_cache_key() {
+    let manifest = |version: &str| format!("[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n{version}");
+    let lib = "pub fn words(bytes: &[u8]) -> usize {\n    bytes.chunks_exact(4).count()\n}\n";
+    let old = manifest("rust-version = \"1.80\"\n");
+    let warm = Project::new(&[("Cargo.toml", old.as_str()), ("src/lib.rs", lib)]);
+    for (path, text) in &configuration("**/*.rs", "rust.chunks-exact-to-as-chunks") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(base.is_empty(), "as_chunks is newer than the package supports: {base:?}");
+    for (name, version, count) in [("new enough", "rust-version = \"1.88\"\n", 1), ("old again", "rust-version = \"1.80\"\n", 0), ("no version", "", 1)] {
+        warm.write("Cargo.toml", &manifest(version));
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+    }
+}
+
 /// A file that another file includes with `include!` is part of the including file: what the
 /// included file spells changes the including file's findings, so it changes its key.
 #[test]

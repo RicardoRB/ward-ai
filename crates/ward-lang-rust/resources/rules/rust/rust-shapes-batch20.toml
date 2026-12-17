@@ -128,25 +128,6 @@ message = "the type is borrowed both as str and as bytes, and the two borrows ha
 '''
 
 [[rules]]
-id = "ward:rust/inherent-to-string-shadow-display"
-language = "rust"
-capability = "SYNTAX"
-severity = "warning"
-category = "correctness"
-presets = ["standard", "strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["inherentImpl"]
-shape = [
-  "(inherentImpl 'impl' .. (typePathSegment $t@chain ..) '{' .. (associatedItem .. (function_ .. 'fn' #to_string '(' (functionParameters (selfParam (shorthandSelf '&' 'self'))) ')' ..)) .. '}')",
-]
-scope-shape = [
-  "(^ (traitImpl 'impl' .. (| (typePathSegment #Display) (typePath .. (typePathSegment #Display))) 'for' (typePathSegment $t ..) '{' ..))",
-]
-message = "the type implements Display and also has its own to_string, which hides the one that Display provides; remove the method or make it agree with Display"
-'''
-
-[[rules]]
 id = "ward:rust/into-iter-without-iter"
 language = "rust"
 capability = "SYNTAX"

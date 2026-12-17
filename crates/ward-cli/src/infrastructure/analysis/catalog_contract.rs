@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 299] = [
+const OPT_IN_ONLY: [&str; 298] = [
     // Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
     "ward:kotlin/class-data-abstraction-coupling",
     "ward:kotlin/double-mutability-for-collection",
@@ -309,8 +309,6 @@ const OPT_IN_ONLY: [&str; 299] = [
     "ward:rust/inline-asm-x86-intel-syntax",
     // the inlined format argument needs Rust 1.58, and older code writes the names after the string
     "ward:rust/uninlined-format-args",
-    // as_chunks needs Rust 1.88
-    "ward:rust/chunks-exact-to-as-chunks",
     // restriction rules about the annotation of a typed let and the place of a block's semicolon, where either style is common
     "ward:rust/redundant-type-annotations",
     // the two rules ask for opposite places of the semicolon (rule-conflicts.txt)

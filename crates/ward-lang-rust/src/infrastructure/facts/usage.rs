@@ -51,19 +51,19 @@ struct Usage<'a> {
 }
 
 /// The identifier tokens spelled `name` at or below `node`, in code and in macro calls alike.
-fn spelled(node: &SyntaxNode, name: &str) -> Vec<SyntaxToken> {
+pub(super) fn spelled(node: &SyntaxNode, name: &str) -> Vec<SyntaxToken> {
     node.descendants_with_tokens().filter_map(|element| element.into_token()).filter(|token| token.kind() == SyntaxKind::IDENT && token.text() == name).collect()
 }
 
 /// Whether a string literal at or below `node` captures `name` in a format argument (`"{name}"`),
 /// a use of the name that no identifier token spells.
-fn captured_in_text(node: &SyntaxNode, name: &str) -> bool {
+pub(super) fn captured_in_text(node: &SyntaxNode, name: &str) -> bool {
     let opens = [format!("{{{name}}}"), format!("{{{name}:"), format!("{{{name} ")];
     node.descendants_with_tokens().filter_map(|element| element.into_token()).any(|token| token.kind() == SyntaxKind::STRING && opens.iter().any(|open| token.text().contains(open.as_str())))
 }
 
 /// The path expression a token is the only segment of, such as the `x` of `x.len()`.
-fn local_path(token: &SyntaxToken) -> Option<ast::PathExpr> {
+pub(super) fn local_path(token: &SyntaxToken) -> Option<ast::PathExpr> {
     let name_ref = ast::NameRef::cast(token.parent()?)?;
     let segment = ast::PathSegment::cast(name_ref.syntax().parent()?)?;
     let path = ast::Path::cast(segment.syntax().parent()?)?;
@@ -74,30 +74,30 @@ fn local_path(token: &SyntaxToken) -> Option<ast::PathExpr> {
 }
 
 /// The method call whose receiver is exactly `path`.
-fn receiver_of(path: &ast::PathExpr) -> Option<ast::MethodCallExpr> {
+pub(super) fn receiver_of(path: &ast::PathExpr) -> Option<ast::MethodCallExpr> {
     let call = ast::MethodCallExpr::cast(path.syntax().parent()?)?;
     (call.receiver()?.syntax() == path.syntax()).then_some(call)
 }
 
-fn method_name(call: &ast::MethodCallExpr) -> String {
+pub(super) fn method_name(call: &ast::MethodCallExpr) -> String {
     call.name_ref().map(|name| name.text().to_string()).unwrap_or_default()
 }
 
-fn no_arguments(call: &ast::MethodCallExpr) -> bool {
+pub(super) fn no_arguments(call: &ast::MethodCallExpr) -> bool {
     call.arg_list().is_some_and(|arguments| arguments.args().next().is_none())
 }
 
-fn name_of(pattern: &ast::IdentPat) -> String {
+pub(super) fn name_of(pattern: &ast::IdentPat) -> String {
     pattern.name().map(|name| name.text().to_string()).unwrap_or_default()
 }
 
 /// The binding patterns spelled `name` in `node`.
-fn bindings(node: &SyntaxNode, name: &str) -> Vec<ast::IdentPat> {
+pub(super) fn bindings(node: &SyntaxNode, name: &str) -> Vec<ast::IdentPat> {
     node.descendants().filter_map(ast::IdentPat::cast).filter(|pattern| name_of(pattern) == name).collect()
 }
 
 /// A plain binding of one name: no `ref`, no `@` part.
-fn plain(pattern: &ast::IdentPat) -> bool {
+pub(super) fn plain(pattern: &ast::IdentPat) -> bool {
     pattern.ref_token().is_none() && pattern.at_token().is_none()
 }
 
@@ -107,12 +107,12 @@ fn uses_of(scope: &SyntaxNode, name: &str, binding: &ast::IdentPat) -> Vec<Synta
     spelled(scope, name).into_iter().filter(|token| Some(token.text_range()) != own).collect()
 }
 
-fn is_library(db: &RootDatabase, krate: hir::Crate) -> bool {
+pub(super) fn is_library(db: &RootDatabase, krate: hir::Crate) -> bool {
     krate.display_name(db).is_some_and(|name| matches!(name.to_string().as_str(), "core" | "alloc" | "std"))
 }
 
 /// Whether `node` is inside code that runs more than once or later than the code around it.
-fn repeated_between(node: &SyntaxNode, limit: &SyntaxNode) -> bool {
+pub(super) fn repeated_between(node: &SyntaxNode, limit: &SyntaxNode) -> bool {
     node.ancestors().take_while(|ancestor| ancestor != limit).any(|ancestor| {
         matches!(ancestor.kind(), SyntaxKind::LOOP_EXPR | SyntaxKind::WHILE_EXPR | SyntaxKind::FOR_EXPR | SyntaxKind::CLOSURE_EXPR | SyntaxKind::FN)
             || ast::BlockExpr::cast(ancestor).is_some_and(|block| block.async_token().is_some() || block.const_token().is_some())

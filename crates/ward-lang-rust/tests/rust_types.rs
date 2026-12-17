@@ -219,3 +219,28 @@ fn a_body_with_an_expression_the_compiler_cannot_type_gives_no_unit_type() {
     assert_eq!(one(log, "log()").as_deref(), Some("()"));
     assert_eq!(one(unsettled, "master"), None);
 }
+
+/// The notes of the expression `wanted` of `src/lib.rs`, in a package whose manifest is `manifest`.
+fn notes_with_manifest(manifest: &str, source: &str, wanted: &str) -> Vec<String> {
+    let unit = SourceUnit::new("src/lib.rs", AnalysisLanguage::Rust, source).expect("unit");
+    let manifests = BTreeMap::from([("Cargo.toml".to_owned(), manifest.to_owned())]);
+    let context = ProjectContext::new(vec![unit.clone()], manifests, Arc::new(RustFrontend), Arc::new(WorkLimit::serial()));
+    let facts = CompilerFacts::new().for_project(&context).expect("facts of the project");
+    let tree = RustFrontend.parse(&unit).tree;
+    let mut all = Vec::new();
+    expressions(&tree, &mut all);
+    let spans: Vec<Span> = all.iter().map(|(node, _)| node.span).collect();
+    let known = facts.facts_of(&unit, &spans, &BTreeSet::from([FactKind::Type]));
+    all.iter().filter(|(_, spelled)| spelled == wanted).flat_map(|(node, _)| known.at(&node.span).annotations.clone()).filter(|note| note.starts_with("gate:")).collect()
+}
+
+#[test]
+fn the_minimum_rust_version_of_the_package_decides_whether_chunks_exact_may_use_as_chunks() {
+    let source = "pub fn words(bytes: &[u8]) -> usize { bytes.chunks_exact(4).count() }";
+    let wanted = "bytes.chunks_exact(4)";
+    let note = |version: &str| notes_with_manifest(&format!("[package]\nname = \"app\"\nedition = \"2021\"\n{version}"), source, wanted);
+    assert_eq!(note(""), ["gate:chunks-exact"], "no version: the current toolchain");
+    assert_eq!(note("rust-version = \"1.88\"\n"), ["gate:chunks-exact"]);
+    assert!(note("rust-version = \"1.87.0\"\n").is_empty(), "as_chunks is newer than the package supports");
+    assert!(note("rust-version = \"latest\"\n").is_empty(), "a version that cannot be read decides nothing");
+}

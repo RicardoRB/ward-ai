@@ -23,7 +23,7 @@ const EXPANSION_DEPTH: usize = 8;
 
 /// The typed facts of the unit at `path`, whose text is `text`, by span key; none for a file that
 /// the build configuration leaves out of every crate.
-pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: &str, text: &str) -> Option<BTreeMap<String, SpanFacts>> {
+pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: &str, text: &str, minimum: super::gate::msrv::Minimum) -> Option<BTreeMap<String, SpanFacts>> {
     let file = files.get(path)?;
     hir::attach_db(db, || {
         let sema = Semantics::new(db);
@@ -34,6 +34,9 @@ pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: 
         let mut reader = Reader { sema: &sema, db, text, file: editioned, iterator, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new() };
         reader.walk(tree.syntax(), 0, None);
         for (key, notes) in super::usage::read(&sema, db, text, tree.syntax(), iterator) {
+            reader.facts.entry(key).or_default().annotations.extend(notes);
+        }
+        for (key, notes) in super::gate::read(&sema, db, text, tree.syntax(), minimum) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
         reader.drop_fallback_units();
