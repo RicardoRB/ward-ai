@@ -4,6 +4,7 @@ mod expression_types;
 mod resolution;
 mod shapes;
 mod typed;
+mod usage;
 
 pub use expression_types::{
     cast_enum_truncation, cast_lossless, cast_ptr_alignment, cast_slice_different_sizes, cloned_instead_of_copied, drop_non_drop,
@@ -18,6 +19,9 @@ pub use typed::{
     assert_is_empty, by_ref_peekable_peek, coerce_container_to_any, invalid_upcast_comparisons, iter_out_of_bounds,
     let_underscore_future, let_underscore_must_use, mismatched_bit_width_type, significant_drop_tightening, unit_arg,
     unnecessary_mut_passed, volatile_composites,
+};
+pub use usage::{
+    collection_is_never_read, needless_type_cast, readonly_write_lock, redundant_clone, redundant_iter_cloned, unused_trait_names,
 };
 
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
