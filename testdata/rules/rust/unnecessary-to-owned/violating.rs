@@ -27,3 +27,35 @@ pub fn by_vec(values: &[u32]) -> u32 {
 pub fn by_path(path: &Path) -> bool {
     open(&path.to_path_buf())
 }
+
+pub fn pattern(text: &str, needle: &str) -> bool {
+    text.contains(&needle.to_string())
+}
+
+pub fn joined(base: &Path, tail: &Path) -> bool {
+    base.join(&tail.to_path_buf()).exists()
+}
+
+pub fn trimmed(name: &str) -> usize {
+    let size = name.to_string().trim().len();
+    size
+}
+
+pub fn upper(name: &str) -> String {
+    let loud = name.to_owned().to_uppercase();
+    loud
+}
+
+pub fn walk(values: &[u32]) -> u32 {
+    let mut total = 0;
+    for value in values.to_vec().iter() {
+        total += value;
+    }
+    for value in &values.to_vec() {
+        total += value;
+    }
+    for value in values.to_vec() {
+        total += value;
+    }
+    total
+}

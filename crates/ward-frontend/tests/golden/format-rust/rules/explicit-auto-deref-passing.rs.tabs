@@ -19,3 +19,15 @@ pub fn run(owned: String, borrowed: &String, raw: *const str, boxed: Box<String>
 pub fn exists(path: Box<String>) -> bool {
 	open(&*path)
 }
+pub fn annotated_needed(owned: String, raw: Box<str>) -> usize {
+	let text = &*owned;
+	let held: &String = &owned;
+	let from_box: &str = &raw;
+	let wider: &dyn std::fmt::Debug = &*owned;
+	text.len() + held.len() + from_box.len() + format!("{wider:?}").len()
+}
+pub fn receiver_needed(text: &String, shared: &std::rc::Rc<String>) -> usize {
+	let copy: String = (*text).clone();
+	let kept: String = (**shared).clone();
+	(**shared).len() + copy.len() + kept.len() + text.len()
+}

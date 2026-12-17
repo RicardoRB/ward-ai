@@ -4,6 +4,7 @@
 //! first rule asks for a fact, from the files Ward already read. Anything the load cannot do leaves
 //! the facts empty, so the rules that need them report nothing, and the run says why.
 mod asm;
+mod borrows;
 mod expression_types;
 mod imports;
 mod layout;

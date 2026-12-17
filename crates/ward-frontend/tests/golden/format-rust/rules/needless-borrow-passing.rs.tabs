@@ -41,3 +41,25 @@ pub fn exclusive(name: &mut String) -> usize {
 pub fn unknown(name: &Missing) -> usize {
 	takes(&name)
 }
+pub fn annotated_twice(name: &str) -> usize {
+	let view: &&str = &name;
+	view.len()
+}
+pub fn annotated_owned(name: String) -> usize {
+	let view: &str = &name;
+	view.len()
+}
+pub fn annotated_dynamic(name: &str) -> String {
+	let view: &dyn Display = &name;
+	view.to_string()
+}
+pub fn receiver_clone(name: &str) -> usize {
+	let copy: &str = (&name).clone();
+	copy.len()
+}
+pub fn receiver_owned(name: String) -> usize {
+	(&name).len()
+}
+pub fn receiver_exclusive(name: &mut String) -> usize {
+	(&name).len()
+}

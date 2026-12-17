@@ -29,7 +29,7 @@ fn library_function(db: &RootDatabase, function: hir::Function) -> bool {
 
 /// The notes of an expression: of a cast, of a few methods of the standard library and of the calls
 /// of `drop` and `forget`.
-pub(super) fn notes(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, expr: &ast::Expr) -> Vec<String> {
+pub(super) fn notes<'db>(sema: &Semantics<'db, RootDatabase>, db: &'db RootDatabase, expr: &ast::Expr) -> Vec<String> {
     let mut found = Vec::new();
     match expr {
         ast::Expr::CastExpr(cast) => cast_notes(sema, db, cast, expr, &mut found),
@@ -175,14 +175,15 @@ pub(super) fn names_parameter(db: &RootDatabase, ty: &hir::Type<'_>) -> bool {
     found
 }
 
-/// `&*value` or `&mut *value` given where a function takes a reference of exactly that type, and
-/// `value` is a smart pointer or a collection, not a reference: `&value` would be converted to it.
-fn auto_deref_argument(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, borrow: &ast::RefExpr) -> bool {
-    let Some(ast::Expr::PrefixExpr(deref)) = borrow.expr() else { return false };
-    let (Some(ast::UnaryOp::Deref), Some(inner)) = (deref.op_kind(), deref.expr()) else { return false };
-    let Some(list) = borrow.syntax().parent().and_then(ast::ArgList::cast) else { return false };
-    let Some(position) = list.args().position(|argument| argument.syntax() == borrow.syntax()) else { return false };
-    let Some(call) = list.syntax().parent() else { return false };
+/// The type a `&*value` is given to: the parameter of the function it is an argument of, or the
+/// type a `let` writes.
+fn expected_reference<'db>(sema: &Semantics<'db, RootDatabase>, db: &'db RootDatabase, borrow: &ast::RefExpr) -> Option<hir::Type<'db>> {
+    if let Some(statement) = borrow.syntax().parent().and_then(ast::LetStmt::cast) {
+        return sema.resolve_type(&statement.ty()?);
+    }
+    let list = borrow.syntax().parent().and_then(ast::ArgList::cast)?;
+    let position = list.args().position(|argument| argument.syntax() == borrow.syntax())?;
+    let call = list.syntax().parent()?;
     let params = if let Some(method) = ast::MethodCallExpr::cast(call.clone()) {
         sema.resolve_method_call(&method).map(|function| function.params_without_self(db))
     } else {
@@ -192,11 +193,20 @@ fn auto_deref_argument(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, bo
             _ => None,
         }
     };
-    let Some(param) = params.as_ref().and_then(|params| params.get(position)).map(hir::Param::ty) else { return false };
+    params?.get(position).map(|param| param.ty().clone())
+}
+
+/// `&*value` or `&mut *value` given where a function takes a reference of exactly that type, or to
+/// a `let` that writes it, and `value` is a smart pointer or a collection, not a reference:
+/// `&value` would be converted to it.
+fn auto_deref_argument<'db>(sema: &Semantics<'db, RootDatabase>, db: &'db RootDatabase, borrow: &ast::RefExpr) -> bool {
+    let Some(ast::Expr::PrefixExpr(deref)) = borrow.expr() else { return false };
+    let (Some(ast::UnaryOp::Deref), Some(inner)) = (deref.op_kind(), deref.expr()) else { return false };
+    let Some(param) = expected_reference(sema, db, borrow) else { return false };
     let (Some(written), Some(held)) = (sema.type_of_expr(&ast::Expr::RefExpr(borrow.clone())), sema.type_of_expr(&inner)) else { return false };
     let held = held.original;
-    let concrete = param.as_reference().is_some() && !param.contains_unknown() && !names_parameter(db, param);
-    concrete && written.original == *param && held.as_adt().is_some() && !held.contains_unknown()
+    let concrete = param.as_reference().is_some() && !param.contains_unknown() && !names_parameter(db, &param);
+    concrete && written.original == param && held.as_adt().is_some() && !held.contains_unknown()
 }
 
 /// What a `_` pattern shows: whether it matches a value of the unit type, and the one variant it
