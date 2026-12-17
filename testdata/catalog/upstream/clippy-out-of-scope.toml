@@ -64,3 +64,19 @@ rules = [
   "clippy::useless-asref",
   "clippy::zst-offset",
 ]
+
+[[group]]
+reason = "the manifest rows are checked by the build policy rule of the same name (ward:build/<name>), which reads Cargo.toml"
+rules = [
+  "clippy::cargo-common-metadata",
+  "clippy::multiple-crate-versions",
+  "clippy::negative-feature-names",
+  "clippy::redundant-feature-names",
+  "clippy::wildcard-dependencies",
+]
+
+[[group]]
+reason = "decided by the size of the included file, which is not in the source text that a rule reads"
+rules = [
+  "clippy::large-include-file",
+]

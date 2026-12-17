@@ -36,6 +36,7 @@ pub const RUST_RULE_FILES: &[(&str, &str)] = &[
     ("rules/rust/rust-shapes-batch18.toml", include_str!("../../resources/rules/rust/rust-shapes-batch18.toml")),
     ("rules/rust/rust-shapes-batch19.toml", include_str!("../../resources/rules/rust/rust-shapes-batch19.toml")),
     ("rules/rust/rust-shapes-batch20.toml", include_str!("../../resources/rules/rust/rust-shapes-batch20.toml")),
+    ("rules/rust/rust-shapes-batch21.toml", include_str!("../../resources/rules/rust/rust-shapes-batch21.toml")),
     ("rules/rust/rust-shapes-blocks.toml", include_str!("../../resources/rules/rust/rust-shapes-blocks.toml")),
     ("rules/rust/rust-shapes-calls.toml", include_str!("../../resources/rules/rust/rust-shapes-calls.toml")),
     ("rules/rust/rust-shapes-chains.toml", include_str!("../../resources/rules/rust/rust-shapes-chains.toml")),
