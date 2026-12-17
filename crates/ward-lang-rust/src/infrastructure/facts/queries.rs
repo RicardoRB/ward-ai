@@ -1,6 +1,6 @@
-//! The three facts of the prototype, read from rust-analyzer's semantic model: an import nothing
-//! uses, a crate-private item nothing uses, and a `.clone()` on a `Copy` type. Each is answered as
-//! an annotation on the span that Ward's own syntax tree gives the same place.
+//! The facts read from rust-analyzer's semantic model: an import nothing uses, a crate-private
+//! item nothing uses, and a `.clone()` on a `Copy` type. Each is answered as a [`Resolved`] on the
+//! span that Ward's own syntax tree gives the same place.
 use super::workspace::Loaded;
 use ra_ap_hir::{self as hir, AsAssocItem, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{
@@ -9,50 +9,58 @@ use ra_ap_ide_db::{
     search::SearchScope,
 };
 use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasArgList, ast::HasAttrs, ast::HasName, ast::HasVisibility};
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::Span;
-use ward_analysis_api::domain::types::{SpanFacts, UnitTypeFacts};
+use ward_analysis_api::domain::types::{Resolved, SpanFacts, UnitTypeFacts};
 
-pub const UNUSED_IMPORT: &str = "unused-import";
-pub const DEAD_CODE: &str = "dead-code";
-pub const CLONE_ON_COPY: &str = "clone-on-copy";
-
-/// The facts of every unit, by path and then by span key.
-pub(super) fn answer(loaded: &Loaded, texts: &BTreeMap<String, String>) -> BTreeMap<String, BTreeMap<String, SpanFacts>> {
+/// The facts of the unit at `path`, whose text is in `texts`, by span key; none for a file that
+/// the build configuration leaves out of every crate. `texts` holds every unit of the project.
+pub(super) fn answer(loaded: &Loaded, texts: &BTreeMap<&str, &str>, path: &str) -> Option<BTreeMap<String, SpanFacts>> {
+    let (text, file) = (texts.get(path)?, loaded.files.get(path)?);
     hir::attach_db(&loaded.db, || {
         let sema = Semantics::new(&loaded.db);
-        let hidden = hidden_mentions(&sema, loaded, texts);
-        loaded
-            .files
-            .iter()
-            .filter_map(|(path, file)| {
-                let text = texts.get(path)?;
-                let editioned = sema.attach_first_edition_opt(*file)?;
-                let tree = sema.parse(editioned);
-                let mut facts = BTreeMap::new();
-                let mut mark = |range: TextRange, tag: &str| {
-                    let bytes = usize::from(range.start())..usize::from(range.end());
-                    if let Ok(span) = Span::from_byte_range(text, bytes) {
-                        facts.entry(UnitTypeFacts::key(&span)).or_insert_with(SpanFacts::default).annotations.push(tag.to_owned());
-                    }
-                };
-                for node in tree.syntax().descendants() {
-                    if let Some(tree) = ast::UseTree::cast(node.clone()) {
-                        if unused_import(&sema, &loaded.db, &hidden, &tree) {
-                            mark(tree.syntax().text_range(), UNUSED_IMPORT);
-                        }
-                    } else if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
-                        if clone_on_copy(&sema, &loaded.db, &call) {
-                            mark(call.syntax().text_range(), CLONE_ON_COPY);
-                        }
-                    } else if let Some(name) = dead_item(&sema, &hidden, editioned, &node) {
-                        mark(name, DEAD_CODE);
-                    }
+        let hidden = Hidden { sema: &sema, loaded, texts, names: OnceCell::new() };
+        let editioned = sema.attach_first_edition_opt(*file)?;
+        let tree = sema.parse(editioned);
+        let mut facts = BTreeMap::new();
+        let mut mark = |range: TextRange, fact: Resolved| {
+            let bytes = usize::from(range.start())..usize::from(range.end());
+            if let Ok(span) = Span::from_byte_range(text, bytes) {
+                facts.entry(UnitTypeFacts::key(&span)).or_insert_with(SpanFacts::default).resolved.push(fact);
+            }
+        };
+        for node in tree.syntax().descendants() {
+            if let Some(tree) = ast::UseTree::cast(node.clone()) {
+                if unused_import(&sema, &loaded.db, &hidden, &tree) {
+                    mark(tree.syntax().text_range(), Resolved::UnusedImport);
                 }
-                Some((path.clone(), facts))
-            })
-            .collect()
+            } else if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+                if clone_on_copy(&sema, &loaded.db, &call) {
+                    mark(call.syntax().text_range(), Resolved::CloneOnCopy);
+                }
+            } else if let Some(name) = dead_item(&sema, &hidden, editioned, &node) {
+                mark(name, Resolved::UnusedItem);
+            }
+        }
+        Some(facts)
     })
+}
+
+/// The names written in attributes and in macro calls the analyzer cannot expand (a procedural
+/// macro is never loaded), where a use of an item is hidden from the semantic model. Finding them
+/// reads every file of the project, so it is done when a file has a candidate to report, not before.
+struct Hidden<'a> {
+    sema: &'a Semantics<'a, RootDatabase>,
+    loaded: &'a Loaded,
+    texts: &'a BTreeMap<&'a str, &'a str>,
+    names: OnceCell<BTreeSet<String>>,
+}
+
+impl Hidden<'_> {
+    fn contains(&self, name: &str) -> bool {
+        self.names.get_or_init(|| hidden_mentions(self.sema, self.loaded, self.texts)).contains(name)
+    }
 }
 
 fn is_own_import(sema: &Semantics<'_, RootDatabase>, reference_node: &ra_ap_syntax::SyntaxNode, module: hir::Module) -> bool {
@@ -62,7 +70,7 @@ fn is_own_import(sema: &Semantics<'_, RootDatabase>, reference_node: &ra_ap_synt
 
 /// An import, other than a glob or a re-export, that nothing in its module or the modules below
 /// uses, by any of the names it brings in.
-fn unused_import(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, hidden: &BTreeSet<String>, tree: &ast::UseTree) -> bool {
+fn unused_import(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, hidden: &Hidden<'_>, tree: &ast::UseTree) -> bool {
     if tree.use_tree_list().is_some() || tree.star_token().is_some() {
         return false;
     }
@@ -73,7 +81,7 @@ fn unused_import(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, hidden: 
     }
     let Some(path) = tree.path() else { return false };
     let spelled = tree.rename().and_then(|r| r.name()).map_or_else(|| path.segment().map(|s| s.syntax().text().to_string()).unwrap_or_default(), |n| n.text().to_string());
-    if hidden.contains(&spelled) || !is_active(sema, item.syntax()) || item.attrs().any(|a| a.syntax().text().to_string().contains("cfg")) {
+    if !is_active(sema, item.syntax()) || item.attrs().any(|a| a.syntax().text().to_string().contains("cfg")) {
         return false;
     }
     let Some(module) = sema.scope(tree.syntax()).map(|scope| scope.module()) else { return false };
@@ -99,7 +107,7 @@ fn unused_import(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, hidden: 
         return false;
     }
     let rename = tree.rename();
-    !definitions.into_iter().any(|def| {
+    let unused = !definitions.into_iter().any(|def| {
         let mut used = false;
         def.usages(sema).in_scope(&scope).with_rename(rename.as_ref()).search(&mut |_, reference| {
             let node = match &reference.name {
@@ -114,11 +122,12 @@ fn unused_import(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, hidden: 
             used
         });
         used
-    })
+    });
+    unused && !hidden.contains(&spelled)
 }
 
 /// The name of a crate-private item that nothing but itself names.
-fn dead_item(sema: &Semantics<'_, RootDatabase>, hidden: &BTreeSet<String>, editioned: ra_ap_ide_db::base_db::EditionedFileId, node: &ra_ap_syntax::SyntaxNode) -> Option<TextRange> {
+fn dead_item(sema: &Semantics<'_, RootDatabase>, hidden: &Hidden<'_>, editioned: ra_ap_ide_db::base_db::EditionedFileId, node: &ra_ap_syntax::SyntaxNode) -> Option<TextRange> {
     let (definition, name, restricted, attributes): (Definition<'_>, ast::Name, bool, Vec<String>) = if let Some(f) = ast::Fn::cast(node.clone()) {
         let in_impl = f.syntax().parent().is_some_and(|p| matches!(p.parent().map(|g| g.kind()), Some(k) if ast::Impl::can_cast(k) || ast::Trait::can_cast(k)));
         if in_impl {
@@ -142,7 +151,7 @@ fn dead_item(sema: &Semantics<'_, RootDatabase>, hidden: &BTreeSet<String>, edit
     let spelled = name.text();
     let entry = spelled == "main" || spelled.starts_with('_');
     let kept = attributes.iter().any(|a| ["allow", "expect", "test", "no_mangle", "export_name", "used", "proc_macro", "cfg"].iter().any(|k| a.contains(k)));
-    if entry || kept || !restricted || hidden.contains(&spelled.to_string()) || !is_active(sema, node) {
+    if entry || kept || !restricted || !is_active(sema, node) {
         return None;
     }
     let own_range = node.text_range();
@@ -154,7 +163,7 @@ fn dead_item(sema: &Semantics<'_, RootDatabase>, hidden: &BTreeSet<String>, edit
         }
         used
     });
-    (!used).then(|| name.syntax().text_range())
+    (!used && !hidden.contains(spelled)).then(|| name.syntax().text_range())
 }
 
 fn restricted(visibility: Option<ast::Visibility>) -> bool {
@@ -195,12 +204,10 @@ fn is_active(sema: &Semantics<'_, RootDatabase>, node: &ra_ap_syntax::SyntaxNode
     })
 }
 
-/// The names written in attributes and in macro calls the analyzer cannot expand (a procedural
-/// macro is never loaded), where a use of an item is hidden from the semantic model.
-fn hidden_mentions(sema: &Semantics<'_, RootDatabase>, loaded: &Loaded, texts: &BTreeMap<String, String>) -> BTreeSet<String> {
+fn hidden_mentions(sema: &Semantics<'_, RootDatabase>, loaded: &Loaded, texts: &BTreeMap<&str, &str>) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     for (path, file) in &loaded.files {
-        if !texts.contains_key(path) {
+        if !texts.contains_key(path.as_str()) {
             continue;
         }
         let Some(editioned) = sema.attach_first_edition_opt(*file) else { continue };

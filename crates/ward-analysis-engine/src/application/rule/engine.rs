@@ -5,7 +5,7 @@ use super::frontend::FrontendSupport;
 use super::prepared::{PreparedRule, Support, prepare_all};
 use super::related::{ReadKeys, Related};
 use super::unit_run::analyze_unit;
-use crate::domain::rule::{ProjectFiles, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
+use crate::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Instant;
@@ -152,6 +152,7 @@ impl RuleEngine {
         let related = self.related(units, frontends, rules);
         self.prepare_project(&prepared, &related);
         let reads = self.read_keys(&prepared, &related);
+        let digests: BTreeMap<&str, String> = phase(self.file_work.as_ref(), "type facts keys", || units.iter().map(|unit| (unit.path(), facts_digest(unit, &support, rules))).collect());
         self.file_work.begin(units.len());
         let outcomes = phase(self.file_work.as_ref(), "rules", || self.limit.map(units, |unit| {
             let started = Instant::now();
@@ -164,7 +165,8 @@ impl RuleEngine {
                     &related,
                 )
             };
-            let key = cache::unit_key(version, &rules_key, unit, &related.read_key(&reads, unit.path()));
+            let read = related.read_key(&reads, unit.path()) + digests.get(unit.path()).map_or("", String::as_str);
+            let key = cache::unit_key(version, &rules_key, unit, &read);
             let outcome = cache::through(cache, &key, analyse);
             self.file_work.done(unit.path(), started, outcome.1);
             outcome
@@ -323,6 +325,14 @@ impl RuleEngine {
     ) -> Vec<AnalysisFinding> {
         super::duplicates::run(rules, units, frontends, &self.limit)
     }
+}
+
+/// What the type facts of `unit` read of other files, when a rule of the run reads type facts of
+/// its language: a run of rules that read none keeps its key when another file changes.
+fn facts_digest(unit: &SourceUnit, support: &Support, rules: &[RuleDefinition]) -> String {
+    let typed = rules.iter().any(|rule| rule.capability() == RuleCapability::Types && rule.languages().contains(&unit.language()));
+    let facts = support.get(&unit.language()).and_then(FrontendSupport::type_facts);
+    if typed { facts.map(|facts| facts.unit_digest(unit)).unwrap_or_default() } else { String::new() }
 }
 
 fn by_language(frontends: &[FrontendSupport]) -> Support {

@@ -158,23 +158,23 @@ message = "a placeholder without a name takes the named argument by its position
 [[rules]]
 id = "ward:rust/dead-code"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
 check = "rust-dead-code"
-message = "the private item is never named again in this file; remove it, or make it public if another file uses it"
+message = "nothing in the crate uses this item, which no other crate can reach; remove it, or make it public if it is meant as API"
 '''
 
 [[rules]]
 id = "ward:rust/unused-imports"
 language = "rust"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "warning"
 category = "style"
 presets = ["strict"]
 body = '''
 check = "rust-unused-imports"
-message = "the imported name is never used in this file; remove the import, unless a trait is imported only for its methods"
+message = "no code in this module or the modules below uses this import; remove it"
 '''

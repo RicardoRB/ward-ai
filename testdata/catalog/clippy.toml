@@ -293,6 +293,11 @@ category = "style"
 clippy = ["clippy::clear-with-drain"]
 
 [[rule]]
+name = "clone-on-copy"
+category = "complexity"
+clippy = ["clippy::clone-on-copy"]
+
+[[rule]]
 name = "clone-on-ref-ptr"
 category = "style"
 clippy = ["clippy::clone-on-ref-ptr"]

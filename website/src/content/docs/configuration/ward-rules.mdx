@@ -221,6 +221,23 @@ restore of one id leaves the others disabled. As in the C# compiler, `#pragma wa
 no id list disables every warning, and `#pragma warning restore` with none restores them all, so the
 first hides every C# rule. A pragma for an id that no Ward rule follows has no effect.
 
+## Rust rules that need the compiler's facts
+
+A few Rust rules decide on what a compiler knows and a syntax tree does not: `ward:rust/unused-imports`
+and `ward:rust/dead-code` (names resolved across the crate, so a use in another file or in a macro counts),
+and `ward:rust/clone-on-copy` (the type of the receiver). Ward loads the project in memory with the
+rust-analyzer libraries, runs no `cargo` and no build script, and loads no procedural macro. It reads the
+standard library from the `rust-src` component of the toolchain (`rustup component add rust-src`). Without
+that component, with no crate root among the files, or for a path the analysis cannot resolve (an
+unresolved dependency, a module the build configuration leaves out), these rules report nothing, and
+`ward check --verbose` prints an `event=rust_facts_unavailable reason=...` line that says why. A trait
+imported only for its methods is never reported.
+
+The cache key of such a file covers the declarations of the other files (signatures, visibility,
+attributes, `use`, `mod` and macro definitions, the manifests) and which other files spell a name that
+the file declares or imports. Editing the body of a function leaves the key of every other file as it
+was.
+
 ## Cache
 
 The result cache key includes each rule's resolved options and severity, so changing a value re-runs

@@ -162,6 +162,10 @@ impl TypeFacts for CachedTypeFacts {
         self.delegate.project_digest()
     }
 
+    fn unit_digest(&self, unit: &SourceUnit) -> String {
+        self.delegate.unit_digest(unit)
+    }
+
     fn reference_conversion(&self, from: &TypeRef, to: &TypeRef) -> Option<bool> {
         self.delegate.reference_conversion(from, to)
     }

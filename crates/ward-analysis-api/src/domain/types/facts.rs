@@ -22,6 +22,21 @@ pub enum FactKind {
     Constant,
     /// The members of a type.
     Members,
+    /// What the compiler's name resolution and types say about a span: [`Resolved`].
+    Resolution,
+}
+
+/// What a compiler's resolution of names and types says about a place, for the languages whose
+/// facts come from one (#1248). A place the compiler could not resolve has none of these, and a
+/// rule that reads them reports nothing there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Resolved {
+    /// An import that nothing in its module or the modules below uses.
+    UnusedImport,
+    /// An item private to its crate that nothing but itself names.
+    UnusedItem,
+    /// A `clone` call whose receiver is a `Copy` type.
+    CloneOnCopy,
 }
 
 /// The value of a constant expression.
@@ -238,6 +253,8 @@ pub struct SpanFacts {
     pub call: Option<CallTarget>,
     /// The annotations.
     pub annotations: Vec<String>,
+    /// What the compiler's resolution says about the span.
+    pub resolved: Vec<Resolved>,
     /// The nullness scopes in force.
     pub scopes: Vec<String>,
     /// The overridden methods.

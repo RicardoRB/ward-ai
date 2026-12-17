@@ -24,7 +24,7 @@ pub(super) struct Loaded {
 
 /// The directory of the standard library sources (`.../lib/rustlib/src/rust/library`), found
 /// through the toolchain that `rustc` names. This starts one `rustc` process.
-fn library_directory() -> Option<(PathBuf, PathBuf)> {
+pub(super) fn library_directory() -> Option<(PathBuf, PathBuf)> {
     let output = std::process::Command::new("rustc").args(["--print", "sysroot"]).output().ok()?;
     let sysroot = PathBuf::from(String::from_utf8(output.stdout).ok()?.trim());
     let library = sysroot.join("lib/rustlib/src/rust/library");
@@ -119,7 +119,7 @@ fn read_library_files(vfs: &mut Vfs, library: &Path) {
 
 /// The database of the project whose Rust files are `units` (path, text) and whose other files
 /// are `manifests`; the reason when it cannot be built.
-pub(super) fn load(units: &[(&str, &str)], manifests: &BTreeMap<String, String>) -> Result<Loaded, &'static str> {
+pub(super) fn load(units: &[(&str, &str)], manifests: &BTreeMap<String, String>, library: Option<&(PathBuf, PathBuf)>) -> Result<Loaded, &'static str> {
     let all = packages(manifests);
     let present: BTreeMap<&str, &str> = units.iter().copied().collect();
     let mut roots: Vec<(String, &Package)> = Vec::new();
@@ -135,7 +135,7 @@ pub(super) fn load(units: &[(&str, &str)], manifests: &BTreeMap<String, String>)
     if roots.is_empty() {
         return Err("no-crate-root");
     }
-    let (sysroot_dir, library) = library_directory().ok_or("rust-src-missing")?;
+    let (sysroot_dir, library) = library.cloned().ok_or("rust-src-missing")?;
     let mut vfs = Vfs::default();
     for (path, text) in units {
         vfs.set_file_contents(VfsPath::from(abs(&format!("{ROOT}/{path}"))), Some(text.as_bytes().to_vec()));

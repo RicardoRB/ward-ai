@@ -12,6 +12,7 @@ static UNKNOWN: SpanFacts = SpanFacts {
     shape: None,
     call: None,
     annotations: Vec::new(),
+    resolved: Vec::new(),
     scopes: Vec::new(),
     overrides: Vec::new(),
     thrown: Vec::new(),

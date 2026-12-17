@@ -27,7 +27,6 @@ rules = [
   "clippy::cast-lossless",
   "clippy::cast-ptr-alignment",
   "clippy::cast-slice-different-sizes",
-  "clippy::clone-on-copy",
   "clippy::cloned-instead-of-copied",
   "clippy::drop-non-drop",
   "clippy::explicit-auto-deref",

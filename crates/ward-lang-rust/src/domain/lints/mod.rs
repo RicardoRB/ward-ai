@@ -19,7 +19,6 @@ mod macro_commas;
 mod masks;
 mod module_files;
 mod modules;
-mod names;
 mod numbers;
 mod operands;
 mod ranges;
@@ -222,16 +221,6 @@ pub fn unused_doc_comments(message: String) -> Box<dyn RuleCheck> {
 /// A format macro whose named argument is taken by a placeholder without a name.
 pub fn named_arguments_used_positionally(message: String) -> Box<dyn RuleCheck> {
     boxed(message, format_args::named_arguments_used_positionally)
-}
-
-/// A private item whose name no other part of the file spells.
-pub fn dead_code(message: String) -> Box<dyn RuleCheck> {
-    boxed(message, names::dead_code)
-}
-
-/// An import whose name no other part of the file spells.
-pub fn unused_imports(message: String) -> Box<dyn RuleCheck> {
-    boxed(message, names::unused_imports)
 }
 
 /// A function that binds more than four distinct one-letter names.

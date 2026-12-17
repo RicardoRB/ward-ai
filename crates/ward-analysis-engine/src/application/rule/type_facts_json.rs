@@ -103,6 +103,7 @@ fn span_facts(fact: &Map<String, Value>) -> Parsed<SpanFacts> {
         shape: optional(fact, "shape", shape)?,
         call: optional(fact, "call", call)?,
         annotations: strings(fact.get("annotations"))?,
+        resolved: Vec::new(),
         scopes: strings(fact.get("scopes"))?,
         overrides: many(fact.get("overrides"), call)?,
         thrown: many(fact.get("thrown"), type_ref)?,
