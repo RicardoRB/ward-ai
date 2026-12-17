@@ -120,13 +120,31 @@ const RUNTIME_SUFFIX: &str = "runtimeclasspath";
 fn module_convergence(module: &ModuleDependencies) -> Vec<BuildPolicyFinding> {
     let mut groups: Vec<(String, Vec<&Dependency>)> = Vec::new();
     for dependency in &module.dependencies {
-        let key = dependency.id.key();
+        let key = convergence_key(dependency);
         match groups.iter_mut().find(|(known, _)| *known == key) {
             Some((_, entries)) => entries.push(dependency),
             None => groups.push((key, vec![dependency])),
         }
     }
     groups.iter().filter_map(|(_, entries)| convergence(entries)).collect()
+}
+
+/// The group a dependency must converge within. Cargo builds semver-incompatible versions of one
+/// crate as separate crates side by side, so only versions Cargo could unify into one must agree.
+fn convergence_key(dependency: &Dependency) -> String {
+    match dependency.id.ecosystem {
+        Ecosystem::CratesIo => format!("{}@{}", dependency.id.key(), cargo_compatible_line(&dependency.id.version)),
+        Ecosystem::Maven | Ecosystem::Npm | Ecosystem::PyPi | Ecosystem::SwiftUrl | Ecosystem::NuGet => dependency.id.key(),
+    }
+}
+
+/// The leftmost non-zero part of a version and what precedes it (`2.1.4` → `2`, `0.14.5` → `0.14`,
+/// `0.0.3` → `0.0.3`): the versions Cargo treats as compatible share it.
+fn cargo_compatible_line(version: &str) -> String {
+    let core = version.split(['-', '+']).next().unwrap_or(version);
+    let parts: Vec<&str> = core.split('.').collect();
+    let significant = parts.iter().position(|part| !part.trim_start_matches('0').is_empty()).map_or(parts.len(), |index| index + 1);
+    parts[..significant.min(parts.len())].join(".")
 }
 
 fn convergence(entries: &[&Dependency]) -> Option<BuildPolicyFinding> {
@@ -253,4 +271,66 @@ fn feature_names(model: &BuildModel, rule: BuildRule) -> Vec<BuildPolicyFinding>
 fn wildcard_dependencies(model: &BuildModel) -> Vec<BuildPolicyFinding> {
     let message = |name: &str| format!("Dependency {name} accepts any version (*); name the versions it needs.");
     model.wildcards.iter().map(|dependency| finding(BuildRule::WildcardDependencies, message(&dependency.name), &dependency.file, dependency.line)).collect()
+}
+
+#[cfg(test)]
+mod convergence_tests {
+    use super::*;
+    use crate::domain::dependency::{DependencyRelation, DependencyScope, PackageId};
+    use std::collections::BTreeSet;
+
+    fn locked(ecosystem: Ecosystem, name: &str, version: &str) -> Dependency {
+        Dependency {
+            id: PackageId::new(ecosystem, name, version),
+            relation: DependencyRelation::Transitive,
+            scope: DependencyScope::Runtime,
+            released: true,
+            source: "Cargo.lock".to_owned(),
+            declared_in: String::new(),
+            required_by: BTreeSet::new(),
+            requested: BTreeSet::new(),
+            configurations: BTreeSet::new(),
+            line: 0,
+        }
+    }
+
+    fn findings(dependencies: Vec<Dependency>) -> Vec<String> {
+        module_convergence(&ModuleDependencies::new("", dependencies)).into_iter().map(|finding| finding.message).collect()
+    }
+
+    #[test]
+    fn cargo_versions_that_cargo_could_unify_must_converge() {
+        let found = findings(vec![locked(Ecosystem::CratesIo, "syn", "2.0.1"), locked(Ecosystem::CratesIo, "syn", "2.0.119")]);
+        assert_eq!(found.len(), 1);
+        let found = findings(vec![locked(Ecosystem::CratesIo, "hashbrown", "0.15.1"), locked(Ecosystem::CratesIo, "hashbrown", "0.15.5")]);
+        assert_eq!(found.len(), 1);
+    }
+
+    #[test]
+    fn semver_incompatible_cargo_versions_are_separate_crates() {
+        let found = findings(vec![
+            locked(Ecosystem::CratesIo, "syn", "2.0.119"),
+            locked(Ecosystem::CratesIo, "syn", "3.0.10"),
+            locked(Ecosystem::CratesIo, "hashbrown", "0.14.5"),
+            locked(Ecosystem::CratesIo, "hashbrown", "0.15.5"),
+            locked(Ecosystem::CratesIo, "tiny", "0.0.1"),
+            locked(Ecosystem::CratesIo, "tiny", "0.0.2"),
+        ]);
+        assert!(found.is_empty(), "{found:?}");
+    }
+
+    #[test]
+    fn other_ecosystems_still_converge_on_the_name() {
+        let found = findings(vec![locked(Ecosystem::Npm, "left-pad", "1.0.0"), locked(Ecosystem::Npm, "left-pad", "2.0.0")]);
+        assert_eq!(found.len(), 1);
+    }
+
+    #[test]
+    fn the_compatible_line_is_the_leftmost_non_zero_part() {
+        assert_eq!(cargo_compatible_line("2.1.4"), "2");
+        assert_eq!(cargo_compatible_line("0.14.5"), "0.14");
+        assert_eq!(cargo_compatible_line("0.0.3"), "0.0.3");
+        assert_eq!(cargo_compatible_line("1.0.0-rc.1"), "1");
+        assert_eq!(cargo_compatible_line("0.0.0"), "0.0.0");
+    }
 }

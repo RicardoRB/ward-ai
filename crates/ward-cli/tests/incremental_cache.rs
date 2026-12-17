@@ -501,6 +501,47 @@ fn rust_signature_declared_in_another_file_is_part_of_the_cache_key() {
     }
 }
 
+const RUST_NAMES_MAIN: &str = "use std::rc::Rc;\n\nmod user;\nmod util;\n\nfn main() {\n    user::go();\n}\n\nfn forgotten() {}\n";
+const RUST_NAMES_UTIL: &str = "pub(crate) fn helper() -> u8 {\n    1\n}\n";
+const RUST_NAMES_USER: &str = "pub(crate) fn go() -> usize {\n    let shared = super::Rc::new(crate::util::helper());\n    usize::from(*shared)\n}\n";
+
+/// The compiler's facts of a file read the names that other files spell: an item or import of one
+/// file that another file stops using, or starts using, is a finding of the first, so it changes
+/// the first file's key and only a body edit that spells no such name leaves every key as it was.
+#[test]
+fn rust_name_used_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[
+        ("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
+        ("src/main.rs", RUST_NAMES_MAIN),
+        ("src/util.rs", RUST_NAMES_UTIL),
+        ("src/user.rs", RUST_NAMES_USER),
+    ]);
+    for (path, text) in &configuration("**/*.rs", "rust.unused-imports\", \"rust.dead-code") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 1, "only the item nothing calls is reported: {base:?}");
+    let body = RUST_NAMES_USER.replace("usize::from(*shared)", "usize::from(*shared) + 0");
+    let without_helper = "pub(crate) fn go() -> usize {\n    let shared = super::Rc::new(1u8);\n    usize::from(*shared)\n}\n";
+    let without_rc = "pub(crate) fn go() -> usize {\n    let shared = Box::new(crate::util::helper());\n    usize::from(*shared)\n}\n";
+    let signature = RUST_NAMES_UTIL.replace("-> u8", "-> u16");
+    let sequence: [(&str, &str, &str, Option<usize>, usize); 5] = [
+        ("body", "src/user.rs", body.as_str(), Some(1), 1),
+        ("without the helper", "src/user.rs", without_helper, Some(3), 2),
+        ("with the helper again", "src/user.rs", RUST_NAMES_USER, Some(3), 1),
+        ("without the import", "src/user.rs", without_rc, Some(3), 2),
+        ("signature", "src/util.rs", signature.as_str(), None, 2),
+    ];
+    for (name, path, text, most, count) in sequence {
+        warm.write(path, text);
+        let (found, analysed) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+        assert!(most.is_none_or(|most| analysed <= most), "{name}: {analysed} files analysed, at most {most:?} expected");
+    }
+}
+
 const SWIFT_APP: &str = "import Foundation\nimport Core\n\nfunc open(_ url: URL) {\n    runCommand(url.query ?? \"\")\n}\n\nfunc direct(_ url: URL) {\n    let command = url.query ?? \"\"\n    system(command)\n}\n";
 const SWIFT_BASE: &str = "import Foundation\n\npublic func runCommand(_ command: String) {\n    let line = command\n    system(line)\n}\n";
 

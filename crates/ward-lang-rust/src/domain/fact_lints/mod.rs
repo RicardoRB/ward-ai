@@ -15,7 +15,8 @@ pub use typed::{
 };
 
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
+use ward_analysis_api::domain::types::{FactKind, Resolved, UnitTypeFacts};
+use std::collections::BTreeSet;
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
 
@@ -55,3 +56,56 @@ impl RuleCheck for FactCheck {
 
 /// The kinds whose spans most checks ask the facts about.
 const EXPRESSIONS: [&str; 3] = ["expression", "pathExpression", "literalExpression"];
+
+/// A check that reports every node of `kinds` that the compiler's resolution marks with `fact`
+/// (#1248). Where the facts are missing it reports nothing.
+struct ResolvedCheck {
+    message: String,
+    need: FactNeed,
+    fact: Resolved,
+}
+
+impl RuleCheck for ResolvedCheck {
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn needs(&self) -> FactNeed {
+        self.need.clone()
+    }
+
+    fn matches_typed(&self, root: &SyntaxNode, _unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+        let mut found = Vec::new();
+        collect_resolved(root, &self.need.node_kinds, types, self.fact, &mut found);
+        found.into_iter().map(|span| RuleMatch::at(span, self.message.clone())).collect()
+    }
+}
+
+fn collect_resolved(node: &SyntaxNode, kinds: &BTreeSet<String>, types: &UnitTypeFacts, fact: Resolved, found: &mut Vec<Span>) {
+    if kinds.contains(&node.kind) && types.at(&node.span).resolved.contains(&fact) {
+        found.push(node.span);
+    }
+    node.children.iter().for_each(|child| collect_resolved(child, kinds, types, fact, found));
+}
+
+fn resolved(message: String, kinds: &[&str], fact: Resolved) -> Box<dyn RuleCheck> {
+    Box::new(ResolvedCheck { message, need: FactNeed::of(kinds, &[FactKind::Resolution]), fact })
+}
+
+/// An import that nothing in its module or the modules below uses, by the compiler's own names.
+#[must_use]
+pub fn unused_imports(message: String) -> Box<dyn RuleCheck> {
+    resolved(message, &["useTree"], Resolved::UnusedImport)
+}
+
+/// A private or crate-private item that nothing in the crate names.
+#[must_use]
+pub fn dead_code(message: String) -> Box<dyn RuleCheck> {
+    resolved(message, &["identifier"], Resolved::UnusedItem)
+}
+
+/// A `.clone()` whose receiver is a `Copy` type.
+#[must_use]
+pub fn clone_on_copy(message: String) -> Box<dyn RuleCheck> {
+    resolved(message, &["expression"], Resolved::CloneOnCopy)
+}

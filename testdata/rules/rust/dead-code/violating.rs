@@ -9,3 +9,5 @@ struct Unused;
 pub fn exported() -> u8 {
     2
 }
+
+pub(crate) fn crate_private() {}

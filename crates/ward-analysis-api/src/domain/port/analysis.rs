@@ -202,6 +202,13 @@ pub trait TypeFacts: Send + Sync {
         String::new()
     }
 
+    /// A digest of what the facts of `unit` read of the other files, which is part of the key of
+    /// its cached result when a rule reads those facts. Empty when they read nothing of other
+    /// files, so an edit to another file leaves the key as it was.
+    fn unit_digest(&self, _unit: &SourceUnit) -> String {
+        String::new()
+    }
+
     /// Whether an implicit identity or reference conversion takes a value of type `from` to type
     /// `to`. `Some(false)` only when both types and every supertype on the way are fully known;
     /// none when the facts cannot tell, and for every language that does not answer.
