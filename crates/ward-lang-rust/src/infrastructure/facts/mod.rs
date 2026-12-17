@@ -1,22 +1,23 @@
-//! The compiler's facts about a Rust project (#1248), answered from the rust-analyzer library
-//! crates behind the [`TypeFacts`] port. The project is loaded once, when the first rule asks for a
-//! fact, from the files Ward already read. Anything the load cannot do leaves the facts empty, so
-//! the rules that need them report nothing, and the run says why.
+//! The compiler's facts about a Rust project (#1248, #1276), answered from the rust-analyzer library
+//! crates behind the [`TypeFacts`] port: what names resolve to, the type of every expression, the
+//! function a call reaches and the traits a type implements. The project is loaded once, when the
+//! first rule asks for a fact, from the files Ward already read. Anything the load cannot do leaves
+//! the facts empty, so the rules that need them report nothing, and the run says why.
+mod imports;
 mod layout;
 mod queries;
-mod spread;
 mod surface;
+mod typed;
 mod workspace;
 
-use crate::domain::types::{RustTypeFacts, layout_of};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_vfs::FileId;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use surface::Surfaces;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::port::{FileWork, LanguageFrontend, ProjectContext, TypeFacts, WorkLimit, phase};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
+use ward_analysis_api::domain::port::{FileWork, ProjectContext, TypeFacts, WorkLimit, phase};
 use ward_analysis_api::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
 
 /// The version of the analyzer crates that work the facts out, which is part of the key of a result.
@@ -26,7 +27,7 @@ const ANALYZER: &str = "ra_ap-0.0.370";
 /// folder; none when `rust-src` is not installed.
 type Library = fn() -> Option<(PathBuf, PathBuf)>;
 
-/// The facts of #681 for types and calls, and the compiler's facts for names and `Copy`.
+/// The compiler's facts: names, types, call targets and traits.
 pub struct CompilerFacts {
     project: Option<Arc<Project>>,
     library: Library,
@@ -38,14 +39,52 @@ struct Project {
     manifests: BTreeMap<String, String>,
     limit: Arc<WorkLimit>,
     work: Arc<dyn FileWork>,
-    frontend: Arc<dyn LanguageFrontend>,
     library: Library,
     toolchain: OnceLock<Option<(PathBuf, PathBuf)>>,
     session: OnceLock<Option<Session>>,
-    answers: Mutex<BTreeMap<String, Arc<BTreeMap<String, SpanFacts>>>>,
+    answers: Mutex<Recent>,
     hidden: Mutex<BTreeMap<String, Arc<BTreeSet<String>>>>,
     surfaces: OnceLock<Surfaces>,
-    declared: OnceLock<RustTypeFacts>,
+}
+
+/// The facts of one part of a file, by span key.
+type Answer = Arc<BTreeMap<String, SpanFacts>>;
+
+/// How many answers are kept. The files of a run are asked for in turn by the threads of the run,
+/// each file by all its rules together, so the answers of the last few files serve every rule and the
+/// answer of every expression of a project (more memory than the analyzer's database) is not kept.
+const KEPT_ANSWERS: usize = 48;
+
+/// The latest answers, the oldest dropped first.
+#[derive(Default)]
+struct Recent {
+    by_file: BTreeMap<(String, Part), Answer>,
+    order: std::collections::VecDeque<(String, Part)>,
+}
+
+impl Recent {
+    fn get(&self, key: &(String, Part)) -> Option<Answer> {
+        self.by_file.get(key).map(Arc::clone)
+    }
+
+    fn insert(&mut self, key: (String, Part), answer: Answer) {
+        if self.by_file.insert(key.clone(), answer).is_none() {
+            self.order.push_back(key);
+        }
+        while self.order.len() > KEPT_ANSWERS {
+            if let Some(oldest) = self.order.pop_front() {
+                self.by_file.remove(&oldest);
+            }
+        }
+    }
+}
+
+/// What of a file is asked: what its names resolve to, or the types and calls of its expressions.
+/// Each is worked out only for the files whose rules ask for it.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Part {
+    Resolution,
+    Typed,
 }
 
 /// The loaded database. Each thread asks its questions of a handle of its own, taken under the
@@ -105,19 +144,26 @@ impl Project {
             .as_ref()
     }
 
-    /// The facts of the file at `path`, worked out the first time it is asked.
-    fn answers(&self, path: &str) -> Option<Arc<BTreeMap<String, SpanFacts>>> {
+    /// The facts of one part of the file at `path`, worked out the first time they are asked.
+    fn answers(&self, path: &str, part: Part) -> Option<Answer> {
         let session = self.session()?;
-        if let Some(answer) = self.answers.lock().unwrap_or_else(PoisonError::into_inner).get(path) {
-            return Some(Arc::clone(answer));
+        let key = (path.to_owned(), part);
+        if let Some(answer) = self.answers.lock().unwrap_or_else(PoisonError::into_inner).get(&key) {
+            return Some(answer);
         }
         let unit = &self.units[*self.positions.get(path)?];
         let started = std::time::Instant::now();
         let db = session.db.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        let context = queries::Context { db: &db, files: &session.files, surfaces: self.surfaces(), hidden: &self.hidden };
-        let answer = Arc::new(queries::answer(&context, path, unit.text())?);
-        log::debug!("event=rust_facts_answered path={path} elapsed_ms={}", started.elapsed().as_millis());
-        self.answers.lock().unwrap_or_else(PoisonError::into_inner).insert(path.to_owned(), Arc::clone(&answer));
+        let answer = match part {
+            Part::Resolution => {
+                let context = queries::Context { db: &db, files: &session.files, surfaces: self.surfaces(), hidden: &self.hidden };
+                queries::answer(&context, path, unit.text())?
+            }
+            Part::Typed => typed::answer(&db, &session.files, path, unit.text())?,
+        };
+        let answer = Arc::new(answer);
+        log::debug!("event=rust_facts_answered path={path} part={} elapsed_ms={}", if part == Part::Typed { "typed" } else { "resolution" }, started.elapsed().as_millis());
+        self.answers.lock().unwrap_or_else(PoisonError::into_inner).insert(key, Arc::clone(&answer));
         Some(answer)
     }
 
@@ -143,36 +189,48 @@ impl Project {
             Surfaces::new(reads, &self.manifests, &toolchain)
         })
     }
+}
 
-    /// The facts of #681, which read what the files of the project declare: their declarations are
-    /// parsed when a file first asks for them, and each file whole only when its own facts are asked.
-    fn declared(&self) -> &RustTypeFacts {
-        self.declared.get_or_init(|| {
-            phase(self.work.as_ref(), "rust declarations", || {
-                let started = std::time::Instant::now();
-                let trees: Vec<(String, SyntaxNode)> = spread::spread(self.limit.threads(), &self.units, |unit| {
-                    let skeleton = SourceUnit::new(unit.path(), unit.language(), surface::skeleton(unit.text()));
-                    (unit.path().to_owned(), self.frontend.parse(skeleton.as_ref().unwrap_or(unit)).tree)
-                });
-                log::debug!("event=rust_declarations files={} elapsed_ms={}", trees.len(), started.elapsed().as_millis());
-                RustTypeFacts::declared(layout_of(&self.manifests), &trees.into_iter().collect(), Arc::clone(&self.frontend))
-            })
-        })
+/// Adds to `known` what `facts` hold of the kinds asked: the type, the call target and the members
+/// only when they were asked for, the notes always.
+fn keep_asked(known: &mut SpanFacts, facts: &SpanFacts, kinds: &BTreeSet<FactKind>) {
+    if kinds.contains(&FactKind::Type) {
+        known.ty.clone_from(&facts.ty);
     }
+    if kinds.contains(&FactKind::Call) {
+        known.call.clone_from(&facts.call);
+    }
+    if kinds.contains(&FactKind::Members) {
+        known.members.clone_from(&facts.members);
+    }
+    known.annotations.clone_from(&facts.annotations);
 }
 
 impl TypeFacts for CompilerFacts {
     fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
-        if !kinds.contains(&FactKind::Resolution) {
-            return project.declared().facts_of(unit, spans, kinds);
+        let resolution = kinds.contains(&FactKind::Resolution).then_some(Part::Resolution);
+        let typed = kinds.iter().any(|kind| matches!(kind, FactKind::Type | FactKind::Call | FactKind::Members)).then_some(Part::Typed);
+        let mut parts = Vec::new();
+        for part in resolution.into_iter().chain(typed) {
+            let Some(answers) = project.answers(unit.path(), part) else {
+                log::debug!("event=rust_facts_none path={} reason=no-facts", unit.path());
+                return Arc::new(UnitTypeFacts::default());
+            };
+            parts.push((part, answers));
         }
-        let Some(answers) = project.answers(unit.path()) else {
-            log::debug!("event=rust_facts_none path={}", unit.path());
-            return Arc::new(UnitTypeFacts::default());
-        };
         let wanted: BTreeSet<String> = spans.iter().map(UnitTypeFacts::key).collect();
-        Arc::new(UnitTypeFacts::new(answers.iter().filter(|(key, _)| wanted.contains(*key)).map(|(k, v)| (k.clone(), v.clone())).collect()))
+        let mut merged: BTreeMap<String, SpanFacts> = BTreeMap::new();
+        for (part, answers) in &parts {
+            for (key, facts) in answers.iter().filter(|(key, _)| wanted.contains(*key)) {
+                let known = merged.entry(key.clone()).or_default();
+                match part {
+                    Part::Resolution => known.resolved.clone_from(&facts.resolved),
+                    Part::Typed => keep_asked(known, facts, kinds),
+                }
+            }
+        }
+        Arc::new(UnitTypeFacts::new(merged))
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
@@ -184,34 +242,28 @@ impl TypeFacts for CompilerFacts {
             manifests,
             limit: Arc::clone(&project.limit),
             work: Arc::clone(&project.work),
-            frontend: Arc::clone(&project.frontend),
             library: self.library,
             toolchain: OnceLock::new(),
             session: OnceLock::new(),
-            answers: Mutex::new(BTreeMap::new()),
+            answers: Mutex::new(Recent::default()),
             hidden: Mutex::new(BTreeMap::new()),
             surfaces: OnceLock::new(),
-            declared: OnceLock::new(),
         };
         Some(Arc::new(Self { project: Some(Arc::new(project)), library: self.library }))
     }
 
-    /// The analyzer's load and the declarations are built on threads of their own, beside each other
-    /// and beside the rest of the run, which finds them done or waits for what is left. They take no
-    /// permit of the work limit: the rule workers may already hold all of them.
+    /// The analyzer's load is built on a thread of its own, beside the rest of the run, which finds
+    /// it done or waits for what is left. It takes no permit of the work limit: the rule workers
+    /// may already hold all of them.
     fn prefetch(&self) {
         let Some(project) = &self.project else { return };
-        let (loading, declaring) = (Arc::clone(project), Arc::clone(project));
+        let loading = Arc::clone(project);
         log::debug!("event=rust_facts_prefetch_started files={}", project.units.len());
         let session = std::thread::spawn(move || {
             let loaded = loading.session().is_some();
             log::debug!("event=rust_facts_prefetch_session_done loaded={loaded}");
         });
-        let declared = std::thread::spawn(move || {
-            declaring.declared();
-            log::debug!("event=rust_facts_prefetch_declarations_done");
-        });
-        drop((session, declared));
+        drop(session);
     }
 
     /// What every file reads of the declarations of the others: a digest of all of them, which a
@@ -264,6 +316,15 @@ mod tests {
         let lib = unit("src/lib.rs", "use std::rc::Rc;\n\npub fn run() {}\n");
         let facts = project_with(|| None, std::slice::from_ref(&lib));
         assert_eq!(resolved(facts.as_ref(), &lib), 0);
+    }
+
+    #[test]
+    fn without_rust_src_no_type_or_call_is_given() {
+        let lib = unit("src/lib.rs", "pub fn run(v: Vec<u8>) -> usize {\n    v.len()\n}\n");
+        let facts = project_with(|| None, std::slice::from_ref(&lib));
+        let whole = Span::new(1, 1, 3, 1, 0, lib.text().len()).expect("span");
+        let kinds = BTreeSet::from([FactKind::Type, FactKind::Call, FactKind::Members]);
+        assert!(facts.facts_of(&lib, &[whole], &kinds).is_empty());
     }
 
     #[test]

@@ -5,7 +5,7 @@
 //!
 //! 1. the declarations: every item with its signature, visibility, attributes, `use`, `mod` and
 //!    macro definitions, the manifests, the paths of the files and the toolchain's sources. That is
-//!    the text of each file with the bodies of its functions left out, hashed once for the project
+//!    the text of each file with the bodies of its functions (those of `const fn` excepted) left out, hashed once for the project
 //!    ([`Surfaces::global`]); a body edit leaves it as it was.
 //! 2. the uses: whether another file spells a name that this file declares or imports. That is,
 //!    for each such name, the files that spell it ([`Surfaces::of`]); the file itself is among them,
@@ -142,36 +142,10 @@ fn leaks_out_of_a_body(node: &ra_ap_syntax::SyntaxNode) -> bool {
     matches!(node.kind(), SyntaxKind::IMPL | SyntaxKind::MACRO_RULES | SyntaxKind::MACRO_DEF)
 }
 
-/// The text of a file with the body of every function left empty and the comments left out: what the
-/// declarations of the project are made of, and a fraction of its size to parse again.
-pub(super) fn skeleton(text: &str) -> String {
-    let tree = SourceFile::parse(text, Edition::CURRENT).tree();
-    let mut out = String::with_capacity(text.len() / 3);
-    let mut in_body = 0_usize;
-    for event in tree.syntax().preorder_with_tokens() {
-        match event {
-            WalkEvent::Enter(NodeOrToken::Node(node)) if is_function_body(&node) => {
-                if in_body == 0 {
-                    out.push_str("{}");
-                }
-                in_body += 1;
-            }
-            WalkEvent::Leave(NodeOrToken::Node(node)) if is_function_body(&node) => in_body -= 1,
-            WalkEvent::Enter(NodeOrToken::Token(token)) if in_body == 0 => {
-                if is_comment(token.kind()) {
-                    out.push(' ');
-                } else {
-                    out.push_str(token.text());
-                }
-            }
-            _ => {}
-        }
-    }
-    out
-}
-
+/// The body of a function that is not `const`: the body of a `const fn` is read by the length of an
+/// array type that calls it, in another file, so it stays among the declarations.
 fn is_function_body(node: &ra_ap_syntax::SyntaxNode) -> bool {
-    node.kind() == SyntaxKind::BLOCK_EXPR && node.parent().is_some_and(|parent| parent.kind() == SyntaxKind::FN)
+    node.kind() == SyntaxKind::BLOCK_EXPR && node.parent().and_then(ast::Fn::cast).is_some_and(|function| function.const_token().is_none())
 }
 
 /// The name an item declares, and the name an import brings in.
@@ -283,6 +257,14 @@ mod tests {
     }
 
     #[test]
+    fn the_body_of_a_const_function_is_part_of_the_declarations() {
+        let user = ("src/b.rs", "fn go() {}\n");
+        let before = keys(&[("src/a.rs", "pub const fn width() -> usize {\n    4\n}\n"), user]);
+        let after = keys(&[("src/a.rs", "pub const fn width() -> usize {\n    8\n}\n"), user]);
+        assert_ne!(before.of("src/b.rs"), after.of("src/b.rs"));
+    }
+
+    #[test]
     fn a_signature_edit_changes_every_key() {
         let before = keys(&[OWNER, ("src/b.rs", "fn go() {}\n")]);
         let after = keys(&[("src/a.rs", "pub(crate) fn helper() -> u16 {\n    1\n}\n"), ("src/b.rs", "fn go() {}\n")]);
@@ -320,14 +302,6 @@ mod tests {
         let before = keys(&[("src/a.rs", "fn setup() {\n    struct Local(u8);\n    let _ = Local(1);\n}\n"), user]);
         let after = keys(&[("src/a.rs", "fn setup() {\n    struct Local(u16);\n    let _ = Local(2);\n}\n"), user]);
         assert_eq!(before.of("src/b.rs"), after.of("src/b.rs"));
-    }
-
-    #[test]
-    fn the_skeleton_of_a_file_keeps_its_declarations_and_empties_every_body() {
-        let text = "/// docs\nuse std::rc::Rc;\n\npub struct P(u8);\n\nimpl P {\n    #[must_use]\n    pub fn get(&self) -> u8 {\n        let nested = || 1;\n        fn inner() {}\n        self.0 + nested()\n    }\n}\n";
-        let skeleton = skeleton(text);
-        assert!(skeleton.contains("use std::rc::Rc;") && skeleton.contains("pub fn get(&self) -> u8 {}") && skeleton.contains("#[must_use]"));
-        assert!(!skeleton.contains("nested") && !skeleton.contains("docs"), "{skeleton}");
     }
 
     #[test]

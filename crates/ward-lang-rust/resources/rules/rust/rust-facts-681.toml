@@ -1,6 +1,7 @@
 # Rust rules that read the type facts of the file and the project (#681): a place is reported only where the facts say
 # what the decision rests on, and nothing where a type or a call target is unknown. Rules of the pedantic, restriction and
-# nursery groups are in no preset. `clone-on-copy` reads the compiler's facts (#1248).
+# nursery groups are in no preset. Every rule here reads the compiler's facts (#1248, #1276): the types, call targets and
+# trait implementations the rust-analyzer library crates work out, which need the standard library sources (`rust-src`).
 
 [[rules]]
 id = "ward:rust/cast-enum-constructor"
