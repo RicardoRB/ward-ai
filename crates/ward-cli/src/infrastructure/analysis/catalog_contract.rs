@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 305] = [
+const OPT_IN_ONLY: [&str; 299] = [
     // Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
     "ward:kotlin/class-data-abstraction-coupling",
     "ward:kotlin/double-mutability-for-collection",
@@ -85,7 +85,6 @@ const OPT_IN_ONLY: [&str; 305] = [
     // #1218: a test of a trait impl for the list names the type the rule asks to avoid
     "ward:rust/linkedlist",
     // pedantic, nursery and restriction rules of batch 20 that report idiomatic code or decide from names in one file
-    "ward:rust/inherent-to-string-shadow-display",
     "ward:rust/into-iter-without-iter",
     "ward:rust/iter-without-into-iter",
     "ward:rust/iter-with-drain",
@@ -352,7 +351,6 @@ const OPT_IN_ONLY: [&str; 305] = [
     "ward:rust/copy-iterator",
     "ward:rust/inconsistent-struct-constructor",
     "ward:rust/struct-field-names",
-    "ward:rust/enum-variant-names",
     "ward:rust/module-name-repetitions",
     "ward:rust/inline-trait-bounds",
     "ward:rust/single-option-map",
@@ -365,7 +363,6 @@ const OPT_IN_ONLY: [&str; 305] = [
     "ward:rust/unicode-not-nfc",
     // nursery and restriction rules that most Rust code does not follow: panics in From impls, deep blocks, and doc paragraphs without a period
     "ward:rust/fallible-impl-from",
-    "ward:rust/excessive-nesting",
     "ward:rust/doc-paragraphs-missing-punctuation",
     // restriction and pedantic rules of module layout, doc markup, names, call counts and macro commas, which most Rust code does not follow (#682)
     "ward:rust/mod-module-files",
@@ -374,16 +371,13 @@ const OPT_IN_ONLY: [&str; 305] = [
     "ward:rust/doc-markdown",
     "ward:rust/missing-fields-in-debug",
     "ward:rust/similar-names",
-    "ward:rust/manual-noop-waker",
     "ward:rust/single-call-fn",
     "ward:rust/unnecessary-trailing-comma",
     // pedantic, restriction and nursery rules over doc links, lifetimes, evaluation order, recursion and names; out of the presets until a corpus run gives their precision (#681)
     "ward:rust/doc-link-code",
     "ward:rust/elidable-lifetime-names",
     "ward:rust/mixed-read-write-in-expression",
-    "ward:rust/only-used-in-recursion",
     "ward:rust/pattern-type-mismatch",
-    "ward:rust/possible-missing-comma",
     "ward:rust/renamed-function-params",
     "ward:rust/self-only-used-in-recursion",
     "ward:rust/shadow-unrelated",

@@ -204,12 +204,13 @@ fn count(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError
 }
 
 fn depth(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
-    Ok(unit(DepthCheck::new(
+    let check = DepthCheck::new(
         filter(body, table.clone())?,
         body.optional_strings("reset")?,
         body.integer("max")?,
         body.required("message")?,
-    )))
+    );
+    Ok(unit(check.unlimited_at_zero(body.boolean_or("unlimited-at-zero", false)?)))
 }
 
 fn undefined_name(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {

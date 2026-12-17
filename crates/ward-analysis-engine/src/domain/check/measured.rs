@@ -82,6 +82,7 @@ pub struct DepthCheck {
     filter: NodeFilter,
     reset: BTreeSet<String>,
     max: usize,
+    unlimited_at_zero: bool,
     message: String,
 }
 
@@ -98,8 +99,16 @@ impl DepthCheck {
             filter,
             reset,
             max,
+            unlimited_at_zero: false,
             message,
         }
+    }
+
+    /// A limit of zero then means no limit, as a lint whose threshold is off until it is set.
+    #[must_use]
+    pub const fn unlimited_at_zero(mut self, unlimited: bool) -> Self {
+        self.unlimited_at_zero = unlimited;
+        self
     }
 
     fn depth(&self, visit: &Visit<'_>) -> usize {
@@ -146,7 +155,7 @@ impl RuleCheck for DepthCheck {
             .into_iter()
             .filter_map(|visit| {
                 let depth = self.depth(&visit);
-                (depth > self.max).then(|| report(visit.node, &self.message, depth, self.max))
+                (depth > self.max && !(self.unlimited_at_zero && self.max == 0)).then(|| report(visit.node, &self.message, depth, self.max))
             })
             .collect()
     }

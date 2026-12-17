@@ -5,6 +5,7 @@ mod expression_types;
 mod expressions;
 mod resolution;
 mod shapes;
+mod slicing;
 mod typed;
 mod uninhabited;
 mod usage;
@@ -24,6 +25,7 @@ pub use resolution::{
     unused_async_trait_impl,
 };
 pub use blocks_and_numbers::{index_refutable_slice, multiple_unsafe_ops_per_block, non_zero_suggestions, pointers_in_nomem_asm_block};
+pub use slicing::redundant_slicing;
 pub use uninhabited::uninhabited_references;
 pub use typed::{
     assert_is_empty, by_ref_peekable_peek, coerce_container_to_any, invalid_upcast_comparisons, iter_out_of_bounds,
