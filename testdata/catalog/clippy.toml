@@ -2807,7 +2807,7 @@ clippy = ["clippy::reserve-after-initialization"]
 [[rule]]
 name = "rest-pat-in-fully-bound-structs"
 category = "style"
-clippy = ["clippy::rest-pat-in-fully-bound-structs"]
+clippy = ["clippy::rest-pat-in-fully-bound-structs", "clippy::unnecessary-rest-pattern"]
 
 [[rule]]
 name = "rest-pattern-accessible-field"
@@ -3558,11 +3558,6 @@ clippy = ["clippy::unnecessary-option-map-or-else", "clippy::unnecessary-result-
 name = "unnecessary-owned-empty-strings"
 category = "style"
 clippy = ["clippy::unnecessary-owned-empty-strings"]
-
-[[rule]]
-name = "unnecessary-rest-pattern"
-category = "style"
-clippy = ["clippy::unnecessary-rest-pattern"]
 
 [[rule]]
 name = "unnecessary-safety-comment"

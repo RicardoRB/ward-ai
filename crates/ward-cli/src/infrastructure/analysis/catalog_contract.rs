@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 303] = [
+const OPT_IN_ONLY: [&str; 305] = [
     // Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
     "ward:kotlin/class-data-abstraction-coupling",
     "ward:kotlin/double-mutability-for-collection",
@@ -134,6 +134,8 @@ const OPT_IN_ONLY: [&str; 303] = [
     "ward:rust/must-use-candidate",
     "ward:rust/significant-drop-tightening",
     "ward:rust/rest-pattern-accessible-field",
+    "ward:rust/multiple-unsafe-ops-per-block",
+    "ward:rust/non-zero-suggestions",
     "ward:rust/unused-async-trait-impl",
     "ward:rust/let-underscore-must-use",
     "ward:rust/unused-trait-names",

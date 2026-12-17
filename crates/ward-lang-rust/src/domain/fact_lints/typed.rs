@@ -11,12 +11,12 @@ const INTEGERS: [(&str, bool, u32); 10] = [
     ("i8", true, 8), ("i16", true, 16), ("i32", true, 32), ("i64", true, 64), ("i128", true, 128),
 ];
 
-fn width(name: &str) -> Option<(bool, u32)> {
+pub(super) fn width(name: &str) -> Option<(bool, u32)> {
     INTEGERS.iter().find(|(known, _, _)| *known == name).map(|(_, signed, bits)| (*signed, *bits))
 }
 
 /// The value of an integer literal such as `4`, `1_000` or `4usize`.
-fn integer_value(literal: &str) -> Option<u128> {
+pub(super) fn integer_value(literal: &str) -> Option<u128> {
     let digits: String = literal.chars().filter(|c| *c != '_').collect();
     let end = digits.find(|c: char| !c.is_ascii_digit()).unwrap_or(digits.len());
     let suffix = &digits[end..];
