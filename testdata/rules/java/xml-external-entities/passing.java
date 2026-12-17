@@ -14,3 +14,8 @@ class Parsers {
     factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
   }
 }
+
+final class QuotedJavaXmlExternalEntities {
+  // factory.setFeature("http://xml.org/sax/features/external-general-entities", true);
+  private String quoted = "factory.setFeature(\"http://xml.org/sax/features/external-general-entities\", true);";
+}

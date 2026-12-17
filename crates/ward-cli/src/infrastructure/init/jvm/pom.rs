@@ -50,10 +50,8 @@ fn next_tag(xml: &str, from: usize, to: usize) -> Result<Option<Tag>, String> {
 fn depth_change(tag: &Tag) -> i32 {
     if tag.closing {
         -1
-    } else if tag.self_closing {
-        0
     } else {
-        1
+        i32::from(!tag.self_closing)
     }
 }
 

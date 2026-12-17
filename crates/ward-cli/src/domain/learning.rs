@@ -249,7 +249,7 @@ mod tests {
             column: None,
             help_uri: None,
             path: Vec::new(),
-            confidence: None,
+            flow_confidence: None, certainty: crate::domain::finding::Certainty::High,
             assumptions: Vec::new(),
         }
     }

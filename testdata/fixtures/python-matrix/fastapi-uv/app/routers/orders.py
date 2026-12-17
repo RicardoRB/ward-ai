@@ -1,3 +1,4 @@
+# Copyright 2026 Ward AI.
 """Fixture code for the Python matrix."""
 
 from fastapi import APIRouter
@@ -10,12 +11,13 @@ router = APIRouter()
 
 class Order(BaseModel):
     """An order in a request."""
+
     quantity: int
 
 
 @router.get("/orders/count")
 def count() -> dict[str, int]:
-    """Counts the orders."""
+    """Count the orders."""
     return {"count": count_orders()}
 
 

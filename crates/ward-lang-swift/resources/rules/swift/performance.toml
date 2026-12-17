@@ -12,7 +12,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.filter(\(where:[^)]*\)|\{.*\})\.count(==|!=|>)0'
+shape = [
+  "(expression (postfix_expression (postfix_expression (postfix_expression _ '.' #filter) (| (function_call_argument_clause '(' (function_call_argument 'where' ':' _) ')') trailing_closure)) '.' #count) (| (binary_expression (| (operator_ '=' '=') (operator_ '!' '=') '>') Decimal_literal/^0$/) (binary_expressions (binary_expression (| (operator_ '=' '=') (operator_ '!' '=') '>') Decimal_literal/^0$/) ..)))",
+]
 message = "use contains(where:) instead of filter(where:).count compared with zero"
 '''
 
@@ -26,7 +28,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.filter(\(where:[^)]*\)|\{.*\})\.isEmpty'
+shape = [
+  "(^ (postfix_expression (postfix_expression (postfix_expression _ '.' #filter) (| (function_call_argument_clause '(' (function_call_argument 'where' ':' _) ')') trailing_closure)) '.' #isEmpty))",
+]
 message = "use !contains(where:) instead of filter(where:).isEmpty"
 '''
 
@@ -40,7 +44,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.(first|firstIndex)(\(where:[^)]*\)|\{.*\})\)?(!=|==)nil'
+shape = [
+  "(expression (postfix_expression (postfix_expression _ '.' #first|firstIndex) (| (function_call_argument_clause '(' (function_call_argument 'where' ':' _) ')') trailing_closure)) (| (binary_expression (| (operator_ '=' '=') (operator_ '!' '=')) 'nil') (binary_expressions (binary_expression (| (operator_ '=' '=') (operator_ '!' '=')) 'nil') ..)))",
+  "(expression (parenthesized_expression '(' (postfix_expression (postfix_expression _ '.' #first|firstIndex) (| (function_call_argument_clause '(' (function_call_argument 'where' ':' _) ')') trailing_closure)) ')') (| (binary_expression (| (operator_ '=' '=') (operator_ '!' '=')) 'nil') (binary_expressions (binary_expression (| (operator_ '=' '=') (operator_ '!' '=')) 'nil') ..)))",
+]
 message = "use contains(where:) instead of comparing first(where:) with nil"
 '''
 
@@ -54,7 +61,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.range\(of:[^)]*\)(!=|==)nil'
+shape = [
+  "(expression (postfix_expression (postfix_expression _ '.' #range) (function_call_argument_clause '(' (function_call_argument 'of' ':' _) ')')) (| (binary_expression (| (operator_ '=' '=') (operator_ '!' '=')) 'nil') (binary_expressions (binary_expression (| (operator_ '=' '=') (operator_ '!' '=')) 'nil') ..)))",
+]
 message = "use contains(_:) instead of comparing range(of:) with nil"
 '''
 
@@ -68,7 +77,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["binary_expression"]
-text = '^(==|!=)(\[\]|\[:\])$'
+shape = [
+  "(binary_expression (| (operator_ '=' '=') (operator_ '!' '=')) (| (array_literal '[' ']') (dictionary_literal '[' ':' ']')))",
+]
 message = "compare with isEmpty instead of an empty collection literal"
 '''
 
@@ -82,7 +93,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["binary_expression"]
-text = '^(==|!=)""$'
+shape = [
+  "(binary_expression (| (operator_ '=' '=') (operator_ '!' '=')) Static_string_literal/^\"\"$/)",
+]
 message = "compare with isEmpty instead of an empty string literal"
 '''
 
@@ -96,7 +109,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.filter(\(where:[^)]*\)|\{[^}]*\})\.first(?![A-Za-z_(])'
+shape = [
+  "(^ (postfix_expression (postfix_expression (postfix_expression _ '.' #filter) (| (function_call_argument_clause '(' (function_call_argument 'where' ':' _) ')') trailing_closure)) '.' #first))",
+]
 message = "use first(where:) instead of filter followed by first"
 '''
 
@@ -110,7 +125,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.filter(\(where:[^)]*\)|\{[^}]*\})\.last(?![A-Za-z_(])'
+shape = [
+  "(^ (postfix_expression (postfix_expression (postfix_expression _ '.' #filter) (| (function_call_argument_clause '(' (function_call_argument 'where' ':' _) ')') trailing_closure)) '.' #last))",
+]
 message = "use last(where:) instead of filter followed by last"
 '''
 
@@ -124,7 +141,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.map(\{.*\}|\([^)]*\))\.reduce\(\[\],\+\)'
+shape = [
+  "(^ (postfix_expression (postfix_expression (postfix_expression (postfix_expression _ '.' #map) (| trailing_closure (function_call_argument_clause '(' .. ')'))) '.' #reduce) (function_call_argument_clause '(' (function_call_argument_list (array_literal '[' ']') ',' '+') ')')))",
+]
 message = "use flatMap instead of map followed by reduce([], +)"
 '''
 
@@ -138,7 +157,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.reduce\((true|false)[,)]'
+shape = [
+  "(^ (postfix_expression (postfix_expression _ '.' #reduce) (function_call_argument_clause '(' (| 'true' 'false' (function_call_argument_list 'true'|'false' ',' ..)) ..)))",
+]
 message = "use allSatisfy or contains instead of reduce with a boolean"
 '''
 
@@ -152,7 +173,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.reduce\(("[^"]*"|\[\]|\[:\]|(Array|Set|Dictionary)<[^>]*>\(\))[,)]'
+shape = [
+  "(^ (postfix_expression (postfix_expression _ '.' #reduce) (function_call_argument_clause '(' (| (| Static_string_literal (array_literal '[' ']') (dictionary_literal '[' ':' ']') (postfix_expression (primary_expression #Array|Set|Dictionary generic_argument_clause) (function_call_argument_clause '(' ')'))) (function_call_argument_list (| Static_string_literal (array_literal '[' ']') (dictionary_literal '[' ':' ']') (postfix_expression (primary_expression #Array|Set|Dictionary generic_argument_clause) (function_call_argument_clause '(' ')'))) ',' ..)) ..)))",
+]
 message = "use reduce(into:_:) for a copy-on-write accumulator"
 '''
 
@@ -166,7 +189,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.sorted(\(by:[^)]*\)|\{.*\}|\(\))?\.(first|last)(?![A-Za-z_(])'
+shape = [
+  "(^ (postfix_expression (| (postfix_expression _ '.' #sorted) (postfix_expression (postfix_expression _ '.' #sorted) (| trailing_closure (function_call_argument_clause '(' ')') (function_call_argument_clause '(' (function_call_argument #by ':' ..) ')')))) '.' #first|last))",
+]
+
 message = "use min() or max() instead of sorting to get the first or last element"
 '''
 

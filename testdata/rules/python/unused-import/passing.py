@@ -18,3 +18,14 @@ cache: dict[str, "Y"] = {}
 
 def encode(path: os.PathLike, item: "Y") -> "Optional[str]":
     return json.dumps(os.fspath(path)) + email.policy.default.linesep
+
+
+if TYPE_CHECKING:
+    from models import Z
+
+Alias = list["Z"]
+
+try:
+    import socksio
+except ImportError:
+    socksio = None

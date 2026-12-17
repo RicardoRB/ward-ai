@@ -5,7 +5,7 @@ use super::walk::Walk;
 use crate::domain::syntax::{all_of, first_of, parts, text};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::scope::{BindingFlag, BindingKind, MODULE_ID, ScopeKind};
+use ward_analysis_api::domain::scope::{BindingFlag, BindingKind, ScopeKind};
 
 const CONST: &str = "const";
 const HOIST_TARGETS: [ScopeKind; 3] = [ScopeKind::Function, ScopeKind::Lambda, ScopeKind::Module];
@@ -143,7 +143,7 @@ impl Walk {
         let found = parts(declaration);
         let scope = self.scope_for(keyword);
         let (mut flags, kind) = keyword_binding(keyword);
-        if self.exporting && scope == MODULE_ID {
+        if self.exporting && self.exports_from(scope) {
             flags.insert(BindingFlag::Exported);
         }
         self.visit_initializer(declaration, &found);

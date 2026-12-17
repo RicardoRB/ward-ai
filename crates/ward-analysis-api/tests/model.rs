@@ -191,3 +191,16 @@ fn format_options_check_their_default_and_their_values() {
     assert!(options.integer("tabs").is_err());
     assert_eq!(FormatResult::Unchanged, FormatResult::Unchanged);
 }
+
+#[test]
+fn certainty_defaults_to_high_and_its_keys_round_trip() {
+    use ward_analysis_api::domain::ir::Certainty;
+    let detail = FindingDetail { rule_id: "ward:x/y".to_owned(), severity: AnalysisSeverity::Error, message: "m".to_owned() };
+    let finding = AnalysisFinding::new(detail, None, None).expect("finding");
+    assert_eq!(finding.certainty(), Certainty::High);
+    assert_eq!(finding.with_certainty(Certainty::Low).certainty(), Certainty::Low);
+    for certainty in [Certainty::High, Certainty::Low] {
+        assert_eq!(Certainty::by_key(certainty.key()), Some(certainty));
+    }
+    assert_eq!(Certainty::by_key("medium"), None);
+}

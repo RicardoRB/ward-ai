@@ -6,8 +6,9 @@
 //! imported under the same name from another module is not reported; upgrade by resolving each
 //! import to the file it names.
 //!
-//! shortcut: a CommonJS export assigned as `exports.name = ...` is not read as an export, so it is
-//! never reported; upgrade by reading those member assignments as knip's CommonJS support does.
+//! shortcut: a CommonJS export assigned as `exports.name = ...` counts as used when any other file
+//! names that identifier, since the require that reads it is not resolved; upgrade by resolving the
+//! destructured names and member reads of each `require` to the file it loads.
 
 use super::reported;
 use crate::domain::project::entries::entry_paths;
@@ -43,9 +44,11 @@ impl UnusedExportCheck {
         facts: &ModuleFacts,
         names: &BTreeMap<String, usize>,
         imported: &BTreeSet<String>,
+        elsewhere: &BTreeSet<&str>,
     ) -> bool {
         is_type(facts.kind_of(&export.name)) == self.types
             && !imported.contains(&export.name)
+            && !(facts.common_js.contains(&export.name) && elsewhere.contains(export.name.as_str()))
             && !(self.types && named_again_in(names, &export.name))
     }
 
@@ -54,13 +57,20 @@ impl UnusedExportCheck {
         path: &str,
         tree: &SyntaxNode,
         imported: &BTreeSet<String>,
+        mentions: &BTreeMap<&str, BTreeSet<String>>,
     ) -> Vec<ProjectMatch> {
         let facts = scan(tree);
         let names = identifier_counts(tree);
+        // a CommonJS export is read through a destructured require or a member access, so another file naming it counts
+        let elsewhere: BTreeSet<&str> = mentions
+            .iter()
+            .filter(|(other, _)| **other != path)
+            .flat_map(|(_, names)| names.iter().map(String::as_str))
+            .collect();
         facts
             .exports
             .iter()
-            .filter(|export| self.is_unused(export, &facts, &names, imported))
+            .filter(|export| self.is_unused(export, &facts, &names, imported, &elsewhere))
             .map(|export| reported(path, export.span, &self.message, &export.name))
             .collect()
     }
@@ -81,10 +91,12 @@ impl ProjectCheck for UnusedExportCheck {
             return Vec::new();
         }
         let entries = entry_paths(files, &trees.keys().cloned().collect());
+        let mentions: BTreeMap<&str, BTreeSet<String>> =
+            trees.iter().map(|(path, tree)| (path.as_str(), identifier_counts(tree).into_keys().collect())).collect();
         trees
             .iter()
             .filter(|(path, _)| !entries.contains(*path))
-            .flat_map(|(path, tree)| self.unused_in(path, tree, &imported))
+            .flat_map(|(path, tree)| self.unused_in(path, tree, &imported, &mentions))
             .collect()
     }
 }

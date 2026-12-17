@@ -6,3 +6,6 @@ export function build(group: ec2.SecurityGroup, other: ec2.SecurityGroup) {
   group.addIngressRule(ec2.Peer.securityGroupId(other.securityGroupId), ec2.Port.allTcp());
   group.addEgressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(443));
 }
+// group.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(22));
+const quoted1032 = "group.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(22));";
+const templated1032 = `group.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(22));`; // ward #1032

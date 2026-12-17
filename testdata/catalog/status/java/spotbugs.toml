@@ -36,9 +36,9 @@ bx-boxing-immediately-unboxed-to-perform-coercion = "implemented"
 bx-unboxed-and-coerced-for-ternary-operator = "implemented"
 bx-unboxing-immediately-reboxed = "implemented"
 caa-covariant-array-element-store = { status = "planned", issue = "#314" }
-caa-covariant-array-field = { status = "planned", issue = "#316" }
-caa-covariant-array-local = { status = "planned", issue = "#316" }
-caa-covariant-array-return = { status = "planned", issue = "#316" }
+caa-covariant-array-field = "implemented"
+caa-covariant-array-local = "implemented"
+caa-covariant-array-return = "implemented"
 cd-circular-dependency = { status = "planned", issue = "#316" }
 ci-confused-inheritance = "implemented"
 cn-idiom = "implemented"
@@ -176,7 +176,7 @@ hrs-request-parameter-to-http-header = "implemented"
 hsc-huge-shared-string-constant = "implemented"
 hsm-hiding-method = "implemented"
 ia-ambiguous-invocation-of-inherited-or-outer-method = "implemented"
-iaom-do-not-increase-method-accessibility = { status = "planned", issue = "#932" }
+iaom-do-not-increase-method-accessibility = { status = "planned", issue = "#1231" }
 ic-init-circularity = "implemented"
 ic-superclass-uses-subclass-during-initialization = "implemented"
 icast-bad-shift-amount = "implemented"
@@ -186,7 +186,7 @@ icast-int-cast-to-double-passed-to-ceil = "implemented"
 icast-int-cast-to-float-passed-to-round = "implemented"
 icast-integer-multiply-cast-to-long = "implemented"
 icast-questionable-unsigned-right-shift = "implemented"
-iil-elements-get-length-in-loop = { status = "planned", issue = "#316" }
+iil-elements-get-length-in-loop = "implemented"
 iil-pattern-compile-in-loop = "implemented"
 iil-pattern-compile-in-loop-indirect = { status = "planned", issue = "#316" }
 iil-prepare-statement-in-loop = "implemented"
@@ -253,7 +253,7 @@ mtia-suspect-servlet-instance-field = "implemented"
 mtia-suspect-struts-instance-field = "implemented"
 mwn-mismatched-notify = "implemented"
 mwn-mismatched-wait = "implemented"
-ncr-not-properly-checked-read = { status = "planned", issue = "#932" }
+ncr-not-properly-checked-read = { status = "planned", issue = "#1232" }
 nm-bad-equal = "implemented"
 nm-class-naming-convention = "implemented"
 nm-class-not-exception = "implemented"
@@ -271,10 +271,6 @@ nm-wrong-package = "implemented"
 nm-wrong-package-intentional = "implemented"
 nn-naked-notify = "implemented"
 no-notify-not-notifyall = "implemented"
-noise-field-reference = { status = "planned", issue = "#316" }
-noise-method-call = { status = "planned", issue = "#316" }
-noise-null-dereference = { status = "planned", issue = "#316" }
-noise-operation = { status = "planned", issue = "#316" }
 np-always-null = "implemented"
 np-always-null-exception = "implemented"
 np-argument-might-be-null = "implemented"
@@ -412,7 +408,6 @@ sing-singleton-implements-cloneable = "implemented"
 sing-singleton-implements-serializable = "implemented"
 sing-singleton-indirectly-implements-cloneable = "implemented"
 sio-superfluous-instanceof = "implemented"
-skipped-class-too-big = { status = "planned", issue = "#316" }
 sp-spin-on-field = "implemented"
 sql-bad-prepared-statement-access = "implemented"
 sql-bad-resultset-access = "implemented"
@@ -428,10 +423,6 @@ sti-interrupted-on-currentthread = "implemented"
 sti-interrupted-on-unknownthread = "implemented"
 sw-swing-methods-invoked-in-swing-thread = "implemented"
 swl-sleep-with-lock-held = "implemented"
-testing = { status = "planned", issue = "#316" }
-testing1 = { status = "planned", issue = "#316" }
-testing2 = { status = "planned", issue = "#316" }
-testing3 = { status = "planned", issue = "#316" }
 throws-method-throws-clause-basic-exception = "implemented"
 throws-method-throws-clause-throwable = "implemented"
 throws-method-throws-runtimeexception = "implemented"
@@ -457,19 +448,16 @@ ul-unreleased-lock = "implemented"
 ul-unreleased-lock-exception-path = "implemented"
 um-unnecessary-math = "implemented"
 umac-uncallable-method-of-anonymous-class = "implemented"
-unknown = { status = "planned", issue = "#316" }
-uns-unsafe-call = { status = "planned", issue = "#932" }
+uns-unsafe-call = "implemented"
 upm-uncalled-private-method = "implemented"
 ur-uninit-read = "implemented"
 ur-uninit-read-called-from-super-constructor = "implemented"
 urf-unread-field = "implemented"
 urf-unread-public-or-protected-field = "implemented"
-usbc-unsafe-synchronization-with-backing-collection = { status = "planned", issue = "#932" }
+usbc-unsafe-synchronization-with-backing-collection = "implemented"
 usc-potential-security-check-based-on-untrusted-source = "implemented"
 usm-useless-abstract-method = { status = "planned", issue = "#316" }
-usm-useless-subclass-method = { status = "planned", issue = "#316" }
-uso-unsafe-method-synchronization = { status = "planned", issue = "#932" }
-uso-unsafe-object-synchronization = { status = "planned", issue = "#932" }
+uso-unsafe-object-synchronization = "implemented"
 uuf-unused-field = "implemented"
 uuf-unused-public-or-protected-field = "implemented"
 uw-uncond-wait = "implemented"
@@ -481,7 +469,6 @@ va-format-string-uses-newline = "implemented"
 va-primitive-array-passed-to-object-vararg = "implemented"
 vo-volatile-increment = "implemented"
 vo-volatile-reference-to-array = "implemented"
-vr-unresolvable-reference = { status = "planned", issue = "#314" }
 vsc-vulnerable-security-check-methods = "implemented"
 wa-await-not-in-loop = "implemented"
 wa-not-in-loop = "implemented"

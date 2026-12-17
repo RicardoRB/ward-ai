@@ -3,6 +3,7 @@
 use super::magic_roles::{Role, Roles, Usage};
 use super::number::{Decimal, Natural};
 use super::precision::NUMBERS;
+use crate::domain::flags::Flags;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, text};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -14,26 +15,38 @@ const BUILT_IN: [u64; 3] = [0, 1, 2];
 
 /// The boolean options of [`MagicNumberCheck`], with the defaults of ESLint's `no-magic-numbers`.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct MagicNumberFlags {
-    /// Whether a number that is a property value or an assignment target of an object is
-    /// reported.
-    pub detect_objects: bool,
-    /// Whether a number that indexes an array is left alone.
-    pub ignore_array_indexes: bool,
-    /// Whether a default value of a parameter or pattern is left alone.
-    pub ignore_default_values: bool,
-    /// Whether the initial value of a class field is left alone.
-    pub ignore_class_field_initial_values: bool,
-    /// Whether a number declared with `let` or `var` is reported; a `const` initializer is left
-    /// alone.
-    pub enforce_const: bool,
+pub struct MagicNumberFlags(Flags);
+
+impl MagicNumberFlags {
+    /// A number that is a property value or an assignment target of an object is reported.
+    pub const DETECT_OBJECTS: u16 = 1;
+    /// A number that indexes an array is left alone.
+    pub const IGNORE_ARRAY_INDEXES: u16 = 2;
+    /// A default value of a parameter or pattern is left alone.
+    pub const IGNORE_DEFAULT_VALUES: u16 = 4;
+    /// The initial value of a class field is left alone.
+    pub const IGNORE_CLASS_FIELD_INITIAL_VALUES: u16 = 8;
+    /// A number declared with `let` or `var` is reported; a `const` initializer is left alone.
+    pub const ENFORCE_CONST: u16 = 16;
+
+    /// The options that are on.
+    #[must_use]
+    pub const fn new(flags: Flags) -> Self {
+        Self(flags)
+    }
+
+    const fn has(self, flag: u16) -> bool {
+        self.0.has(flag)
+    }
 }
 
 /// Reports each number literal that is a magic number, like ESLint's `no-magic-numbers`. The
 /// radix of `parseInt` and the numbers that are JSX expressions are never reported. Property
 /// values and assignments to members are left alone unless `detect_objects` is set. The
 /// initializer of a declaration is left alone; with `enforce_const` only a number declared without
-/// `const` is reported, with its own message. The numbers 0, 1 and 2 are never reported.
+/// `const` is reported, with its own message. The numbers 0, 1 and 2 are never reported, and nor
+/// are the numbers inside the callbacks of a test framework (`it`, `test`, `describe`, ...), which
+/// are the data of the test. A number in a type, as in `type Code = 200 | 404`, is a literal type.
 #[derive(Debug, Clone)]
 pub struct MagicNumberCheck {
     ignore: Vec<Decimal>,
@@ -75,6 +88,9 @@ impl MagicNumberCheck {
         let Some(value) = value(&leaf.kind, &text(leaf)) else {
             return;
         };
+        if roles.in_test_case(leaf) || roles.in_type(leaf) {
+            return;
+        }
         let usage = roles.usage(leaf);
         let signed = if usage.negative {
             value.negate()
@@ -100,18 +116,18 @@ impl MagicNumberCheck {
             return None;
         }
         if usage.role == Role::Declarator {
-            return (self.flags.enforce_const && !usage.constant)
+            return (self.flags.has(MagicNumberFlags::ENFORCE_CONST) && !usage.constant)
                 .then(|| self.const_message.clone());
         }
         let object_form = matches!(usage.role, Role::Property | Role::AssignedMember);
-        (self.flags.detect_objects || !object_form)
+        (self.flags.has(MagicNumberFlags::DETECT_OBJECTS) || !object_form)
             .then(|| self.message.replace("{value}", &text(usage.node)))
     }
 
     fn skipped_role(&self, role: Role, value: &Decimal) -> bool {
-        self.flags.ignore_default_values && role == Role::Default
-            || self.flags.ignore_class_field_initial_values && role == Role::ClassField
-            || self.flags.ignore_array_indexes
+        self.flags.has(MagicNumberFlags::IGNORE_DEFAULT_VALUES) && role == Role::Default
+            || self.flags.has(MagicNumberFlags::IGNORE_CLASS_FIELD_INITIAL_VALUES) && role == Role::ClassField
+            || self.flags.has(MagicNumberFlags::IGNORE_ARRAY_INDEXES)
             && role == Role::MemberIndex
             && value.is_index_up_to(MAX_INDEX)
     }

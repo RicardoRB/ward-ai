@@ -1,13 +1,13 @@
 //! `redundant-suspend-modifier` reads the `suspend` of a member that another file of the project
 //! declares: the call may suspend, so the function keeps its modifier. A receiver whose type no
-//! file declares is unknown, so the rule stays silent; a plain member of a project type still
+//! file declares is unknown, so the rule reports it as low only (#1030); a plain member of a project type still
 //! leaves the modifier redundant.
 #![forbid(unsafe_code)]
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
 use ward_cli::application::analysis::TypeFactsAdapters;
 use ward_cli::infrastructure::analysis::{JvmTypeFactsAdapters, bundled_toolkit};
 
@@ -42,7 +42,7 @@ fn findings(name: &str) -> Vec<String> {
         .frontends
         .iter()
         .map(|support| match typed.iter().find(|(language, _)| *language == support.language()) {
-            Some((_, facts)) => support.clone().with_type_facts(facts.clone()).for_units(&units, &BTreeMap::new()),
+            Some((_, facts)) => support.clone().with_type_facts(facts.clone()).for_units(&units, &BTreeMap::new(), &std::sync::Arc::new(ward_analysis_api::domain::port::WorkLimit::serial())),
             None => support.clone(),
         })
         .collect();
@@ -50,6 +50,7 @@ fn findings(name: &str) -> Vec<String> {
     result
         .findings()
         .iter()
+        .filter(|f| f.certainty() == Certainty::High)
         .map(|f| format!("{}:{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect()
 }

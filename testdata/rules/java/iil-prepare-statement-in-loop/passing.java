@@ -5,4 +5,6 @@ class PrepareOk {
       p.setString(1, x);
     }
   }
+  String wardText176 = "while (go) { c.prepareStatement(q); }";
+  // while (go) { c.prepareStatement(q); }
 }

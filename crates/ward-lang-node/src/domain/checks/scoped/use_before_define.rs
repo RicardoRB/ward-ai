@@ -47,6 +47,7 @@ pub struct UseBeforeDefineCheck {
 struct Tree {
     declared: HashMap<usize, String>,
     type_spans: Vec<Span>,
+    keyword_spans: Vec<Span>,
     export_spans: Vec<Span>,
 }
 
@@ -135,6 +136,7 @@ impl UseBeforeDefineCheck {
         };
         self.checked(scopes, reference, binding, tree)
             && reference.span.start_offset() < binding.declaration.start_offset()
+            && !within(&reference.span, &tree.keyword_spans)
             && !(self.types.ignore_type_references && within(&reference.span, &tree.type_spans))
             && !within(&reference.span, &tree.export_spans)
     }
@@ -146,6 +148,7 @@ impl ViewedCheck for UseBeforeDefineCheck {
         let tree = Tree {
             declared: declaration_kinds(root),
             type_spans: spans_of(root, "typeReference"),
+            keyword_spans: spans_of(root, "predefinedType"),
             export_spans: if self.allow_named_exports {
                 spans_of(root, "exportModuleItems")
             } else {

@@ -22,3 +22,17 @@ class Tools : Base() {
 private class Hidden {
   fun inside() {}
 }
+
+/** Mirrors an expect. */
+class Mirror {
+  actual fun size(): Int = 0
+}
+
+actual fun mirrored() {}
+
+class Checks {
+  @Test
+  fun readsBack() {}
+
+  @Benchmark fun encodes() {}
+}

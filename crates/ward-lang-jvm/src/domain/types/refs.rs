@@ -79,6 +79,7 @@ pub(super) fn target(owner: &JvmClass, method: &JvmMethod) -> Option<CallTarget>
         annotation_values: method.annotation_values.clone(),
         declaring_annotation_values: owner.annotation_values.clone(),
         is_abstract: Some(method.access & ABSTRACT != 0),
+        ..CallTarget::default()
     })
 }
 
@@ -88,6 +89,7 @@ pub(super) fn field_ref(field: &JvmField) -> FieldRef {
         ty: erased(&field.ty, &Bindings::new()),
         is_static: field.access & super::model::STATIC != 0,
         annotations: display_all(&field.annotations),
+        accessibility: None,
     }
 }
 

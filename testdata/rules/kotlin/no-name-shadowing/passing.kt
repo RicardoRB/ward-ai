@@ -31,3 +31,14 @@ fun nested(total: Int) {
     fun helper(total: Int) = total
     println(helper(total))
 }
+
+fun initializers(items: List<Int>, flag: Boolean) {
+    val total = items.map { total -> total + 1 }.sum()
+    val size = if (flag) {
+        0
+    } else {
+        val size = items.size
+        size
+    }
+    println(total + size)
+}

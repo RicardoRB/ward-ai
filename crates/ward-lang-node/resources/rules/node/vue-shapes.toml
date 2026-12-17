@@ -1,0 +1,263 @@
+# Vue rules of the catalog rows of #1088. Each runs on the shared syntax tree and reports a file only when it imports vue.
+
+[[rules]]
+id = "ward:typescript/no-vue-import-compiler-macros"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importStatement"]
+shape = [
+  "(& importStatement (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)) (^ (moduleExportName #defineProps|defineEmits|defineExpose|defineModel|defineOptions|defineSlots|withDefaults)))",
+]
+message = "the Vue compiler provides this macro in a script setup block; remove it from the import"
+'''
+
+[[rules]]
+id = "ward:javascript/no-vue-import-compiler-macros"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importStatement"]
+shape = [
+  "(& importStatement (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)) (^ (moduleExportName #defineProps|defineEmits|defineExpose|defineModel|defineOptions|defineSlots|withDefaults)))",
+]
+message = "the Vue compiler provides this macro in a script setup block; remove it from the import"
+'''
+
+[[rules]]
+id = "ward:typescript/use-vue-next-tick-promise"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #nextTick) (arguments '(' (argumentList (argument _) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' Identifier/^\\$nextTick$/) (arguments '(' (argumentList (argument _) ..) ')'))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))",
+]
+message = "nextTick returns a promise; await it instead of passing a callback"
+'''
+
+[[rules]]
+id = "ward:javascript/use-vue-next-tick-promise"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #nextTick) (arguments '(' (argument _) ..))",
+  "(singleExpression (singleExpression _ '.' Identifier/^\\$nextTick$/) (arguments '(' (argument _) ..))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))",
+]
+message = "nextTick returns a promise; await it instead of passing a callback"
+'''
+
+[[rules]]
+id = "ward:typescript/no-vue-arrow-func-in-watch"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName #watch) ':' (singleExpression (objectLiteral '{' .. (propertyAssignment (propertyName _) ':' (singleExpression (anonymousFunction (arrowFunctionDeclaration ..)))) .. '}')))",
+  "(propertyAssignment (propertyName #watch) ':' (singleExpression (objectLiteral '{' .. (propertyAssignment (propertyName _) ':' (singleExpression (objectLiteral '{' .. (propertyAssignment (propertyName #handler) ':' (singleExpression (anonymousFunction (arrowFunctionDeclaration ..)))) .. '}'))) .. '}')))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))",
+]
+message = "an arrow function in a watcher does not bind this to the component; write a method or a function expression"
+'''
+
+[[rules]]
+id = "ward:javascript/no-vue-arrow-func-in-watch"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName #watch) ':' (singleExpression (objectLiteral '{' .. (propertyAssignment (propertyName _) ':' (singleExpression (anonymousFunction (arrowFunctionParameters ..) ..))) .. '}')))",
+  "(propertyAssignment (propertyName #watch) ':' (singleExpression (objectLiteral '{' .. (propertyAssignment (propertyName _) ':' (singleExpression (objectLiteral '{' .. (propertyAssignment (propertyName #handler) ':' (singleExpression (anonymousFunction (arrowFunctionParameters ..) ..))) .. '}'))) .. '}')))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))",
+]
+message = "an arrow function in a watcher does not bind this to the component; write a method or a function expression"
+'''
+
+[[rules]]
+id = "ward:typescript/no-vue-data-object-declaration"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["objectLiteral"]
+shape = [
+  "(objectLiteral '{' .. (propertyAssignment (propertyName #data) ':' (singleExpression objectLiteral)) .. (propertyAssignment (propertyName #methods|computed|components|props|watch|template|render) ':' _) .. '}')",
+  "(objectLiteral '{' .. (propertyAssignment (propertyName #methods|computed|components|props|watch|template|render) ':' _) .. (propertyAssignment (propertyName #data) ':' (singleExpression objectLiteral)) .. '}')",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))",
+]
+message = "data must be a function that returns the state, so that each component instance gets its own copy"
+'''
+
+[[rules]]
+id = "ward:javascript/no-vue-data-object-declaration"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["objectLiteral"]
+shape = [
+  "(objectLiteral '{' .. (propertyAssignment (propertyName #data) ':' (singleExpression objectLiteral)) .. (propertyAssignment (propertyName #methods|computed|components|props|watch|template|render) ':' _) .. '}')",
+  "(objectLiteral '{' .. (propertyAssignment (propertyName #methods|computed|components|props|watch|template|render) ':' _) .. (propertyAssignment (propertyName #data) ':' (singleExpression objectLiteral)) .. '}')",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))",
+]
+message = "data must be a function that returns the state, so that each component instance gets its own copy"
+'''
+
+[[rules]]
+id = "ward:typescript/no-vue-deprecated-scoped-slots"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "propertyAssignment"]
+shape = [
+  "(singleExpression _ '.' (identifierName Identifier/^\\$scopedSlots$/))",
+  "(propertyAssignment (propertyName #scopedSlots) ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))",
+]
+message = "scoped slots are merged into slots in Vue 3; read this.$slots, which holds functions, instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-vue-deprecated-scoped-slots"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "propertyAssignment"]
+shape = [
+  "(singleExpression _ '.' (identifierName Identifier/^\\$scopedSlots$/))",
+  "(propertyAssignment (propertyName #scopedSlots) ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))",
+]
+message = "scoped slots are merged into slots in Vue 3; read this.$slots, which holds functions, instead"
+'''
+
+[[rules]]
+id = "ward:typescript/no-vue-options-api"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["objectLiteral"]
+shape = [
+  "(objectLiteral '{' .. (propertyAssignment (propertyName #methods|computed|watch) ':' (singleExpression objectLiteral)) .. '}')",
+  "(objectLiteral '{' .. (propertyAssignment (generatorMethod (propertyName #data|created|mounted|beforeCreate|beforeMount|updated|beforeUpdate|beforeUnmount|unmounted|activated|deactivated) ..)) .. '}')",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))"]
+message = "this component is written with the Options API; use the Composition API with a setup function"
+'''
+
+[[rules]]
+id = "ward:javascript/no-vue-options-api"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["objectLiteral"]
+shape = [
+  "(objectLiteral '{' .. (propertyAssignment (propertyName #methods|computed|watch) ':' (singleExpression objectLiteral)) .. '}')",
+  "(objectLiteral '{' .. (propertyAssignment (propertyName #data|created|mounted|beforeCreate|beforeMount|updated|beforeUpdate|beforeUnmount|unmounted|activated|deactivated) '(' ..) .. '}')",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))"]
+message = "this component is written with the Options API; use the Composition API with a setup function"
+'''
+
+[[rules]]
+id = "ward:typescript/use-vue-multi-word-component-names"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #defineComponent) (arguments '(' (argumentList (argument (singleExpression (objectLiteral '{' .. (propertyAssignment (propertyName #name) ':' (singleExpression (literal StringLiteral/^[\"'][A-Za-z][a-z0-9]*[\"']$/))) .. '}'))) ..) ')'))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))"]
+message = "a component name made of one word can clash with an HTML element; use two or more words, like TodoItem"
+'''
+
+[[rules]]
+id = "ward:javascript/use-vue-multi-word-component-names"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #defineComponent) (arguments '(' (argument (singleExpression (objectLiteral '{' .. (propertyAssignment (propertyName #name) ':' (singleExpression (literal StringLiteral/^[\"'][A-Za-z][a-z0-9]*[\"']$/))) .. '}'))) ..))",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.vue(\\/.*)?.$/)))"]
+message = "a component name made of one word can clash with an HTML element; use two or more words, like TodoItem"
+'''

@@ -3,3 +3,8 @@ class Sample {
     return Boolean.TRUE;
   }
 }
+
+final class QuotedJavaNpBooleanReturnNull {
+  // Boolean flag() {
+  private String quoted = "Boolean flag() {";
+}

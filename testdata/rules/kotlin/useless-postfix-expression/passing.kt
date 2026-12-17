@@ -5,3 +5,5 @@ fun count(): Int {
     i++
     return i
 }
+// i = i++
+val ward1032_0 = "i = i++"

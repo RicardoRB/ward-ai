@@ -87,9 +87,17 @@ A sanitizer's result is clean, and a read inside its argument is clean too:
 
 ## Limits
 
-- A rule follows calls between the methods of one file, matched by name and argument count. A value
-  that crosses into another class of another file, or is stored in a field and read in another
-  method, is not followed. Those cases are missed.
+- A rule follows a value across the files of the project through the arguments of a call, the
+  return value of a method, a static field written in one class and read in another
+  (`Holder.name = value;` and `Holder.name`), and a getter that returns a field another method set.
+  A value that reaches a method whose body hits a sink is reported twice, once at the call and once at
+  the sink; a line that already has a finding is not reported again. The flows through a static
+  field or a getter are `possible`, so they show with `min-confidence = possible`. The project is
+  analysed once for all its methods, so a call on a type that the file does not name (a static
+  import, a fully qualified `pkg.Holder.name`, an instance field read through a typed variable),
+  a call that only an interface or a same-class helper dispatches, and a value that leaves the
+  program through serialization and comes back (writing an object to a stream and reading it in
+  another class) are not followed. Those cases are missed.
 - The receiver type of a call comes from a declared local, parameter or type name in the file. A
   call on the result of another call, such as `dataSource.getConnection().prepareStatement(...)`, has
   no receiver type and is not matched, except `Runtime.getRuntime().exec`.

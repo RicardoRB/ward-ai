@@ -1,6 +1,7 @@
 //! Reads `Cargo.toml`: the dependency tables, the workspace ones and the target ones, each
 //! dependency with the line of its key.
 
+use super::cargo_package::{self as package, is_registry_wildcard};
 use super::paths;
 use super::tomltree::{field, keys, lookup};
 use crate::domain::build_policy::{BuildEcosystem, BuildFileError, BuildModel, BuildModelReader, Declaration, DeclarationKind, Flag};
@@ -77,12 +78,16 @@ impl BuildModelReader for CargoBuildReader {
         let Ok(document) = DeTable::parse(&text) else { return Ok(BuildModel::default()) };
         let flag = if paths::file(root, dir, LOCKFILE).is_file() { Flag::Locked } else { Flag::None };
         let mut declarations = Vec::new();
+        let mut wildcards = Vec::new();
         for holder in holders(document.get_ref()) {
             for table in TABLES {
                 let path: Vec<&str> = holder.path.iter().map(String::as_str).chain(std::iter::once(table)).collect();
                 let Some(DeValue::Table(entries)) = lookup(document.get_ref(), &path).map(Spanned::get_ref) else { continue };
                 for (key, value) in entries.iter() {
                     let name = key.get_ref().as_ref();
+                    if is_registry_wildcard(value.get_ref()) {
+                        wildcards.push(package::located(name, "", &shown, paths::line_at(&text, key.span().start)));
+                    }
                     if let Some(found) = version(value.get_ref()) {
                         declarations.push(Declaration {
                             ecosystem: BuildEcosystem::Cargo,
@@ -99,6 +104,8 @@ impl BuildModelReader for CargoBuildReader {
                 }
             }
         }
-        Ok(BuildModel { declarations, tools: Vec::new() })
+        let crates = package::package(root, dir, document.get_ref(), &text, &shown).into_iter().collect();
+        let features = package::features(document.get_ref(), &text, &shown);
+        Ok(BuildModel { declarations, crates, features, wildcards, locked: package::locked(root, dir)?, ..BuildModel::default() })
     }
 }

@@ -2,15 +2,15 @@
 //! `packages` in `pnpm-workspace.yaml` select.
 
 use crate::infrastructure::dependency::globs::{directories, matches_any};
-use regex::Regex;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 const OTHER_BUILD_FILES: [&str; 11] = ["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pyproject.toml", "setup.py", "setup.cfg", "Cargo.toml", "go.mod", "Package.swift"];
 
-static LIST_ITEM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*-\s*(.+?)\s*$").expect("list item pattern"));
-static TOP_LEVEL_KEY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\S.*:.*$").expect("key pattern"));
+static LIST_ITEM: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"^\s*-\s*(.+?)\s*$"));
+static TOP_LEVEL_KEY: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"^\S.*:.*$"));
 
 /// The member folders, sorted by path; empty when no workspace pattern is declared.
 pub fn members(root: &Path) -> Vec<PathBuf> {
@@ -61,6 +61,11 @@ fn pnpm_patterns(root: &Path) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn its_patterns_compile() {
+        assert!(LIST_ITEM.compiled() && TOP_LEVEL_KEY.compiled());
+    }
     use std::fs;
 
     fn found(files: &[(&str, &str)]) -> Vec<String> {

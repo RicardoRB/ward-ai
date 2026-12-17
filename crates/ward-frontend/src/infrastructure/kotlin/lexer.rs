@@ -315,10 +315,7 @@ impl Lexer<'_> {
         if self.at(0) != Some('\'') {
             return 0;
         }
-        let mut best = 0;
-        if self.at(1).is_some() && self.at(2) == Some('\'') {
-            best = 3;
-        }
+        let mut best = if self.at(1).is_some() && self.at(2) == Some('\'') { 3 } else { 0 };
         if self.at(1) == Some('\\') {
             let escaped = self.at(2);
             if matches!(

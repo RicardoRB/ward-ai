@@ -1,9 +1,11 @@
 //! The OpenAPI side of the live parity runs: the binary's `openapi-lint` and `openapi-diff`
 //! checks on a fixture, read as the lines the parity reports use.
 
+use crate::at;
 use crate::process::{Env, Run, exec};
 use serde_json::Value;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 
 const SPEC: &str = "api.yaml";
@@ -36,15 +38,21 @@ pub fn operation_of(message: &str) -> (String, String) {
 struct Scratch(PathBuf);
 
 impl Scratch {
-    fn new(kind: &str) -> Scratch {
+    fn new(kind: &str) -> io::Result<Scratch> {
         let dir = std::env::temp_dir().join(format!("ward-openapi-{kind}-{}-{:x}", std::process::id(), std::ptr::addr_of!(kind) as usize));
         let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch project");
-        Scratch(dir)
+        fs::create_dir_all(&dir).map_err(|e| at(&dir, &e))?;
+        Ok(Scratch(dir))
     }
 
-    fn write(&self, name: &str, text: &str) {
-        fs::write(self.0.join(name), text).expect("write a scratch file");
+    fn write(&self, name: &str, text: &str) -> io::Result<()> {
+        let file = self.0.join(name);
+        fs::write(&file, text).map_err(|e| at(&file, &e))
+    }
+
+    fn copy_spec(&self, from: &Path) -> io::Result<()> {
+        let to = self.0.join(SPEC);
+        fs::copy(from, &to).map(drop).map_err(|e| at(from, &e))
     }
 }
 
@@ -56,53 +64,69 @@ impl Drop for Scratch {
 
 /// The findings of the one check `gate`; fails, with the binary's output, when the check did not
 /// run to a result, which is how a part that is not ported shows.
-fn findings(ward: &Path, project: &Path, gate: &str) -> Vec<Value> {
+fn findings(ward: &Path, project: &Path, gate: &str) -> io::Result<Vec<Value>> {
     let root = project.to_string_lossy().into_owned();
     let args = ["check", "--format", "json", "--max-findings", "0", "--severity", "info", "-C", &root];
-    let run: Run = exec(ward, &args, project, &Env::new());
-    let document: Value = serde_json::from_str(&run.stdout).unwrap_or_else(|e| panic!("not JSON ({e}) in {root}:\n{}\n{}", run.stdout, run.stderr));
-    let checks = document["checks"].as_array().unwrap_or_else(|| panic!("no checks in {root}:\n{}", run.stdout));
-    assert_eq!(checks.len(), 1, "checks of the binary in {root}:\n{}", run.stdout);
-    assert_eq!(checks[0]["name"], gate);
-    let status = checks[0]["status"].as_str().unwrap_or("");
-    assert!(["PASSED", "FAILED"].contains(&status), "status of {gate} in {root}:\n{}", run.stdout);
-    checks[0]["findings"].as_array().cloned().unwrap_or_default()
+    let run: Run = exec(ward, &args, project, &Env::new())?;
+    let failure = |what: String| io::Error::other(format!("{what} in {root}:\n{}\n{}", run.stdout, run.stderr));
+    let document: Value = serde_json::from_str(&run.stdout).map_err(|e| failure(format!("not JSON ({e})")))?;
+    let checks = document["checks"].as_array().ok_or_else(|| failure("no checks".to_owned()))?;
+    let [check] = checks.as_slice() else { return Err(failure(format!("{} checks of the binary instead of one", checks.len()))) };
+    if check["name"] != gate {
+        return Err(failure(format!("the check is {}, not {gate}", check["name"])));
+    }
+    let status = check["status"].as_str().unwrap_or("");
+    if !["PASSED", "FAILED"].contains(&status) {
+        return Err(failure(format!("status of {gate} is {status:?}")));
+    }
+    Ok(check["findings"].as_array().cloned().unwrap_or_default())
 }
 
 /// One `line:column<TAB>message` for each finding of `rule_id` when the binary lints `file` with
 /// only that rule selected.
-pub fn lint(ward: &Path, rule_id: &str, file: &Path) -> Vec<String> {
-    let project = Scratch::new("lint");
-    fs::copy(file, project.0.join(SPEC)).expect("copy the spec");
-    project.write("ward-rules.toml", &format!("version = 1\n\n[select]\npreset = \"none\"\nlanguages = [\"openapi\"]\ninclude = [\"{}\"]\n", include_name(rule_id)));
-    project.write("ward.toml", &format!("version = 2\n\n[checks.openapi-lint]\nenabled = true\nuses = \"openapi-lint\"\nspec = \"{SPEC}\"\nrules-file = \"ward-rules.toml\"\n"));
-    findings(ward, &project.0, "openapi-lint")
+///
+/// # Errors
+/// When the scratch project cannot be written or the check did not run to a result.
+pub fn lint(ward: &Path, rule_id: &str, file: &Path) -> io::Result<Vec<String>> {
+    let project = Scratch::new("lint")?;
+    project.copy_spec(file)?;
+    project.write("ward-rules.toml", &format!("version = 1\n\n[select]\npreset = \"none\"\nlanguages = [\"openapi\"]\ninclude = [\"{}\"]\n", include_name(rule_id)))?;
+    project.write("ward.toml", &format!("version = 2\n\n[checks.openapi-lint]\nenabled = true\nuses = \"openapi-lint\"\nspec = \"{SPEC}\"\nrules-file = \"ward-rules.toml\"\n"))?;
+    let found = findings(ward, &project.0, "openapi-lint")?;
+    Ok(found
         .iter()
         .filter(|finding| finding["rule"] == rule_id)
         .map(|finding| format!("{}\t{}", position(finding), finding["message"].as_str().unwrap_or("")))
-        .collect()
+        .collect())
 }
 
-/// The findings of the `openapi-diff` check when `base.yaml` is the last commit and `revision` the
-/// working tree, as `id<TAB>method<TAB>path`; method and path are empty for a finding that is not
-/// about an operation.
-pub fn breaking(ward: &Path, directory: &Path, revision: &str) -> Vec<String> {
-    let project = Scratch::new("diff");
-    fs::copy(directory.join("base.yaml"), project.0.join(SPEC)).expect("copy the base");
-    project.write("ward.toml", &format!("version = 2\n\n[checks.openapi-diff]\nenabled = true\nuses = \"openapi-diff\"\nspec = \"{SPEC}\"\n"));
+/// The findings of the `openapi-diff` check, as `id<TAB>method<TAB>path`.
+///
+/// `base.yaml` is the last commit and `revision` the working tree; method and path are empty for a
+/// finding that is not about an operation.
+///
+/// # Errors
+/// When the scratch project cannot be written, git fails or the check did not run to a result.
+pub fn breaking(ward: &Path, directory: &Path, revision: &str) -> io::Result<Vec<String>> {
+    let project = Scratch::new("diff")?;
+    project.copy_spec(&directory.join("base.yaml"))?;
+    project.write("ward.toml", &format!("version = 2\n\n[checks.openapi-diff]\nenabled = true\nuses = \"openapi-diff\"\nspec = \"{SPEC}\"\n"))?;
     for args in [vec!["init", "-q"], vec!["add", "-A"], vec!["-c", "user.name=ward", "-c", "user.email=ward@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "base"]] {
-        let run = exec(Path::new("git"), &args, &project.0, &Env::new());
-        assert_eq!(run.status, 0, "git {args:?}\n{}", run.output());
+        let run = exec(Path::new("git"), &args, &project.0, &Env::new())?;
+        if run.status != 0 {
+            return Err(io::Error::other(format!("git {args:?}\n{}", run.output())));
+        }
     }
-    fs::copy(directory.join(revision), project.0.join(SPEC)).expect("copy the revision");
-    findings(ward, &project.0, "openapi-diff")
+    project.copy_spec(&directory.join(revision))?;
+    let found = findings(ward, &project.0, "openapi-diff")?;
+    Ok(found
         .iter()
         .map(|finding| {
             let rule = finding["rule"].as_str().unwrap_or("");
             let (method, path) = operation_of(finding["message"].as_str().unwrap_or(""));
             format!("{}\t{method}\t{path}", rule.strip_prefix("ward:openapi/").unwrap_or(rule))
         })
-        .collect()
+        .collect())
 }
 
 #[cfg(test)]

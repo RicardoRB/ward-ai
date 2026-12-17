@@ -6,13 +6,13 @@
 use super::ascii;
 use super::names::{UNKNOWN, classify, declared, declared_text, impl_type, is_impl, trait_name, until_top_level};
 use crate::domain::trees::{all, child, name};
-use regex::Regex;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-static UNWRAP: LazyLock<Regex> = LazyLock::new(|| ascii(r"^(?:Result|Option|io::Result)<(.*)>$"));
-static ASSOCIATED: LazyLock<Regex> = LazyLock::new(|| ascii(r"^Self::(\w+)$"));
+static UNWRAP: LazyLock<StdBuiltin> = LazyLock::new(|| ascii(r"^(?:Result|Option|io::Result)<(.*)>$"));
+static ASSOCIATED: LazyLock<StdBuiltin> = LazyLock::new(|| ascii(r"^Self::(\w+)$"));
 
 /// The fields of the structs of a file, by struct and field name.
 pub struct ReceiverTypes {

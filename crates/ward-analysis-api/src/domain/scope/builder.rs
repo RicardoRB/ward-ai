@@ -76,6 +76,12 @@ impl ScopeBuilder {
         self.stack.last().copied().unwrap_or(MODULE_ID)
     }
 
+    /// The scope that encloses scope `id`, `None` for the outermost.
+    #[must_use]
+    pub fn parent_of(&self, id: usize) -> Option<usize> {
+        self.parents[id]
+    }
+
     /// The kind of scope `id`.
     #[must_use]
     pub fn kind_of(&self, id: usize) -> ScopeKind {
@@ -136,6 +142,22 @@ impl ScopeBuilder {
         self.push(id, name, kind, span, flags, None)
     }
 
+    /// Declares `name` in the current scope, readable only from `visible_from` on.
+    pub fn declare_visible_from(
+        &mut self,
+        name: &str,
+        kind: BindingKind,
+        span: Span,
+        flags: BTreeSet<BindingFlag>,
+        visible_from: usize,
+    ) {
+        let id = self.current();
+        self.push(id, name, kind, span, flags, None);
+        if let Some(last) = self.bindings[id].last_mut() {
+            last.visible_from = visible_from;
+        }
+    }
+
     /// Declares an imported name in the current scope.
     pub fn declare_import(
         &mut self,
@@ -160,6 +182,7 @@ impl ScopeBuilder {
             name: name.to_owned(),
             kind,
             declaration: span,
+            visible_from: span.start_offset(),
             flags,
             scope: id,
             origin,

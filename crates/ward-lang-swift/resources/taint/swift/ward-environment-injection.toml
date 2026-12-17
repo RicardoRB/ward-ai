@@ -1,0 +1,76 @@
+# Environment variables of Swift code, written for Ward from the Apple Foundation Process documentation and the C
+# library: a name or value that comes from a request or a link changes the settings of the program, or of a process
+# started later, such as the library path or the interpreter options.
+
+[[sinks]]
+kind = "member-write"
+name = "environment"
+receiver = "Process"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "setenv"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "putenv"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "unsetenv"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Int"
+
+[[sanitizers]]
+kind = "call"
+name = "Int8"
+
+[[sanitizers]]
+kind = "call"
+name = "Int16"
+
+[[sanitizers]]
+kind = "call"
+name = "Int32"
+
+[[sanitizers]]
+kind = "call"
+name = "Int64"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt8"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt16"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt32"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt64"
+
+[[sanitizers]]
+kind = "call"
+name = "Double"
+
+[[sanitizers]]
+kind = "call"
+name = "Float"
+
+[[sanitizers]]
+kind = "call"
+name = "Bool"

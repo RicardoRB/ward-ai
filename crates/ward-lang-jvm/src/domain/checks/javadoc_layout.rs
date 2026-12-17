@@ -1,12 +1,11 @@
 //! Checks on where Javadoc text, tags and leading asterisks sit.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::javadoc::{Row, comment_text, is_javadoc, rows_of, tags_of};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-use ward_analysis_engine::domain::regex::JavaRegex;
-
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn char_index(whole: &str, part: &str) -> usize {
@@ -43,10 +42,22 @@ fn paragraph_hits(comment: &SyntaxNode, markdown: bool) -> Vec<Hit> {
     let rows = rows_of(comment);
     let mut content = !rows[0].content().is_empty();
     let mut hits = Vec::new();
+    let mut in_pre = false;
     for index in 1..rows.len() {
         let written = rows[index].content();
         if written.starts_with('@') && !written.starts_with("{@") {
             break;
+        }
+        // A code sample keeps its own empty lines and indentation.
+        let was_in_pre = in_pre;
+        if written.contains("<pre") && !written.contains("</pre>") {
+            in_pre = true;
+        } else if written.contains("</pre>") {
+            in_pre = false;
+        }
+        if was_in_pre {
+            content |= !written.is_empty();
+            continue;
         }
         if let Some(problem) = paragraph_problem(&rows, index, content, markdown) {
             let at = char_index(&rows[index].text, &written);

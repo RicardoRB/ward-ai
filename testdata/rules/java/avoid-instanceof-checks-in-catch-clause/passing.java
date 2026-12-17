@@ -9,4 +9,6 @@ class Handler {
 
   void step() {}
   void recover() {}
+  String wardText19 = "try { run(); } catch (Exception e) { if (e instanceof Foo) {} }";
+  // try { run(); } catch (Exception e) { if (e instanceof Foo) {} }
 }

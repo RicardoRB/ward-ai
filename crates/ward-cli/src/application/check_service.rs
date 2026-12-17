@@ -25,16 +25,20 @@ pub struct CheckRunOptions {
     pub offline: bool,
     /// The files an agent edited: analysed even when they look minified, as `--path` names them.
     pub named: Vec<PathBuf>,
+    /// `--scope production`: the `ward` gate leaves the findings in test files out, and fails
+    /// only on the rest.
+    pub production_only: bool,
 }
 
 /// `selected` with `files` named in every check, relative to `root`.
-fn naming(selected: WardConfiguration, root: &Path, files: &[PathBuf]) -> WardConfiguration {
-    if files.is_empty() {
+fn naming(selected: WardConfiguration, root: &Path, files: &[PathBuf], production_only: bool) -> WardConfiguration {
+    if files.is_empty() && !production_only {
         return selected;
     }
     let named: Vec<String> = files.iter().map(|file| paths::reported(root, &paths::normalize(file))).collect();
     let checks = selected.checks.into_iter().map(|mut check| {
         check.analysis.named.extend(named.iter().cloned());
+        check.analysis.production_only = production_only;
         check
     });
     WardConfiguration { checks: checks.collect(), ..selected }
@@ -143,7 +147,7 @@ impl CheckService {
         let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &options.profiles, &options.gates)? else {
             return Ok(CheckReport::new(project.clone(), Vec::new()));
         };
-        let selected = naming(selected, &project.root, &options.named);
+        let selected = naming(selected, &project.root, &options.named, options.production_only);
         self.verify(project, selected.checks.iter())?;
         let gates = self.factory.create(&selected, &[]);
         let results = runner::run(project, &gates, options.fail_fast, progress);
@@ -198,7 +202,7 @@ impl CheckService {
             PartialCheckPlan::create(&project.root, &selected.checks, paths, self.existence.as_ref())
         };
         let named: Vec<PathBuf> = paths.iter().chain(&options.named).cloned().collect();
-        let selected = naming(selected, &project.root, &named);
+        let selected = naming(selected, &project.root, &named, options.production_only);
         self.verify(&project, selected.checks.iter().filter(|check| !skipped(check, &plan)))?;
         let gates = self.partial_gates(&selected, &plan);
         let results = runner::run(&project, &gates, options.fail_fast, progress);
@@ -298,7 +302,7 @@ mod tests {
             column: None,
             help_uri: None,
             path: Vec::new(),
-            confidence: None,
+            flow_confidence: None, certainty: crate::domain::finding::Certainty::High,
             assumptions: Vec::new(),
         };
         let gate = GateResult { findings: GateFindings::of(vec![finding; 3]), ..GateResult::new("ward", GateStatus::Failed) };

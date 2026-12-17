@@ -8,3 +8,5 @@ def parser():
 
 def sax(reader):
     reader.setFeature(xml.sax.handler.feature_external_ges, False)
+# return etree.XMLParser(resolve_entities=True)
+_quoted = 'return etree.XMLParser(resolve_entities=True)'

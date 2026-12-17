@@ -4,3 +4,8 @@ final class AssertionsTest {
     assertTrue(value > 0, "positive");
   }
 }
+
+final class QuotedJavaUnitTestAssertionsShouldIncludeMessage {
+  // assertEquals(3, value);
+  private String quoted = "assertEquals(3, value);";
+}

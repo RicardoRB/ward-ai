@@ -1,0 +1,204 @@
+# Log messages of Swift code, written for Ward from the Apple os Logger documentation, NSLog and the Vapor Request
+# logger: a message that holds a value from a request or a link, with a line break, writes a line the sender made up
+# into the log.
+
+[[sinks]]
+kind = "call"
+name = "trace"
+receiver = "Logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "trace"
+qualifier = "req.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "trace"
+qualifier = "request.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "debug"
+receiver = "Logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "debug"
+qualifier = "req.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "debug"
+qualifier = "request.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "info"
+receiver = "Logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "info"
+qualifier = "req.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "info"
+qualifier = "request.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "notice"
+receiver = "Logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "notice"
+qualifier = "req.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "notice"
+qualifier = "request.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "warning"
+receiver = "Logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "warning"
+qualifier = "req.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "warning"
+qualifier = "request.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "error"
+receiver = "Logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "error"
+qualifier = "req.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "error"
+qualifier = "request.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "critical"
+receiver = "Logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "critical"
+qualifier = "req.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "critical"
+qualifier = "request.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "log"
+receiver = "Logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "log"
+qualifier = "req.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "log"
+qualifier = "request.logger"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "NSLog"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Int"
+
+[[sanitizers]]
+kind = "call"
+name = "Int8"
+
+[[sanitizers]]
+kind = "call"
+name = "Int16"
+
+[[sanitizers]]
+kind = "call"
+name = "Int32"
+
+[[sanitizers]]
+kind = "call"
+name = "Int64"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt8"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt16"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt32"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt64"
+
+[[sanitizers]]
+kind = "call"
+name = "Double"
+
+[[sanitizers]]
+kind = "call"
+name = "Float"
+
+[[sanitizers]]
+kind = "call"
+name = "Bool"

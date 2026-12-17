@@ -69,7 +69,7 @@ impl BuildModelReader for NodeBuildReader {
                 });
             }
         }
-        Ok(BuildModel { declarations, tools: package_manager(&manifest, &source, &shown) })
+        Ok(BuildModel { declarations, tools: package_manager(&manifest, &source, &shown), ..BuildModel::default() })
     }
 }
 

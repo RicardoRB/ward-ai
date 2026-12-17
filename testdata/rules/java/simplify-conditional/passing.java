@@ -5,3 +5,8 @@ final class Types {
     }
   }
 }
+
+final class QuotedJavaSimplifyConditional {
+  // if (value != null && value instanceof String) {
+  private String quoted = "if (value != null && value instanceof String) {";
+}

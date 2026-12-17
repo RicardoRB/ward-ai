@@ -14,6 +14,11 @@ name: Rust package
 
 on:
   workflow_call:
+    inputs:
+      platforms:
+        description: The platforms to build, separated by spaces; empty builds all six.
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -22,18 +27,42 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # The six targets, narrowed to `inputs.platforms` when it names some.
+  targets:
+    runs-on: ubuntu-24.04
+    outputs:
+      include: ${{ steps.targets.outputs.include }}
+    steps:
+      - name: Choose the targets
+        id: targets
+        env:
+          PLATFORMS: ${{ inputs.platforms }}
+        run: |
+          set -euo pipefail
+          all='[
+            {"os": "ubuntu-24.04", "platform": "linux-x86_64", "target": "x86_64-unknown-linux-musl", "zig": true},
+            {"os": "ubuntu-24.04", "platform": "linux-aarch64", "target": "aarch64-unknown-linux-musl", "zig": true},
+            {"os": "macos-15", "platform": "macos-aarch64", "target": "aarch64-apple-darwin", "zig": false},
+            {"os": "macos-15", "platform": "macos-x86_64", "target": "x86_64-apple-darwin", "zig": false},
+            {"os": "windows-2025", "platform": "windows-x86_64", "target": "x86_64-pc-windows-msvc", "zig": false},
+            {"os": "windows-11-arm", "platform": "windows-aarch64", "target": "aarch64-pc-windows-msvc", "zig": false}
+          ]'
+          include=$(jq -c --arg wanted "$PLATFORMS" \
+            '($wanted | split(" ") | map(select(length > 0))) as $w
+             | if ($w | length) == 0 then . else map(select(.platform as $p | $w | index($p))) end' <<< "$all")
+          if [ "$include" = "[]" ]; then
+            echo "::error::No target matches the platforms '$PLATFORMS'"
+            exit 1
+          fi
+          echo "include=$include" >> "$GITHUB_OUTPUT"
+
   package:
     name: package (${{ matrix.platform }})
+    needs: targets
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-24.04, platform: linux-x86_64, target: x86_64-unknown-linux-musl, zig: true }
-          - { os: ubuntu-24.04, platform: linux-aarch64, target: aarch64-unknown-linux-musl, zig: true }
-          - { os: macos-15, platform: macos-aarch64, target: aarch64-apple-darwin, zig: false }
-          - { os: macos-15, platform: macos-x86_64, target: x86_64-apple-darwin, zig: false }
-          - { os: windows-2025, platform: windows-x86_64, target: x86_64-pc-windows-msvc, zig: false }
-          - { os: windows-11-arm, platform: windows-aarch64, target: aarch64-pc-windows-msvc, zig: false }
+        include: ${{ fromJSON(needs.targets.outputs.include) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5

@@ -1,0 +1,251 @@
+# The sources of sources.toml without the request url: the request line of an HTTP server cannot hold a raw CR or LF (the parser rejects them), so the url cannot forge a log record.
+# Taint sources of TypeScript and JavaScript: Express request members and browser inputs.
+# A typed request (req: Request from express) names the Express receiver; an untyped one matches
+# by its name, through the qualifiers req and request.
+
+# A request member destructured in the parameter list: ({ params }: Request) => ...
+[[sources]]
+kind = "parameter"
+name = "express-request"
+
+[[sources]]
+kind = "member"
+name = "query"
+qualifier = "req"
+
+[[sources]]
+kind = "member"
+name = "query"
+qualifier = "request"
+
+[[sources]]
+kind = "member"
+name = "query"
+receiver = "express.Request"
+
+[[sources]]
+kind = "member"
+name = "params"
+qualifier = "req"
+
+[[sources]]
+kind = "member"
+name = "params"
+qualifier = "request"
+
+[[sources]]
+kind = "member"
+name = "params"
+receiver = "express.Request"
+
+[[sources]]
+kind = "member"
+name = "body"
+qualifier = "req"
+
+[[sources]]
+kind = "member"
+name = "body"
+qualifier = "request"
+
+[[sources]]
+kind = "member"
+name = "body"
+receiver = "express.Request"
+
+[[sources]]
+kind = "member"
+name = "headers"
+qualifier = "req"
+
+[[sources]]
+kind = "member"
+name = "headers"
+qualifier = "request"
+
+[[sources]]
+kind = "member"
+name = "headers"
+receiver = "express.Request"
+
+[[sources]]
+kind = "member"
+name = "cookies"
+qualifier = "req"
+
+[[sources]]
+kind = "member"
+name = "cookies"
+qualifier = "request"
+
+[[sources]]
+kind = "member"
+name = "cookies"
+receiver = "express.Request"
+
+[[sources]]
+kind = "member"
+name = "path"
+qualifier = "=req"
+
+[[sources]]
+kind = "member"
+name = "path"
+qualifier = "=request"
+
+[[sources]]
+kind = "member"
+name = "path"
+receiver = "express.Request"
+
+[[sources]]
+kind = "member"
+name = "originalUrl"
+qualifier = "req"
+
+[[sources]]
+kind = "member"
+name = "originalUrl"
+qualifier = "request"
+
+[[sources]]
+kind = "member"
+name = "originalUrl"
+receiver = "express.Request"
+
+[[sources]]
+kind = "member"
+name = "argv"
+qualifier = "process"
+
+[[sources]]
+kind = "member"
+name = "search"
+qualifier = "location"
+
+[[sources]]
+kind = "member"
+name = "search"
+qualifier = "window.location"
+
+[[sources]]
+kind = "member"
+name = "hash"
+qualifier = "location"
+
+[[sources]]
+kind = "member"
+name = "hash"
+qualifier = "window.location"
+
+[[sources]]
+kind = "member"
+name = "href"
+qualifier = "location"
+
+[[sources]]
+kind = "member"
+name = "href"
+qualifier = "window.location"
+
+[[sources]]
+kind = "member"
+name = "URL"
+qualifier = "document"
+
+[[sources]]
+kind = "member"
+name = "referrer"
+qualifier = "document"
+
+[[sources]]
+kind = "member"
+name = "cookie"
+qualifier = "document"
+
+# Stored data: the rows that an ORM reads hold what users wrote into the database earlier, so a
+# value read from a row is untrusted like a request member (a second-order flow). The names are the
+# read methods of Sequelize (findByPk, findOne, findAll, findAndCountAll, findOrCreate), TypeORM
+# (findOneBy, findBy, findOneOrFail, findOneByOrFail, findAndCount, findOne) and Prisma
+# (findUnique, findFirst, findMany and their OrThrow forms); Mongoose shares findOne.
+
+[[sources]]
+kind = "call"
+name = "findByPk"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findOne"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findAll"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findAndCountAll"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findOrCreate"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findOneBy"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findBy"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findOneOrFail"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findOneByOrFail"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findAndCount"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findUnique"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findUniqueOrThrow"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findFirst"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findFirstOrThrow"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+[[sources]]
+kind = "call"
+name = "findMany"
+assumed = "a row that an ORM reads is assumed to hold what a user stored"
+
+# The condition of a ternary and a comparison decide a branch or a boolean: no operand is part of
+# the value (the lowering names such a span <test>).
+[[sanitizers]]
+kind = "call"
+name = "<test>"

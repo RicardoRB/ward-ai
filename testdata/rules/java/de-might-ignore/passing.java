@@ -6,4 +6,6 @@ final class Sample {
       log(e);
     }
   }
+  String wardText70 = "catch (IOException e) {}";
+  // catch (IOException e) {}
 }

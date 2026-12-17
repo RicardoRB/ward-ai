@@ -10,7 +10,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?createHash\([\"\x27`](?i:md2|md4|md5|sha-?1)[\"\x27`]\)$|^(?:\w+\.)*subtle\.digest\([\"\x27`](?i:sha-?1)[\"\x27`],(?:[^()]|\([^()]*\))*\)$'
+shape = [
+  "(singleExpression (| #createHash (singleExpression identifier '.' #createHash)) (arguments '(' (argument StringLiteral/^[\"'](?i:md2|md4|md5|sha-?1)[\"']$/) ')'))",
+  "(singleExpression (| (singleExpression #subtle '.' #digest) (singleExpression (singleExpression _ '.' #subtle) '.' #digest)) (arguments '(' (argument StringLiteral/^[\"'](?i:sha-?1)[\"']$/) ..))",
+]
 message = "MD2, MD4, MD5 and SHA-1 are broken for integrity and signatures; use SHA-256 or stronger"
 '''
 
@@ -24,7 +27,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?createHash\([\"\x27`](?i:md2|md4|md5|sha-?1)[\"\x27`]\)$|^(?:\w+\.)*subtle\.digest\([\"\x27`](?i:sha-?1)[\"\x27`],(?:[^()]|\([^()]*\))*\)$'
+shape = [
+  "(singleExpression (| #createHash (singleExpression identifier '.' #createHash)) (arguments '(' (argumentList (argument StringLiteral/^[\"'](?i:md2|md4|md5|sha-?1)[\"']$/)) ')'))",
+  "(singleExpression (| (singleExpression #subtle '.' #digest) (singleExpression (singleExpression _ '.' #subtle) '.' #digest)) (arguments '(' (argumentList (argument StringLiteral/^[\"'](?i:sha-?1)[\"']$/) ..) ')'))",
+]
 message = "MD2, MD4, MD5 and SHA-1 are broken for integrity and signatures; use SHA-256 or stronger"
 '''
 
@@ -38,7 +44,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?create(?:Cipher|Cipheriv|Decipher|Decipheriv)\([\"\x27`](?i:des|des-[\w-]+|des3|rc2|rc2-[\w-]+|rc4|rc4-[\w-]+|bf|bf-[\w-]+|blowfish)[\"\x27`],(?:[^()]|\([^()]*\))*\)$'
+shape = [
+  "(singleExpression (| #createCipher|createCipheriv|createDecipher|createDecipheriv (singleExpression identifier '.' #createCipher|createCipheriv|createDecipher|createDecipheriv)) (arguments '(' (argument StringLiteral/^[\"'](?i:des|des-[\\w-]+|des3|rc2|rc2-[\\w-]+|rc4|rc4-[\\w-]+|bf|bf-[\\w-]+|blowfish)[\"']$/) ..))",
+]
 message = "DES, 3DES, RC2, RC4 and Blowfish are broken or too weak; use aes-256-gcm"
 '''
 
@@ -52,7 +60,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?create(?:Cipher|Cipheriv|Decipher|Decipheriv)\([\"\x27`](?i:des|des-[\w-]+|des3|rc2|rc2-[\w-]+|rc4|rc4-[\w-]+|bf|bf-[\w-]+|blowfish)[\"\x27`],(?:[^()]|\([^()]*\))*\)$'
+shape = [
+  "(singleExpression (| #createCipher|createCipheriv|createDecipher|createDecipheriv (singleExpression identifier '.' #createCipher|createCipheriv|createDecipher|createDecipheriv)) (arguments '(' (argumentList (argument StringLiteral/^[\"'](?i:des|des-[\\w-]+|des3|rc2|rc2-[\\w-]+|rc4|rc4-[\\w-]+|bf|bf-[\\w-]+|blowfish)[\"']$/) ..) ')'))",
+]
 message = "DES, 3DES, RC2, RC4 and Blowfish are broken or too weak; use aes-256-gcm"
 '''
 
@@ -66,7 +76,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?create(?:Cipher|Cipheriv|Decipher|Decipheriv)\([\"\x27`][\w-]*-(?i:ecb)[\"\x27`],(?:[^()]|\([^()]*\))*\)$'
+shape = [
+  "(singleExpression (| #createCipher|createCipheriv|createDecipher|createDecipheriv (singleExpression identifier '.' #createCipher|createCipheriv|createDecipher|createDecipheriv)) (arguments '(' (argument StringLiteral/^[\"'][\\w-]*-(?i:ecb)[\"']$/) ..))",
+]
 message = "ECB mode encrypts equal blocks to equal output; use aes-256-gcm"
 '''
 
@@ -80,7 +92,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?create(?:Cipher|Cipheriv|Decipher|Decipheriv)\([\"\x27`][\w-]*-(?i:ecb)[\"\x27`],(?:[^()]|\([^()]*\))*\)$'
+shape = [
+  "(singleExpression (| #createCipher|createCipheriv|createDecipher|createDecipheriv (singleExpression identifier '.' #createCipher|createCipheriv|createDecipher|createDecipheriv)) (arguments '(' (argumentList (argument StringLiteral/^[\"'][\\w-]*-(?i:ecb)[\"']$/) ..) ')'))",
+]
 message = "ECB mode encrypts equal blocks to equal output; use aes-256-gcm"
 '''
 
@@ -94,7 +108,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?create(?:Cipheriv|Decipheriv)\(.*,(?:"[^"]*"|\x27[^\x27]*\x27|Buffer\.alloc\(\d+\)|Buffer\.from\([\"\x27`][^"\x27]*[\"\x27`](?:,[\"\x27`]\w+[\"\x27`])?\))(?:,\{[^{}]*\})?\)$'
+shape = [
+  "(singleExpression (| #createCipheriv|createDecipheriv (singleExpression identifier '.' #createCipheriv|createDecipheriv)) (arguments '(' (argument _) ',' (argument _) ',' (argument (| StringLiteral (singleExpression (singleExpression #Buffer '.' #alloc) (arguments '(' (argument DecimalLiteral) ')')) (singleExpression (singleExpression #Buffer '.' #from) (| (arguments '(' (argument StringLiteral) ')') (arguments '(' (argument StringLiteral) ',' (argument StringLiteral) ')'))))) ')'))",
+  "(singleExpression (| #createCipheriv|createDecipheriv (singleExpression identifier '.' #createCipheriv|createDecipheriv)) (arguments '(' (argument _) ',' (argument _) ',' (argument (| StringLiteral (singleExpression (singleExpression #Buffer '.' #alloc) (arguments '(' (argument DecimalLiteral) ')')) (singleExpression (singleExpression #Buffer '.' #from) (| (arguments '(' (argument StringLiteral) ')') (arguments '(' (argument StringLiteral) ',' (argument StringLiteral) ')'))))) ',' (argument objectLiteral) ')'))",
+]
 message = "a fixed initialization vector repeats across messages and leaks patterns; use crypto.randomBytes for each message"
 '''
 
@@ -108,7 +125,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?create(?:Cipheriv|Decipheriv)\(.*,(?:"[^"]*"|\x27[^\x27]*\x27|Buffer\.alloc\(\d+\)|Buffer\.from\([\"\x27`][^"\x27]*[\"\x27`](?:,[\"\x27`]\w+[\"\x27`])?\))(?:,\{[^{}]*\})?\)$'
+shape = [
+  "(singleExpression (| #createCipheriv|createDecipheriv (singleExpression identifier '.' #createCipheriv|createDecipheriv)) (arguments '(' (argumentList (argument _) ',' (argument _) ',' (argument (| StringLiteral (singleExpression (singleExpression #Buffer '.' #alloc) (arguments '(' (argumentList (argument DecimalLiteral)) ')')) (singleExpression (singleExpression #Buffer '.' #from) (| (arguments '(' (argumentList (argument StringLiteral)) ')') (arguments '(' (argumentList (argument StringLiteral) ',' (argument StringLiteral)) ')')))))) ')'))",
+  "(singleExpression (| #createCipheriv|createDecipheriv (singleExpression identifier '.' #createCipheriv|createDecipheriv)) (arguments '(' (argumentList (argument _) ',' (argument _) ',' (argument (| StringLiteral (singleExpression (singleExpression #Buffer '.' #alloc) (arguments '(' (argumentList (argument DecimalLiteral)) ')')) (singleExpression (singleExpression #Buffer '.' #from) (| (arguments '(' (argumentList (argument StringLiteral)) ')') (arguments '(' (argumentList (argument StringLiteral) ',' (argument StringLiteral)) ')'))))) ',' (argument objectLiteral)) ')'))",
+]
 message = "a fixed initialization vector repeats across messages and leaks patterns; use crypto.randomBytes for each message"
 '''
 
@@ -122,7 +142,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?generateKeyPair(?:Sync)?\([\"\x27`]rsa[\"\x27`],\{[^{}]*modulusLength:(?:512|768|1024|1536)\b[^{}]*\}(?:,(?:[^()]|\([^()]*\))*)?\)$'
+shape = [
+  "(singleExpression (| #generateKeyPair|generateKeyPairSync (singleExpression identifier '.' #generateKeyPair|generateKeyPairSync)) (arguments '(' (argument StringLiteral/^[\"']rsa[\"']$/) ',' (argument (objectLiteral .. (propertyAssignment #modulusLength ':' DecimalLiteral/^(?:512|768|1024|1536)$/) ..)) ..))",
+]
 message = "an RSA key of 1536 bits or fewer is too short; use at least 2048 bits"
 '''
 
@@ -136,7 +158,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?generateKeyPair(?:Sync)?\([\"\x27`]rsa[\"\x27`],\{[^{}]*modulusLength:(?:512|768|1024|1536)\b[^{}]*\}(?:,(?:[^()]|\([^()]*\))*)?\)$'
+shape = [
+  "(singleExpression (| #generateKeyPair|generateKeyPairSync (singleExpression identifier '.' #generateKeyPair|generateKeyPairSync)) (arguments '(' (argumentList (argument StringLiteral/^[\"']rsa[\"']$/) ',' (argument (objectLiteral .. (propertyAssignment #modulusLength ':' DecimalLiteral/^(?:512|768|1024|1536)$/) ..)) ..) ')'))",
+]
 message = "an RSA key of 1536 bits or fewer is too short; use at least 2048 bits"
 '''
 
@@ -150,7 +174,17 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variableDeclaration", "propertyAssignment", "functionDeclaration", "methodDefinition", "fieldDefinition", "singleExpression"]
-text = '(?s)^(?:\w+\s+|\*\s*)*[\w$.]*(?:(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\w*)?(?:Id|ID|_id)(?![a-z]))[\w$]*\s*[=:(].*?Math\.random\(\)'
+shape = [
+  "(variableDeclaration Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+  "(propertyAssignment Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ ':' (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))))",
+  "(singleExpression (^ Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/) '=' (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))))",
+  "(functionDeclaration 'function' Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+  "(functionDeclaration 'async' 'function' Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+  "(methodDefinition Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+  "(methodDefinition 'async' Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+  "(fieldDefinition Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+  "(propertyMemberDeclaration .. Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+]
 message = "Math.random is predictable and this name holds a token, key, secret, password, salt, nonce, session, csrf, auth, reset or one-time value; use crypto.randomBytes or crypto.randomUUID"
 '''
 
@@ -164,7 +198,17 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variableDeclaration", "propertyAssignment", "functionDeclaration", "propertyMemberDeclaration", "singleExpression"]
-text = '(?s)^(?:\w+\s+|\*\s*)*[\w$.]*(?:(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\w*)?(?:Id|ID|_id)(?![a-z]))[\w$]*\s*[=:(].*?Math\.random\(\)'
+shape = [
+  "(variableDeclaration Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+  "(propertyAssignment Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ ':' (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))))",
+  "(singleExpression (^ Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/) '=' (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))))",
+  "(functionDeclaration 'function' Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+  "(functionDeclaration 'async' 'function' Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+  "(methodDefinition Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+  "(methodDefinition 'async' Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+  "(fieldDefinition Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+  "(propertyMemberDeclaration .. Identifier/(?i:token|secret|passw(?:or)?d|salt|nonce|session|csrf|uuid)|[Kk]ey(?![a-z])|KEY|(?:[Aa]uth|[Rr]eset|[Oo]tp)(?:[A-Z_]\\w*)?(?:Id|ID|_id)(?![a-z])/ .. (^ (singleExpression (singleExpression #Math '.' #random) (arguments '(' ')'))) ..)",
+]
 message = "Math.random is predictable and this name holds a token, key, secret, password, salt, nonce, session, csrf, auth, reset or one-time value; use crypto.randomBytes or crypto.randomUUID"
 '''
 
@@ -178,7 +222,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["functionBody"]
-text = '^(?!.*\.final\()(?!.*return(?:\w+\.)?create)(?=.*\.update\().*\bcreate(?:Cipheriv|Decipheriv)\([\"\x27`][\w-]*(?i:-gcm|-ccm|-ocb|chacha20-poly1305)[\"\x27`]'
+shape = [
+  "(& (^ (singleExpression (| #createCipheriv|createDecipheriv (singleExpression identifier '.' #createCipheriv|createDecipheriv)) (arguments '(' (argument StringLiteral/^[\"'][\\w-]*(?i:-gcm|-ccm|-ocb|chacha20-poly1305)[\"']$/) ..))) (^ (singleExpression (singleExpression _ '.' #update) arguments)) (! (^ (singleExpression (singleExpression _ '.' #final) arguments))) (! (^ (returnStatement 'return' (expressionSequence (singleExpression (| #createCipheriv|createDecipheriv (singleExpression identifier '.' #createCipheriv|createDecipheriv)) arguments)) ..))))",
+]
 message = "this authenticated cipher is never finished: the authentication tag is checked only by final(), so call it and handle its error"
 '''
 
@@ -192,7 +238,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?create(?:Cipheriv|Decipheriv)\([\"\x27`][\w-]*-gcm[\"\x27`],.*\bauthTagLength:(?:[0-9]|1[01])\b.*\)$|^(?:\w+\.)?createDecipheriv\([\"\x27`][\w-]*-gcm[\"\x27`],(?:[^,(){}]|\([^()]*\))+,(?:[^,(){}]|\([^()]*\))+(?:,\{(?:(?!authTagLength)[^{}])*\})?\)$'
+shape = [
+  "(& (singleExpression (| #createCipheriv|createDecipheriv (singleExpression identifier '.' #createCipheriv|createDecipheriv)) (arguments '(' (argument StringLiteral/^[\"'][\\w-]*-gcm[\"']$/) ..)) (^ (propertyAssignment #authTagLength ':' DecimalLiteral/^(?:[0-9]|1[01])$/)))",
+  "(singleExpression (| #createDecipheriv (singleExpression identifier '.' #createDecipheriv)) (arguments '(' (argument StringLiteral/^[\"'][\\w-]*-gcm[\"']$/) ',' (argument _) ',' (argument _) ')'))",
+  "(singleExpression (| #createDecipheriv (singleExpression identifier '.' #createDecipheriv)) (arguments '(' (argument StringLiteral/^[\"'][\\w-]*-gcm[\"']$/) ',' (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #authTagLength)))) ')'))",
+]
 message = "a GCM tag shorter than 12 bytes, or a decipher that accepts any length, makes forgery cheap; pass authTagLength: 16"
 '''
 
@@ -206,7 +256,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?argon2\.hash\(.*,\{[^{}]*(?:\bmemoryCost:(?:\d{1,4}|1[0-8]\d{3}|19[0-3]\d{2}|194[0-4]\d|1945[0-5]|2\*\*(?:\d|1[0-3]))(?![\d*])|\btimeCost:[01]\b)[^{}]*\}\)$'
+shape = [
+  "(singleExpression (singleExpression (| #argon2 (singleExpression identifier '.' #argon2)) '.' #hash) (arguments '(' (argument _) ',' (argument (& objectLiteral (^ (| (propertyAssignment #memoryCost ':' DecimalLiteral/^(?:\\d{1,4}|1[0-8]\\d{3}|19[0-3]\\d{2}|194[0-4]\\d|1945[0-5])$/) (propertyAssignment #memoryCost ':' (singleExpression DecimalLiteral/^2$/ '**' DecimalLiteral/^(?:\\d|1[0-3])$/)) (propertyAssignment #timeCost ':' DecimalLiteral/^[01]$/))))) ')'))",
+]
 message = "these Argon2 parameters are too cheap to slow password guessing; use at least 19456 KiB of memory and a timeCost of 2"
 '''
 
@@ -220,7 +272,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["functionBody"]
-text = '^(?!.*\.final\()(?!.*return(?:\w+\.)?create)(?=.*\.update\().*\bcreate(?:Cipheriv|Decipheriv)\([\"\x27`][\w-]*(?i:-gcm|-ccm|-ocb|chacha20-poly1305)[\"\x27`]'
+shape = [
+  "(& (^ (singleExpression (| #createCipheriv|createDecipheriv (singleExpression identifier '.' #createCipheriv|createDecipheriv)) (arguments '(' (argumentList (argument StringLiteral/^[\"'][\\w-]*(?i:-gcm|-ccm|-ocb|chacha20-poly1305)[\"']$/) ..) ')'))) (^ (singleExpression (singleExpression _ '.' #update) arguments)) (! (^ (singleExpression (singleExpression _ '.' #final) arguments))) (! (^ (returnStatement 'return' (expressionSequence (singleExpression (| #createCipheriv|createDecipheriv (singleExpression identifier '.' #createCipheriv|createDecipheriv)) arguments)) ..))))",
+]
 message = "this authenticated cipher is never finished: the authentication tag is checked only by final(), so call it and handle its error"
 '''
 
@@ -234,7 +288,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?create(?:Cipheriv|Decipheriv)\([\"\x27`][\w-]*-gcm[\"\x27`],.*\bauthTagLength:(?:[0-9]|1[01])\b.*\)$|^(?:\w+\.)?createDecipheriv\([\"\x27`][\w-]*-gcm[\"\x27`],(?:[^,(){}]|\([^()]*\))+,(?:[^,(){}]|\([^()]*\))+(?:,\{(?:(?!authTagLength)[^{}])*\})?\)$'
+shape = [
+  "(& (singleExpression (| #createCipheriv|createDecipheriv (singleExpression identifier '.' #createCipheriv|createDecipheriv)) (arguments '(' (argumentList (argument StringLiteral/^[\"'][\\w-]*-gcm[\"']$/) ..) ')')) (^ (propertyAssignment #authTagLength ':' DecimalLiteral/^(?:[0-9]|1[01])$/)))",
+  "(singleExpression (| #createDecipheriv (singleExpression identifier '.' #createDecipheriv)) (arguments '(' (argumentList (argument StringLiteral/^[\"'][\\w-]*-gcm[\"']$/) ',' (argument _) ',' (argument _)) ')'))",
+  "(singleExpression (| #createDecipheriv (singleExpression identifier '.' #createDecipheriv)) (arguments '(' (argumentList (argument StringLiteral/^[\"'][\\w-]*-gcm[\"']$/) ',' (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #authTagLength))))) ')'))",
+]
 message = "a GCM tag shorter than 12 bytes, or a decipher that accepts any length, makes forgery cheap; pass authTagLength: 16"
 '''
 
@@ -248,6 +306,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)?argon2\.hash\(.*,\{[^{}]*(?:\bmemoryCost:(?:\d{1,4}|1[0-8]\d{3}|19[0-3]\d{2}|194[0-4]\d|1945[0-5]|2\*\*(?:\d|1[0-3]))(?![\d*])|\btimeCost:[01]\b)[^{}]*\}\)$'
+shape = [
+  "(singleExpression (singleExpression (| #argon2 (singleExpression identifier '.' #argon2)) '.' #hash) (arguments '(' (argumentList (argument _) ',' (argument (& objectLiteral (^ (| (propertyAssignment #memoryCost ':' DecimalLiteral/^(?:\\d{1,4}|1[0-8]\\d{3}|19[0-3]\\d{2}|194[0-4]\\d|1945[0-5])$/) (propertyAssignment #memoryCost ':' (singleExpression DecimalLiteral/^2$/ '**' DecimalLiteral/^(?:\\d|1[0-3])$/)) (propertyAssignment #timeCost ':' DecimalLiteral/^[01]$/)))))) ')'))",
+]
 message = "these Argon2 parameters are too cheap to slow password guessing; use at least 19456 KiB of memory and a timeCost of 2"
 '''

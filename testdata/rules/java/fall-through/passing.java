@@ -36,3 +36,29 @@ final class Falls {
     return total;
   }
 }
+
+final class BranchesEnd {
+  int route(final int kind, final boolean flag) {
+    switch (kind) {
+      case 1:
+        if (flag) {
+          return 10;
+        } else {
+          log("other");
+          return 11;
+        }
+      case 2:
+        if (flag) {
+          throw new IllegalStateException();
+        } else if (kind > 5) {
+          return 3;
+        } else {
+          return 4;
+        }
+      default:
+        return 0;
+    }
+  }
+
+  void log(final String text) {}
+}

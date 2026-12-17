@@ -36,7 +36,9 @@ impl B<'_, '_> {
             "generic_type" => {
                 let k = ch(n);
                 self.segs(k[0], out);
-                out.last_mut().unwrap().targs = Some(k[1]);
+                if let Some(last) = out.last_mut() {
+                    last.targs = Some(k[1]);
+                }
             }
             // tree-sitter-java 0.23.5 has no `import module`: `module java.base` is an ERROR inside.
             "ERROR" => self.segs(ch(n)[0], out),
@@ -121,8 +123,12 @@ impl B<'_, '_> {
                 }
             }
             "array_type" => {
-                self.type_into(n.child_by_field_name("element").unwrap(), c);
-                self.dims(n.child_by_field_name("dimensions").unwrap(), c);
+                if let Some(element) = n.child_by_field_name("element") {
+                    self.type_into(element, c);
+                }
+                if let Some(dimensions) = n.child_by_field_name("dimensions") {
+                    self.dims(dimensions, c);
+                }
             }
             "integral_type" | "floating_point_type" | "boolean_type" => {
                 c.push(r("primitiveType", vec![self.t(n)]))

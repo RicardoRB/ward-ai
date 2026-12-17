@@ -6,3 +6,8 @@ final class Flags {
     return false;
   }
 }
+
+final class QuotedJavaSimplifyBooleanReturn {
+  // if (count > 0) {
+  private String quoted = "if (count > 0) {";
+}

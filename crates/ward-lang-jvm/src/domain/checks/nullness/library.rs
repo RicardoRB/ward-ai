@@ -2,8 +2,9 @@
 //! A call is matched by the simple name of its receiver's declared type, the method name and the
 //! argument count, so only a receiver that this file declares or names (such as `System`) is
 //! known; any other receiver is left alone.
-use super::flow::{Call, call};
+use super::flow::{CHECKS, Call, call};
 use super::model::{Method, Type};
+use super::regex_group;
 use super::syntax::{self, first, scan};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -107,7 +108,24 @@ pub(super) fn nullable(expression: &SyntaxNode, ty: &Type<'_>, method: &Method<'
         return false;
     }
     receiver_type(&found.receiver, ty, method)
-        .is_some_and(|receiver| returns_null(&receiver, &found) && !checked(&found, method))
+        .is_some_and(|receiver| {
+            returns_null(&receiver, &found)
+                && !named_class_package(&found)
+                && !checked(&found, method)
+                && !regex_group::required(&found, ty, method)
+        })
+}
+
+/// `Name.class.getPackage()` on a class literal of a named class: only array, primitive and `void`
+/// classes have no package (and since Java 9 the unnamed package is a `Package` too).
+fn named_class_package(found: &Call<'_>) -> bool {
+    let Some(name) = found.receiver.strip_suffix(".class") else {
+        return false;
+    };
+    found.name == "getPackage"
+        && !name.contains('[')
+        && name != "void"
+        && !super::calls::PRIMITIVES.contains(&name)
 }
 
 fn returns_null(receiver: &str, call: &Call<'_>) -> bool {
@@ -157,9 +175,19 @@ fn checked(found: &Call<'_>, method: &Method<'_>) -> bool {
 fn asks(other: &Call<'_>, found: &Call<'_>, written: &str) -> bool {
     let membership = ["containsKey", "containsValue", "contains"].contains(&other.name.as_str())
         && other.receiver == found.receiver;
-    let checks = ["requireNonNull", "nonNull", "isNull"].contains(&other.name.as_str())
+    // `computeIfAbsent(k, f)` and `put(k, value)` leave a mapping for `k`, so `get(k)` on the same
+    // map finds it, unless the function or the value can be null.
+    let stored = found.name == "get"
+        && other.receiver == found.receiver
+        && other.args.first().zip(found.args.first()).is_some_and(|(a, b)| text(a) == text(b))
+        && other.args.get(1).is_some_and(|value| !text(value).contains("null"))
+        && ["computeIfAbsent", "put"].contains(&other.name.as_str());
+    let checks = CHECKS.contains(&other.name.as_str())
         && other.args.first().is_some_and(|arg| text(arg) == written);
-    membership || checks
+    // `assertInstanceOf(type, value)` fails for a null value.
+    let instance = other.name == "assertInstanceOf"
+        && other.args.get(1).is_some_and(|arg| text(arg) == written);
+    membership || stored || checks || instance
 }
 
 /// The simple name, without type arguments, of the declared type of `name`: a local, a parameter,

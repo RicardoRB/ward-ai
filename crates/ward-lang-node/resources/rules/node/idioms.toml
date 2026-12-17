@@ -1,0 +1,417 @@
+# Idioms of TypeScript and JavaScript that read the syntax tree (issue #1088).
+
+[[rules]]
+id = "ward:typescript/no-negation-in-equality-check"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression '!' _) '==='|'!=='|'=='|'!=' _)",
+]
+not-shape = [
+  "(singleExpression _ _ (singleExpression '!' _))",
+  "(singleExpression (singleExpression '!' (singleExpression '!' _)) _ _)",
+]
+message = "the negation applies to the left operand only; write !(a === b) or a !== b"
+'''
+
+[[rules]]
+id = "ward:javascript/no-negation-in-equality-check"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression '!' _) '==='|'!=='|'=='|'!=' _)",
+]
+not-shape = [
+  "(singleExpression _ _ (singleExpression '!' _))",
+  "(singleExpression (singleExpression '!' (singleExpression '!' _)) _ _)",
+]
+message = "the negation applies to the left operand only; write !(a === b) or a !== b"
+'''
+
+[[rules]]
+id = "ward:typescript/use-number-namespace"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression #parseInt|parseFloat|NaN|Infinity)",
+]
+message = "use the Number namespace (Number.parseInt, Number.parseFloat, Number.NaN, Number.POSITIVE_INFINITY)"
+'''
+
+[[rules]]
+id = "ward:javascript/use-number-namespace"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression #parseInt|parseFloat|NaN|Infinity)",
+]
+message = "use the Number namespace (Number.parseInt, Number.parseFloat, Number.NaN, Number.POSITIVE_INFINITY)"
+'''
+
+[[rules]]
+id = "ward:typescript/use-numeric-separators"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["numericLiteral"]
+shape = [
+  "DecimalLiteral/^[0-9]{5,}(\\.[0-9]+)?$/",
+]
+message = "group the digits of a long number with numeric separators"
+'''
+
+[[rules]]
+id = "ward:javascript/use-numeric-separators"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["numericLiteral"]
+shape = [
+  "DecimalLiteral/^[0-9]{5,}(\\.[0-9]+)?$/",
+]
+message = "group the digits of a long number with numeric separators"
+'''
+
+[[rules]]
+id = "ward:typescript/use-consistent-builtin-instantiation"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #Array|Error|EvalError|RangeError|ReferenceError|SyntaxError|TypeError|URIError|AggregateError|Map|Set|WeakMap|WeakSet|WeakRef|Promise|Proxy|ArrayBuffer|SharedArrayBuffer|DataView|FinalizationRegistry|RegExp) arguments)",
+]
+message = "create the built-in object with new"
+'''
+
+[[rules]]
+id = "ward:javascript/use-consistent-builtin-instantiation"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #Array|Error|EvalError|RangeError|ReferenceError|SyntaxError|TypeError|URIError|AggregateError|Map|Set|WeakMap|WeakSet|WeakRef|Promise|Proxy|ArrayBuffer|SharedArrayBuffer|DataView|FinalizationRegistry|RegExp) arguments)",
+]
+message = "create the built-in object with new"
+'''
+
+[[rules]]
+id = "ward:typescript/use-explicit-length-check"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "singleExpression"]
+shape = [
+  "(ifStatement 'if' '(' (singleExpression _ '.' #length) ')' ..)",
+  "(singleExpression '!' (singleExpression _ '.' #length))",
+]
+message = "compare the length with a number instead of using it as a condition"
+'''
+
+[[rules]]
+id = "ward:javascript/use-explicit-length-check"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "singleExpression"]
+shape = [
+  "(ifStatement 'if' '(' (singleExpression _ '.' #length) ')' ..)",
+  "(singleExpression '!' (singleExpression _ '.' #length))",
+]
+message = "compare the length with a number instead of using it as a condition"
+'''
+
+[[rules]]
+id = "ward:typescript/use-node-assert-strict"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importStatement", "singleExpression"]
+shape = [
+  "(importStatement 'import' (^ StringLiteral/^[\"'](node:)?assert[\"']$/) ..)",
+  "(singleExpression (singleExpression (| #require 'require')) (arguments '(' (argument (literal StringLiteral/^[\"'](node:)?assert[\"']$/)) ')'))",
+]
+message = "import the strict mode of the assert module (node:assert/strict)"
+'''
+
+[[rules]]
+id = "ward:javascript/use-node-assert-strict"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importStatement", "singleExpression"]
+shape = [
+  "(importStatement 'import' (^ StringLiteral/^[\"'](node:)?assert[\"']$/) ..)",
+  "(singleExpression (singleExpression (| #require 'require')) (arguments '(' (argument (literal StringLiteral/^[\"'](node:)?assert[\"']$/)) ')'))",
+]
+message = "import the strict mode of the assert module (node:assert/strict)"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-regexp-exec"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #match) (arguments '(' (argument (literal RegularExpressionLiteral/^\\/.*\\/[dimsuvy]*$/)) ')'))",
+]
+message = "use RegExp#exec instead of String#match with a regular expression that has no g flag"
+'''
+
+[[rules]]
+id = "ward:typescript/use-regexp-test"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "singleExpression"]
+shape = [
+  "(ifStatement 'if' '(' (singleExpression (singleExpression _ '.' #match) (arguments '(' (argument (literal RegularExpressionLiteral)) ')')) ')' ..)",
+  "(ifStatement 'if' '(' (singleExpression (singleExpression (literal RegularExpressionLiteral) '.' #exec) (arguments ..)) ')' ..)",
+  "(singleExpression '!' (singleExpression (singleExpression _ '.' #match) (arguments '(' (argument (literal RegularExpressionLiteral)) ')')))",
+  "(singleExpression '!' (singleExpression (singleExpression (literal RegularExpressionLiteral) '.' #exec) (arguments ..)))",
+  "(singleExpression (singleExpression (singleExpression _ '.' #match) (arguments '(' (argument (literal RegularExpressionLiteral)) ')')) '?' _ ':' _)",
+  "(singleExpression (singleExpression (singleExpression (literal RegularExpressionLiteral) '.' #exec) (arguments ..)) '?' _ ':' _)",
+]
+message = "use RegExp#test when only the truth of the match matters"
+'''
+
+[[rules]]
+id = "ward:javascript/use-regexp-test"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifStatement", "singleExpression"]
+shape = [
+  "(ifStatement 'if' '(' (singleExpression (singleExpression _ '.' #match) (arguments '(' (argument (literal RegularExpressionLiteral)) ')')) ')' ..)",
+  "(ifStatement 'if' '(' (singleExpression (singleExpression (literal RegularExpressionLiteral) '.' #exec) (arguments ..)) ')' ..)",
+  "(singleExpression '!' (singleExpression (singleExpression _ '.' #match) (arguments '(' (argument (literal RegularExpressionLiteral)) ')')))",
+  "(singleExpression '!' (singleExpression (singleExpression (literal RegularExpressionLiteral) '.' #exec) (arguments ..)))",
+  "(singleExpression (singleExpression (singleExpression _ '.' #match) (arguments '(' (argument (literal RegularExpressionLiteral)) ')')) '?' _ ':' _)",
+  "(singleExpression (singleExpression (singleExpression (literal RegularExpressionLiteral) '.' #exec) (arguments ..)) '?' _ ':' _)",
+]
+message = "use RegExp#test when only the truth of the match matters"
+'''
+
+[[rules]]
+id = "ward:typescript/use-top-level-regex"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+ancestor-kinds = ["functionBody", "arrowFunctionBody"]
+ancestor-shape = [
+  "(functionBody ..)",
+  "(arrowFunctionBody ..)",
+]
+shape = [
+  "RegularExpressionLiteral",
+]
+message = "declare the regular expression at the top level of the module so that it is built once"
+'''
+
+[[rules]]
+id = "ward:javascript/use-top-level-regex"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+ancestor-kinds = ["functionBody", "arrowFunctionBody"]
+ancestor-shape = [
+  "(functionBody ..)",
+  "(arrowFunctionBody ..)",
+]
+shape = [
+  "RegularExpressionLiteral",
+]
+message = "declare the regular expression at the top level of the module so that it is built once"
+'''
+
+[[rules]]
+id = "ward:typescript/consistent-this"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration", "singleExpression"]
+shape = [
+  "(variableDeclaration !#that '=' 'this')",
+  "(singleExpression !#that '=' 'this')",
+]
+message = "name the alias of this \"that\""
+'''
+
+[[rules]]
+id = "ward:javascript/consistent-this"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration", "singleExpression"]
+shape = [
+  "(variableDeclaration !#that '=' 'this')",
+  "(singleExpression !#that '=' 'this')",
+]
+message = "name the alias of this \"that\""
+'''
+
+[[rules]]
+id = "ward:typescript/no-conditional-expect"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+ancestor-kinds = ["ifStatement", "catchProduction", "switchStatement", "functionBody", "arrowFunctionBody"]
+ancestor-shape = [
+  "(ifStatement ..)",
+  "(catchProduction ..)",
+  "(switchStatement ..)",
+]
+shape = [
+  "(singleExpression (singleExpression #expect) arguments)",
+]
+message = "an assertion in a branch may never run; assert unconditionally"
+'''
+
+[[rules]]
+id = "ward:javascript/no-conditional-expect"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+ancestor-kinds = ["ifStatement", "catchProduction", "switchStatement", "functionBody", "arrowFunctionBody"]
+ancestor-shape = [
+  "(ifStatement ..)",
+  "(catchProduction ..)",
+  "(switchStatement ..)",
+]
+shape = [
+  "(singleExpression (singleExpression #expect) arguments)",
+]
+message = "an assertion in a branch may never run; assert unconditionally"
+'''
+
+[[rules]]
+id = "ward:typescript/no-done-callback"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #it|test|beforeEach|afterEach|beforeAll|afterAll) (arguments '(' .. (argument (| (anonymousFunction 'function' '(' (formalParameterList (formalParameterArg (assignable #done|cb|callback)) ..) ')' ..) (anonymousFunction (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable #done|cb|callback)) ..) ')') ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable #done|cb|callback)) ..) ')') ..)) (anonymousFunction (arrowFunctionParameters #done|cb|callback) ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters #done|cb|callback) ..)))) ..  ')'))",
+  "(singleExpression (singleExpression #it|test|beforeEach|afterEach|beforeAll|afterAll) (arguments '(' (argumentList .. (argument (| (anonymousFunction 'function' '(' (formalParameterList (formalParameterArg (assignable #done|cb|callback)) ..) ')' ..) (anonymousFunction (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable #done|cb|callback)) ..) ')') ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable #done|cb|callback)) ..) ')') ..)) (anonymousFunction (arrowFunctionParameters #done|cb|callback) ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters #done|cb|callback) ..)))) ..) ')'))",
+]
+message = "return a promise or use async instead of a done callback"
+'''
+
+[[rules]]
+id = "ward:javascript/no-done-callback"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #it|test|beforeEach|afterEach|beforeAll|afterAll) (arguments '(' .. (argument (| (anonymousFunction 'function' '(' (formalParameterList (formalParameterArg (assignable #done|cb|callback)) ..) ')' ..) (anonymousFunction (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable #done|cb|callback)) ..) ')') ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable #done|cb|callback)) ..) ')') ..)) (anonymousFunction (arrowFunctionParameters #done|cb|callback) ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters #done|cb|callback) ..)))) ..  ')'))",
+  "(singleExpression (singleExpression #it|test|beforeEach|afterEach|beforeAll|afterAll) (arguments '(' (argumentList .. (argument (| (anonymousFunction 'function' '(' (formalParameterList (formalParameterArg (assignable #done|cb|callback)) ..) ')' ..) (anonymousFunction (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable #done|cb|callback)) ..) ')') ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable #done|cb|callback)) ..) ')') ..)) (anonymousFunction (arrowFunctionParameters #done|cb|callback) ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters #done|cb|callback) ..)))) ..) ')'))",
+]
+message = "return a promise or use async instead of a done callback"
+'''

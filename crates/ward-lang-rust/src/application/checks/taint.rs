@@ -9,8 +9,17 @@ pub fn rust_taint_spec(path: &str) -> Option<String> {
     let text = match path {
         "taint/rust/sources.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/sources.toml")),
         "taint/rust/ward-command-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-command-injection.toml")),
+        "taint/rust/ward-redirect.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-redirect.toml")),
+        "taint/rust/ward-regex-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-regex-injection.toml")),
+        "taint/rust/ward-ssrf.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-ssrf.toml")),
         "taint/rust/ward-path-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-path-injection.toml")),
         "taint/rust/ward-sql-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-sql-injection.toml")),
+        "taint/rust/ward-ldap-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-ldap-injection.toml")),
+        "taint/rust/ward-xpath-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-xpath-injection.toml")),
+        "taint/rust/ward-environment-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-environment-injection.toml")),
+        "taint/rust/ward-code-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-code-injection.toml")),
+        "taint/rust/ward-expression-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-expression-injection.toml")),
+        "taint/rust/ward-template-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-template-injection.toml")),
         _ => return None,
     };
     Some(text.to_owned())

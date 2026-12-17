@@ -24,3 +24,9 @@ class Holder {
         get() = 0
         set(_) = Unit
 }
+
+class NothingAdapter {
+    @ToJson fun toJson(writer: JsonWriter, unused: Nothing?) {
+        writer.nullValue()
+    }
+}

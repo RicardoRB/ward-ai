@@ -4,3 +4,8 @@ class Values {
     return s;
   }
 }
+
+final class QuotedJavaUselessStringValueOf {
+  // String s = "a" + String.valueOf(i);
+  private String quoted = "String s = \"a\" + String.valueOf(i);";
+}

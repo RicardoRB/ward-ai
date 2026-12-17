@@ -7,29 +7,33 @@
 
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).expect("a valid config pattern")
-}
-
-static IMPORT_HELPERS: LazyLock<JavaRegex> =
-    LazyLock::new(|| pattern("\"importHelpers\"\\s*:\\s*true"));
-static EXTENDS: LazyLock<JavaRegex> =
-    LazyLock::new(|| pattern("\"extends\"\\s*:\\s*(\\[[^\\]]*\\]|\"[^\"]*\")"));
-static PLUGINS: LazyLock<JavaRegex> =
-    LazyLock::new(|| pattern("\"plugins\"\\s*:\\s*\\[([^\\]]*)\\]"));
-static PLUGIN_NAME: LazyLock<JavaRegex> =
-    LazyLock::new(|| pattern("\"name\"\\s*:\\s*\"([^\"]+)\""));
-static JSX_IMPORT_SOURCE: LazyLock<JavaRegex> =
-    LazyLock::new(|| pattern("\"jsxImportSource\"\\s*:\\s*\"([^\"]+)\""));
+static IMPORT_HELPERS: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("\"importHelpers\"\\s*:\\s*true"));
+static EXTENDS: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("\"extends\"\\s*:\\s*(\\[[^\\]]*\\]|\"[^\"]*\")"));
+static PLUGINS: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("\"plugins\"\\s*:\\s*\\[([^\\]]*)\\]"));
+static PLUGIN_NAME: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("\"name\"\\s*:\\s*\"([^\"]+)\""));
+static JSX_IMPORT_SOURCE: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("\"jsxImportSource\"\\s*:\\s*\"([^\"]+)\""));
 /// The package of an Angular builder, as `"builder": "@angular/build:application"`.
-static BUILDER: LazyLock<JavaRegex> = LazyLock::new(|| pattern("\"builder\"\\s*:\\s*\"([^\":]+):"));
+static BUILDER: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("\"builder\"\\s*:\\s*\"([^\":]+):"));
+/// The packages a tsconfig `types` list names.
+static TYPES: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("\"types\"\\s*:\\s*\\[([^\\]]*)\\]"));
+/// The stylesheet at-rules that load a package: `@import "x"`, `@plugin "x"`, `@config "x"`.
+static STYLE_PACKAGE: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("@(?:import|plugin|config)\\s+(?:url\\()?[\"']([^\"']+)[\"']"));
+/// The module of an `import` line of an MDX document.
+static MDX_IMPORT: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("(?m)^import\\s[^\\n]*[\"']([^\"'\\n]+)[\"']"));
 /// A quoted value of a config.
-pub(super) static QUOTED: LazyLock<JavaRegex> = LazyLock::new(|| pattern("[\"']([^\"'\\s]+)[\"']"));
+pub(super) static QUOTED: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("[\"']([^\"'\\s]+)[\"']"));
 /// A gate command string in `ward.toml`, as `command = "npx astro check"`.
-static GATE_COMMAND: LazyLock<JavaRegex> =
-    LazyLock::new(|| pattern("command\\s*=\\s*\"([^\"]*)\""));
+static GATE_COMMAND: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("command\\s*=\\s*\"([^\"]*)\""));
 
 const ASTRO: &str = "astro";
 const CHECK: &str = "check";
@@ -54,6 +58,42 @@ pub fn add_tsconfig(text: &str, implied: &mut BTreeSet<String>) {
     if let Some(source) = first_group(&JSX_IMPORT_SOURCE, text) {
         add_packages(&[source], implied);
     }
+    add_tsconfig_types(text, implied);
+}
+
+/// Adds the packages whose types a tsconfig `types` list loads.
+pub fn add_tsconfig_types(text: &str, implied: &mut BTreeSet<String>) {
+    if let Some(list) = first_group(&TYPES, text) {
+        add_types(&all_matches(&QUOTED, &list), implied);
+    }
+}
+
+/// Adds each package whose types a tsconfig `types` list loads, and its `@types` package: the
+/// compiler reads both, though no file imports them.
+fn add_types(entries: &[String], implied: &mut BTreeSet<String>) {
+    for entry in entries {
+        let name = package_of(entry);
+        if name.is_empty() {
+            continue;
+        }
+        let typed = match name.strip_prefix('@').and_then(|scoped| scoped.split_once('/')) {
+            Some((scope, package)) => format!("@types/{scope}__{package}"),
+            None => format!("@types/{name}"),
+        };
+        implied.insert(typed);
+        implied.insert(name);
+    }
+}
+
+/// Adds the packages a stylesheet loads with `@import`, `@plugin` or `@config`.
+pub fn add_stylesheet(text: &str, implied: &mut BTreeSet<String>) {
+    let loaded = all_matches(&STYLE_PACKAGE, text);
+    add_packages(&loaded.into_iter().filter(|spec| !spec.contains(':')).collect::<Vec<_>>(), implied);
+}
+
+/// Adds the packages the `import` lines of an MDX document load.
+pub fn add_mdx(text: &str, implied: &mut BTreeSet<String>) {
+    add_packages(&all_matches(&MDX_IMPORT, text), implied);
 }
 
 /// Adds the package of each Angular builder a workspace config names.
@@ -61,7 +101,7 @@ pub fn add_angular(text: &str, implied: &mut BTreeSet<String>) {
     implied.extend(all_matches(&BUILDER, text).iter().map(|b| package_of(b)));
 }
 
-fn add_packages(specifiers: &[String], implied: &mut BTreeSet<String>) {
+pub(super) fn add_packages(specifiers: &[String], implied: &mut BTreeSet<String>) {
     implied.extend(
         specifiers
             .iter()
@@ -83,7 +123,7 @@ fn package_of(specifier: &str) -> String {
 }
 
 /// The first group of every match of `pattern` in `text`.
-pub(super) fn all_matches(pattern: &JavaRegex, text: &str) -> Vec<String> {
+pub(super) fn all_matches(pattern: &Builtin, text: &str) -> Vec<String> {
     pattern
         .captures_all(text)
         .iter()
@@ -91,7 +131,7 @@ pub(super) fn all_matches(pattern: &JavaRegex, text: &str) -> Vec<String> {
         .collect()
 }
 
-fn first_group(pattern: &JavaRegex, text: &str) -> Option<String> {
+fn first_group(pattern: &Builtin, text: &str) -> Option<String> {
     pattern.captures(text).map(|found| found.text(1).to_owned())
 }
 
@@ -132,6 +172,19 @@ mod tests {
         let mut angular = BTreeSet::new();
         add_angular(r#"{"builder": "@angular/build:application"}"#, &mut angular);
         assert!(angular.contains("@angular/build"));
+    }
+
+    #[test]
+    fn types_stylesheets_and_mdx_name_packages() {
+        let mut implied = BTreeSet::new();
+        add_tsconfig(r#"{"compilerOptions": {"types": ["node", "@vercel/og"]}}"#, &mut implied);
+        add_stylesheet("@import \"tailwindcss\";\n@plugin \"@tw/typography\";\n@import \"./local.css\";\n@import url(\"https://x.dev/a.css\");", &mut implied);
+        add_mdx("import { Tweet } from 'react-tweet'\n\nText import x from 'not-an-import'", &mut implied);
+        let names: Vec<&str> = implied.iter().map(String::as_str).collect();
+        assert_eq!(
+            names,
+            ["@tw/typography", "@types/node", "@types/vercel__og", "@vercel/og", "node", "react-tweet", "tailwindcss", "typescript"]
+        );
     }
 
     #[test]

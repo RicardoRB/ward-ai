@@ -10,5 +10,6 @@ presets = ["strict"]
 body = '''
 check = "handler-body"
 body = "continue"
+broad = true
 message = "try-except-continue; handle the error or log it"
 '''

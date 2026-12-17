@@ -4,7 +4,7 @@ use crate::domain::checks::kotlin::support::{expression, file_start, statements,
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, Visit, leaves, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const PROPERTY: &str = "propertyDeclaration";
@@ -17,15 +17,15 @@ const IDENTIFIER: &str = "simpleIdentifier";
 const PRIVATE: &str = "private";
 const NOT_PUBLIC: [&str; 3] = [PRIVATE, "protected", "internal"];
 
-static BACKING_NAME: LazyLock<JavaRegex> = LazyLock::new(|| pattern("_[a-z][a-zA-Z0-9]*"));
-static PASCAL_CASE: LazyLock<JavaRegex> = LazyLock::new(|| pattern("[A-Z][A-Za-z\\d]*"));
-static IDENTIFIER_OR_THIS: LazyLock<JavaRegex> =
+static BACKING_NAME: LazyLock<Builtin> = LazyLock::new(|| pattern("_[a-z][a-zA-Z0-9]*"));
+static PASCAL_CASE: LazyLock<Builtin> = LazyLock::new(|| pattern("[A-Z][A-Za-z\\d]*"));
+static IDENTIFIER_OR_THIS: LazyLock<Builtin> =
     LazyLock::new(|| pattern("this|[A-Za-z_][A-Za-z0-9_]*"));
-static TO_STRING_CALL: LazyLock<JavaRegex> =
+static TO_STRING_CALL: LazyLock<Builtin> =
     LazyLock::new(|| pattern("([A-Za-z_][A-Za-z0-9_]*)\\.toString\\(\\)"));
 
-fn pattern(text: &str) -> JavaRegex {
-    JavaRegex::new(text).expect("a valid built-in pattern")
+fn pattern(text: &str) -> Builtin {
+    Builtin::new(text)
 }
 
 fn of_kind<'a>(root: &'a SyntaxNode, kind: &str) -> Vec<Visit<'a>> {
@@ -335,13 +335,19 @@ impl RuleCheck for TrailingLambdaParenthesesCheck {
         let mut found = Vec::new();
         for visit in of_kind(root, "callSuffix") {
             for pair in visit.node.children.windows(2) {
-                if empty_arguments(&pair[0]) && pair[1].kind == "annotatedLambda" {
+                if empty_arguments(&pair[0]) && is_plain_lambda(&pair[1]) {
                     found.push(RuleMatch::at(pair[0].span, self.message.clone()));
                 }
             }
         }
         found
     }
+}
+
+/// A lambda without a leading name: the grammar reads a bare name before a lambda, as in the
+/// infix call `bind<T>() with singleton { }`, as an annotation of that lambda.
+fn is_plain_lambda(node: &SyntaxNode) -> bool {
+    node.kind == "annotatedLambda" && node.children.iter().all(|c| c.kind != "unescapedAnnotation")
 }
 
 fn empty_arguments(node: &SyntaxNode) -> bool {

@@ -346,30 +346,11 @@ impl B<'_, '_> {
         };
         let mut c = vec![head, self.t(a[1])];
         let items = &a[2..a.len() - 1];
-        let keyword = |x: &Node| {
-            kids(*x)
-                .first()
-                .is_some_and(|y| y.kind() == "keyword_pattern")
-        };
         let (mut pos, mut kw) = (Vec::new(), Vec::new());
         for (i, x) in items.iter().enumerate() {
             if x.kind() == "," {
-                let next_kw = items.get(i + 1).is_some_and(keyword);
-                let prev_kw = i > 0 && keyword(&items[i - 1]);
-                match (prev_kw, items.get(i + 1)) {
-                    (true, Some(_)) => kw.push(self.t(*x)),
-                    (false, Some(_)) if !next_kw => pos.push(self.t(*x)),
-                    _ => {
-                        if !pos.is_empty() {
-                            c.push(r("positional_patterns", std::mem::take(&mut pos)));
-                        }
-                        if !kw.is_empty() {
-                            c.push(r("keyword_patterns", std::mem::take(&mut kw)));
-                        }
-                        c.push(self.t(*x));
-                    }
-                }
-            } else if keyword(x) {
+                self.class_comma(items, i, (&mut pos, &mut kw), &mut c);
+            } else if is_keyword_item(x) {
                 let p = kids(kids(*x)[0]);
                 kw.push(r(
                     "keyword_pattern",
@@ -379,14 +360,26 @@ impl B<'_, '_> {
                 pos.push(self.pattern(*x));
             }
         }
-        if !pos.is_empty() {
-            c.push(r("positional_patterns", pos));
-        }
-        if !kw.is_empty() {
-            c.push(r("keyword_patterns", kw));
-        }
+        flush_class_items((&mut pos, &mut kw), &mut c);
         c.push(self.t(a[a.len() - 1]));
         r("class_pattern", c)
+    }
+
+    /// The comma at `items[i]` of a class pattern: it stays inside the list it separates, or ends
+    /// the lists before it.
+    fn class_comma(&self, items: &[Node], i: usize, lists: (&mut Vec<N>, &mut Vec<N>), c: &mut Vec<N>) {
+        let (pos, kw) = lists;
+        let next = items.get(i + 1);
+        let next_kw = next.is_some_and(is_keyword_item);
+        let prev_kw = i > 0 && is_keyword_item(&items[i - 1]);
+        match (prev_kw, next) {
+            (true, Some(_)) => kw.push(self.t(items[i])),
+            (false, Some(_)) if !next_kw => pos.push(self.t(items[i])),
+            _ => {
+                flush_class_items((pos, kw), c);
+                c.push(self.t(items[i]));
+            }
+        }
     }
 
     pub(super) fn maybe_star(&self, n: Node) -> N {
@@ -526,4 +519,19 @@ impl B<'_, '_> {
     }
 
     // ----- expressions
+}
+
+fn is_keyword_item(x: &Node) -> bool {
+    kids(*x).first().is_some_and(|y| y.kind() == "keyword_pattern")
+}
+
+/// Closes the pending positional and keyword lists of a class pattern as nodes of their own.
+fn flush_class_items(lists: (&mut Vec<N>, &mut Vec<N>), c: &mut Vec<N>) {
+    let (pos, kw) = lists;
+    if !pos.is_empty() {
+        c.push(r("positional_patterns", std::mem::take(pos)));
+    }
+    if !kw.is_empty() {
+        c.push(r("keyword_patterns", std::mem::take(kw)));
+    }
 }

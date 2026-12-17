@@ -109,3 +109,27 @@ def not_the_pytest_module(kind, pytest):
     else:
         pytest.fail("bad kind")
     return value
+
+
+def not_seeded(model):
+    previous = None
+    while previous is not None:
+        value = make()
+        previous = model.get(value)
+    return value
+
+
+def other_test(ready, other, items):
+    if ready:
+        later = items[0]
+    if other:
+        return later
+    return None
+
+
+def nested_same_test(ready, items):
+    if ready:
+        if items:
+            first = items[0]
+        return first
+    return None

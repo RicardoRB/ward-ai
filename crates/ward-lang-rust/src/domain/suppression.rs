@@ -3,29 +3,37 @@
 //! segment, with `_` for `-`) on the item that carries it, or on the whole module or file for an
 //! inner attribute. Test code (`#[cfg(test)]` items, also as a term of `cfg(all(..))`, `#[test]`
 //! functions, `tests.rs` files and files under a `tests` directory) is exempt from the rules that
-//! panic, print, index or glob-import on purpose there, and from the command and path injection
+//! panic, print, index, glob-import, forget values or use unsafe code on purpose there, from the safety documentation and the `Default` of a `pub`
+//! item that no crate can use, and from the command and path injection
 //! rules: a test runs the programs and reads the files that it names itself.
 use super::test_modules;
-use super::trees::text;
-use regex::Regex;
+use super::trees::{child, name, text};
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{AnalysisFinding, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{FindingSuppression, ProjectHides, SuppressionDeclared};
 
-static STRING: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#""(?:\\.|[^"\\])*""#).expect("string pattern"));
-static LEVEL: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^#!?\[(?:allow|expect)\((.*)\)\]$").expect("level pattern"));
-static TEST_ATTRIBUTE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^#\[(?:cfg\(test\)|(?:[A-Za-z_][A-Za-z_0-9]*::)*test(?:\(.*\))?)\]$")
-        .expect("test pattern")
+static STRING: LazyLock<StdBuiltin> =
+    LazyLock::new(|| StdBuiltin::new(r#""(?:\\.|[^"\\])*""#));
+static LEVEL: LazyLock<StdBuiltin> =
+    LazyLock::new(|| StdBuiltin::new(r"^#!?\[(?:allow|expect)\((.*)\)\]$"));
+static TEST_ATTRIBUTE: LazyLock<StdBuiltin> = LazyLock::new(|| {
+    StdBuiltin::new(r"^#\[(?:cfg\(test\)|(?:[A-Za-z_][A-Za-z_0-9]*::)*test(?:\(.*\))?)\]$")
 });
-static CFG_ALL: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^#\[cfg\(\s*all\((.*)\)\s*\)\]$").expect("cfg pattern"));
+static CFG_ALL: LazyLock<StdBuiltin> =
+    LazyLock::new(|| StdBuiltin::new(r"^#\[cfg\(\s*all\((.*)\)\s*\)\]$"));
 const TESTS_DIRECTORY: &str = "tests";
 const TESTS_FILE: &str = "tests.rs";
-const TEST_EXEMPT: [&str; 10] = [
+/// The lint of the output that a program file, a build script, an example or a binary, writes as its job.
+const PROGRAM_EXEMPT: [&str; 1] = ["print_stdout"];
+const PROGRAM_DIRECTORIES: [&str; 2] = ["examples", "bin"];
+const PROGRAM_FILES: [&str; 2] = ["build.rs", "main.rs"];
+const TEST_EXEMPT: [&str; 14] = [
+    "unsafe_code",
+    "missing_safety_doc",
+    "new_without_default",
+    "mem_forget",
     "unwrap_used",
     "expect_used",
     "panic",
@@ -57,13 +65,15 @@ struct Region {
 struct Declared {
     regions: Vec<Region>,
     test_file: bool,
+    program_file: bool,
 }
 
 impl SuppressionDeclared for Declared {
     fn hides(&self, rule_id: &str, span: &Span) -> bool {
         let lint = lint(rule_id);
         let exempt = TEST_EXEMPT.contains(&lint.as_str());
-        exempt && self.test_file
+        (exempt && self.test_file)
+            || (self.program_file && PROGRAM_EXEMPT.contains(&lint.as_str()))
             || self
                 .regions
                 .iter()
@@ -81,7 +91,9 @@ impl FindingSuppression for RustSuppression {
         // its parent, which this file cannot see; upgrade when a tests.rs that is not a test is
         // reported.
         let test_file = parts.contains(&TESTS_DIRECTORY) || parts.last() == Some(&TESTS_FILE);
-        Box::new(Declared { regions, test_file })
+        let program_file = parts.iter().any(|part| PROGRAM_DIRECTORIES.contains(part))
+            || parts.last().is_some_and(|last| PROGRAM_FILES.contains(last));
+        Box::new(Declared { regions, test_file, program_file })
     }
 
     fn project(&self, units: &[SourceUnit]) -> ProjectHides {
@@ -100,10 +112,21 @@ fn collect(node: &SyntaxNode, regions: &mut Vec<Region>) {
         .filter(|child| child.kind == "outerAttribute" || child.kind == "innerAttribute")
         .map(text)
         .collect();
-    if !attributes.is_empty() {
-        regions.push(region(&node.span, &attributes));
+    if !attributes.is_empty() || is_tests_module(node) {
+        let mut region = region(&node.span, &attributes);
+        region.test |= is_tests_module(node);
+        regions.push(region);
     }
     node.children.iter().for_each(|child| collect(child, regions));
+}
+
+/// An item that is a module named `tests`, such as one gated by `cfg(any(test, fuzzing))`.
+fn is_tests_module(node: &SyntaxNode) -> bool {
+    node.kind == "item"
+        && child(node, "visItem")
+            .and_then(|vis| child(vis, "module"))
+            .and_then(|module| child(module, "identifier"))
+            .is_some_and(|identifier| name(identifier) == "tests")
 }
 
 fn region(span: &Span, attributes: &[String]) -> Region {
@@ -161,11 +184,11 @@ fn lints_of(attribute: &str) -> BTreeSet<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{RustSuppression, lints_of, test_only_all};
+    use super::{Declared, RustSuppression, lints_of, test_only_all};
     use ward_analysis_api::domain::ir::{
-        AnalysisFinding, AnalysisLanguage, AnalysisSeverity, FindingDetail, SourceUnit,
+        AnalysisFinding, AnalysisLanguage, AnalysisSeverity, FindingDetail, SourceUnit, Span,
     };
-    use ward_analysis_api::domain::port::FindingSuppression;
+    use ward_analysis_api::domain::port::{FindingSuppression, SuppressionDeclared};
 
     fn finding(rule: &str, file: &str) -> AnalysisFinding {
         let detail = FindingDetail {
@@ -184,6 +207,17 @@ mod tests {
         assert!(hides(&finding("ward:rust/unwrap-used", "src/testutil.rs")));
         assert!(!hides(&finding("ward:rust/unwrap-used", "src/real.rs")));
         assert!(!hides(&finding("ward:rust/too-many-lines", "src/testutil.rs")));
+    }
+
+    #[test]
+    fn a_pub_unsafe_function_of_a_test_file_needs_no_safety_section() {
+        let span = Span::new(1, 1, 1, 2, 0, 1).expect("span");
+        let test_file = Declared { regions: vec![], test_file: true, program_file: false };
+        let library = Declared { regions: vec![], test_file: false, program_file: false };
+        assert!(test_file.hides("ward:rust/missing-safety-doc", &span));
+        assert!(!library.hides("ward:rust/missing-safety-doc", &span));
+        assert!(test_file.hides("ward:rust/new-without-default", &span));
+        assert!(!library.hides("ward:rust/new-without-default", &span));
     }
 
     #[test]

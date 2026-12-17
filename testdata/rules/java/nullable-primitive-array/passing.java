@@ -1,0 +1,9 @@
+import org.jspecify.annotations.Nullable;
+
+class Buffers {
+  byte @Nullable [] data;
+  @Nullable String[] names;
+  @Nullable Integer boxed;
+  // @Nullable byte[] in a comment
+  String text = "@Nullable byte[] data";
+}

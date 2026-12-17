@@ -3,3 +3,8 @@ class Passing {
   int b = 1;
   Integer c = Integer.valueOf(b);
 }
+
+final class QuotedJavaUnnecessaryBoxing {
+  // Integer a = Integer.valueOf(1);
+  private String quoted = "Integer a = Integer.valueOf(1);";
+}

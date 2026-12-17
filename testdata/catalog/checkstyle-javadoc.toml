@@ -30,13 +30,15 @@ checkstyle = ["InappropriateJavadocBlockTagsOnPackage"]
 name = "inappropriate-javadoc-block-tags-on-type"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { javascript = "JavaScript has no interface, enum or type alias declaration for a doc comment to describe", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
 checkstyle = ["InappropriateJavadocBlockTagsOnType"]
 
 [[rule]]
 name = "invalid-javadoc-position"
 not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
 checkstyle = ["InvalidJavadocPosition"]
+pmd = ["DanglingJavadoc"]
+errorprone = ["NotJavadoc"]
 
 [[rule]]
 name = "javadoc-block-tag-location"
@@ -66,14 +68,14 @@ checkstyle = ["JavadocLeadingAsteriskAlign"]
 name = "javadoc-link-first-occurrence"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "KDoc links use square brackets; it has no {@link} inline tag", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
 checkstyle = ["JavadocLinkFirstOccurrence"]
 
 [[rule]]
 name = "javadoc-link-well-known-api"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "KDoc links use square brackets; it has no {@link} inline tag", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments", typescript = "JSDoc and TSDoc links name the symbols of the project and of the platform by their plain names; there is no well-known JDK class that a link has to qualify", javascript = "JSDoc and TSDoc links name the symbols of the project and of the platform by their plain names; there is no well-known JDK class that a link has to qualify" }
 checkstyle = ["JavadocLinkWellKnownApi"]
 
 [[rule]]
@@ -97,7 +99,7 @@ checkstyle = ["JavadocMissingWhitespaceAfterAsterisk"]
 name = "javadoc-no-error-in-throws-tag"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments", typescript = "the Java rule keeps a throws tag from naming java.lang.Error, a class for unrecoverable JVM failures; Error is the ordinary base class of exceptions in JavaScript, and a tag that names it is the idiom", javascript = "the Java rule keeps a throws tag from naming java.lang.Error, a class for unrecoverable JVM failures; Error is the ordinary base class of exceptions in JavaScript, and a tag that names it is the idiom" }
 checkstyle = ["JavadocNoErrorInThrowsTag"]
 
 [[rule]]
@@ -123,7 +125,7 @@ checkstyle = ["JavadocParamOrder"]
 name = "javadoc-regexp"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "The row reports KDoc text and tags that a project lists in its own configuration and has no list that applies to Kotlin code", typescript = "The row reports comment text and tags that a project lists in its own configuration, and Ward has no list that applies to JSDoc comments", javascript = "The row reports comment text and tags that a project lists in its own configuration, and Ward has no list that applies to JSDoc comments", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
 checkstyle = ["JavadocRegexp"]
 
 [[rule]]
@@ -147,12 +149,14 @@ checkstyle = ["JavadocThrowsOrder"]
 
 [[rule]]
 name = "javadoc-type"
+not-applicable = { javascript = "JavaScript has no type parameters for a doc comment to describe", python = "Javadoc tags and structure on a type declaration, which Python docstrings do not have", swift = "Javadoc tags and structure of a type declaration; Swift documentation comments have their own rules" }
 category = "docs"
 presets = ["strict"]
 checkstyle = ["JavadocType"]
 
 [[rule]]
 name = "javadoc-variable"
+not-applicable = { python = "Javadoc comments on field declarations, which Python has no doc comment form for", swift = "Javadoc comments on field declarations; Swift documentation comments have their own rules" }
 category = "docs"
 presets = ["strict"]
 checkstyle = ["JavadocVariable"]
@@ -180,20 +184,22 @@ checkstyle = ["MissingJavadocType"]
 
 [[rule]]
 name = "non-empty-atclause-description"
+not-applicable = { python = "Javadoc at-clauses, which Python docstrings do not have" }
 checkstyle = ["NonEmptyAtclauseDescription"]
+errorprone = ["EmptyBlockTag"]
 
 [[rule]]
 name = "prefer-code-or-snippet-javadoc-inline-tag"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "KDoc has no {@code} or {@snippet} inline tag; code is written in backticks", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments", typescript = "JSDoc and TSDoc have no {@code} or {@snippet} inline tag; code in a comment is written in backticks", javascript = "JSDoc and TSDoc have no {@code} or {@snippet} inline tag; code in a comment is written in backticks" }
 checkstyle = ["PreferCodeOrSnippetJavadocInlineTag"]
 
 [[rule]]
 name = "prefer-literal-javadoc-inline-tag"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "KDoc has no {@literal} inline tag; Markdown escapes take its place", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments", typescript = "JSDoc and TSDoc have no {@literal} inline tag to replace an HTML entity with", javascript = "JSDoc and TSDoc have no {@literal} inline tag to replace an HTML entity with" }
 checkstyle = ["PreferLiteralJavadocInlineTag"]
 
 [[rule]]
@@ -210,10 +216,11 @@ checkstyle = ["SingleLineJavadoc"]
 name = "summary-javadoc"
 not-applicable = { python = "Javadoc; Python docstrings are covered by missing-trailing-period and undocumented-param" }
 checkstyle = ["SummaryJavadoc"]
+errorprone = ["MissingSummary"]
 
 [[rule]]
 name = "write-tag"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "The row reports KDoc text and tags that a project lists in its own configuration and has no list that applies to Kotlin code", typescript = "The row reports comment text and tags that a project lists in its own configuration, and Ward has no list that applies to JSDoc comments", javascript = "The row reports comment text and tags that a project lists in its own configuration, and Ward has no list that applies to JSDoc comments", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
 checkstyle = ["WriteTag"]

@@ -173,17 +173,18 @@ pub fn children_of<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> 
     node.children.iter().filter(|c| c.kind == kind).collect()
 }
 
+fn walk_descendants<'a>(node: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
+    for child in &node.children {
+        out.push(child);
+        walk_descendants(child, out);
+    }
+}
+
 /// The descendants of `node` in source order (pre-order), `node` excluded.
 #[must_use]
 pub fn descendants(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut out = Vec::new();
-    fn walk<'a>(node: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
-        for child in &node.children {
-            out.push(child);
-            walk(child, out);
-        }
-    }
-    walk(node, &mut out);
+    walk_descendants(node, &mut out);
     out
 }
 

@@ -20,10 +20,13 @@ impl Walk {
             .children
             .iter()
             .any(|c| c.kind == "expression" || dotted(c) == "by");
+        let outside = self.outside_of_own_name(node);
+        self.reads_from = outside;
         node.children
             .iter()
             .filter(|c| matches!(c.kind.as_str(), "expression" | "getter" | "setter"))
             .for_each(|c| self.visit(c));
+        self.reads_from = None;
         let mut flags = BTreeSet::new();
         if node
             .children
@@ -32,6 +35,7 @@ impl Walk {
         {
             flags.insert(BindingFlag::Const);
         }
+        self.visible_from = Some(node.span.end_offset());
         for part in &node.children {
             if part.kind == VARIABLE_DECLARATION {
                 self.declare(simple(part), kind, initialized, &flags);
@@ -42,6 +46,28 @@ impl Walk {
                 }
             }
         }
+        self.visible_from = None;
+    }
+
+    /// The scope around the class body when a member property is initialized with a plain read of
+    /// its own name: the name there is the local of the enclosing function, which wins over a
+    /// member.
+    fn outside_of_own_name(&self, node: &SyntaxNode) -> Option<usize> {
+        let class = self.builder.current();
+        if self.builder.kind_of(class) != ScopeKind::Class {
+            return None;
+        }
+        let name = node
+            .children
+            .iter()
+            .find(|c| c.kind == VARIABLE_DECLARATION)
+            .and_then(simple)
+            .map(dotted)?;
+        node.children
+            .iter()
+            .any(|c| c.kind == "expression" && dotted(c) == name)
+            .then(|| self.builder.parent_of(class))
+            .flatten()
     }
 
     pub(super) fn accessor(&mut self, node: &SyntaxNode) {

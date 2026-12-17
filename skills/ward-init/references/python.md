@@ -40,8 +40,8 @@ project's own mypy or coverage config is kept unchanged, and the same settings g
 instead. Each
 command runs through the manager: `uv run --group ward`, `poetry run`, or `.venv/bin/`.
 
-Architecture: init writes the layer boundaries of the style (`layered`, `hexagonal` or `clean`,
-default `layered`) to `ward.toml` as `[[checks.ward.layers]]`. `strict` also writes the slice cycle
+Architecture: init writes the layer boundaries of the style (`hexagonal` or `clean` when chosen; the default
+`layered` only for FastAPI, whose `routers`/`repositories` folders it knows, otherwise it writes none and says so) to `ward.toml` as `[[checks.ward.layers]]`. `strict` also writes the slice cycle
 check and, for the feature packages, `[[checks.ward.independence]]`. The root package comes from
 `[project] name` under `src/`, or the only package there. Init stops when it cannot find one.
 

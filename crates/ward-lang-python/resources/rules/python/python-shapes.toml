@@ -1,0 +1,471 @@
+# Python rules over pytest calls, exception handling, boolean and comparison shapes and class bodies.
+
+[[rules]]
+id = "ward:python/pytest-fail-without-message"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-fail-without-message"
+message = "pytest.fail() without a message leaves the failure unexplained; pass the reason"
+'''
+
+[[rules]]
+id = "ward:python/pytest-deprecated-yield-fixture"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-deprecated-yield-fixture"
+message = "pytest.yield_fixture is deprecated; use pytest.fixture, which also accepts yield"
+'''
+
+[[rules]]
+id = "ward:python/pytest-fixture-positional-args"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-fixture-positional-args"
+message = "pass the options of pytest.fixture by keyword; positional options are deprecated"
+'''
+
+[[rules]]
+id = "ward:python/pytest-raises-with-multiple-statements"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-raises-with-multiple-statements"
+message = "keep one statement in the pytest.raises block, so the call that must raise is the one checked"
+'''
+
+[[rules]]
+id = "ward:python/pytest-warns-with-multiple-statements"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-warns-with-multiple-statements"
+message = "keep one statement in the pytest.warns block, so the call that must warn is the one checked"
+'''
+
+[[rules]]
+id = "ward:python/pytest-raises-too-broad"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-raises-too-broad"
+message = "pytest.raises of a broad exception passes for any failure of that kind; add match= or name a narrower class"
+'''
+
+[[rules]]
+id = "ward:python/pytest-warns-too-broad"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-warns-too-broad"
+message = "pytest.warns of a broad warning class passes for any warning of that kind; add match= or name a narrower class"
+'''
+
+[[rules]]
+id = "ward:python/pytest-patch-with-lambda"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-patch-with-lambda"
+message = "patch replaces the target with a lambda; use a Mock or a callable class so the calls are recorded"
+'''
+
+[[rules]]
+id = "ward:python/pytest-duplicate-parametrize-test-cases"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-duplicate-parametrize-test-cases"
+message = "the parametrize list holds the same case twice; the second run checks nothing new"
+'''
+
+[[rules]]
+id = "ward:python/pytest-assert-in-except"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "pytest-assert-in-except"
+message = "assert on the caught exception inside except; use pytest.raises and check the exception it returns"
+'''
+
+[[rules]]
+id = "ward:python/superfluous-else-return"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "superfluous-else-return"
+message = "the branch before this one returns, so the else adds a level of indentation for nothing; dedent it"
+'''
+
+[[rules]]
+id = "ward:python/superfluous-else-raise"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "superfluous-else-raise"
+message = "the branch before this one raises, so the else adds a level of indentation for nothing; dedent it"
+'''
+
+[[rules]]
+id = "ward:python/superfluous-else-break"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "superfluous-else-break"
+message = "the branch before this one breaks, so the else adds a level of indentation for nothing; dedent it"
+'''
+
+[[rules]]
+id = "ward:python/superfluous-else-continue"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "superfluous-else-continue"
+message = "the branch before this one continues, so the else adds a level of indentation for nothing; dedent it"
+'''
+
+[[rules]]
+id = "ward:python/raise-within-try"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "error-handling"
+presets = ["strict"]
+body = '''
+check = "raise-within-try"
+message = "this raise is inside a try block whose handlers can catch it; raise outside the try or restructure"
+'''
+
+[[rules]]
+id = "ward:python/useless-try-except"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "error-handling"
+presets = ["strict"]
+body = '''
+check = "useless-try-except"
+message = "every handler only re-raises, so the try changes nothing; remove it or handle the error"
+'''
+
+[[rules]]
+id = "ward:python/verbose-raise"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "error-handling"
+presets = ["strict"]
+body = '''
+check = "verbose-raise"
+message = "raise of the caught exception by name; a bare raise keeps the traceback as it was"
+'''
+
+[[rules]]
+id = "ward:python/useless-exception-statement"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["BaseException", "Exception", "ArithmeticError", "AssertionError", "AttributeError", "EOFError", "FileNotFoundError", "ImportError", "IndexError", "KeyError", "LookupError", "ModuleNotFoundError", "NotImplementedError", "OSError", "PermissionError", "RuntimeError", "StopIteration", "SystemExit", "TimeoutError", "TypeError", "ValueError", "ZeroDivisionError"]
+as-statement = true
+message = "the exception is built and dropped; add raise"
+'''
+
+[[rules]]
+id = "ward:python/yield-in-for-loop"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "yield-in-for-loop"
+message = "a loop that only yields each item is yield from the iterable"
+'''
+
+[[rules]]
+id = "ward:python/yield-in-init"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "yield-in-init"
+message = "__init__ with a yield is a generator function, so constructing the class fails"
+'''
+
+[[rules]]
+id = "ward:python/while-one"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "while-one"
+message = "while 1 is while True"
+'''
+
+[[rules]]
+id = "ward:python/mutable-dataclass-default"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "mutable-dataclass-default"
+message = "the dataclass field defaults to a mutable value, which Python rejects; use field(default_factory=...)"
+'''
+
+[[rules]]
+id = "ward:python/mutable-fromkeys-value"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "mutable-fromkeys-value"
+message = "dict.fromkeys gives every key the same mutable value; build the dict with a comprehension"
+'''
+
+[[rules]]
+id = "ward:python/duplicate-class-field-definition"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "duplicate-class-field-definition"
+message = "the class body assigns this name a second time, so the first value is lost"
+'''
+
+[[rules]]
+id = "ward:python/duplicate-isinstance-call"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "duplicate-isinstance-call"
+message = "isinstance is called twice on the same value; pass a tuple of classes once"
+'''
+
+[[rules]]
+id = "ward:python/duplicate-entry-in-dunder-all"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "duplicate-entry-in-dunder-all"
+message = "a name is listed twice in __all__"
+'''
+
+[[rules]]
+id = "ward:python/if-with-same-arms"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "if-with-same-arms"
+message = "this elif has the same body as the branch before it; join the conditions with or"
+'''
+
+[[rules]]
+id = "ward:python/expr-and-false"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "expr-and-false"
+message = "an and with False is always false"
+'''
+
+[[rules]]
+id = "ward:python/expr-or-true"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "expr-or-true"
+message = "an or with True is always true"
+'''
+
+[[rules]]
+id = "ward:python/expr-and-not-expr"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "expr-and-not-expr"
+message = "x and not x is always false"
+'''
+
+[[rules]]
+id = "ward:python/expr-or-not-expr"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "expr-or-not-expr"
+message = "x or not x is always true"
+'''
+
+[[rules]]
+id = "ward:python/comparison-of-constant"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "comparison-of-constant"
+message = "both sides of the comparison are literals, so its result never changes"
+'''
+
+[[rules]]
+id = "ward:python/type-none-comparison"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "type-none-comparison"
+message = "comparing type(x) with type(None) is x is None"
+'''
+
+[[rules]]
+id = "ward:python/in-empty-collection"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "in-empty-collection"
+message = "membership in an empty literal is always false (or always true with not in)"
+'''
+
+[[rules]]
+id = "ward:python/quadratic-list-summation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "quadratic-list-summation"
+message = "sum with a list start copies the list at every step; use itertools.chain.from_iterable or a comprehension"
+'''
+
+[[rules]]
+id = "ward:python/non-augmented-assignment"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "non-augmented-assignment"
+message = "the variable is assigned its own value with an operator; write the augmented assignment"
+'''
+
+[[rules]]
+id = "ward:python/self-or-cls-assignment"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "self-or-cls-assignment"
+message = "assigning to self or cls only rebinds the local name; the caller's object is unchanged"
+'''
+
+[[rules]]
+id = "ward:python/implicit-optional"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "implicit-optional"
+message = "the default is None but the annotation does not allow it; annotate with | None or Optional"
+'''
+
+[[rules]]
+id = "ward:python/property-without-return"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "property-without-return"
+message = "the property never returns, yields or raises, so reading it gives None"
+'''

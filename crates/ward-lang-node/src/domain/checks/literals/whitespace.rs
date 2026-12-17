@@ -1,6 +1,7 @@
 //! The check of irregular whitespace.
 
 use super::{all_leaves, char_span, leaf_text};
+use crate::domain::flags::Flags;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -34,17 +35,29 @@ fn has_irregular(text: &str) -> bool {
 
 /// Which kinds of text a finding may be dropped in.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct Skips {
+pub struct Skips(Flags);
+
+impl Skips {
     /// Comments.
-    pub comments: bool,
+    pub const COMMENTS: u16 = 1;
     /// JSX text.
-    pub jsx_text: bool,
+    pub const JSX_TEXT: u16 = 2;
     /// Regular expression literals.
-    pub regexps: bool,
+    pub const REGEXPS: u16 = 4;
     /// String literals.
-    pub strings: bool,
+    pub const STRINGS: u16 = 8;
     /// Template literals.
-    pub templates: bool,
+    pub const TEMPLATES: u16 = 16;
+
+    /// The kinds of text that are skipped.
+    #[must_use]
+    pub const fn new(flags: Flags) -> Self {
+        Self(flags)
+    }
+
+    const fn has(self, flag: u16) -> bool {
+        self.0.has(flag)
+    }
 }
 
 /// A finding: its line, and its column counted from zero, as ESLint reports it.
@@ -164,7 +177,7 @@ impl IrregularWhitespaceCheck {
         let (Some(first), Some(last)) = (atoms.first(), atoms.last()) else {
             return;
         };
-        if self.skips.templates && atoms.iter().any(|atom| has_irregular(&leaf_text(atom))) {
+        if self.skips.has(Skips::TEMPLATES) && atoms.iter().any(|atom| has_irregular(&leaf_text(atom))) {
             ranges.push(Range::of(first.span, last.span));
         }
     }
@@ -172,10 +185,10 @@ impl IrregularWhitespaceCheck {
     /// Whether a skip option may drop a finding in the text of a leaf of `kind`.
     fn skipped_kind(&self, kind: &str) -> bool {
         match kind {
-            STRING => self.skips.strings,
-            REGEX => self.skips.regexps,
-            COMMENT => self.skips.comments,
-            JSX_TEXT => self.skips.jsx_text,
+            STRING => self.skips.has(Skips::STRINGS),
+            REGEX => self.skips.has(Skips::REGEXPS),
+            COMMENT => self.skips.has(Skips::COMMENTS),
+            JSX_TEXT => self.skips.has(Skips::JSX_TEXT),
             _ => false,
         }
     }

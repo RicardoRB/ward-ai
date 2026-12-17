@@ -1,0 +1,107 @@
+# Taint rules of Python web code for LDAP, XPath, regular expressions, query documents, logs, the environment and attribute names.
+# Each follows the taint specifications taint/python/ward-<weakness>.toml and taint/python/sources.toml.
+
+[[rules]]
+id = "ward:python/ldap-injection"
+language = "python"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/python/sources.toml", "taint/python/ward-ldap-injection.toml"]
+message = "untrusted data from {source} is part of the LDAP filter that {sink} runs; escape it with escape_filter_chars"
+'''
+
+[[rules]]
+id = "ward:python/xpath-injection"
+language = "python"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/python/sources.toml", "taint/python/ward-xpath-injection.toml"]
+message = "untrusted data from {source} is part of the XPath expression that {sink} evaluates; pass it as an XPath variable instead"
+'''
+
+[[rules]]
+id = "ward:python/regex-injection"
+language = "python"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/python/sources.toml", "taint/python/ward-regex-injection.toml"]
+message = "untrusted data from {source} becomes a regular expression in {sink}; quote it with re.escape or limit its length"
+'''
+
+[[rules]]
+id = "ward:python/nosql-injection"
+language = "python"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/python/ward-nosql-sources.toml", "taint/python/ward-nosql-injection.toml"]
+message = "untrusted JSON from {source} is the query of {sink}, so it can carry operators; convert each value to its expected type first"
+'''
+
+[[rules]]
+id = "ward:python/log-forging"
+language = "python"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/python/sources.toml", "taint/python/ward-log-forging.toml"]
+message = "untrusted data from {source} is written to the log by {sink}; line breaks in it could forge log entries"
+'''
+
+[[rules]]
+id = "ward:python/environment-injection"
+language = "python"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/python/sources.toml", "taint/python/ward-environment-injection.toml"]
+message = "untrusted data from {source} sets an environment variable through {sink}; allow only known names and values"
+'''
+
+[[rules]]
+id = "ward:python/unsafe-reflection"
+language = "python"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/python/sources.toml", "taint/python/ward-unsafe-reflection.toml"]
+message = "untrusted data from {source} names the attribute that {sink} reaches; choose from a fixed set of names"
+'''

@@ -1,0 +1,19 @@
+# Template text of Rust programs, written for Ward from the tera and handlebars documentation on docs.rs: Tera::one_off
+# and Tera::add_raw_template compile a string as a template, and Handlebars::render_template renders one, so text built
+# from input lets the sender run what the template language can reach. The calls have no declared receiver type, so the
+# method name decides.
+
+[[sinks]]
+kind = "call"
+name = "one_off"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "add_raw_template"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "render_template"
+arguments = [0]

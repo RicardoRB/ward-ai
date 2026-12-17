@@ -1,0 +1,210 @@
+# Log entries of C# code, written for Ward from the Microsoft.Extensions.Logging ILogger documentation: the message of an
+# entry is one line of a log file, so a value that holds line breaks can write entries that never happened. A call that
+# removes the line breaks of its receiver (CSharpFlowSites names its site <line-breaks-stripped>) cleans the value.
+
+[[sinks]]
+kind = "call"
+name = "LogInformation"
+receiver = "ILogger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogWarning"
+receiver = "ILogger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogError"
+receiver = "ILogger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogDebug"
+receiver = "ILogger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogTrace"
+receiver = "ILogger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogCritical"
+receiver = "ILogger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogInformation"
+qualifier = "logger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogWarning"
+qualifier = "logger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogError"
+qualifier = "logger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogDebug"
+qualifier = "logger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogTrace"
+qualifier = "logger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogCritical"
+qualifier = "logger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogInformation"
+qualifier = "_logger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogWarning"
+qualifier = "_logger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogError"
+qualifier = "_logger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogDebug"
+qualifier = "_logger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogTrace"
+qualifier = "_logger"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "LogCritical"
+qualifier = "_logger"
+arguments = [0, 1]
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "short"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "double"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "decimal"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "byte"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "bool"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "Guid"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt32"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt64"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt16"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDouble"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDecimal"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToBoolean"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToByte"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "Guid"
+
+[[sanitizers]]
+kind = "call"
+name = "<line-breaks-stripped>"

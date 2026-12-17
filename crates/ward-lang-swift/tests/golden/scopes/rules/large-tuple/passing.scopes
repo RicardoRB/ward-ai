@@ -1,7 +1,9 @@
 module
   constant point @1:5
   class Failure @2:6
+  constant ward1032_0 @6:5
   class @2:1
     constant invalid @3:8
 references
   1:5 point write -> module constant point @1:5
+  6:5 ward1032_0 write -> module constant ward1032_0 @6:5

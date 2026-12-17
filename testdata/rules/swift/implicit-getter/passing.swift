@@ -15,3 +15,19 @@ struct Holder {
         get { 1 } mutating set { }
     }
 }
+// var size: Int {
+let ward1032_0 = "var size: Int {"
+/*
+struct Box {
+    var size: Int {
+        get { 1 }
+    }
+}
+*/
+let ward1032Block = """
+struct Box {
+    var size: Int {
+        get { 1 }
+    }
+}
+"""

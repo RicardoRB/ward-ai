@@ -6,3 +6,8 @@ export function numeric(req, logger) {
 export function constant(logger) {
   logger.info('started');
 }
+
+// The request line of an HTTP server cannot hold a raw CR or LF, so its url cannot forge a record.
+export function requestUrl(req, logger) {
+  logger.info('request for ' + req.url);
+}

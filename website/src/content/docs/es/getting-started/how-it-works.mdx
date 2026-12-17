@@ -1,0 +1,89 @@
+---
+title: Cómo funciona
+description: Ward comprueba el código en cuatro capas, desde cada edición del agente hasta la CI.
+---
+
+![Cuatro escudos anidados alrededor de tu código: Edit, Commit, Push y CI. Las comprobaciones más rápidas están cerca del código y las más estrictas, más lejos.](/ward-layers.svg)
+
+Los agentes de programación con IA escriben código más rápido de lo que nadie puede revisarlo. Sin
+barreras, repites las mismas reglas en cada prompt y el agente aun así olvida algunas. Ward guarda
+esas reglas en el repositorio y las comprueba en cuatro momentos, de modo que el agente recibe
+información precisa a tiempo y nada de lo que se le escape llega a producción.
+
+## Las cuatro capas
+
+Cada capa es un perfil de [`ward.toml`](/configuration/ward-toml/). Las capas interiores son rápidas
+para poder ejecutarse constantemente; las exteriores son más estrictas y más lentas.
+
+| Capa | Perfil | Cuándo se ejecuta | Se configura con |
+|---|---|---|---|
+| **1. Edit** | `default` | Después de cada edición o escritura del agente | `ward init --integration <agent>` o [`ward integrate`](/commands/integrate/) |
+| **2. Commit** | `pre-commit` | Antes de cada `git commit` | `ward init --quality-hooks` |
+| **3. Push** | `pre-push` | Antes de cada `git push` | `ward init --quality-hooks` |
+| **4. CI** | `ci` | En tu pipeline de CI | `ward init --ci github` o la [guía de CI/CD](/guides/ci-cd/) |
+
+### 1. Edit
+
+Después de que el agente edita o escribe un archivo, su hook ejecuta `ward check` sobre los archivos
+editados y devuelve el resultado al agente. Un fallo incluye el archivo, la línea y la regla, así que
+el agente puede corregirlo en el mismo turno sin que le expliques la regla. Aquí solo caben las
+comprobaciones rápidas, como el formato y las reglas de Ward. Consulta [Claude Code](/integrations/claude-code/),
+[OpenCode](/integrations/opencode/) y [otros agentes](/integrations/native-harnesses/).
+
+### 2. Commit
+
+El hook `pre-commit` ejecuta las mismas comprobaciones rápidas sobre los archivos preparados (staged),
+incluido un análisis de secretos de esos archivos. Detecta lo que la capa de edición no puede ver:
+archivos modificados fuera del agente, por una persona o por una herramienta. Consulta los
+[hooks de calidad](/integrations/quality-hooks/).
+
+### 3. Push
+
+El hook `pre-push` añade comprobaciones locales más lentas antes de que el código salga de tu
+máquina: compilación, pruebas, cobertura y, con el preset `strict`, las reglas de arquitectura de Ward
+y las reglas `build-policy` (en Maven, incluida una única versión de cada dependencia).
+En los proyectos TypeScript y JavaScript añade `tsc` y el ejecutor de pruebas; en Python, mypy y
+pytest; en Swift y C#, la compilación y las pruebas.
+
+### 4. CI
+
+La CI ejecuta todos los gates configurados, incluidos los lentos, como las pruebas de mutación con
+PIT, y los que necesitan acceso a la red, una aplicación en ejecución o una referencia de comparación,
+como la búsqueda de vulnerabilidades, la compatibilidad de la API con la última versión o los cambios
+incompatibles de OpenAPI frente a la rama principal. Es la última comprobación antes de producción.
+
+## Las capas son acumulativas
+
+`ward init` coloca cada gate en la primera capa que le corresponde y en todas las siguientes, así que
+las capas exteriores siempre incluyen las interiores. El `ward check` a secas ejecuta las mismas
+comprobaciones que `pre-commit`. Para mover un gate, edita su lista `profiles`:
+
+```toml
+[checks.mutation]
+command = "./mvnw pitest:mutationCoverage"
+profiles = ["pre-push", "ci"]   # not on every edit or commit
+```
+
+## Por qué ahorra tiempo y tokens
+
+- **El proyecto explica las reglas, no tú.** El agente se entera de que rompió una regla por una
+  comprobación que falla, en el momento en que la rompe, en lugar de por un prompt largo.
+- **Los errores se corrigen cuando son pequeños.** Un hallazgo en el archivo editado es más barato de
+  arreglar que una revisión o una ejecución de CI fallida horas después.
+- **Los errores repetidos se convierten en reglas.** Con el [aprendizaje](/configuration/learning/),
+  un hallazgo recurrente pide al agente que escriba una regla preventiva en `AGENTS.md`.
+
+## Configúralo con tu agente
+
+Las [agent skills](/integrations/agent-skills/) permiten que tu agente de programación configure las
+capas contigo: `ward-init` elige el preset, los gates, la integración con el agente y los hooks de Git
+para el proyecto, `ward-tune` ajusta las reglas a tu código real y `ward-fix` corrige el código hasta
+que los gates pasan.
+
+## Compártelo con tu equipo
+
+Sube al repositorio `ward.toml`, `ward-rules.toml`, cualquier archivo de reglas de `config/`, los hooks
+de agente generados (como `.claude/` u `.opencode/`) y, si lo generas, `AGENTS.md`. Así, cada
+compañero y cada agente trabajan con las mismas reglas. Los hooks de commit y de push viven en
+`.git/hooks/`, que Git no comparte; está prevista una configuración en un solo paso para los
+compañeros.

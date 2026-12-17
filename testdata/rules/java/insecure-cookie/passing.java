@@ -10,4 +10,6 @@ class Cookies {
   Object response() {
     return ResponseCookie.from("id", "1").secure(true).httpOnly(true);
   }
+  String wardText193 = "cookie.setSecure(false)";
+  // cookie.setSecure(false);
 }

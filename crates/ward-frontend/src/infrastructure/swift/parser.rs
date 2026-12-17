@@ -7,7 +7,7 @@
 //! chooses. Results are memoized per rule and position. The decisions that `SwiftQuickPrediction`
 //! takes without lookahead are taken the same way here, with no other alternative tried.
 
-use super::grammar::{E, GRAMMAR, Grammar};
+use super::grammar::{E, Grammar, grammar};
 use super::lookahead::{
     Stream, expression_statement, generic_arguments_open, line_break_before, operator, predicate,
 };
@@ -67,7 +67,7 @@ impl Outs {
     }
 }
 
-type Results = Rc<Vec<Rc<RuleNode>>>;
+type Results = Rc<[Rc<RuleNode>]>;
 
 /// How deep rules may nest before the parse gives up, well below what the parser thread's stack
 /// holds.
@@ -89,6 +89,8 @@ pub(crate) enum Failure {
     Syntax(usize),
     /// Rules nested deeper than the parser allows, at this position.
     TooDeep(usize),
+    /// The embedded grammar does not read.
+    Grammar,
 }
 
 pub(crate) struct Parser<'s> {
@@ -104,8 +106,8 @@ pub(crate) struct Parser<'s> {
 }
 
 impl<'s> Parser<'s> {
-    pub(crate) fn new(stream: &'s Stream) -> Self {
-        let grammar = &*GRAMMAR;
+    pub(crate) fn new(stream: &'s Stream) -> Result<Self, Failure> {
+        let grammar = grammar().ok_or(Failure::Grammar)?;
         let kinds = stream
             .on
             .iter()
@@ -124,7 +126,7 @@ impl<'s> Parser<'s> {
                 rule("postfix_expression__condition"),
             ],
         };
-        Self {
+        Ok(Self {
             grammar,
             stream,
             kinds,
@@ -134,7 +136,12 @@ impl<'s> Parser<'s> {
             depth: 0,
             too_deep: None,
             special,
-        }
+        })
+    }
+
+    /// The grammar this parser reads.
+    pub(crate) fn grammar(&self) -> &'static Grammar {
+        self.grammar
     }
 
     /// The tree of `top_level` over the whole stream.
@@ -159,7 +166,7 @@ impl<'s> Parser<'s> {
             return found.clone();
         }
         if self.too_deep.is_some() || !self.active.insert(key) {
-            return Rc::new(Vec::new());
+            return Rc::from([]);
         }
         self.depth += 1;
         if self.depth > MAX_DEPTH {
@@ -178,15 +185,15 @@ impl<'s> Parser<'s> {
                 continue;
             }
             let node = Rc::new(RuleNode { rule, start: p, end, children: to_vec(&chain) });
-            if !left_recursive {
-                results.push(node);
-            } else {
+            if left_recursive {
                 self.extend((rule, prec), node, &mut results, &mut seen, &mut visited);
+            } else {
+                results.push(node);
             }
         }
         self.depth -= 1;
         self.active.remove(&key);
-        let results = Rc::new(results);
+        let results: Results = results.into();
         self.memo.insert(key, results.clone());
         results
     }
@@ -401,7 +408,7 @@ pub(crate) fn unknown_predicates() -> Vec<String> {
     }
     let stream = Stream::new(Vec::new(), "");
     let mut out = Vec::new();
-    for rule in &GRAMMAR.rules {
+    for rule in grammar().map_or(&[][..], |g| &g.rules[..]) {
         rule.alts.iter().chain(&rule.suffixes).for_each(|alt| walk(alt, &mut out, &stream));
     }
     out

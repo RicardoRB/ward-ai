@@ -214,10 +214,11 @@ fn variables(node: &SyntaxNode, flags: u32) -> Vec<Decl> {
 
 fn variable(declaration: &SyntaxNode, name: String, flags: u32) -> Decl {
     let annotation = child(declaration, "typeAnnotation");
-    let mut ty = sigs::annotated(annotation);
-    if annotation.is_none() && has_token(declaration, "=") {
-        ty = sigs::simple_init(children(declaration, SINGLE).last().copied(), flags & Decl::CONST != 0);
-    }
+    let ty = if annotation.is_none() && has_token(declaration, "=") {
+        sigs::simple_init(children(declaration, SINGLE).last().copied(), flags & Decl::CONST != 0)
+    } else {
+        sigs::annotated(annotation)
+    };
     Decl { kind: DeclKind::Variable, name, header: Header::default(), members: Vec::new(), ty, body: Vec::new(), flags }
 }
 
@@ -225,7 +226,8 @@ fn variable(declaration: &SyntaxNode, name: String, flags: u32) -> Decl {
 fn function(node: &SyntaxNode, flags: u32) -> Decl {
     let sig = sigs::of(child(node, "callSignature").unwrap_or(node));
     let header = Header { type_params: sig.type_params.clone(), calls: vec![sig], ..Header::default() };
-    Decl { kind: DeclKind::Function, name: text(identifier(node)), header, members: Vec::new(), ty: TsType::Unknown, body: Vec::new(), flags }
+    let implementation = if child(node, "functionBody").is_some() || has_token(node, "{") { Decl::IMPLEMENTATION } else { 0 };
+    Decl { kind: DeclKind::Function, name: text(identifier(node)), header, members: Vec::new(), ty: TsType::Unknown, body: Vec::new(), flags: flags | implementation }
 }
 
 fn identifier(node: &SyntaxNode) -> &SyntaxNode {

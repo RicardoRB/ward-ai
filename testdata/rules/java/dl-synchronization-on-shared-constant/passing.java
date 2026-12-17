@@ -4,4 +4,6 @@ final class Sample {
       list.clear();
     }
   }
+  String wardText75 = "synchronized (\"lock\") { }";
+  // synchronized ("lock") { }
 }

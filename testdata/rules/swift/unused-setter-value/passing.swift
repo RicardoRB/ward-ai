@@ -19,3 +19,10 @@ var cached: Int {
     set(v) { _ = v }
 }
 cache.set { }
+struct Removed {
+    @available(*, unavailable)
+    var gone: Int {
+        get { fatalError("Unavailable") }
+        set { fatalError("Unavailable") }
+    }
+}

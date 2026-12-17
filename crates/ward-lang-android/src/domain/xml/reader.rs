@@ -140,7 +140,7 @@ impl<'a> Reader<'a> {
         Ok(SyntaxNode {
             kind: syntax::ELEMENT.to_owned(),
             span: self.positions.span(start, self.position),
-            fields: BTreeMap::from([(syntax::NAME.to_owned(), name)]),
+            fields: BTreeMap::from([(syntax::NAME.to_owned(), name)]).into(),
             children,
         })
     }
@@ -198,7 +198,7 @@ impl<'a> Reader<'a> {
         Ok(SyntaxNode {
             kind: syntax::ATTRIBUTE.to_owned(),
             span: self.positions.span(start, self.position),
-            fields: BTreeMap::from(fields),
+            fields: BTreeMap::from(fields).into(),
             children: Vec::new(),
         })
     }
@@ -263,7 +263,7 @@ impl<'a> Reader<'a> {
         SyntaxNode {
             kind: syntax::TEXT.to_owned(),
             span: self.positions.span(start, end),
-            fields: BTreeMap::from([(syntax::VALUE.to_owned(), value)]),
+            fields: BTreeMap::from([(syntax::VALUE.to_owned(), value)]).into(),
             children: Vec::new(),
         }
     }

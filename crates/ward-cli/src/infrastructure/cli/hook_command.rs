@@ -10,19 +10,20 @@ use crate::application::check_service::{CheckRunOptions, CheckService};
 use crate::application::runner::NoProgress;
 use crate::domain::agent::{patch_targets, NativeHookInput, NativeHookOutcome};
 use crate::domain::config::WardError;
-use crate::domain::gate::{CheckReport, GateResult, GateScope, GateStatus};
+use crate::domain::finding::Finding;
+use crate::domain::gate::{CheckReport, GateResult, GateStatus};
 use crate::domain::paths;
 use crate::domain::prompt::PromptInput;
 use serde_json::{json, Value};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 const OK: i32 = 0;
 const ERROR: i32 = 2;
 const MAX_PAYLOAD_BYTES: usize = 1_048_576;
 const MAX_FEEDBACK_CHARS: usize = 8_192;
-const MAX_ITEMS: usize = 20;
+const MAX_FINDINGS: usize = 20;
+const OUTPUT_TAIL_LINES: usize = 15;
 
 pub fn run(args: &HookArgs, env: &Environment, services: &Services, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let directory = directory(env, args.directory.as_deref());
@@ -99,9 +100,9 @@ fn claude_code(args: &HookArgs, directory: &Path, services: &Services, out: &mut
     let instructions: Vec<String> = learning.prompts.iter().map(|prompt| prompt.instruction()).collect();
     let failed = !report.passed();
     if failed {
-        let mut lines = vec![quality_failures(&report)];
+        let mut lines = vec![failure_text(&report)];
         lines.extend(instructions);
-        emit(err, &lines.iter().map(|line| format!("{line}\n")).collect::<String>());
+        emit(err, &lines.iter().map(|line| format!("{line}\n")).collect::<Vec<_>>().concat());
     } else if !instructions.is_empty() {
         let context = json!({ "hookSpecificOutput": { "hookEventName": "PostToolUse", "additionalContext": instructions.join("\n") } });
         emit(out, &format!("{context}\n"));
@@ -120,11 +121,11 @@ fn claude_stop(event: &ClaudeEvent, directory: &Path, services: &Services, out: 
         Ok(report) if report.passed() => return OK,
         Ok(report) if event.stop_hook_active => {
             log::info!("event=claude-stop-reported reason=already-continued");
-            json!({ "systemMessage": quality_failures(&report) })
+            json!({ "systemMessage": failure_text(&report) })
         }
         Ok(report) => {
             log::info!("event=claude-stop-blocked");
-            json!({ "decision": "block", "reason": quality_failures(&report) })
+            json!({ "decision": "block", "reason": failure_text(&report) })
         }
     };
     emit(out, &format!("{response}\n"));
@@ -141,17 +142,6 @@ fn failure(error: &WardError) -> String {
     format!("ward: {error}")
 }
 
-/// One line per failed gate that did not skip: its summary, else its status.
-fn quality_failures(report: &CheckReport) -> String {
-    let lines: Vec<String> = report
-        .results
-        .iter()
-        .filter(|result| !result.passed() && result.status != GateStatus::Skipped)
-        .map(|result| format!("{}: {}", result.name, result.summary.as_deref().unwrap_or(result.status.name())))
-        .collect();
-    if lines.is_empty() { "Ward quality check failed".to_owned() } else { lines.join("\n") }
-}
-
 fn native(agent: &str, event_stdin: bool, directory: &Path, services: &Services, out: &mut dyn Write, err: &mut dyn Write) -> Result<i32, String> {
     let agents = &services.agents;
     let protocol = agents.integrations.find(agent).and_then(|integration| integration.protocol()).ok_or_else(|| format!("Unsupported native hook agent: {agent}"))?;
@@ -163,13 +153,7 @@ fn native(agent: &str, event_stdin: bool, directory: &Path, services: &Services,
         }
         return Ok(OK);
     }
-    let event = if !event_stdin {
-        NativeHookInput::default()
-    } else if blank {
-        NativeHookInput::unreadable()
-    } else {
-        protocol.parse(&payload).unwrap_or_else(NativeHookInput::unreadable)
-    };
+    let event = decode_event(protocol, &payload, event_stdin);
     if protocol.turn_ends(&event) {
         return turn_end(protocol, &event, directory, services, out, err);
     }
@@ -183,6 +167,17 @@ fn native(agent: &str, event_stdin: bool, directory: &Path, services: &Services,
             emit(err, &format!("{findings}\n"));
             Ok(ERROR)
         }
+    }
+}
+
+/// The event of the payload: none when the hook reads no stdin, an unreadable one for a blank or foreign payload.
+fn decode_event(protocol: &dyn NativeHookProtocol, payload: &str, event_stdin: bool) -> NativeHookInput {
+    if !event_stdin {
+        NativeHookInput::default()
+    } else if payload.trim().is_empty() {
+        NativeHookInput::unreadable()
+    } else {
+        protocol.parse(payload).unwrap_or_else(NativeHookInput::unreadable)
     }
 }
 
@@ -251,83 +246,46 @@ fn joined(findings: &[String]) -> Option<String> {
     (!findings.is_empty()).then(|| bounded(&findings.join("\n")))
 }
 
+/// What the agent reads when gates fail: per failed gate its name and summary, then each finding as
+/// `path:line:column rule message` (at most `MAX_FINDINGS` over all gates, then "and N more"), or for
+/// a gate with no findings the tail of its output.
 fn failure_text(report: &CheckReport) -> String {
-    if report.passed() {
-        return bounded("Ward validation failed.");
+    let failed: Vec<&GateResult> = report.results.iter().filter(|result| !result.passed() && result.status != GateStatus::Skipped).collect();
+    if failed.is_empty() {
+        return "Ward quality check failed".to_owned();
     }
-    let items: Vec<String> = report.results.iter().take(MAX_ITEMS).map(record).collect();
-    bounded(&format!("Ward quality findings:\n{}", items.join("\n")))
+    let mut lines = vec!["Ward quality findings:".to_owned()];
+    let mut room = MAX_FINDINGS;
+    for result in failed {
+        lines.push(format!("{}: {}", result.name, result.summary.as_deref().unwrap_or(result.status.name())));
+        let findings: Vec<&Finding> = result.findings.confident().collect();
+        if findings.is_empty() {
+            lines.extend(output_tail(result));
+            continue;
+        }
+        lines.extend(findings.iter().take(room).map(|finding| finding_line(finding)));
+        if findings.len() > room {
+            lines.push(format!("  and {} more", findings.len() - room));
+        }
+        room = room.saturating_sub(findings.len());
+    }
+    bounded(&lines.join("\n"))
 }
 
-/// A gate result in the record form 0.12.x printed (`GateResult.toString()`), findings included,
-/// since the agent reads this text to fix them. A prerequisite is always an executable: the Rust
-/// build reports no runtime prerequisite.
-fn record(result: &GateResult) -> String {
-    let optional = |value: Option<&str>| value.map_or_else(|| "null".to_owned(), str::to_owned);
-    let number = |value: Option<u32>| value.map_or_else(|| "null".to_owned(), |n| n.to_string());
-    let findings: Vec<String> = result.findings.items().iter().map(|finding| {
-        format!(
-            "Finding[gateId={}, tool={}, ruleId={}, severity={}, message={}, file={}, line={}, column={}, helpUri={}, path=[{}], confidence={}, assumptions=[{}]]",
-            result.name,
-            finding.tool,
-            finding.rule_id,
-            finding.severity.label().to_uppercase(),
-            finding.message,
-            optional(finding.file.as_deref()),
-            number(finding.line),
-            number(finding.column),
-            optional(finding.help_uri.as_deref()),
-            finding.path.iter().map(|step| format!("FindingStep[file={}, line={}, column={}, message={}]", step.file, step.line, step.column, step.message)).collect::<Vec<_>>().join(", "),
-            optional(finding.confidence.as_deref()),
-            finding.assumptions.join(", "),
-        )
-    }).collect();
-    let scope = result.scope.map_or("null", |scope| match scope {
-        GateScope::Skipped => "SKIPPED",
-        GateScope::Narrowed => "NARROWED",
-        GateScope::Full => "FULL",
-    });
-    format!(
-        "GateResult[name={}, type={}, status={}, command=[{}], exitCode={}, duration={}, stdout={}, stderr={}, summary={}, errors={}, warnings={}, findings=GateFindings[items=[{}], total={}, limit={}], scope={scope}, prerequisite={}, sections=[{}]]",
-        result.name,
-        result.gate_type,
-        result.status.name(),
-        result.command.join(", "),
-        result.exit_code,
-        duration(result.duration),
-        result.stdout,
-        result.stderr,
-        optional(result.summary.as_deref()),
-        number(result.errors),
-        number(result.warnings),
-        findings.join(", "),
-        result.findings.items().len(),
-        result.findings.limit(),
-        result.prerequisite.as_ref().map_or_else(|| "null".to_owned(), |missing| format!("GatePrerequisite[kind=EXECUTABLE, executable={}, required=null, detected=null, remediation={}]", missing.executable, missing.remediation)),
-        result.sections.iter().map(|section| format!("GateSection[name={}, errors={}, warnings={}]", section.name, section.errors, section.warnings)).collect::<Vec<_>>().join(", "),
-    )
+fn finding_line(finding: &Finding) -> String {
+    let place = match (finding.file.as_deref(), finding.line) {
+        (Some(file), Some(line)) => format!("{file}:{line}"),
+        (Some(file), None) => file.to_owned(),
+        _ => "-".to_owned(),
+    };
+    format!("  {place} {} {}", finding.rule_id, finding.message)
 }
 
-/// `Duration.toString()` of Java: `PT0.25S`, `PT1M5S`, `PT2H`.
-fn duration(value: Duration) -> String {
-    let total = value.as_secs();
-    if total == 0 && value.subsec_nanos() == 0 {
-        return "PT0S".to_owned();
-    }
-    let (hours, minutes, seconds) = (total / 3600, total % 3600 / 60, total % 60);
-    let mut text = String::from("PT");
-    if hours > 0 {
-        text.push_str(&format!("{hours}H"));
-    }
-    if minutes > 0 {
-        text.push_str(&format!("{minutes}M"));
-    }
-    let nanos = value.subsec_nanos();
-    if seconds > 0 || nanos > 0 {
-        let fraction = if nanos == 0 { String::new() } else { format!(".{nanos:09}").trim_end_matches('0').to_owned() };
-        text.push_str(&format!("{seconds}{fraction}S"));
-    }
-    text
+/// The last lines of what a command gate printed, its error stream first.
+fn output_tail(result: &GateResult) -> Vec<String> {
+    let text = if result.stderr.trim().is_empty() { &result.stdout } else { &result.stderr };
+    let lines: Vec<&str> = text.lines().filter(|line| !line.trim().is_empty()).collect();
+    lines[lines.len().saturating_sub(OUTPUT_TAIL_LINES)..].iter().map(|line| format!("  {line}")).collect()
 }
 
 /// `value` cut to the feedback bound, with an ellipsis when cut.
@@ -343,12 +301,56 @@ fn bounded(value: &str) -> String {
 mod tests {
     use super::*;
 
+    fn finding(rule: &str, certainty: crate::domain::finding::Certainty) -> Finding {
+        use crate::domain::finding::FindingSeverity;
+        Finding {
+            tool: "ward".to_owned(),
+            rule_id: rule.to_owned(),
+            severity: FindingSeverity::Error,
+            message: "m".to_owned(),
+            file: Some("a.py".to_owned()),
+            line: Some(3),
+            column: Some(1),
+            help_uri: None,
+            path: Vec::new(),
+            flow_confidence: None,
+            assumptions: Vec::new(),
+            certainty,
+        }
+    }
+
+    fn failed(name: &str, items: Vec<Finding>) -> GateResult {
+        use crate::domain::finding::GateFindings;
+        GateResult { findings: GateFindings::of(items), summary: Some("s".to_owned()), ..GateResult::new(name, GateStatus::Failed) }
+    }
+
+    fn report(results: Vec<GateResult>) -> CheckReport {
+        use crate::domain::project::{BuildTool, Framework, Language, Project};
+        CheckReport::new(Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Pip, Framework::None), results)
+    }
+
     #[test]
-    fn durations_print_like_java() {
-        assert_eq!(duration(Duration::ZERO), "PT0S");
-        assert_eq!(duration(Duration::from_millis(250)), "PT0.25S");
-        assert_eq!(duration(Duration::from_secs(65)), "PT1M5S");
-        assert_eq!(duration(Duration::from_secs(7200)), "PT2H");
+    fn the_failure_text_an_agent_reads_names_each_finding_and_leaves_low_confidence_ones_out() {
+        use crate::domain::finding::Certainty;
+        let items = vec![finding("ward:x/sure", Certainty::High), finding("ward:x/guess", Certainty::Low)];
+        let text = failure_text(&report(vec![failed("ward", items)]));
+        assert_eq!(text, "Ward quality findings:\nward: s\n  a.py:3 ward:x/sure m");
+    }
+
+    #[test]
+    fn the_failure_text_lists_a_bounded_number_of_findings_and_counts_the_rest() {
+        use crate::domain::finding::Certainty;
+        let items = (0..MAX_FINDINGS + 5).map(|n| finding(&format!("ward:x/r{n}"), Certainty::High)).collect();
+        let text = failure_text(&report(vec![failed("ward", items)]));
+        assert!(text.contains("ward:x/r19") && !text.contains("ward:x/r20") && text.ends_with("  and 5 more"), "{text}");
+    }
+
+    #[test]
+    fn the_failure_text_of_a_command_gate_ends_with_the_tail_of_its_output() {
+        let output: String = (0..30).map(|n| format!("line {n}\n")).collect();
+        let result = GateResult { stderr: output, summary: None, ..GateResult::new("tests", GateStatus::Failed) };
+        let text = failure_text(&report(vec![result]));
+        assert!(text.starts_with("Ward quality findings:\ntests: FAILED") && text.contains("  line 29") && !text.contains("line 14\n"), "{text}");
     }
 
     #[test]

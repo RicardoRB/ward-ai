@@ -23,3 +23,38 @@ fun lambdasAndRecursion(a: Int): Int {
         }
     }
 }
+
+fun many(x: Int) {
+    when (x) {
+        0 -> println(0)
+        else -> println(-1)
+    }
+    when (x) {
+        1 -> println(1)
+        else -> println(-1)
+    }
+    when (x) {
+        2 -> println(2)
+        else -> println(-1)
+    }
+    when (x) {
+        3 -> println(3)
+        else -> println(-1)
+    }
+    when (x) {
+        4 -> println(4)
+        else -> println(-1)
+    }
+    when (x) {
+        5 -> println(5)
+        else -> println(-1)
+    }
+    when (x) {
+        6 -> println(6)
+        else -> println(-1)
+    }
+    when (x) {
+        7 -> println(7)
+        else -> println(-1)
+    }
+}

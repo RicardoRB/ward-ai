@@ -14,5 +14,73 @@
       "args": [],
       "array": 0
     }
+  },
+  "36:8-36:12": {
+    "type": {
+      "name": "any",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    }
+  },
+  "36:1-36:13": {
+    "call": {
+      "name": "accept",
+      "declaring": {
+        "name": "api"
+      },
+      "params": [
+        {
+          "name": "unknown",
+          "primitive": false,
+          "args": [],
+          "array": 0
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true,
+        "args": [],
+        "array": 0
+      }
+    }
+  },
+  "38:13-38:17": {
+    "type": {
+      "name": "any",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    }
+  },
+  "38:1-38:11": {
+    "type": {
+      "name": "any",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    }
+  },
+  "2:1-2:11": {
+    "call": {
+      "name": "abs",
+      "declaring": {
+        "name": "Math"
+      },
+      "params": [
+        {
+          "name": "number",
+          "primitive": true,
+          "args": [],
+          "array": 0
+        }
+      ],
+      "returns": {
+        "name": "number",
+        "primitive": true,
+        "args": [],
+        "array": 0
+      }
+    }
   }
 }

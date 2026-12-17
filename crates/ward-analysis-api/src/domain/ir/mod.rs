@@ -19,7 +19,7 @@ pub use cfg_dump::render as render_control_flow;
 pub use cfg_jumps::{ControlFlowJumps, YieldOutsideSwitch};
 pub use cfg_tries::ControlFlowTries;
 pub use finding::{
-    AnalysisFinding, AnalysisLanguage, AnalysisSeverity, Confidence, FindingDetail, FlowStep,
+    AnalysisFinding, AnalysisLanguage, AnalysisSeverity, Certainty, Confidence, FindingDetail, FlowStep,
     finding_order, sorted_distinct,
 };
 pub use flow::{
@@ -30,4 +30,4 @@ pub use flow_graph::{BasicBlock, ControlFlowGraph};
 pub use source::{SourceUnit, TextFile};
 pub use span::Span;
 pub use summary::{DependencyEdge, ExpressionTypes, FileSummary, Reference, Symbol};
-pub use syntax::SyntaxNode;
+pub use syntax::{Fields, SyntaxNode};

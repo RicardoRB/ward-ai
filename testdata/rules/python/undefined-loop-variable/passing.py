@@ -14,3 +14,10 @@ def alive(threads):
     for thread in threads:
         print(thread)
     return not any(thread.done for thread in threads)
+
+
+def last_of_literal():
+    routes = ["/a", "/b"]
+    for route in routes:
+        print(route)
+    return route

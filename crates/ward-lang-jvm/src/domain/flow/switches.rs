@@ -1,8 +1,9 @@
 //! `switch` statements and expressions: one entry block per clause, falling through unless the
 //! clause uses an arrow.
 
+use super::guards::constant_clause;
 use super::lowering::{BodyLowering, Lowered};
-use super::syntax::{all_of, child_of, may_throw, parts, text};
+use super::syntax::{all_of, child_of, may_throw, parts, text, unwrap};
 use ward_analysis_api::domain::ir::{FlowEdgeKind, SyntaxNode};
 
 const SELECTOR_INDEX: usize = 2;
@@ -26,6 +27,7 @@ impl BodyLowering {
         self.flow.jumps().push_switch(after);
         let mut has_default = false;
         let mut falls_in = false;
+        let mut constant = false;
         let mut lowered = Ok(());
         for clause in &inner[CLAUSES_START..inner.len() - 1] {
             if !CLAUSES.contains(&clause.kind.as_str()) {
@@ -38,6 +40,10 @@ impl BodyLowering {
                     .edge(self.flow.current(), entry, FlowEdgeKind::Normal);
             }
             self.flow.move_to(entry);
+            constant = constant_clause(clause) && (!falls_in || constant);
+            if constant {
+                self.record_selector(selector);
+            }
             has_default |= has_text(clause, "default");
             let arrow = has_text(clause, "->");
             lowered = lowered.and_then(|()| self.clause_statements(clause));
@@ -56,6 +62,16 @@ impl BodyLowering {
         }
         self.flow.move_to(after);
         Ok(())
+    }
+
+    /// Writes the selector clean at the start of a clause that only constant labels lead to.
+    fn record_selector(&mut self, selector: &SyntaxNode) {
+        let name = text(unwrap(selector));
+        if !self.accesses.is_local(&name) {
+            return;
+        }
+        let clean = self.accesses.clean(&name, selector.span);
+        self.flow.record(clean, Vec::new());
     }
 
     fn clause_statements(&mut self, clause: &SyntaxNode) -> Lowered {

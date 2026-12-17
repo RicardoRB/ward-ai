@@ -140,6 +140,6 @@ impl BuildModelReader for DotnetBuildReader {
             log::debug!("event=build-policy-read-dotnet file={shown}");
             found.extend(declarations(&paths::read(&paths::file(root, dir, &name), &shown)?, &shown, locked));
         }
-        Ok(BuildModel { declarations: found, tools: Vec::new() })
+        Ok(BuildModel { declarations: found, ..BuildModel::default() })
     }
 }

@@ -222,24 +222,28 @@ kind = "call"
 name = "sendFile"
 qualifier = "res"
 arguments = [0]
+except-calls = ["<rooted-path>"]
 
 [[sinks]]
 kind = "call"
 name = "sendFile"
 qualifier = "response"
 arguments = [0]
+except-calls = ["<rooted-path>"]
 
 [[sinks]]
 kind = "call"
 name = "download"
 qualifier = "res"
 arguments = [0]
+except-calls = ["<rooted-path>"]
 
 [[sinks]]
 kind = "call"
 name = "download"
 qualifier = "response"
 arguments = [0]
+except-calls = ["<rooted-path>"]
 
 # basename keeps only the last segment of a path.
 [[sanitizers]]

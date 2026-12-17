@@ -63,7 +63,7 @@ impl Stripper<'_> {
             return at + 1;
         }
         let parameters = self.t.is(end, Kind::OpenParen);
-        if self.state.header_pending || self.state.at_class_header() || parameters {
+        if self.state.header.pending || self.state.at_class_header() || parameters {
             return self.blanker.blank_through(self.t, at, end);
         }
         at + 1

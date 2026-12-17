@@ -10,7 +10,6 @@ mod reader;
 use crate::domain::syntax;
 use positions::Positions;
 use reader::Reader;
-use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// A syntax problem of an XML text, with its 1-based position.
@@ -66,7 +65,7 @@ pub fn parse(text: &str) -> XmlResult {
                 tree: SyntaxNode {
                     kind: syntax::DOCUMENT.to_owned(),
                     span: positions.span(0, 0),
-                    fields: BTreeMap::new(),
+                    fields: ward_analysis_api::domain::ir::Fields::default(),
                     children: Vec::new(),
                 },
                 diagnostics: vec![XmlDiagnostic {

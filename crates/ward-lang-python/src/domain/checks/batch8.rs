@@ -36,9 +36,12 @@ pub fn raise_without_from(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
                 .iter()
                 .take_while(|c| c.kind != "except_clause")
                 .find(|c| c.kind == "block");
+            // `raise caught` hands on the exception itself, which a `from` would only chain to itself.
+            let caught = handler.children.iter().position(|c| text(c) == "as").and_then(|at| handler.children.get(at + 1)).map(text);
             for node in block.into_iter().flat_map(descendants) {
                 let source = text(node);
-                if node.kind == "raise_stmt" && source != "raise" && !source.contains("from") {
+                let rethrows = caught.as_ref().is_some_and(|name| source == format!("raise{name}"));
+                if node.kind == "raise_stmt" && source != "raise" && !source.contains("from") && !rethrows {
                     found.push(Hit::at(node.span));
                 }
             }

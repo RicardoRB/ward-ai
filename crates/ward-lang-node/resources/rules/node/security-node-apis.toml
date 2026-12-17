@@ -1,0 +1,101 @@
+# Node security rules of the catalog rows of #1088, written from the Node.js tls and crypto documentation.
+
+[[rules]]
+id = "ward:typescript/weak-tls-protocol"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName #secureProtocol) ':' (singleExpression (literal StringLiteral/^.(SSLv2|SSLv3|TLSv1|TLSv1_1)_(client_|server_)?method.$/)))",
+  "(propertyAssignment (propertyName #minVersion|maxVersion) ':' (singleExpression (literal StringLiteral/^.(SSLv3|TLSv1|TLSv1\\.1).$/)))",
+]
+message = "SSLv2, SSLv3, TLS 1.0 and TLS 1.1 are broken or retired; require TLS 1.2 or newer"
+'''
+
+[[rules]]
+id = "ward:javascript/weak-tls-protocol"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName #secureProtocol) ':' (singleExpression (literal StringLiteral/^.(SSLv2|SSLv3|TLSv1|TLSv1_1)_(client_|server_)?method.$/)))",
+  "(propertyAssignment (propertyName #minVersion|maxVersion) ':' (singleExpression (literal StringLiteral/^.(SSLv3|TLSv1|TLSv1\\.1).$/)))",
+]
+message = "SSLv2, SSLv3, TLS 1.0 and TLS 1.1 are broken or retired; require TLS 1.2 or newer"
+'''
+
+[[rules]]
+id = "ward:typescript/rsa-without-padding"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '.' (identifierName #RSA_NO_PADDING))",
+]
+message = "RSA without padding is deterministic and malleable; use RSA_PKCS1_OAEP_PADDING"
+'''
+
+[[rules]]
+id = "ward:javascript/rsa-without-padding"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '.' (identifierName #RSA_NO_PADDING))",
+]
+message = "RSA without padding is deterministic and malleable; use RSA_PKCS1_OAEP_PADDING"
+'''
+
+[[rules]]
+id = "ward:typescript/dsa-signature-algorithm"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #generateKeyPair|generateKeyPairSync (singleExpression _ '.' (identifierName #generateKeyPair|generateKeyPairSync))) (arguments '(' (argumentList (argument StringLiteral/^.dsa.$/) ..) ')'))",
+  "(singleExpression (| #createSign|createVerify (singleExpression _ '.' (identifierName #createSign|createVerify))) (arguments '(' (argumentList (argument StringLiteral/^.(?i:dsa|dsa-[a-z0-9]+).$/) ..) ')'))",
+]
+message = "DSA is deprecated and its signatures break when the nonce is reused; use Ed25519 or ECDSA"
+'''
+
+[[rules]]
+id = "ward:javascript/dsa-signature-algorithm"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (| #generateKeyPair|generateKeyPairSync (singleExpression _ '.' (identifierName #generateKeyPair|generateKeyPairSync))) (arguments '(' (argument StringLiteral/^.dsa.$/) ..))",
+  "(singleExpression (| #createSign|createVerify (singleExpression _ '.' (identifierName #createSign|createVerify))) (arguments '(' (argument StringLiteral/^.(?i:dsa|dsa-[a-z0-9]+).$/) ..))",
+]
+message = "DSA is deprecated and its signatures break when the nonce is reused; use Ed25519 or ECDSA"
+'''

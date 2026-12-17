@@ -1,0 +1,117 @@
+# Style and bug-finding rules for Kotlin that read the shape of the syntax tree alone.
+
+[[rules]]
+id = "ward:kotlin/use-empty-counterpart"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = ["(postfixUnaryExpression #listOf|setOf|mapOf|sequenceOf|arrayOf (valueArguments '(' RPAREN) ..)"]
+message = "a collection built with no elements; use the empty counterpart (emptyList, emptySet, emptyMap, emptySequence, emptyArray)"
+'''
+
+[[rules]]
+id = "ward:kotlin/prefer-to-over-pair-syntax"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = ["(postfixUnaryExpression #Pair (valueArguments '(' valueArgument ',' valueArgument RPAREN) ..)"]
+message = "a pair built with the constructor; write it with the infix function: first to second"
+'''
+
+[[rules]]
+id = "ward:kotlin/until-instead-of-range-to"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["rangeExpression"]
+shape = ["(rangeExpression _ '..' (additiveExpression _ (additiveOperator '-') (multiplicativeExpression IntegerLiteral/^1$/)))"]
+message = "a range that ends one before its bound; use until"
+'''
+
+[[rules]]
+id = "ward:kotlin/underscores-in-numeric-literals"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literalConstant"]
+shape = ["(literalConstant IntegerLiteral|LongLiteral/^[0-9]{6,}[lL]?$/)"]
+message = "a long number written without underscores; group its digits with _ so it reads at a glance"
+'''
+
+[[rules]]
+id = "ward:kotlin/data-class-should-be-immutable"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = ["(classDeclaration (modifierList .. 'data' ..) 'class' .. (primaryConstructor (classParameters '(' .. (classParameter 'var' ..) ..)) ..)"]
+message = "a data class with a mutable property; make it val and copy the instance to change a value"
+'''
+
+[[rules]]
+id = "ward:kotlin/optional-unit"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration"]
+shape = ["(functionDeclaration .. ':' (type #Unit) (functionBody block))"]
+message = "the return type Unit of a function with a block body is implicit; leave it out"
+'''
+
+[[rules]]
+id = "ward:kotlin/use-if-instead-of-when"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["whenExpression"]
+shape = ["(whenExpression 'when' .. '{' (whenEntry whenCondition ..) (whenEntry 'else' ..) '}')"]
+message = "a when with one branch and else; use if"
+'''
+
+[[rules]]
+id = "ward:kotlin/mandatory-braces-loops"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["forExpression", "whileExpression", "doWhileExpression"]
+shape = [
+  "(forExpression .. (controlStructureBody expression))",
+  "(whileExpression .. (controlStructureBody expression))",
+  "(doWhileExpression 'do' (controlStructureBody expression) ..)",
+]
+message = "the body of this loop has no braces; wrap it in a block"
+'''

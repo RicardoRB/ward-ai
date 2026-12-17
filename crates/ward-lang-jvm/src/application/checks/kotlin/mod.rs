@@ -4,6 +4,7 @@ mod declarations;
 mod linter;
 mod scope;
 mod style;
+mod syntax_rows;
 mod text;
 mod tree;
 
@@ -18,6 +19,7 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
     all.extend(linter::checks());
     all.extend(scope::checks());
     all.extend(style::checks());
+    all.extend(syntax_rows::checks());
     all.extend(text::checks());
     all.extend(tree::checks());
     all

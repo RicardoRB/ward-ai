@@ -1,3 +1,3 @@
 // @generated
 
-let a = foo.  bar
+// first sentence.  second sentence

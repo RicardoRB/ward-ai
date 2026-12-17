@@ -1,4 +1,5 @@
 //! Checks on JUnit 3 tests, JUnitParams methods, serial constructors and incompatible modifiers.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{kid, kids, members_of, modifiers, name};
 use super::members;
 use super::serialization::simple;
@@ -6,7 +7,6 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const CLASS: &str = "classDeclaration";
 const MODIFIER_KINDS: [&str; 3] = ["modifier", "classOrInterfaceModifier", "variableModifier"];
@@ -16,8 +16,8 @@ const HOLDERS: [&str; 3] = [
     "interfaceBodyDeclaration",
 ];
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn has(holder: &SyntaxNode, modifier: &str) -> bool {

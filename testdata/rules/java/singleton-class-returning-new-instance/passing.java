@@ -8,3 +8,8 @@ class Config {
     return instance;
   }
 }
+
+final class QuotedJavaSingletonClassReturningNewInstance {
+  // Config getInstance() {
+  private String quoted = "Config getInstance() {";
+}

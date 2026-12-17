@@ -1,0 +1,459 @@
+# Rust rules for ranges, loops, casts, pointer offsets, arithmetic patterns and iterator calls, decided by the shape of the syntax tree alone.
+# A rule whose call or chain is valid on a type other than the one it is written for reports with low certainty.
+
+[[rules]]
+id = "ward:rust/assign-op-pattern"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $a@chain '=' (expression $a '+'|'-'|'*'|'/'|'%'|'&'|'|'|'^' _))",
+]
+certainty = "low"
+message = "the assignment applies an operator to the same variable; use the compound assignment operator"
+'''
+
+[[rules]]
+id = "ward:rust/cfg-not-test"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["outerAttribute", "innerAttribute"]
+shape = [
+  "(outerAttribute '#' '[' (attr #cfg (attrInput (delimTokenTree '(' (tokenTree (tokenTreeToken #not)) (tokenTree (delimTokenTree '(' (tokenTree (tokenTreeToken #test)) ')')) ')'))) ']')",
+  "(innerAttribute '#' '!' '[' (attr #cfg (attrInput (delimTokenTree '(' (tokenTree (tokenTreeToken #not)) (tokenTree (delimTokenTree '(' (tokenTree (tokenTreeToken #test)) ')')) ')'))) ']')",
+]
+message = "the item exists only outside tests, so the tests never see it; keep the code the same in both builds"
+'''
+
+[[rules]]
+id = "ward:rust/duration-subsec"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #subsec_micros '(' ')') '/' INTEGER_LITERAL/^1_?000$/)",
+  "(expression (expression (expression ..) '.' #subsec_nanos '(' ')') '/' INTEGER_LITERAL/^1_?000(_?000)?$/)",
+]
+certainty = "low"
+message = "the fraction of a second is converted by hand; call subsec_millis or subsec_micros"
+'''
+
+[[rules]]
+id = "ward:rust/explicit-iter-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iteratorLoopExpression"]
+shape = [
+  "(iteratorLoopExpression 'for' _ 'in' (expression (expression ..) '.' #iter|iter_mut '(' ')') _)",
+]
+certainty = "low"
+message = "the for loop calls iter itself; iterate over a reference to the collection"
+'''
+
+[[rules]]
+id = "ward:rust/float-cmp"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ (comparisonOperator '=='|'!=') (expression FLOAT_LITERAL))",
+  "(expression (expression FLOAT_LITERAL) (comparisonOperator '=='|'!=') _)",
+]
+not-shape = [
+  "(expression _ (comparisonOperator ..) (expression FLOAT_LITERAL/^0+(_*0+)*(\\.[0_]*)?([eE][+-]?[0-9_]+)?(f32|f64)?$/))",
+  "(expression (expression FLOAT_LITERAL/^0+(_*0+)*(\\.[0_]*)?([eE][+-]?[0-9_]+)?(f32|f64)?$/) (comparisonOperator ..) _)",
+]
+message = "the comparison tests a floating-point number for equality, which rounding errors make unreliable; compare the difference with a tolerance"
+'''
+
+[[rules]]
+id = "ward:rust/infinite-iter"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' (expression _ '..') ')') '.' (| #count|last|sum|product|collect|max|min (pathExprSegment #count|last|sum|product|collect|max|min ..)) '(' ..)",
+  "(expression (expression (expression (pathInExpression .. #repeat|repeat_with)) '(' (callParams ..) ')') '.' (| #count|last|sum|product|collect|max|min (pathExprSegment #count|last|sum|product|collect|max|min ..)) '(' ..)",
+  "(expression (expression (expression ..) '.' #cycle '(' ')') '.' (| #count|last|sum|product|collect|max|min (pathExprSegment #count|last|sum|product|collect|max|min ..)) '(' ..)",
+]
+certainty = "low"
+message = "the iterator never ends, so this call never returns; limit it with take or take_while first"
+'''
+
+[[rules]]
+id = "ward:rust/iter-next-slice"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression _ '[' (expression '..') ']') '.' #iter '(' ')') '.' #next '(' ')')",
+]
+message = "the call takes the first item of the whole slice; call first"
+'''
+
+[[rules]]
+id = "ward:rust/join-absolute-paths"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #join '(' (callParams STRING_LITERAL/^\"\\/[^\"]/) ')')",
+]
+certainty = "low"
+message = "joining an absolute path replaces the base path instead of extending it; drop the leading slash"
+'''
+
+[[rules]]
+id = "ward:rust/let-unit-value"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+shape = [
+  "(letStatement 'let' _ '=' (expression '(' ')') ';')",
+]
+message = "the binding holds the unit value, which carries nothing; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/manual-assert"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' _ (blockExpression '{' (statements (macroInvocationSemi #panic ..)) '}'))",
+  "(ifExpression 'if' _ (blockExpression '{' (statements (macroInvocation #panic ..)) '}'))",
+]
+not-shape = [
+  "(ifExpression 'if' (expression 'let' ..) ..)",
+]
+not-parent-shape = [
+  "(ifExpression .. 'else' _)",
+]
+message = "the if only panics; assert the negated condition"
+'''
+
+[[rules]]
+id = "ward:rust/manual-is-multiple-of"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '%' _) (comparisonOperator '=='|'!=') (expression INTEGER_LITERAL/^0$/))",
+  "(expression (expression '(' (expression _ '%' _) ')') (comparisonOperator '=='|'!=') (expression INTEGER_LITERAL/^0$/))",
+]
+certainty = "low"
+message = "the remainder is compared with zero; for an unsigned number call is_multiple_of"
+'''
+
+[[rules]]
+id = "ward:rust/manual-midpoint"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' (expression _ '+' _) ')') '/' INTEGER_LITERAL/^2$/)",
+]
+certainty = "low"
+message = "the sum is halved by hand and can overflow; call midpoint"
+'''
+
+[[rules]]
+id = "ward:rust/map-unwrap-or"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #map '(' (callParams ..) ')') '.' #unwrap_or|unwrap_or_else '(' (callParams ..) ')')",
+]
+certainty = "low"
+message = "map followed by unwrap_or in one chain is map_or; call map_or or map_or_else"
+'''
+
+[[rules]]
+id = "ward:rust/mem-replace-with-uninit"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (| (pathInExpression #mem '::' #replace) (pathInExpression #std '::' #mem '::' #replace)) '(' (callParams _ ',' (expression (| (pathInExpression #mem '::' #uninitialized|zeroed) (pathInExpression #std '::' #mem '::' #uninitialized|zeroed)) '(' ')')) ')')",
+  "(expression (| (pathInExpression #mem '::' #replace) (pathInExpression #std '::' #mem '::' #replace)) '(' (callParams _ ',' (expression (expression (pathInExpression .. #MaybeUninit '::' #uninit) '(' ')') '.' #assume_init '(' ')')) ')')",
+]
+message = "the value is replaced by uninitialized memory, which is undefined behavior if it is read or dropped; use mem::take or write a valid value"
+'''
+
+[[rules]]
+id = "ward:rust/option-as-ref-deref"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #as_ref '(' ')') '.' #map '(' (callParams (| (pathInExpression #String '::' #as_str) (pathInExpression #Vec '::' #as_slice) (pathInExpression #Deref '::' #deref) (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' (expression $x '.' #as_str|as_slice|deref '(' ')')))) ')')",
+]
+certainty = "low"
+message = "the option is borrowed and mapped to the dereferenced value; call as_deref"
+'''
+
+[[rules]]
+id = "ward:rust/path-buf-push-overwrite"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #push '(' (callParams STRING_LITERAL/^\"\\/[^\"]/) ')')",
+]
+certainty = "low"
+message = "pushing an absolute path replaces the whole path instead of appending to it; drop the leading slash or assign the path"
+'''
+
+[[rules]]
+id = "ward:rust/ptr-offset-by-literal"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #offset|wrapping_offset '(' (callParams INTEGER_LITERAL) ')')",
+  "(expression (expression ..) '.' #offset|wrapping_offset '(' (callParams (expression '-' INTEGER_LITERAL)) ')')",
+]
+certainty = "low"
+message = "the offset is a literal; call add or sub with the count"
+'''
+
+[[rules]]
+id = "ward:rust/ptr-offset-with-cast"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #offset|wrapping_offset '(' (callParams (expression _ 'as' (^ #isize))) ')')",
+]
+certainty = "low"
+message = "the offset is cast to isize from an unsigned count; call add or wrapping_add with the count"
+'''
+
+[[rules]]
+id = "ward:rust/range-minus-one"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '..=' (expression _ '-' INTEGER_LITERAL/^1$/))",
+  "(expression _ '..=' (expression '(' (expression _ '-' INTEGER_LITERAL/^1$/) ')'))",
+]
+certainty = "low"
+message = "the inclusive range ends one before its bound; write the exclusive range with .."
+'''
+
+[[rules]]
+id = "ward:rust/range-plus-one"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '..' (expression _ '+' INTEGER_LITERAL/^1$/))",
+  "(expression _ '..' (expression '(' (expression _ '+' INTEGER_LITERAL/^1$/) ')'))",
+]
+certainty = "low"
+message = "the range stops one before its end plus one; write the inclusive range with ..="
+'''
+
+[[rules]]
+id = "ward:rust/shadow-same"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+shape = [
+  "(letStatement 'let' $x@chain '=' (expression '&' $x) ';')",
+  "(letStatement 'let' $x@chain '=' (expression '&' 'mut' $x) ';')",
+]
+message = "the binding shadows a variable with a reference to it; give the reference its own name"
+'''
+
+[[rules]]
+id = "ward:rust/single-range-in-vec-init"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "expression"]
+shape = [
+  "(macroInvocation #vec '!' (delimTokenTree '[' (expression _ '..'|'..=' _) ']'))",
+  "(expression '[' (arrayElements (expression _ '..'|'..=' _)) ']')",
+]
+message = "the collection holds one range, not the numbers in it; collect the range, or write the single value"
+'''
+
+[[rules]]
+id = "ward:rust/string-extend-chars"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #extend '(' (callParams (expression (expression ..) '.' #chars '(' ')')) ')')",
+]
+certainty = "low"
+message = "the string is extended with the characters of another; call push_str"
+'''
+
+[[rules]]
+id = "ward:rust/string-lit-chars-any"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression STRING_LITERAL '.' #chars '(' ')') '.' #any '(' (callParams (closureExpression '|' (closureParameters (closureParam $c@chain)) '|' (expression $c (comparisonOperator '==') _))) ')')",
+  "(expression (expression STRING_LITERAL '.' #chars '(' ')') '.' #any '(' (callParams (closureExpression '|' (closureParameters (closureParam $c@chain)) '|' (expression _ (comparisonOperator '==') $c))) ')')",
+]
+message = "the closure checks whether a literal holds a character; call contains on the literal"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-command-arg-space"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #arg '(' (callParams STRING_LITERAL/^\"-[^\"\\s]+\\s+[^\"\\s]/) ')')",
+]
+certainty = "low"
+message = "the argument holds an option and its value in one string, which the program receives as a single argument; pass them with two calls to arg"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-splitn"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #splitn|rsplitn '(' (callParams INTEGER_LITERAL/^[01]$/ ',' _) ')')",
+]
+certainty = "low"
+message = "splitting into at most zero or one parts gives nothing or the whole text; pass the number of parts you want, two or more"
+'''

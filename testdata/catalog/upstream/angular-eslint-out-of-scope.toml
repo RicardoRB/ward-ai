@@ -46,3 +46,12 @@ rules = [
   "use-track-by-function",
   "valid-aria",
 ]
+
+[[group]]
+reason = "The rule compares a name, prefix or selector with a value that the project chooses in its own configuration, and Ward has no such configuration value to compare against"
+rules = [
+  "component-selector",
+  "directive-selector",
+  "no-input-prefix",
+  "pipe-prefix",
+]

@@ -17,3 +17,33 @@ B0 [expression@18] -> B1
   p:a r:a
   s:write a@this(1)
 B1 [exit]
+== V#init(1)
+graph V#init(1)
+B0 [expression@24] -> B1
+  p:a r:a
+  s:write a@this(1)
+B1 [exit]
+== W#init(1)
+graph W#init(1)
+B0 [expression@30] -> B1
+  p:a r:a
+  s:write a@this(1)
+B1 [exit]
+== X#init(1)
+graph X#init(1)
+B0 [expression@37] -> B1
+  p:a r:a
+  s:write a@this(1)
+B1 [exit]
+== Y#init(1)
+graph Y#init(1)
+B0 [expression@43] -> B1
+  p:a r:a
+  s:write a@this(1)
+B1 [exit]
+== Z#init(1)
+graph Z#init(1)
+B0 [expression@49] -> B1
+  p:a r:a
+  s:write a@this(1)
+B1 [exit]

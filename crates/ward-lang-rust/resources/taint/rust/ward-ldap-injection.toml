@@ -1,0 +1,13 @@
+# LDAP filters of Rust programs, written for Ward from the ldap3 documentation on docs.rs: search takes the base, the
+# scope, the filter text and the attributes, so the filter is argument 2. A filter built from input lets the sender
+# widen or rewrite the query. The call has no declared receiver type, so the method name decides.
+
+[[sinks]]
+kind = "call"
+name = "search"
+arguments = [2]
+
+[[sinks]]
+kind = "call"
+name = "streaming_search"
+arguments = [2]

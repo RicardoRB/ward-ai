@@ -1,3 +1,9 @@
 module
   variable name @1:5
+  constant ward1032_0 @3:5
+  class Options @4:8
+  class @4:1
+    variable name @5:17
 references
+  3:5 ward1032_0 write -> module constant ward1032_0 @3:5
+  5:17 name write -> class variable name @5:17

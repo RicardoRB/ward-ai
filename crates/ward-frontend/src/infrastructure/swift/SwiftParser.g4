@@ -272,7 +272,7 @@ defer_statement
 // GRAMMAR OF A DO STATEMENT
 
 do_statement
-    : 'do' code_block catch_clauses?
+    : 'do' ('throws' ('(' type_ ')')?)? code_block catch_clauses?
     ;
 
 catch_clauses
@@ -453,6 +453,7 @@ requirement
 conformance_requirement
     : type_identifier ':' protocol_composition_type
     | type_identifier ':' type_identifier
+    | type_identifier ':' '~' type_identifier
     | self_requirement_type ':' protocol_composition_type
     | self_requirement_type ':' type_identifier
     ;
@@ -498,6 +499,7 @@ declaration
     | struct_declaration
     | class_declaration
     | macro_declaration
+    | freestanding_macro_declaration
     | protocol_declaration
     | initializer_declaration
     | deinitializer_declaration
@@ -537,6 +539,7 @@ import_kind
     | 'enum'
     | 'protocol'
     | 'var'
+    | 'let'
     | 'func'
     ;
 
@@ -730,7 +733,7 @@ union_style_enum_members
 
 union_style_enum_member
     : declaration
-    | union_style_enum_case_clause
+    | union_style_enum_case_clause ';'?
     | compiler_control_statement
     ;
 
@@ -816,6 +819,12 @@ struct_member
 // Swift writes the `where` clause after the expansion: `macro M<R>(for: R.Type) = #externalMacro(...) where R: P`
 macro_declaration
     : attributes? access_level_modifier? contextual_macro declaration_identifier generic_parameter_clause? function_signature? generic_where_clause? ('=' expression generic_where_clause?)?
+    ;
+
+// `@available(iOS 17, *) #Preview("Name") { ... }`: an expansion with attributes or a modifier is a declaration;
+// without them it is an expression statement.
+freestanding_macro_declaration
+    : (attributes access_level_modifier? | access_level_modifier) '#' declaration_identifier generic_argument_clause? function_call_argument_clause? trailing_closure?
     ;
 
 contextual_macro
@@ -921,7 +930,7 @@ initializer_body
 // GRAMMAR OF A DEINITIALIZER DECLARATION
 
 deinitializer_declaration
-    : attributes? 'deinit' code_block
+    : attributes? declaration_modifiers? 'deinit' code_block
     ;
 
 // GRAMMAR OF AN EXTENSION DECLARATION
@@ -1026,6 +1035,8 @@ nonisolated_modifier
     ;
 declaration_modifier
     : nonisolated_modifier
+    | {_input.LT(1).getText().equals("consuming")}? Contextual_keyword
+    | {_input.LT(1).getText().equals("borrowing")}? Contextual_keyword
     | 'class'
     | 'convenience'
     | 'dynamic'
@@ -1149,7 +1160,7 @@ enum_case_pattern
 
 // GRAMMAR OF AN OPTIONAL PATTERN
 optional_pattern
-    : identifier_pattern '?'
+    : (identifier_pattern | enum_case_pattern) '?'
     ;
 
 // GRAMMAR OF A TYPE CASTING PATTERN
@@ -1221,7 +1232,13 @@ balanced_token
     | literal
     | operator_
     | Platform_name_platform_version // there is a kludge, see Platform_name_platform_version; it is a token
+    | statement_keyword_for_balanced_token // a closure passed as an attribute argument holds statements
     | any_punctuation_for_balanced_token
+    ;
+
+statement_keyword_for_balanced_token
+    : 'let' | 'var' | 'guard' | 'if' | 'else' | 'for' | 'while' | 'switch' | 'case' | 'default' | 'throw' | 'try' | 'do' | 'catch'
+    | 'defer' | 'repeat' | 'is' | 'as'
     ;
 
 // https://developer.apple.com/library/content/documentation/Swift/Conceptual/Swift_Programming_Language/LexicalStructure.html#//apple_ref/swift/grammar/identifier
@@ -1352,6 +1369,7 @@ array_literal_items
 
 array_literal_item
     : expression
+    | attributes type_ // `[@Sendable () -> Void]()`
     ;
 
 dictionary_literal

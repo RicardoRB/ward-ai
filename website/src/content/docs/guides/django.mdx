@@ -1,0 +1,290 @@
+---
+title: Django projects
+description: Put Ward in front of an AI coding agent on a Django project, from a fresh project to a failing edit and its fix.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+This guide takes a Django project from zero to an agent working under Ward: set Ward up, see which gates
+it picks for Django, let an edit introduce a security bug, and read the failure. Every command and output
+below was run with Ward 0.13 on a project made by `django-admin startproject mysite` with one app,
+`products`, managed with uv. Paths in the output are shortened to `<project>`.
+
+You need Ward installed (see [installation](/getting-started/installation/)) and Python 3.11 to 3.14.
+
+## The starting project
+
+```text
+manage.py
+pyproject.toml            (django, managed by uv)
+mysite/                   (settings, urls)
+products/
+  models.py               (Product)
+  views.py                (a JSON list view)
+  urls.py
+  test_views.py
+  migrations/0001_initial.py
+```
+
+Commit it first, so you can see what Ward changes:
+
+```sh
+git init && git add -A && git commit -m "start"
+ward detect
+```
+
+```text
+Project detected
+
+Language:     Python
+Build tool:   uv
+Framework:    Django
+Python:       3.13
+Project root: <project>
+```
+
+Ward recognizes Django from the `django` dependency or a `manage.py`.
+
+## Run `ward init`
+
+`standard` is a good first preset on an existing project. `strict` adds mutation testing, branch coverage
+and the strict rules, and reports more findings at once.
+
+```sh
+ward init --preset standard --integration claude-code --yes
+```
+
+```text
+Selected quality gate 'mypy': AVAILABLE
+Selected quality gate 'pytest': AVAILABLE
+Selected quality gate 'coverage': AVAILABLE
+Selected quality gate 'django-check': AVAILABLE
+Created <project>/ward.toml
+Updated the Python ward dependency group with tools:
+- mypy
+- pytest
+- coverage
+- django-stubs
+- pytest-django
+Warning: The Django project serves HTTP. Git tracks no OpenAPI spec, so openapi-lint and openapi-diff are not offered. Commit openapi.yml or openapi.json under src/main/resources or the project root, then run init again to add them.
+Warning: No layers table was written: init knows no conventional layer folders for this project, so it names none. Add [[checks.ward.layers]] to ward.toml with your own folders, or rules in ward-architecture.toml.
+Wrote Ward section: <project>/.gitignore
+Wrote Ward section: <project>/.editorconfig
+Integration: Created Ward-owned Claude Code edit/write integration (or refreshed it).
+<project>/.claude/settings.json
+<project>/.claude/hooks/ward-edit-write
+```
+
+Init changed these files:
+
+- `pyproject.toml` gets a `ward` dependency group that pins every tool. Init runs `uv sync --group ward`; a
+  failed install restores the files.
+- `ward.toml` holds the gates and their [profiles](/configuration/ward-toml/).
+- `mypy.ini`, `pytest.ini` and `.coveragerc` are written only when the project has none. `pytest.ini`
+  names the settings module (`DJANGO_SETTINGS_MODULE = mysite.settings`) and `mypy.ini` loads the
+  `django-stubs` plugin for the same module. Existing config files are never changed.
+- `ward-rules.toml` selects Ward's Python rules for the preset, with `languages = ["python"]`.
+- `.claude/` holds the hook that runs Ward after each edit; see [Claude Code](/integrations/claude-code/).
+
+`--dry-run` prints the same plan and writes nothing.
+
+## The gates
+
+`ward.toml` after init, without the `enabled` lines:
+
+```toml
+version = 2
+
+[checks.mypy]
+profiles = ["pre-push", "ci"]
+command = "uv run --group ward mypy . -O json"
+
+[checks.pytest]
+profiles = ["pre-push", "ci"]
+command = "uv run --group ward coverage run -m pytest --ignore=mutants"
+
+[checks.coverage]
+profiles = ["pre-push", "ci"]
+command = "uv run --group ward coverage lcov -o .ward/reports/coverage.lcov"
+minimum = 80
+report = ".ward/reports/coverage.lcov"
+
+[checks.django-check]
+profiles = ["pre-push", "ci"]
+command = "uv run --group ward python manage.py check --fail-level WARNING"
+
+[checks.ward-format]
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward-format"
+
+[checks.ward]
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward"
+```
+
+What each one checks in a Django project:
+
+- **`ward`** is the linter. In 0.13 Ward's own Python rules replace a separate Ruff run: correctness,
+  style, naming, docstrings, complexity and security, including taint rules such as
+  `ward:python/sql-injection` and, under `strict`, `ward:python/django-insecure-settings`. They run on the
+  edited files, in-process.
+- **`ward-format`** checks formatting with the settings of `.editorconfig`.
+- **`mypy`** type-checks the project with the `django-stubs` plugin, so `models.CharField` and
+  `request.GET` are typed. A model, view or setting without the annotations mypy needs fails here, for
+  example `ALLOWED_HOSTS` in the generated settings needs `list[str]`.
+- **`pytest`** runs the tests through `pytest-django`. Note that pytest finds `test_*.py` and
+  `*_test.py`, not Django's default `tests.py`; a project with only a `tests.py` runs zero tests and
+  fails the gate.
+- **`coverage`** turns the coverage data into a report and compares it with `minimum` (80% of lines).
+- **`django-check`** runs `manage.py check --fail-level WARNING`, which fails on a warning of
+  Django's own system checks, such as an unsafe or misconfigured setting.
+
+### The app layout and the architecture rules
+
+Ward 0.13 has no Import Linter run. Import rules are native and are part of the `ward` gate, in two
+places:
+
+- `[[checks.ward.layers]]` forbids dependencies between directories by name. `ward init` writes the
+  `controller` and `repository` boundary of the `layered` style only for projects whose folders it
+  knows (Java, Kotlin and FastAPI). A Django project rarely has those folders, so init writes no table
+  and says so. Add your own once your apps have layers, for example a `services` package.
+- `ward-architecture.toml` holds free rules such as "this package must not import that one". Under
+  `strict`, or with `ward init --architecture layered`, init writes a starter once. See
+  [`ward-architecture.toml`](/configuration/ward-architecture/).
+
+The layout matters because both name directories. Rules written for `products` and `orders` work when
+each app is its own top-level package. Under `strict`, init also writes the project's top-level packages
+as roots of the cycle check, and Ward fails on two apps that import each other:
+
+```toml
+[checks.ward.cycles]
+roots = ["mysite", "products"]
+```
+
+## A first check
+
+Run the `default` profile, which has the same gates as the agent hook plus the Git commit check, and then the
+slower gates:
+
+```sh
+ward check
+ward check --profile pre-push
+```
+
+```text
+✓ mypy
+✓ pytest
+✓ coverage
+✓ Django system checks
+✓ ward-format
+...
+Quality Gate: PASSED
+6 passed · 0 failed · 0 skipped (0 errors · 0 warnings)
+```
+
+<Aside type="note">
+A project straight from `startproject` and `startapp` does not pass. `manage.py` imports Django inside
+a function (`ward:python/import-outside-toplevel`), the generated files have no docstrings
+(`ward:python/missing-module-docstring`), a generated migration has a line over 100 characters,
+`admin.py` imports `admin` without using it, and `settings.py` holds the generated `SECRET_KEY` as a string
+(`ward:python/hard-coded-secret`), which now reads `DJANGO_SECRET_KEY` from the environment. For this guide those were fixed first, so the run above is
+clean. On your own project, let the agent work through the list with the
+[`ward-fix` skill](/integrations/agent-skills/).
+</Aside>
+
+## An agent edit that breaks a rule
+
+The view lists products with the ORM. Asked for a faster search, an agent may write the query by hand and
+put the request parameter in the SQL text:
+
+```python
+def product_list(request: HttpRequest) -> JsonResponse:
+    """List the products whose name contains the ``q`` parameter."""
+    query = request.GET.get("q", "")
+    with connection.cursor() as cursor:
+        cursor.execute(f"SELECT id, name, price_cents FROM products_product WHERE name LIKE '%{query}%'")
+        rows = cursor.fetchall()
+    return JsonResponse({"products": [{"id": r[0], "name": r[1], "price_cents": r[2]} for r in rows]})
+```
+
+The code runs. The hook Ward installed runs after the edit, sends the
+edited file to the `edit` profile and, when a gate fails, writes this to stderr and exits with `2`.
+This is what Claude Code receives, one line per failed gate and then each finding with its file, line, rule
+and message (at most 20, then `and N more`):
+
+```text
+Ward quality findings:
+ward-format: 1 file(s) not formatted
+  products/views.py:11 ward-format file is not formatted
+ward: 409 rule(s), 4 finding(s), 0 file(s) analysed, 13 read from the cache
+  products/views.py:11 ward:python/line-length line is longer than 100 characters
+  products/views.py:11 ward:python/sql-injection untrusted data from GET is part of the SQL text that execute runs; pass it as a bound parameter instead
+  products/views.py:11 ward:python/sql-string-formatting the query text is built by formatting or concatenation; pass the values as parameters instead
+  products/views.py:13 ward:python/line-length line is longer than 100 characters
+```
+
+The file counts depend on the cache. You can run the same partial check yourself, with a column in each
+location:
+
+```sh
+ward check --path products/views.py
+```
+
+```text
+0 passed · 2 failed · 0 skipped (5 errors · 0 warnings)
+ward: 0 file(s) analysed, 13 read from the cache
+Findings: 5 production · 0 test
+
+Command:
+
+  error products/views.py:11 ward-format file is not formatted
+
+Command:
+
+  error products/views.py:11:1 ward:python/line-length line is longer than 100 characters
+  error products/views.py:11:9 ward:python/sql-injection untrusted data from GET is part of the SQL text that execute runs; pass it as a bound parameter instead
+  error products/views.py:11:9 ward:python/sql-string-formatting the query text is built by formatting or concatenation; pass the values as parameters instead
+  error products/views.py:13:1 ward:python/line-length line is longer than 100 characters
+```
+
+`ward:python/sql-injection` follows the value from `request.GET` to `cursor.execute`, so it points at
+the call and not only at the f-string. The fix passes the value as a bound parameter:
+
+```python
+SEARCH = "SELECT id, name, price_cents FROM products_product WHERE name LIKE %s"
+
+...
+        cursor.execute(SEARCH, [f"%{query}%"])
+```
+
+After `ward format`, which wraps the long lines, `ward check --path products/views.py` and
+`ward check --profile pre-push` both end with `Quality Gate: PASSED`. `ward check --format json` gives
+the same findings as JSON; see [JSON output](/reference/json-output/).
+
+## Moving a gate between profiles
+
+A gate runs in the profiles of its `profiles` list, and the defaults keep the edit hook fast: no test run
+and no mypy after an edit. Change them for your project:
+
+- A Django project whose tests take a second or two can run them on every commit. Add `pre-commit`:
+
+  ```toml
+  [checks.pytest]
+  profiles = ["pre-commit", "pre-push", "ci"]
+  command = "uv run --group ward coverage run -m pytest --ignore=mutants"
+  ```
+
+  `ward check --profile pre-commit` then runs `pytest` and `ward-format` (the output above came from
+  this change). The `coverage` gate stays in `pre-push`, because it reads the data of a full run.
+- A large test suite that needs a database service belongs in `ci` only. Remove `pre-push` from its
+  list, and keep your CI workflow ([CI/CD](/guides/ci-cd/)) running `ward check --profile ci`.
+
+`strict` adds `mutmut` in `ci` with a 60% minimum, branch coverage (85% of lines, 75% of branches) and the
+cycle check shown above. See [How it works](/getting-started/how-it-works/#layers-are-cumulative) and
+[Python projects](/commands/init/#python-projects).
+
+## Next steps
+
+- Install the Git hooks with `ward init --quality-hooks`; see [quality hooks](/integrations/quality-hooks/).
+- Add `--ci github` to write a workflow that runs the `ci` profile.
+- Move to `strict` when the code is ready for it.

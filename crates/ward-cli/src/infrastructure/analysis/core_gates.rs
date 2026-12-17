@@ -4,7 +4,7 @@
 use crate::application::analysis::RuleConfigurationFiles;
 use crate::application::gates::NativeGates;
 use crate::domain::config::GateConfiguration;
-use crate::domain::finding::{Finding, FindingSeverity, GateFindings};
+use crate::domain::finding::{Finding, FindingSeverity, GateFindings, SuppressedFinding};
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
 use crate::domain::process::CommandExecutor;
 use crate::domain::project::Project;
@@ -102,7 +102,7 @@ fn finding(found: NativeFinding) -> Finding {
         column: found.column,
         help_uri: None,
         path: Vec::new(),
-        confidence: None,
+        flow_confidence: None, certainty: crate::domain::finding::Certainty::High,
         assumptions: Vec::new(),
     }
 }
@@ -121,6 +121,7 @@ pub fn into_result(outcome: GateOutcome) -> GateResult {
         errors: u32::try_from(outcome.errors).ok(),
         warnings: u32::try_from(outcome.warnings).ok(),
         findings: GateFindings::of(outcome.findings.into_iter().map(finding).collect()),
+        suppressed: outcome.suppressed.into_iter().map(|item| SuppressedFinding { finding: finding(item.finding), by: item.by, reason: item.reason }).collect(),
         ..GateResult::new(&outcome.name, status)
     }
 }
@@ -181,7 +182,7 @@ mod tests {
     }
 
     fn git(dir: &std::path::Path, arguments: &[&str]) {
-        let status = std::process::Command::new("git").args(["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]).args(arguments).current_dir(dir).status();
+        let status = ward_native_gates::infrastructure::process::git_command().args(["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]).args(arguments).current_dir(dir).status();
         assert!(status.is_ok_and(|status| status.success()), "git {arguments:?}");
     }
 

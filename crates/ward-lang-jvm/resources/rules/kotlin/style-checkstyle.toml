@@ -35,7 +35,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["LineStrText", "CharacterLiteral"]
-text = '[\t\x0B\f\x85\xA0  -     　]'
+shape = [
+  "LineStrText/[\\t\\x0B\\f\\x85\\xA0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]/",
+  "CharacterLiteral/[\\t\\x0B\\f\\x85\\xA0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]/",
+]
 message = "string or character literal holds a whitespace character that must be written as an escape"
 '''
 
@@ -73,7 +76,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["functionDeclaration"]
-text = '^[^{=]*?fun\s*finalize\s*\(\s*\)'
+shape = [
+  "(functionDeclaration .. 'fun' #finalize (functionValueParameters '(' RPAREN) ..)",
+]
 message = "finalize is not called reliably; release the resource with use or close"
 '''
 

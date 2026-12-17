@@ -1,0 +1,47 @@
+# Written for Ward from the documentation named in the catalog row of the rule; sources: taint/node/sources.toml.
+# Argument sinks: the argument list that child_process hands to the program it starts.
+
+[[sinks]]
+kind = "call"
+name = "spawn"
+receiver = "child_process"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "spawnSync"
+receiver = "child_process"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "execFile"
+receiver = "child_process"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "execFileSync"
+receiver = "child_process"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "fork"
+receiver = "child_process"
+arguments = [1]
+
+
+# Numeric conversions cannot carry an argument.
+
+[[sanitizers]]
+kind = "call"
+name = "Number"
+
+[[sanitizers]]
+kind = "call"
+name = "parseInt"
+
+[[sanitizers]]
+kind = "call"
+name = "parseFloat"

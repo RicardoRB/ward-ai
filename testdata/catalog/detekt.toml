@@ -1,12 +1,6 @@
 # Rule catalog rows, one [[rule]] per Ward rule concept. Edit by hand; the reference page website/src/content/docs/reference/rules.mdx is generated from these files.
 
 [[rule]]
-name = "absent-or-wrong-file-license"
-presets = ["strict"]
-category = "docs"
-detekt = ["AbsentOrWrongFileLicense"]
-
-[[rule]]
 name = "also-could-be-apply"
 presets = ["strict"]
 category = "style"
@@ -65,12 +59,6 @@ detekt = ["ClassOrdering"]
 # Not `ward:kotlin/cognitive-complexity` (#841): Ward adds one per `&&`/`||`, detekt one per run of the same
 # operator; detekt also counts labeled jumps and recursion and nests inside run/let/apply/also/with/use
 # lambdas, and Ward does neither. The fixtures of the Ward rule show the first and last difference.
-[[rule]]
-name = "cognitive-complex-method"
-presets = ["strict"]
-category = "complexity"
-detekt = ["CognitiveComplexMethod"]
-
 [[rule]]
 name = "comment-over-private-function"
 presets = ["strict"]
@@ -254,12 +242,6 @@ name = "explicit-it-lambda-parameter"
 detekt = ["ExplicitItLambdaParameter"]
 
 [[rule]]
-name = "expression-body-syntax"
-presets = ["strict"]
-category = "style"
-detekt = ["ExpressionBodySyntax"]
-
-[[rule]]
 name = "for-each-on-range"
 detekt = ["ForEachOnRange"]
 
@@ -270,28 +252,10 @@ category = "style"
 detekt = ["ForbiddenAnnotation"]
 
 [[rule]]
-name = "forbidden-class-name"
-presets = ["strict"]
-category = "naming"
-detekt = ["ForbiddenClassName"]
-
-[[rule]]
-name = "forbidden-import"
-presets = ["strict"]
-category = "style"
-detekt = ["ForbiddenImport"]
-
-[[rule]]
 name = "forbidden-method-call"
 presets = ["strict"]
 category = "style"
 detekt = ["ForbiddenMethodCall"]
-
-[[rule]]
-name = "forbidden-suppress"
-presets = ["strict"]
-category = "style"
-detekt = ["ForbiddenSuppress"]
 
 [[rule]]
 name = "forbidden-void"
@@ -372,12 +336,6 @@ category = "complexity"
 detekt = ["LabeledExpression"]
 
 [[rule]]
-name = "lambda-parameter-naming"
-presets = ["strict"]
-category = "naming"
-detekt = ["LambdaParameterNaming"]
-
-[[rule]]
 name = "large-class"
 detekt = ["LargeClass"]
 
@@ -456,10 +414,6 @@ name = "nested-scope-functions"
 presets = ["strict"]
 category = "complexity"
 detekt = ["NestedScopeFunctions"]
-
-[[rule]]
-name = "new-line-at-end-of-file"
-detekt = ["NewLineAtEndOfFile"]
 
 [[rule]]
 name = "no-name-shadowing"
@@ -750,6 +704,7 @@ detekt = ["UnreachableCatchBlock"]
 
 [[rule]]
 name = "unreachable-code"
+not-applicable = { python = "statements after return, raise, break or continue are reported by unreachable" }
 detekt = ["UnreachableCode"]
 vulture = ["V201"]
 
@@ -864,10 +819,6 @@ detekt = ["UselessPostfixExpression"]
 [[rule]]
 name = "utility-class-with-public-constructor"
 detekt = ["UtilityClassWithPublicConstructor"]
-
-[[rule]]
-name = "var-could-be-val"
-detekt = ["VarCouldBeVal"]
 
 [[rule]]
 name = "variable-max-length"

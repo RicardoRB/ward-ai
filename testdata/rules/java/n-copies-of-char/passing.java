@@ -3,3 +3,8 @@ final class T {
     Object x = Collections.nCopies(n, 'c');
   }
 }
+
+final class QuotedJavaNCopiesOfChar {
+  // Object x = Collections.nCopies('c', n);
+  private String quoted = "Object x = Collections.nCopies('c', n);";
+}

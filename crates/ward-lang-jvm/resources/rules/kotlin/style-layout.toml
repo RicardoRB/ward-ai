@@ -1,0 +1,139 @@
+# Layout rules for Kotlin that read the tree: array literals, annotations, imports, wrapped calls and
+# the line endings of a file.
+
+[[rules]]
+id = "ward:kotlin/array-trailing-comma"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "kotlin-array-trailing-comma"
+message = "put a trailing comma after the last element of an array literal that closes on its own line"
+'''
+
+[[rules]]
+id = "ward:kotlin/annotation-location"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-annotation-location"
+message = "the annotation shares its line with the declaration; put it on a line of its own"
+'''
+
+[[rules]]
+id = "ward:kotlin/annotation-on-same-line"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "kotlin-annotation-on-same-line"
+message = "the annotation stands on a line of its own; put it on the line of its declaration"
+'''
+
+[[rules]]
+id = "ward:kotlin/import-order"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "kotlin-import-order"
+message = "import {value} sorts before the import above it; order the imports by character"
+'''
+
+[[rules]]
+id = "ward:kotlin/custom-import-order"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-custom-import-order"
+message = "import {value} is out of order; list other imports, then java, javax and kotlin, then aliases, each group sorted"
+'''
+
+[[rules]]
+id = "ward:kotlin/unnecessary-fully-qualified-type"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-unnecessary-fully-qualified-type"
+message = "type {value} is written in full but its simple name is in scope; use the simple name"
+'''
+
+[[rules]]
+id = "ward:kotlin/line-ending"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-line-ending"
+message = "end lines with a line feed, not a carriage return and a line feed"
+'''
+
+[[rules]]
+id = "ward:kotlin/no-code-in-file"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "required-node"
+kinds = ["kotlinFile"]
+child = ["topLevelObject"]
+message = "the file holds no code, only a package, imports, comments or nothing"
+'''
+
+[[rules]]
+id = "ward:kotlin/braces-on-when-statements"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-braces-on-when-statements"
+message = "this when branch holds one statement on one line; write it without braces"
+'''
+
+[[rules]]
+id = "ward:kotlin/cascading-call-wrapping"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-cascading-call-wrapping"
+message = "a call of this chain follows its predecessor on the same line after an earlier call was wrapped; wrap every call"
+'''
+
+[[rules]]
+id = "ward:kotlin/max-chained-calls-on-same-line"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "kotlin-max-chained-calls-on-same-line"
+max = 5
+message = "{value} calls are chained on one line; the limit is {max}; wrap the chain"
+'''
+

@@ -1,16 +1,61 @@
-//! The checks a run over C# files registers. The C# rules use only shared checks (`count`,
-//! `identifier-pattern`, `text-pattern`, `duplicate-code`) and the taint check over the bundled
-//! C# specifications; `forbidden-node` is the declarative matcher's own.
+//! The checks a run over C# files registers: the shared checks, the `csharp-scan` check for the
+//! rules that compare a declaration with its documentation or with the declarations before it,
+//! and the taint check over the bundled C# specifications. `forbidden-node` is the declarative
+//! matcher's own.
 
 pub mod taint;
 
-use ward_analysis_engine::application::rule::{CheckProvider, CoreCheckProvider};
+use crate::domain::scan::scan;
+use crate::domain::typed::typed;
+use std::collections::BTreeMap;
+use ward_analysis_api::domain::ir::Certainty;
+use ward_analysis_engine::application::rule::{
+    BodyError, BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody,
+};
 
-/// Every provider a run over C# files registers: the shared checks, then the C# taint check.
+/// The checks of the C# module.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct CSharpCheckProvider;
+
+/// `csharp-scan`: the rule named by the `rule` key of the body, with the `message`.
+fn csharp_scan(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let name = body.required("rule")?;
+    let certainty = body.string_or("certainty", "high")?;
+    let certainty = Certainty::by_key(&certainty)
+        .ok_or_else(|| BodyError::Invalid(format!("certainty must be high or low, not {certainty}")))?;
+    let check = scan(&name, body.required("message")?, certainty)
+        .ok_or_else(|| BodyError::Invalid(format!("'rule': no C# scan is named '{name}'")))?;
+    Ok(BuiltCheck::Unit(check))
+}
+
+/// `csharp-typed`: the rule named by the `rule` key of the body, with the `message`.
+fn csharp_typed(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let name = body.required("rule")?;
+    let check = typed(&name, body.required("message")?)
+        .ok_or_else(|| BodyError::Invalid(format!("'rule': no typed C# check is named '{name}'")))?;
+    Ok(BuiltCheck::Unit(check))
+}
+
+impl CheckProvider for CSharpCheckProvider {
+    fn name(&self) -> &str {
+        "csharp"
+    }
+
+    fn checks(&self) -> BTreeMap<String, CheckFactory> {
+        BTreeMap::from([
+            ("csharp-scan".to_owned(), CheckFactory::new(csharp_scan)),
+            ("csharp-typed".to_owned(), CheckFactory::new(csharp_typed)),
+        ])
+    }
+}
+
+/// Every provider a run over C# files registers: the shared checks, the C# ones, then the C#
+/// taint check.
 #[must_use]
 pub fn csharp_providers() -> Vec<Box<dyn CheckProvider>> {
     vec![
         Box::new(CoreCheckProvider),
+        Box::new(CSharpCheckProvider),
         Box::new(taint::csharp_taint_provider()),
     ]
 }

@@ -17,7 +17,7 @@ they can run constantly; outer layers are stricter and slower.
 
 | Layer | Profile | When it runs | Set up with |
 |---|---|---|---|
-| **1. Edit** | `default` | After every agent edit or write | `ward init --integration <agent>` or [`ward integrate`](/commands/integrate/) |
+| **1. Edit** | `edit` | After every agent edit or write | `ward init --integration <agent>` or [`ward integrate`](/commands/integrate/) |
 | **2. Commit** | `pre-commit` | Before each `git commit` | `ward init --quality-hooks` |
 | **3. Push** | `pre-push` | Before each `git push` | `ward init --quality-hooks` |
 | **4. CI** | `ci` | In your CI pipeline | `ward init --ci github` or the [CI/CD guide](/guides/ci-cd/) |
@@ -25,7 +25,7 @@ they can run constantly; outer layers are stricter and slower.
 ### 1. Edit
 
 After the agent edits or writes a file, its hook runs `ward check` on the edited files and returns
-the result to the agent. A failure includes the file, line, and rule, so the agent can fix it in the
+the result to the agent. A failure lists each finding as `path:line rule message` (up to 20, then "and N more"), and a failed command gate such as the tests ends with the tail of its output, so the agent can fix it in the
 same turn without you explaining the rule. Only fast checks belong here, such as formatting
 and the Ward rules. See [Claude Code](/integrations/claude-code/), [OpenCode](/integrations/opencode/),
 and [other agents](/integrations/native-harnesses/).

@@ -22,7 +22,7 @@ pub struct RuleEngine {
     matcher: Arc<dyn RuleMatcher>,
     limit: Arc<WorkLimit>,
     file_work: Arc<dyn FileWork>,
-    dependencies: Arc<Vec<DependencySupport>>,
+    dependencies: Arc<[DependencySupport]>,
 }
 
 impl RuleEngine {
@@ -39,7 +39,7 @@ impl RuleEngine {
             matcher,
             limit,
             file_work: Arc::new(UntimedFileWork),
-            dependencies: Arc::new(Vec::new()),
+            dependencies: Arc::from(Vec::new()),
         }
     }
 
@@ -61,7 +61,7 @@ impl RuleEngine {
     /// files each unit depends on, resolved by `dependencies`.
     #[must_use]
     pub fn with_dependencies(mut self, dependencies: Vec<DependencySupport>) -> Self {
-        self.dependencies = Arc::new(dependencies);
+        self.dependencies = Arc::from(dependencies);
         self
     }
 
@@ -72,7 +72,7 @@ impl RuleEngine {
 
     /// The limit of the threads that analyse units.
     #[must_use]
-    pub fn limit(&self) -> &WorkLimit {
+    pub fn limit(&self) -> &Arc<WorkLimit> {
         &self.limit
     }
 
@@ -232,6 +232,30 @@ impl RuleEngine {
         } else {
             Related::default()
         }
+    }
+
+    /// The findings and errors of a whole-project stage of the gate: those cached under what the
+    /// stage reads, else `work`'s, which are written for the next run. `rule_sets` are the rules
+    /// of each pass of the stage and `extra` digests whatever else it reads besides `units`; an
+    /// edit to any file of `units` makes the stage run again. The flag says whether the cache
+    /// supplied the outcome.
+    pub fn cached_stage(
+        &self,
+        cache: &dyn AnalysisCache,
+        stage: (&str, &str),
+        rule_sets: &[&[RuleDefinition]],
+        units: &[SourceUnit],
+        extra: &str,
+        work: impl FnOnce() -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>),
+    ) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>, bool) {
+        let (version, name) = stage;
+        let key = cache::stage_key(version, name, rule_sets, units, extra);
+        let (run, hit) = cache::through(cache, &key, || {
+            let (findings, errors) = work();
+            RuleRunCollector { findings, errors, ..RuleRunCollector::default() }
+        });
+        log::debug!("event=project-stage-cache stage={name} outcome={}", if hit { "hit" } else { "miss" });
+        (run.findings, run.errors, hit)
     }
 
     /// The findings of the whole-project rules among `rules`, run once over all of `units`. A project

@@ -10,7 +10,14 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^.*\.setFeature\("http://xml\.org/sax/features/external-(?:general|parameter)-entities",true\)$|^.*\.setFeature\("http://apache\.org/xml/features/disallow-doctype-decl",false\)$|^.*\.setFeature\("http://javax\.xml\.XMLConstants/feature/secure-processing",false\)$|^.*\.setProperty\((?:\w+\.)*(?:SUPPORT_DTD|IS_SUPPORTING_EXTERNAL_ENTITIES),true\)$|^.*\.setExpandEntityReferences\(true\)$|^.*\.setXIncludeAware\(true\)$'
+shape = [
+  "(expression _ '.' (methodCall #setFeature (arguments '(' (expressionList STRING_LITERAL/^\"http:\\/\\/xml\\.org\\/sax\\/features\\/external-(?:general|parameter)-entities\"$/ ',' BOOL_LITERAL/^true$/) ')')))",
+  "(expression _ '.' (methodCall #setFeature (arguments '(' (expressionList STRING_LITERAL/^\"http:\\/\\/apache\\.org\\/xml\\/features\\/disallow-doctype-decl\"$/ ',' BOOL_LITERAL/^false$/) ')')))",
+  "(expression _ '.' (methodCall #setFeature (arguments '(' (expressionList STRING_LITERAL/^\"http:\\/\\/javax\\.xml\\.XMLConstants\\/feature\\/secure-processing\"$/ ',' BOOL_LITERAL/^false$/) ')')))",
+  "(expression _ '.' (methodCall #setProperty (arguments '(' (expressionList (| #SUPPORT_DTD|IS_SUPPORTING_EXTERNAL_ENTITIES (expression .. '.' #SUPPORT_DTD|IS_SUPPORTING_EXTERNAL_ENTITIES)) ',' BOOL_LITERAL/^true$/) ')')))",
+  "(expression _ '.' (methodCall #setExpandEntityReferences (arguments '(' BOOL_LITERAL/^true$/ ')')))",
+  "(expression _ '.' (methodCall #setXIncludeAware (arguments '(' BOOL_LITERAL/^true$/ ')')))",
+]
 message = "this setting lets the XML parser load external entities or DTDs, which can read files and call servers; disable it"
 '''
 
@@ -24,7 +31,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^.*\.enableDefaultTyping\((?:(?:\w+\.)*DefaultTyping\.\w+(?:,[^()]*)?)?\)$|^.*\.(?:enable|activate)DefaultTyping\((?:(?:\w+\.)*LaissezFaireSubTypeValidator\.instance|new(?:\w+\.)*LaissezFaireSubTypeValidator\(\))(?:,[^()]*)?\)$'
+shape = [
+  "(expression _ '.' (methodCall #enableDefaultTyping (| (arguments '(' ')') (| (arguments '(' (expression (| #DefaultTyping (expression _ '.' #DefaultTyping)) '.' _) ')') (arguments '(' (expressionList (expression (| #DefaultTyping (expression _ '.' #DefaultTyping)) '.' _) ',' ..) ')')))))",
+  "(expression _ '.' (methodCall #enableDefaultTyping|activateDefaultTyping (| (arguments '(' (| (expression (| #LaissezFaireSubTypeValidator (expression _ '.' #LaissezFaireSubTypeValidator)) '.' #instance) (expression 'new' (creator (createdName .. #LaissezFaireSubTypeValidator) (classCreatorRest (arguments '(' ')'))))) ')') (arguments '(' (expressionList (| (expression (| #LaissezFaireSubTypeValidator (expression _ '.' #LaissezFaireSubTypeValidator)) '.' #instance) (expression 'new' (creator (createdName .. #LaissezFaireSubTypeValidator) (classCreatorRest (arguments '(' ')'))))) ',' ..) ')'))))",
+]
 message = "default typing with no type restrictions lets the input choose the class to build; use a PolymorphicTypeValidator that lists the allowed types"
 '''
 
@@ -38,10 +48,16 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^.*\.csrf\(\)\.disable\(\)$|^.*\.csrf\((?:AbstractHttpConfigurer::disable|\w+->\w+\.disable\(\))\)$'
+shape = [
+  "(expression (expression _ '.' (methodCall #csrf (arguments '(' ')'))) '.' (methodCall #disable (arguments '(' ')')))",
+  "(expression _ '.' (methodCall #csrf (arguments '(' (expressionList (expression #AbstractHttpConfigurer '::' #disable)) ')')))",
+  "(expression _ '.' (methodCall #csrf (arguments '(' (expressionList (lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression $p '.' (methodCall #disable (arguments '(' ')')))))) ')')))",
+]
+every-ancestor-not-shape = [
+  "(& (^ (methodCall #sessionCreationPolicy (arguments '(' (expressionList (| #STATELESS (expression @chain '.' #STATELESS))) ')'))) (! (^ (methodCall #formLogin|httpBasic|rememberMe ..))))",
+]
+every-ancestor-kinds = ["statement", "localVariableDeclaration"]
 # A chain with a stateless session policy and no cookie login (form login, basic auth, remember-me) sends no credential by itself.
-ancestor-kinds = ["statement", "localVariableDeclaration"]
-not-ancestor-text = '^(?=.*sessionCreationPolicy\((?:\w+\.)*STATELESS\))(?!.*\.(?:formLogin|httpBasic|rememberMe)\().*$'
 message = "CSRF protection is switched off; keep it on for browser clients, or, for an API that no browser calls with cookies, leave this file out with exclude-paths for this rule in ward-rules.toml"
 '''
 
@@ -55,7 +71,13 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^.*\.allowedOrigins\("\*"\)$|^.*\.addAllowedOrigin\("\*"\)$|^.*\.addAllowedOriginPattern\("\*"\)$|^.*\.setAllowedOrigins\((?:List\.of|Arrays\.asList|Collections\.singletonList)\("\*"\)\)$|^.*\.(?:set|add)Header\("Access-Control-Allow-Origin","\*"\)$'
+shape = [
+  "(expression _ '.' (methodCall #allowedOrigins|addAllowedOrigin|addAllowedOriginPattern (arguments '(' STRING_LITERAL/^\"\\*\"$/ ')')))",
+  "(expression _ '.' (methodCall #setAllowedOrigins (arguments '(' (expression #List '.' (methodCall #of (arguments '(' STRING_LITERAL/^\"\\*\"$/ ')'))) ')')))",
+  "(expression _ '.' (methodCall #setAllowedOrigins (arguments '(' (expression #Arrays '.' (methodCall #asList (arguments '(' STRING_LITERAL/^\"\\*\"$/ ')'))) ')')))",
+  "(expression _ '.' (methodCall #setAllowedOrigins (arguments '(' (expression #Collections '.' (methodCall #singletonList (arguments '(' STRING_LITERAL/^\"\\*\"$/ ')'))) ')')))",
+  "(expression _ '.' (methodCall #setHeader|addHeader (arguments '(' (expressionList STRING_LITERAL/^\"Access-Control-Allow-Origin\"$/ ',' STRING_LITERAL/^\"\\*\"$/) ')')))",
+]
 message = "this setting lets every origin call the API from a browser; list the origins that need access"
 '''
 
@@ -69,7 +91,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^.*\.(?:setSecure|setHttpOnly)\(false\)$|^(?:org\.springframework\.http\.)?ResponseCookie\..*\.(?:secure|httpOnly)\(false\)$'
+shape = [
+  "(expression _ '.' (methodCall #setSecure|setHttpOnly (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))",
+  "(expression (^ #ResponseCookie) '.' (methodCall #secure|httpOnly (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))",
+]
 message = "this cookie is allowed over plain http or from scripts; set Secure and HttpOnly"
 '''
 

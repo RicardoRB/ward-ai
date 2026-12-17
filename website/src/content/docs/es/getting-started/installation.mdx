@@ -1,0 +1,140 @@
+---
+title: Instalación
+description: Instala el binario nativo de Ward o compílalo desde el código fuente.
+---
+
+Ward es un único ejecutable nativo, `ward` (`ward.exe` en Windows). No necesita una JVM, Node.js ni
+Python propios. Los gates de tu proyecto siguen ejecutando las herramientas de tu proyecto: un
+proyecto Java o Kotlin necesita su JDK y Maven o Gradle (o sus wrappers), y un proyecto Node necesita
+Node 22 o 24 y su gestor de paquetes (npm, pnpm, Yarn o Bun) en el `PATH`. Consulta los
+[proyectos compatibles](/#supported-projects) para ver todos los lenguajes.
+
+En Java y Kotlin, las reglas de Ward que usan tipos leen la biblioteca de clases del JDK desde la
+imagen `lib/modules` de un JDK instalado: el que indica `JAVA_HOME`; si no, el `java` del `PATH`; y en
+macOS, el que informa `/usr/libexec/java_home`. Ward solo lee ese archivo; nunca ejecuta `java` ni
+`javac`. Sin un JDK, esas reglas no se ejecutan; consulta la
+[resolución nativa de tipos](/commands/doctor/#native-type-resolution).
+
+## Vídeo de instalación
+
+<iframe
+  style="width: 100%; aspect-ratio: 16 / 9; border: 0;"
+  src="https://www.youtube-nocookie.com/embed/Ut-zvoYqvjk"
+  title="Ward AI - Installation"
+  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+  allowfullscreen
+></iframe>
+
+## Script de instalación (Linux y macOS)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh
+ward --version
+```
+
+El script detecta tu sistema operativo y tu CPU, descarga el archivo de la versión correspondiente
+desde GitHub Releases, verifica su suma SHA-256 y lo instala como `ward` en `~/.local/bin`. El
+`LICENSE` y el `NOTICE` del archivo van a `~/.local/share/doc/ward`. Las versiones anteriores a
+`v0.0.7` son previas a los archivos y no se pueden instalar con el script. Si ese directorio no está
+en tu `PATH`, el script imprime la línea que debes añadir al perfil de tu shell. Es compatible con
+Linux x86_64 y aarch64, macOS (Apple Silicon e Intel) y Git Bash en Windows, donde instala
+`ward.exe` y necesita `unzip`. Los binarios de Linux aarch64 y de macOS Intel existen desde `v0.13.0`.
+Los binarios de Linux están enlazados estáticamente, así que también funcionan en distribuciones sin
+glibc, como Alpine.
+
+Al terminar, el script imprime el comando que instala las [agent skills](/integrations/agent-skills/)
+de Ward. Solo imprime el comando; no lo ejecuta:
+
+```bash
+npx skills add RicardoRB/ward-ai --skill ward-init ward-tune ward-fix
+```
+
+Después ejecuta `/ward-init` en tu agente de programación para configurar Ward junto con él.
+
+| Variable | Valor por defecto | Para qué sirve |
+|---|---|---|
+| `WARD_VERSION` | `latest` | Etiqueta de la versión que se instala, por ejemplo `v0.11.4`. |
+| `WARD_INSTALL_DIR` | `~/.local/bin` | Directorio del binario `ward`. |
+| `WARD_DOC_DIR` | `<install dir parent>/share/doc/ward` | Directorio de `LICENSE` y `NOTICE`. |
+| `WARD_BASE_URL` | GitHub Releases | URL base de descarga, para réplicas. |
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh \
+  | WARD_VERSION=v0.11.4 WARD_INSTALL_DIR=/usr/local/bin sh
+```
+
+## Script de instalación (Windows)
+
+En PowerShell (Windows PowerShell 5.1 o PowerShell 7):
+
+```powershell
+irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
+ward --version
+```
+
+El script descarga `ward-windows-x86_64.zip` (`ward-windows-aarch64.zip` en ARM64), verifica su suma
+SHA-256 e instala `ward.exe` en `%LOCALAPPDATA%\Programs\ward\bin`, con `LICENSE` y `NOTICE` un
+directorio más arriba.
+
+- No necesita derechos de administrador.
+- Añade el directorio de instalación al `PATH` de tu usuario y al de la sesión actual. Las terminales
+  que ya están abiertas deben reiniciarse para verlo.
+- En Windows ARM64 instala el binario ARM64 nativo. Una versión anterior a 0.13.0 no lo tiene, así que
+  instala el binario x86_64 de esa versión, que se ejecuta con emulación.
+
+Lee las mismas variables `WARD_VERSION`, `WARD_INSTALL_DIR`, `WARD_DOC_DIR` y `WARD_BASE_URL`;
+`WARD_DOC_DIR` toma por defecto el directorio padre del de instalación:
+
+```powershell
+$env:WARD_VERSION = 'v0.11.4'; irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
+```
+
+## Descarga manual
+
+Cada [versión de GitHub](https://github.com/RicardoRB/ward-ai/releases) publica un archivo nativo
+por plataforma, con un archivo de suma `.sha256`. Cada archivo contiene el binario, `LICENSE` y
+`NOTICE`:
+
+| Plataforma | Archivo |
+|---|---|
+| Linux x86_64 | `ward-linux-x86_64.tar.gz` |
+| Linux aarch64 (desde 0.13.0) | `ward-linux-aarch64.tar.gz` |
+| macOS Apple Silicon | `ward-macos-aarch64.tar.gz` |
+| macOS Intel (desde 0.13.0) | `ward-macos-x86_64.tar.gz` |
+| Windows x86_64 | `ward-windows-x86_64.zip` |
+| Windows ARM64 (desde 0.13.0) | `ward-windows-aarch64.zip` |
+
+Cada versión también adjunta `LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES` (los textos completos de las
+licencias de todas las dependencias incluidas) y `sbom.json` (una lista de materiales de software
+CycloneDX). Ambos los escribe el propio Ward: consulta [`ward sbom` y `ward licenses`](/commands/sbom/).
+
+```bash
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-macos-aarch64.tar.gz
+curl -fsSLO https://github.com/RicardoRB/ward-ai/releases/latest/download/ward-macos-aarch64.tar.gz.sha256
+shasum -a 256 -c ward-macos-aarch64.tar.gz.sha256
+mkdir ward && tar -xzf ward-macos-aarch64.tar.gz -C ward
+mv ward/ward ~/.local/bin/ward
+```
+
+Para instalarlo a mano en Windows, descarga `ward-windows-x86_64.zip` (o `ward-windows-aarch64.zip`
+en ARM64), extráelo y copia `ward.exe` a un directorio de tu `PATH`.
+
+## Compilar desde el código fuente
+
+Ward es un workspace de Rust. Instala [rustup](https://rustup.rs); lee `rust-toolchain.toml` e
+instala la versión de Rust fijada en la primera compilación. También hace falta un compilador de C,
+porque los analizadores sintácticos incluyen código C (en macOS, las Xcode Command Line Tools).
+
+```bash
+git clone https://github.com/RicardoRB/ward-ai.git
+cd ward-ai
+cargo build --release -p ward-cli
+target/release/ward --version
+```
+
+El binario es `target/release/ward` (`target\release\ward.exe` en Windows). Cópialo a un directorio
+de tu `PATH`.
+
+Las integraciones con agentes y los hooks de Git invocan `ward` por su nombre, así que el binario debe
+estar en el `PATH`. Consulta el [inicio rápido](/es/getting-started/quick-start/) para ejecutar tu
+primera comprobación.

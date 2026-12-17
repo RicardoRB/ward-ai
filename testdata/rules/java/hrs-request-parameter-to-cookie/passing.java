@@ -12,4 +12,6 @@ final class Check {
   static final class Cookie {
     Cookie(String name, String value) {}
   }
+  String wardText166 = "new Cookie(\"n\", request.getParameter(\"v\"))";
+  // new Cookie("n", request.getParameter("v"));
 }

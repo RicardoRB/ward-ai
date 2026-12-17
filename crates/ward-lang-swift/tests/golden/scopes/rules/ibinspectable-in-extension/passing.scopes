@@ -1,6 +1,8 @@
 module
   class Thing @1:7
+  constant ward1032_0 @5:5
   class @1:1
     variable radius @2:24
 references
   2:24 radius write -> class variable radius @2:24
+  5:5 ward1032_0 write -> module constant ward1032_0 @5:5

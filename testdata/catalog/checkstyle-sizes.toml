@@ -7,7 +7,9 @@ checkstyle = ["AnonInnerLength"]
 
 [[rule]]
 name = "executable-statement-count"
+not-applicable = { python = "the number of statements in one function is reported by too-many-statements" }
 checkstyle = ["ExecutableStatementCount"]
+eslint = ["max-statements"]
 
 [[rule]]
 name = "file-length"
@@ -15,10 +17,12 @@ checkstyle = ["FileLength"]
 eslint = ["max-lines"]
 swiftlint = ["file_length"]
 pylint = ["too-many-lines"]
+biome = ["noExcessiveLinesPerFile"]
 
 [[rule]]
 name = "lambda-body-length"
 checkstyle = ["LambdaBodyLength"]
+not-applicable = { python = "A Python lambda holds one expression and no statements, so its body cannot grow past what line-length limits" }
 
 [[rule]]
 name = "line-length"
@@ -41,6 +45,7 @@ detekt = ["LongMethod"]
 checkstyle = ["MethodLength"]
 eslint = ["max-lines-per-function"]
 swiftlint = ["function_body_length"]
+biome = ["noExcessiveLinesPerFunction"]
 
 [[rule]]
 name = "outer-type-number"
@@ -56,6 +61,8 @@ eslint = ["max-params"]
 swiftlint = ["function_parameter_count"]
 ruff = ["PLR0913"]
 pylint = ["too-many-arguments"]
+typescript-eslint = ["max-params"]
+biome = ["useMaxParams"]
 
 [[rule]]
 name = "record-component-number"

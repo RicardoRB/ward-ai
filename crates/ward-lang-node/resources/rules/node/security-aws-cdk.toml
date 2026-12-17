@@ -10,7 +10,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^new(?:\w+\.)*Bucket\(.*(?:\bpublicReadAccess:true\b|\baccessControl:(?:\w+\.)*BucketAccessControl\.PUBLIC_READ(?:_WRITE)?\b).*\)$|^new(?:\w+\.)*BlockPublicAccess\(.*\b(?:blockPublicAcls|blockPublicPolicy|ignorePublicAcls|restrictPublicBuckets):false\b.*\)$|^[\w.!?]+\.grantPublicAccess\(.*\)$'
+shape = [
+  "(singleExpression 'new' (| #Bucket (singleExpression _ '.' #Bucket)) (arguments '(' (argumentList .. (argument (^ (| (propertyAssignment #publicReadAccess ':' BooleanLiteral/^true$/) (propertyAssignment #accessControl ':' (singleExpression (| #BucketAccessControl (singleExpression _ '.' #BucketAccessControl)) '.' #PUBLIC_READ|PUBLIC_READ_WRITE))))) ..) ')'))",
+  "(singleExpression 'new' (| #BlockPublicAccess (singleExpression _ '.' #BlockPublicAccess)) (arguments '(' (argumentList .. (argument (^ (propertyAssignment #blockPublicAcls|blockPublicPolicy|ignorePublicAcls|restrictPublicBuckets ':' BooleanLiteral/^false$/))) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' #grantPublicAccess) arguments)",
+]
 message = "this bucket is open to anyone on the internet; keep public access blocked and grant access to named principals"
 '''
 
@@ -24,7 +28,15 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^new(?:\w+\.)*(?:Bucket|Queue)\(.*\bencryption:(?:\w+\.)*(?:BucketEncryption|QueueEncryption)\.UNENCRYPTED\b.*\)$|^new(?:\w+\.)*Volume\(.*\bencrypted:false\b.*\)$|^new(?:\w+\.)*(?:DatabaseInstance|DatabaseInstanceReadReplica|DatabaseCluster)\(.*\bstorageEncrypted:false\b.*\)$|^(?:\w+\.)*BlockDeviceVolume\.ebs\(.*\bencrypted:false\b.*\)$'
+shape = [
+  "(singleExpression 'new' (| #Bucket (singleExpression _ '.' #Bucket)) (arguments '(' (argumentList .. (argument (^ (propertyAssignment #encryption ':' (singleExpression (| #BucketEncryption|QueueEncryption (singleExpression _ '.' #BucketEncryption|QueueEncryption)) '.' #UNENCRYPTED)))) ..) ')'))",
+  "(singleExpression 'new' (| #Queue (singleExpression _ '.' #Queue)) (arguments '(' (argumentList .. (argument (^ (propertyAssignment #encryption ':' (singleExpression (| #BucketEncryption|QueueEncryption (singleExpression _ '.' #BucketEncryption|QueueEncryption)) '.' #UNENCRYPTED)))) ..) ')'))",
+  "(singleExpression 'new' (| #Volume (singleExpression _ '.' #Volume)) (arguments '(' (argumentList .. (argument (^ (propertyAssignment #encrypted ':' BooleanLiteral/^false$/))) ..) ')'))",
+  "(singleExpression 'new' (| #DatabaseInstance (singleExpression _ '.' #DatabaseInstance)) (arguments '(' (argumentList .. (argument (^ (propertyAssignment #storageEncrypted ':' BooleanLiteral/^false$/))) ..) ')'))",
+  "(singleExpression 'new' (| #DatabaseInstanceReadReplica (singleExpression _ '.' #DatabaseInstanceReadReplica)) (arguments '(' (argumentList .. (argument (^ (propertyAssignment #storageEncrypted ':' BooleanLiteral/^false$/))) ..) ')'))",
+  "(singleExpression 'new' (| #DatabaseCluster (singleExpression _ '.' #DatabaseCluster)) (arguments '(' (argumentList .. (argument (^ (propertyAssignment #storageEncrypted ':' BooleanLiteral/^false$/))) ..) ')'))",
+  "(singleExpression (singleExpression (| #BlockDeviceVolume (singleExpression _ '.' #BlockDeviceVolume)) '.' #ebs) (arguments '(' (argumentList .. (argument (^ (propertyAssignment #encrypted ':' BooleanLiteral/^false$/))) ..) ')'))",
+]
 message = "this storage is created with encryption switched off; leave encryption on or name a KMS key"
 '''
 
@@ -38,7 +50,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^[\w.!?]+\.addIngressRule\((?:\w+\.)*Peer\.(?:anyIpv4\(\)|anyIpv6\(\)|ipv4\([\"\x27`]0\.0\.0\.0/0[\"\x27`]\)|ipv6\([\"\x27`]::/0[\"\x27`]\)),.*\)$|^[\w.!?]+\.(?:allowFromAnyIpv4|allowDefaultPortFromAnyIpv4)\(.*\)$'
+shape = [
+  "(singleExpression (singleExpression _ '.' #addIngressRule) (arguments '(' (argumentList (argument (| (singleExpression (singleExpression (| #Peer (singleExpression _ '.' #Peer)) '.' #anyIpv4|anyIpv6) (arguments '(' ')')) (singleExpression (singleExpression (| #Peer (singleExpression _ '.' #Peer)) '.' #ipv4) (arguments '(' (argumentList (argument StringLiteral/^[\"'`]0\\.0\\.0\\.0\\/0[\"'`]$/)) ')')) (singleExpression (singleExpression (| #Peer (singleExpression _ '.' #Peer)) '.' #ipv6) (arguments '(' (argumentList (argument StringLiteral/^[\"'`]::\\/0[\"'`]$/)) ')')))) ..) ')'))",
+  "(singleExpression (singleExpression _ '.' #allowFromAnyIpv4|allowDefaultPortFromAnyIpv4) arguments)",
+]
 message = "this rule lets the whole internet connect; limit the source to a known address range or security group"
 '''
 
@@ -52,6 +67,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^new(?:\w+\.)*PolicyStatement\((?!.*\beffect:(?:\w+\.)*Effect\.DENY\b)(?=.*\bactions:\[(?:[^\]]*,)?[\"\x27`]\*[\"\x27`](?:,[^\]]*)?\])(?=.*\bresources:\[(?:[^\]]*,)?[\"\x27`]\*[\"\x27`](?:,[^\]]*)?\]).*\)$'
+shape = [
+  "(singleExpression 'new' (| #PolicyStatement (singleExpression _ '.' #PolicyStatement)) (arguments '(' (argumentList .. (argument (& (^ (propertyAssignment #actions ':' (arrayLiteral '[' (^ StringLiteral/^[\"']\\*[\"']$/) ']'))) (^ (propertyAssignment #resources ':' (arrayLiteral '[' (^ StringLiteral/^[\"']\\*[\"']$/) ']'))) (! (^ (propertyAssignment #effect ':' (singleExpression _ '.' #DENY)))))) ..) ')'))",
+]
 message = "this statement allows every action on every resource; list the actions and resources it needs"
 '''

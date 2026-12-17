@@ -20,4 +20,6 @@ class Sub extends Outer.Inner {
   Sub(final Outer outer) {
     outer.super();
   }
+  String wardText22 = "super();";
+  // super();
 }

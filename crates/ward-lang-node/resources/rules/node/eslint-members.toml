@@ -1,0 +1,243 @@
+# Core rules of the ESLint catalog about members, functions, declarations and literals in TypeScript and JavaScript (issue #1088).
+
+[[rules]]
+id = "ward:typescript/accessor-pairs"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-accessor-pairs"
+message = "a setter without a getter cannot be read back; add a getter for the same name"
+'''
+
+[[rules]]
+id = "ward:javascript/accessor-pairs"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-accessor-pairs"
+message = "a setter without a getter cannot be read back; add a getter for the same name"
+'''
+
+[[rules]]
+id = "ward:typescript/grouped-accessor-pairs"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-grouped-accessor-pairs"
+message = "keep the getter and the setter of one name next to each other"
+'''
+
+[[rules]]
+id = "ward:javascript/grouped-accessor-pairs"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-grouped-accessor-pairs"
+message = "keep the getter and the setter of one name next to each other"
+'''
+
+[[rules]]
+id = "ward:typescript/class-methods-use-this"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-class-methods-use-this"
+message = "this method never reads this; make it static or move it out of the class"
+'''
+
+[[rules]]
+id = "ward:javascript/class-methods-use-this"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-class-methods-use-this"
+message = "this method never reads this; make it static or move it out of the class"
+'''
+
+[[rules]]
+id = "ward:typescript/no-extra-bind"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-extra-bind"
+message = "bind has no effect here because the function never reads this"
+'''
+
+[[rules]]
+id = "ward:javascript/no-extra-bind"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-extra-bind"
+message = "bind has no effect here because the function never reads this"
+'''
+
+[[rules]]
+id = "ward:typescript/no-empty-function"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-empty-function"
+message = "the function body is empty; add the behavior or a comment that says why nothing happens"
+'''
+
+[[rules]]
+id = "ward:javascript/no-empty-function"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-empty-function"
+message = "the function body is empty; add the behavior or a comment that says why nothing happens"
+'''
+
+[[rules]]
+id = "ward:typescript/init-declarations"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+parent = ["variableDeclarationList"]
+every-ancestor-kinds = ["variableStatement"]
+every-ancestor-not-shape = ["(variableStatement 'declare' ..)"]
+shape = [
+  "(variableDeclaration identifierOrKeyWord)",
+  "(variableDeclaration identifierOrKeyWord typeAnnotation)",
+]
+message = "give the variable a value where it is declared"
+'''
+
+[[rules]]
+id = "ward:javascript/init-declarations"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+parent = ["variableDeclarationList"]
+shape = [
+  "(variableDeclaration assignable)",
+]
+message = "give the variable a value where it is declared"
+'''
+
+[[rules]]
+id = "ward:typescript/new-cap"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' (identifier Identifier/^[a-z]/) ..)",
+  "(singleExpression (singleExpression (identifierName (identifier Identifier/^(?!(Array|Boolean|Date|Error|Function|Number|Object|RegExp|String|Symbol|BigInt)$)[A-Z]/))) (arguments ..))",
+  "(singleExpression (singleExpression (identifier Identifier/^(?!(Array|Boolean|Date|Error|Function|Number|Object|RegExp|String|Symbol|BigInt)$)[A-Z]/)) (arguments ..))",
+]
+certainty = "low"
+message = "a constructor name starts with a capital letter, and only a constructor is called with new"
+'''
+
+[[rules]]
+id = "ward:javascript/new-cap"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' (identifier Identifier/^[a-z]/) ..)",
+  "(singleExpression (singleExpression (identifierName (identifier Identifier/^(?!(Array|Boolean|Date|Error|Function|Number|Object|RegExp|String|Symbol|BigInt)$)[A-Z]/))) (arguments ..))",
+  "(singleExpression (singleExpression (identifier Identifier/^(?!(Array|Boolean|Date|Error|Function|Number|Object|RegExp|String|Symbol|BigInt)$)[A-Z]/)) (arguments ..))",
+]
+message = "a constructor name starts with a capital letter, and only a constructor is called with new"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-named-capture-group"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-prefer-named-capture-group"
+message = "name the capture group with (?<name>...) or write (?:...) when the group is not read"
+'''
+
+[[rules]]
+id = "ward:javascript/prefer-named-capture-group"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-prefer-named-capture-group"
+message = "name the capture group with (?<name>...) or write (?:...) when the group is not read"
+'''
+
+[[rules]]
+id = "ward:typescript/no-useless-concat"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-useless-concat"
+message = "the two strings can be written as one literal"
+'''
+
+[[rules]]
+id = "ward:javascript/no-useless-concat"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-useless-concat"
+message = "the two strings can be written as one literal"
+'''

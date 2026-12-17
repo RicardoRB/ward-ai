@@ -1,17 +1,16 @@
 //! Finds the files that a `#[cfg(test)] mod x;` declaration makes test code.
-use regex::Regex;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SourceUnit;
 
-static MODULE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
+static MODULE: LazyLock<StdBuiltin> = LazyLock::new(|| {
+    StdBuiltin::new(
         r"((?:#\[[^\]]*\]\s*)*)(?:pub(?:\([^)]*\))?\s+)?mod\s+([A-Za-z_][A-Za-z_0-9]*)\s*;",
     )
-    .expect("module pattern")
 });
-static PATH_ATTRIBUTE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"#\[path\s*=\s*"([^"]*)"\s*\]"#).expect("path pattern"));
+static PATH_ATTRIBUTE: LazyLock<StdBuiltin> =
+    LazyLock::new(|| StdBuiltin::new(r#"#\[path\s*=\s*"([^"]*)"\s*\]"#));
 const CFG_TEST: &str = "#[cfg(test)]";
 const MODULE_ROOTS: [&str; 3] = ["lib.rs", "main.rs", "mod.rs"];
 

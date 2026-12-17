@@ -14,38 +14,34 @@ use crate::domain::syntax::{parts, text};
 use std::collections::HashSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{ControlFlowBuilder, FlowSiteKind, Span, SyntaxNode};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 
 const NAME: &str = "([A-Za-z_$][\\w$]*)";
 const LITERAL: &str = "(?:'[^']*'|\"[^\"]*\"|-?\\d+(?:\\.\\d+)?)";
 const GUARD: &str = "<allow-listed>";
 
-fn pattern(text: &str) -> JavaRegex {
-    JavaRegex::new(text).expect("a guard pattern")
-}
-
 fn list() -> String {
     format!("(\\[(?:{LITERAL}(?:,{LITERAL})*,?)?]|[A-Za-z_$][\\w$]*)")
 }
 
-static RESOLVED: LazyLock<JavaRegex> = LazyLock::new(|| {
-    pattern(&format!(
+static RESOLVED: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(&format!(
         "^(?:const|let|var){NAME}(?::[^=]+)?=(?:await)?(?:path|fs)\\.(?:resolve|normalize|join|realpath|realpathSync)\\(.*"
     ))
 });
-static LOOKUP: LazyLock<JavaRegex> = LazyLock::new(|| {
-    pattern(&format!(
+static LOOKUP: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(&format!(
         "^(?:const|let|var){NAME}(?::[^=]+)?={NAME}(?:\\[[^\\],]+]|\\.get\\([^,]*\\));?$"
     ))
 });
-static STARTS_WITH: LazyLock<JavaRegex> =
-    LazyLock::new(|| pattern(&format!("^{NAME}\\.startsWith\\(.+\\)$")));
-static NOT_STARTS_WITH: LazyLock<JavaRegex> =
-    LazyLock::new(|| pattern(&format!("^!{NAME}\\.startsWith\\(.+\\)$")));
-static LIST_TEST: LazyLock<JavaRegex> =
-    LazyLock::new(|| pattern(&format!("^(!?){}\\.(?:includes|has)\\({NAME}\\)$", list())));
-static ALLOWED_TERNARY: LazyLock<JavaRegex> = LazyLock::new(|| {
-    pattern(&format!(
+static STARTS_WITH: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new(&format!("^{NAME}\\.startsWith\\(.+\\)$")));
+static NOT_STARTS_WITH: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new(&format!("^!{NAME}\\.startsWith\\(.+\\)$")));
+static LIST_TEST: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new(&format!("^(!?){}\\.(?:includes|has)\\({NAME}\\)$", list())));
+static ALLOWED_TERNARY: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(&format!(
         "^(?:const|let|var){NAME}(?::[^=]+)?={}\\.(?:includes|has)\\(([A-Za-z_$][\\w$]*(?:\\.[\\w$]+|\\({LITERAL}?\\)|\\[-?\\d+])*)\\)\\?\\3:{LITERAL};?$",
         list()
     ))

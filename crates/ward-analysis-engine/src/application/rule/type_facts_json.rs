@@ -7,7 +7,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::{SourceUnit, Span};
 use ward_analysis_api::domain::port::TypeFacts;
 use ward_analysis_api::domain::types::{
-    CallTarget, ConstantValue, FactKind, FieldRef, SpanFacts, TypeComponent, TypeKind, TypeMembers,
+    Accessibility, CallTarget, ConstantValue, FactKind, FieldRef, ParameterModifier, SpanFacts, TypeComponent, TypeKind, TypeMembers,
     TypeRef, TypeShape, UnitTypeFacts,
 };
 
@@ -108,6 +108,8 @@ fn span_facts(fact: &Map<String, Value>) -> Parsed<SpanFacts> {
         thrown: many(fact.get("thrown"), type_ref)?,
         constant: fact.get("constant").map(constant).transpose()?,
         members: optional(fact, "members", members)?.map(std::sync::Arc::new),
+        reach: None,
+        hidden_cast: false,
     })
 }
 
@@ -130,6 +132,8 @@ fn members(value: &Value) -> Parsed<TypeMembers> {
         unresolved_methods: 0,
         fields: many(members.get("fields"), field)?,
         ancestors: many(members.get("ancestors"), type_ref)?,
+        ancestor_kinds: strings(members.get("ancestorKinds"))?.iter().map(|name| kind(name)).collect::<Parsed<Vec<_>>>()?,
+        base_class: optional(members, "baseClass", type_ref)?,
         annotations: strings(members.get("annotations"))?,
         inherited_methods: many(members.get("inheritedMethods"), call)?,
         inherited_fields: many(members.get("inheritedFields"), field)?,
@@ -171,6 +175,7 @@ fn field(value: &Value) -> Parsed<FieldRef> {
         ty: optional(field, "type", type_ref)?,
         is_static: flag(field.get("static")),
         annotations: strings(field.get("annotations"))?,
+        accessibility: optional_accessibility(field)?,
     })
 }
 
@@ -192,6 +197,8 @@ fn kind(name: &str) -> Parsed<TypeKind> {
         "ENUM" => Ok(TypeKind::Enum),
         "RECORD" => Ok(TypeKind::Record),
         "ANNOTATION" => Ok(TypeKind::Annotation),
+        "STRUCT" => Ok(TypeKind::Struct),
+        "DELEGATE" => Ok(TypeKind::Delegate),
         other => Err(format!("unknown type kind {other}")),
     }
 }
@@ -217,7 +224,41 @@ fn call(value: &Value) -> Parsed<CallTarget> {
         annotation_values: values(call.get("annotationValues"))?,
         declaring_annotation_values: values(call.get("declaringAnnotationValues"))?,
         is_abstract: call.get("abstract").map(|item| flag(Some(item))),
+        accessibility: optional_accessibility(call)?,
+        is_virtual: call.get("virtual").map(|item| flag(Some(item))),
+        is_override: call.get("override").map(|item| flag(Some(item))),
+        is_sealed: call.get("sealed").map(|item| flag(Some(item))),
+        parameter_modifiers: many(call.get("paramModifiers"), parameter_modifier)?,
+        parameter_names: strings(call.get("paramNames"))?,
     })
+}
+
+fn optional_accessibility(object: &Map<String, Value>) -> Parsed<Option<Accessibility>> {
+    let Some(value) = object.get("accessibility") else { return Ok(None) };
+    match text(Some(value))?.to_ascii_lowercase().as_str() {
+        "public" => Ok(Some(Accessibility::Public)),
+        "protected" => Ok(Some(Accessibility::Protected)),
+        "internal" => Ok(Some(Accessibility::Internal)),
+        "protected internal" => Ok(Some(Accessibility::ProtectedInternal)),
+        "private protected" => Ok(Some(Accessibility::PrivateProtected)),
+        "private" => Ok(Some(Accessibility::Private)),
+        other => Err(format!("unknown accessibility {other}")),
+    }
+}
+
+/// `null` or `""` for a parameter passed by value.
+fn parameter_modifier(value: &Value) -> Parsed<Option<ParameterModifier>> {
+    if value.is_null() {
+        return Ok(None);
+    }
+    match text(Some(value))?.to_ascii_lowercase().as_str() {
+        "" => Ok(None),
+        "ref" => Ok(Some(ParameterModifier::Ref)),
+        "out" => Ok(Some(ParameterModifier::Out)),
+        "in" => Ok(Some(ParameterModifier::In)),
+        "params" => Ok(Some(ParameterModifier::Params)),
+        other => Err(format!("unknown parameter modifier {other}")),
+    }
 }
 
 fn type_ref(value: &Value) -> Parsed<TypeRef> {
@@ -229,4 +270,58 @@ fn type_ref(value: &Value) -> Parsed<TypeRef> {
         array_depth: usize::try_from(depth).map_err(|error| error.to_string())?,
         primitive: flag(ty.get("primitive")),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn every_accessibility_of_types_json_reads_and_an_unknown_one_is_rejected() {
+        let read = |value: Value| optional_accessibility(json!({ "accessibility": value }).as_object().expect("object"));
+        let cases = [
+            ("public", Accessibility::Public),
+            ("Protected", Accessibility::Protected),
+            ("internal", Accessibility::Internal),
+            ("protected internal", Accessibility::ProtectedInternal),
+            ("private protected", Accessibility::PrivateProtected),
+            ("private", Accessibility::Private),
+        ];
+        for (text, expected) in cases {
+            assert_eq!(read(json!(text)), Ok(Some(expected)), "{text}");
+        }
+        assert_eq!(optional_accessibility(&Map::new()), Ok(None));
+        assert_eq!(read(json!("friend")), Err("unknown accessibility friend".to_owned()));
+    }
+
+    #[test]
+    fn every_parameter_modifier_of_types_json_reads_and_an_unknown_one_is_rejected() {
+        let cases = [
+            (json!(null), None),
+            (json!(""), None),
+            (json!("ref"), Some(ParameterModifier::Ref)),
+            (json!("OUT"), Some(ParameterModifier::Out)),
+            (json!("in"), Some(ParameterModifier::In)),
+            (json!("params"), Some(ParameterModifier::Params)),
+        ];
+        for (value, expected) in cases {
+            assert_eq!(parameter_modifier(&value), Ok(expected), "{value}");
+        }
+        assert_eq!(parameter_modifier(&json!("scoped")), Err("unknown parameter modifier scoped".to_owned()));
+    }
+
+    #[test]
+    fn the_base_class_and_the_ancestor_kinds_of_types_json_read() {
+        let found = members(&json!({
+            "ancestors": [{"name": "N.Root"}, {"name": "N.IA"}],
+            "ancestorKinds": ["class", "INTERFACE"],
+            "baseClass": {"name": "N.Root"}
+        }))
+        .expect("members");
+        assert_eq!(found.ancestor_kinds, [TypeKind::Class, TypeKind::Interface]);
+        assert_eq!(found.base_class.map(|base| base.name), Some("N.Root".to_owned()));
+        assert!(members(&json!({"ancestorKinds": ["union"]})).is_err());
+        assert_eq!(members(&json!({})).expect("members").base_class, None);
+    }
 }

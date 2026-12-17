@@ -1,0 +1,183 @@
+# Python rules over single expressions and statements that a syntax shape decides: base classes,
+# functional class definitions, literal indexes, operator mixes, loop headers and handler names. A
+# rule that names a module only reports in a file that imports the module.
+
+[[rules]]
+id = "ward:python/replace-str-enum"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classdef"]
+shape = [
+  "(classdef 'class' _ '(' (arglist .. #str ',' (| #Enum (atom_expr #enum (trailer '.' #Enum))) ..) ')' ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #enum)) (import_from 'from' #enum 'import' ..))))",
+]
+message = "a class that mixes str into Enum; derive from enum.StrEnum, which formats its members as their values"
+'''
+
+[[rules]]
+id = "ward:python/convert-named-tuple-functional-to-class"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt _ '=' (| (atom_expr #NamedTuple (trailer '(' (arglist _ ',' ..) ')')) (atom_expr #typing (trailer '.' #NamedTuple) (trailer '(' (arglist _ ',' ..) ')'))))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing)) (import_from 'from' #typing 'import' ..))))",
+]
+message = "a NamedTuple built by calling it; declare it as a class with annotated fields"
+'''
+
+[[rules]]
+id = "ward:python/convert-typed-dict-functional-to-class"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt _ '=' (| (atom_expr #TypedDict (trailer '(' (arglist _ ',' ..) ')')) (atom_expr #typing (trailer '.' #TypedDict) (trailer '(' (arglist _ ',' ..) ')'))))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing)) (import_from 'from' #typing 'import' ..))))",
+]
+message = "a TypedDict built by calling it; declare it as a class with annotated keys"
+'''
+
+[[rules]]
+id = "ward:python/invalid-index-type"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr (| (atom '[' ..) (atom '(' (testlist_comp .. ',' ..) ')') STRING) (trailer '[' (| STRING NUMBER/^[0-9_]*\\.[0-9_]+$/ 'None') ']'))",
+]
+message = "a list, tuple or string literal indexed by a value that is neither an integer nor a slice; this raises a TypeError"
+'''
+
+[[rules]]
+id = "ward:python/parenthesize-chained-operators"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["or_test"]
+shape = [
+  "(or_test .. (and_test _ 'and' ..) 'or' ..)",
+  "(or_test .. 'or' (and_test _ 'and' ..) ..)",
+]
+message = "and is mixed into an or without parentheses; parenthesize the and operands so the grouping is explicit"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-list-cast"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["for_stmt"]
+shape = [
+  "(for_stmt 'for' _ 'in' (atom_expr #list (trailer '(' (| (atom '[' ..) (atom '(' (testlist_comp .. ',' ..) ')')) ')')) ':' ..)",
+]
+message = "the loop copies a list or tuple literal into a list before it iterates; iterate the literal itself"
+'''
+
+[[rules]]
+id = "ward:python/access-annotations-from-class-dict"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #__dict__) (trailer '[' STRING/^[\"']__annotations__[\"']$/ ']') ..)",
+  "(atom_expr .. (trailer '.' #__dict__) (trailer '.' #get) (trailer '(' (| STRING/^[\"']__annotations__[\"']$/ (arglist STRING/^[\"']__annotations__[\"']$/ ',' ..)) ')') ..)",
+]
+message = "annotations read from __dict__ are missing on Python 3.14 and later, where they are computed on demand; use inspect.get_annotations or annotationlib.get_annotations"
+'''
+
+[[rules]]
+id = "ward:python/undocumented-warn"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr", "import_from"]
+shape = [
+  "(atom_expr #logging (trailer '.' #WARN))",
+  "(import_from 'from' #logging 'import' (| #WARN (import_as_names .. (import_as_name #WARN ..) ..)))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #logging)) (import_from 'from' #logging 'import' ..))))",
+]
+message = "WARN is an undocumented alias of the logging level; use WARNING"
+'''
+
+[[rules]]
+id = "ward:python/runtime-string-union"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["tfpdef", "annassign", "funcdef"]
+shape = [
+  "(tfpdef _ ':' (^ (| (expr .. STRING '|' ..) (expr .. '|' STRING ..))) ..)",
+  "(annassign ':' (^ (| (expr .. STRING '|' ..) (expr .. '|' STRING ..))) ..)",
+  "(funcdef .. '->' (^ (| (expr .. STRING '|' ..) (expr .. '|' STRING ..))) ':' ..)",
+]
+not-root-shape = [
+  "(^ (import_from 'from' #__future__ 'import' (| #annotations (import_as_names .. (import_as_name #annotations ..) ..))))",
+]
+message = "a quoted name joined to another type with |; a string does not support the | operator at runtime, so quote the whole annotation"
+'''
+
+[[rules]]
+id = "ward:python/catch-parameter-name"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["except_clause"]
+shape = [
+  "(except_clause 'except' _ 'as' NAME/^(?![a-z_][a-z0-9_]*$)/)",
+]
+message = "the name bound by except is not lowercase with underscores"
+'''

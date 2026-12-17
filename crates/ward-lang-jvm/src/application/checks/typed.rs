@@ -43,8 +43,8 @@ pub(super) fn call_finder(body: &RuleBody) -> Result<TypedFind, BodyError> {
         names: body.optional_strings("names")?,
         receiver_types: body.optional_strings("receiver-types")?,
         receiver_array: body.boolean_or("receiver-array", false)?,
-        text: pattern(body, "text")?,
-        spaced_text: pattern(body, "spaced-text")?,
+        text: pattern(body, "text")?.into(),
+        spaced_text: pattern(body, "spaced-text")?.into(),
         ignored: body.boolean_or("ignored", false)?,
         argument_types: body.optional_strings("argument-types")?,
         any_argument_types: body.optional_strings("any-argument-types")?,
@@ -103,9 +103,11 @@ fn descendant_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
             kinds: body.strings("counted")?,
             requires_sibling: body.string_map("requires-sibling")?,
             cancelled_by: body.string_map("cancelled-by")?,
+            except_first_child: body.string_map("except-first-child")?,
         },
         base: body.integer_or("base", 0)?,
         max: body.integer("max")?,
+        exempt_modifiers: body.optional_strings("exempt-modifiers")?,
         message: body.required("message")?,
     };
     Ok(BuiltCheck::Unit(Box::new(check)))
@@ -261,6 +263,12 @@ fn inherited_member(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 }
 
 fn misc_checks() -> Vec<(String, CheckFactory)> {
+    let mut all = first_misc_checks();
+    all.extend(second_misc_checks());
+    all
+}
+
+fn first_misc_checks() -> Vec<(String, CheckFactory)> {
     vec![
         (
             "array-receiver-call".to_owned(),
@@ -296,6 +304,11 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
                 class_rules::use_correct_exception_logging,
             ),
         ),
+    ]
+}
+
+fn second_misc_checks() -> Vec<(String, CheckFactory)> {
+    vec![
         (
             "extends-auto-value".to_owned(),
             CheckFactory::new(extends_auto_value),
@@ -482,7 +495,11 @@ fn binary_operand_type(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         operators: body.strings("operators")?,
         types: ranges,
         both: body.boolean_or("both", false)?,
-        skip_non_negative_constants: body.boolean_or("skip-nonnegative-constants", false)?,
+        either_operand: body.boolean_or("either-operand", false)?,
+        skips: operands::Skips {
+            non_negative_constants: body.boolean_or("skip-nonnegative-constants", false)?,
+            narrowing_cast: body.boolean_or("skip-narrowing-cast", false)?,
+        },
     });
     let check = TypedCheck::new(body.required("message")?, operands::binary_need(), find);
     Ok(BuiltCheck::Unit(Box::new(check)))
@@ -721,11 +738,19 @@ const ILLEGAL_TYPES: [&str; 12] = [
     "java.util.TreeSet",
 ];
 
+/// A check over a finder; a body with `certainty = "low"` reports every finding with low certainty.
 pub(super) fn built(body: &RuleBody, find: FindBoxed) -> Result<BuiltCheck, BodyError> {
-    Ok(BuiltCheck::Unit(Box::new(FindCheck::new(
-        body.required("message")?,
-        find,
-    ))))
+    let check = FindCheck::new(body.required("message")?, find);
+    let check = match body.string_or("certainty", "high")?.as_str() {
+        "high" => check,
+        "low" => check.low(),
+        other => {
+            return Err(BodyError::Invalid(format!(
+                "certainty must be high or low, not {other}"
+            )));
+        }
+    };
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
 fn illegal_import(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
@@ -838,6 +863,12 @@ fn block_checks() -> Vec<(String, CheckFactory)> {
                     }
                 };
                 built(body, blocks::empty_block(text_allowed))
+            }),
+        ),
+        (
+            "uncommented-empty-body".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(body, blocks::uncommented_empty_body(body.required("owner")?))
             }),
         ),
         (

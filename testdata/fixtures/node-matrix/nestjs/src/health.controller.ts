@@ -5,7 +5,7 @@ import { type Observable, of } from "rxjs";
 @Controller("health")
 export class HealthController {
   @Get()
-  check(): Observable< { status: string } > {
+  public check(): Observable< { status: string } > {
     return of({ status: "ok" });
   }
 }

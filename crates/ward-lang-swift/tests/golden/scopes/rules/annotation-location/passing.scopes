@@ -2,10 +2,17 @@ module
   function fetch @2:6
   function load @5:6
   function tap @6:12
+  variable count @7:36
+  variable dismiss @8:37
+  import Core @9:24 from Core
+  function gated @11:6
+  variable value @13:5
   function @1:1
     block @2:14
   function @4:1
     block @5:13
   function @6:1
     block @6:18
+  function @10:1
+    block @11:14
 references

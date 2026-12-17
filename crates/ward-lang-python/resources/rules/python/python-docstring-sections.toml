@@ -1,0 +1,275 @@
+# Python rules over the sections of a docstring (Args, Parameters, Returns, Raises ...): their layout, and what they say about the parameters, returns, yields and exceptions of the function. Each reads the string token that is the docstring.
+
+[[rules]]
+id = "ward:python/overindented-section"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-overindented"
+message = "a section name of the docstring is indented deeper than the docstring; align it with the text"
+'''
+
+[[rules]]
+id = "ward:python/overindented-section-underline"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-underline-overindented"
+message = "the underline of a docstring section is indented deeper than the docstring; align it with the text"
+'''
+
+[[rules]]
+id = "ward:python/non-capitalized-section-name"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-name-case"
+message = "the section name is not capitalized as a section title (for example Returns or See Also)"
+'''
+
+[[rules]]
+id = "ward:python/missing-new-line-after-section-name"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-name-newline"
+message = "a numpy section name ends with a colon; put the dashed underline on the next line and drop the colon"
+'''
+
+[[rules]]
+id = "ward:python/missing-dashed-underline-after-section"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-underline-missing"
+message = "the section name has no dashed underline below it, though the other sections have one"
+'''
+
+[[rules]]
+id = "ward:python/missing-section-underline-after-name"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-underline-gap"
+message = "a blank line separates the section name from its underline; put the underline on the next line"
+'''
+
+[[rules]]
+id = "ward:python/mismatched-section-underline-length"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-underline-length"
+message = "the underline of the section is not as long as the section name"
+'''
+
+[[rules]]
+id = "ward:python/no-blank-line-after-section"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-no-blank-after"
+message = "the section has no blank line after it, before the next section"
+'''
+
+[[rules]]
+id = "ward:python/no-blank-line-before-section"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-no-blank-before"
+message = "the section has no blank line before it"
+'''
+
+[[rules]]
+id = "ward:python/missing-blank-line-after-last-section"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-no-blank-after-last"
+message = "the last section of the docstring has no blank line after it, before the closing quotes"
+'''
+
+[[rules]]
+id = "ward:python/empty-docstring-section"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-empty"
+message = "the docstring section has no content"
+'''
+
+[[rules]]
+id = "ward:python/missing-section-name-colon"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-colon-missing"
+message = "the section name does not end with a colon"
+'''
+
+[[rules]]
+id = "ward:python/incorrect-section-order"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "section-order"
+message = "the numpy section comes after a section that belongs after it; follow the order Parameters, Returns, Yields, Raises, See Also, Notes, References, Examples"
+'''
+
+[[rules]]
+id = "ward:python/property-docstring-starts-with-verb"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "property-verb"
+message = "the docstring of a property starts with a verb; describe the value, as for an attribute"
+'''
+
+[[rules]]
+id = "ward:python/docstring-missing-returns"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "returns-missing"
+message = "the function returns a value but its docstring has no Returns section"
+'''
+
+[[rules]]
+id = "ward:python/docstring-extraneous-returns"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "returns-extraneous"
+message = "the docstring has a Returns section but the function returns no value"
+'''
+
+[[rules]]
+id = "ward:python/docstring-missing-yields"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "yields-missing"
+message = "the function yields values but its docstring has no Yields section"
+'''
+
+[[rules]]
+id = "ward:python/docstring-extraneous-yields"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "yields-extraneous"
+message = "the docstring has a Yields section but the function is not a generator"
+'''
+
+[[rules]]
+id = "ward:python/docstring-missing-exception"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "exception-missing"
+message = "the function raises an exception that its docstring does not document in a Raises section"
+'''
+
+[[rules]]
+id = "ward:python/docstring-extraneous-exception"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "exception-extraneous"
+message = "the Raises section documents an exception that the function does not raise"
+certainty = "low"
+'''
+
+[[rules]]
+id = "ward:python/docstring-extraneous-parameter"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "docstring"
+problem = "parameter-extraneous"
+message = "the docstring documents a parameter that the function does not take"
+'''

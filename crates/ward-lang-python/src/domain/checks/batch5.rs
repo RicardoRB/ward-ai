@@ -325,6 +325,13 @@ fn delegates_only(function: &SyntaxNode) -> bool {
     if parameters.varargs || parameters.positional.is_empty() {
         return false;
     }
+    // An annotated parameter re-declares the parent's signature, which narrows it.
+    let annotated = parameter_nodes(function)
+        .into_iter()
+        .any(|p| is_parameter(p) && p.children.iter().any(|c| c.children.is_empty() && text(c) == ":"));
+    if annotated {
+        return false;
+    }
     let name = defined_name(function).unwrap_or_default();
     let plain = format!("super().{name}({})", parameters.positional[1..].join(","));
     let body = last_child_text(function);

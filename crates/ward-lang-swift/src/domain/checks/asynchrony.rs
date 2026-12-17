@@ -104,17 +104,20 @@ fn closure(type_: &str, requirements: &Table, inherits: &Table) -> HashSet<Strin
 fn reportable(function: &SyntaxNode, type_: Option<&str>, witnessed: &Table) -> bool {
     is_async(function)
         && !has_token(function, "await")
-        && !is_override(function)
+        && !carries(function, "override")
+        // `@concurrent` is only valid on an async function, so it cannot be dropped.
+        &&!carries(function, "concurrent")
         && !type_.and_then(|type_| witnessed.get(type_)).is_some_and(|keys| keys.contains(&key(function)))
 }
 
-/// Whether the function carries `override`: its signature is the superclass's, not its own.
-fn is_override(function: &SyntaxNode) -> bool {
+/// Whether the modifiers or attributes of the function hold `word`. An `override` has the
+/// signature of the superclass, not its own.
+fn carries(function: &SyntaxNode, word: &str) -> bool {
     function
         .children
         .iter()
         .filter(|c| c.kind.starts_with("declaration_modifier") || c.kind.ends_with("_head"))
-        .any(|c| has_token(c, "override"))
+        .any(|c| has_token(c, word))
 }
 
 fn is_async(function: &SyntaxNode) -> bool {

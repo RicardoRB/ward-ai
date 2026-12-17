@@ -7,3 +7,6 @@ export function build(scope: any, reader: any) {
   new BlockPublicAccess({ blockPublicAcls: true, blockPublicPolicy: true });
   closed.grantRead(reader);
 }
+// new Bucket(scope, 'Open', { publicReadAccess: true });
+const quoted1032 = "new Bucket(scope, 'Open', { publicReadAccess: true });";
+const templated1032 = `new Bucket(scope, 'Open', { publicReadAccess: true });`; // ward #1032

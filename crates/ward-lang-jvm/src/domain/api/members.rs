@@ -6,6 +6,7 @@ use super::scope::TypeScope;
 use super::syntax::{child, children, find, has_token, name_of};
 use super::types::{dimensions, type_of, type_or_void, type_parameters};
 use ward_analysis_api::domain::api::{
+    ApiModifier, ApiModifiers,
     ApiLocation, ApiMember, ApiMemberKind, ApiParameter, ApiVisibility,
 };
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -118,11 +119,9 @@ impl MemberReader<'_, '_> {
             kind: ApiMemberKind::Field,
             name: name.to_owned(),
             visibility: visibility(access, false, self.kind.in_interface()),
-            is_static: access & STATIC != 0,
-            is_final: access & FINAL != 0,
-            is_abstract: false,
-            is_default: false,
-            is_varargs: false,
+            modifiers: ApiModifiers::default()
+                .with(ApiModifier::Static, access & STATIC != 0)
+                .with(ApiModifier::Final, access & FINAL != 0),
             type_parameters: Vec::new(),
             parameters: Vec::new(),
             type_ref: self.refs.of(type_),
@@ -238,11 +237,12 @@ impl MemberReader<'_, '_> {
                 ApiMemberKind::Method
             },
             visibility: self.method_visibility(constructor, access),
-            is_static: access & STATIC != 0,
-            is_final: access & FINAL != 0,
-            is_abstract: access & ABSTRACT != 0,
-            is_default: self.kind.in_interface() && access & (ABSTRACT | STATIC | PRIVATE) == 0,
-            is_varargs: access & VARARGS != 0,
+            modifiers: ApiModifiers::default()
+                .with(ApiModifier::Static, access & STATIC != 0)
+                .with(ApiModifier::Final, access & FINAL != 0)
+                .with(ApiModifier::Abstract, access & ABSTRACT != 0)
+                .with(ApiModifier::Default, self.kind.in_interface() && access & (ABSTRACT | STATIC | PRIVATE) == 0)
+                .with(ApiModifier::Varargs, access & VARARGS != 0),
             type_parameters: refs.parameters_of(&declared),
             parameters,
             type_ref: refs.of(&returns?),
@@ -306,11 +306,8 @@ impl MemberReader<'_, '_> {
             } else {
                 ApiVisibility::Public
             },
-            is_static: extra & STATIC != 0,
-            is_final: false,
-            is_abstract: false,
-            is_default: false,
-            is_varargs: false,
+            modifiers: ApiModifiers::default()
+                .with(ApiModifier::Static, extra & STATIC != 0),
             type_parameters: Vec::new(),
             parameters: parameters
                 .iter()

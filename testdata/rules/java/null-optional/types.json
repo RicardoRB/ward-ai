@@ -1,0 +1,70 @@
+{
+  "9:12-9:23": {
+    "call": {
+      "declaring": {
+        "name": "Names"
+      },
+      "name": "length",
+      "params": [
+        {
+          "name": "java.util.Optional"
+        }
+      ],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  },
+  "10:12-10:35": {
+    "call": {
+      "declaring": {
+        "name": "Names"
+      },
+      "name": "length",
+      "params": [
+        {
+          "name": "java.util.Optional"
+        }
+      ],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  },
+  "10:39-10:70": {
+    "call": {
+      "declaring": {
+        "name": "Names"
+      },
+      "name": "length",
+      "params": [
+        {
+          "name": "java.util.Optional"
+        }
+      ],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  },
+  "10:74-10:84": {
+    "call": {
+      "declaring": {
+        "name": "Names"
+      },
+      "name": "plain",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  }
+}

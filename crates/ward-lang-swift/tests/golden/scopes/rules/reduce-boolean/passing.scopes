@@ -2,6 +2,7 @@ module
   constant allNines @1:5
   constant total @2:5
   constant ok @3:5
+  constant ward1032_0 @5:5
   lambda @1:32 open
   lambda @3:34 open
 references
@@ -15,3 +16,4 @@ references
   3:36 $0 write -> unresolved open
   3:41 $0 read -> unresolved open
   3:47 $1 read -> unresolved open
+  5:5 ward1032_0 write -> module constant ward1032_0 @5:5

@@ -23,3 +23,13 @@ class Roots {
         println(seen)
     }
 }
+// val items: MutableList<String> = mutableListOf()
+val ward1032_0 = "val items: MutableList<String> = mutableListOf()"
+
+private abstract class Element {
+    val children: MutableList<String> = mutableListOf()
+}
+
+class Adapter : Base() {
+    override val entries: MutableSet<String> = mutableSetOf()
+}

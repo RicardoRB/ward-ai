@@ -1,10 +1,31 @@
 module
   function compute @1:6
   function run @2:6
+  constant ward1032_0 @6:5
+  function content @7:6
+  class Content @13:8
   function @1:1
     block @1:23
   function @2:1
     block @2:12
+  function @7:1
+    block @7:16
+      lambda @8:13
+        parameter state @8:15
+        constant _ @9:13
+  class @13:1 open
+    variable body @14:9
+    block @14:25
+      constant _ @15:13
 references
   3:5 _ write -> unresolved
   3:9 compute read -> module function compute @1:6
+  6:5 ward1032_0 write -> module constant ward1032_0 @6:5
+  8:5 Wrapper read -> unresolved
+  9:13 _ write -> lambda constant _ @9:13
+  9:17 log read -> unresolved
+  9:28 state read -> lambda parameter state @8:15
+  10:9 Text read -> unresolved
+  15:13 _ write -> block constant _ @15:13
+  15:17 tick read -> unresolved open
+  16:9 Text read -> unresolved open

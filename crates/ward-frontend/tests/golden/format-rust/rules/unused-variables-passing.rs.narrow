@@ -78,3 +78,8 @@ pub fn macro_names(items: &[u8]) -> usize {
   assert!(index < picked.len(), "{size} items");
   picked[index]
 }
+
+pub fn item_constants() {
+  const CYCLES: usize = 1;
+  static LIMIT: usize = 2;
+}

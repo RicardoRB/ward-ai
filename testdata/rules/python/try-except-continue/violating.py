@@ -1,5 +1,10 @@
 for x in y:
     try:
         f()
-    except ValueError:
+    except Exception:
+        continue
+for x in y:
+    try:
+        f()
+    except:
         continue

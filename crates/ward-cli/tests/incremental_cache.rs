@@ -194,6 +194,27 @@ fn python_warm_and_cold_runs_agree_after_every_edit() {
     );
 }
 
+const PYTHON_KINDS_ENUM: &str = "from enum import Enum\n\n\nclass Kind(str, Enum):\n    small = \"small.webp\"\n";
+const PYTHON_KINDS_PLAIN: &str = "class Kind(str):\n    pass\n";
+const PYTHON_ROUTES: &str = "from fastapi import FastAPI\nfrom fastapi.responses import FileResponse\n\nfrom kinds import Kind\n\napp = FastAPI()\n\n\n@app.get(\"/raw/{name}\")\nasync def raw(name: str):\n    return FileResponse(name)\n\n\n@app.get(\"/kind/{kind}\")\nasync def typed(kind: Kind):\n    return FileResponse(kind.value)\n";
+
+#[test]
+fn python_enum_declared_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[("kinds.py", PYTHON_KINDS_ENUM), ("routes.py", PYTHON_ROUTES)]);
+    for (path, text) in &configuration("**/*.py", "python.path-injection") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 1, "only the untyped route is reported: {base:?}");
+    for (name, text) in [("plain class", PYTHON_KINDS_PLAIN), ("enum again", PYTHON_KINDS_ENUM)] {
+        warm.write("kinds.py", text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), if text == PYTHON_KINDS_ENUM { 1 } else { 2 }, "{name}: {found:?}");
+    }
+}
+
 const JAVA_WEB: &str = "package shop;\n\nimport javax.servlet.http.HttpServletRequest;\n\npublic class Web {\n    public void handle(HttpServletRequest request) throws Exception {\n        Shell.run(request.getParameter(\"cmd\"));\n    }\n}\n";
 const JAVA_BASE: &str = "package shop;\n\npublic class Shell {\n    public static void run(String command) throws Exception {\n        String line = command;\n        Runtime.getRuntime().exec(line);\n    }\n}\n";
 
@@ -223,6 +244,35 @@ fn java_warm_and_cold_runs_agree_after_every_edit() {
             Some(1),
         ),
     );
+}
+
+/// #639: the file that holds the sink reports it for what its callers pass, so an edit of a caller
+/// that changes the value changes the finding of the sink file, and one that only moves lines
+/// leaves the sink file cached.
+#[test]
+fn java_sink_file_findings_follow_the_edits_of_its_callers() {
+    let dir = "src/main/java/shop";
+    let (web, shell) = (format!("{dir}/Web.java"), format!("{dir}/Shell.java"));
+    let project = Project::new(&[(web.as_str(), JAVA_WEB), (shell.as_str(), JAVA_BASE)]);
+    for (path, text) in &configuration("**/*.java", "java.command-injection") {
+        project.write(path, text);
+    }
+    let (base, _) = project.check();
+    assert_eq!(base.len(), 2, "the call and the sink are reported: {base:?}");
+    let moved = JAVA_WEB.replace("public class Web {\n", "public class Web {\n    // a comment that moves the call\n");
+    let constant = JAVA_WEB.replace("request.getParameter(\"cmd\")", "\"ls\"");
+    let other_source = JAVA_WEB.replace("getParameter", "getHeader");
+    let steps = [("moved", moved, Some(1), 2), ("constant", constant, None, 0), ("restored", JAVA_WEB.to_owned(), None, 2), ("other source", other_source, None, 2)];
+    for (name, text, analysed_at_most, count) in steps {
+        project.write(&web, &text);
+        let (found, analysed) = project.check();
+        let (cold, _) = project.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+        if let Some(most) = analysed_at_most {
+            assert!(analysed <= most, "{name}: {analysed} files analysed, at most {most} expected");
+        }
+    }
 }
 
 const KOTLIN_WEB: &str = "package shop\n\nimport javax.servlet.http.HttpServletRequest\n\nclass Web {\n    fun handle(request: HttpServletRequest) {\n        Shell.run(request.getParameter(\"cmd\"))\n    }\n\n    fun direct(request: HttpServletRequest) {\n        Runtime.getRuntime().exec(request.getParameter(\"x\"))\n    }\n}\n";
@@ -265,6 +315,9 @@ fn csharp_warm_and_cold_runs_agree_after_every_edit() {
         pair("Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n"),
         pair("ToolController.cs", CSHARP_WEB),
         pair("Other.cs", "namespace Shop;\n\npublic class Other\n{\n    public int Size() => 1;\n}\n"),
+        // Partial parts and a using that the type facts read across files.
+        pair("Order.cs", "namespace Shop.Models;\n\npublic partial class Order\n{\n    public int Id;\n}\n"),
+        pair("Order2.cs", "using Shop.Models;\n\nnamespace Shop;\n\npublic partial class Order\n{\n    private Other other;\n}\n\npublic class Basket\n{\n    private Order order;\n}\n"),
         pair("Shell.cs", CSHARP_BASE),
     ];
     run(
@@ -285,6 +338,111 @@ fn csharp_warm_and_cold_runs_agree_after_every_edit() {
             Some(1),
         ),
     );
+}
+
+const CSHARP_KEYS: &str = "namespace Shop;\n\npublic static class Keys\n{\n    public const string Prefix = \"a:\";\n\n    public static int Size() => 1;\n}\n";
+
+/// A `const` another file reads is a declaration of the project: editing its value re-keys the
+/// files that may read it, and editing only a body does not.
+#[test]
+fn csharp_constant_declared_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[
+        ("Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n"),
+        ("Keys.cs", CSHARP_KEYS),
+        ("Use.cs", "namespace Shop;\n\npublic class Use\n{\n    private string key = Keys.Prefix + \"x\";\n}\n"),
+        ("Shell.cs", CSHARP_BASE),
+    ]);
+    // A rule that reads type facts is selected, so the project digest is part of the key.
+    for (path, text) in &configuration("**/*.cs", "csharp.command-injection\", \"csharp.member-could-be-static") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    let body = CSHARP_KEYS.replace("=> 1", "=> 2");
+    let value = CSHARP_KEYS.replace("a:", "b:");
+    for (name, text, analysed) in [("body", body.as_str(), Some(1)), ("value", value.as_str(), Some(3)), ("restored", CSHARP_KEYS, None)] {
+        warm.write("Keys.cs", text);
+        let (found, count) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found, base, "{name}: the findings do not depend on the constant");
+        assert!(analysed.is_none_or(|expected| expected == count), "{name}: {count} files analysed");
+    }
+}
+
+/// What the project does with an internal class, read from the bodies and the base lists of other
+/// files, is part of the cache key: a derived class or a `new` in another file silences a finding of
+/// this file, and removing it brings the finding back.
+#[test]
+fn csharp_use_of_a_class_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[
+        ("Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n"),
+        ("Lonely.cs", "namespace Shop;\n\ninternal class Lonely\n{\n}\n"),
+        ("Other.cs", "namespace Shop;\n\ninternal sealed class Other\n{\n}\n"),
+    ]);
+    for (path, text) in &configuration("**/*.cs", "csharp.internal-type-not-sealed\", \"csharp.uninstantiated-internal-class") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(base.len() >= 2, "the lone class is reported by both rules: {base:?}");
+    let derived = "namespace Shop;\n\ninternal sealed class Other : Lonely\n{\n}\n";
+    let created = "namespace Shop;\n\ninternal sealed class Other\n{\n    public object Make() => new Lonely();\n}\n";
+    let friend = "using System.Runtime.CompilerServices;\n\n[assembly: InternalsVisibleTo(\"Shop.Tests\")]\n\nnamespace Shop;\n\ninternal sealed class Other\n{\n}\n";
+    for (name, text, quieter) in [("derived", derived, true), ("created", created, true), ("friend", friend, true), ("restored", "namespace Shop;\n\ninternal sealed class Other\n{\n}\n", false)] {
+        warm.write("Other.cs", text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len() < base.len(), quieter, "{name}: {found:?}");
+    }
+}
+
+const CSHARP_PROJECT: &str = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n";
+
+/// Warm and cold runs agree after the file `changed` is edited to each of `edits`, and the number of
+/// findings of `rule` is `fewer` than before for the edit that says so.
+fn csharp_cross_file_edit(rule: &str, files: &[(&str, &str)], changed: &str, edits: &[(&str, &str, bool)]) {
+    let warm = Project::new(files);
+    for (path, text) in &configuration("**/*.cs", rule) {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(!base.is_empty(), "the rule reports before any edit: {base:?}");
+    for (name, text, quieter) in edits {
+        warm.write(changed, text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len() < base.len(), *quieter, "{name}: {found:?}");
+    }
+}
+
+/// A fact about the whole assembly, written in another file, decides the finding of the first file.
+#[test]
+fn csharp_assembly_attribute_in_another_file_is_part_of_the_cache_key() {
+    let plain = "namespace Shop;\n\npublic class Later\n{\n}\n";
+    let written = "[assembly: System.CLSCompliant(true)]\n[assembly: System.Runtime.InteropServices.ComVisible(false)]\n\nnamespace Shop;\n\npublic class Later\n{\n}\n";
+    let files = [("Shop.csproj", CSHARP_PROJECT), ("A.cs", "namespace Shop;\n\npublic class First\n{\n}\n"), ("B.cs", plain)];
+    csharp_cross_file_edit("csharp.assembly-attribute-missing", &files, "B.cs", &[("written", written, true), ("restored", plain, false)]);
+}
+
+/// Whether the type of a field is serializable is read in the file that declares the type.
+#[test]
+fn csharp_serializable_mark_in_another_file_is_part_of_the_cache_key() {
+    let order = "using System;\n\nnamespace Shop;\n\n[Serializable]\npublic class Order\n{\n    private Item first;\n}\n";
+    let plain = "namespace Shop;\n\npublic class Item\n{\n}\n";
+    let marked = "namespace Shop;\n\n[System.Serializable]\npublic class Item\n{\n}\n";
+    let files = [("Shop.csproj", CSHARP_PROJECT), ("Order.cs", order), ("Item.cs", plain)];
+    csharp_cross_file_edit("csharp.non-serializable-field", &files, "Item.cs", &[("marked", marked, true), ("restored", plain, false)]);
+}
+
+/// The conversion operators of a type decide whether a cast of it hides a second cast.
+#[test]
+fn csharp_conversion_operator_in_another_file_is_part_of_the_cache_key() {
+    let types = "namespace Shop;\n\npublic class Base\n{\n}\n\npublic class Derived : Base\n{\n}\n\npublic class Castable\n{\n    public static explicit operator Base(Castable value) => new Base();\n}\n";
+    let removed = types.replace("    public static explicit operator Base(Castable value) => new Base();\n", "");
+    let user = "namespace Shop;\n\npublic class Use\n{\n    public Derived Run(Castable item) => (Derived)item;\n}\n";
+    let files = [("Shop.csproj", CSHARP_PROJECT), ("Use.cs", user), ("Types.cs", types)];
+    csharp_cross_file_edit("csharp.hidden-explicit-cast-in-source", &files, "Types.cs", &[("removed", removed.as_str(), true), ("restored", types, false)]);
 }
 
 const RUST_MAIN: &str = "mod shell;\nmod other;\n\nfn main() {\n    shell::run(std::env::args().nth(1).unwrap());\n}\n\nfn direct() {\n    let program = std::env::args().nth(2).unwrap();\n    std::process::Command::new(program).status().unwrap();\n}\n";
@@ -316,6 +474,31 @@ fn rust_warm_and_cold_runs_agree_after_every_edit() {
             Some(1),
         ),
     );
+}
+
+const RUST_CALLER: &str = "mod util;\n\nfn main() {\n    let mut n = 1;\n    util::read(&mut n);\n}\n";
+const RUST_SHARED_PARAMETER: &str = "pub fn read(value: &u32) -> u32 {\n    *value\n}\n";
+const RUST_MUTABLE_PARAMETER: &str = "pub fn read(value: &mut u32) -> u32 {\n    *value\n}\n";
+
+#[test]
+fn rust_signature_declared_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[
+        ("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
+        ("src/main.rs", RUST_CALLER),
+        ("src/util.rs", RUST_SHARED_PARAMETER),
+    ]);
+    for (path, text) in &configuration("**/*.rs", "rust.unnecessary-mut-passed") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 1, "the callee takes a shared reference: {base:?}");
+    for (name, text, count) in [("mutable parameter", RUST_MUTABLE_PARAMETER, 0), ("shared again", RUST_SHARED_PARAMETER, 1)] {
+        warm.write("src/util.rs", text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+    }
 }
 
 const SWIFT_APP: &str = "import Foundation\nimport Core\n\nfunc open(_ url: URL) {\n    runCommand(url.query ?? \"\")\n}\n\nfunc direct(_ url: URL) {\n    let command = url.query ?? \"\"\n    system(command)\n}\n";

@@ -1,5 +1,7 @@
 module
   class Box @1:8
+  constant ward1032_0 @8:5
+  constant ward1032Block @17:5
   class @1:1
     variable size @2:9
     block @3:13
@@ -9,3 +11,5 @@ module
 references
   4:15 print read -> unresolved
   4:21 newValue read -> function parameter newValue @4:9
+  8:5 ward1032_0 write -> module constant ward1032_0 @8:5
+  17:5 ward1032Block write -> module constant ward1032Block @17:5

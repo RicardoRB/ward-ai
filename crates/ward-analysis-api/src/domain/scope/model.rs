@@ -101,6 +101,9 @@ pub struct Binding {
     pub kind: BindingKind,
     /// Where it is declared.
     pub declaration: Span,
+    /// The offset from which the name can be read: the end of its own initializer for a property,
+    /// the start of the declaration otherwise.
+    pub visible_from: usize,
     /// What else is known about it.
     pub flags: BTreeSet<BindingFlag>,
     /// The id of the scope that holds it.

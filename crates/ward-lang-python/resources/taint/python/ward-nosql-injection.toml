@@ -1,0 +1,73 @@
+# Collection methods that take a query document as argument 0. Only a JSON body can carry operators, so find is listed only on a receiver named collection.
+
+[[sinks]]
+kind = "call"
+name = "find_one"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "find_one_and_delete"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "find_one_and_replace"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "find_one_and_update"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "delete_one"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "delete_many"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "update_one"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "update_many"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "replace_one"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "count_documents"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "find"
+qualifier = "*collection"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "str"
+
+[[sanitizers]]
+kind = "call"
+name = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "bool"

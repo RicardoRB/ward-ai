@@ -24,3 +24,12 @@ export class Failure {
     return assigned;
   }
 }
+export function sum(items: number[]): number {
+  let total = 0;
+  for (let i = 0, len = items.length; i < len; i++) {
+    total += items[i];
+  }
+  let file: string[] = [];
+  file = file.concat(items.map(String));
+  return total + file.length;
+}

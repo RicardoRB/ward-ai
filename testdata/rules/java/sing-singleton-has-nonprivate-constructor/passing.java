@@ -23,3 +23,8 @@ class Tokenizer {
     return clone0();
   }
 }
+
+final class QuotedJavaSingSingletonHasNonprivateConstructor {
+  // class Registry {
+  private String quoted = "class Registry {";
+}

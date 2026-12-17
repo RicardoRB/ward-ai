@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 
 const JODA: &str = "org.joda.time.";
 const CONVERSIONS: [(&str, &str); 5] = [
@@ -18,8 +18,8 @@ const CONVERSIONS: [(&str, &str); 5] = [
     ("Period", "toPeriod"),
 ];
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).expect("a valid built-in pattern")
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn conversion(type_name: &str, method: &str) -> Criteria {

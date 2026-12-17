@@ -2,9 +2,12 @@
 
 use super::manifests::nearest_entry;
 use super::modules::scan;
+use super::tokens::{STRING, Tokens, signed};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
+/// The kind of one character of the text of a template literal.
+const TEMPLATE_ATOM: &str = "TemplateStringAtom";
 const NODE_TYPES: &str = "@types/node";
 const NODE_PREFIX: &str = "node:";
 
@@ -65,11 +68,20 @@ fn first_segment(specifier: &str) -> &str {
     specifier.split('/').next().unwrap_or(specifier)
 }
 
+/// Whether a specifier starts with a scheme, as `npm:x`, `jsr:x`, `bun:test`, `deno:x` or
+/// `https://host/x`: the runtime resolves it, so it names no package of the manifest.
+fn has_scheme(specifier: &str) -> bool {
+    specifier.split_once(':').is_some_and(|(scheme, _)| {
+        scheme.starts_with(|c: char| c.is_ascii_lowercase())
+            && scheme.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '+' | '-' | '.'))
+    })
+}
+
 /// The package a bare specifier names, such as `@scope/pkg` for `@scope/pkg/sub`; empty for a
-/// relative, absolute, subpath or Node built-in import.
+/// relative, absolute, subpath, scheme (`npm:`, `jsr:`, `bun:`) or Node built-in import.
 #[must_use]
 pub fn package_name(specifier: &str) -> String {
-    if specifier.starts_with(['.', '/', '#']) || is_node_builtin(specifier) {
+    if specifier.starts_with(['.', '/', '#']) || has_scheme(specifier) || is_node_builtin(specifier) {
         return String::new();
     }
     let mut parts = specifier.split('/');
@@ -102,8 +114,48 @@ pub fn imports_by_directory<T>(
                 .map(|module| package_of(&module.specifier))
                 .filter(|name| !name.is_empty()),
         );
+        packages.extend(generated_imports(tree));
     }
     imports
+}
+
+/// The packages named by import statements written inside string and template literals: a
+/// generator that emits `import x from "pkg"` code uses `pkg` as much as the code it emits does.
+fn generated_imports(tree: &SyntaxNode) -> BTreeSet<String> {
+    let tokens = Tokens::of(tree);
+    let mut literals: Vec<String> = Vec::new();
+    let mut template = String::new();
+    for i in 0..signed(tokens.len()) {
+        if tokens.kind(i) == TEMPLATE_ATOM {
+            template.push_str(tokens.text(i));
+            continue;
+        }
+        literals.push(std::mem::take(&mut template));
+        if tokens.kind(i) == STRING {
+            literals.push(tokens.text(i).to_owned());
+        }
+    }
+    literals.push(template);
+    literals
+        .iter()
+        .filter(|text| text.contains("import") && text.contains("from"))
+        .flat_map(|text| emitted_specifiers(text))
+        .map(|specifier| package_of(&specifier))
+        .filter(|name| !name.is_empty())
+        .collect()
+}
+
+/// The quoted specifier after each `from` of a literal's text.
+fn emitted_specifiers(text: &str) -> Vec<String> {
+    text.split("from")
+        .skip(1)
+        .filter_map(|rest| {
+            let rest = rest.trim_start();
+            let quote = rest.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+            let body = &rest[1..];
+            body.find(quote).map(|end| body[..end].to_owned())
+        })
+        .collect()
 }
 
 /// The package a specifier uses: a built-in uses `@types/node`, a bare specifier its package.
@@ -128,6 +180,10 @@ mod tests {
         assert_eq!(package_name("./a"), "");
         assert_eq!(package_name("#internal"), "");
         assert_eq!(package_name("node:fs"), "");
+        assert_eq!(package_name("npm:mitata"), "");
+        assert_eq!(package_name("jsr:@std/assert"), "");
+        assert_eq!(package_name("bun:test"), "");
+        assert_eq!(package_name("https://x.dev/m.ts"), "");
         assert_eq!(package_name("fs/promises"), "");
         assert!(is_node_builtin("node:anything"));
         assert_eq!(package_of("path"), NODE_TYPES);

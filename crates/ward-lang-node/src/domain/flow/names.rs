@@ -5,12 +5,12 @@ use super::syntax::first_identifier;
 use crate::domain::syntax::{first_of, parts, text};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 
-static EXTENSION: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("\\.(?:[cm]?[jt]s|[jt]sx)$").expect("the extension pattern"));
-static INDEX: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("(?:^|/)index$").expect("the index pattern"));
+static EXTENSION: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("\\.(?:[cm]?[jt]s|[jt]sx)$"));
+static INDEX: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("(?:^|/)index$"));
 
 /// The own name of a function, else the name of the variable or member that holds it.
 pub(super) fn function_name(function: &SyntaxNode, hint: Option<&str>) -> String {
@@ -47,7 +47,7 @@ pub(super) fn module_of(path: &str) -> String {
     replace_first(&INDEX, &bare)
 }
 
-fn replace_first(pattern: &JavaRegex, text: &str) -> String {
+fn replace_first(pattern: &Builtin, text: &str) -> String {
     let Some(&(start, end)) = pattern.find_all(text).first() else {
         return text.to_owned();
     };

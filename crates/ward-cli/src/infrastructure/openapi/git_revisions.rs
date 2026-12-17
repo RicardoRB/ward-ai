@@ -60,10 +60,9 @@ impl RevisionFiles for GitRevisionFiles {
 mod tests {
     use super::*;
     use crate::infrastructure::process::ProcessCommandExecutor;
-    use std::process::Command;
 
     fn git(root: &Path, arguments: &[&str]) {
-        let status = Command::new("git").args(arguments).current_dir(root).output().expect("git").status;
+        let status = ward_native_gates::infrastructure::process::git_command().args(arguments).current_dir(root).output().expect("git").status;
         assert!(status.success(), "git {arguments:?}");
     }
 

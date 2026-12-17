@@ -52,7 +52,7 @@ pub(super) fn space(src: &Source, pair: (Option<&Tk>, &Tk, &Tk), between: &str) 
 fn closing(src: &Source, (before, previous, token): (Option<&Tk>, &Tk, &Tk), between: &str) -> Option<Spacing> {
     let text = token.text.as_str();
     if (between.is_empty() && tokens::is_glued_operator(previous, text))
-        || tokens::ends_range(before, previous)
+        || (tokens::ends_range(before, previous) && text != ".")
         || matches!(text, ")" | "]" | "," | ";")
         || matches!(previous.text.as_str(), "(" | "[")
         || tokens::is_prefix(src, before, previous)
@@ -68,38 +68,52 @@ fn closing(src: &Source, (before, previous, token): (Option<&Tk>, &Tk, &Tk), bet
 fn access(src: &Source, previous: &Tk, token: &Tk, between: &str, operand_end: bool) -> Option<Spacing> {
     let prev = previous.text.as_str();
     let text = token.text.as_str();
+    if text == "." && prev == "\\" {
+        return Some(Spacing::None);
+    }
     if text == "." {
-        return Some(if !between.is_empty() && tokens::starts_dot_operator(src, token) {
-            Spacing::Space
-        } else if prev == "}" {
-            Spacing::Keep
-        } else if operand_end {
-            Spacing::None
-        } else {
-            Spacing::Space
-        });
+        return Some(dot(src, (prev, token), between, operand_end));
     }
     if prev == "." {
         return Some(Spacing::None);
     }
     if matches!(text, "(" | "[") {
-        let callee = operand_end
-            || (prev.starts_with('#') && prev.chars().count() > 1)
-            || (prev == ">" && between.is_empty());
-        return Some(if callee { Spacing::None } else { Spacing::Space });
+        return Some(bracket(prev, between, operand_end));
     }
-    POSTFIX.contains(&text).then(|| {
-        let operand = tokens::is_operand_end(src, Some(previous)) || prev == "}";
-        let attached = (operand && between.is_empty()) || tokens::is_keyword_mark(Some(previous), token);
-        if attached { Spacing::None } else { Spacing::Space }
-    })
+    POSTFIX.contains(&text).then(|| postfix(src, previous, token, between))
+}
+
+/// The spacing before a `.`.
+fn dot(src: &Source, (prev, token): (&str, &Tk), between: &str, operand_end: bool) -> Spacing {
+    if !between.is_empty() && (tokens::starts_dot_operator(src, token) || tokens::starts_range_before_member(src, token)) {
+        Spacing::Space
+    } else if prev == "}" {
+        Spacing::Keep
+    } else if operand_end {
+        Spacing::None
+    } else {
+        Spacing::Space
+    }
+}
+
+/// The spacing before a `(` or `[`: none when it opens a call or a subscript.
+fn bracket(prev: &str, between: &str, operand_end: bool) -> Spacing {
+    let callee = operand_end || (prev.starts_with('#') && prev.chars().count() > 1) || (prev == ">" && between.is_empty());
+    if callee { Spacing::None } else { Spacing::Space }
+}
+
+/// The spacing before a postfix operator.
+fn postfix(src: &Source, previous: &Tk, token: &Tk, between: &str) -> Spacing {
+    let operand = tokens::is_operand_end(src, Some(previous)) || previous.text == "}";
+    let attached = (operand && between.is_empty()) || tokens::is_keyword_mark(Some(previous), token);
+    if attached { Spacing::None } else { Spacing::Space }
 }
 
 fn opening(previous: &Tk, token: &Tk) -> Option<Spacing> {
     let prev = previous.text.as_str();
     let spaced = prev == ","
         || prev == ":"
-        || POSTFIX.contains(&prev)
+        || (POSTFIX.contains(&prev) && token.text != ":")
         || (KEYWORDS.contains(&prev) && token.text != ":")
         || token.text == "{";
     spaced.then_some(Spacing::Space)

@@ -3,7 +3,7 @@
 //! does not state is [`UNKNOWN`]. Written type text has no whitespace.
 use super::ascii;
 use crate::domain::trees::{child, children, find, name, text};
-use regex::Regex;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
@@ -12,10 +12,10 @@ pub const SEQUENCE: &str = "<sequence>";
 /// The type of a value whose type the source does not state.
 pub const UNKNOWN: &str = "";
 
-static LEADING: LazyLock<Regex> = LazyLock::new(|| ascii(r"^&(?:mut)?"));
-static LIFETIME: LazyLock<Regex> = LazyLock::new(|| ascii(r"^'\w+"));
-static NAME: LazyLock<Regex> = LazyLock::new(|| ascii(r"^(?:\w+::)*(\w+)"));
-static CREATION: LazyLock<Regex> = LazyLock::new(|| ascii(r"^([A-Z]\w*)::\w+\("));
+static LEADING: LazyLock<StdBuiltin> = LazyLock::new(|| ascii(r"^&(?:mut)?"));
+static LIFETIME: LazyLock<StdBuiltin> = LazyLock::new(|| ascii(r"^'\w+"));
+static NAME: LazyLock<StdBuiltin> = LazyLock::new(|| ascii(r"^(?:\w+::)*(\w+)"));
+static CREATION: LazyLock<StdBuiltin> = LazyLock::new(|| ascii(r"^([A-Z]\w*)::\w+\("));
 
 /// Classifies the written type `text`, looking through references.
 pub fn classify(text: &str) -> String {

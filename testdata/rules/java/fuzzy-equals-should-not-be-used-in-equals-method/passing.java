@@ -9,4 +9,6 @@ final class T {
   boolean close(T t) {
     return DoubleMath.fuzzyEquals(v, t.v, 0.1);
   }
+  String wardText160 = "boolean equals(Object o) { return fuzzyEquals(o); }";
+  // boolean equals(Object o) { return fuzzyEquals(o); }
 }

@@ -5,12 +5,13 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
-use ward_analysis_engine::domain::regex::{Captures, JavaRegex};
+use ward_analysis_engine::domain::regex::Builtin;
+use ward_analysis_engine::domain::regex::Captures;
 
 const EXPRESSION: &str = "expression";
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).expect("a valid built-in pattern")
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn imported_name(declaration: &SyntaxNode) -> String {

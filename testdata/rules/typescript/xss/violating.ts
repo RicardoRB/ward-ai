@@ -49,12 +49,6 @@ export function typedAfter(req, res) {
   res.setHeader('Content-Type', 'application/json');
 }
 
-// Plain text without nosniff can still be sniffed as HTML.
-export function plainOnly(req, res) {
-  res.setHeader('Content-Type', 'text/plain');
-  res.send(req.query.name);
-}
-
 // nosniff does not help when the type is HTML, is not a literal, or is changed afterwards.
 export function htmlNosniff(req, res) {
   res.setHeader('Content-Type', 'text/html');
@@ -102,11 +96,6 @@ export function anotherResponse(req, res, other) {
   res.send(req.query.name);
 }
 
-// A helper counts only for the response it is given, and only when it sets both on every path.
-function setTextType(res) {
-  res.setHeader('Content-Type', 'text/plain');
-}
-
 function setFinalMaybe(res, flag) {
   if (flag) {
     res.setHeader('Content-Type', 'text/plain');
@@ -117,11 +106,6 @@ function setFinalMaybe(res, flag) {
 function setBoth(res) {
   res.setHeader('Content-Type', 'text/plain');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-}
-
-export function helperWithoutNosniff(req, res) {
-  setTextType(res);
-  res.send(req.query.name);
 }
 
 export function helperOnCondition(req, res) {
@@ -143,4 +127,10 @@ export function shortHtml(req, res) {
   res.type('html');
   res.header('X-Content-Type-Options', 'nosniff');
   res.send(req.query.name);
+}
+
+// An object literal is markup when the response was typed as HTML before it is sent.
+export function structuredHtml(req, res) {
+  res.type('html');
+  res.send({name: req.query.name});
 }

@@ -1,1 +1,5 @@
 # False positives of the Java corpus run that are known and open: rule | file:line | reason | #issue (#698).
+ward:java/log-forging | spring-petclinic-microservices/spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/web/VisitResource.java:63 | the logged request body entity has no toString, so only a default object name can reach the log; the taint analysis does not read the declaration of a project class, so the rule cannot tell | #1031
+ward:java/thread-local-usage | jsoup/src/main/java/org/jsoup/internal/SoftPool.java:16 | the ThreadLocal is deliberately per pool instance; the rule cannot tell per-instance state from a misplaced field | #1218
+ward:java/thread-local-usage | jsoup/src/main/java/org/jsoup/select/StructuralEvaluator.java:32 | the ThreadLocal memo is deliberately per evaluator instance; the rule cannot tell per-instance state from a misplaced field | #1218
+ward:java/dereference-nullable | jsoup/src/test/java/org/jsoup/SerializationExceptionTest.java:15 | the cause set by the constructor call is not tracked through the object | #1218

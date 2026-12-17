@@ -1,0 +1,193 @@
+# Rules about framework APIs (Solid, React Native, Qwik, Next.js) of the catalog rows of #1088. Each rule runs on the shared syntax tree and reports a file only when it imports the framework.
+
+[[rules]]
+id = "ward:typescript/no-react-specific-props"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^(className|htmlFor)$/ ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.solid-js(\\/.*)?.$/)))",
+]
+message = "Solid reads the DOM attribute names: write class instead of className and for instead of htmlFor"
+'''
+
+[[rules]]
+id = "ward:javascript/no-react-specific-props"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^(className|htmlFor)$/ ..)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.solid-js(\\/.*)?.$/)))",
+]
+message = "Solid reads the DOM attribute names: write class instead of className and for instead of htmlFor"
+'''
+
+[[rules]]
+id = "ward:typescript/no-react-native-deep-imports"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importFrom"]
+shape = [
+  "(importFrom 'from' StringLiteral/^.react-native\\/.+.$/)",
+]
+message = "import from the react-native entry point; a deep import reaches into private files that change between releases"
+'''
+
+[[rules]]
+id = "ward:javascript/no-react-native-deep-imports"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importFrom"]
+shape = [
+  "(importFrom 'from' StringLiteral/^.react-native\\/.+.$/)",
+]
+message = "import from the react-native entry point; a deep import reaches into private files that change between releases"
+'''
+
+[[rules]]
+id = "ward:typescript/no-react-native-raw-text"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxText"]
+not-parent-shape = [
+  "(jsxElement (jsxOpeningElement JsxOpenLt (jsxElementName JsxIdentifier/^\\w*Text$/) ..) ..)",
+]
+shape = [
+  "(jsxText JsxText/\\S/)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.react-native.$/)))",
+]
+message = "text in React Native must be inside a Text component, or the app fails when it renders"
+'''
+
+[[rules]]
+id = "ward:javascript/no-react-native-raw-text"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxText"]
+not-parent-shape = [
+  "(jsxElement (jsxOpeningElement JsxOpenLt (jsxElementName JsxIdentifier/^\\w*Text$/) ..) ..)",
+]
+shape = [
+  "(jsxText JsxText/\\S/)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.react-native.$/)))",
+]
+message = "text in React Native must be inside a Text component, or the app fails when it renders"
+'''
+
+[[rules]]
+id = "ward:typescript/no-qwik-use-visible-task"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression Identifier/^useVisibleTask\\$$/) arguments)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.(@builder.io\\/qwik|@qwik.dev\\/core)(\\/.*)?.$/)))",
+]
+message = "useVisibleTask$ runs eagerly in the browser and gives up resumability; use useTask$ or an event handler"
+'''
+
+[[rules]]
+id = "ward:javascript/no-qwik-use-visible-task"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression Identifier/^useVisibleTask\\$$/) arguments)",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.(@builder.io\\/qwik|@qwik.dev\\/core)(\\/.*)?.$/)))",
+]
+message = "useVisibleTask$ runs eagerly in the browser and gives up resumability; use useTask$ or an event handler"
+'''
+
+[[rules]]
+id = "ward:typescript/use-inline-script-id"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxOpeningElement", "jsxSelfClosingElement"]
+shape = [
+  "(& (jsxOpeningElement JsxOpenLt (jsxElementName JsxIdentifier/^Script$/) ..) (! (^ (jsxAttribute JsxIdentifier/^id$/ ..))) (! (^ jsxSpreadAttribute)) (! (^ (jsxAttribute JsxIdentifier/^src$/ ..))))",
+  "(& (jsxSelfClosingElement JsxOpenLt (jsxElementName JsxIdentifier/^Script$/) ..) (^ (jsxAttribute JsxIdentifier/^dangerouslySetInnerHTML$/ ..)) (! (^ (jsxAttribute JsxIdentifier/^id$/ ..))) (! (^ jsxSpreadAttribute)))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.next\\/script.$/)))",
+]
+message = "an inline Script needs an id attribute, so Next.js can track and deduplicate it"
+'''
+
+[[rules]]
+id = "ward:javascript/use-inline-script-id"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxOpeningElement", "jsxSelfClosingElement"]
+shape = [
+  "(& (jsxOpeningElement JsxOpenLt (jsxElementName JsxIdentifier/^Script$/) ..) (! (^ (jsxAttribute JsxIdentifier/^id$/ ..))) (! (^ jsxSpreadAttribute)) (! (^ (jsxAttribute JsxIdentifier/^src$/ ..))))",
+  "(& (jsxSelfClosingElement JsxOpenLt (jsxElementName JsxIdentifier/^Script$/) ..) (^ (jsxAttribute JsxIdentifier/^dangerouslySetInnerHTML$/ ..)) (! (^ (jsxAttribute JsxIdentifier/^id$/ ..))) (! (^ jsxSpreadAttribute)))",
+]
+not-root-shape = [
+  "(! (^ (importFrom 'from' StringLiteral/^.next\\/script.$/)))",
+]
+message = "an inline Script needs an id attribute, so Next.js can track and deduplicate it"
+'''

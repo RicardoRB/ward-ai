@@ -9,14 +9,14 @@ const SECONDS_PER_DAY: u64 = 86_400;
 pub struct SystemClock;
 
 impl Clock for SystemClock {
-    fn today(&self) -> CivilDate {
+    fn today(&self) -> Option<CivilDate> {
         let seconds = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_secs());
         from_days(i64::try_from(seconds / SECONDS_PER_DAY).unwrap_or(0))
     }
 }
 
 /// The calendar date `days` after 1970-01-01 (the proleptic Gregorian civil-from-days algorithm).
-fn from_days(days: i64) -> CivilDate {
+fn from_days(days: i64) -> Option<CivilDate> {
     let shifted = days + 719_468;
     let era = shifted.div_euclid(146_097);
     let day_of_era = shifted.rem_euclid(146_097);
@@ -26,8 +26,7 @@ fn from_days(days: i64) -> CivilDate {
     let day = day_of_year - (153 * month_index + 2) / 5 + 1;
     let month = if month_index < 10 { month_index + 3 } else { month_index - 9 };
     let year = year_of_era + era * 400 + i64::from(month <= 2);
-    CivilDate::new(i32::try_from(year).unwrap_or(1970), u8::try_from(month).unwrap_or(1), u8::try_from(day).unwrap_or(1))
-        .unwrap_or_else(|| CivilDate::new(1970, 1, 1).expect("the epoch"))
+    CivilDate::new(i32::try_from(year).ok()?, u8::try_from(month).ok()?, u8::try_from(day).ok()?)
 }
 
 #[cfg(test)]
@@ -36,10 +35,10 @@ mod tests {
 
     #[test]
     fn days_since_the_epoch_are_calendar_dates() {
-        assert_eq!(from_days(0).to_string(), "1970-01-01");
-        assert_eq!(from_days(11_016).to_string(), "2000-02-29");
-        assert_eq!(from_days(20_427).to_string(), "2025-12-05");
-        assert_eq!(from_days(-1).to_string(), "1969-12-31");
+        assert_eq!(from_days(0).map(|day| day.to_string()), Some("1970-01-01".to_owned()));
+        assert_eq!(from_days(11_016).map(|day| day.to_string()), Some("2000-02-29".to_owned()));
+        assert_eq!(from_days(20_427).map(|day| day.to_string()), Some("2025-12-05".to_owned()));
+        assert_eq!(from_days(-1).map(|day| day.to_string()), Some("1969-12-31".to_owned()));
     }
 
     #[test]

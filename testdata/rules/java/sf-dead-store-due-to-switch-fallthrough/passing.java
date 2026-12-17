@@ -42,3 +42,8 @@ final class Steps {
     }
   }
 }
+
+final class QuotedJavaSfDeadStoreDueToSwitchFallthrough {
+  // switch (mode) {
+  private String quoted = "switch (mode) {";
+}

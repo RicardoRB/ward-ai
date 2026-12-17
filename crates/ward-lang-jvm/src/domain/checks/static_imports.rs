@@ -1,10 +1,10 @@
 //! Checks of calls that name a type the call target already fixes: a static import through a
 //! subtype of the declaring class, and an explicit type argument that inference gives anyway.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::support::{Hit, TypedHitFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
@@ -16,8 +16,8 @@ pub fn need() -> FactNeed {
     FactNeed::of(&[EXPRESSION], &[FactKind::Call, FactKind::Type])
 }
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 /// The finder of the `non-canonical-static-import` check: `{value}` is the declaring type.

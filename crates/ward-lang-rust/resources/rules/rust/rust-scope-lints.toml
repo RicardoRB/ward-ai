@@ -1,0 +1,180 @@
+# Rust rules that compare a name, a count or a line with the rest of the file. Each is a declarative check of the
+# Rust provider; the rules without a check read the tree with a shape.
+
+[[rules]]
+id = "ward:rust/unused-labels"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "suspicious"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unused-labels"
+message = "no break or continue names this label; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/unused-lifetimes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-unused-lifetimes"
+message = "the lifetime parameter is declared but nothing in the function names it; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/extra-unused-lifetimes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unused-lifetimes"
+message = "the function declares a lifetime that nothing in it names; remove the parameter"
+'''
+
+[[rules]]
+id = "ward:rust/single-use-lifetimes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-single-use-lifetimes"
+message = "the lifetime parameter is named only once; write the anonymous lifetime '_ in its place"
+'''
+
+[[rules]]
+id = "ward:rust/extra-unused-type-parameters"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unused-type-parameters"
+message = "the type parameter is declared but nothing in the function names it; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/duplicate-underscore-argument"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-duplicate-underscore-argument"
+message = "two parameters differ only by a leading underscore; rename one of them"
+'''
+
+[[rules]]
+id = "ward:rust/unconditional-recursion"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unconditional-recursion"
+message = "the function calls itself before anything can end the call, so it never returns"
+'''
+
+[[rules]]
+id = "ward:rust/undocumented-unsafe-blocks"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-undocumented-unsafe-blocks"
+message = "explain in a SAFETY: comment above the block why the unsafe operations are sound"
+'''
+
+[[rules]]
+id = "ward:rust/multiple-inherent-impl"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-multiple-inherent-impl"
+message = "the type already has an impl block in this scope; merge the two"
+'''
+
+[[rules]]
+id = "ward:rust/unused-doc-comments"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "suspicious"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unused-doc-comments"
+message = "a doc comment on a statement, an expression or a match arm documents nothing; use a plain comment"
+'''
+
+[[rules]]
+id = "ward:rust/missing-docs"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (visItem (visibility 'pub') (| (function_ ..) (struct_ ..) (enumeration ..) (trait_ ..) (constantItem ..) (staticItem ..) (typeAlias ..) (union_ ..))))",
+]
+previous-of = "item"
+not-previous-shape = [
+  "comment/^\\/\\/\\/(?:[^\\/]|$)/",
+  "comment/^\\/\\*\\*(?:[^*\\/])/",
+]
+certainty = "low"
+message = "the public item has no doc comment; say what it is for"
+'''
+
+[[rules]]
+id = "ward:rust/named-arguments-used-positionally"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "suspicious"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-named-arguments-used-positionally"
+message = "a placeholder without a name takes the named argument by its position; write the name in the placeholder"
+'''
+
+[[rules]]
+id = "ward:rust/dead-code"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-dead-code"
+message = "the private item is never named again in this file; remove it, or make it public if another file uses it"
+'''
+
+[[rules]]
+id = "ward:rust/unused-imports"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-unused-imports"
+message = "the imported name is never used in this file; remove the import, unless a trait is imported only for its methods"
+'''

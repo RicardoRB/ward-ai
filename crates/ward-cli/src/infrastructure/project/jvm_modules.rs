@@ -3,20 +3,20 @@
 //! Java; buildSrc and nested settings builds are left out.
 
 use super::{gradle, jvm, maven, walk};
-use regex::Regex;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 const JAVA_SOURCES: [&str; 2] = ["src/main/java", "src/test/java"];
 
-fn kotlin_jvm() -> &'static Regex {
-    static PATTERN: OnceLock<Regex> = OnceLock::new();
-    PATTERN.get_or_init(|| Regex::new(r#"org\.jetbrains\.kotlin\.jvm|kotlin\(\s*"jvm"\s*\)|alias\s*\([^)]*kotlin[.-]jvm"#).expect("kotlin pattern"))
+fn kotlin_jvm() -> &'static StdBuiltin {
+    static PATTERN: OnceLock<StdBuiltin> = OnceLock::new();
+    PATTERN.get_or_init(|| StdBuiltin::new(r#"org\.jetbrains\.kotlin\.jvm|kotlin\(\s*"jvm"\s*\)|alias\s*\([^)]*kotlin[.-]jvm"#))
 }
 
-fn java() -> &'static Regex {
-    static PATTERN: OnceLock<Regex> = OnceLock::new();
-    PATTERN.get_or_init(|| Regex::new(r#"[`'"](java|java-library)[`'"]|apply\s+plugin:\s*['"]java['"]"#).expect("java pattern"))
+fn java() -> &'static StdBuiltin {
+    static PATTERN: OnceLock<StdBuiltin> = OnceLock::new();
+    PATTERN.get_or_init(|| StdBuiltin::new(r#"[`'"](java|java-library)[`'"]|apply\s+plugin:\s*['"]java['"]"#))
 }
 
 fn has_java_sources(dir: &Path) -> bool {
@@ -56,8 +56,8 @@ pub fn gradle_skipped_modules(root: &Path) -> Vec<String> {
 /// The module folders a Maven aggregator at `root` lists, as 0.12.x's `MavenJavaModules` reads them
 /// (any `<module>` element), that have a `pom.xml`.
 fn maven_declared(root: &Path) -> Vec<PathBuf> {
-    static MODULE: OnceLock<Regex> = OnceLock::new();
-    let pattern = MODULE.get_or_init(|| Regex::new(r"<module>\s*([^<\s]+)\s*</module>").expect("module pattern"));
+    static MODULE: OnceLock<StdBuiltin> = OnceLock::new();
+    let pattern = MODULE.get_or_init(|| StdBuiltin::new(r"<module>\s*([^<\s]+)\s*</module>"));
     let pom = std::fs::read_to_string(root.join("pom.xml")).unwrap_or_default();
     pattern.captures_iter(&pom).map(|found| crate::domain::paths::normalize(&root.join(&found[1]))).filter(|dir| dir.join("pom.xml").is_file()).collect()
 }

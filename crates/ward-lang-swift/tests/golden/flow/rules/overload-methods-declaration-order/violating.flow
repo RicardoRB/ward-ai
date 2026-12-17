@@ -13,3 +13,20 @@ graph Math#add(2)
 B0 [expression@4] -> B1
   p:a p:b r:a r:b
 B1 [exit]
+== Pipe#read(0)
+graph Pipe#read(0)
+B0 [entry] -> B1
+B1 [exit]
+== Pipe.Chunk#write(0)
+graph Pipe.Chunk#write(0)
+B0 [entry] -> B1
+B1 [exit]
+== Pipe#write(0)
+graph Pipe#write(0)
+B0 [entry] -> B1
+B1 [exit]
+== Pipe#read(1)
+graph Pipe#read(1)
+B0 [entry] -> B1
+  p:a
+B1 [exit]

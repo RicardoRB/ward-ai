@@ -6,7 +6,8 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
-const CHECKS: [&str; 3] = ["requireNonNull", "nonNull", "isNull"];
+/// Calls that test their first argument for null, or throw when it is null.
+pub(super) const CHECKS: [&str; 6] = ["requireNonNull", "nonNull", "isNull", "notNull", "assertNotNull", "checkNotNull"];
 const EMPTINESS: [&str; 14] = [
     "CollectionUtils.isEmpty",
     "CollectionUtils.isNotEmpty",
@@ -114,18 +115,37 @@ pub(super) fn nullable_calls(ty: &Type<'_>) -> BTreeSet<String> {
     names
 }
 
+/// The field that a method does nothing but return, possibly cast: `return (Element) parentNode;`.
+fn returned_field(method: &Method<'_>) -> Option<String> {
+    let written: String = text(method.body?).chars().filter(|c| !c.is_whitespace()).collect();
+    let value = written.strip_prefix("{return")?.strip_suffix(";}")?;
+    let value = value.strip_prefix('(').and_then(|rest| rest.split_once(')')).map_or(value, |(_, field)| field);
+    let field = value.strip_prefix("this.").unwrap_or(value);
+    is_name(field).then(|| field.to_owned())
+}
+
 /// The names a method looks at, and the calls it can know to return null.
 pub(super) struct Known {
     pub names: BTreeSet<String>,
     pub calls: BTreeSet<String>,
+    /// What the method compares with null or assigns, as written: `parent()` after `parent() == null`.
+    checked: BTreeSet<String>,
 }
 
 impl Known {
     /// What `method` of `ty` may see as null.
     pub fn of(ty: &Type<'_>, method: &Method<'_>) -> Self {
+        let mut checked = guarded(method);
+        let getters = ty.methods.iter().filter(|getter| getter.params.is_empty()).filter_map(|getter| {
+            let field = returned_field(getter)?;
+            checked.contains(&field).then(|| format!("{}()", getter.name))
+        });
+        let getters: Vec<String> = getters.collect();
+        checked.extend(getters);
         Self {
             names: nullable_names(ty, method),
             calls: nullable_calls(ty),
+            checked,
         }
     }
 
@@ -138,6 +158,7 @@ impl Known {
         call(expression).is_some_and(|found| {
             (found.receiver.is_empty() || found.receiver == "this")
                 && self.calls.contains(&found.name)
+                && !self.checked.contains(&written)
         })
     }
 
@@ -187,6 +208,8 @@ pub(super) fn guarded(method: &Method<'_>) -> BTreeSet<String> {
         if operator == "==" || operator == "!=" {
             let side = if syntax::is_null(&parts[2]) { 0 } else { 2 };
             names.insert(syntax::name(&parts[side]));
+        } else if is_non_empty_test(&operator, parts) {
+            names.extend(["first()".to_owned(), "last()".to_owned()]);
         } else if operator == "=" || (parts.len() > 1 && text(&parts[1]) == "instanceof") {
             names.insert(syntax::name(&parts[0]));
         }
@@ -198,6 +221,13 @@ pub(super) fn guarded(method: &Method<'_>) -> BTreeSet<String> {
         }
     }
     names
+}
+
+/// `size() > 0`, `size() >= 1` or `size() != 0` on the class itself: `first()` and `last()` then have an element.
+fn is_non_empty_test(operator: &str, parts: &[SyntaxNode]) -> bool {
+    let [left, _, right] = parts else { return false };
+    text(left) == "size()"
+        && matches!((operator, text(right).as_str()), (">" | "!=", "0") | (">=", "1"))
 }
 
 /// Whether a call tests its first argument for null or for emptiness (which implies it).

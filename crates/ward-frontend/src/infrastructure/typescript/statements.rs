@@ -115,7 +115,7 @@ impl B<'_, '_> {
 
     /// Whether `c` is a `;` of the source, not one a repair put in the parse text (see
     /// `separate_call_from_block`).
-    fn is_semicolon(&self, c: Node) -> bool {
+    pub(super) fn is_semicolon(&self, c: Node) -> bool {
         c.kind() == ";" && self.src.text(c) == ";"
     }
 
@@ -143,6 +143,12 @@ impl B<'_, '_> {
                     vec![self.lit(parts[0]), self.eos(n)],
                 ))
             }
+            _ => self.other_statement(n),
+        }
+    }
+
+    fn other_statement(&self, n: Node) -> J {
+        match n.kind() {
             "empty_statement" => statement(r("emptyStatement_", vec![self.lit(n)])),
             "using_declaration" => statement(self.js_using(n)),
             "labeled_statement" => statement(self.labelled(n)),
@@ -151,6 +157,12 @@ impl B<'_, '_> {
             "with_statement" => statement(self.with_statement(n)),
             "import_statement" => statement(self.import_statement(n)),
             "export_statement" => self.export_statement(n),
+            _ => self.declaration_statement(n),
+        }
+    }
+
+    fn declaration_statement(&self, n: Node) -> J {
+        match n.kind() {
             "function_declaration" | "generator_function_declaration" => {
                 statement(self.function_declaration(n, false))
             }
@@ -369,40 +381,39 @@ impl B<'_, '_> {
             match c.kind() {
                 "!" | "=" => children.push(self.lit(c)),
                 "type_annotation" => children.push(self.type_annotation(c)),
-                _ if field(n, "name") == Some(c) => {
-                    if !self.ts() {
-                        children.push(self.assignable(c));
-                    } else {
-                        children.push(match c.kind() {
-                            "array_pattern" => self.array_literal(c),
-                            "object_pattern" => self.object_literal(c),
-                            _ => self.identifier_or_keyword(c),
-                        });
-                    }
-                }
-                _ if field(n, "value") == Some(c) => {
-                    // `= <T>(x: T) => x`: the rule takes the type parameters itself.
-                    let generic = self.ts()
-                        && c.kind() == "arrow_function"
-                        && field(c, "type_parameters").is_some();
-                    if generic {
-                        if let Some(tp) = field(c, "type_parameters") {
-                            children.push(self.type_parameters(tp));
-                        }
-                        children.push(r(
-                            "singleExpression",
-                            vec![self.anonymous_function_without_type_parameters(c)],
-                        ));
-                    } else if let Some(cast) = self.ts().then(|| leading_cast(c)).flatten() {
-                        children.extend(self.cast_initializer(c, cast));
-                    } else {
-                        children.push(self.expr(c));
-                    }
-                }
+                _ if field(n, "name") == Some(c) => children.push(self.declaration_name(c)),
+                _ if field(n, "value") == Some(c) => children.extend(self.declaration_value(c)),
                 _ => {}
             }
         }
         r("variableDeclaration", children)
+    }
+
+    fn declaration_name(&self, c: Node) -> J {
+        if !self.ts() {
+            return self.assignable(c);
+        }
+        match c.kind() {
+            "array_pattern" => self.array_literal(c),
+            "object_pattern" => self.object_literal(c),
+            _ => self.identifier_or_keyword(c),
+        }
+    }
+
+    fn declaration_value(&self, c: Node) -> Vec<J> {
+        // `= <T>(x: T) => x`: the rule takes the type parameters itself.
+        if self.ts() && c.kind() == "arrow_function" && field(c, "type_parameters").is_some() {
+            let mut out: Vec<J> = field(c, "type_parameters").map(|tp| self.type_parameters(tp)).into_iter().collect();
+            out.push(r(
+                "singleExpression",
+                vec![self.anonymous_function_without_type_parameters(c)],
+            ));
+            return out;
+        }
+        match self.ts().then(|| leading_cast(c)).flatten() {
+            Some(cast) => self.cast_initializer(c, cast),
+            None => vec![self.expr(c)],
+        }
     }
 
     /// `= <T>value`: when every type of the cast is a plain name the rule reads it as its type
@@ -553,33 +564,33 @@ impl B<'_, '_> {
             match c.kind() {
                 "for" | "(" | ")" | "await" | "in" | "of" => children.push(self.lit(c)),
                 _ if Some(c) == kind => {}
-                _ if Some(c) == left => match kind {
-                    Some(k) if self.ts() && names_only(c) => {
-                        children.push(self.keyword_index(k, c));
-                    }
-                    Some(k) => {
-                        let decl_name = match c.kind() {
-                            _ if !self.ts() => self.assignable(c),
-                            "array_pattern" => self.array_literal(c),
-                            "object_pattern" => self.object_literal(c),
-                            _ => self.identifier_or_keyword(c),
-                        };
-                        children.push(r(
-                            "singleVariableDeclaration",
-                            vec![
-                                self.var_modifier(k),
-                                r("variableDeclaration", vec![decl_name]),
-                            ],
-                        ));
-                    }
-                    None => children.push(self.pattern_expr_or_target(c)),
-                },
+                _ if Some(c) == left => children.push(self.for_in_left(c, kind)),
                 _ if field(n, "body") == Some(c) => children.push(self.statement(c)),
                 _ if field(n, "right") == Some(c) => children.push(self.seq(c)),
                 _ => {}
             }
         }
         r("iterationStatement", children)
+    }
+
+    /// The binding before `in` or `of`, after its optional `const`, `let` or `var`.
+    fn for_in_left(&self, c: Node, kind: Option<Node>) -> J {
+        let Some(k) = kind else {
+            return self.pattern_expr_or_target(c);
+        };
+        if self.ts() && names_only(c) {
+            return self.keyword_index(k, c);
+        }
+        let decl_name = match c.kind() {
+            _ if !self.ts() => self.assignable(c),
+            "array_pattern" => self.array_literal(c),
+            "object_pattern" => self.object_literal(c),
+            _ => self.identifier_or_keyword(c),
+        };
+        r(
+            "singleVariableDeclaration",
+            vec![self.var_modifier(k), r("variableDeclaration", vec![decl_name])],
+        )
     }
 
     /// `const [a, b]` before `of` or `in` in TypeScript: the ANTLR grammar tries the expression
@@ -735,17 +746,15 @@ impl B<'_, '_> {
                 "catch" | "(" | ")" => children.push(self.lit(c)),
                 "statement_block" => children.push(self.block(c)),
                 "type_annotation" => children.push(self.type_annotation(c)),
-                _ if field(n, "parameter") == Some(c) => {
-                    if !self.ts() {
-                        children.push(self.assignable(c));
-                    } else {
-                        children.push(match c.kind() {
-                            "array_pattern" => self.array_literal(c),
-                            "object_pattern" => self.object_literal(c),
-                            _ => self.identifier(c),
-                        });
+                _ if field(n, "parameter") == Some(c) => children.push(if self.ts() {
+                    match c.kind() {
+                        "array_pattern" => self.array_literal(c),
+                        "object_pattern" => self.object_literal(c),
+                        _ => self.identifier(c),
                     }
-                }
+                } else {
+                    self.assignable(c)
+                }),
                 _ => {}
             }
         }

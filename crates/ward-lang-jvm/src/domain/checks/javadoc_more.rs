@@ -1,12 +1,12 @@
 //! Javadoc checks that read the declaration a comment documents.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::javadoc::{Declaration, MODIFIER_KINDS, comment_text, is_javadoc, kinds_of, rows_of};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{first_descendant, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 // ---- inherit-doc ----

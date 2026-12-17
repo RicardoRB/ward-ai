@@ -23,3 +23,27 @@ class Reader {
         }
     }
 }
+// override fun toString(): String {
+val ward1032_0 = "override fun toString(): String {"
+/*
+package fixture
+
+class Item {
+    override fun toString(): String {
+        throw IllegalStateException("no")
+    }
+
+    override fun hashCode(): Int = throw IllegalStateException("no")
+}
+*/
+val ward1032Block = """
+package fixture
+
+class Item {
+    override fun toString(): String {
+        throw IllegalStateException("no")
+    }
+
+    override fun hashCode(): Int = throw IllegalStateException("no")
+}
+"""

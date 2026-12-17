@@ -9,7 +9,7 @@ use crate::domain::syntax::{all_of, first_of, leaves, parts, text};
 use std::collections::BTreeSet;
 use std::ptr;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::scope::{BindingFlag, BindingKind, MODULE_ID, ScopeKind};
+use ward_analysis_api::domain::scope::{BindingFlag, BindingKind, ScopeKind};
 
 const SIGNATURES: [&str; 4] = [
     "callSignature",
@@ -29,7 +29,7 @@ fn type_only() -> BTreeSet<BindingFlag> {
 
 impl Walk {
     fn exported_flags(&self, mut flags: BTreeSet<BindingFlag>) -> BTreeSet<BindingFlag> {
-        if self.exporting && self.builder.current() == MODULE_ID {
+        if self.exporting && self.exports_from(self.builder.current()) {
             flags.insert(BindingFlag::Exported);
         }
         flags
@@ -77,16 +77,21 @@ impl Walk {
     pub(super) fn namespace_declaration(&mut self, node: &SyntaxNode) {
         let found = parts(node);
         let name = first_of(&found, "namespaceName");
-        if let Some(leaf) = name.and_then(name_of) {
+        // A dotted name `a.b` binds only its first part `a` in the enclosing scope.
+        if let Some(leaf) = name.and_then(|dotted| parts(dotted).first().copied()).and_then(name_of) {
             self.builder
                 .declare(&text(leaf), BindingKind::Type, leaf.span, BTreeSet::new());
         }
         let ambient = usize::from(is_declared(&found));
         self.ambient += ambient;
         self.builder.open(ScopeKind::Block, node.span);
+        self.namespaces.push(self.builder.current());
+        let outer = std::mem::replace(&mut self.exporting, false);
         for part in found.into_iter().filter(|part| !is_same(part, name)) {
             self.visit(part);
         }
+        self.exporting = outer;
+        self.namespaces.pop();
         self.builder.close();
         self.ambient -= ambient;
     }
@@ -138,7 +143,10 @@ impl Walk {
     }
 
     pub(super) fn type_name(&mut self, node: &SyntaxNode) {
-        if let Some(name) = parts(node).first().and_then(|first| name_of(first)) {
+        let first = parts(node).first().copied();
+        // a dotted name `ns.Type` is a `namespaceName`: its first identifier is the one read
+        let first = first.and_then(|part| if part.kind == "namespaceName" { parts(part).first().copied() } else { Some(part) });
+        if let Some(name) = first.and_then(name_of) {
             self.read(name);
         }
     }
@@ -154,6 +162,10 @@ impl Walk {
             .find(|leaf| is_name(leaf) && text(leaf) != "typeof")
         {
             self.read(name);
+        }
+        // `typeof f<typeof x>` reads `x` in its type arguments.
+        for argument in node.children.iter().filter(|child| child.kind == "typeGeneric") {
+            self.types(argument);
         }
     }
 
@@ -183,14 +195,21 @@ impl Walk {
         }
     }
 
+    /// The check, the `extends` clause and the true branch see the names `infer` declares; the false
+    /// branch, after the `:` of the condition, is outside them.
     fn conditional(&mut self, node: &SyntaxNode) {
         let outer = self.conditional_scope;
         self.conditional_scope = Some(self.builder.open(ScopeKind::Function, node.span));
-        for child in &node.children {
+        let colon = node.children.iter().position(|child| child.kind == "':'");
+        let (inside, otherwise) = node.children.split_at(colon.map_or(node.children.len(), |at| at + 1));
+        for child in inside {
             self.types(child);
         }
         self.conditional_scope = outer;
         self.builder.close();
+        for child in otherwise {
+            self.types(child);
+        }
     }
 
     fn mapped(&mut self, node: &SyntaxNode) {
@@ -248,10 +267,12 @@ impl Walk {
             return;
         }
         let found = parts(node);
-        if let Some(name) = found.first().and_then(|first| name_of(first)) {
+        // `const T` and `in out T` put a modifier before the name
+        let name = found.iter().find(|part| part.kind == "identifier").copied();
+        if let Some(name) = name.and_then(name_of) {
             self.declare_type_name(name);
         }
-        for part in found.iter().skip(1) {
+        for part in found.iter().filter(|part| !is_same(part, name)) {
             self.types(part);
         }
     }

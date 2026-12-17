@@ -2,7 +2,7 @@
 
 use super::jvm;
 use crate::domain::project::{BuildTool, Framework, Project};
-use regex::Regex;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -11,9 +11,9 @@ const BUILD_FILES: [&str; 2] = ["build.gradle", "build.gradle.kts"];
 const BUILD_SRC: &str = "buildSrc";
 const SETTINGS: [&str; 2] = ["settings.gradle", "settings.gradle.kts"];
 
-fn android() -> &'static Regex {
-    static ANDROID: OnceLock<Regex> = OnceLock::new();
-    ANDROID.get_or_init(|| Regex::new(r"com\.android\.(application|library)|alias\s*\([^)]*android[.-](application|library)").expect("android pattern"))
+fn android() -> &'static StdBuiltin {
+    static ANDROID: OnceLock<StdBuiltin> = OnceLock::new();
+    ANDROID.get_or_init(|| StdBuiltin::new(r"com\.android\.(application|library)|alias\s*\([^)]*android[.-](application|library)"))
 }
 
 pub fn project_at(dir: &Path) -> Project {
@@ -75,6 +75,12 @@ pub(super) fn nested(root: &Path, dir: &Path) -> bool {
     dir.ancestors()
         .take_while(|current| *current != root)
         .any(|current| current.file_name().is_some_and(|name| name == BUILD_SRC) || SETTINGS.iter().any(|file| current.join(file).is_file()))
+}
+
+/// The root and every module below it with its own build script, without buildSrc and nested builds.
+pub fn declared_modules(root: &Path) -> Vec<PathBuf> {
+    let below = super::walk::directories_below(root, super::walk::MAX_SEARCH_DEPTH).into_iter().filter(|dir| dir != root && !nested(root, dir) && has_build(dir));
+    std::iter::once(root.to_path_buf()).chain(below).collect()
 }
 
 /// Whether a build script is in `dir`.

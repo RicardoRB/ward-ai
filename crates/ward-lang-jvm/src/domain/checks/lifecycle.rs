@@ -1,4 +1,5 @@
 //! Checks on lifecycle methods and loggers of a class.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, holder_modifiers, kid, members_of, name};
 use super::members;
 use super::support::{FindBoxed, Hit, TypedHitFind};
@@ -6,13 +7,12 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{first_descendant, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const CLASS: &str = "classDeclaration";
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 /// What `call-super` reads.
@@ -111,7 +111,7 @@ fn improper(
     member: &super::jnodes::Member<'_>,
     class: &SyntaxNode,
     names: &LoggerNames,
-    literal: &JavaRegex,
+    literal: &Builtin,
 ) -> bool {
     let modifiers = holder_modifiers(member.holder);
     let has = |word: &str| modifiers.iter().any(|m| m == word);

@@ -3,8 +3,29 @@ module
   constant limit @2:5
   constant step @3:5
   constant floor @4:5
+  constant ratio @6:5
+  class Limits @8:8
+  function setup @13:6
+  class @8:1
+    constant timeout @9:16
+    constant ratio @10:16
+    constant floor @11:16
+  function @13:1
+    block @13:14
+      constant width @14:9
+      constant scale @15:9
+      constant a @16:9
+      constant b @16:16
 references
   1:5 retries write -> module constant retries @1:5
   2:5 limit write -> module constant limit @2:5
   3:5 step write -> module constant step @3:5
   4:5 floor write -> module constant floor @4:5
+  6:5 ratio write -> module constant ratio @6:5
+  9:16 timeout write -> class constant timeout @9:16
+  10:16 ratio write -> class constant ratio @10:16
+  11:16 floor write -> class constant floor @11:16
+  14:9 width write -> block constant width @14:9
+  15:9 scale write -> block constant scale @15:9
+  16:9 a write -> block constant a @16:9
+  16:16 b write -> block constant b @16:16

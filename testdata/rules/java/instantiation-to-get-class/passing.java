@@ -4,4 +4,7 @@ class Widgets {
   }
 }
 
-class Widget {}
+class Widget {
+  String wardText196 = "new Object().getClass()";
+  // new Object().getClass();
+}

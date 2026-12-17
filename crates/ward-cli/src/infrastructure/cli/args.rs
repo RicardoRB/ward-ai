@@ -4,6 +4,7 @@
 //! "Did you mean" suggestions.
 
 use crate::domain::finding::SeverityThreshold;
+use crate::domain::init::AgentFiles;
 use std::path::PathBuf;
 
 /// The commands of the 0.12.x CLI, in the order of its help.
@@ -73,12 +74,38 @@ pub struct FormatArgs {
     pub paths: Vec<PathBuf>,
 }
 
+/// `--scope`: which findings the `ward` gate keeps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScopeFilter {
+    All,
+    Production,
+}
+
+fn parse_scope(value: &str) -> Option<ScopeFilter> {
+    match value.to_lowercase().as_str() {
+        "all" => Some(ScopeFilter::All),
+        "production" => Some(ScopeFilter::Production),
+        _ => None,
+    }
+}
+
+/// What `ward check` adds to what it reports.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ReportDetail {
+    /// `--show-low-confidence`: list the findings of low confidence in the text report.
+    pub low_confidence: bool,
+    /// `--timings`: the time per phase, rule and file on stderr at the end.
+    pub timings: bool,
+}
+
 /// The options of `ward check`, converted and checked one by one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckArgs {
     pub directory: Option<PathBuf>,
     pub format: Format,
     pub severity: SeverityThreshold,
+    /// `--scope production` keeps the findings in production code only.
+    pub scope: ScopeFilter,
     pub profiles: Vec<String>,
     pub gates: Vec<String>,
     pub paths: Vec<PathBuf>,
@@ -89,8 +116,7 @@ pub struct CheckArgs {
     pub offline: bool,
     pub output: Option<PathBuf>,
     pub max_findings: Option<i32>,
-    /// `--timings`: the time per phase, rule and file on stderr at the end.
-    pub timings: bool,
+    pub detail: ReportDetail,
     /// `--trace-file`: where to write the trace of the run.
     pub trace_file: Option<PathBuf>,
 }
@@ -120,6 +146,23 @@ pub enum Action {
     Other(String),
 }
 
+/// What `ward init` is allowed to do without asking.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Approval {
+    pub yes: bool,
+    /// Whether a declared tool may move to the version the toolchain needs without asking.
+    pub accept_compatibility_updates: bool,
+    /// Whether a Turborepo member's script that runs another command is replaced without asking.
+    pub replace_scripts: bool,
+}
+
+/// Whether `ward init` installs or removes the quality hooks.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HookSwitches {
+    pub install: bool,
+    pub remove: bool,
+}
+
 /// The arguments of `ward init`;
 /// `--install-tool` changes nothing for the projects it supports, so it is accepted and dropped.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -131,19 +174,13 @@ pub struct InitArgs {
     pub architecture: Option<String>,
     pub dry_run: bool,
     pub overwrite: bool,
-    pub yes: bool,
-    pub prompt_hook: bool,
-    /// Whether a declared tool may move to the version the toolchain needs without asking.
-    pub accept_compatibility_updates: bool,
-    /// Whether a Turborepo member's script that runs another command is replaced without asking.
-    pub replace_scripts: bool,
+    pub approval: Approval,
     /// The Xcode scheme of an Xcode project, instead of the one shared scheme.
     pub scheme: Option<String>,
     /// The CI provider whose workflow init writes.
     pub ci: Option<String>,
-    pub agent_rules: bool,
-    pub quality_hooks: bool,
-    pub remove_quality_hooks: bool,
+    pub agent_files: AgentFiles,
+    pub hooks: HookSwitches,
     /// The tracked folder of shared quality hooks; `.githooks` when the option has no value.
     pub shared_hooks: Option<String>,
     /// The `--project` directories, relative to the start directory.
@@ -211,6 +248,7 @@ enum Convert {
     Text,
     Format,
     Severity,
+    Scope,
     Jobs,
     MaxFindings,
     LearnAfter,
@@ -247,16 +285,18 @@ const VERBOSE: &str = "--verbose";
 
 static ROOT_OPTIONS: [Opt; 3] = [flag(HELP, Some('h')), flag(VERSION, Some('V')), flag(VERBOSE, None)];
 
-static CHECK_OPTIONS: [Opt; 16] = [
+static CHECK_OPTIONS: [Opt; 18] = [
     flag(HELP, Some('h')),
     flag(VERSION, Some('V')),
     flag(VERBOSE, None),
     flag("--fail-fast", None),
     flag("--offline", None),
     flag("--timings", None),
+    flag("--show-low-confidence", None),
     one("--directory", Some('C'), "<dir>", Convert::Text),
     one("--format", None, "<format>", Convert::Format),
     one("--severity", None, "<severity>", Convert::Severity),
+    one("--scope", None, "<scope>", Convert::Scope),
     one("--jobs", None, "<n>", Convert::Jobs),
     one("--learn-after", None, "<n>", Convert::LearnAfter),
     one("--max-findings", None, "<n>", Convert::MaxFindings),
@@ -517,6 +557,7 @@ fn convert(option: &Opt, typed: &str, value: &str) -> Result<(), String> {
         Convert::Text => Ok(()),
         Convert::Format => parse_format(value).map(|_| ()).ok_or_else(|| cannot("Format", "java.lang.IllegalArgumentException: expected text, json or sarif")),
         Convert::Severity => SeverityThreshold::parse(value).map(|_| ()).map_err(|m| cannot("SeverityThreshold", &format!("java.lang.IllegalArgumentException: {m}"))),
+        Convert::Scope => parse_scope(value).map(|_| ()).ok_or_else(|| cannot("Scope", "java.lang.IllegalArgumentException: expected all or production")),
         Convert::Jobs => parse_jobs(value).map(|_| ()).map_err(|cause| cannot("int", &cause)),
         Convert::MaxFindings => parse_max_findings(value).map(|_| ()).map_err(|cause| cannot("Integer", &cause)),
         Convert::Int | Convert::LearnAfter => value.parse::<i32>().map(|_| ()).map_err(|_| invalid(format!("'{value}' is not an int"))),
@@ -547,8 +588,9 @@ fn parse_jobs(value: &str) -> Result<usize, String> {
 }
 
 fn parse_max_findings(value: &str) -> Result<i32, String> {
-    Some(number(value)?)
-        .filter(|max| *max >= 0)
+    let max = number(value)?;
+    (max >= 0)
+        .then_some(max)
         .ok_or_else(|| "java.lang.IllegalArgumentException: expected 0 (no limit) or a positive number".to_owned())
 }
 
@@ -704,16 +746,12 @@ fn init_action(rest: &[String], base: usize) -> Action {
             integrations: split(found.all("--integration")),
             architecture: found.last("--architecture").map(str::to_owned),
             ci: found.last("--ci").map(str::to_owned),
-            agent_rules: found.has("--agent-rules"),
-            quality_hooks: found.has("--quality-hooks"),
-            remove_quality_hooks: found.has("--remove-quality-hooks"),
+            agent_files: AgentFiles { rules: found.has("--agent-rules"), prompt_hook: found.has("--prompt-hook") },
+            hooks: HookSwitches { install: found.has("--quality-hooks"), remove: found.has("--remove-quality-hooks") },
             shared_hooks: found.has("--shared-hooks").then(|| found.last("--shared-hooks").unwrap_or(".githooks").to_owned()),
             dry_run: found.has("--dry-run"),
             overwrite: found.has("--overwrite"),
-            yes: found.has("--yes"),
-            prompt_hook: found.has("--prompt-hook"),
-            accept_compatibility_updates: found.has("--accept-compatibility-updates"),
-            replace_scripts: found.has("--replace-scripts"),
+            approval: Approval { yes: found.has("--yes"), accept_compatibility_updates: found.has("--accept-compatibility-updates"), replace_scripts: found.has("--replace-scripts") },
             scheme: found.last("--scheme").map(str::to_owned),
             projects: found.all("--project").into_iter().map(str::to_owned).collect(),
         }),
@@ -894,6 +932,7 @@ fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, St
         directory: found.last("--directory").map(PathBuf::from),
         format: found.last("--format").and_then(parse_format).unwrap_or(Format::Text),
         severity: found.last("--severity").and_then(|v| SeverityThreshold::parse(v).ok()).unwrap_or(SeverityThreshold::Warning),
+        scope: found.last("--scope").and_then(parse_scope).unwrap_or(ScopeFilter::All),
         profiles: split(found.all("--profile")),
         gates: split(found.all("--gate")),
         paths: found.all("--path").into_iter().map(PathBuf::from).collect(),
@@ -903,7 +942,7 @@ fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, St
         offline: found.has("--offline"),
         output: found.last("--output").map(PathBuf::from),
         max_findings: found.last("--max-findings").and_then(|v| parse_max_findings(v).ok()),
-        timings: found.has("--timings"),
+        detail: ReportDetail { low_confidence: found.has("--show-low-confidence"), timings: found.has("--timings") },
         trace_file: found.last("--trace-file").map(PathBuf::from),
     })
 }
@@ -911,6 +950,17 @@ fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scope_production_is_read_and_anything_else_is_rejected() {
+        assert_eq!(check("check").scope, ScopeFilter::All);
+        assert_eq!(check("check --scope production").scope, ScopeFilter::Production);
+        assert_eq!(check("check --scope=ALL").scope, ScopeFilter::All);
+        assert_eq!(
+            message("check --scope loud"),
+            "Invalid value for option '--scope': cannot convert 'loud' to Scope (java.lang.IllegalArgumentException: expected all or production)"
+        );
+    }
 
     #[test]
     fn the_document_commands_read_directory_output_scopes_and_the_sbom_name() {
@@ -958,7 +1008,7 @@ mod tests {
         assert!(parse(&words("--verbose check"), None).verbose);
         assert!(parse(&words("check --verbose"), None).verbose);
         assert!(!parse(&words("check"), None).verbose);
-        assert_eq!(action("init --gate mypy,pytest --integration none -C app --ci github --yes"), Action::Init(InitArgs { directory: Some(PathBuf::from("app")), gates: vec!["mypy".into(), "pytest".into()], integrations: vec!["none".into()], yes: true, ci: Some("github".into()), ..InitArgs::default() }));
+        assert_eq!(action("init --gate mypy,pytest --integration none -C app --ci github --yes"), Action::Init(InitArgs { directory: Some(PathBuf::from("app")), gates: vec!["mypy".into(), "pytest".into()], integrations: vec!["none".into()], approval: Approval { yes: true, ..Approval::default() }, ci: Some("github".into()), ..InitArgs::default() }));
         assert_eq!(action("init -V"), Action::Silent(0));
         assert_eq!(action("doctor -C app"), Action::Doctor(Some(PathBuf::from("app"))));
         assert_eq!(action("doctor -V"), Action::Silent(0));
@@ -1038,8 +1088,8 @@ mod tests {
         assert_eq!((plain.format, plain.severity, plain.jobs), (Format::Text, SeverityThreshold::Warning, 0), "auto by default");
         assert_eq!(parse(&words("check"), Some("4")).action, Action::Check(CheckArgs { jobs: 4, ..plain.clone() }));
         let timed = check("check --timings --trace-file run.json");
-        assert_eq!((timed.timings, timed.trace_file), (true, Some(PathBuf::from("run.json"))));
-        assert_eq!((plain.timings, plain.trace_file), (false, None));
+        assert_eq!((timed.detail.timings, timed.trace_file), (true, Some(PathBuf::from("run.json"))));
+        assert_eq!((plain.detail.timings, plain.trace_file), (false, None));
     }
 
     #[test]

@@ -8,3 +8,8 @@ final class Legacy {
     }
   }
 }
+
+final class QuotedJavaReplaceEnumerationWithIterator {
+  // final class Legacy implements Enumeration<String> {
+  private String quoted = "final class Legacy implements Enumeration<String> {";
+}

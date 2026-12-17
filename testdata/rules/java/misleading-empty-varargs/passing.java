@@ -3,3 +3,8 @@ final class T {
     Object x = Arrays.asList(1);
   }
 }
+
+final class QuotedJavaMisleadingEmptyVarargs {
+  // Object x = Arrays.asList();
+  private String quoted = "Object x = Arrays.asList();";
+}

@@ -1,0 +1,49 @@
+# Python rules over the blank lines around the docstring of a function or class.
+
+[[rules]]
+id = "ward:python/blank-line-before-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "blank-line-before-function"
+message = "a blank line between the function header and its docstring; remove it"
+'''
+
+[[rules]]
+id = "ward:python/blank-line-before-class"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "blank-line-before-class"
+message = "a blank line between the class header and its docstring; remove it"
+'''
+
+[[rules]]
+id = "ward:python/blank-line-after-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "blank-line-after-function"
+message = "a blank line after the function docstring; remove it"
+'''
+
+[[rules]]
+id = "ward:python/incorrect-blank-line-after-class"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "incorrect-blank-line-after-class"
+message = "the class docstring is followed by code without a blank line; add one"
+'''

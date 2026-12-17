@@ -399,7 +399,7 @@ fn with_group(toml_text: &str, requirements: &[String]) -> Result<String, String
         }
     }
     entries.extend(requirements.iter().filter(|entry| !entries.contains(entry)).cloned().collect::<Vec<_>>());
-    let array = if entries.is_empty() { "[]".to_owned() } else { format!("[\n{}]", entries.iter().map(|entry| format!("    \"{entry}\",\n")).collect::<String>()) };
+    let array = if entries.is_empty() { "[]".to_owned() } else { format!("[\n{}]", entries.iter().map(|entry| format!("    \"{entry}\",\n")).collect::<Vec<_>>().concat()) };
     let key = Regex::new("(?m)^ward\\s*=\\s*\\[").map_err(|error| error.to_string())?;
     let header = Regex::new("(?m)^\\[dependency-groups]\\s*$").map_err(|error| error.to_string())?;
     let edited = if let Some(found) = key.find(toml_text) {

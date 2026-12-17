@@ -7,7 +7,7 @@ language = "kotlin"
 capability = "SYNTAX"
 severity = "error"
 category = "naming"
-presets = ["standard", "strict"]
+presets = []
 options.pattern = { type = "regex" }
 body = '''
 check = "text-pattern"
@@ -25,7 +25,7 @@ language = "kotlin"
 capability = "SYNTAX"
 severity = "error"
 category = "naming"
-presets = ["standard", "strict"]
+presets = []
 options.pattern = { type = "regex" }
 body = '''
 check = "kotlin-function-name"
@@ -153,7 +153,7 @@ language = "kotlin"
 capability = "SCOPES"
 severity = "error"
 category = "naming"
-presets = ["standard", "strict"]
+presets = ["strict"]
 body = '''
 check = "kotlin-name-shadowing"
 message = "name shadowed: {value}"

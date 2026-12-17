@@ -10,3 +10,8 @@ class Ciphers {
     return KeyGenerator.getInstance("AES");
   }
 }
+
+final class QuotedJavaWeakCipher {
+  // return Cipher.getInstance("DES/CBC/PKCS5Padding");
+  private String quoted = "return Cipher.getInstance(\"DES/CBC/PKCS5Padding\");";
+}

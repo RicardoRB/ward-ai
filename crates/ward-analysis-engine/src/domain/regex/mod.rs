@@ -5,9 +5,11 @@
 //! `\b` becomes a pair of look-arounds, which sends the pattern to the backtracking VM of
 //! `fancy-regex`; a pattern that backtracks past the engine's limit counts as no match.
 
+mod builtin;
 mod java_compat;
 mod properties;
 
+pub use builtin::{Builtin, StdBuiltin, literal_arguments};
 pub use java_compat::java_compat;
 
 use fancy_regex::Regex;

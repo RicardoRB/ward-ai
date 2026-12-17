@@ -25,6 +25,8 @@ pub enum ScopeRule {
     UnusedPrivateMember,
     /// A private class that the file never mentions.
     UnusedPrivateClass,
+    /// A private property that the file never mentions again.
+    UnusedPrivateProperty,
     /// A `var` that is never assigned after its declaration.
     VarCouldBeVal,
     /// A public nested class of an internal top-level class.
@@ -39,6 +41,7 @@ impl ScopeRule {
             Self::UnusedParameter => unused::parameters,
             Self::UnusedPrivateMember => unused::private_members,
             Self::UnusedPrivateClass => unused::private_classes,
+            Self::UnusedPrivateProperty => unused::private_properties,
             Self::VarCouldBeVal => locals::var_could_be_val,
             Self::NestedClassesVisibility => locals::nested_classes_visibility,
             Self::NameShadowing => locals::name_shadowing,

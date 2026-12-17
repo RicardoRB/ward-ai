@@ -5,3 +5,11 @@ export class Counter {
     this.count = count;
   }
 }
+
+export class Limits {
+  static max = 1;
+
+  static clamp(max: number): number {
+    return max;
+  }
+}

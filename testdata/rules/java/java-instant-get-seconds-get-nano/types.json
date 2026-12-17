@@ -1,0 +1,54 @@
+{
+  "5:12-5:26": {
+    "call": {
+      "declaring": {
+        "name": "java.time.Instant"
+      },
+      "name": "getNano",
+      "params": [],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  },
+  "9:12-9:33": {
+    "call": {
+      "declaring": {
+        "name": "java.time.Instant"
+      },
+      "name": "getEpochSecond",
+      "params": [],
+      "returns": {
+        "name": "long",
+        "primitive": true
+      }
+    }
+  },
+  "9:45-9:59": {
+    "call": {
+      "declaring": {
+        "name": "java.time.Instant"
+      },
+      "name": "getNano",
+      "params": [],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  },
+  "13:12-13:28": {
+    "call": {
+      "declaring": {
+        "name": "Counter"
+      },
+      "name": "getNano",
+      "params": [],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  }
+}

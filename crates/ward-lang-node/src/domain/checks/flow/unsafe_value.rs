@@ -1,7 +1,8 @@
 //! Reports a sink whose value is not proven safe, over the value flow of the unit's graphs.
 
 use super::support::graphs_of;
-use crate::domain::flow::{NodeSafeValues, SafeMode, sink_value};
+use crate::domain::flow::{NodeSafeValues, SafeMode, loopback_names, sink_value};
+use std::collections::HashSet;
 use crate::domain::syntax::text;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, UnitViews};
@@ -32,14 +33,15 @@ impl NodeUnsafeValueCheck {
 
     fn found(&self, root: &SyntaxNode, safe: &NodeSafeValues<'_>) -> Vec<RuleMatch> {
         let mut found = Vec::new();
-        self.collect(root, safe, &mut found);
+        let loopbacks = loopback_names(root);
+        self.collect(root, safe, &loopbacks, &mut found);
         found
     }
 
-    fn collect(&self, node: &SyntaxNode, safe: &NodeSafeValues<'_>, found: &mut Vec<RuleMatch>) {
+    fn collect(&self, node: &SyntaxNode, safe: &NodeSafeValues<'_>, loopbacks: &HashSet<String>, found: &mut Vec<RuleMatch>) {
         if node.kind == "singleExpression" {
             let source = text(node);
-            if self.text.is_match(&source) && !self.holds(node, safe) {
+            if self.text.is_match(&source) && !self.holds(node, safe, loopbacks) {
                 let message = self
                     .message
                     .replace("{value}", &source)
@@ -48,13 +50,13 @@ impl NodeUnsafeValueCheck {
             }
         }
         for child in &node.children {
-            self.collect(child, safe, found);
+            self.collect(child, safe, loopbacks, found);
         }
     }
 
-    fn holds(&self, node: &SyntaxNode, safe: &NodeSafeValues<'_>) -> bool {
+    fn holds(&self, node: &SyntaxNode, safe: &NodeSafeValues<'_>, loopbacks: &HashSet<String>) -> bool {
         sink_value(node, self.first).is_some_and(|value| match self.mode {
-            SafeMode::LocalHost => safe.is_local_url(value),
+            SafeMode::LocalHost => safe.is_local_url(value, loopbacks),
             SafeMode::Markup => safe.is_safe(value),
         })
     }

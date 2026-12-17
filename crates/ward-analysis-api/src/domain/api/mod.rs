@@ -4,7 +4,7 @@ mod member;
 mod reader;
 mod types;
 
-pub use member::{ApiMember, ApiMemberKind, ApiParameter};
+pub use member::{ApiMember, ApiMemberKind, ApiModifier, ApiModifiers, ApiParameter};
 pub use reader::{ApiSurfaceError, ApiSurfaceReader, LibraryExists};
 pub use types::{
     ApiLocation, ApiType, ApiTypeKind, ApiTypeParameter, ApiTypeRef, ApiVisibility,

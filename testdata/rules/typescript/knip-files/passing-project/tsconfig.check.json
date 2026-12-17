@@ -1,0 +1,4 @@
+{
+  "files": ["checks/exact.ts"],
+  "include": ["checks/glob-*.ts"]
+}

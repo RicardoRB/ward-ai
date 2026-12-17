@@ -4,7 +4,7 @@ use super::digest::sha256;
 use crate::domain::ir::{SourceUnit, Span, SyntaxNode};
 use crate::domain::port::{ProjectContext, ScopeAnalysis, TypeFacts};
 use crate::domain::scope::UnitScopes;
-use crate::domain::types::{FactKind, UnitTypeFacts};
+use crate::domain::types::{FactKind, ProjectProperties, TypeRef, UnitTypeFacts};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -151,5 +151,22 @@ impl TypeFacts for CachedTypeFacts {
             self.classpath_hash
         );
         remembered(&self.answers, key, || self.delegate.facts_of(unit, spans, kinds))
+    }
+
+    fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
+        let scoped = self.delegate.for_project(project)?;
+        Some(Arc::new(Self::new(scoped, self.classpath_hash.clone())))
+    }
+
+    fn project_digest(&self) -> String {
+        self.delegate.project_digest()
+    }
+
+    fn reference_conversion(&self, from: &TypeRef, to: &TypeRef) -> Option<bool> {
+        self.delegate.reference_conversion(from, to)
+    }
+
+    fn project_properties(&self, unit: &SourceUnit) -> Option<ProjectProperties> {
+        self.delegate.project_properties(unit)
     }
 }

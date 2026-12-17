@@ -145,7 +145,7 @@ pub(super) fn convert(node: &J, src: &Src) -> SyntaxNode {
         J::R(kind, children) => SyntaxNode {
             kind: (*kind).to_string(),
             span: rule_span(node),
-            fields: std::collections::BTreeMap::new(),
+            fields: ward_analysis_api::domain::ir::Fields::default(),
             children: children.iter().map(|child| convert(child, src)).collect(),
         },
     }

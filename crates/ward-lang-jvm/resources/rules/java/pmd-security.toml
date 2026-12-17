@@ -27,6 +27,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:javax\.crypto\.spec\.)?IvParameterSpec\((?:"[^"]*"\.getBytes\(\)|new\w*\[\]\{)[^()]*+(?:\([^()]*\)[^()]*+)*+\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #IvParameterSpec) (createdName #javax '.' #crypto '.' #spec '.' #IvParameterSpec)) (classCreatorRest (arguments '(' (expressionList (| (expression STRING_LITERAL '.' (methodCall #getBytes (arguments '(' ')'))) (expression 'new' (creator _ (arrayCreatorRest '[' ']' (arrayInitializer ..))))) ..) ')'))))",
+]
 message = "the initialization vector is hard-coded; generate a random one for each encryption"
 '''

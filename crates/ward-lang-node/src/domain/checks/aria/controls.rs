@@ -149,5 +149,5 @@ fn invalid_autocomplete(attribute: &SyntaxNode, source: &str) -> bool {
         return false;
     }
     let tokens: Vec<&str> = jsx::split_spaces(jsx::unquoted(inner)).collect();
-    !(tokens == ["none"]) && !super::autofill::valid_tokens(&tokens)
+    tokens != ["none"] && !super::autofill::valid_tokens(&tokens)
 }

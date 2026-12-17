@@ -1,5 +1,6 @@
 module
   class Screen @1:7
+  constant ward1032_0 @6:5
   class @1:1
     function tapped @2:20
     function other @3:16
@@ -8,3 +9,4 @@ module
     function @3:5
       block @3:24
 references
+  6:5 ward1032_0 write -> module constant ward1032_0 @6:5

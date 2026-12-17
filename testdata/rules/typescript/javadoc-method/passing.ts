@@ -7,3 +7,22 @@
 export function add(a: number, b: number): number {
   return a + b;
 }
+
+/**
+ * Doubles the items.
+ * @param items the values
+ * @returns the doubled values
+ */
+export function doubled(items: number[]): number[] {
+  return items.map((item) => item * 2);
+}
+
+/**
+ * Finds the pair.
+ * @template T the type
+ * @param {T} first - The first value.
+ * @returns {Array<{ key: string; count: number }>} The pair.
+ */
+export function pair<T>(first: T): Array<{ key: string; count: number }> {
+  return [first].map(({ key, count }) => ({ key, count }));
+}

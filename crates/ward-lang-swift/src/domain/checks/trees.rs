@@ -27,6 +27,17 @@ fn collect_leaves<'a>(node: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
         .for_each(|child| collect_leaves(child, out));
 }
 
+/// The line where `node` really ends: a token that spans lines, such as a multi-line string, ends on a
+/// later line than the token's own line, which the tree span of the token does not show.
+#[must_use]
+pub fn end_line(node: &SyntaxNode) -> usize {
+    let Some(last) = leaves(node).last().copied() else {
+        return node.span.end_line();
+    };
+    let newlines = token(last).map_or(0, |text| text.matches('\n').count());
+    node.span.end_line().max(last.span.start_line() + newlines)
+}
+
 /// The texts of the token leaves of `node`, joined without spaces.
 #[must_use]
 pub fn compact(node: &SyntaxNode) -> String {

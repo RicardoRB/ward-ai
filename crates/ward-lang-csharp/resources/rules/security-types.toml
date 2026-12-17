@@ -1,0 +1,290 @@
+# C# security rules that need the type of a receiver or of an argument: the call or the member must resolve through the
+# type facts of the project, and a type that is unknown reports nothing. Written from the .NET API documentation of the
+# types named in each rule and from the MITRE CWE entries; the CA topics of the .NET security analyzers only say what
+# each id means.
+
+[[rules]]
+id = "ward:csharp/xml-schema-added-by-url"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "xml-schema-added-by-url"
+message = "the schema set downloads this schema from an address, so whoever controls the address controls the schema; add a schema read from a trusted XmlReader instead"
+'''
+
+[[rules]]
+id = "ward:csharp/certificate-added-to-root-store"
+language = "csharp"
+capability = "TYPES"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "certificate-added-to-root-store"
+message = "a certificate added to the root store is trusted for every site and program of the machine or user; add it to a store of its own, or leave trust to the operator"
+'''
+
+[[rules]]
+id = "ward:csharp/xml-parsed-without-xml-reader"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "xml-parsed-without-xml-reader"
+message = "the library builds the reader for this stream, text reader or path, so the call cannot prohibit document type definitions; create an XmlReader with DTD processing prohibited and pass that"
+'''
+
+[[rules]]
+id = "ward:csharp/serialized-type-with-pointer-field"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "serialized-type-with-pointer-field"
+message = "a pointer in a serializable type is written and read back as an address, so crafted data can aim it anywhere; keep the pointer out of the serialized state, mark it NonSerialized or make it static"
+'''
+
+[[rules]]
+id = "ward:csharp/unsafe-dataset-in-serializable-type"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "unsafe-dataset-in-serializable-type"
+message = "a serialized member of type DataSet or DataTable lets untrusted data build arbitrary objects or exhaust resources when it is deserialized; serialize plain data types instead, or keep this member out of the serialized state"
+'''
+
+[[rules]]
+id = "ward:csharp/insecure-xml-processing"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "insecure-xml-processing"
+message = "a class derived from XmlDocument or XmlTextReader keeps the default resolver unless its constructor replaces it, so documents can pull external resources; set XmlResolver to null in every constructor"
+'''
+
+[[rules]]
+id = "ward:csharp/dangerous-call-in-deserialization-callback"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "dangerous-call-in-deserialization-callback"
+message = "this method runs while untrusted data is turned back into an object, and it writes, copies or deletes a file or loads an assembly; crafted data can use it to change files or run code, so keep such calls out of deserialization callbacks"
+'''
+
+[[rules]]
+id = "ward:csharp/xml-validating-reader-without-xml-reader"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "xml-validating-reader-without-xml-reader"
+message = "this reader is built from a stream, text reader or string, so its document type definition handling cannot be turned off; build an XmlReader with XmlReaderSettings that prohibits the DTD and pass that instead"
+'''
+
+[[rules]]
+id = "ward:csharp/reference-cycle-in-deserialized-graph"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "reference-cycle-in-deserialized-graph"
+message = "this serializable type holds a reference to its own type, so crafted data can build a cycle that code walking the graph never leaves; mark the member NonSerialized or restructure the type"
+'''
+
+[[rules]]
+id = "ward:csharp/sealed-method-for-private-interface"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "sealed-method-for-private-interface"
+message = "this public virtual method implements a method of an interface the assembly keeps internal, so a class outside the assembly can derive from this one and override it; seal the class or the method, or implement the interface explicitly"
+'''
+
+[[rules]]
+id = "ward:csharp/certificate-flows-to-root-store"
+language = "csharp"
+capability = "TYPES"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "certificate-flows-to-root-store"
+message = "this store may be the root store, since the name it is opened with is given StoreName.Root on some path, and a certificate added to it is trusted for every site and program; add the certificate to a store of its own, or leave trust to the operator"
+'''
+
+[[rules]]
+id = "ward:csharp/archive-entry-path-traversal"
+language = "csharp"
+capability = "TYPES"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "archive-entry-path-traversal"
+message = "the full name of this archive entry is part of the path that is written, and a name that holds ../ steps out of the target directory; keep the last name with Path.GetFileName, or resolve the path with Path.GetFullPath and check that it starts with the target directory"
+'''
+
+[[rules]]
+id = "ward:csharp/kdf-iteration-count-from-flow"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "kdf-iteration-count-from-flow"
+message = "the iteration count of this key derivation is given a value below 100000 on some path, which makes password guessing cheap; give it at least 100000 on every path"
+'''
+
+[[rules]]
+id = "ward:csharp/unsafe-dataset-in-deserialized-graph"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "unsafe-dataset-in-deserialized-graph"
+message = "the type read here can hold a DataSet or DataTable somewhere in its object graph, and crafted data can use it to exhaust resources or build objects of its own; read a type made of plain data, or check the data is signed before it is read"
+'''
+
+[[rules]]
+id = "ward:csharp/dataset-read-xml-in-generated-class"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "dataset-read-xml-in-generated-class"
+message = "this generated typed data set reads XML through a DataSet, so crafted XML can exhaust resources or build objects of its own; never read it from untrusted input, or check the data is signed first"
+'''
+
+[[rules]]
+id = "ward:csharp/account-shared-access-signature"
+language = "csharp"
+capability = "TYPES"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "account-shared-access-signature"
+message = "a shared access signature built with AccountSasBuilder grants access across the services of the whole storage account and cannot be bound to a stored access policy; sign a service signature for the one container or blob instead, preferably with a user delegation key"
+'''
+
+[[rules]]
+id = "ward:csharp/shared-access-signature-without-policy"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "shared-access-signature-without-policy"
+message = "this blob signature is signed with the account key and carries no stored access policy identifier, so it cannot be revoked before it expires except by rotating the key; set Identifier to a policy of the container, or sign with a user delegation key"
+'''
+
+[[rules]]
+id = "ward:csharp/action-missing-antiforgery"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "action-missing-antiforgery"
+message = "this action handles a request that changes data but neither it nor its controller validates an antiforgery token, so another site can submit the request for a signed-in user; add ValidateAntiForgeryToken to the action or AutoValidateAntiforgeryToken to the controller"
+'''
+
+[[rules]]
+id = "ward:csharp/action-missing-http-verb"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "action-missing-http-verb"
+message = "this action changes data but names no HTTP verb, so a link or a cross-site request can reach it with GET or any other method; mark it with HttpPost, HttpPut, HttpPatch or HttpDelete"
+'''
+
+[[rules]]
+id = "ward:csharp/encryptor-iv-mismatch"
+language = "csharp"
+capability = "TYPES"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "encryptor-iv-mismatch"
+message = "the initialization vector of this encryptor is a constant, so it is the same for every message and equal plaintexts give equal ciphertexts; generate a fresh random vector for each message and store it with the ciphertext"
+'''
+
+[[rules]]
+id = "ward:csharp/view-state-user-key-missing"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "view-state-user-key-missing"
+message = "this page never sets ViewStateUserKey, so a forged view state posted from another site is accepted for a signed-in user; set it to a value that is unique to the user session in OnInit or Page_Init"
+'''
+
+[[rules]]
+id = "ward:csharp/xml-schema-read-without-xml-reader"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "csharp-typed"
+rule = "xml-schema-read-without-xml-reader"
+message = "XmlSchema.Read reads this stream or text reader with a reader the library builds, so the call cannot prohibit document type definitions; create an XmlReader with DTD processing prohibited and pass that"
+'''

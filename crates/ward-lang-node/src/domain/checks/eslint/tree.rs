@@ -60,6 +60,26 @@ pub(super) fn is_module(node: &SyntaxNode) -> bool {
     MODULE_STATEMENTS.contains(&node.kind.as_str()) || exported_element(node) || node.children.iter().any(is_module)
 }
 
+/// Whether the tree calls `require(`, or reads `module.exports` or `exports.`: such a file is no ES module, so it
+/// is a commonjs script whatever its extension.
+pub(super) fn uses_commonjs(node: &SyntaxNode) -> bool {
+    let mut tokens = Vec::new();
+    collect_leaves(node, &mut tokens);
+    tokens.windows(3).any(|window| {
+        matches!(window, ["require", "(", _] | ["module", ".", "exports"] | ["exports", ".", _])
+    })
+}
+
+fn collect_leaves<'t>(node: &'t SyntaxNode, out: &mut Vec<&'t str>) {
+    if node.children.is_empty() {
+        out.push(node.fields.get("text").map_or("", String::as_str));
+        return;
+    }
+    for child in &node.children {
+        collect_leaves(child, out);
+    }
+}
+
 /// A TypeScript `export` declaration: the grammar puts `'export'` before the statement of its
 /// source element, with no `exportStatement` around them.
 fn exported_element(node: &SyntaxNode) -> bool {
@@ -139,4 +159,17 @@ pub(super) fn prefixed(children: &[SyntaxNode]) -> Option<bool> {
         return Some(false);
     }
     UNARY.contains(&first.as_str()).then_some(true)
+}
+
+/// Whether an anonymous function is an arrow function: the TypeScript tree wraps the arrow in an
+/// `arrowFunctionDeclaration`, the JavaScript tree has its `=>` directly.
+pub(super) fn is_arrow(function: &SyntaxNode) -> bool {
+    has_child(function, "arrowFunctionDeclaration") || has_child(function, "'=>'")
+}
+
+/// The arguments of a call: they stand in an `argumentList` in TypeScript trees, and directly in
+/// the `arguments` node in JavaScript trees.
+pub(super) fn arguments_of(arguments: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let holder = child_of(arguments, "argumentList").unwrap_or(arguments);
+    holder.children.iter().filter(|child| child.kind == "argument").collect()
 }

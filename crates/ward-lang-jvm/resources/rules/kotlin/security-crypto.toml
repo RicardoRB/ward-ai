@@ -1,0 +1,197 @@
+# Cryptography rules for Kotlin: algorithms, modes, key sizes and nonces that the JDK documentation lists as broken or weak.
+
+[[rules]]
+id = "ward:kotlin/weak-hash"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #MessageDigest (postfixUnaryOperation '.' (postfixUnaryExpression #getInstance (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^(?i:MD2|MD4|MD5|SHA-?1)$/) '\"')) ..) ..)))",
+  "(postfixUnaryExpression #DigestUtils (postfixUnaryOperation '.' (postfixUnaryExpression #md2|md2Hex|md5|md5Hex|sha|shaHex|sha1|sha1Hex (valueArguments '(' _ ..) ..)))",
+]
+message = "MD2, MD4, MD5 and SHA-1 are broken for integrity and signatures; use SHA-256 or stronger"
+'''
+
+[[rules]]
+id = "ward:kotlin/weak-cipher"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #Cipher|KeyGenerator|SecretKeyFactory (postfixUnaryOperation '.' (postfixUnaryExpression #getInstance (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^(?i:DES|DESede|TripleDES|3DES|RC2|RC4|ARCFOUR|Blowfish)(?:\\/.*)?$/) '\"')) ..) ..)))",
+]
+message = "DES, 3DES, RC2, RC4 and Blowfish are broken or too weak; use AES-GCM"
+'''
+
+[[rules]]
+id = "ward:kotlin/ecb-mode"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #Cipher (postfixUnaryOperation '.' (postfixUnaryExpression #getInstance (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^(?:[^\\/]+\\/(?i:ECB)\\/.*|(?i:AES|AES_128|AES_192|AES_256))$/) '\"')) ..) ..)))",
+]
+message = "ECB mode, which a bare AES name selects, encrypts equal blocks to equal output; use AES-GCM"
+'''
+
+[[rules]]
+id = "ward:kotlin/rsa-without-padding"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #Cipher (postfixUnaryOperation '.' (postfixUnaryExpression #getInstance (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^RSA\\/[^\\/]*\\/NoPadding$/) '\"')) ..) ..)))",
+]
+message = "RSA without padding is deterministic and malleable; use RSA/ECB/OAEPWithSHA-256AndMGF1Padding"
+'''
+
+[[rules]]
+id = "ward:kotlin/unauthenticated-cbc"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #Cipher (postfixUnaryOperation '.' (postfixUnaryExpression #getInstance (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^[^\\/]+\\/(?i:CBC)\\/(?i:PKCS5Padding|PKCS7Padding|ISO10126Padding)$/) '\"')) ..) ..)))",
+]
+message = "CBC with padding does not authenticate the ciphertext, so a padding error can reveal the plaintext; use AES-GCM or add a MAC"
+'''
+
+[[rules]]
+id = "ward:kotlin/weak-key-size"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression #initialize (valueArguments '(' (valueArgument IntegerLiteral/^(?:512|768|1024|1536)$/) ..) ..)))",
+  "(postfixUnaryExpression #RSAKeyGenParameterSpec (valueArguments '(' (valueArgument IntegerLiteral/^(?:512|768|1024|1536)$/) ..) ..)",
+]
+message = "a key of 1536 bits or fewer is too short for RSA, DSA and Diffie-Hellman; use at least 2048 bits"
+'''
+
+[[rules]]
+id = "ward:kotlin/insecure-random"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #Math (postfixUnaryOperation '.' (postfixUnaryExpression #random (valueArguments '(' RPAREN) ..)))",
+  "(postfixUnaryExpression #Random (valueArguments ..) ..)",
+]
+message = "Random and Math.random are predictable; use SecureRandom for tokens, keys and identifiers"
+'''
+
+[[rules]]
+id = "ward:kotlin/identity-cipher"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #NullCipher (valueArguments '(' RPAREN) ..)",
+]
+message = "NullCipher returns its input unchanged, so nothing is encrypted; use a Cipher for AES-GCM"
+'''
+
+[[rules]]
+id = "ward:kotlin/static-iv"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #IvParameterSpec (valueArguments '(' (valueArgument (| (postfixUnaryExpression stringLiteral (postfixUnaryOperation '.' (postfixUnaryExpression #toByteArray|encodeToByteArray ..))) (postfixUnaryExpression #byteArrayOf (valueArguments '(' (valueArgument IntegerLiteral|HexLiteral) ..) ..) (postfixUnaryExpression #ByteArray (valueArguments '(' (valueArgument IntegerLiteral) RPAREN)))) ..) ..)",
+]
+message = "this IV is written into the source, so every message gets the same one; generate a random IV per message"
+'''
+
+[[rules]]
+id = "ward:kotlin/constant-gcm-nonce"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #GCMParameterSpec (valueArguments '(' (valueArgument IntegerLiteral) .. (valueArgument (| (postfixUnaryExpression stringLiteral (postfixUnaryOperation '.' (postfixUnaryExpression #toByteArray|encodeToByteArray ..))) (postfixUnaryExpression #byteArrayOf (valueArguments '(' (valueArgument IntegerLiteral|HexLiteral) ..) ..) (postfixUnaryExpression #ByteArray (valueArguments '(' (valueArgument IntegerLiteral) RPAREN)))) ..) ..)",
+]
+message = "this GCM nonce is written into the source; reusing a nonce under one key breaks both secrecy and authenticity, so generate a fresh one per message"
+'''
+
+[[rules]]
+id = "ward:kotlin/weak-gcm-tag-length"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #GCMParameterSpec (valueArguments '(' (valueArgument IntegerLiteral/^(?:[1-9]|[1-8][0-9]|9[0-5])$/) ..) ..)",
+]
+message = "a GCM tag shorter than 96 bits makes forgery of the message practical; use 128 bits"
+'''
+
+[[rules]]
+id = "ward:kotlin/dsa-signature-algorithm"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #Signature|KeyPairGenerator|KeyFactory|AlgorithmParameterGenerator|AlgorithmParameters (postfixUnaryOperation '.' (postfixUnaryExpression #getInstance (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^(?i:(?:[A-Za-z0-9-]+with)?DSA(?:inP1363Format)?)$/) '\"')) ..) ..)))",
+]
+not-root-shape = ["(! (^ (importHeader 'import' (identifier .. #security|Signature|KeyPairGenerator|KeyFactory ..) ..)))"]
+message = "DSA signatures are deprecated for new use and fail on a repeated or biased nonce; use ECDSA or Ed25519, or RSA with at least 2048 bits"
+'''

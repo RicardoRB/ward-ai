@@ -15,3 +15,6 @@ pub fn small() -> (f64, f64, u64, f32, f64, u32, u8, u8) {
   let j = 99999_u64;
   (a, b, c, d as f32, e, f, g, h + i as u8 + j as u8)
 }
+
+// 1000000
+pub const WARD_1032_IN_A_STRING: &str = r##"1000000"##;

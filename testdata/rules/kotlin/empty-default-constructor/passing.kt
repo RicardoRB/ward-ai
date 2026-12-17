@@ -15,3 +15,7 @@ actual class Platform()
 class WithThis() {
     constructor(x: Int) : this()
 }
+
+expect class Outer() {
+    class Cursor constructor() : Closeable
+}

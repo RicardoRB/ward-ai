@@ -5,3 +5,8 @@ class FlagTest {
     assertTrue(ready);
   }
 }
+
+final class QuotedJavaUnnecessaryBooleanAssertion {
+  // assertTrue(true);
+  private String quoted = "assertTrue(true);";
+}

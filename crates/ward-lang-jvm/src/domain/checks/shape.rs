@@ -1,10 +1,10 @@
 //! More Java checks that read only the shape of the tree.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::members;
 use super::support::{Find, FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 fn only<'a>(kind: &str, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
     visits(root, &|k| k == kind)
@@ -13,8 +13,8 @@ fn only<'a>(kind: &str, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
         .collect()
 }
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 /// `System.exit` or `Runtime.halt` outside a `main` method.

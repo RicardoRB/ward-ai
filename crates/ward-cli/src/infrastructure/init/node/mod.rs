@@ -23,7 +23,8 @@ const MARKERS: [&str; 2] = ["// managed-by: ward", "# managed-by: ward"];
 const MINIMUM_NODE: u32 = 22;
 const VITEST_CONFIG: &str = "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    coverage: {\n      provider: \"v8\",\n      reporter: [\"text\", \"lcov\"],\n    },\n  },\n});\n";
 // Stryker has no Bun runner plugin; its command runner runs the whole suite per mutant.
-const BUN_RUNNER: &str = "  testRunner: \"command\",\n  commandRunner: {\n    command: \"bun test\",\n  },\n  coverageAnalysis: \"off\",";
+/// The Stryker keys that sort before `mutate` when it runs `bun test` (the keys stay in ascending order).
+const BUN_RUNNER_OPTIONS: &str = "  commandRunner: {\n    command: \"bun test\",\n  },\n  coverageAnalysis: \"off\",\n";
 const ANGULAR_NO_COVERAGE: &str = "Coverage minimums are not enforced for this Angular project: angular.json sets no coverageThresholds, so ng-test checks no coverage. Set coverageThresholds under the test target's options in angular.json (or in karma.conf.js for Karma), or add a [checks.coverage] check with uses = \"coverage\", a minimum and the report path of the lcov file ng test writes, to enforce a minimum from ward.toml.";
 const ANGULAR_NO_MUTATION: &str = "Mutation testing is not offered for Angular: no Stryker runner works with Angular's test builder, so the strict preset omits stryker.";
 const STRICT_MUTATION: u32 = 60;
@@ -139,10 +140,12 @@ fn retired(targets: &mut Vec<ConfigTarget>, file: PathBuf) {
 /// Ward's Stryker config; it fails below a minimum score only for a preset that sets one. A Vue,
 /// Svelte or Astro project mutates script files only, since instrumenting components breaks them.
 fn stryker_config(test_gate: &str, preset: Option<Preset>, framework: Framework) -> String {
-    let runner = if test_gate == "bun-test" { BUN_RUNNER.to_owned() } else { format!("  testRunner: \"{test_gate}\",") };
+    let bun = test_gate == "bun-test";
+    let runner_options = if bun { BUN_RUNNER_OPTIONS } else { "" };
+    let runner = if bun { "command" } else { test_gate };
     let mutate = if matches!(framework, Framework::Vue | Framework::Svelte | Framework::Astro) { "  mutate: [\"src/**/*.{js,ts,jsx,tsx,mjs,mts,cts,cjs}\"],\n" } else { "" };
     let threshold = if Preset::strict_gates(preset) { format!("    break: {STRICT_MUTATION},\n") } else { String::new() };
-    format!("export default {{\n{runner}\n{mutate}  reporters: [\"json\", \"clear-text\", \"progress\"],\n  thresholds: {{\n    high: 80,\n    low: 60,\n{threshold}  }},\n}};\n")
+    format!("export default {{\n{runner_options}{mutate}  reporters: [\"json\", \"clear-text\", \"progress\"],\n  testRunner: \"{runner}\",\n  thresholds: {{\n{threshold}    high: 80,\n    low: 60,\n  }},\n}};\n")
 }
 
 /// The turbo.json definition of a task Ward adds; tests wait for the dependencies' builds.

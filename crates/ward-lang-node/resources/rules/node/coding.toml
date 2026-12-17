@@ -49,6 +49,7 @@ body = '''
 check = "required-node"
 kinds = ["caseBlock"]
 child = ["defaultClause"]
+certainty = "low"
 message = "switch statement has no default clause"
 '''
 

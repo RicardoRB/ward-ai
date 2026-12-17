@@ -6,3 +6,6 @@ function f(n: number): void {
     break;
   }
 }
+// for (let i = 0; i < n; i--) {}
+const quoted1032 = "for (let i = 0; i < n; i--) {}";
+const templated1032 = `for (let i = 0; i < n; i--) {}`; // ward #1032

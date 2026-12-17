@@ -4,3 +4,8 @@ final class Sample {
     return text;
   }
 }
+
+final class QuotedJavaVaFormatStringUsesNewline {
+  // String text = String.format("a\n");
+  private String quoted = "String text = String.format(\"a\\n\");";
+}

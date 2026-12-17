@@ -1,0 +1,13 @@
+class Violating {
+  /*
+   * one
+   * two
+   * three
+   * four
+   * five
+   * six
+   */
+  void run() {
+    // this comment has only one line but that line is far too long to fit within the limit of eighty chars
+  }
+}

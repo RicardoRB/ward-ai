@@ -1,0 +1,21 @@
+# Regular expression patterns of Rust programs, written for Ward from the regex crate documentation (Regex::new,
+# RegexBuilder::new and regex::escape on docs.rs): a pattern built from input lets the sender choose what it matches
+# and how much memory the compiled program takes. regex::escape turns text into a literal pattern.
+
+[[sinks]]
+kind = "call"
+name = "new"
+receiver = "Regex"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "new"
+receiver = "RegexBuilder"
+arguments = [0]
+
+
+[[sanitizers]]
+kind = "call"
+name = "escape"
+qualifier = "*regex"

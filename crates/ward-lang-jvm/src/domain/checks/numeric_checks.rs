@@ -75,7 +75,9 @@ pub fn constant_overflow() -> FindBoxed {
 }
 
 fn collect(node: &SyntaxNode, found: &mut Vec<Hit>) {
-    if let Some(value) = Some(node).filter(|n| n.kind == EXPRESSION).and_then(evaluate) {
+    if node.kind == EXPRESSION
+        && let Some(value) = evaluate(node)
+    {
         if value.overflow {
             found.push(Hit::at(node.span));
         }

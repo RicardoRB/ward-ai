@@ -1,6 +1,6 @@
 //! The facts a type resolver can give about a span.
 
-use super::refs::{TypeRef, TypeShape};
+use super::refs::{TypeKind, TypeRef, TypeShape};
 use std::collections::BTreeMap;
 
 /// A kind of fact to ask for.
@@ -37,8 +37,60 @@ pub enum ConstantValue {
     Double(f64),
 }
 
+/// What the project file that builds a source file says about how it is built; a value the
+/// project does not write is none.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ProjectProperties {
+    /// The target framework monikers.
+    pub target_frameworks: Vec<String>,
+    /// The language version, as written.
+    pub lang_version: Option<String>,
+    /// The nullable context (`enable`, `disable`, `warnings`, `annotations`), as written.
+    pub nullable: Option<String>,
+    /// The root namespace: the one the project writes, else its file name.
+    pub root_namespace: Option<String>,
+    /// The output type (`Exe`, `Library`, `WinExe`), as written.
+    pub output_type: Option<String>,
+    /// The folder of the project relative to the analysed root, with `/`; empty for the root.
+    pub directory: String,
+    /// The assembly attributes (by simple name) the assembly lacks, given only to the one file that
+    /// carries the finding about the whole assembly; empty for every other file and where unknown.
+    pub assembly_gaps: Vec<String>,
+}
+
+/// Who can see a member, as C# declares it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Accessibility {
+    /// `public`.
+    Public,
+    /// `protected`.
+    Protected,
+    /// `internal`.
+    Internal,
+    /// `protected internal`.
+    ProtectedInternal,
+    /// `private protected`.
+    PrivateProtected,
+    /// `private`.
+    Private,
+}
+
+/// How a parameter is passed, when it is not by value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ParameterModifier {
+    /// `ref`.
+    Ref,
+    /// `out`.
+    Out,
+    /// `in`.
+    In,
+    /// `params`.
+    Params,
+}
+
 /// A field of a type.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Default)]
 pub struct FieldRef {
     /// The name.
     pub name: String,
@@ -48,6 +100,8 @@ pub struct FieldRef {
     pub is_static: bool,
     /// The annotations.
     pub annotations: Vec<String>,
+    /// Who can see the field, when the language has the notion and it is known.
+    pub accessibility: Option<Accessibility>,
 }
 
 /// The method a call resolves to.
@@ -85,6 +139,18 @@ pub struct CallTarget {
     pub declaring_annotation_values: BTreeMap<String, Vec<String>>,
     /// Whether the method is abstract, when known.
     pub is_abstract: Option<bool>,
+    /// Who can see the method, when the language has the notion and it is known.
+    pub accessibility: Option<Accessibility>,
+    /// Whether the method is virtual, when known.
+    pub is_virtual: Option<bool>,
+    /// Whether the method overrides another, when known.
+    pub is_override: Option<bool>,
+    /// Whether the method is sealed, when known.
+    pub is_sealed: Option<bool>,
+    /// How each parameter is passed; empty when unknown or all by value.
+    pub parameter_modifiers: Vec<Option<ParameterModifier>>,
+    /// The name of each parameter, in the order of `parameters`; empty when the names are not known.
+    pub parameter_names: Vec<String>,
 }
 
 /// The members of a type and what it inherits.
@@ -98,6 +164,11 @@ pub struct TypeMembers {
     pub fields: Vec<FieldRef>,
     /// The supertypes, all the way up.
     pub ancestors: Vec<TypeRef>,
+    /// The kind of each of `ancestors`, in the same order; empty when the language does not give them.
+    pub ancestor_kinds: Vec<TypeKind>,
+    /// The direct base class with its type arguments; none for an interface, for the root class,
+    /// and where the language does not give it.
+    pub base_class: Option<TypeRef>,
     /// The annotations of the type.
     pub annotations: Vec<String>,
     /// The methods the type inherits.
@@ -108,6 +179,33 @@ pub struct TypeMembers {
     pub annotation_values: BTreeMap<String, Vec<String>>,
     /// The components of a record.
     pub components: Vec<TypeComponent>,
+}
+
+/// Whether the project derives from a type or makes instances of it. A fact that cannot be settled is
+/// given as the answer that silences the rules that read it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct TypeInstances {
+    /// Whether another type of the project derives from it, or may (a base it cannot resolve has its name).
+    pub derived: bool,
+    /// Whether the project names it where an instance can be made: `new`, `typeof`, a type
+    /// argument, or a `new()` whose type the context does not say.
+    pub constructed: bool,
+}
+
+/// What the whole project shows of a type it declares, which no single file shows. A fact that
+/// cannot be settled is given as the answer that silences the rules that read it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct TypeReach {
+    /// How the project derives from it and makes instances of it.
+    pub instances: TypeInstances,
+    /// Whether the assembly shows its internal types to another assembly.
+    pub internals_visible: bool,
+    /// Whether its simple name is the name of a namespace of the framework, ignoring case.
+    pub named_like_framework_namespace: bool,
+    /// Whether it is a concrete class or struct of the project that is provably not serializable:
+    /// no part is marked `Serializable` and nothing up its chain is a type the project does not declare.
+    /// Given for a type written where it is used, not only for the declaration.
+    pub not_serializable: bool,
 }
 
 /// A component of a record, or any other part with a type, a shape and members.
@@ -150,4 +248,9 @@ pub struct SpanFacts {
     pub constant: Option<ConstantValue>,
     /// The members of the type, shared by every span of that type.
     pub members: Option<std::sync::Arc<TypeMembers>>,
+    /// What the whole project shows of the type declared here, for a type the project declares.
+    pub reach: Option<TypeReach>,
+    /// For a cast: whether it converts through a user-defined explicit conversion to a base of
+    /// the target type and then casts down, a second cast that the source does not write.
+    pub hidden_cast: bool,
 }

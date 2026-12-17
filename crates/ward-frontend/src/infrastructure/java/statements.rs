@@ -1,6 +1,6 @@
 //! Statements.
 
-use super::builder::{B, ch, is_decl};
+use super::builder::{B, absent, ch, is_decl};
 use super::node::{J, r};
 use tree_sitter::Node;
 
@@ -87,12 +87,18 @@ impl B<'_, '_> {
 
     pub(super) fn constructor_call(&self, s: Node) -> J {
         let k = ch(s);
-        let args = s.child_by_field_name("arguments").unwrap();
+        let Some(args) = s.child_by_field_name("arguments") else {
+            return absent();
+        };
         let semi = self.t(k[k.len() - 1]);
         let e = match s.child_by_field_name("object") {
             Some(obj) => {
-                let ctor = s.child_by_field_name("constructor").unwrap();
-                let dot = k.iter().find(|x| x.kind() == ".").copied().unwrap();
+                let Some(ctor) = s.child_by_field_name("constructor") else {
+                    return absent();
+                };
+                let Some(dot) = k.iter().find(|x| x.kind() == ".").copied() else {
+                    return absent();
+                };
                 // `methodCall` comes before `SUPER superSuffix` among the member alternatives.
                 r(
                     "expression",
@@ -104,7 +110,9 @@ impl B<'_, '_> {
                 )
             }
             None => {
-                let ctor = s.child_by_field_name("constructor").unwrap();
+                let Some(ctor) = s.child_by_field_name("constructor") else {
+                    return absent();
+                };
                 r(
                     "expression",
                     vec![r("methodCall", vec![self.t(ctor), self.arguments(args)])],
@@ -137,36 +145,13 @@ impl B<'_, '_> {
                 c.push(self.statement(k[2]));
             }
             "if_statement" | "while_statement" | "do_statement" | "synchronized_statement" => {
-                let last = k.len().saturating_sub(1);
-                for (index, x) in k.into_iter().enumerate() {
-                    match x.kind() {
-                        "parenthesized_expression" => self.paren(x, &mut c),
-                        // Only the `;` that ends a `do` loop is a token; elsewhere it is an empty body.
-                        ";" if s.kind() == "do_statement" && index == last => c.push(self.t(x)),
-                        "if" | "else" | "while" | "do" | "synchronized" => c.push(self.t(x)),
-                        "block" if s.kind() == "synchronized_statement" => c.push(self.block(x)),
-                        _ => c.push(self.statement(x)),
-                    }
-                }
+                self.conditional_statement(s, k, &mut c);
             }
             "for_statement" => self.for_statement(s, &mut c),
             "enhanced_for_statement" => self.enhanced_for(s, &mut c),
             ";" => c.push(self.t(s)),
             "assert_statement" | "break_statement" | "continue_statement" | "return_statement"
-            | "yield_statement" | "throw_statement" => {
-                for x in k {
-                    match x.kind() {
-                        "assert" | "break" | "continue" | "return" | "yield" | "throw" | ";"
-                        | ":" => c.push(self.t(x)),
-                        "identifier"
-                            if matches!(s.kind(), "break_statement" | "continue_statement") =>
-                        {
-                            c.push(self.ident(x))
-                        }
-                        _ => c.push(self.ex(x)),
-                    }
-                }
-            }
+            | "yield_statement" | "throw_statement" => self.jump_statement(s, k, &mut c),
             "switch_expression" => {
                 if self.switch_as_expression(s) {
                     c.push(r("switchExpression", self.switch_expression(s)));
@@ -174,20 +159,7 @@ impl B<'_, '_> {
                     self.switch_statement(s, &mut c);
                 }
             }
-            "try_statement" | "try_with_resources_statement" => {
-                for x in k {
-                    match x.kind() {
-                        "try" => c.push(self.t(x)),
-                        "block" => c.push(self.block(x)),
-                        "catch_clause" => c.push(self.catch_clause(x)),
-                        "finally_clause" => {
-                            let f = ch(x);
-                            c.push(r("finallyBlock", vec![self.t(f[0]), self.block(f[1])]));
-                        }
-                        _ => c.push(self.resource_spec(x)),
-                    }
-                }
-            }
+            "try_statement" | "try_with_resources_statement" => self.try_statement_parts(k, &mut c),
             "local_variable_declaration" => {
                 // A declaration where only a statement fits (an if branch): not valid Java.
                 let (d, semi) = self.local_var(s);
@@ -197,6 +169,45 @@ impl B<'_, '_> {
             _ => c.push(self.raw(s)),
         }
         r("statement", c)
+    }
+
+    fn conditional_statement(&self, s: Node, k: Vec<Node>, c: &mut Vec<J>) {
+        let last = k.len().saturating_sub(1);
+        for (index, x) in k.into_iter().enumerate() {
+            match x.kind() {
+                "parenthesized_expression" => self.paren(x, c),
+                // Only the `;` that ends a `do` loop is a token; elsewhere it is an empty body.
+                ";" if s.kind() == "do_statement" && index == last => c.push(self.t(x)),
+                "if" | "else" | "while" | "do" | "synchronized" => c.push(self.t(x)),
+                "block" if s.kind() == "synchronized_statement" => c.push(self.block(x)),
+                _ => c.push(self.statement(x)),
+            }
+        }
+    }
+
+    fn jump_statement(&self, s: Node, k: Vec<Node>, c: &mut Vec<J>) {
+        for x in k {
+            match x.kind() {
+                "assert" | "break" | "continue" | "return" | "yield" | "throw" | ";" | ":" => c.push(self.t(x)),
+                "identifier" if matches!(s.kind(), "break_statement" | "continue_statement") => c.push(self.ident(x)),
+                _ => c.push(self.ex(x)),
+            }
+        }
+    }
+
+    fn try_statement_parts(&self, k: Vec<Node>, c: &mut Vec<J>) {
+        for x in k {
+            match x.kind() {
+                "try" => c.push(self.t(x)),
+                "block" => c.push(self.block(x)),
+                "catch_clause" => c.push(self.catch_clause(x)),
+                "finally_clause" => {
+                    let f = ch(x);
+                    c.push(r("finallyBlock", vec![self.t(f[0]), self.block(f[1])]));
+                }
+                _ => c.push(self.resource_spec(x)),
+            }
+        }
     }
 
     pub(super) fn for_statement(&self, s: Node, c: &mut Vec<J>) {
@@ -251,9 +262,15 @@ impl B<'_, '_> {
 
     pub(super) fn enhanced_for(&self, s: Node, c: &mut Vec<J>) {
         let k = ch(s);
-        let ty = s.child_by_field_name("type").unwrap();
-        let value = s.child_by_field_name("value").unwrap();
-        let body = s.child_by_field_name("body").unwrap();
+        let Some(ty) = s.child_by_field_name("type") else {
+            return;
+        };
+        let Some(value) = s.child_by_field_name("value") else {
+            return;
+        };
+        let Some(body) = s.child_by_field_name("body") else {
+            return;
+        };
         c.push(self.t(k[0]));
         c.push(self.t(k[1]));
         let mut e: Vec<J> = self.mods(s).into_iter().map(|m| self.varmod(m)).collect();
@@ -273,11 +290,15 @@ impl B<'_, '_> {
             }
         }
         e.push(r("variableDeclaratorId", id));
-        let colon = k.iter().find(|x| x.kind() == ":").copied().unwrap();
+        let Some(colon) = k.iter().find(|x| x.kind() == ":").copied() else {
+            return;
+        };
         e.push(self.t(colon));
         e.push(self.ex(value));
         c.push(r("forControl", vec![r("enhancedForControl", e)]));
-        let close = k.iter().rev().find(|x| x.kind() == ")").copied().unwrap();
+        let Some(close) = k.iter().rev().find(|x| x.kind() == ")").copied() else {
+            return;
+        };
         c.push(self.t(close));
         c.push(self.statement(body));
     }
@@ -344,7 +365,9 @@ impl B<'_, '_> {
         };
         let mut c: Vec<J> = self.mods(y).into_iter().map(|m| self.varmod(m)).collect();
         let var = self.src.text(ty) == "var";
-        let value = y.child_by_field_name("value").unwrap();
+        let Some(value) = y.child_by_field_name("value") else {
+            return absent();
+        };
         let mut id = Vec::new();
         for z in ch(y) {
             match z.kind() {

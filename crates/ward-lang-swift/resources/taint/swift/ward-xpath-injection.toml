@@ -1,0 +1,90 @@
+# XPath and XQuery expressions of Swift code, written for Ward from the Apple Foundation XMLNode documentation: a query
+# text that holds a value from a request or a link lets the sender change which nodes the query selects.
+
+[[sinks]]
+kind = "call"
+name = "nodes"
+receiver = "XMLNode"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "objects"
+receiver = "XMLNode"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "nodes"
+receiver = "XMLElement"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "objects"
+receiver = "XMLElement"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "nodes"
+receiver = "XMLDocument"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "objects"
+receiver = "XMLDocument"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Int"
+
+[[sanitizers]]
+kind = "call"
+name = "Int8"
+
+[[sanitizers]]
+kind = "call"
+name = "Int16"
+
+[[sanitizers]]
+kind = "call"
+name = "Int32"
+
+[[sanitizers]]
+kind = "call"
+name = "Int64"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt8"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt16"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt32"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt64"
+
+[[sanitizers]]
+kind = "call"
+name = "Double"
+
+[[sanitizers]]
+kind = "call"
+name = "Float"
+
+[[sanitizers]]
+kind = "call"
+name = "Bool"

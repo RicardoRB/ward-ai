@@ -124,7 +124,7 @@ mod tests {
         let dir = root("round");
         assert_eq!(JsonLearningStore.load(&dir), Ok(None));
         let record = LearningRecord { key: "ward:a".into(), gate: "ward".into(), rule: "a".into(), summary: "s".into(), occurrences: 2, state: LearningState::Failing, first_seen: "2026-01-01T00:00:00Z".into(), last_seen: "2026-01-02T00:00:00.5Z".into(), prompted: false };
-        let ledger = LearningLedger { records: [("ward:a".to_owned(), record)].into_iter().collect() };
+        let ledger = LearningLedger { records: std::iter::once(("ward:a".to_owned(), record)).collect() };
         JsonLearningStore.save(&dir, &ledger).unwrap();
         assert_eq!(JsonLearningStore.load(&dir), Ok(Some(ledger)));
         assert!(fs::read_to_string(dir.join(".ward/learning.json")).unwrap().starts_with("{\"formatVersion\":2,\"records\":{\"ward:a\":{\"key\":\"ward:a\""));

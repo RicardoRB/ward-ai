@@ -18,3 +18,16 @@ class A:
     @p.setter
     def p(self, v):
         self._p = v
+
+
+class Typed:
+    site: str = ""
+    topic: str
+
+    def __init__(self):
+        self.address: None | int = None
+
+    def update(self, value):
+        self.site = value
+        self.topic = value
+        self.address = value

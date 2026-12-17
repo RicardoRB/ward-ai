@@ -3,3 +3,8 @@ final class Passing {
     return Foo.getDescriptor().findFieldByNumber(Foo.ID_FIELD_NUMBER);
   }
 }
+
+final class QuotedJavaMixedDescriptors {
+  // return Foo.getDescriptor().findFieldByNumber(Bar.ID_FIELD_NUMBER);
+  private String quoted = "return Foo.getDescriptor().findFieldByNumber(Bar.ID_FIELD_NUMBER);";
+}

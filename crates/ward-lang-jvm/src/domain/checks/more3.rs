@@ -30,7 +30,7 @@ fn method_of_member<'a>(
 /// A method declared apart from its overloads, or (with `order_by_arity`) after a longer overload.
 pub fn overload_methods_declaration_order(order_by_arity: bool) -> FindBoxed {
     Box::new(move |root, _| {
-        let not_entered = skip(&["block", "classBody", "interfaceBody"]);
+        let not_entered = skip(&["block", "classBody", "interfaceBody", "enumBodyDeclarations", "recordBody"]);
         let name_skipped = skip(&[
             "typeTypeOrVoid",
             "typeType",

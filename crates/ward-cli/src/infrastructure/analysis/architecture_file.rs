@@ -7,13 +7,14 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 use toml::{Table, Value};
-use ward_analysis_engine::domain::rule::architecture::{ArchitectureRule, ArchitectureSelector, ConstraintKind, ConstraintValue};
+use ward_analysis_engine::domain::rule::architecture::{ArchitectureRule, ArchitectureSelector, ConstraintKind, ConstraintValue, UniqueAnnotation};
 use ward_analysis_engine::domain::rule::exclude_glob;
 
 /// The file read when a check names none.
 pub const DEFAULT_NAME: &str = "ward-architecture.toml";
 const SELECTOR_KEYS: [&str; 4] = ["paths", "directories", "exclude-paths", "external"];
 const EXTERNAL: &str = "external";
+const UNIQUE_KEYS: [&str; 4] = ["annotation", "attribute", "requires-annotation", "default-class-name"];
 
 /// The architecture file `relative` (default [`DEFAULT_NAME`]) under `root`: none when the default
 /// file does not exist.
@@ -107,7 +108,14 @@ impl Problems {
             return None;
         }
         let (kind, value) = constraint?;
-        Some(ArchitectureRule { name: name?, select: select?, kind, value, because: because?, allow_empty })
+        let rule = ArchitectureRule { name: name?, select: select?, kind, value, because: because?, allow_empty };
+        let unbound = rule.unbound_captures();
+        if !unbound.is_empty() {
+            let names: Vec<String> = unbound.iter().map(|name| format!("{{{name}}}")).collect();
+            self.at(&label, kind.key(), &format!("{} not captured by select; capture a name in select paths or directories before using it", names.join(", ")));
+            return None;
+        }
+        Some(rule)
     }
 
     fn constraint(&mut self, table: &Table, label: &str) -> Option<(ConstraintKind, ConstraintValue)> {
@@ -124,6 +132,9 @@ impl Problems {
         if kind == ConstraintKind::FileName {
             let glob = self.text(table, label, kind.key())?;
             return self.file_name(label, kind.key(), &glob).then_some((kind, ConstraintValue::FileName(glob)));
+        }
+        if kind == ConstraintKind::UniqueAnnotationValue {
+            return self.unique_annotation(table, label).map(|unique| (kind, ConstraintValue::UniqueAnnotation(unique)));
         }
         let target = self.selector(table, label, kind.key(), kind == ConstraintKind::MustNotDependOn)?;
         Some((kind, ConstraintValue::Target(target)))
@@ -152,6 +163,45 @@ impl Problems {
             return None;
         }
         ArchitectureSelector::new(paths, directories, excluded, external).map_err(|error| self.at(label, key, &error.to_string())).ok()
+    }
+
+    fn unique_annotation(&mut self, parent: &Table, label: &str) -> Option<UniqueAnnotation> {
+        let key = ConstraintKind::UniqueAnnotationValue.key();
+        let Some(table) = parent.get(key).and_then(Value::as_table) else {
+            self.at(label, key, "expected a table");
+            return None;
+        };
+        let before = self.all.len();
+        for name in table.keys().filter(|name| !UNIQUE_KEYS.contains(&name.as_str())) {
+            self.at(label, &format!("{key}.{name}"), &format!("unknown key; expected [{}]", UNIQUE_KEYS.join(", ")));
+        }
+        let annotation = self.name(table, label, key, "annotation", None);
+        let attribute = self.name(table, label, key, "attribute", Some("value"));
+        let requires = table.contains_key("requires-annotation").then(|| self.name(table, label, key, "requires-annotation", None)).flatten();
+        let default_class_name = match table.get("default-class-name") {
+            None => false,
+            Some(value) => value.as_bool().unwrap_or_else(|| {
+                self.at(label, &format!("{key}.default-class-name"), "expected true or false");
+                false
+            }),
+        };
+        (self.all.len() == before).then_some(UniqueAnnotation { annotation: annotation?, attribute: attribute?, requires, default_class_name })
+    }
+
+    /// A simple Java or Kotlin name (no package) under `parent`, or `default` when absent.
+    fn name(&mut self, table: &Table, label: &str, parent: &str, key: &str, default: Option<&str>) -> Option<String> {
+        let at = format!("{parent}.{key}");
+        let Some(value) = table.get(key) else {
+            if default.is_none() {
+                self.at(label, &at, "required");
+            }
+            return default.map(str::to_owned);
+        };
+        let name = value.as_str().filter(|text| !text.is_empty() && text.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '$'));
+        if name.is_none() {
+            self.at(label, &at, "expected a simple name without a package");
+        }
+        name.map(str::to_owned)
     }
 
     fn strings(&mut self, table: &Table, label: &str, parent: &str, key: &str) -> Vec<String> {
@@ -220,6 +270,39 @@ mod tests {
         let rule = &file.rules[0];
         assert_eq!((rule.name.as_str(), rule.kind, rule.allow_empty), ("domain-is-pure", ConstraintKind::MustNotDependOn, false));
         assert_eq!(rule.target().map(|target| target.external.clone()), Some(vec!["org.springframework".to_owned()]));
+    }
+
+    const UNIQUE: &str = "version = 1\n[[rule]]\nname = \"u\"\nselect = { paths = [\"src/**\"] }\nunique-annotation-value = ";
+
+    #[test]
+    fn a_unique_annotation_value_rule_is_read_with_its_defaults() {
+        let file = parse(DEFAULT_NAME, &format!("{UNIQUE}{{ annotation = \"Table\", attribute = \"name\", requires-annotation = \"Entity\", default-class-name = true }}\nbecause = \"b\"\n"));
+        assert!(file.problems.is_empty(), "{:?}", file.problems);
+        let ConstraintValue::UniqueAnnotation(unique) = &file.rules[0].value else { panic!("not a unique annotation rule") };
+        assert_eq!((unique.annotation.as_str(), unique.attribute.as_str(), unique.requires.as_deref(), unique.default_class_name), ("Table", "name", Some("Entity"), true));
+        let minimal = parse(DEFAULT_NAME, &format!("{UNIQUE}{{ annotation = \"Table\" }}\nbecause = \"b\"\n"));
+        let ConstraintValue::UniqueAnnotation(unique) = &minimal.rules[0].value else { panic!("not a unique annotation rule") };
+        assert_eq!((unique.attribute.as_str(), unique.requires.as_deref(), unique.default_class_name), ("value", None, false));
+    }
+
+    #[test]
+    fn a_unique_annotation_value_rule_with_a_bad_table_is_a_problem() {
+        let with = |value: &str| problems(&format!("{UNIQUE}{value}\nbecause = \"b\"\n"));
+        assert_eq!(with("{ }"), ["ward-architecture.toml: rule 'u' unique-annotation-value.annotation: required"]);
+        assert_eq!(with("{ annotation = \"a.b.Table\" }"), ["ward-architecture.toml: rule 'u' unique-annotation-value.annotation: expected a simple name without a package"]);
+        assert_eq!(with("{ annotation = \"Table\", default-class-name = 1 }"), ["ward-architecture.toml: rule 'u' unique-annotation-value.default-class-name: expected true or false"]);
+        assert!(with("{ annotation = \"Table\", other = 1 }")[0].contains("unique-annotation-value.other: unknown key; expected [annotation, attribute, requires-annotation, default-class-name]"));
+        assert_eq!(with("3"), ["ward-architecture.toml: rule 'u' unique-annotation-value: expected a table"]);
+    }
+
+    #[test]
+    fn a_capture_of_the_selector_is_read_and_one_the_selector_lacks_is_refused() {
+        let ok = "version = 1\n[[rule]]\nname = \"r\"\nselect = { paths = [\"app/{feature}/**\"] }\nonly-accessed-by = { paths = [\"app/{feature}/**\"] }\nbecause = \"{feature}\"\n";
+        assert!(problems(ok).is_empty());
+        let bad = ok.replace("only-accessed-by = { paths = [\"app/{feature}/**\"] }", "only-accessed-by = { paths = [\"app/{feature}/{other}/**\"] }");
+        assert_eq!(problems(&bad), ["ward-architecture.toml: rule 'r' only-accessed-by: {other} not captured by select; capture a name in select paths or directories before using it"]);
+        let name = ok.replace("only-accessed-by = { paths = [\"app/{feature}/**\"] }", "file-name = \"{nope}*.java\"");
+        assert_eq!(problems(&name).len(), 1);
     }
 
     #[test]

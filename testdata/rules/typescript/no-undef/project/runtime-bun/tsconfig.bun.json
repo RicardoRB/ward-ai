@@ -1,0 +1,4 @@
+{
+  // the Bun type package declares the Bun global
+  "compilerOptions": { "types": ["bun-types"] },
+}

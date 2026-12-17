@@ -9,3 +9,5 @@ func describe(_ choice: Choice?) -> Int {
     case .some: return 1
     }
 }
+// case none
+let ward1032_0 = "case none"

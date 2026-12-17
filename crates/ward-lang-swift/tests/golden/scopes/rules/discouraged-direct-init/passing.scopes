@@ -5,6 +5,7 @@ module
   constant foo @4:5
   constant foo @5:5
   function testNSError @6:6
+  constant ward1032_0 @8:5
   function @6:1
 references
   1:5 foo write -> module constant foo @1:5
@@ -17,3 +18,4 @@ references
   4:11 Bundle read -> unresolved
   5:5 foo write -> module constant foo @5:5
   5:11 NSError read -> unresolved
+  8:5 ward1032_0 write -> module constant ward1032_0 @8:5

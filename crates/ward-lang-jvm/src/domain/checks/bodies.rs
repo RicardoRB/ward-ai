@@ -1,4 +1,5 @@
 //! Java checks on constructors, loops, catch branches and parameters.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{annotation_simple_name, holder_modifiers, kid, kids, members_of, name};
 use super::jsyntax::{annotations_of, assignment_target, is_assignment, type_modifiers, types};
 use super::members;
@@ -6,7 +7,6 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{first_descendant, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const STATEMENT: &str = "statement";
 const ACCESS: [&str; 3] = ["public", "protected", "private"];
@@ -287,8 +287,7 @@ fn nearest_callable<'a>(up: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {
 
 /// An assignment to a parameter of the method or constructor it is in.
 pub fn parameter_assignment() -> FindBoxed {
-    let plain = JavaRegex::new("[A-Za-z_$][\\w$]*")
-        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    let plain = Builtin::new("[A-Za-z_$][\\w$]*");
     Box::new(move |root, _| {
         let mut parameters = Vec::new();
         for list in visits(root, &|k| k == "formalParameters") {

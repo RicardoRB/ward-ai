@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderTotal, placeOrder } from "../src/orderService";
+import { orderTotal, placeOrder } from "../src/orderService.js";
 
 const WEB_TOTAL = 9;
 

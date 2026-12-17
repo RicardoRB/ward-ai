@@ -22,3 +22,10 @@ export function total(values: number[]): number {
   early = 1;
   return sum + count + (late ?? 0) + twice + (inLoop ?? 0) + (nested ?? 0) + early + f();
 }
+export function frozen(): number {
+  for (let a = 0, b = 1; a < b; ) {
+    return a;
+  }
+  let typed: number = 5;
+  return typed;
+}

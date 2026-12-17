@@ -1,0 +1,12 @@
+[package]
+name = "sample"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+serde = "*"
+local = { path = "../local", version = "*" }
+tokio = { version = "*", features = ["rt"] }
+
+[dev-dependencies]
+rand = "*"

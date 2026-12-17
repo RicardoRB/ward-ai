@@ -1,0 +1,88 @@
+# TypeScript and JavaScript rules of the seventeenth batch: path complexity, file names, React
+# modules and attributes, and the SQL, environment and qualifier shapes of the open catalog rows.
+
+[[rules]]
+id = "ward:typescript/n-path-complexity"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "node-npath"
+max = 200
+message = "NPath complexity is {value}; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:javascript/n-path-complexity"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "node-npath"
+max = 200
+message = "NPath complexity is {value}; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:typescript/use-filenaming-convention"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-filenaming-convention"
+message = "the file name is not camelCase, kebab-case or snake_case and is not the name of an export of the file; rename the file"
+'''
+
+[[rules]]
+id = "ward:javascript/use-filenaming-convention"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-filenaming-convention"
+message = "the file name is not camelCase, kebab-case or snake_case and is not the name of an export of the file; rename the file"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unknown-attribute"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^(class|for|onclick|onchange|onsubmit|oninput|onkeydown|onkeyup|onblur|onfocus|tabindex|readonly|maxlength|autofocus|colspan|rowspan|accesskey|contenteditable|crossorigin|enctype|frameborder|spellcheck|srcset|usemap|cellpadding|cellspacing|charset|datetime|hreflang|inputmode|itemprop|novalidate|allowfullscreen|stroke-width|fill-rule|clip-path|stroke-linecap|stroke-linejoin)$/ ..)",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.react(\\/.*)?.$/)))"]
+message = "React does not know this attribute name; use the camelCased property, such as className, htmlFor or onClick"
+'''
+
+[[rules]]
+id = "ward:javascript/no-unknown-attribute"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier/^(class|for|onclick|onchange|onsubmit|oninput|onkeydown|onkeyup|onblur|onfocus|tabindex|readonly|maxlength|autofocus|colspan|rowspan|accesskey|contenteditable|crossorigin|enctype|frameborder|spellcheck|srcset|usemap|cellpadding|cellspacing|charset|datetime|hreflang|inputmode|itemprop|novalidate|allowfullscreen|stroke-width|fill-rule|clip-path|stroke-linecap|stroke-linejoin)$/ ..)",
+]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.react(\\/.*)?.$/)))"]
+message = "React does not know this attribute name; use the camelCased property, such as className, htmlFor or onClick"
+'''

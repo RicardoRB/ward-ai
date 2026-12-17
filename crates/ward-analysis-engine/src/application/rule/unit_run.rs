@@ -95,14 +95,19 @@ fn matches_of(
     views: &UnitViews,
 ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
     let need = rule.needs();
-    let Some(facts) = frontend.type_facts().filter(|_| !need.is_none()) else {
+    if need.is_none() {
         return rule.matches_viewed(root, unit, views);
-    };
-    let spans: Vec<Span> = visits(root, &|kind| need.node_kinds.contains(kind))
-        .iter()
-        .map(|visit| visit.node.span)
-        .collect();
-    rule.matches_typed(root, unit, &facts.facts_of(unit, &spans, &need.facts))
+    }
+    // A rule that reads types still runs when the frontend has none: every fact is unknown, so it reports nothing.
+    let known = frontend.type_facts().map_or_else(Default::default, |facts| {
+        let spans: Vec<Span> = visits(root, &|kind| need.node_kinds.contains(kind))
+            .iter()
+            .map(|visit| visit.node.span)
+            .collect();
+        (*facts.facts_of(unit, &spans, &need.facts)).clone().with_project(facts.project_properties(unit))
+    });
+    // A place whose type is unknown gives no finding: partial type facts stay silent.
+    rule.matches_typed(root, unit, &known)
 }
 
 /// Records the matches that the unit's own declarations do not hide, as findings of the rule.
@@ -151,6 +156,7 @@ fn finding_of(
                 found.confidence,
                 found.assumptions.clone(),
             )
+            .with_certainty(found.certainty)
         })
 }
 

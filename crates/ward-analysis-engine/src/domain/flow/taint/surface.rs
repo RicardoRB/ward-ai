@@ -127,6 +127,32 @@ impl<'g> FileSurface<'g> {
         }
     }
 
+    /// Writes what the rule's analysis of this file reads from the project besides the files it
+    /// depends on: for each of its methods the values that callers pass to it, and the tainted
+    /// fields of other classes that it names. Whether it wrote anything.
+    pub fn write_reads(&self, project: &ProjectSummaries, hasher: &mut dyn Hasher) -> bool {
+        if !project.follows_flows() {
+            return false;
+        }
+        let mut wrote = false;
+        for (graph, key) in self.graphs.iter().zip(&self.reachable) {
+            let Some(passed) = key.as_deref().and_then(|key| project.callers_of(key, graph)) else { continue };
+            (key, passed).hash(&mut Dyn(hasher));
+            wrote = true;
+        }
+        for (owner, names) in &project.fields {
+            for name in names.iter().filter(|name| self.index.has_name(FlowSiteKind::MemberRead, name, None)) {
+                (owner, name).hash(&mut Dyn(hasher));
+                wrote = true;
+            }
+        }
+        for name in project.readers().filter(|name| self.index.has_name(FlowSiteKind::Call, name, None)) {
+            name.hash(&mut Dyn(hasher));
+            wrote = true;
+        }
+        wrote
+    }
+
     /// Verify mode: a file whose site names admit no source (or sink) of a rule has none.
     #[cfg(any(test, feature = "verify-shared"))]
     fn verify_admitted(&self, graph: &ControlFlowGraph, spec: &TaintSpec, any_source: bool, any_sink: bool) {

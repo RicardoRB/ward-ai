@@ -1,0 +1,33 @@
+{
+  "6:5-6:34": {
+    "call": {
+      "declaring": {
+        "name": "org.joda.time.convert.ConverterManager"
+      },
+      "name": "getInstance",
+      "params": [],
+      "returns": {
+        "name": "org.joda.time.convert.ConverterManager"
+      },
+      "static": true
+    }
+  },
+  "9:12-9:34": {
+    "call": {
+      "declaring": {
+        "name": "org.joda.time.Duration"
+      },
+      "name": "millis",
+      "params": [
+        {
+          "name": "long",
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "org.joda.time.Duration"
+      },
+      "static": true
+    }
+  }
+}

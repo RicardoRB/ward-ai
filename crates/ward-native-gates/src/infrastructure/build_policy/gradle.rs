@@ -103,7 +103,7 @@ impl BuildModelReader for GradleBuildReader {
         }
         let properties = paths::relative(dir, WRAPPER);
         let tools = wrapper::read(&root.join(&properties), &properties, "gradle", "gradle-")?.into_iter().collect();
-        Ok(BuildModel { declarations, tools })
+        Ok(BuildModel { declarations, tools, ..BuildModel::default() })
     }
 }
 

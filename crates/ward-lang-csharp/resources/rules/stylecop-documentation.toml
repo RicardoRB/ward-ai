@@ -1,0 +1,600 @@
+# C# documentation rules of the StyleCop family that compare a declaration with its documentation or with
+# the declarations before it. Written from scratch; each rule is a `csharp-scan` check.
+
+[[rules]]
+id = "ward:csharp/element-documentation-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "element-documentation-required"
+message = "document this element with a documentation comment"
+'''
+
+[[rules]]
+id = "ward:csharp/partial-element-documentation-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "partial-element-documentation-required"
+message = "document this partial element with a documentation comment"
+'''
+
+[[rules]]
+id = "ward:csharp/enum-member-documentation-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "enum-member-documentation-required"
+message = "document this enum member with a documentation comment"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-valid-xml"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-valid-xml"
+message = "the documentation comment is not well formed XML"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-summary-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-summary-required"
+message = "add a summary element to the documentation comment"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-summary-text-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-summary-text-required"
+message = "the summary element is empty; say what the element is for"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-default-summary"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-default-summary"
+message = "replace the template summary with a description of the element"
+'''
+
+[[rules]]
+id = "ward:csharp/parameter-documentation-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "parameter-documentation-required"
+message = "document every parameter with a param element"
+'''
+
+[[rules]]
+id = "ward:csharp/parameter-documentation-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "parameter-documentation-order"
+message = "the param elements name something that is not a parameter, or list the parameters in another order"
+'''
+
+[[rules]]
+id = "ward:csharp/parameter-documentation-name-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "parameter-documentation-name-required"
+message = "a param element has no name"
+'''
+
+[[rules]]
+id = "ward:csharp/parameter-documentation-text-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "parameter-documentation-text-required"
+message = "a param element is empty; describe the parameter"
+'''
+
+[[rules]]
+id = "ward:csharp/return-documentation-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "return-documentation-required"
+message = "document the return value with a returns element"
+'''
+
+[[rules]]
+id = "ward:csharp/return-documentation-text-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "return-documentation-text-required"
+message = "the returns element is empty; describe the return value"
+'''
+
+[[rules]]
+id = "ward:csharp/void-return-documented"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "void-return-documented"
+message = "the method returns nothing, so remove the returns element"
+'''
+
+[[rules]]
+id = "ward:csharp/type-parameter-documentation-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "type-parameter-documentation-required"
+message = "document every type parameter with a typeparam element"
+'''
+
+[[rules]]
+id = "ward:csharp/type-parameter-documentation-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "type-parameter-documentation-order"
+message = "the typeparam elements name something that is not a type parameter, or list the type parameters in another order"
+'''
+
+[[rules]]
+id = "ward:csharp/type-parameter-documentation-name-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "type-parameter-documentation-name-required"
+message = "a typeparam element has no name"
+'''
+
+[[rules]]
+id = "ward:csharp/type-parameter-documentation-text-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "type-parameter-documentation-text-required"
+message = "a typeparam element is empty; describe the type parameter"
+'''
+
+[[rules]]
+id = "ward:csharp/property-summary-accessors"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "property-summary-accessors"
+message = "start the summary with the words that match the accessors: Gets, Sets or Gets or sets"
+'''
+
+[[rules]]
+id = "ward:csharp/property-summary-restricted-accessor"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "property-summary-restricted-accessor"
+message = "the summary names a private accessor; describe only the accessors a caller can use"
+'''
+
+[[rules]]
+id = "ward:csharp/copied-parameter-documentation"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "copied-parameter-documentation"
+message = "two param elements, or two typeparam elements, hold the same text"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-text-not-empty"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-text-not-empty"
+message = "a remarks or example element holds no text"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-text-period-end"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-text-period-end"
+message = "end the documentation text with a period"
+'''
+
+[[rules]]
+id = "ward:csharp/constructor-summary-standard-text"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "constructor-summary-standard-text"
+message = "start the constructor summary with the standard opening words"
+'''
+
+[[rules]]
+id = "ward:csharp/destructor-summary-standard-text"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "destructor-summary-standard-text"
+message = "start the finalizer summary with the standard opening words"
+'''
+
+[[rules]]
+id = "ward:csharp/include-documentation-attributes"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "include-documentation-attributes"
+message = "an include element needs a file and a path"
+'''
+
+[[rules]]
+id = "ward:csharp/inheritdoc-without-inheritance"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "inheritdoc-without-inheritance"
+message = "the element inherits from nothing, so inheritdoc has no source; write the documentation or name one with cref"
+'''
+
+[[rules]]
+id = "ward:csharp/placeholder-documentation-element"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "placeholder-documentation-element"
+message = "replace the placeholder element with the content it stands for"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-slashes-in-code"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-slashes-in-code"
+message = "three slashes start a documentation comment, and nothing here is documented; use two slashes"
+'''
+
+[[rules]]
+id = "ward:csharp/file-name-first-type"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-name-first-type"
+message = "name the file after the first type it declares"
+'''
+
+[[rules]]
+id = "ward:csharp/property-value-documentation-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "property-value-documentation-required"
+message = "add a value element to the documentation of this property"
+'''
+
+[[rules]]
+id = "ward:csharp/property-value-text-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "property-value-text-required"
+message = "the value element is empty; say what the property holds"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-text-capital-start"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-text-capital-start"
+message = "start the documentation text with a capital letter"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-text-whitespace"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-text-whitespace"
+message = "the documentation text is one word; write words separated by spaces"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-text-letter-share"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-text-letter-share"
+message = "most of the documentation text is not letters; describe the element in words"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-text-minimum-length"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-text-minimum-length"
+message = "the summary or remarks text is shorter than ten characters; say more"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-required"
+message = "start the file with a header comment"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-copyright-element"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-copyright-element"
+message = "the file header has no copyright element"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-copyright-text-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-copyright-text-required"
+message = "the copyright element of the file header is empty"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-file-attribute-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-file-attribute-required"
+message = "name the file in the file attribute of the copyright element"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-file-name-match"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-file-name-match"
+message = "the file attribute of the copyright element does not name this file"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-summary-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-summary-required"
+message = "the file header has no summary element"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-company-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-company-required"
+message = "name the company in the company attribute of the copyright element"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-blank-line"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-blank-line"
+message = "remove the blank line from the documentation comment"
+'''
+
+[[rules]]
+id = "ward:csharp/partial-summary-single"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "partial-summary-single"
+message = "another part of this partial type already has a summary; keep it on one part"
+'''
+
+[[rules]]
+id = "ward:csharp/cref-generic-braces"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "cref-generic-braces"
+message = "write the type arguments of the cref with braces instead of angle brackets"
+'''

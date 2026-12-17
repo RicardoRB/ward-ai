@@ -1,0 +1,128 @@
+# Expression strings of C# code, written for Ward from the System.Data DataTable and DataColumn documentation and the
+# System.Linq.Dynamic.Core parser: an expression string is evaluated by its library, so a value that comes from a request
+# can call members and compute what the author never intended.
+
+[[sinks]]
+kind = "call"
+name = "ParseLambda"
+receiver = "DynamicExpressionParser"
+arguments = [0, 1, 2, 3, 4]
+
+[[sinks]]
+kind = "call"
+name = "Compute"
+receiver = "DataTable"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Select"
+receiver = "DataTable"
+arguments = [0]
+
+[[sinks]]
+kind = "member-write"
+name = "Expression"
+receiver = "DataColumn"
+arguments = [0]
+
+[[sinks]]
+kind = "member-write"
+name = "RowFilter"
+receiver = "DataView"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "short"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "double"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "decimal"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "byte"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "bool"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "Guid"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt32"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt64"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt16"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDouble"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDecimal"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToBoolean"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToByte"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "Guid"

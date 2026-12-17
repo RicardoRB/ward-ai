@@ -1,0 +1,4 @@
+jobs:
+  publish:
+    steps:
+      - run: pnpm run build

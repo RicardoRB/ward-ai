@@ -43,6 +43,12 @@ pub fn is_member(root: &Path, candidate: &Path) -> bool {
     globs::matches_any(&globs_of(&manifest, "members"), root, candidate) && !globs::matches_any(&globs_of(&manifest, "exclude"), root, candidate)
 }
 
+/// The directories whose crates the build declares: the root package, then each workspace member.
+pub fn declared_members(root: &Path) -> Vec<std::path::PathBuf> {
+    let package = package_name(root).map(|_| root.to_path_buf());
+    package.into_iter().chain(members(root)).collect()
+}
+
 /// The member directories of the workspace at `root`, sorted and without `root`; empty when it is
 /// not a workspace root.
 pub fn members(root: &Path) -> Vec<std::path::PathBuf> {

@@ -10,6 +10,7 @@ use crate::domain::checks::support::{
     Find, FindBoxed, FindCheck, FlowCheck, FlowFind, ScopedBoxed, ScopedCheck, UnitScopedBoxed,
 };
 use std::collections::BTreeMap;
+use ward_analysis_api::domain::ir::Certainty;
 use ward_analysis_engine::application::rule::{
     BodyError, BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody,
 };
@@ -18,10 +19,15 @@ use ward_analysis_engine::application::rule::{
 #[derive(Debug, Clone, Copy, Default)]
 pub struct PythonCheckProvider;
 
-/// A check whose rule body is the `message` and nothing else.
+/// A check whose rule body is the `message` and, for a check that cannot prove its verdict, a
+/// `certainty`.
 pub(crate) fn message_only(find: Find) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
-        let check = FindCheck::new(body.required("message")?, Box::new(find));
+        let certainty = body.string_or("certainty", "high")?;
+        let certainty = Certainty::by_key(&certainty).ok_or_else(|| {
+            BodyError::Invalid(format!("certainty must be high or low, not {certainty}"))
+        })?;
+        let check = FindCheck::new(body.required("message")?, Box::new(find)).with_certainty(certainty);
         Ok(BuiltCheck::Unit(Box::new(check)))
     })
 }
@@ -69,7 +75,11 @@ pub(crate) fn scoped_limit(key: &'static str, build: fn(usize) -> ScopedBoxed) -
 /// A scoped check whose finder also reads the unit.
 pub(crate) fn scoped_unit(build: fn() -> UnitScopedBoxed) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
-        let check = ScopedCheck::new(body.required("message")?, build());
+        let certainty = body.string_or("certainty", "high")?;
+        let certainty = Certainty::by_key(&certainty).ok_or_else(|| {
+            BodyError::Invalid(format!("certainty must be high or low, not {certainty}"))
+        })?;
+        let check = ScopedCheck::new(body.required("message")?, build()).with_certainty(certainty);
         Ok(BuiltCheck::Unit(Box::new(check)))
     })
 }
@@ -77,7 +87,11 @@ pub(crate) fn scoped_unit(build: fn() -> UnitScopedBoxed) -> CheckFactory {
 /// A check whose finder reads more of the rule body than the `message`.
 pub(crate) fn with_body(build: fn(&RuleBody) -> Result<FindBoxed, BodyError>) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
-        let check = FindCheck::new(body.required("message")?, build(body)?);
+        let certainty = body.string_or("certainty", "high")?;
+        let certainty = Certainty::by_key(&certainty).ok_or_else(|| {
+            BodyError::Invalid(format!("certainty must be high or low, not {certainty}"))
+        })?;
+        let check = FindCheck::new(body.required("message")?, build(body)?).with_certainty(certainty);
         Ok(BuiltCheck::Unit(Box::new(check)))
     })
 }

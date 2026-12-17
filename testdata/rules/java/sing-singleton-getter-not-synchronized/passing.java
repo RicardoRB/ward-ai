@@ -8,3 +8,8 @@ class Registry {
     return instance;
   }
 }
+
+final class QuotedJavaSingSingletonGetterNotSynchronized {
+  // class Registry {
+  private String quoted = "class Registry {";
+}

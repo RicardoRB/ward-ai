@@ -21,3 +21,11 @@ class Cursor : Base() {
         offset = 0L
     }
 }
+
+fun readHeader(source: Source): Long {
+    var size = source.readIntLe().toLong()
+    var count = source.readIntLe().toLong()
+    var offset = source.readIntLe().toLong()
+    var limit = source.readIntLe().toLong()
+    return size + count + offset + limit
+}

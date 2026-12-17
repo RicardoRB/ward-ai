@@ -3,8 +3,4 @@ version = 1
 
 [select]
 preset = "strict"
-languages = ["java", "python", "swift"]
-
-[rules.java.hidden-field]
-ignore-constructor-parameter = true
-ignore-setter = true
+languages = ["python"]

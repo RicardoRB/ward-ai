@@ -11,6 +11,7 @@ use ward_analysis_engine::domain::rule::FactNeed;
 const EXPRESSION: &str = "expression";
 const METHOD_CALL: &str = "methodCall";
 const OPERANDS: usize = 3;
+const CAST_PARTS: usize = 4;
 const HEX: u32 = 16;
 const DECIMAL: u32 = 10;
 const OCTAL: u32 = 8;
@@ -64,8 +65,19 @@ pub struct BinaryRule {
     pub types: BTreeMap<String, Range>,
     /// Whether the right operand must have one of the types as well.
     pub both: bool,
-    /// Whether an expression whose two operands are constants that are not negative is left out.
-    pub skip_non_negative_constants: bool,
+    /// Whether a type that either operand has counts, not only the left one.
+    pub either_operand: bool,
+    /// The expressions that are left out.
+    pub skips: Skips,
+}
+
+/// The expressions `binary-operand-type` leaves out.
+#[derive(Clone, Copy)]
+pub struct Skips {
+    /// An expression whose two operands are constants that are not negative.
+    pub non_negative_constants: bool,
+    /// An expression that a cast to one of the types narrows.
+    pub narrowing_cast: bool,
 }
 
 /// Reports `left op right` when the left type is listed and the right literal is out of range.
@@ -73,11 +85,39 @@ pub fn binary_operand_type(rule: BinaryRule) -> TypedFind {
     Box::new(move |root, facts| {
         visits(root, &|kind| kind == EXPRESSION)
             .into_iter()
-            .map(|visit| visit.node)
-            .filter(|node| reported(node, &rule, facts))
-            .map(|node| node.span)
+            .filter(|visit| reported(visit.node, &rule, facts))
+            .filter(|visit| !(rule.skips.narrowing_cast && narrowed(&visit.ancestors, &rule)))
+            .map(|visit| visit.node.span)
             .collect()
     })
+}
+
+/// Whether a cast to one of the rule's types, with only parentheses between, holds the expression:
+/// the cast drops the upper bits that sign extension would change.
+fn narrowed(ancestors: &[&SyntaxNode], rule: &BinaryRule) -> bool {
+    ancestors
+        .iter()
+        .rev()
+        .find(|node| !parenthesized(node))
+        .is_some_and(|node| {
+            let parts = &node.children;
+            parts.len() == CAST_PARTS
+                && text(&parts[0]) == "("
+                && parts[1].kind == "typeType"
+                && rule.types.contains_key(&text(&parts[1]))
+        })
+}
+
+/// A parenthesized expression is an `expression` of one `primary` of `(`, an expression and `)`.
+fn parenthesized(node: &SyntaxNode) -> bool {
+    let parts = &node.children;
+    match node.kind.as_str() {
+        "primary" => {
+            parts.len() == OPERANDS && text(&parts[0]) == "(" && text(&parts[2]) == ")"
+        }
+        EXPRESSION => parts.len() == 1 && parts[0].kind == "primary",
+        _ => false,
+    }
 }
 
 fn reported(node: &SyntaxNode, rule: &BinaryRule, facts: &UnitTypeFacts) -> bool {
@@ -91,7 +131,13 @@ fn reported(node: &SyntaxNode, rule: &BinaryRule, facts: &UnitTypeFacts) -> bool
     let operator: String = parts[1..parts.len() - 1].iter().map(text).collect();
     let range = facts
         .type_of(&left.span)
-        .and_then(|ty| rule.types.get(&ty.name));
+        .and_then(|ty| rule.types.get(&ty.name))
+        .or_else(|| {
+            rule.either_operand
+                .then(|| facts.type_of(&right.span))
+                .flatten()
+                .and_then(|ty| rule.types.get(&ty.name))
+        });
     rule.operators.contains(&operator)
         && range.is_some_and(|range| {
             (!rule.both
@@ -100,7 +146,7 @@ fn reported(node: &SyntaxNode, rule: &BinaryRule, facts: &UnitTypeFacts) -> bool
                 .is_some_and(|ty| rule.types.contains_key(&ty.name)))
                 && outside_range(right, *range)
         })
-        && !(rule.skip_non_negative_constants
+        && !(rule.skips.non_negative_constants
             && non_negative(left, facts)
             && non_negative(right, facts))
 }

@@ -17,3 +17,8 @@ enum Letters: Int {
 enum Folded {
   case apple, Banana, cherry, Aardvark
 }
+
+enum Tag: String {
+  case beta
+  case alpha
+}

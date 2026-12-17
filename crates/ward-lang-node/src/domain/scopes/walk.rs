@@ -7,7 +7,7 @@
 use super::names::{is_shorthand, name_of};
 use crate::domain::syntax::parts;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::scope::{ScopeBuilder, ScopeKind, UnitScopes};
+use ward_analysis_api::domain::scope::{MODULE_ID, ScopeBuilder, ScopeKind, UnitScopes};
 
 const FUNCTIONS: [&str; 10] = [
     "functionDeclaration",
@@ -52,6 +52,8 @@ pub(super) struct Walk {
     pub(super) conditional_scope: Option<usize>,
     /// How many `declare` module or global blocks enclose the node being walked.
     pub(super) ambient: usize,
+    /// The block scopes of the namespaces being walked: what they export is exported.
+    pub(super) namespaces: Vec<usize>,
     imports: Vec<Span>,
 }
 
@@ -64,8 +66,14 @@ impl Walk {
             signature: false,
             conditional_scope: None,
             ambient: 0,
+            namespaces: Vec::new(),
             imports,
         }
+    }
+
+    /// Whether `scope` is one whose `export` declarations leave the unit or its namespace.
+    pub(super) fn exports_from(&self, scope: usize) -> bool {
+        scope == MODULE_ID || self.namespaces.last() == Some(&scope)
     }
 
     pub(super) fn finish(self) -> UnitScopes {

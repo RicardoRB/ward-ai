@@ -1,0 +1,2 @@
+class Plain(str):
+    pass

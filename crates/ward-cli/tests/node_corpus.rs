@@ -5,16 +5,23 @@
 //!
 //! Skipped unless `WARD_CORPUS_GOT` or `WARD_CORPUS_JUICE_SHOP` is set. The corpora are the archives
 //! that `testdata/corpus/fetch-corpora.sh` unpacks into `target/corpus/out`.
-//! `WARD_CORPUS_RULES=a,b` limits a run to those rules, and `WARD_CORPUS_DUMP` prints each place.
+//! `WARD_CORPUS_RULES=a,b` limits a run to those rules (and skips the label check), and `WARD_CORPUS_DUMP` prints each place.
+//! Each run also needs the seeded sample of every rule labelled in `<corpus>-labels.txt`, with the precision of its preset
+//! (`tests/support/precision.rs` of `ward-analysis-engine`).
 #![forbid(unsafe_code)]
 
+#[path = "../../ward-analysis-engine/tests/support/precision.rs"]
+mod precision;
+
+use precision::{found_places, label_problems, limit, read_corpus, rule_line};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_engine::domain::check::is_generated_source;
 use ward_analysis_engine::domain::rule::{OptionValue, RuleDefinition, apply_options};
-use ward_cli::application::analysis::DependencyAdapters;
-use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, bundled_toolkit};
+use ward_cli::application::analysis::{DependencyAdapters, TypeFactsAdapters};
+use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, NodeTypeFactsAdapters, bundled_toolkit};
 
 const SKIPPED_FOLDERS: [&str; 4] = ["target", "build", "dist", "mutants"];
 
@@ -62,22 +69,39 @@ fn units(root: &Path) -> Vec<SourceUnit> {
                 || folders[..folders.len() - 1].iter().any(|folder| SKIPPED_FOLDERS.contains(folder));
             let language = language(&name).filter(|_| !skipped)?;
             let text = fs::read_to_string(path).ok()?;
+            if is_generated_source(&relative, &text) {
+                return None;
+            }
             SourceUnit::new(&relative, language, &text).ok()
         })
         .collect()
 }
 
-/// The places per rule of `rules` over the corpus at `root`.
-fn counts(root: &Path, rules: &[RuleDefinition]) -> BTreeMap<String, usize> {
+/// The places per rule of `rules` over the corpus at `root`, after the labels of `<prefix>-labels.txt` are checked.
+fn counts(root: &Path, rules: &[RuleDefinition], prefix: &str) -> BTreeMap<String, usize> {
     let units = units(root);
     let toolkit = bundled_toolkit();
     let dependencies = NodeDependencyAdapters.for_project(root, &units);
-    let result = toolkit.engine.clone().with_dependencies(dependencies).run(&units, &toolkit.frontends, rules);
+    // The gate gives each frontend the native type facts of the project; without them every typed rule is unknown.
+    let typed = NodeTypeFactsAdapters.for_project(root);
+    let frontends: Vec<_> = toolkit
+        .frontends
+        .iter()
+        .map(|support| typed.iter().find(|(language, _)| *language == support.language()).map_or_else(|| support.clone(), |(_, facts)| support.clone().with_type_facts(facts.clone())))
+        .collect();
+    let result = toolkit.engine.clone().with_dependencies(dependencies).run(&units, &frontends, rules);
     let places: BTreeSet<(String, String, usize)> = result
         .findings()
         .iter()
         .map(|f| (f.rule_id().to_owned(), f.file().unwrap_or_default().to_owned(), f.line().unwrap_or(0)))
         .collect();
+    let (labels, approximations) = read_corpus(&repository().join("testdata/benchmark"), prefix);
+    let (found, low) = found_places(result.findings());
+    rules.iter().for_each(|rule| eprintln!("{}", rule_line(rule, &found, &low, &labels)));
+    if std::env::var_os("WARD_CORPUS_RULES").is_none() {
+        let unmet = label_problems(rules, &found, &low, &labels, &approximations, |_| true);
+        assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
+    }
     let dump = std::env::var_os("WARD_CORPUS_DUMP").is_some();
     let mut counts = BTreeMap::new();
     for (rule, file, line) in places {
@@ -93,12 +117,13 @@ fn counts(root: &Path, rules: &[RuleDefinition]) -> BTreeMap<String, usize> {
 /// The TypeScript and JavaScript rules of the catalog, limited by `WARD_CORPUS_RULES`.
 fn rules() -> Vec<RuleDefinition> {
     let only: Vec<String> = std::env::var("WARD_CORPUS_RULES").map(|v| v.split(',').map(str::to_owned).collect()).unwrap_or_default();
-    bundled_toolkit()
+    let catalog = bundled_toolkit()
         .catalog
         .into_iter()
         .filter(|rule| rule.id().starts_with("ward:typescript/") || rule.id().starts_with("ward:javascript/"))
         .filter(|rule| only.is_empty() || only.iter().any(|id| id == rule.id()))
-        .collect()
+        .collect();
+    limit(catalog)
 }
 
 /// The `rule | findings N` lines of a committed report, rules without findings or not run left out.
@@ -108,7 +133,10 @@ fn reported(name: &str, rules: &[RuleDefinition]) -> BTreeMap<String, usize> {
     text.lines()
         .filter_map(|line| {
             let mut parts = line.split(" | ");
-            let id = parts.next()?.trim().to_owned();
+            let mut id = parts.next()?.trim().to_owned();
+            if id == "security" {
+                id = parts.next()?.trim().to_owned();
+            }
             let count: usize = parts.next()?.trim().strip_prefix("findings ")?.parse().ok()?;
             (count > 0 && ids.contains(id.as_str())).then_some((id, count))
         })
@@ -135,7 +163,7 @@ fn got_gives_the_committed_counts() {
         return;
     }
     let rules = rules();
-    let found = counts(&repository().join("target/corpus/out/got/got-16.2.0"), &rules);
+    let found = counts(&repository().join("target/corpus/out/got/got-16.2.0"), &rules, "got");
     assert_same(&found, &reported("got-report.txt", &rules));
 }
 
@@ -161,7 +189,7 @@ fn juice_shop_gives_the_committed_counts() {
             }
         })
         .collect();
-    let mut found = counts(&repository().join("target/corpus/out/juice/juice-shop-20.4.0"), &rules);
+    let mut found = counts(&repository().join("target/corpus/out/juice/juice-shop-20.4.0"), &rules, "juice-shop");
     let not_analysed = found.remove("syntax").unwrap_or(0);
     let header = fs::read_to_string(repository().join("testdata/benchmark/juice-shop-report.txt")).expect("report");
     assert!(header.contains(&format!("not analysed (syntax errors) {not_analysed}\n")), "{not_analysed} files not analysed");

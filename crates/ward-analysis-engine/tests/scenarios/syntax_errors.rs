@@ -61,7 +61,7 @@ struct PanicsOnBad;
 
 impl ward_analysis_api::domain::port::LanguageFrontend for PanicsOnBad {
     fn parse(&self, unit: &ward_analysis_api::domain::ir::SourceUnit) -> ward_analysis_api::domain::port::ParseResult {
-        assert!(unit.path() != "bad.py", "unexpected tree");
+        assert_ne!(unit.path(), "bad.py", "unexpected tree");
         ward_analysis_api::domain::port::ParseResult { tree: tree(), diagnostics: vec![] }
     }
 }

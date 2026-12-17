@@ -10,3 +10,8 @@ final class Compare {
     return !((java.util.Optional<?>) value).isPresent();
   }
 }
+
+final class QuotedJavaLogicInversion {
+  // return !(a == b);
+  private String quoted = "return !(a == b);";
+}

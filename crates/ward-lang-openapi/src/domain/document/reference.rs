@@ -133,3 +133,14 @@ pub(super) fn decode(text: &str) -> String {
     }
     String::from_utf8_lossy(&out).into_owned()
 }
+
+#[cfg(test)]
+mod array_index_tests {
+    use super::array_index;
+
+    #[test]
+    fn an_array_index_is_zero_or_digits_without_a_leading_zero_up_to_nine() {
+        assert_eq!(["0", "7", "120", "123456789"].map(array_index), [Some(0), Some(7), Some(120), Some(123_456_789)]);
+        assert_eq!(["", "01", "-1", "1a", "1234567890"].map(array_index), [None; 5]);
+    }
+}

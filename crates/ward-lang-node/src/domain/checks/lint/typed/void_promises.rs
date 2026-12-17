@@ -6,18 +6,18 @@ use crate::domain::checks::lint::text::{has_token, last, nodes_of, text_of};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, TypeRef, UnitTypeFacts};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 
 const FUNCTION_DECLARATION: &str = "functionDeclaration";
 const ARROW_FUNCTION: &str = "arrowFunctionDeclaration";
 const FUNCTIONS: [&str; 3] = [FUNCTION_DECLARATION, ARROW_FUNCTION, "anonymousFunction"];
 
-static VOID_ANNOTATION: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new(":\\s*void").expect("the void annotation pattern"));
-static PROMISE_RESULT: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("=>\\s*Promise\\b").expect("the promise result pattern"));
-static VOID_RESULT: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("=>\\s*void$").expect("the void result pattern"));
+static VOID_ANNOTATION: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new(":\\s*void"));
+static PROMISE_RESULT: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("=>\\s*Promise\\b"));
+static VOID_RESULT: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("=>\\s*void$"));
 
 /// Every promise that flows into a void return of the unit.
 pub(super) fn void_promises<'a>(

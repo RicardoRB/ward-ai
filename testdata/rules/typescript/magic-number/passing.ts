@@ -14,3 +14,14 @@ export default {
 };
 export const radix = parseInt(text, 10);
 export const hex = Number.parseInt(text, 16);
+test('answers with a status', () => {
+  expect(respond()).toBe(404);
+});
+describe('group', () => {
+  it('uses sample data', () => {
+    expect(wait(250)).toBe(1500);
+  });
+});
+export type Status = 200 | 404 | 503;
+export type Retry = Array<5>;
+export declare function pick(code: 301 | 302): 3 | 4;

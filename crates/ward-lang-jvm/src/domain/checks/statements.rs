@@ -6,7 +6,7 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{first_descendant, spaced_text, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 
 const STATEMENT: &str = "statement";
 const FOR_CONTROL: &str = "forControl";
@@ -16,8 +16,8 @@ const EXTENDS: &str = "'extends'";
 const DENY: &str = "deny";
 const FIRST_ONLY: &str = "firstOnly";
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).expect("a valid built-in pattern")
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 /// The loop variable of a `for` statement: its name, and whether it is an enhanced `for` variable.
@@ -99,7 +99,13 @@ pub fn array_last_parameter() -> FindBoxed {
                     .into_iter()
                     .rfind(|n| n.kind == "formalParameter")?;
                 let owner = visit.parent();
-                (array.is_match(&text(last)) && !is_main(visit.node, owner))
+                let overrides = visit
+                    .ancestors
+                    .iter()
+                    .rev()
+                    .find(|a| a.kind == "classBodyDeclaration")
+                    .is_some_and(|holder| annotations_of(holder).contains("Override"));
+                (array.is_match(&text(last)) && !is_main(visit.node, owner) && !overrides)
                     .then(|| Hit::with(last.span, spaced_text(last).replace(" [ ]", "[]")))
             })
             .collect()
@@ -239,7 +245,7 @@ fn init_names(control: &SyntaxNode) -> BTreeSet<String> {
         .collect()
 }
 
-fn updated_names(control: &SyntaxNode, write: &JavaRegex) -> Vec<String> {
+fn updated_names(control: &SyntaxNode, write: &Builtin) -> Vec<String> {
     let Some(list) = control
         .children
         .last()

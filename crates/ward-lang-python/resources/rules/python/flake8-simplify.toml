@@ -10,7 +10,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["comparison", "for_stmt"]
-text = "^for\\w+in[\\w.]+\\.keys\\(\\):|^(?!for\\w+in[\\w.]+\\.keys\\(\\):)[^:]*in[\\w.]+\\.keys\\(\\)"
+shape = [
+  "(comparison .. (| (comp_op 'in') (comp_op 'not' 'in')) (atom_expr name (trailer '.' _)* (trailer '.' #keys) (trailer '(' ')')) ..)",
+  "(for_stmt 'for' _ 'in' (atom_expr name (trailer '.' _)* (trailer '.' #keys) (trailer '(' ')')) ':' ..)",
+]
 message = "dict.keys() used for membership or iteration; use the dict itself"
 '''
 
@@ -24,8 +27,11 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
-text = "^([\\\"'][^\\\"']*[\\\"']|\\d+)=="
-message = "literal on the left of ==; put the variable first"
+shape = [
+  "(comparison STRING/^[\"'][^\"']*[\"']$/ (comp_op '=='|'!='|'<'|'<='|'>'|'>=') (! (| STRING NUMBER)))",
+  "(comparison NUMBER/^\\d+$/ (comp_op '=='|'!='|'<'|'<='|'>'|'>=') (! (| STRING NUMBER)))",
+]
+message = "literal on the left of a comparison; put the variable first"
 '''
 
 [[rules]]
@@ -38,7 +44,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^[\\\"'][^\\\"']*[\\\"']\\.split\\([\\\"'][^\\\"']*[\\\"']\\)$"
+shape = [
+  "(atom_expr STRING/^[\"'][^\"']*[\"']$/ (trailer '.' #split) (trailer '(' STRING/^[\"'][^\"']*[\"']$/ ')'))",
+]
 message = "split of a literal string with a literal separator; write the list"
 '''
 
@@ -52,7 +60,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "\\.get\\([^,()]+,None\\)"
+shape = [
+  "(atom_expr .. (trailer '.' #get) (trailer '(' (arglist _ ',' 'None') ')') ..)",
+]
 message = "dict.get() with a None default; drop the default"
 '''
 
@@ -66,7 +76,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^zip\\((\\w+)\\.keys\\(\\),\\1\\.values\\(\\)\\)"
+shape = [
+  "(atom_expr #zip (trailer '(' (arglist (atom_expr $d (trailer '.' #keys) (trailer '(' ')')) ',' (atom_expr $d (trailer '.' #values) (trailer '(' ')'))) ')') ..)",
+]
 message = "zip of keys and values; iterate over items()"
 '''
 

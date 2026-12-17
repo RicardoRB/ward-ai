@@ -38,14 +38,7 @@ impl SwiftSetup {
         if !self.xcode.mac_os() {
             return vec!["Ward sets up Swift projects on macOS only; run ward init on a Mac with Xcode 26.0 or newer.".to_owned()];
         }
-        let mut problems: Vec<String> = match self.xcode.xcode_version() {
-            None => vec!["Ward cannot read the selected Xcode version; select Xcode 26.0 or newer with xcode-select.".to_owned()],
-            Some(version) => xcode_incompatibility(&version).into_iter().collect(),
-        };
-        if project.build_tool == BuildTool::Xcode && project.root.join("Podfile").is_file() {
-            problems.push("Ward does not set up CocoaPods projects; move the dependencies to Swift Package Manager to use Ward with this project.".to_owned());
-        }
-        problems
+        mac_problems(self.xcode.xcode_version(), project)
     }
 
     fn read_target(&self, project: &Project) -> Result<XcodeTarget, String> {
@@ -120,6 +113,18 @@ fn shared_schemes(root: &Path) -> Result<Vec<String>, String> {
 }
 
 /// Whether every `SDKROOT` of the first Xcode project is macOS.
+/// What stops init on a Mac: the selected Xcode version, read or not, and a CocoaPods project.
+fn mac_problems(xcode_version: Option<String>, project: &Project) -> Vec<String> {
+    let mut problems: Vec<String> = match xcode_version {
+        None => vec!["Ward cannot read the selected Xcode version; select Xcode 26.0 or newer with xcode-select.".to_owned()],
+        Some(version) => xcode_incompatibility(&version).into_iter().collect(),
+    };
+    if project.build_tool == BuildTool::Xcode && project.root.join("Podfile").is_file() {
+        problems.push("Ward does not set up CocoaPods projects; move the dependencies to Swift Package Manager to use Ward with this project.".to_owned());
+    }
+    problems
+}
+
 fn mac_os_only(root: &Path) -> Result<bool, String> {
     let project = named(root, ".xcodeproj")?.into_iter().next().ok_or_else(no_xcode)?;
     let file = root.join(project).join("project.pbxproj");
@@ -195,6 +200,23 @@ impl ToolchainSetup for SwiftSetup {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_mac_needs_a_readable_xcode_26_and_no_cocoapods() {
+        use crate::domain::project::{Framework, Language};
+        let root = std::env::temp_dir().join(format!("ward-swift-problems-{}", std::process::id()));
+        fs::create_dir_all(&root).expect("create");
+        let xcode = Project::new(root.clone(), Language::Swift, BuildTool::Xcode, Framework::None);
+        let package = Project::new(root.clone(), Language::Swift, BuildTool::SwiftPm, Framework::None);
+        assert_eq!(mac_problems(Some("26.1".into()), &xcode), Vec::<String>::new());
+        assert_eq!(mac_problems(None, &xcode), ["Ward cannot read the selected Xcode version; select Xcode 26.0 or newer with xcode-select."]);
+        assert_eq!(mac_problems(Some("25.4".into()), &xcode), ["Xcode 25.4 is INCOMPATIBLE; Ward needs Xcode 26.0 or newer."]);
+        fs::write(root.join("Podfile"), "").expect("write");
+        assert_eq!(mac_problems(Some("26.1".into()), &xcode).len(), 1);
+        assert!(mac_problems(Some("26.1".into()), &xcode)[0].starts_with("Ward does not set up CocoaPods projects"));
+        assert_eq!(mac_problems(Some("26.1".into()), &package), Vec::<String>::new());
+        fs::remove_dir_all(&root).expect("remove");
+    }
 
     #[test]
     fn one_shared_scheme_is_the_one_init_uses() {

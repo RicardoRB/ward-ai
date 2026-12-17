@@ -56,7 +56,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^void(?<m>onCreate|onAttach|onReceive)\(.*\)\{.*super\.\k<m>\(.*(?:AndroidInjection|AndroidSupportInjection)\.inject\('
+shape = [
+  "(methodDeclaration (typeTypeOrVoid 'void') $m#onCreate|onAttach|onReceive (formalParameters ..) .. (methodBody (block '{' .. (blockStatement (^ (expression 'super' '.' (methodCall $m ..)))) .. (blockStatement (^ (expression #AndroidInjection|AndroidSupportInjection '.' (methodCall #inject ..)))) .. '}')))",
+]
 message = "inject the members before calling super; super may use the members that are still unset"
 '''
 

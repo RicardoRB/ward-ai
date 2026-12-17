@@ -15,3 +15,8 @@ class Passing {
   void go() {
   }
 }
+
+final class QuotedJavaUnnecessaryBlock {
+  // {
+  private String quoted = "{";
+}

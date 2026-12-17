@@ -172,6 +172,15 @@ impl GateOption {
     }
 }
 
+/// What init writes for the coding agents.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AgentFiles {
+    /// Whether init writes the gates' rules into a Ward-owned section of `AGENTS.md`.
+    pub rules: bool,
+    /// Whether the integrations install the prompt hook.
+    pub prompt_hook: bool,
+}
+
 /// The answers of one init run.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InitSelection {
@@ -181,13 +190,12 @@ pub struct InitSelection {
     pub architecture: String,
     /// Whether init installs the quality hooks where Git runs them.
     pub quality_hooks: bool,
-    /// Whether init writes the gates' rules into a Ward-owned section of `AGENTS.md`.
-    pub agent_rules: bool,
     /// The CI provider whose workflow init writes, if any.
     pub ci: Option<String>,
     /// Whether the user chose the style, so init writes `ward-architecture.toml` once.
     pub architecture_chosen: bool,
-    pub prompt_hook: bool,
+    /// What init writes for the coding agents.
+    pub agent_files: AgentFiles,
     /// Whether a workspace member's script that runs another command is replaced.
     pub replace_scripts: bool,
 }
@@ -202,7 +210,7 @@ pub fn layers(style: &str, fastapi: bool) -> (Vec<String>, Vec<String>) {
         "clean" => (&["domain", "core"], &["controller", "adapter", "infrastructure"]),
         _ => (&["controller"], &["repository"]),
     };
-    let names = |base: &[&str], extra: &[&str]| -> Vec<String> { base.iter().chain(if fastapi { extra.iter() } else { [].iter() }).map(|name| (*name).to_owned()).collect() };
+    let names = |base: &[&str], extra: &[&str]| -> Vec<String> { base.iter().chain(extra.iter().filter(|_| fastapi)).map(|name| (*name).to_owned()).collect() };
     (names(from, &["routers", "api", "endpoints"]), names(forbidden, &["repositories", "crud"]))
 }
 

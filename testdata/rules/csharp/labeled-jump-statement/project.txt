@@ -1,0 +1,2 @@
+target=net10.0
+lang=15

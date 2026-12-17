@@ -1,0 +1,5 @@
+namespace Acme;
+
+class Store
+{
+}

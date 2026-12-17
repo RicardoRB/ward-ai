@@ -79,3 +79,52 @@ reason = "a SyntaxError in CPython; Ward reports unparsable files itself"
 rules = [
   "PLE0115",
 ]
+
+[[group]]
+reason = "checks a type stub (.pyi) file, and Ward analyses .py sources only"
+rules = [
+  "PYI002",
+  "PYI003",
+  "PYI004",
+  "PYI005",
+  "PYI006",
+  "PYI007",
+  "PYI008",
+  "PYI009",
+  "PYI010",
+  "PYI011",
+  "PYI014",
+  "PYI015",
+  "PYI017",
+  "PYI020",
+  "PYI021",
+  "PYI029",
+  "PYI035",
+  "PYI044",
+  "PYI048",
+  "PYI050",
+  "PYI052",
+  "PYI066",
+]
+
+[[group]]
+reason = "applies to stub files (.pyi) only, and Ward analyses .py source files"
+rules = [
+  "PYI001",
+  "PYI053",
+  "PYI054",
+]
+
+[[group]]
+reason = "reads the executable permission bit of the file, which Ward's analysis of the source text does not see"
+rules = [
+  "EXE001",
+  "EXE002",
+]
+
+[[group]]
+reason = "reads the configuration files of the tool itself (the project metadata and the rule selection), not source code; Ward validates its own ward-rules.toml with a schema and the build files with the build-policy gate"
+rules = [
+  "RUF200",
+  "RUF201",
+]

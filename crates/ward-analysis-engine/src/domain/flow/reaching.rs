@@ -48,15 +48,21 @@ impl ReachingDefinitions {
         let mut overwritten = BTreeSet::new();
         for block in graph.blocks() {
             let mut current = entries[block.id].clone();
-            for site in sites(block) {
+            let block_sites = sites(block);
+            for (position, site) in block_sites.iter().enumerate() {
+                let site = site.clone();
                 if is_write(&site.access) {
                     let before = writes.reaching(&current, &site);
-                    overwritten.extend(
-                        before
-                            .iter()
-                            .filter(|earlier| earlier.key() != site.key())
-                            .map(AccessSite::key),
-                    );
+                    // A write that a read of the same span follows only narrows the value a guard
+                    // proved; it hides no earlier write from the code.
+                    if !narrows(&block_sites, position) {
+                        overwritten.extend(
+                            before
+                                .iter()
+                                .filter(|earlier| earlier.key() != site.key())
+                                .map(AccessSite::key),
+                        );
+                    }
                     reaching.insert(site.key(), before);
                     writes.apply(&mut current, &site);
                 } else if is_read(&site.access) {
@@ -109,6 +115,17 @@ fn sites(block: &BasicBlock) -> Vec<AccessSite> {
             access: access.clone(),
         })
         .collect()
+}
+
+/// Whether the write at `position` is a clean write: the read that follows it names the same
+/// variable at the same span, as no source write does.
+fn narrows(block: &[AccessSite], position: usize) -> bool {
+    let write = &block[position].access;
+    block.get(position + 1).is_some_and(|next| {
+        next.access.kind == AccessKind::Read
+            && next.access.span == write.span
+            && next.access.declaration == write.declaration
+    })
 }
 
 fn is_write(access: &VariableAccess) -> bool {

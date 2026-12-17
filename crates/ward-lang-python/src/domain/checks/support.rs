@@ -1,8 +1,8 @@
 //! What every Python check shares: a place found in a tree, and the check built around a finder.
 use std::sync::LazyLock;
-use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{FlowView, RuleCheck, ScopeView, UnitViews};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// A place a check found; `{value}` in the rule message becomes `value`.
@@ -44,13 +44,24 @@ pub type FindBoxed = Box<dyn Fn(&SyntaxNode, &SourceUnit) -> Vec<Hit> + Send + S
 pub struct FindCheck {
     message: String,
     find: FindBoxed,
+    certainty: Certainty,
 }
 
 impl FindCheck {
     /// A check with the message of the rule.
     #[must_use]
     pub fn new(message: String, find: FindBoxed) -> Self {
-        Self { message, find }
+        Self {
+            message,
+            find,
+            certainty: Certainty::High,
+        }
+    }
+
+    /// The same check, reporting each finding with `certainty`.
+    #[must_use]
+    pub fn with_certainty(self, certainty: Certainty) -> Self {
+        Self { certainty, ..self }
     }
 }
 
@@ -65,6 +76,7 @@ impl RuleCheck for FindCheck {
                         .replace("{value}", &hit.value)
                         .replace("{method}", &hit.value),
                 )
+                .with_certainty(self.certainty)
             })
             .collect()
     }
@@ -72,15 +84,14 @@ impl RuleCheck for FindCheck {
 
 /// A pattern written for `java.util.regex`, compiled once.
 ///
-/// # Panics
-/// Panics when the pattern is invalid, which is a mistake in the source, not in a rule.
+/// A pattern that does not compile matches nothing and is logged.
 #[must_use]
-pub fn java_pattern(pattern: &str) -> JavaRegex {
-    JavaRegex::new(pattern).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+pub fn java_pattern(pattern: &str) -> Builtin {
+    Builtin::new(pattern)
 }
 
 /// A lazily compiled built-in pattern.
-pub type Pattern = LazyLock<JavaRegex>;
+pub type Pattern = LazyLock<Builtin>;
 
 /// A boxed finder that reads the scopes of the unit.
 pub type ScopedBoxed = Box<dyn Fn(&SyntaxNode, &ScopeView) -> Vec<Hit> + Send + Sync>;
@@ -93,13 +104,20 @@ pub type UnitScopedBoxed =
 pub struct ScopedCheck {
     message: String,
     find: UnitScopedBoxed,
+    certainty: Certainty,
 }
 
 impl ScopedCheck {
     /// A check with the message of the rule.
     #[must_use]
     pub fn new(message: String, find: UnitScopedBoxed) -> Self {
-        Self { message, find }
+        Self { message, find, certainty: Certainty::High }
+    }
+
+    /// The same check, reporting each finding with `certainty`.
+    #[must_use]
+    pub fn with_certainty(self, certainty: Certainty) -> Self {
+        Self { certainty, ..self }
     }
 
     /// A check whose finder does not need the unit.
@@ -126,7 +144,10 @@ impl RuleCheck for ScopedCheck {
         };
         (self.find)(root, unit, view)
             .into_iter()
-            .map(|hit| RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value)))
+            .map(|hit| {
+                RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value))
+                    .with_certainty(self.certainty)
+            })
             .collect()
     }
 }

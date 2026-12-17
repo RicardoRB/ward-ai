@@ -10,4 +10,6 @@ final class Reader {
   }
 
   void load() throws IOException {}
+  String wardText24 = "catch (Exception e) { throw e; }";
+  // catch (Exception e) { throw e; }
 }

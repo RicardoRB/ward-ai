@@ -1,6 +1,7 @@
 //! The summary of a Kotlin file: its package and imports, the types and top-level members it
 //! declares (with the file facade class when it has top-level members), and the names it reads.
-use super::names::{children, dotted, qualify, segments, text_of};
+use super::names::{add_external_candidates, children, dotted, qualify, segments, text_of};
+use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{FileSummary, Reference, SourceUnit, Span, Symbol, SyntaxNode};
 use ward_analysis_api::domain::port::FileSummarizer;
 
@@ -19,7 +20,7 @@ impl FileSummarizer for KotlinFileSummarizer {
         if unit.path().ends_with(".kts") {
             return FileSummary::declarations(unit.path(), Vec::new(), Vec::new(), Vec::new());
         }
-        let mut scan = Scan { path: unit.path(), declared: Vec::new(), references: Vec::new(), top_level_members: false };
+        let mut scan = Scan { path: unit.path(), declared: Vec::new(), references: Vec::new(), locals: HashSet::new(), top_level_members: false };
         scan.scan(tree)
     }
 }
@@ -36,6 +37,7 @@ struct Scan<'a> {
     path: &'a str,
     declared: Vec<Symbol>,
     references: Vec<Reference>,
+    locals: HashSet<String>,
     top_level_members: bool,
 }
 
@@ -48,6 +50,7 @@ impl Scan<'_> {
         if self.top_level_members {
             self.declared.push(symbol(qualify(&package, &facade_name(root, self.path)), root.span));
         }
+        add_external_candidates(&mut self.references, &self.locals, &self.declared);
         FileSummary::declarations(self.path, self.declared.clone(), std::mem::take(&mut self.references), std::mem::take(&mut self.declared))
     }
 
@@ -123,6 +126,9 @@ impl Scan<'_> {
     }
 
     fn visit(&mut self, node: &SyntaxNode) {
+        if ["variableDeclaration", "parameter", "classParameter"].contains(&node.kind.as_str()) {
+            self.locals.extend(children(node, "simpleIdentifier").next().map(dotted));
+        }
         if node.kind == "postfixUnaryExpression" {
             self.postfix(node, true);
             return;

@@ -22,17 +22,17 @@ fn compile(pattern: &str) -> Option<Regex> {
     Regex::new(&ascii).ok()
 }
 
-fn looking_at(pattern: &Option<Regex>, scope: &Scope, unit: &SourceUnit) -> bool {
+fn looking_at(pattern: Option<&Regex>, scope: &Scope, unit: &SourceUnit) -> bool {
     let text = unit.text();
     let start = utf8_offset(text, scope.span.start_offset());
-    start <= text.len() && pattern.as_ref().is_some_and(|pattern| pattern.is_match(&text[start..]))
+    start <= text.len() && pattern.is_some_and(|pattern| pattern.is_match(&text[start..]))
 }
 
 /// Whether the function's declaration starts with a keyword and no attribute, for
 /// `swift-unused-parameter`.
 #[must_use]
 pub fn plain_function(function: &Scope, unit: &SourceUnit) -> bool {
-    looking_at(&PLAIN_FUNCTION, function, unit)
+    looking_at(PLAIN_FUNCTION.as_ref(), function, unit)
 }
 
 /// `swift-unused-closure-parameter`: a closure parameter that is never read and not named `_…`.
@@ -78,16 +78,18 @@ impl RuleCheck for HiddenField {
         Vec::new()
     }
 
-    fn matches_viewed(&self, _root: &SyntaxNode, unit: &SourceUnit, views: &UnitViews) -> Vec<RuleMatch> {
+    fn matches_viewed(&self, root: &SyntaxNode, unit: &SourceUnit, views: &UnitViews) -> Vec<RuleMatch> {
         let Some(view) = &views.scopes else {
             return Vec::new();
         };
         let scopes = view.scopes();
+        let statics = static_members(root);
         let mut found: Vec<RuleMatch> = scopes
             .scopes()
             .iter()
             .filter(|scope| matches!(scope.kind, ScopeKind::Function | ScopeKind::Block))
             .flat_map(|scope| scope.bindings.iter().filter(move |binding| hides(binding, scope, scopes, unit)))
+            .filter(|binding| !statics.iter().any(|(start, end)| (*start..*end).contains(&binding.declaration.start_offset())))
             .map(|binding| RuleMatch::at(binding.declaration, self.message.replace("{value}", &binding.name)))
             .collect();
         found.sort_by_key(|found| found.span.map(|span| span.start_offset()));
@@ -95,10 +97,23 @@ impl RuleCheck for HiddenField {
     }
 }
 
+/// The offsets of the `static` and `class` members: no instance property is in scope there, so
+/// nothing a local or parameter of theirs is named like is hidden.
+fn static_members(root: &SyntaxNode) -> Vec<(usize, usize)> {
+    [("function_declaration", "function_head"), ("variable_declaration", "variable_declaration_head")]
+        .into_iter()
+        .flat_map(|(kind, head)| descendants(root, kind).into_iter().map(move |node| (node, head)))
+        .filter(|(node, head)| {
+            node.children.iter().find(|child| child.kind == *head).is_some_and(|head| has_token(head, "static") || has_token(head, "class"))
+        })
+        .map(|(node, _)| (node.span.start_offset(), node.span.end_offset()))
+        .collect()
+}
+
 fn hides(binding: &Binding, scope: &Scope, scopes: &UnitScopes, unit: &SourceUnit) -> bool {
     let parameter = binding.kind == BindingKind::Parameter;
     let local = parameter || matches!(binding.kind, BindingKind::Variable | BindingKind::Constant);
-    let initializer = scope.kind == ScopeKind::Function && looking_at(&INITIALIZER, scope, unit);
+    let initializer = scope.kind == ScopeKind::Function && looking_at(INITIALIZER.as_ref(), scope, unit);
     local && !(parameter && initializer) && has_member(scope, &binding.name, scopes)
 }
 

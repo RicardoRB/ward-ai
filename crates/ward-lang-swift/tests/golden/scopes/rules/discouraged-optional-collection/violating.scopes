@@ -1,6 +1,28 @@
 module
   constant names @1:5
   constant ages @2:5
+  class Plain @3:13
+  class Delegate @7:13
+  function free @11:6
+  class Loader @12:8
+  class @3:1
+    function run @4:8
+    variable tags @5:7
+    function @4:3
+      parameter names @4:12
+      block @4:30
+  class @7:1 open
+    variable options @8:7
+    function run @9:8
+    function @9:3
+      block @9:24
+  function @11:1
+    parameter items @11:11
+    block @11:31
+  class @12:1 open
+    function @13:3
+      parameter tags @13:8
+      block @13:28
 references
   1:5 names write -> module constant names @1:5
   2:5 ages write -> module constant ages @2:5

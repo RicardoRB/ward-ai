@@ -1,10 +1,10 @@
 //! Lazy initialization, loops whose condition cannot change, and private lambda fields.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::holder_modifiers;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, leaf_text, leaves, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const ASSIGNMENTS: [&str; 14] = [
     "=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", ">>>=", "++", "--",
@@ -15,8 +15,8 @@ const STEPS: [&str; 2] = ["++", "--"];
 const SEPARATORS_BEFORE_UPDATE: usize = 2;
 const DECLARATION_AND_ONE_USE: usize = 2;
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 // ---- lazy-initialization ----

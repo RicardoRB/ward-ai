@@ -154,7 +154,7 @@ impl WorkLimit {
                         .ok()
                 })
                 .collect();
-            handles.into_iter().filter_map(|handle| handle.join().err()).next()
+            handles.into_iter().find_map(|handle| handle.join().err())
         });
         match failure {
             Some(payload) => Err(payload),

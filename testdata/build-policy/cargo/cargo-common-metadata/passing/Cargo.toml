@@ -1,0 +1,19 @@
+[package]
+name = "sample"
+version = "0.1.0"
+edition = "2021"
+description = "A sample crate"
+license-file = "LICENSE"
+repository = "https://example.com/sample"
+keywords = ["sample"]
+categories = ["development-tools"]
+
+[workspace]
+members = ["inherited", "private"]
+
+[workspace.package]
+description = "Shared description"
+license = "MIT"
+repository = "https://example.com/sample"
+keywords = ["sample"]
+categories = ["development-tools"]

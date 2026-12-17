@@ -1,14 +1,14 @@
 //! The distinct types a class depends on, by simple name, through the node kinds the rule names:
 //! instantiated types for data abstraction coupling, or every referenced type for fan-out
-//! complexity. The members of a nested type belong to that type. The class itself and the type
-//! arguments of a generic type do not count.
+//! complexity. The members of a nested type belong to that type. The class itself, the types it
+//! declares inside itself and the type arguments of a generic type do not count.
 //!
 //! With [`Counting::Declarations`] it counts instead the distinct types of the fields, local
 //! variables, parameters, loop variables, resources and return types of the class; a
 //! parameterized type counts as written, and primitives and `java.lang` types do not count.
 use super::jnodes::name;
 use super::jsyntax::TYPE_KINDS;
-use super::support::{FindBoxed, Hit};
+use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -117,6 +117,12 @@ pub fn class_coupling(coupling: Coupling) -> FindBoxed {
                     Counting::References => collect(visit.node, &coupling, &mut types),
                 }
                 types.remove(&name(visit.node));
+                for nested in all_descendants(visit.node)
+                    .into_iter()
+                    .filter(|n| TYPE_KINDS.contains(&n.kind.as_str()))
+                {
+                    types.remove(&name(nested));
+                }
                 (types.len() > coupling.max)
                     .then(|| Hit::with(visit.node.span, types.len().to_string()))
             })

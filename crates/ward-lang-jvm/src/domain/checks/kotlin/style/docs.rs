@@ -11,16 +11,6 @@ const FUNCTION: &str = "functionDeclaration";
 const TYPES: [&str; 2] = ["classDeclaration", "objectDeclaration"];
 const RETURN_TAG: &str = "@return";
 const MEMBER_PARENTS: [&str; 2] = ["classMemberDeclaration", "topLevelObject"];
-const TEST_SOURCE_SETS: [&str; 8] = [
-    "test",
-    "androidTest",
-    "commonTest",
-    "jvmTest",
-    "androidUnitTest",
-    "androidInstrumentedTest",
-    "jsTest",
-    "iosTest",
-];
 
 /// Each KDoc comment that is not followed by a declaration or a file header, as Checkstyle's
 /// InvalidJavadocPosition reports Javadoc in such places.
@@ -99,7 +89,7 @@ fn ends_in_word(name: &str) -> bool {
     name.chars().last().is_some_and(is_word)
 }
 
-fn parameter_names(function: &SyntaxNode) -> Vec<&str> {
+pub(super) fn parameter_names(function: &SyntaxNode) -> Vec<&str> {
     children_of(function, "functionValueParameters")
         .into_iter()
         .flat_map(|list| children_of(list, "functionValueParameter"))
@@ -125,6 +115,25 @@ pub fn undocumented_property(
     undocumented(root, unit, message, "propertyDeclaration")
 }
 
+/// Each property of a class or a file that has no KDoc comment, whatever its visibility, unless
+/// it overrides one; local properties are left alone.
+#[must_use]
+pub fn undocumented_member_property(root: &SyntaxNode, unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
+    if is_test_source(unit.path()) {
+        return Vec::new();
+    }
+    let docs = KotlinDocs::new(root);
+    visits_of(root, "propertyDeclaration")
+        .into_iter()
+        .filter(|visit| {
+            visit.parent().is_some_and(|parent| MEMBER_PARENTS.contains(&parent.kind.as_str()))
+                && has_no_modifier(visit.node, &["override", "actual"])
+                && docs.documenting(visit.node).is_none()
+        })
+        .map(|visit| RuleMatch::at(visit.node.span, message))
+        .collect()
+}
+
 /// Each public function that has no KDoc comment, outside the test source sets.
 #[must_use]
 pub fn undocumented_function(
@@ -144,18 +153,25 @@ fn undocumented(root: &SyntaxNode, unit: &SourceUnit, message: &str, kind: &str)
     let docs = KotlinDocs::new(root);
     visits_of(root, kind)
         .into_iter()
-        .filter(|visit| is_public_member(visit) && docs.documenting(visit.node).is_none())
+        .filter(|visit| {
+            is_public_member(visit)
+                // a test or benchmark is named for what it checks
+                &&has_no_modifier(visit.node, &["@Test", "@Benchmark"])
+                && docs.documenting(visit.node).is_none()
+        })
         .map(|visit| RuleMatch::at(visit.node.span, message))
         .collect()
 }
 
-/// A source set directory sits right under `src`, as in `src/test/kotlin`.
+/// A test source set: a directory named `test` or `<set>Test` (`commonTest`, `nativeTest`), as in
+/// `src/test/kotlin`, `src/jvmTest/kotlin` and the module layout `jsTest/src/...`.
 fn is_test_source(path: &str) -> bool {
     let normalized = path.replace('\\', "/");
-    let segments: Vec<&str> = normalized.split('/').collect();
-    segments
-        .windows(2)
-        .any(|pair| pair[0] == "src" && TEST_SOURCE_SETS.contains(&pair[1]))
+    let mut segments: Vec<&str> = normalized.split('/').collect();
+    segments.pop();
+    segments.iter().any(|segment| {
+        *segment == "test" || segment.strip_suffix("Test").is_some_and(|set| set.starts_with(|c: char| c.is_ascii_lowercase()))
+    })
 }
 
 fn is_public_member(visit: &Visit) -> bool {
@@ -163,10 +179,35 @@ fn is_public_member(visit: &Visit) -> bool {
         .parent()
         .is_some_and(|parent| MEMBER_PARENTS.contains(&parent.kind.as_str()))
         && is_public(visit.node)
-        && has_no_modifier(visit.node, &["override"])
+        && has_no_modifier(visit.node, &["override", "actual"])
         && visit
         .ancestors
         .iter()
         .filter(|ancestor| TYPES.contains(&ancestor.kind.as_str()))
         .all(|ancestor| is_public(ancestor))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_test_source;
+
+    #[test]
+    fn a_test_source_set_directory_is_recognised_wherever_it_sits() {
+        for path in [
+            "core/src/test/kotlin/A.kt",
+            "mod/commonTest/src/kotlinx/A.kt",
+            "mod/jsTest/src/A.kt",
+            "okio/src/nativeTest/kotlin/A.kt",
+            "guide/test/A.kt",
+        ] {
+            assert!(is_test_source(path), "{path}");
+        }
+    }
+
+    #[test]
+    fn main_sources_and_test_named_files_are_not_test_sources() {
+        for path in ["core/src/commonMain/kotlin/A.kt", "src/main/kotlin/LatestTest.kt", "src/Test/kotlin/A.kt", "contest/src/A.kt"] {
+            assert!(!is_test_source(path), "{path}");
+        }
+    }
 }

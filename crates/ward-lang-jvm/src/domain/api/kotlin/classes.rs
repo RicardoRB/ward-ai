@@ -7,6 +7,7 @@ use super::super::syntax::{child, children, find, has_token, text};
 use super::members::{Members, location, parameter, parameters_of};
 use super::types::{Modifiers, Refs, declare, named_class, type_parameter_names, unit};
 use ward_analysis_api::domain::api::{
+    ApiModifier, ApiModifiers,
     ApiMember, ApiMemberKind, ApiParameter, ApiType, ApiTypeKind, ApiTypeRef, ApiVisibility,
 };
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -208,11 +209,7 @@ impl Constructors<'_, '_, '_> {
             kind: ApiMemberKind::Constructor,
             name: ApiMember::CONSTRUCTOR.to_owned(),
             visibility,
-            is_static: false,
-            is_final: false,
-            is_abstract: false,
-            is_default: false,
-            is_varargs: false,
+            modifiers: ApiModifiers::default(),
             type_parameters: Vec::new(),
             parameters,
             type_ref: unit(),
@@ -253,11 +250,8 @@ impl Constructors<'_, '_, '_> {
             kind: ApiMemberKind::Method,
             name,
             visibility: ApiVisibility::Public,
-            is_static: false,
-            is_final: true,
-            is_abstract: false,
-            is_default: false,
-            is_varargs: false,
+            modifiers: ApiModifiers::default()
+                .with(ApiModifier::Final, true),
             type_parameters: Vec::new(),
             parameters,
             type_ref,
@@ -275,11 +269,9 @@ impl Constructors<'_, '_, '_> {
                 kind: ApiMemberKind::Field,
                 name: child(entry, NAME).map(text).unwrap_or_default(),
                 visibility: ApiVisibility::Public,
-                is_static: true,
-                is_final: true,
-                is_abstract: false,
-                is_default: false,
-                is_varargs: false,
+                modifiers: ApiModifiers::default()
+                    .with(ApiModifier::Static, true)
+                    .with(ApiModifier::Final, true),
                 type_parameters: Vec::new(),
                 parameters: Vec::new(),
                 type_ref: named_class(binary),

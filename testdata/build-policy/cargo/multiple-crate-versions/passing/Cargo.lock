@@ -1,0 +1,27 @@
+version = 3
+
+[[package]]
+name = "left"
+version = "1.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "right"
+version = "1.0.0"
+dependencies = [
+ "shared",
+]
+
+[[package]]
+name = "sample"
+version = "0.1.0"
+dependencies = [
+ "left",
+ "right",
+]
+
+[[package]]
+name = "shared"
+version = "1.2.0"

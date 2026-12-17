@@ -1,0 +1,8 @@
+# Cost of Ward on the JavaScript corpus of typescript_javascript_corpus.rs (#1033). Hand-written from one measured run; no test compares it.
+# Measured 2026-12-11 with a debug (test profile) build of this branch, on an Apple M4 with 10 cores and 32 GB where other
+# sessions were also building (1-minute load average between 5 and 9), so the wall time is an upper bound and a release build is faster.
+# Rule set: preset strict, language javascript, plus every JavaScript security rule, default options; the rule engine as the test
+# runs it (no project-wide checks, no cache), over 2 projects: 408 .js files (express 141, fastify 267), none left unanalysed.
+#
+# run | wall time (test, after the build)
+# the_javascript_corpora_give_the_committed_report | 165 s

@@ -90,3 +90,63 @@ receiver = "java.lang.Math"
 kind = "call"
 name = "abs"
 receiver = "java.lang.Math"
+
+
+# Text that a hexadecimal or Base64 encoder writes holds digits, letters and a few symbols, never a
+# carriage return or a line feed: Hex, HexFormat, Integer.toHexString and the basic and URL-safe
+# Base64 encoders. The MIME encoder breaks its lines with CRLF and is not listed.
+
+[[sanitizers]]
+kind = "call"
+name = "encodeHexString"
+receiver = "org.apache.commons.codec.binary.Hex"
+
+[[sanitizers]]
+kind = "call"
+name = "encodeHex"
+receiver = "org.apache.commons.codec.binary.Hex"
+
+[[sanitizers]]
+kind = "call"
+name = "encode"
+receiver = "org.springframework.security.crypto.codec.Hex"
+
+[[sanitizers]]
+kind = "call"
+name = "formatHex"
+receiver = "java.util.HexFormat"
+
+[[sanitizers]]
+kind = "call"
+name = "toHexString"
+receiver = "java.lang.Integer"
+
+[[sanitizers]]
+kind = "call"
+name = "toHexString"
+receiver = "java.lang.Long"
+
+[[sanitizers]]
+kind = "call"
+name = "encodeToString"
+qualifier = "*Base64.getEncoder()"
+
+[[sanitizers]]
+kind = "call"
+name = "encodeToString"
+qualifier = "*Base64.getUrlEncoder()"
+
+[[sanitizers]]
+kind = "call"
+name = "encode"
+qualifier = "*Base64.getEncoder()"
+
+[[sanitizers]]
+kind = "call"
+name = "encode"
+qualifier = "*Base64.getUrlEncoder()"
+
+[[sanitizers]]
+kind = "call"
+name = "formatHex"
+qualifier = "*HexFormat.of()"

@@ -8,3 +8,9 @@ graph convert(2)
 B0 [expression@13] -> B1
   p:value p:clamped r:value
 B1 [exit]
+== around(1)
+graph around(1)
+B0 [expression@18] -> B1
+  p:closure r:closure
+  s:call closure(0)
+B1 [exit]

@@ -3,7 +3,7 @@
 mod notice;
 mod toolchains;
 
-pub use notice::{UpdateHost, UpdateNotice};
+pub use notice::{Platform, UpdateHost, UpdateNotice};
 
 use crate::application::agent::AgentIntegration;
 use crate::application::rules::RulesService;
@@ -31,12 +31,12 @@ pub struct DoctorService {
     detector: Rc<dyn ProjectInspection>,
     environment: Box<dyn EnvironmentInspection>,
     configurations: Box<dyn ConfigurationReader>,
-    integrations: Rc<Vec<Box<dyn AgentIntegration>>>,
+    integrations: Rc<[Box<dyn AgentIntegration>]>,
     toolchains: ToolchainPorts,
 }
 
 impl DoctorService {
-    pub fn new(detector: Rc<dyn ProjectInspection>, environment: Box<dyn EnvironmentInspection>, configurations: Box<dyn ConfigurationReader>, integrations: Rc<Vec<Box<dyn AgentIntegration>>>, toolchains: ToolchainPorts) -> DoctorService {
+    pub fn new(detector: Rc<dyn ProjectInspection>, environment: Box<dyn EnvironmentInspection>, configurations: Box<dyn ConfigurationReader>, integrations: Rc<[Box<dyn AgentIntegration>]>, toolchains: ToolchainPorts) -> DoctorService {
         DoctorService { detector, environment, configurations, integrations, toolchains }
     }
 

@@ -22,8 +22,20 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') .. (methodBody (block ..)))",
+]
+not-shape = [
+  "(methodDeclaration .. (methodBody (^ 'instanceof')))",
+  "(methodDeclaration .. (methodBody (^ (methodCall #getClass ..))))",
+  "(methodDeclaration .. (methodBody (^ IDENTIFIER/(?i:equals|compare)/)))",
+  "(methodDeclaration .. (methodBody (^ 'super')))",
+  "(methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) $o) ')') .. (methodBody (^ (expression '(' typeType ')' $o))))",
+  "(methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) $o) ')') .. (methodBody (^ (expression 'this' '=='|'!=' $o))))",
+  "(methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) $o) ')') .. (methodBody (^ (expression $o '=='|'!=' 'this'))))",
+  "(methodDeclaration .. (methodBody (block '{' .. (blockStatement (statement 'return' BOOL_LITERAL ';')) '}')))",
+]
 modifiers = ["public"]
 not-modifiers = ["static"]
-text = '(?s)^booleanequals\((?:final)?Object(\w+)\)\{(?!.*(?:instanceof|getClass\(|(?i:equals)|(?i:compare)|\(\w[\w.<>]*\)\1\b|this==\1|\1==this|this!=\1|\1!=this|return(?:true|false);\}$|super\.))'
 message = "equals does not follow a recognized shape: no instanceof or getClass test, no cast, no delegation"
 '''

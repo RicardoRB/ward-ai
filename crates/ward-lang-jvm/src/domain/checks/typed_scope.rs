@@ -4,7 +4,7 @@ use super::support::{TypedFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::types::{CallTarget, FactKind};
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 /// What `repeated-call-argument` reads.
@@ -15,18 +15,14 @@ pub fn repeated_need() -> FactNeed {
 
 /// Reports a method or constructor that calls one of `names` of `declaring_types` twice with the
 /// same first argument variable.
-///
-/// # Panics
-/// Panics when the names make an invalid pattern.
 pub fn repeated_call_argument(
     declaring_types: BTreeSet<String>,
     names: &BTreeSet<String>,
 ) -> TypedFind {
-    let call = JavaRegex::new(&format!(
+    let call = Builtin::new(&format!(
         "^(?:[\\w.]+\\.)?(?:{})\\((\\w+)[,)]",
         names.iter().cloned().collect::<Vec<_>>().join("|")
-    ))
-    .unwrap_or_else(|error| panic!("invalid pattern: {error}"));
+    ));
     Box::new(move |root, types| {
         visits(root, &|kind| kind == METHOD || kind == CONSTRUCTOR)
             .into_iter()

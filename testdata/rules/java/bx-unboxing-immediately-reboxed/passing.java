@@ -3,4 +3,6 @@ final class Sample {
     Integer a = 1;
     Object o = a;
   }
+  String wardText45 = "Integer.valueOf(x.intValue())";
+  // Integer.valueOf(x.intValue());
 }

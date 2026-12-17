@@ -11,6 +11,9 @@ pub struct CountedKinds {
     pub requires_sibling: BTreeMap<String, String>,
     /// The sibling kind that cancels each counted kind, by kind.
     pub cancelled_by: BTreeMap<String, String>,
+    /// The kind of first child that keeps a counted kind from counting, by kind: the `else` entry of
+    /// a `when` is no branch of its own.
+    pub except_first_child: BTreeMap<String, String>,
 }
 
 impl CountedKinds {
@@ -21,5 +24,6 @@ impl CountedKinds {
         self.kinds.contains(&child.kind)
             && self.requires_sibling.get(&child.kind).is_none_or(has)
             && !self.cancelled_by.get(&child.kind).is_some_and(has)
+            && !self.except_first_child.get(&child.kind).is_some_and(|first| child.children.first().is_some_and(|c| &c.kind == first))
     }
 }

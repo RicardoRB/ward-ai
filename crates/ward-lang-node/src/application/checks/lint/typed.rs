@@ -1,5 +1,6 @@
 //! The factories of the lint checks that read the type facts.
 
+use crate::domain::flags::Flags;
 use crate::domain::checks::lint::{
     AwaitThenableCheck, BaseToStringCheck, EnumComparisonCheck, FloatingPromiseCheck,
     MisusedPromiseCheck, NoArrayDeleteCheck, NoForInArrayCheck, OnlyThrowErrorCheck, OperandPolicy,
@@ -52,14 +53,18 @@ fn only_throw_error(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 }
 
 fn restrict_operands(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let policy = OperandPolicy {
-        allow_any: body.boolean_or("allow-any", true)?,
-        allow_boolean: body.boolean_or("allow-boolean", true)?,
-        allow_nullish: body.boolean_or("allow-nullish", true)?,
-        allow_number_and_string: body.boolean_or("allow-number-and-string", true)?,
-        allow_regexp: body.boolean_or("allow-regexp", true)?,
-        skip_compound: body.boolean_or("skip-compound-assignments", false)?,
-    };
+    let flags = Flags::read(
+        &[
+            ("allow-any", OperandPolicy::ALLOW_ANY, true),
+            ("allow-boolean", OperandPolicy::ALLOW_BOOLEAN, true),
+            ("allow-nullish", OperandPolicy::ALLOW_NULLISH, true),
+            ("allow-number-and-string", OperandPolicy::ALLOW_NUMBER_AND_STRING, true),
+            ("allow-regexp", OperandPolicy::ALLOW_REGEXP, true),
+            ("skip-compound-assignments", OperandPolicy::SKIP_COMPOUND, false),
+        ],
+        |key, default| body.boolean_or(key, default),
+    )?;
+    let policy = OperandPolicy::new(flags);
     Ok(typed(RestrictOperandsCheck::new(
         policy,
         body.required("message")?,
@@ -67,14 +72,20 @@ fn restrict_operands(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 }
 
 fn restrict_template(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let kinds = Flags::read(
+        &[
+            ("allow-any", TemplatePolicy::ALLOW_ANY, true),
+            ("allow-array", TemplatePolicy::ALLOW_ARRAY, false),
+            ("allow-boolean", TemplatePolicy::ALLOW_BOOLEAN, true),
+            ("allow-nullish", TemplatePolicy::ALLOW_NULLISH, true),
+            ("allow-number", TemplatePolicy::ALLOW_NUMBER, true),
+            ("allow-regexp", TemplatePolicy::ALLOW_REGEXP, true),
+            ("allow-never", TemplatePolicy::ALLOW_NEVER, false),
+        ],
+        |key, default| body.boolean_or(key, default),
+    )?;
     let policy = TemplatePolicy {
-        allow_any: body.boolean_or("allow-any", true)?,
-        allow_array: body.boolean_or("allow-array", false)?,
-        allow_boolean: body.boolean_or("allow-boolean", true)?,
-        allow_nullish: body.boolean_or("allow-nullish", true)?,
-        allow_number: body.boolean_or("allow-number", true)?,
-        allow_regexp: body.boolean_or("allow-regexp", true)?,
-        allow_never: body.boolean_or("allow-never", false)?,
+        kinds,
         allowed_types: body.optional_strings("allow")?,
     };
     Ok(typed(RestrictTemplateCheck::new(

@@ -1,6 +1,7 @@
 module
   constant a @1:5
   constant b @2:5
+  constant ward1032_0 @4:5
   lambda @1:22 open
   lambda @2:23 open
 references
@@ -10,3 +11,4 @@ references
   2:5 b write -> module constant b @2:5
   2:9 myList read -> unresolved
   2:25 $0 read -> unresolved open
+  4:5 ward1032_0 write -> module constant ward1032_0 @4:5

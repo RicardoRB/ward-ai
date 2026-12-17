@@ -64,7 +64,7 @@ impl Repository {
         let dir = std::env::temp_dir().join(format!("ward-init-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
         fs::create_dir_all(&dir).expect("create");
         let repository = Repository(fs::canonicalize(dir).expect("temp dir"));
-        assert!(Command::new("git").args(["init", "-q"]).current_dir(&repository.0).status().expect("git").success());
+        assert!(ward_native_gates::infrastructure::process::git_command().args(["init", "-q"]).current_dir(&repository.0).status().expect("git").success());
         repository
     }
 
@@ -285,6 +285,29 @@ fn a_strict_maven_project_gets_the_pom_of_0_12_4() {
     assert_eq!(repository.read(".gitignore").as_deref(), Some("# ward-owned: gitignore v1 begin\n.ward/cache/\n# ward-owned: gitignore v1 end\n"));
 }
 
+const LAYERS_TABLE: &str = "[[checks.ward.layers]]\nfrom = [\"controller\"]\nforbidden = [\"repository\"]\n";
+
+#[test]
+fn a_python_only_project_lists_only_python_and_gets_no_layers_table() {
+    let repository = Repository::uv(SUCCEEDS);
+    let (out, _, code) = repository.init(&["--yes"]);
+    assert_eq!(code, Some(0), "{out}");
+    let rules = repository.read("ward-rules.toml").expect("ward-rules.toml");
+    assert!(rules.contains("languages = [\"python\"]\n"), "{rules}");
+    assert!(!repository.read("ward.toml").expect("ward.toml").contains("[[checks.ward.layers]]"));
+    assert!(out.contains("No layers table was written"), "{out}");
+}
+
+#[test]
+fn a_java_only_project_lists_java_and_keeps_the_controller_repository_layers() {
+    let repository = Repository::jvm("pom.xml", POM, "mvn", MAVEN_VERSION);
+    let (out, _, code) = repository.init(&["--yes"]);
+    assert_eq!(code, Some(0), "{out}");
+    assert!(repository.read("ward-rules.toml").expect("ward-rules.toml").contains("languages = [\"java\"]\n"));
+    assert!(repository.read("ward.toml").expect("ward.toml").contains(LAYERS_TABLE));
+    assert!(!out.contains("No layers table"), "{out}");
+}
+
 #[test]
 fn a_kotlin_dsl_gradle_build_gets_the_blocks_of_0_12_4() {
     let repository = Repository::jvm("build.gradle.kts", GRADLE_KTS, "gradle", GRADLE_VERSION);
@@ -352,7 +375,7 @@ fn a_strict_dotnet_project_pins_stryker_in_a_tool_manifest() {
 fn a_tracked_openapi_spec_adds_the_openapi_gates_of_the_preset() {
     let repository = Repository::uv(SUCCEEDS);
     repository.write("openapi.yaml", "openapi: 3.0.3\ninfo:\n  title: x\n  version: 1.0.0\npaths: {}\n");
-    assert!(Command::new("git").args(["add", "openapi.yaml"]).current_dir(&repository.0).status().expect("git").success());
+    assert!(ward_native_gates::infrastructure::process::git_command().args(["add", "openapi.yaml"]).current_dir(&repository.0).status().expect("git").success());
     let (_, err, code) = repository.init(&["--preset", "strict"]);
     assert_eq!((err.as_str(), code), ("", Some(0)));
     let configuration = repository.read("ward.toml").expect("ward.toml");
@@ -387,7 +410,7 @@ fn swift_package() -> Repository {
 fn a_swift_package_retires_the_swiftlint_files_of_earlier_versions() {
     let repository = swift_package();
     let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
-    let expected = "Selected quality gate 'swift-build': AVAILABLE\nSelected quality gate 'swift-test': AVAILABLE\nSelected quality gate 'swift-coverage': AVAILABLE\nCreated ROOT/ward.toml\nPreserved user-owned rule file: ROOT/.ward/swiftlint-strict.yml\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    let expected = "Selected quality gate 'swift-build': AVAILABLE\nSelected quality gate 'swift-test': AVAILABLE\nSelected quality gate 'swift-coverage': AVAILABLE\nCreated ROOT/ward.toml\nPreserved user-owned rule file: ROOT/.ward/swiftlint-strict.yml\nWarning: No layers table was written: init knows no conventional layer folders for this project, so it names none. Add [[checks.ward.layers]] to ward.toml with your own folders, or rules in ward-architecture.toml.\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
     assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
     assert!(!repository.0.join(".swiftlint.yml").exists());
     assert!(!repository.0.join(".ward/swift-tools").exists());
@@ -415,7 +438,7 @@ fn a_strict_typescript_package_gets_its_dev_dependencies_and_configs() {
     repository.write("src/a.ts", "export const a = 1;\n");
     repository.executable("npm", "#!/bin/sh\necho \"$@\" >> calls.log\nexit 0\n");
     let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
-    let expected = "Selected quality gate 'tsc': AVAILABLE\nSelected quality gate 'vitest': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'stryker': AVAILABLE\nCreated ROOT/ward.toml\nUpdated package.json with dev dependencies:\n- vitest\n- @vitest/coverage-v8\n- @stryker-mutator/core\n- @stryker-mutator/vitest-runner\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    let expected = "Selected quality gate 'tsc': AVAILABLE\nSelected quality gate 'vitest': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'stryker': AVAILABLE\nCreated ROOT/ward.toml\nUpdated package.json with dev dependencies:\n- vitest\n- @vitest/coverage-v8\n- @stryker-mutator/core\n- @stryker-mutator/vitest-runner\nWarning: No layers table was written: init knows no conventional layer folders for this project, so it names none. Add [[checks.ward.layers]] to ward.toml with your own folders, or rules in ward-architecture.toml.\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
     assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
     assert_eq!(repository.read("calls.log").as_deref(), Some("install\n"));
     assert_eq!(repository.read("package.json").as_deref(), Some("{\n  \"name\": \"app\",\n  \"devDependencies\": {\n    \"typescript\": \"^5.9.3\",\n    \"vitest\": \"4.0.18\",\n    \"@vitest/coverage-v8\": \"4.0.18\",\n    \"@stryker-mutator/core\": \"10.1.1\",\n    \"@stryker-mutator/vitest-runner\": \"10.1.1\"\n  }\n}\n"));
@@ -505,4 +528,22 @@ fn a_multi_module_maven_build_gets_the_module_poms_of_0_12_4() {
         assert_eq!(repository.read(file), Some(golden(&format!("init-maven-multi-module-strict/{file}.txt"))), "{file}");
     }
     assert_eq!(repository.read("docs/pom.xml"), fs::read_to_string(fixture_dir("maven-multi-module").join("docs/pom.xml")).ok());
+}
+
+#[test]
+fn the_crap_gate_follows_the_coverage_gate_of_cargo_and_dotnet_projects_with_its_report() {
+    let cargo = Repository::empty();
+    cargo.write("Cargo.toml", "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+    cargo.write("src/main.rs", "fn main() {}\n");
+    let dotnet = Repository::empty();
+    dotnet.write("App.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+    dotnet.write("A.cs", "class A {}\n");
+    for (repository, report, last) in [(&cargo, ".ward/reports/coverage.lcov", "cargo-test"), (&dotnet, ".ward/reports/dotnet/*/coverage.cobertura.xml", "dotnet-test")] {
+        assert_eq!(repository.init_with_bin_only(&["--yes", "--gate", "crap", "--gate", last]).2, Some(2));
+        assert_eq!(repository.init_with_bin_only(&["--yes", "--gate", last, "--gate", "crap", "--gate", "coverage"]).2, Some(0));
+        let configuration = repository.read("ward.toml").unwrap_or_default();
+        let order: Vec<&str> = configuration.lines().filter(|line| line.starts_with("[checks.")).collect();
+        assert_eq!(order[..3], [format!("[checks.{last}]"), "[checks.coverage]".to_owned(), "[checks.crap]".to_owned()], "{configuration}");
+        assert!(configuration.contains(&format!("[checks.crap]\nenabled = true\nprofiles = [\"pre-push\", \"ci\"]\nuses = \"crap\"\nreport = \"{report}\"\n")), "{configuration}");
+    }
 }

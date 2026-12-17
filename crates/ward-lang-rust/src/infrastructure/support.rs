@@ -5,6 +5,7 @@
 use crate::domain::flow::RustControlFlow;
 use crate::domain::scopes::RustScopes;
 use crate::domain::suppression::RustSuppression;
+use crate::domain::types::{MANIFEST, RustTypeFacts};
 use crate::infrastructure::builtins::RustBuiltins;
 use std::sync::Arc;
 use ward_analysis_api::application::LastScopes;
@@ -22,5 +23,7 @@ pub fn rust_support(frontend: Arc<dyn LanguageFrontend>) -> FrontendSupport {
         .with_suppression(Arc::new(RustSuppression))
         .with_scopes(Arc::clone(&scopes))
         .with_flow(Arc::new(RustControlFlow::sharing(scopes)))
+        .with_type_facts(Arc::new(RustTypeFacts::new()))
+        .with_manifests([MANIFEST.to_owned()])
         .with_capabilities([RuleCapability::Dataflow, RuleCapability::Taint])
 }

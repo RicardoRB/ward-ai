@@ -12,4 +12,6 @@ class Passing {
   }
   void go() {
   }
+  String wardText213 = "x -> foo(x)";
+  // list.forEach(x -> foo(x));
 }

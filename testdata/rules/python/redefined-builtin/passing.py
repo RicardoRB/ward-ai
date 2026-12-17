@@ -5,3 +5,5 @@ def total(items):
 
 class Command:
     help = "Prunes old rows"
+# list = sum(items)
+_quoted = 'list = sum(items)'

@@ -155,28 +155,29 @@ pub fn editorconfig(languages: &[Language]) -> String {
     body
 }
 
-/// `ward-rules.toml`: the preset and the languages of Ward's own rules. A project that is neither
-/// Node, .NET nor Rust lists `java` when it has no JVM language, and every list ends with `swift`,
-/// as 0.12.x writes it. With the build-policy gate, a strict preset includes the build rules.
+/// `ward-rules.toml`: the preset and the languages of Ward's own rules, those the project has. A
+/// .NET or Rust project lists its own language; a project with no detected source falls back to the
+/// language of its toolchain. With the build-policy gate, a strict preset includes the build rules.
 pub fn ward_rules(preset: Option<Preset>, project: &Project, build_policy: bool) -> String {
     let chosen = preset.unwrap_or(Preset::Standard);
     let has = |language: Language| project.languages.contains(&language);
-    let mut ids: Vec<&str> = Vec::new();
-    match project.build_tool.toolchain() {
-        Toolchain::Node => ids.extend([(Language::TypeScript, "typescript"), (Language::JavaScript, "javascript")].iter().filter(|(language, _)| has(*language)).map(|(_, id)| *id)),
-        Toolchain::Dotnet => ids.push("csharp"),
-        Toolchain::Rust => ids.push("rust"),
-        _ => {
-            ids.extend([(Language::Java, "java"), (Language::Kotlin, "kotlin")].iter().filter(|(language, _)| has(*language)).map(|(_, id)| *id));
-            if ids.is_empty() {
-                ids.push("java");
-            }
-        }
+    let mut ids: Vec<&str> = match project.build_tool.toolchain() {
+        Toolchain::Dotnet => vec!["csharp"],
+        Toolchain::Rust => vec!["rust"],
+        _ => Vec::new(),
+    };
+    let sources = [(Language::Java, "java"), (Language::Kotlin, "kotlin"), (Language::TypeScript, "typescript"), (Language::JavaScript, "javascript"), (Language::Python, "python"), (Language::Swift, "swift")];
+    if ids.is_empty() {
+        ids.extend(sources.iter().filter(|(language, _)| has(*language)).map(|(_, id)| *id));
     }
-    if has(Language::Python) {
-        ids.push("python");
+    if ids.is_empty() {
+        ids.push(match project.build_tool.toolchain() {
+            Toolchain::Python => "python",
+            Toolchain::Swift => "swift",
+            Toolchain::Node => "typescript",
+            _ => "java",
+        });
     }
-    ids.push("swift");
     let languages: Vec<String> = ids.iter().map(|id| format!("\"{id}\"")).collect();
     let hidden_field = if chosen == Preset::Strict && ids.contains(&"java") { "\n[rules.java.hidden-field]\nignore-constructor-parameter = true\nignore-setter = true\n" } else { "" };
     let jvm = ids.contains(&"java") || ids.contains(&"kotlin");
@@ -187,7 +188,7 @@ pub fn ward_rules(preset: Option<Preset>, project: &Project, build_policy: bool)
 /// The build rules a strict preset includes; only Maven reports the versions requested before
 /// mediation, so only Maven gets the two dependency-inventory rules.
 fn build_rules(maven: bool) -> String {
-    let rules: Vec<String> = BuildRule::ALL.into_iter().filter(|rule| maven || rule.strict()).map(|rule| format!("\"build.{}\"", rule.rule_name())).collect();
+    let rules: Vec<String> = BuildRule::ALL.into_iter().filter(|rule| rule.strict() || (maven && rule.inventory())).map(|rule| format!("\"build.{}\"", rule.rule_name())).collect();
     format!("include = [{}]\n", rules.join(", "))
 }
 
@@ -236,10 +237,22 @@ mod tests {
         assert!(text.contains("[checks.ward-format.paths]\nmatch = [\"**/*.py\"]\nfull = [\".editorconfig\"]\n"));
         assert!(text.ends_with("[checks.ward.cycles]\nroots = [\"x\"]\n"));
         assert!(editorconfig(&[Language::Python, Language::Java]).ends_with("[*.java]\nindent_size = 4\n\n[*.java]\nward_continuation_indent_size = 8\n\n[*.py]\nindent_size = 4\nward_max_blank_lines = 2\n"));
-        assert_eq!(ward_rules(None, &project, true), "# managed-by: ward\nversion = 1\n\n[select]\npreset = \"standard\"\nlanguages = [\"java\", \"python\", \"swift\"]\n");
-        assert!(ward_rules(Some(Preset::Strict), &project, false).ends_with("ignore-setter = true\n"));
+        assert_eq!(ward_rules(None, &project, true), "# managed-by: ward\nversion = 1\n\n[select]\npreset = \"standard\"\nlanguages = [\"python\"]\n");
+        assert!(!ward_rules(Some(Preset::Strict), &project, false).contains("hidden-field"));
         let maven = Project { languages: vec![Language::Java], ..Project::new(PathBuf::from("/p"), Language::Java, BuildTool::Maven, Framework::None) };
+        assert!(ward_rules(Some(Preset::Strict), &maven, false).ends_with("ignore-setter = true\n"));
         assert!(ward_rules(Some(Preset::Agent), &maven, true).ends_with("\"build.duplicate-dependency-declaration\", \"build.dependency-convergence\", \"build.require-upper-bound\"]\n"));
         assert_eq!(profiles("mutmut"), "\"ci\"");
+    }
+
+    #[test]
+    fn the_languages_of_ward_rules_are_those_the_project_has() {
+        let project = |languages: Vec<Language>, build_tool| Project { languages, ..Project::new(PathBuf::from("/p"), Language::Java, build_tool, Framework::None) };
+        let listed = |project: &Project| ward_rules(None, project, false);
+        assert!(listed(&project(vec![Language::Java, Language::TypeScript], BuildTool::None)).contains("languages = [\"java\", \"typescript\"]\n"));
+        assert!(listed(&project(vec![Language::Java, Language::Kotlin], BuildTool::Maven)).contains("languages = [\"java\", \"kotlin\"]\n"));
+        assert!(listed(&project(vec![Language::Swift], BuildTool::SwiftPm)).contains("languages = [\"swift\"]\n"));
+        assert!(listed(&project(Vec::new(), BuildTool::Maven)).contains("languages = [\"java\"]\n"));
+        assert!(listed(&project(Vec::new(), BuildTool::Uv)).contains("languages = [\"python\"]\n"));
     }
 }

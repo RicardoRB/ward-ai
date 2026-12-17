@@ -57,6 +57,10 @@ fn bundled(path: &str) -> Option<String> {
             env!("CARGO_MANIFEST_DIR"),
             "/../../crates/ward-lang-jvm/resources/taint/java/ward-log-forging.toml"
         )),
+        "taint/java/ward-nosql-injection.toml" => include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../crates/ward-lang-jvm/resources/taint/java/ward-nosql-injection.toml"
+        )),
         "taint/java/ward-regex-injection.toml" => include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../crates/ward-lang-jvm/resources/taint/java/ward-regex-injection.toml"
@@ -72,6 +76,10 @@ fn bundled(path: &str) -> Option<String> {
         "taint/java/ward-session-attribute-injection.toml" => include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../crates/ward-lang-jvm/resources/taint/java/ward-session-attribute-injection.toml"
+        )),
+        "taint/java/ward-template-injection.toml" => include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../crates/ward-lang-jvm/resources/taint/java/ward-template-injection.toml"
         )),
         "taint/java/ward-unsafe-reflection.toml" => include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),

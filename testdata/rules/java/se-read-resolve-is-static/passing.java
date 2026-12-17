@@ -3,3 +3,8 @@ final class Data implements java.io.Serializable {
     return null;
   }
 }
+
+final class QuotedJavaSeReadResolveIsStatic {
+  // public static Object readResolve() {
+  private String quoted = "public static Object readResolve() {";
+}

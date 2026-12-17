@@ -19,6 +19,12 @@ responsibility: you must be authorized to scan its target. The native `secrets` 
 never puts a matched value in a finding, a report or a log: its findings carry only the rule, the
 file, the line and the column, never the secret or a snippet of the source.
 
+The `vulnerabilities`, `license` and `build-policy` checks resolve a Maven or Gradle project by
+running Maven or Gradle, which executes the build scripts and plugins of the project. Set
+`resolve = "lockfile-only"` on the `vulnerabilities` check to keep it from starting either tool; see
+[resolving Maven and Gradle projects](/configuration/vulnerabilities/#resolving-maven-and-gradle-projects).
+`--offline` does not prevent these builds from running.
+
 ## Diagnostic logging
 
 Normal runs remain quiet. With `--verbose`, Ward writes invocation-scoped diagnostics to the

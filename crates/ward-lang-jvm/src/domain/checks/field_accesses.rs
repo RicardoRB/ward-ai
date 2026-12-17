@@ -61,16 +61,33 @@ pub enum Use {
     Write,
 }
 
+/// What a field is initialized with.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Initializer {
+    /// Nothing.
+    Missing,
+    /// The literal `null`.
+    Null,
+    /// Another value.
+    Value,
+}
+
+impl Initializer {
+    /// Whether the field is initialized at all.
+    #[must_use]
+    pub fn is_set(self) -> bool {
+        self != Self::Missing
+    }
+}
+
 /// One field declarator of the class.
 pub struct Field<'a> {
     /// The name.
     pub name: String,
     /// The declarator node.
     pub declarator: &'a SyntaxNode,
-    /// Whether it has an initializer.
-    pub initialized: bool,
-    /// Whether the initializer is the literal `null`.
-    pub initialized_with_null: bool,
+    /// What initializes it.
+    pub initializer: Initializer,
     /// Whether it is private.
     pub is_private: bool,
     /// Whether it is static.
@@ -218,8 +235,11 @@ fn field_of<'a>(declarator: &'a SyntaxNode, modifiers: &[String]) -> Field<'a> {
     Field {
         name,
         declarator,
-        initialized: initializer.is_some(),
-        initialized_with_null: initializer.is_some_and(|i| text(i) == NULL),
+        initializer: match initializer {
+            None => Initializer::Missing,
+            Some(i) if text(i) == NULL => Initializer::Null,
+            Some(_) => Initializer::Value,
+        },
         is_private: modifiers.iter().any(|m| m == "private"),
         is_static: modifiers.iter().any(|m| m == "static"),
         annotated: modifiers.iter().any(|m| m.starts_with('@')),
@@ -270,6 +290,18 @@ fn is_scope(node: &SyntaxNode) -> bool {
     node.kind == "lambdaExpression" || node.kind == "classCreatorRest"
 }
 
+/// A node that opens a block scope: a block, a `catch` clause, a `for` or a `try` statement. The
+/// names declared in it hide fields only inside it, not in the blocks next to it.
+fn is_block_scope(node: &SyntaxNode) -> bool {
+    node.kind == "block"
+        || node.kind == "catchClause"
+        || (node.kind == "statement"
+            && node
+            .children
+            .first()
+            .is_some_and(|c| c.kind == "'for'" || c.kind == "'try'"))
+}
+
 fn collect_names(node: &SyntaxNode, names: &mut BTreeSet<String>) {
     for child in &node.children {
         if child.kind == "variableDeclaratorId" {
@@ -283,13 +315,14 @@ fn collect_names(node: &SyntaxNode, names: &mut BTreeSet<String>) {
                     .map(text),
             );
             collect_names(child, names);
-        } else if !is_scope(child) {
+        } else if !is_scope(child) && !is_block_scope(child) {
             collect_names(child, names);
         }
     }
 }
 
-/// The names `node` declares itself, without those of the lambdas and anonymous classes in it.
+/// The names `node` declares itself, without those of the lambdas, anonymous classes and block
+/// scopes in it.
 fn local_names(node: &SyntaxNode) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     collect_names(node, &mut names);
@@ -353,6 +386,11 @@ fn walk<'a>(
             walk(child, Some(node), names, &inner, &mut later);
         }
         out.extend(later.into_iter().map(|a| Access { deferred: true, ..a }));
+    } else if is_block_scope(node) {
+        let inner: BTreeSet<String> = locals.union(&local_names(node)).cloned().collect();
+        for child in &node.children {
+            walk(child, Some(node), names, &inner, out);
+        }
     } else if is_assignment(node) {
         assignment(node, names, locals, out);
     } else if is_step(node) {

@@ -7,4 +7,6 @@ class Nonces {
     new SecureRandom().nextBytes(nonce);
     return new GCMParameterSpec(128, nonce);
   }
+  String wardText63 = "new GCMParameterSpec(128, new byte[12])";
+  // new GCMParameterSpec(128, new byte[12]);
 }

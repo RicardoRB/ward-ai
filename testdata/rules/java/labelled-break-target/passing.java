@@ -11,4 +11,6 @@ class Passing {
   }
   void go() {
   }
+  String wardText212 = "label: run();";
+  // label: run();
 }

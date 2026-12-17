@@ -9,6 +9,9 @@ use ward_analysis_api::domain::scope::{
 const SIGNATURE_MODIFIERS: [&str; 7] = [
     "override", "open", "abstract", "operator", "actual", "expect", "external",
 ];
+/// The annotations of a function whose parameter list a framework reads: a Moshi adapter method
+/// takes a parameter to say which type it handles, whether or not its body uses it.
+const CONTRACT_ANNOTATIONS: [&str; 2] = ["ToJson", "FromJson"];
 /// The parameter names detekt allows to stay unused.
 const ALLOWED_NAMES: [&str; 3] = ["ignored", "expected", "_"];
 
@@ -47,6 +50,7 @@ fn signature(scope: &Scope, source: &Source) -> bool {
     SIGNATURE_MODIFIERS
         .iter()
         .any(|word| has_word(&modifiers, word))
+        || CONTRACT_ANNOTATIONS.iter().any(|name| modifiers.contains(&format!("@{name}")))
 }
 
 /// A function of an interface, or any other without a body, cannot use its parameters.
@@ -83,7 +87,7 @@ fn is_word(c: char) -> bool {
 
 /// The offset of the parenthesis that closes the one at `open`.
 fn closing(text: &[char], open: usize) -> Option<usize> {
-    let mut depth = 0usize;
+    let mut depth = 0_usize;
     for (index, &current) in text.iter().enumerate().skip(open) {
         if current == '(' {
             depth += 1;
@@ -113,6 +117,7 @@ pub(super) fn private_members<'a>(scopes: &'a UnitScopes, source: &Source) -> Ve
 fn unused_member(binding: &Binding, source: &Source) -> bool {
     let prefix = source.prefix_on_line(binding.declaration);
     binding.kind == BindingKind::Function
+        && binding.name != "main"
         && has_word(&prefix, "private")
         && !has_word(&prefix, "operator")
         && !source.annotated_besides(binding.declaration, "Composable")
@@ -133,4 +138,27 @@ pub(super) fn private_classes<'a>(scopes: &'a UnitScopes, source: &Source) -> Ve
                 && !source.used_elsewhere(&binding.name, binding.declaration)
         })
         .collect()
+}
+
+/// Each private property of a class or a file that its file never mentions again. Annotated
+/// properties and `serialVersionUID` are left alone.
+pub(super) fn private_properties<'a>(scopes: &'a UnitScopes, source: &Source) -> Vec<&'a Binding> {
+    scopes
+        .scopes()
+        .iter()
+        .filter(|scope| matches!(scope.kind, ScopeKind::Class | ScopeKind::Module))
+        .flat_map(|scope| &scope.bindings)
+        .filter(|binding| unused_property(binding, source))
+        .collect()
+}
+
+fn unused_property(binding: &Binding, source: &Source) -> bool {
+    let prefix = source.prefix_on_line(binding.declaration);
+    matches!(binding.kind, BindingKind::Variable | BindingKind::Constant)
+        && binding.name != "serialVersionUID"
+        && has_word(&prefix, "private")
+        && (has_word(&prefix, "val") || has_word(&prefix, "var"))
+        && !source.annotated(binding.declaration)
+        && !source.used_elsewhere(&binding.name, binding.declaration)
+        && !source.used_in_template(&binding.name, binding.declaration)
 }

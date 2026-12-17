@@ -73,3 +73,15 @@ impl Project {
 pub trait ProjectNameReader {
     fn read(&self, project: &Project) -> Option<String>;
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_build_tool_names_its_executable() {
+        let tools = [BuildTool::Maven, BuildTool::Gradle, BuildTool::Npm, BuildTool::Pnpm, BuildTool::Yarn, BuildTool::Bun, BuildTool::Uv, BuildTool::Poetry, BuildTool::Pip, BuildTool::Cargo, BuildTool::SwiftPm, BuildTool::Xcode, BuildTool::Dotnet];
+        let names = tools.map(BuildTool::executable);
+        assert_eq!(names, ["mvn", "gradle", "npm", "pnpm", "yarn", "bun", "uv", "poetry", "pip", "cargo", "swift", "xcodebuild", "dotnet"]);
+    }
+}

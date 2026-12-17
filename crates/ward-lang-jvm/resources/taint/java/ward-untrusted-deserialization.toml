@@ -69,3 +69,10 @@ kind = "call"
 name = "parseDouble"
 receiver = "java.lang.Double"
 
+
+
+# A Yaml that was made with a SafeConstructor only builds plain data (maps, lists, scalars), so the
+# text that it loads cannot choose a class (the Java frontend names its site <safe-yaml-load>).
+[[sanitizers]]
+kind = "call"
+name = "<safe-yaml-load>"

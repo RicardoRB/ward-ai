@@ -3,19 +3,20 @@
 use super::text::{COMMENT, first_code_line, java_length, java_trim, leaves, nodes_of, text_of};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::regex::{Captures, JavaRegex};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
-static PRAGMA: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("^//\\/?\\s*@ts-(check|nocheck)(.*)$").expect("the pragma pattern")
+static PRAGMA: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("^//\\/?\\s*@ts-(check|nocheck)(.*)$")
 });
-static LINE: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("(?s)^/*\\s*@ts-(expect-error|ignore)(.*)$").expect("the line pattern")
+static LINE: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("(?s)^/*\\s*@ts-(expect-error|ignore)(.*)$")
 });
-static BLOCK: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("^\\s*(?:/|\\*)*\\s*@ts-(expect-error|ignore)(.*)$").expect("the block pattern")
+static BLOCK: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("^\\s*(?:/|\\*)*\\s*@ts-(expect-error|ignore)(.*)$")
 });
 
 /// The characters Java's `\R` breaks a line at, one by one.
@@ -108,12 +109,11 @@ impl RuleCheck for BanTsCommentCheck {
     }
 }
 
-static REFERENCE: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("^///\\s*<reference\\s+(types|path|lib)\\s*=\\s*[\"']([^\"']*)[\"']")
-        .expect("the reference pattern")
+static REFERENCE: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("^///\\s*<reference\\s+(types|path|lib)\\s*=\\s*[\"']([^\"']*)[\"']")
 });
-static QUOTED: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("^[\"'](.*)[\"']$").expect("the quoted pattern"));
+static QUOTED: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^[\"'](.*)[\"']$"));
 
 /// Reports a triple-slash reference in the header of a file, as typescript-eslint does: a `lib` or
 /// `path` reference by its option, and a `types` reference only when the file also imports that

@@ -6,7 +6,7 @@ use ward_analysis_api::domain::ir::{AnalysisSeverity, SyntaxNode};
 use ward_analysis_engine::application::rule::{
     CheckRegistry, CoreCheckProvider, DeclarativeRuleMatcher, RuleEngine,
 };
-use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition};
+use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleMatcher};
 
 /// The messages, with their lines, that `body` reports on `tree` read from `source` at `path`.
 fn reported(body: &str, path: &str, source: &str, tree: SyntaxNode) -> Vec<String> {
@@ -60,7 +60,6 @@ fn failure(body: &str) -> String {
         body,
     )
     .expect("rule");
-    use ward_analysis_engine::domain::rule::RuleMatcher;
     matcher
         .compile(&rule)
         .err()
@@ -83,7 +82,7 @@ fn a_required_pattern_reports_the_file_when_too_few_lines_match() {
         vec!["1:1:no import"]
     );
     assert!(reported(body, "a.py", "import os\n", empty()).is_empty());
-    assert!(reported(body, "a.py", "", empty()).len() == 1);
+    assert_eq!(reported(body, "a.py", "", empty()).len(), 1);
 }
 
 #[test]

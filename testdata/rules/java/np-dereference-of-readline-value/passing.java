@@ -3,3 +3,8 @@ class LinesOk {
     return reader.readLine();
   }
 }
+
+final class QuotedJavaNpDereferenceOfReadlineValue {
+  // return reader.readLine().length();
+  private String quoted = "return reader.readLine().length();";
+}

@@ -2,13 +2,14 @@
 
 [[rule]]
 name = "avoid-nested-blocks"
-not-applicable = { python = "Java block statements; Python has no bare nested blocks" }
+not-applicable = { kotlin = "Kotlin has no free-standing block statement; braces open the body of a construct or a lambda", python = "Java block statements; Python has no bare nested blocks" }
 checkstyle = ["AvoidNestedBlocks"]
 eslint = ["no-lone-blocks"]
 
 [[rule]]
 name = "empty-block"
-not-applicable = { python = "Python requires a statement in every block, and pass is one; there is no empty block to report" }
+ids = { swift = "ward:swift/empty-control-block" }
+not-applicable = { kotlin = "Kotlin reports each empty block through its own row (empty-if-block, empty-else-block, empty-try-block, empty-finally-block, empty-for-block, empty-while-block, empty-do-while-block, empty-when-block, empty-class-block and empty-init-block), and an empty function body is the idiom for a no-op override", python = "Python requires a statement in every block, and pass is one; there is no empty block to report" }
 detekt = ["EmptyFunctionBlock"]
 pmd = ["EmptyControlStatement"]
 checkstyle = ["EmptyBlock"]
@@ -21,12 +22,11 @@ name = "empty-catch-block"
 detekt = ["EmptyCatchBlock"]
 pmd = ["EmptyCatchBlock"]
 checkstyle = ["EmptyCatchBlock"]
-ruff = ["S110"]
 
 # Swift (#596): the `else` of a multi-line `guard` has no brace before it.
 [[rule]]
 name = "google-right-curly"
-not-applicable = { python = "Python blocks are indentation-based, so there are no braces to place" }
+not-applicable = { python = "Python blocks are indentation-based, so there are no braces to place", typescript = "the right-curly row reports the same placement of else, catch and finally after the closing brace", javascript = "the right-curly row reports the same placement of else, catch and finally after the closing brace", kotlin = "the right-curly row covers the same placement of else, catch and finally after the closing brace" }
 checkstyle = ["GoogleRightCurly"]
 
 [[rule]]
@@ -42,8 +42,9 @@ checkstyle = ["NeedBraces"]
 ktlint = ["if-else-bracing"]
 eslint = ["curly"]
 biome = ["useBlockStatements"]
+errorprone = ["MissingBraces"]
 
 [[rule]]
 name = "right-curly"
-not-applicable = { python = "Python blocks are indentation-based, so there are no braces to place" }
+not-applicable = { swift = "the google-right-curly row covers the same placement of else and catch after the closing brace", python = "Python blocks are indentation-based, so there are no braces to place" }
 checkstyle = ["RightCurly"]

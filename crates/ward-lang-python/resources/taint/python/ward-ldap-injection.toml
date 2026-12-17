@@ -1,0 +1,53 @@
+# LDAP searches whose filter is argument 2 (python-ldap) or argument 1 of a connection (ldap3). Written from the ldap3 search documentation.
+
+[[sinks]]
+kind = "call"
+name = "search_s"
+arguments = [2]
+
+[[sinks]]
+kind = "call"
+name = "search_st"
+arguments = [2]
+
+[[sinks]]
+kind = "call"
+name = "search_ext"
+arguments = [2]
+
+[[sinks]]
+kind = "call"
+name = "search_ext_s"
+arguments = [2]
+
+[[sinks]]
+kind = "call"
+name = "search"
+qualifier = "*conn"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "search"
+qualifier = "*connection"
+arguments = [1]
+
+[[sanitizers]]
+kind = "call"
+name = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "bool"
+
+[[sanitizers]]
+kind = "call"
+name = "escape_filter_chars"
+
+[[sanitizers]]
+kind = "call"
+name = "filter_format"

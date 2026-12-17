@@ -4,6 +4,7 @@
 use super::super::syntax::{child, children, find, has_token, text};
 use super::types::{Modifiers, Refs, array, declare, inferred, type_parameter_names, unit};
 use ward_analysis_api::domain::api::{
+    ApiModifier, ApiModifiers,
     ApiLocation, ApiMember, ApiMemberKind, ApiParameter, ApiTypeParameter, ApiTypeRef,
     ApiVisibility,
 };
@@ -163,13 +164,11 @@ impl<'p, 'a> Members<'p, 'a> {
             kind: ApiMemberKind::Method,
             name,
             visibility: modifiers.visibility(),
-            is_static: false,
-            is_final: self.modality.is_final(&modifiers),
-            is_abstract: self.modality.is_abstract(&modifiers, body),
-            is_default: self.modality.is_default(&modifiers, body),
-            is_varargs: holders(function)
-                .into_iter()
-                .any(|holder| Modifiers::of(holder).has("vararg")),
+            modifiers: ApiModifiers::default()
+                .with(ApiModifier::Final, self.modality.is_final(&modifiers))
+                .with(ApiModifier::Abstract, self.modality.is_abstract(&modifiers, body))
+                .with(ApiModifier::Default, self.modality.is_default(&modifiers, body))
+                .with(ApiModifier::Varargs, holders(function).into_iter().any(|holder| Modifiers::of(holder).has("vararg"))),
             type_parameters,
             parameters,
             type_ref: returns(function, &inner),
@@ -251,11 +250,10 @@ impl<'p, 'a> Members<'p, 'a> {
             kind: ApiMemberKind::Method,
             name: accessor.name,
             visibility: accessor.visibility,
-            is_static: false,
-            is_final: self.modality.is_final(&property.modifiers),
-            is_abstract: self.modality.is_abstract(&property.modifiers, accessor.body),
-            is_default: self.modality.is_default(&property.modifiers, accessor.body),
-            is_varargs: false,
+            modifiers: ApiModifiers::default()
+                .with(ApiModifier::Final, self.modality.is_final(&property.modifiers))
+                .with(ApiModifier::Abstract, self.modality.is_abstract(&property.modifiers, accessor.body))
+                .with(ApiModifier::Default, self.modality.is_default(&property.modifiers, accessor.body)),
             type_parameters: property.type_parameters.clone(),
             parameters: accessor.parameters,
             type_ref: accessor.type_ref,

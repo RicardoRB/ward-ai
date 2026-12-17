@@ -1,0 +1,61 @@
+# Java rules on values a contract fixes and on declarations the language already shortens.
+
+[[rules]]
+id = "ward:java/self-always-returns-this"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "self-always-returns-this"
+message = "self and getThis exist to return the object itself; return this"
+'''
+
+[[rules]]
+id = "ward:java/cache-loader-null"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "cache-loader-null"
+message = "a cache loader must not return null; the cache throws for it. Throw an exception or return a value"
+'''
+
+[[rules]]
+id = "ward:java/var-with-primitive"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "var-with-primitive"
+message = "var hides nothing shorter here: write the primitive type name"
+'''
+
+[[rules]]
+id = "ward:java/null-optional"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "null-optional"
+message = "a null is passed where an Optional is declared; pass Optional.empty()"
+'''
+
+[[rules]]
+id = "ward:java/stream-to-iterable"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "stream-to-iterable"
+message = "a stream gives an Iterable that can be walked once; a second walk throws. Collect the values first"
+'''

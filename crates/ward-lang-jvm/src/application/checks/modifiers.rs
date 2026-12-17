@@ -6,6 +6,7 @@ use crate::domain::checks::implied_modifiers::{
     record_accessor_override,
 };
 use crate::domain::checks::modifier_style::{StyleOptions, annotation_use_style};
+use crate::domain::checks::compact_modifiers;
 use crate::domain::checks::modifiers;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
@@ -20,6 +21,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "redundant-modifier".to_owned(),
             plain(modifiers::redundant_modifier),
+        ),
+        (
+            "redundant-modifier-compact-source".to_owned(),
+            plain(compact_modifiers::redundant_modifier_compact_source),
         ),
         (
             "openjdk-annotation-location".to_owned(),

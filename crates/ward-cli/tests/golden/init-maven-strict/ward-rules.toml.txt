@@ -3,7 +3,7 @@ version = 1
 
 [select]
 preset = "strict"
-languages = ["java", "swift"]
+languages = ["java"]
 include = ["build.plugin-version-pinned", "build.no-dynamic-version", "build.minimum-build-tool-version", "build.duplicate-dependency-declaration", "build.dependency-convergence", "build.require-upper-bound"]
 
 [rules.java.hidden-field]

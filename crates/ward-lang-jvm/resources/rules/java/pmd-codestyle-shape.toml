@@ -106,6 +106,8 @@ capability = "SYNTAX"
 severity = "error"
 category = "style"
 presets = ["standard", "strict"]
+# Known limit (#1031): a class with a supertype that is not from the JDK is skipped, because a qualified name there often avoids a member type or
+# constant the supertype inherits, and this rule has no type facts to tell. The cost: some real unnecessary qualifiers in such classes are not reported.
 body = '''
 check = "unnecessary-qualified-type"
 message = "type '{value}' is written fully qualified but its simple name is in scope"
@@ -135,7 +137,24 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["localVariableDeclaration", "fieldDeclaration"]
-text = '^(?:int[\w$]+=Integer\.valueOf\([^;]*\)|Integer[\w$]+=Integer\.valueOf\((?:-?[0-9][\w.]*|\x27[^\x27]*\x27|true|false)\)|long[\w$]+=Long\.valueOf\([^;]*\)|Long[\w$]+=Long\.valueOf\((?:-?[0-9][\w.]*|\x27[^\x27]*\x27|true|false)\)|short[\w$]+=Short\.valueOf\([^;]*\)|Short[\w$]+=Short\.valueOf\((?:-?[0-9][\w.]*|\x27[^\x27]*\x27|true|false)\)|byte[\w$]+=Byte\.valueOf\([^;]*\)|Byte[\w$]+=Byte\.valueOf\((?:-?[0-9][\w.]*|\x27[^\x27]*\x27|true|false)\)|double[\w$]+=Double\.valueOf\([^;]*\)|Double[\w$]+=Double\.valueOf\((?:-?[0-9][\w.]*|\x27[^\x27]*\x27|true|false)\)|float[\w$]+=Float\.valueOf\([^;]*\)|Float[\w$]+=Float\.valueOf\((?:-?[0-9][\w.]*|\x27[^\x27]*\x27|true|false)\)|boolean[\w$]+=Boolean\.valueOf\([^;]*\)|Boolean[\w$]+=Boolean\.valueOf\((?:-?[0-9][\w.]*|\x27[^\x27]*\x27|true|false)\)|char[\w$]+=Character\.valueOf\([^;]*\)|Character[\w$]+=Character\.valueOf\((?:-?[0-9][\w.]*|\x27[^\x27]*\x27|true|false)\));?$'
+shape = [
+  "(localVariableDeclaration|fieldDeclaration .. 'int' (variableDeclarators (variableDeclarator _ '=' (expression #Integer '.' (methodCall #valueOf (arguments ..))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. (typeType (classType (typeIdentifier #Integer))) (variableDeclarators (variableDeclarator _ '=' (expression #Integer '.' (methodCall #valueOf (arguments '(' (| DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL (expression '-' DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL)) ')'))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. 'long' (variableDeclarators (variableDeclarator _ '=' (expression #Long '.' (methodCall #valueOf (arguments ..))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. (typeType (classType (typeIdentifier #Long))) (variableDeclarators (variableDeclarator _ '=' (expression #Long '.' (methodCall #valueOf (arguments '(' (| DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL (expression '-' DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL)) ')'))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. 'short' (variableDeclarators (variableDeclarator _ '=' (expression #Short '.' (methodCall #valueOf (arguments ..))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. (typeType (classType (typeIdentifier #Short))) (variableDeclarators (variableDeclarator _ '=' (expression #Short '.' (methodCall #valueOf (arguments '(' (| DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL (expression '-' DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL)) ')'))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. 'byte' (variableDeclarators (variableDeclarator _ '=' (expression #Byte '.' (methodCall #valueOf (arguments ..))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. (typeType (classType (typeIdentifier #Byte))) (variableDeclarators (variableDeclarator _ '=' (expression #Byte '.' (methodCall #valueOf (arguments '(' (| DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL (expression '-' DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL)) ')'))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. 'double' (variableDeclarators (variableDeclarator _ '=' (expression #Double '.' (methodCall #valueOf (arguments ..))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. (typeType (classType (typeIdentifier #Double))) (variableDeclarators (variableDeclarator _ '=' (expression #Double '.' (methodCall #valueOf (arguments '(' (| DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL (expression '-' DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL)) ')'))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. 'float' (variableDeclarators (variableDeclarator _ '=' (expression #Float '.' (methodCall #valueOf (arguments ..))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. (typeType (classType (typeIdentifier #Float))) (variableDeclarators (variableDeclarator _ '=' (expression #Float '.' (methodCall #valueOf (arguments '(' (| DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL (expression '-' DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL)) ')'))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. 'boolean' (variableDeclarators (variableDeclarator _ '=' (expression #Boolean '.' (methodCall #valueOf (arguments ..))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. (typeType (classType (typeIdentifier #Boolean))) (variableDeclarators (variableDeclarator _ '=' (expression #Boolean '.' (methodCall #valueOf (arguments '(' (| DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL (expression '-' DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL)) ')'))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. 'char' (variableDeclarators (variableDeclarator _ '=' (expression #Character '.' (methodCall #valueOf (arguments ..))))) ..)",
+  "(localVariableDeclaration|fieldDeclaration .. (typeType (classType (typeIdentifier #Character))) (variableDeclarators (variableDeclarator _ '=' (expression #Character '.' (methodCall #valueOf (arguments '(' (| DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL (expression '-' DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL|FLOAT_LITERAL|HEX_FLOAT_LITERAL|CHAR_LITERAL|BOOL_LITERAL)) ')'))))) ..)",
+]
 message = "explicit boxing or unboxing that the compiler does by itself"
 '''
 
@@ -150,6 +169,14 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 with-child = ["typeType"]
-text = '^(?:\(int\)-?[0-9]+|\(long\)-?[0-9]+[lL]|\(double\)-?[0-9]*\.[0-9]+|\(float\)-?[0-9.]+[fF]|\(char\)\x27[^\x27]*\x27|\(boolean\)(?:true|false)|\(String\)"[^"]*")$'
+shape = [
+  "(expression '(' (typeType 'int') ')' (| DECIMAL_LITERAL/^[0-9]+$/ (expression '-' DECIMAL_LITERAL/^[0-9]+$/)))",
+  "(expression '(' (typeType 'long') ')' (| DECIMAL_LITERAL/^[0-9]+[lL]$/ (expression '-' DECIMAL_LITERAL/^[0-9]+[lL]$/)))",
+  "(expression '(' (typeType 'double') ')' (| FLOAT_LITERAL/^[0-9]*\\.[0-9]+$/ (expression '-' FLOAT_LITERAL/^[0-9]*\\.[0-9]+$/)))",
+  "(expression '(' (typeType 'float') ')' (| FLOAT_LITERAL/^[0-9.]+[fF]$/ (expression '-' FLOAT_LITERAL/^[0-9.]+[fF]$/)))",
+  "(expression '(' (typeType 'char') ')' CHAR_LITERAL)",
+  "(expression '(' (typeType 'boolean') ')' BOOL_LITERAL)",
+  "(expression '(' (typeType (classType (typeIdentifier #String))) ')' STRING_LITERAL)",
+]
 message = "the cast changes nothing; the operand already has that type"
 '''

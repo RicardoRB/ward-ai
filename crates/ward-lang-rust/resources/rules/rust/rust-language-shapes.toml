@@ -1,0 +1,138 @@
+# Rust rules for compiler lints that the shape of the syntax tree alone decides. The tree text is read with its tokens
+# separated by one space; a rule whose verdict depends on a type that the tree does not show reports with low
+# certainty.
+
+[[rules]]
+id = "ward:rust/irrefutable-let-patterns"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "suspicious"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'let' NON_KEYWORD_IDENTIFIER/^[a-z_][a-z0-9_]*$/ '=' _)",
+  "(expression 'let' '_' '=' _)",
+]
+message = "the pattern matches every value, so if let or while let only binds; use a plain let"
+'''
+
+[[rules]]
+id = "ward:rust/break-with-label-and-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "suspicious"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'break' LIFETIME_OR_LABEL (infiniteLoopExpression|predicateLoopExpression|iteratorLoopExpression ..))",
+]
+message = "the label belongs to the break, not to the loop after it; put the loop in a variable or parenthesise it"
+'''
+
+[[rules]]
+id = "ward:rust/no-mangle-const-items"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (outerAttribute '#' '[' #no_mangle ']') .. (| (constantItem ..) (visItem _ (constantItem ..))))",
+]
+message = "a const is inlined where it is used and has no symbol to export; use a static"
+'''
+
+[[rules]]
+id = "ward:rust/macro-use-extern-crate"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (outerAttribute '#' '[' #macro_use ']') .. (externCrate ..))",
+]
+message = "import the macros with use instead of macro_use on extern crate"
+'''
+
+[[rules]]
+id = "ward:rust/special-module-name"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["module"]
+shape = [
+  "(module 'mod' #lib|main ..)",
+]
+message = "a module named lib or main is confused with the crate root file; pick another name"
+'''
+
+[[rules]]
+id = "ward:rust/type-alias-bounds"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeAlias"]
+shape = [
+  "(typeAlias 'type' _ (genericParams '<' .. (typeParam _ ':' _) .. '>') '=' _ ';')",
+]
+message = "bounds on the parameters of a type alias are not checked; put them on the types that use the alias"
+'''
+
+[[rules]]
+id = "ward:rust/explicit-outlives-requirements"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["structStruct", "tupleStruct", "enumeration"]
+shape = [
+  "(structStruct 'struct' _ (genericParams '<' .. (typeParam _ ':' LIFETIME_OR_LABEL) .. '>') ..)",
+  "(tupleStruct 'struct' _ (genericParams '<' .. (typeParam _ ':' LIFETIME_OR_LABEL) .. '>') ..)",
+  "(enumeration 'enum' _ (genericParams '<' .. (typeParam _ ':' LIFETIME_OR_LABEL) .. '>') ..)",
+]
+certainty = "low"
+message = "the compiler infers a lifetime bound on a type parameter from the fields; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/unused-braces"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement", "ifExpression", "predicateLoopExpression"]
+shape = [
+  "(letStatement 'let' _ '=' (blockExpression '{' (statements (expression ..)) '}') ';')",
+  "(letStatement 'let' _ ':' _ '=' (blockExpression '{' (statements (expression ..)) '}') ';')",
+  "(ifExpression 'if' (blockExpression '{' (statements (expression ..)) '}') (blockExpression ..) ..)",
+  "(predicateLoopExpression 'while' (blockExpression '{' (statements (expression ..)) '}') (blockExpression ..))",
+]
+message = "the braces around a single expression add nothing; remove them"
+'''

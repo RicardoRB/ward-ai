@@ -71,7 +71,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/node/sources.toml", "taint/node/xss.toml"]
+specs = ["taint/node/sources.toml", "taint/node/ward-markup-injection.toml"]
 message = "untrusted data from {source} reaches the HTML sink {sink}"
 '''
 
@@ -86,7 +86,7 @@ options.min-confidence = { type = "enum", values = ["proven", "possible"] }
 body = '''
 check = "taint"
 min-confidence = "proven"
-specs = ["taint/node/sources.toml", "taint/node/xss.toml"]
+specs = ["taint/node/sources.toml", "taint/node/ward-markup-injection.toml"]
 message = "untrusted data from {source} reaches the HTML sink {sink}"
 '''
 
@@ -99,7 +99,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^eval\('
+shape = [
+  "(singleExpression #eval arguments)",
+]
 message = "do not call the global eval"
 '''
 
@@ -112,7 +114,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^eval\('
+shape = [
+  "(singleExpression #eval arguments)",
+]
 message = "do not call the global eval"
 '''
 
@@ -154,8 +158,11 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 sources = "app"
-kinds = ["sourceElement"]
-text = '^exportdefault'
+kinds = ["exportStatement", "classDeclaration"]
+shape = [
+  "(exportStatement 'export' 'default' ..)",
+  "(classDeclaration 'export' 'default' ..)",
+]
 message = "use a named export instead of a default export"
 '''
 
@@ -170,6 +177,8 @@ body = '''
 check = "forbidden-node"
 sources = "app"
 kinds = ["exportStatement"]
-text = '^exportdefault'
+shape = [
+  "(exportStatement 'export' 'default' ..)",
+]
 message = "use a named export instead of a default export"
 '''

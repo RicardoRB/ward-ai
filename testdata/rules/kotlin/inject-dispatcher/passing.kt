@@ -21,3 +21,5 @@ object DispatchersModule {
     @Provides
     internal fun providesUnconfined(): CoroutineDispatcher = Dispatchers.Unconfined
 }
+// suspend fun load(): String = withContext(Dispatchers.IO) {
+val ward1032_0 = "suspend fun load(): String = withContext(Dispatchers.IO) {"

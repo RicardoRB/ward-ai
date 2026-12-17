@@ -40,7 +40,7 @@ pub fn branch(kind: &str, children: Vec<SyntaxNode>) -> SyntaxNode {
     SyntaxNode {
         kind: kind.to_owned(),
         span,
-        fields: BTreeMap::new(),
+        fields: ward_analysis_api::domain::ir::Fields::default(),
         children,
     }
 }
@@ -66,6 +66,7 @@ pub struct FixedFrontend {
 }
 
 impl FixedFrontend {
+    #[must_use]
     pub fn with(self, path: &str, tree: SyntaxNode, diagnostics: Vec<AnalysisFinding>) -> Self {
         self.results
             .lock()

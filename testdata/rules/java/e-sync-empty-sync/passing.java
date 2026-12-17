@@ -4,4 +4,6 @@ final class Sample {
       list.clear();
     }
   }
+  String wardText119 = "synchronized (this) {}";
+  // synchronized (this) {}
 }

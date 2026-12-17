@@ -149,6 +149,7 @@ fn builtin(name: &str) -> Binding {
         name: name.to_owned(),
         kind: BindingKind::Builtin,
         declaration: Span::NOWHERE,
+        visible_from: 0,
         flags: BTreeSet::new(),
         scope: BUILTIN_ID,
         origin: None,

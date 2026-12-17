@@ -52,8 +52,6 @@ fn fields_of<'a>(node: &'a SyntaxNode, held: &Notes<'a>, is_static: bool) -> Vec
             name: declared_name(visit.node),
             node: visit.node,
             notes: notes.clone(),
-            primitive: syntax::is_primitive(type_node),
-            array: syntax::is_array(type_node),
             init: visit.node.children.iter().any(|child| text(child) == "="),
             is_static,
             type_node,

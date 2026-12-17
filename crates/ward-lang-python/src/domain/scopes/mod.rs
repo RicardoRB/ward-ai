@@ -5,7 +5,7 @@
 mod bindings;
 mod definitions;
 mod imports;
-pub mod project;
+use crate::domain::flow::project;
 mod statements;
 mod walk;
 

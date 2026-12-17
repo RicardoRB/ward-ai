@@ -1,0 +1,69 @@
+# Written for Ward from the API documentation named in the catalog row of the rule; sources: taint/java/sources.toml.
+# Template sinks: the template text or name that Thymeleaf, Velocity, FreeMarker and Pebble compile and render.
+
+[[sinks]]
+kind = "call"
+name = "process"
+receiver = "org.thymeleaf.TemplateEngine"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "process"
+receiver = "org.thymeleaf.ITemplateEngine"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "evaluate"
+receiver = "org.apache.velocity.app.VelocityEngine"
+arguments = [3]
+
+[[sinks]]
+kind = "call"
+name = "evaluate"
+receiver = "org.apache.velocity.app.Velocity"
+arguments = [3]
+
+[[sinks]]
+kind = "call"
+name = "<init>"
+receiver = "freemarker.template.Template"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "getLiteralTemplate"
+receiver = "io.pebbletemplates.pebble.PebbleEngine"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "getLiteralTemplate"
+receiver = "com.mitchellbosecke.pebble.PebbleEngine"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "parseInt"
+receiver = "java.lang.Integer"
+
+[[sanitizers]]
+kind = "call"
+name = "valueOf"
+receiver = "java.lang.Integer"
+
+[[sanitizers]]
+kind = "call"
+name = "parseLong"
+receiver = "java.lang.Long"
+
+[[sanitizers]]
+kind = "call"
+name = "valueOf"
+receiver = "java.lang.Long"
+
+[[sanitizers]]
+kind = "call"
+name = "parseDouble"
+receiver = "java.lang.Double"

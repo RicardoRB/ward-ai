@@ -8,3 +8,8 @@ class Ivs {
     return new IvParameterSpec(iv);
   }
 }
+
+final class QuotedJavaStaticIv {
+  // return new IvParameterSpec("0123456789abcdef".getBytes());
+  private String quoted = "return new IvParameterSpec(\"0123456789abcdef\".getBytes());";
+}

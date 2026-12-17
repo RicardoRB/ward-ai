@@ -90,50 +90,48 @@ impl B<'_, '_> {
         let mut out = Vec::new();
         for c in ch(n) {
             match c.kind() {
-                "extends_clause" => {
-                    let parts = ch(c);
-                    if self.ts() {
-                        let mut ext = vec![self.lit(parts[0])];
-                        let value = field(c, "value");
-                        let targs = field(c, "type_arguments");
-                        if let Some(v) = value {
-                            if is_type_name(v) {
-                                let mut tr = vec![r("typeName", vec![self.heritage_name(v)])];
-                                if let Some(t) = targs {
-                                    tr.push(self.heritage_generic(t));
-                                }
-                                ext.push(r("typeReference", tr));
-                            } else {
-                                ext.push(self.expr(v));
-                            }
-                        }
-                        out.push(r("classExtendsClause", ext));
-                    } else {
-                        out.push(self.lit(parts[0]));
-                        if let Some(v) = field(c, "value").or_else(|| parts.get(1).copied()) {
-                            out.push(self.expr(v));
-                        }
-                    }
-                }
-                "implements_clause" => {
-                    let mut imp = Vec::new();
-                    let mut list = Vec::new();
-                    for p in ch(c) {
-                        match p.kind() {
-                            "implements" => imp.push(self.lit(p)),
-                            "," => list.push(self.lit(p)),
-                            _ => list.push(self.type_reference(p)),
-                        }
-                    }
-                    imp.push(r("classOrInterfaceTypeList", list));
-                    out.push(r("implementsClause", imp));
-                }
+                "extends_clause" => out.extend(self.extends_clause(c)),
+                "implements_clause" => out.push(self.implements_clause(c)),
                 _ if !self.ts() && c.is_named() => out.push(self.expr(c)),
                 "extends" if !self.ts() => out.push(self.lit(c)),
                 _ => {}
             }
         }
         out
+    }
+
+    fn extends_clause(&self, c: Node) -> Vec<J> {
+        let parts = ch(c);
+        if !self.ts() {
+            let mut out = vec![self.lit(parts[0])];
+            out.extend(field(c, "value").or_else(|| parts.get(1).copied()).map(|v| self.expr(v)));
+            return out;
+        }
+        let mut ext = vec![self.lit(parts[0])];
+        if let Some(v) = field(c, "value") {
+            ext.push(if is_type_name(v) {
+                let mut tr = vec![r("typeName", vec![self.heritage_name(v)])];
+                tr.extend(field(c, "type_arguments").map(|t| self.heritage_generic(t)));
+                r("typeReference", tr)
+            } else {
+                self.expr(v)
+            });
+        }
+        vec![r("classExtendsClause", ext)]
+    }
+
+    fn implements_clause(&self, c: Node) -> J {
+        let mut imp = Vec::new();
+        let mut list = Vec::new();
+        for p in ch(c) {
+            match p.kind() {
+                "implements" => imp.push(self.lit(p)),
+                "," => list.push(self.lit(p)),
+                _ => list.push(self.type_reference(p)),
+            }
+        }
+        imp.push(r("classOrInterfaceTypeList", list));
+        r("implementsClause", imp)
     }
 
     fn heritage_name(&self, n: Node) -> J {
@@ -420,71 +418,61 @@ impl B<'_, '_> {
 
     fn js_class_element(&self, n: Node, decorators: Vec<J>) -> (J, bool) {
         let mut decorators = decorators;
-        for c in ch(n) {
-            if c.kind() == "decorator" {
-                decorators.push(self.decorator(c));
-            }
-        }
+        decorators.extend(ch(n).into_iter().filter(|c| c.kind() == "decorator").map(|c| self.decorator(c)));
         let mut children = Vec::new();
         if !decorators.is_empty() {
             children.push(r("decoratorList", decorators));
         }
-        match n.kind() {
+        let element = match n.kind() {
             "class_static_block" => {
                 let parts = ch(n);
                 let mut v = vec![self.static_name(parts[0])];
-                if let Some(b) = parts.get(1) {
-                    v.push(self.block(*b));
-                }
-                (r("classElement", v), false)
+                v.extend(parts.get(1).map(|b| self.block(*b)));
+                v
             }
             "method_definition" => {
-                let parts = ch(n);
-                // The lexer reads `static` as an Identifier outside strict code.
-                if let Some(s) = parts.iter().find(|c| c.kind() == "static") {
-                    children.push(self.static_name(*s));
-                }
+                children.extend(self.js_static_word(n));
                 children.push(self.method_definition(n));
-                (r("classElement", children), false)
+                children
             }
             "field_definition" => {
-                let parts = ch(n);
-                // The lexer reads `static` as an Identifier outside strict code.
-                if let Some(s) = parts.iter().find(|c| c.kind() == "static") {
-                    children.push(self.static_name(*s));
-                }
-                let mut f = Vec::new();
-                if let Some(a) = parts.iter().find(|c| c.kind() == "accessor") {
-                    f.push(r("accessorModifier", vec![self.identifier(*a)]));
-                }
-                let gap = accessor_gap(n, self.src.text);
-                if let Some((accessor, name)) = gap {
-                    let word = self.tk("Identifier", accessor.start_byte(), accessor.end_byte());
-                    f.push(r("accessorModifier", vec![r("identifier", vec![word])]));
-                    f.push(self.class_element_name(name));
-                }
-                for c in &parts {
-                    match c.kind() {
-                        _ if field(n, "property") == Some(*c) && gap.is_none() => {
-                            f.push(self.class_element_name(*c))
-                        }
-                        _ if field(n, "value") == Some(*c) => {
-                            let eq = ch(n).into_iter().find(|x| x.kind() == "=");
-                            let mut init = Vec::new();
-                            if let Some(eq) = eq {
-                                init.push(self.lit(eq));
-                            }
-                            init.push(self.expr(*c));
-                            f.push(r("initializer", init));
-                        }
-                        _ => {}
-                    }
-                }
-                children.push(r("fieldDefinition", f));
-                (r("classElement", children), false)
+                children.extend(self.js_static_word(n));
+                children.push(self.js_field_definition(n));
+                children
             }
-            _ => (r("classElement", vec![self.statement(n)]), false),
+            _ => vec![self.statement(n)],
+        };
+        (r("classElement", element), false)
+    }
+
+    /// The lexer reads `static` as an `Identifier` outside strict code.
+    fn js_static_word(&self, n: Node) -> Option<J> {
+        ch(n).iter().find(|c| c.kind() == "static").map(|s| self.static_name(*s))
+    }
+
+    fn js_field_definition(&self, n: Node) -> J {
+        let parts = ch(n);
+        let mut f = Vec::new();
+        if let Some(a) = parts.iter().find(|c| c.kind() == "accessor") {
+            f.push(r("accessorModifier", vec![self.identifier(*a)]));
         }
+        let gap = accessor_gap(n, self.src.text);
+        if let Some((accessor, name)) = gap {
+            let word = self.tk("Identifier", accessor.start_byte(), accessor.end_byte());
+            f.push(r("accessorModifier", vec![r("identifier", vec![word])]));
+            f.push(self.class_element_name(name));
+        }
+        for c in &parts {
+            if field(n, "property") == Some(*c) && gap.is_none() {
+                f.push(self.class_element_name(*c));
+            } else if field(n, "value") == Some(*c) {
+                let mut init = Vec::new();
+                init.extend(ch(n).into_iter().find(|x| x.kind() == "=").map(|eq| self.lit(eq)));
+                init.push(self.expr(*c));
+                f.push(r("initializer", init));
+            }
+        }
+        r("fieldDefinition", f)
     }
 
     /// `static` in a JavaScript class: the lexer reads it as an `Identifier` outside strict code.

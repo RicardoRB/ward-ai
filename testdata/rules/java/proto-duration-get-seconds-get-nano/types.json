@@ -1,0 +1,54 @@
+{
+  "5:12-5:27": {
+    "call": {
+      "declaring": {
+        "name": "com.google.protobuf.Duration"
+      },
+      "name": "getNanos",
+      "params": [],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  },
+  "9:12-9:29": {
+    "call": {
+      "declaring": {
+        "name": "com.google.protobuf.Duration"
+      },
+      "name": "getSeconds",
+      "params": [],
+      "returns": {
+        "name": "long",
+        "primitive": true
+      }
+    }
+  },
+  "9:41-9:56": {
+    "call": {
+      "declaring": {
+        "name": "com.google.protobuf.Duration"
+      },
+      "name": "getNanos",
+      "params": [],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  },
+  "13:12-13:29": {
+    "call": {
+      "declaring": {
+        "name": "Counter"
+      },
+      "name": "getNanos",
+      "params": [],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  }
+}

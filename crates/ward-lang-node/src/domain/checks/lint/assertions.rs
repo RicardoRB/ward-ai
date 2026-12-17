@@ -6,7 +6,7 @@ use super::text::{
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const ASSERTION: &str = "!";
@@ -105,8 +105,8 @@ impl RuleCheck for NonNullOptionalChainCheck {
     }
 }
 
-static LITERAL: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("'[^']*'|\"[^\"]*\"|-?[0-9][0-9_.]*|true|false").expect("the literal pattern")
+static LITERAL: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("'[^']*'|\"[^\"]*\"|-?[0-9][0-9_.]*|true|false")
 });
 
 /// Reports a literal type that repeats a literal value, where `as const` would do.

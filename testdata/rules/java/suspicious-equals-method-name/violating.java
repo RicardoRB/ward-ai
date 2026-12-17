@@ -27,9 +27,3 @@ class Arrays {
     return false;
   }
 }
-
-class Helpers {
-  static boolean equals(Object left, Object right) {
-    return false;
-  }
-}

@@ -1,11 +1,11 @@
 //! Which fields each method reads and writes, under which lock, and which methods can run with none.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, holder_modifiers, imported, kid, members_of, resolves};
 use super::members;
 use super::support::all_descendants;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const STOPS: [&str; 2] = ["classBody", "lambdaExpression"];
 const SKIPPED: [&str; 4] = ["readObject", "clone", "close", "finalize"];
@@ -15,8 +15,8 @@ const BINARY_PARTS: usize = 3;
 const UNARY_PARTS: usize = 2;
 const SECOND_LAST: usize = 2;
 
-pub(super) fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+pub(super) fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 /// The lock held at a place.
@@ -154,8 +154,8 @@ impl CallGraph {
 }
 
 struct LockRegions {
-    acquire: JavaRegex,
-    try_lock: JavaRegex,
+    acquire: Builtin,
+    try_lock: Builtin,
 }
 
 impl LockRegions {
@@ -168,7 +168,7 @@ impl LockRegions {
         }
     }
 
-    fn key(call: &JavaRegex, written: &str, fields: &BTreeMap<String, Field>) -> Option<String> {
+    fn key(call: &Builtin, written: &str, fields: &BTreeMap<String, Field>) -> Option<String> {
         let found = call.captures(written)?;
         let name = found.text(1);
         let write = found.get(2).is_some();

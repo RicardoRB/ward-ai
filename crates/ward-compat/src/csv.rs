@@ -24,11 +24,11 @@ pub fn parse(text: &str) -> Vec<Row> {
 
 /// The rows of the CSV file `relative` under `testdata/`.
 ///
-/// # Panics
+/// # Errors
 /// When the file cannot be read.
-pub fn load(relative: &str) -> Vec<Row> {
+pub fn load(relative: &str) -> std::io::Result<Vec<Row>> {
     let path = crate::testdata().join(relative);
-    parse(&fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())))
+    fs::read_to_string(&path).map(|text| parse(&text)).map_err(|e| crate::at(&path, &e))
 }
 
 /// The rows whose column `index` is exactly `wanted`; `wanted` is a value of the matrix (`17`,
@@ -37,9 +37,10 @@ pub fn with_value<'a>(rows: &'a [Row], index: usize, wanted: &str) -> Vec<&'a Ro
     rows.iter().filter(|row| row.col(index) == wanted).collect()
 }
 
-/// The rows left after `fixture` (when set) names the fixture in column `index`.
+/// The rows left after `fixture` (when set) names the fixture in column `index`; it may name
+/// several, separated by commas, so one CI job runs a group of fixtures.
 pub fn with_fixture<'a>(rows: Vec<&'a Row>, index: usize, fixture: Option<&str>) -> Vec<&'a Row> {
-    rows.into_iter().filter(|row| fixture.is_none_or(|f| row.col(index) == f)).collect()
+    rows.into_iter().filter(|row| fixture.is_none_or(|f| f.split(',').any(|one| row.col(index) == one))).collect()
 }
 
 /// The fixture `WARD_MATRIX_FIXTURE` limits a run to, if set.
@@ -64,6 +65,16 @@ mod tests {
     use super::*;
 
     const JAVA: &str = "jdk,buildtool,dsl,preset,fixture\n8,maven,,strict,\n17,gradle,kotlin,strict,kotlin-basic\n\n";
+
+    #[test]
+    fn a_fixture_filter_names_one_fixture_or_several_separated_by_commas() {
+        let rows = parse("node,fixture\n22,vue\n22,svelte\n22,typescript\n");
+        let names = |filter| with_fixture(rows.iter().collect(), 1, filter).iter().map(|row| row.col(1).to_owned()).collect::<Vec<_>>();
+        assert_eq!(names(Some("vue,svelte")), ["vue", "svelte"]);
+        assert_eq!(names(Some("svelte")), ["svelte"]);
+        assert_eq!(names(Some("vu")), Vec::<String>::new());
+        assert_eq!(names(None).len(), 3);
+    }
 
     #[test]
     fn a_trailing_empty_column_and_an_omitted_one_both_read_as_empty() {

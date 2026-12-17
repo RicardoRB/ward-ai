@@ -3,6 +3,7 @@
 mod gate;
 mod ports;
 mod results;
+mod suppressed;
 
 pub use gate::{listed_with_file, AnalysisGate};
-pub use ports::{AnalysisCaches, ArchitectureFile, DependencyAdapters, LanguageTypeFacts, ProjectManifests, ProjectReads, RuleConfigurationFiles, RuleToolkit, SourceUnits, TypeFactsAdapters};
+pub use ports::{is_script, AnalysisCaches, ArchitectureFile, DependencyAdapters, LanguageTypeFacts, ProjectManifests, ProjectReads, RuleConfigurationFiles, RuleToolkit, SourceFiles, SourceUnits, TooLarge, TypeFactsAdapters};

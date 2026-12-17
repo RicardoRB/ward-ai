@@ -1,0 +1,5 @@
+runs:
+  using: composite
+  steps:
+    - run: pnpm exec tsgo --noEmit
+      shell: bash

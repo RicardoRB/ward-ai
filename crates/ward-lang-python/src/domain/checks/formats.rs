@@ -134,9 +134,15 @@ impl Argument {
 pub(super) struct PercentString {
     pub(super) named: Vec<String>,
     pub(super) positional: usize,
-    star: bool,
     incomplete: bool,
     unsupported: bool,
+    seen: Seen,
+}
+
+/// What the placeholders of a format string held.
+#[derive(Default)]
+struct Seen {
+    star: bool,
     numeric: bool,
 }
 
@@ -184,7 +190,7 @@ impl PercentString {
 
     fn width(&mut self, chars: &[char], index: usize) -> usize {
         if chars.get(index) == Some(&'*') {
-            self.star = true;
+            self.seen.star = true;
             self.positional += 1;
             return index + 1;
         }
@@ -198,7 +204,7 @@ impl PercentString {
         };
         self.unsupported = self.unsupported || !CONVERSIONS.contains(c);
         self.positional += usize::from(!named);
-        self.numeric = self.numeric || NUMERIC.contains(c);
+        self.seen.numeric = self.seen.numeric || NUMERIC.contains(c);
         index + 1
     }
 }
@@ -224,8 +230,8 @@ fn percent_violates(problem: &str, format: &PercentString, arg: &Argument) -> bo
     match problem {
         "invalid" => format.incomplete,
         "unsupported" => format.unsupported,
-        "star-mapping" => format.star && arg.kind == Kind::Dict,
-        "type-mismatch" => format.numeric && arg.kind == Kind::Str,
+        "star-mapping" => format.seen.star && arg.kind == Kind::Dict,
+        "type-mismatch" => format.seen.numeric && arg.kind == Kind::Str,
         "expected-sequence" => !named && arg.kind == Kind::Dict && format.positional > 1,
         "mixed" => named && format.positional > 0,
         "expected-mapping" => named && arg.kind == Kind::Tuple,

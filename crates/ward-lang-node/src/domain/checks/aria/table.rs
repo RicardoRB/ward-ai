@@ -63,10 +63,6 @@ pub struct RoleRow {
     pub interactive: bool,
     /// Whether the role is non-interactive.
     pub non_interactive: bool,
-    /// Whether the role is presentational.
-    pub presentational: bool,
-    /// Whether the role is composite.
-    pub composite: bool,
     /// The attributes the role supports.
     pub supported: BTreeSet<String>,
     /// The attributes the role requires.
@@ -251,8 +247,6 @@ fn parse_roles(text: &str) -> Result<BTreeMap<String, RoleRow>, TableError> {
             superclasses: words(c[2]),
             interactive: flag(c[3]),
             non_interactive: flag(c[4]),
-            presentational: flag(c[5]),
-            composite: flag(c[6]),
             supported: words(c[7]),
             required: words(c[8]),
             prohibited: words(c[9]),

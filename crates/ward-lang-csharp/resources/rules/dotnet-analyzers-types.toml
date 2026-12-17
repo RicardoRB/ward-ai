@@ -1,0 +1,733 @@
+# C# rules for the .NET code-quality analyzers (CA) that need the types the project declares: the members
+# a type has or inherits, and the method a call resolves to. They read the type facts of the project and
+# report nothing where a type, a base type or a call is unknown. Written from scratch from the .NET
+# documentation of each rule.
+
+[[rules]]
+id = "ward:csharp/overridable-call-in-constructor"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "overridable-call-in-constructor"
+message = "the constructor calls a method that a derived class can override, and it runs before the constructor of the derived class"
+'''
+
+[[rules]]
+id = "ward:csharp/explicit-interface-without-visible-alternative"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "explicit-interface-without-visible-alternative"
+message = "the method implements an interface method explicitly and no public or protected method of the same name exists, so derived classes cannot call it"
+'''
+
+[[rules]]
+id = "ward:csharp/equatable-and-equals-mismatch"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "equatable-and-equals-mismatch"
+message = "the type's Equals(object) and its IEquatable<T> implementation must come together: implement the interface where Equals(object) is overridden, and override Equals(object) where the interface is implemented"
+'''
+
+[[rules]]
+id = "ward:csharp/operator-overload-without-named-alternate"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "operator-overload-without-named-alternate"
+message = "the operator has no method with the name that languages without operator overloading use for it; add one that does the same"
+'''
+
+[[rules]]
+id = "ward:csharp/property-name-matches-get-method"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "property-name-matches-get-method"
+message = "a method named Get plus the name of this property exists, so the two do the same thing under two names; rename one"
+'''
+
+[[rules]]
+id = "ward:csharp/member-could-be-static"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "member-could-be-static"
+message = "the method uses no instance member of its class; mark it static"
+'''
+
+[[rules]]
+id = "ward:csharp/method-should-be-property"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "method-should-be-property"
+message = "a Get method with no parameters returns a piece of state; make it a property"
+'''
+
+[[rules]]
+id = "ward:csharp/identifier-incorrect-suffix"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "identifier-incorrect-suffix"
+message = "the suffix of the type name is reserved for another kind of type; rename the type or derive it from the type the suffix stands for"
+'''
+
+[[rules]]
+id = "ward:csharp/logger-message-delegate-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "logger-message-delegate-preferred"
+message = "the logger call formats its message every time it runs; declare the message once with LoggerMessage and call the generated method"
+'''
+
+[[rules]]
+id = "ward:csharp/logging-template-not-static"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "logging-template-not-static"
+message = "the message template of the logger call is built when it runs, so every call has a different template; write a constant template and pass the values as arguments"
+'''
+
+[[rules]]
+id = "ward:csharp/logging-template-malformed"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "logging-template-malformed"
+message = "a placeholder of the message template is a number, or a brace does not belong to a well formed placeholder; name each placeholder and write a literal brace twice"
+'''
+
+[[rules]]
+id = "ward:csharp/logging-placeholder-name-pascal-case"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "csharp-typed"
+rule = "logging-placeholder-name-pascal-case"
+message = "a named placeholder of the message template does not start with a capital letter; name it in PascalCase, as it becomes a property name of the structured log"
+'''
+
+[[rules]]
+id = "ward:csharp/format-argument-count-mismatch"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "format-argument-count-mismatch"
+message = "the number of arguments differs from the number of placeholders of the message or format string"
+'''
+
+[[rules]]
+id = "ward:csharp/when-all-or-wait-all-single-task"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "when-all-or-wait-all-single-task"
+message = "the call waits for one task only; await the task itself and drop the wrapper"
+'''
+
+[[rules]]
+id = "ward:csharp/configure-await-suppress-throwing-on-task-result"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "configure-await-suppress-throwing-on-task-result"
+message = "SuppressThrowing on a task that returns a value leaves its result unset; await the task as a plain Task instead"
+'''
+
+[[rules]]
+id = "ward:csharp/stream-read-result-ignored"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "stream-read-result-ignored"
+message = "the call can read fewer bytes than asked and its result is dropped; use the count it returns or ReadExactly"
+'''
+
+[[rules]]
+id = "ward:csharp/end-of-stream-in-async-method"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "end-of-stream-in-async-method"
+message = "EndOfStream blocks the thread the method runs on; loop on ReadLineAsync until it returns null"
+'''
+
+[[rules]]
+id = "ward:csharp/span-compared-to-null"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "span-compared-to-null"
+message = "a span is never null, so the comparison tells nothing; test IsEmpty or compare with an empty span"
+'''
+
+[[rules]]
+id = "ward:csharp/span-clear-instead-of-fill"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "span-clear-instead-of-fill"
+message = "Fill with the zero value does what Clear does; call Clear"
+'''
+
+[[rules]]
+id = "ward:csharp/has-flag-wrong-enum-argument"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "has-flag-wrong-enum-argument"
+message = "HasFlag throws when the argument is a value of another enum than the receiver's; pass a value of the same enum"
+'''
+
+[[rules]]
+id = "ward:csharp/reference-equals-on-value-type"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "reference-equals-on-value-type"
+message = "a value type is boxed into a new object for each argument, so ReferenceEquals is never true; compare the values with Equals or =="
+'''
+
+[[rules]]
+id = "ward:csharp/throw-if-null-value-type-argument"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "throw-if-null-value-type-argument"
+message = "a value type is never null and a nullable struct is boxed by this call; drop the check or test HasValue"
+'''
+
+[[rules]]
+id = "ward:csharp/parameter-name-differs-from-base"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "parameter-name-differs-from-base"
+message = "the override names this parameter differently from the method it overrides; keep the base name so callers using named arguments and readers see one method"
+'''
+
+[[rules]]
+id = "ward:csharp/excessive-inheritance-depth"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "excessive-inheritance-depth"
+message = "this class has more than four base classes of its own; prefer composition or flatten the chain"
+'''
+
+[[rules]]
+id = "ward:csharp/exception-type-not-public"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "exception-type-not-public"
+message = "a non-public exception that derives directly from a general exception type tells callers outside the assembly nothing they can catch; derive from a public exception type of this assembly or make it public"
+'''
+
+[[rules]]
+id = "ward:csharp/discouraged-base-type"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "discouraged-base-type"
+message = "this base type is meant to be used as it is, not extended; wrap it or use a generic collection or a purpose-built base"
+'''
+
+[[rules]]
+id = "ward:csharp/exception-standard-constructors-missing"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "exception-standard-constructors-missing"
+message = "an exception type needs a public constructor with no parameter, one that takes a message, and one that takes a message and an inner exception"
+'''
+
+[[rules]]
+id = "ward:csharp/comparable-operators-missing"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "comparable-operators-missing"
+message = "a type that defines an order should also define the four comparison operators <, >, <= and >= to match CompareTo"
+'''
+
+[[rules]]
+id = "ward:csharp/non-generic-collection-type"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "non-generic-collection-type"
+message = "this collection implements only the non-generic IEnumerable; implement IEnumerable<T> too so generic collections and LINQ can use it"
+'''
+
+[[rules]]
+id = "ward:csharp/string-builder-typed-overload"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "string-builder-typed-overload"
+message = "the call converts a primitive to text only for StringBuilder to append the text; pass the value itself to the typed overload"
+'''
+
+[[rules]]
+id = "ward:csharp/span-based-string-concat"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "span-based-string-concat"
+message = "Substring copies each piece before the concatenation copies it again; concatenate AsSpan slices with string.Concat"
+'''
+
+[[rules]]
+id = "ward:csharp/block-copy-count-in-elements"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "block-copy-count-in-elements"
+message = "BlockCopy counts bytes, and the array's Length counts elements wider than a byte; multiply by the element size"
+'''
+
+[[rules]]
+id = "ward:csharp/linq-call-replaceable-by-property"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "linq-call-replaceable-by-property"
+message = "the type answers this with a property or an indexer, with no enumeration; use Length, Count, IsEmpty or the indexer"
+'''
+
+[[rules]]
+id = "ward:csharp/immutable-collection-converted-again"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "immutable-collection-converted-again"
+message = "the value is already this immutable collection, so the conversion copies it again or returns it unchanged; use it directly"
+'''
+
+[[rules]]
+id = "ward:csharp/as-parallel-in-foreach"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "as-parallel-in-foreach"
+message = "foreach runs on one thread and takes the parallel query's results one by one, so AsParallel only adds cost; iterate the source or use ForAll"
+'''
+
+[[rules]]
+id = "ward:csharp/dictionary-try-get-value-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "dictionary-try-get-value-preferred"
+message = "the key is looked up twice; call TryGetValue once"
+'''
+
+[[rules]]
+id = "ward:csharp/stream-memory-overload-missing"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "stream-memory-overload-missing"
+message = "the Memory overload avoids the array copy of this one; call it with AsMemory, and override both when deriving from Stream"
+'''
+
+[[rules]]
+id = "ward:csharp/disposable-field-owner-not-disposable"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "disposable-field-owner-not-disposable"
+message = "this class creates a disposable field but does not implement IDisposable, so nothing can release the field; implement IDisposable and dispose the field"
+'''
+
+[[rules]]
+id = "ward:csharp/disposable-field-not-disposed"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "disposable-field-not-disposed"
+message = "this disposable field is created by the class, but the dispose method never mentions it; dispose it there"
+'''
+
+[[rules]]
+id = "ward:csharp/disposable-type-without-finalizer"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "disposable-type-without-finalizer"
+message = "this disposable type holds a raw handle in a field but declares no finalizer; add one that releases the handle"
+'''
+
+[[rules]]
+id = "ward:csharp/dispose-pattern-incomplete"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "dispose-pattern-incomplete"
+message = "this unsealed class implements IDisposable without a protected virtual Dispose(bool); add one so derived classes can release their own resources"
+'''
+
+[[rules]]
+id = "ward:csharp/base-class-method-hidden"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "base-class-method-hidden"
+message = "this method takes object where an inherited method of the same name takes a more specific type, so calls with that type reach this one; rename it or override the base method"
+'''
+
+[[rules]]
+id = "ward:csharp/public-type-could-be-internal"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "public-type-could-be-internal"
+message = "this type is public in an executable project, where nothing outside the assembly can use it; make it internal"
+'''
+
+[[rules]]
+id = "ward:csharp/reference-parameter-on-visible-method"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "reference-parameter-on-visible-method"
+message = "this parameter is passed by reference on a method that callers outside the assembly can reach; return the value, or a type that holds the values, instead"
+'''
+
+[[rules]]
+id = "ward:csharp/exception-in-unexpected-member"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "exception-in-unexpected-member"
+message = "this member is not expected to throw; return a result instead, or throw one of the exception types allowed here"
+'''
+
+[[rules]]
+id = "ward:csharp/contains-call-redundant-for-sets"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "contains-call-redundant-for-sets"
+message = "Add and Remove already test for the item and return the answer; drop the Contains check and use the result"
+'''
+
+[[rules]]
+id = "ward:csharp/path-combine-overload-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "path-combine-overload-preferred"
+message = "each nested call builds an intermediate string; pass every segment to one call"
+'''
+
+[[rules]]
+id = "ward:csharp/json-element-parse-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "json-element-parse-preferred"
+message = "the document that holds the element is never disposed; call JsonElement.Parse"
+'''
+
+[[rules]]
+id = "ward:csharp/regex-is-match-before-match"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "regex-is-match-before-match"
+message = "the expression runs twice; call Match once and test its Success"
+'''
+
+[[rules]]
+id = "ward:csharp/cancellation-token-not-forwarded"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "cancellation-token-not-forwarded"
+message = "the method takes a CancellationToken that this call does not receive; pass it to the overload that takes one"
+'''
+
+[[rules]]
+id = "ward:csharp/range-indexer-instead-of-as-span"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "range-indexer-instead-of-as-span"
+message = "the copy exists only to be converted to a span or memory; slice AsSpan or AsMemory instead"
+'''
+
+[[rules]]
+id = "ward:csharp/internal-type-not-sealed"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "internal-type-not-sealed"
+message = "no type of the project derives from this internal class, so it can be sealed"
+'''
+
+[[rules]]
+id = "ward:csharp/uninstantiated-internal-class"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "uninstantiated-internal-class"
+message = "nothing in the project creates an instance of this internal class; remove it or use it"
+'''
+
+[[rules]]
+id = "ward:csharp/type-name-matches-namespace"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+certainty = "low"
+body = '''
+check = "csharp-typed"
+rule = "type-name-matches-namespace"
+message = "the name of this public type is also the name of a namespace of the framework; rename it so that users of the library are not confused"
+'''
+
+[[rules]]
+id = "ward:csharp/non-serializable-field"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "non-serializable-field"
+message = "this field of a serializable type has a type of the project that is not serializable, so serializing the object fails; mark the type serializable or the field NonSerialized"
+'''
+
+[[rules]]
+id = "ward:csharp/assembly-attribute-missing"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "csharp-typed"
+rule = "assembly-attribute-missing"
+message = "the assembly lacks attributes that describe it to other tools; add the ones named here"
+'''

@@ -10,7 +10,7 @@ use crate::domain::rule::RuleConfigurationError;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use toml::{Table, Value};
-use ward_analysis_api::domain::ir::{Confidence, FlowSiteKind};
+use ward_analysis_api::domain::ir::{Certainty, Confidence, FlowSiteKind};
 
 /// Reads a bundled taint specification by its path, such as `taint/python/sources.toml`.
 pub type SpecSource = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
@@ -73,12 +73,18 @@ fn build(body: &RuleBody, source: &SpecSource) -> Result<BuiltCheck, BodyError> 
             "'{MIN_CONFIDENCE}' must be proven or possible, not '{key}'"
         )))
     })?;
+    let certainty = body.string_or("certainty", "high")?;
+    let certainty = Certainty::by_key(&certainty).ok_or_else(|| {
+        BodyError::Configuration(RuleConfigurationError::new(format!("certainty must be high or low, not '{certainty}'")))
+    })?;
     Ok(BuiltCheck::Unit(Box::new(TaintCheck::new(
         TaintSpec::combine(&specs),
         body.required("message")?,
         minimum,
     )
-    .server_only(body.string_or("scope", "")? == "server"))))
+    .certainty(certainty)
+    .server_only(body.string_or("scope", "")? == "server")
+    .project_flows(body.boolean_or("project-flows", false)?))))
 }
 
 fn problem(message: String) -> RuleConfigurationError {

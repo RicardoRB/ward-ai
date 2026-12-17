@@ -1,13 +1,13 @@
 //! A method that looks like an override but takes parameter types of the same names from other
 //! packages, and a singleton that is cloneable only through a superclass. It reports nothing when
 //! the member facts are unknown.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{kid, name};
 use super::jsyntax::{class_members, method_of};
 use super::support::{TypedFind, descendants};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{CallTarget, FactKind, TypeMembers, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const CLASS: &str = "classDeclaration";
@@ -157,8 +157,7 @@ fn indirect_cloneable(class: &SyntaxNode, members: &TypeMembers) -> Vec<Span> {
     let written = text(class);
     let header = written.split('{').next().unwrap_or("");
     let inherits = members.ancestors.iter().any(|a| a.name == CLONEABLE);
-    let singleton = JavaRegex::new(SINGLETON)
-        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    let singleton = Builtin::new(SINGLETON);
     if inherits && !header.contains("Cloneable") && singleton.is_match(&written) {
         vec![class.span]
     } else {

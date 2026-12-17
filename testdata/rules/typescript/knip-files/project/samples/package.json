@@ -1,0 +1,1 @@
+{"name":"samples","scripts":{"bundle":"bundler -c cfg.js --input entry.ts"}}

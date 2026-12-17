@@ -1,5 +1,6 @@
 module
   class Math @1:8
+  class Socket @6:13
   class @1:1
     function add @2:10
     function add @3:10
@@ -14,6 +15,28 @@ module
     function @4:5
       parameter a @4:16
       block @4:31
+  class @6:1
+    function close @7:10
+    function send @8:10
+    class Event @9:12
+    class Kind @12:10
+    function receive @15:10
+    function @7:5
+      block @7:18
+    function @8:5
+      parameter a @8:17
+      block @8:25
+    class @9:5
+      function close @10:14
+      function @10:9
+        block @10:22
+    class @12:5
+      function send @13:14
+      function @13:9
+        parameter a @13:21
+        block @13:29
+    function @15:5
+      block @15:20
 references
   2:33 a read -> function parameter a @2:16
   3:43 a read -> function parameter a @3:16

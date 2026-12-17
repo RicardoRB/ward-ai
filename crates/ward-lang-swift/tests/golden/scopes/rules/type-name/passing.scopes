@@ -3,9 +3,11 @@ module
   class Point @2:8
   class Mode @3:6
   class Store @4:10
+  class Home_Previews @6:8
   class @1:1
   class @2:1
   class @3:1
     constant on @3:18
   class @4:1 open
+  class @6:1
 references

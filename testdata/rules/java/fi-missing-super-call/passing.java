@@ -3,4 +3,6 @@ final class Sample {
     cleanup();
     super.finalize();
   }
+  String wardText146 = "void finalize() { run(); }";
+  // void finalize() { run(); }
 }

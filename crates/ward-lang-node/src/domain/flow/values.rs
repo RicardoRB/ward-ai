@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RelatedFile;
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 
 const SINGLE: &str = "singleExpression";
 const MAX_DEPTH: usize = 12;
@@ -42,16 +42,24 @@ const HOST_END: &str = "/?#:";
 const BRACKETS: &str = "[]";
 const SCHEME: &str = "://";
 
-fn pattern(text: &str) -> JavaRegex {
-    JavaRegex::new(text).expect("a safe-value pattern")
-}
-
-static IDENTIFIER: LazyLock<JavaRegex> = LazyLock::new(|| pattern("[A-Za-z_$][\\w$]*"));
-static ADDRESS_CALL: LazyLock<JavaRegex> = LazyLock::new(|| pattern(".*\\.address\\(\\)"));
-static NUMERIC_CALL: LazyLock<JavaRegex> =
-    LazyLock::new(|| pattern("(?:Number|parseInt|parseFloat|Boolean|Math\\.\\w+|Date\\.now)"));
-static NUMERIC_METHOD: LazyLock<JavaRegex> =
-    LazyLock::new(|| pattern(".*\\.(?:toFixed|toPrecision|toExponential)"));
+/// `name = 'host'` (`group 2` is set only for a loopback or reserved host).
+static DECLARED_HOST: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("([A-Za-z_$][\\w$]*)(?::[^=]+)?=(?:['\"`]((?:localhost|127\\.0\\.0\\.1|\\[?::1\\]?|example\\.(?:com|org|net)|[\\w.-]+\\.test))['\"`])?.*")
+});
+/// `[a,b]=await helper.getLoopbackHost()`.
+static LOOPBACK_HELPER: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("\\[([A-Za-z_$][\\w$]*(?:,[A-Za-z_$][\\w$]*)*)\\]=(?:await)?(?:[\\w$]+\\.)*get(?:Loopback|Localhost)\\w*\\([^()]*\\)")
+});
+static IDENTIFIER: LazyLock<Builtin> = LazyLock::new(|| Builtin::new("[A-Za-z_$][\\w$]*"));
+static ADDRESS_CALL: LazyLock<Builtin> = LazyLock::new(|| Builtin::new(".*\\.address\\(\\)"));
+/// A call that starts a server of this machine for the code to talk to: `x.address()` of a Node
+/// server, or the local worker that a worker test starts for itself.
+static LOCAL_SERVER_START: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("(?:await)?unstable_dev\\([\\s\\S]*\\)"));
+static NUMERIC_CALL: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("(?:Number|parseInt|parseFloat|Boolean|Math\\.\\w+|Date\\.now)"));
+static NUMERIC_METHOD: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new(".*\\.(?:toFixed|toPrecision|toExponential)"));
 
 /// What a safe value is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -102,9 +110,12 @@ impl<'g> NodeSafeValues<'g> {
         self.safe(value, &mut HashSet::new(), 0)
     }
 
-    /// Whether `url` is a template whose host is made only of safe values.
-    pub(crate) fn is_local_url(&self, url: &SyntaxNode) -> bool {
-        UrlHosts::default().host_is_local(url, &|value| self.is_safe(value))
+    /// Whether `url` is a template whose host is made only of safe values, or of a name in
+    /// `loopbacks`.
+    pub(crate) fn is_local_url(&self, url: &SyntaxNode, loopbacks: &HashSet<String>) -> bool {
+        UrlHosts::default().host_is_local(url, &|value| {
+            loopbacks.contains(&text(value)) || self.is_safe(value)
+        })
     }
 
     fn safe(&self, node: &SyntaxNode, visiting: &mut Visiting, depth: usize) -> bool {
@@ -206,13 +217,56 @@ impl<'g> NodeSafeValues<'g> {
             return self.origin(inner[0], visiting, depth + 1);
         }
         if inner.len() == 2 {
-            return ADDRESS_CALL.is_whole_match(&source);
+            return ADDRESS_CALL.is_whole_match(&source) || LOCAL_SERVER_START.is_whole_match(&source);
         }
         let test = |node: &SyntaxNode, visiting: &mut Visiting, depth: usize| {
             self.origin(node, visiting, depth)
         };
         IDENTIFIER.is_whole_match(&source)
             && self.flow.all_assigned(value, visiting, depth, &test, false)
+    }
+}
+
+/// The names the file declares once, as a string of a loopback or reserved host, so that a URL
+/// built from one of them stays on this machine or reaches no real host.
+// shortcut: a later assignment to the name is not seen, upgrade when a rule needs it.
+pub(crate) fn loopback_names(root: &SyntaxNode) -> HashSet<String> {
+    let mut found = Vec::new();
+    declarations_of(root, &mut found);
+    let mut counts = std::collections::HashMap::new();
+    for (name, _) in &found {
+        *counts.entry(name.clone()).or_insert(0_usize) += 1;
+    }
+    let mut names: HashSet<String> = found
+        .into_iter()
+        .filter(|(name, loopback)| *loopback && counts[name] == 1)
+        .map(|(name, _)| name)
+        .collect();
+    loopback_destructured(root, &mut names);
+    names
+}
+
+/// The names that `[a, b] = await helper.getLoopbackHost()` assigns: a helper that is named for
+/// the loopback host gives one.
+fn loopback_destructured(node: &SyntaxNode, names: &mut HashSet<String>) {
+    if node.kind == SINGLE
+        && let Some(found) = LOOPBACK_HELPER.whole_captures(&text(node))
+    {
+        names.extend(found.text(1).split(',').map(str::to_owned));
+    }
+    for child in &node.children {
+        loopback_destructured(child, names);
+    }
+}
+
+fn declarations_of(node: &SyntaxNode, found: &mut Vec<(String, bool)>) {
+    if node.kind == "variableDeclaration"
+        && let Some(declared) = DECLARED_HOST.whole_captures(&text(node))
+    {
+        found.push((declared.text(1).to_owned(), !declared.text(2).is_empty()));
+    }
+    for child in &node.children {
+        declarations_of(child, found);
     }
 }
 
@@ -320,6 +374,11 @@ pub(crate) fn sink_value(expression: &SyntaxNode, first: bool) -> Option<&Syntax
     let inner = parts(expression);
     if inner.len() == 3 && text(inner[1]) == "=" {
         return Some(inner[2]);
+    }
+    if inner.len() == 3 && text(inner[0]) == "new" && inner[2].kind == "arguments" {
+        let values = argument_values(inner[2]);
+        let argument = if first { values.first() } else { values.last() } ?;
+        return Some(first_of(&parts(argument), SINGLE).unwrap_or(argument));
     }
     if inner.len() != 2 {
         return None;

@@ -20,8 +20,8 @@ func merge(
 }
 
 func paths(_ monitors: Protected< [Monitor]>) {
-  let all = monitors.read(\ .self)
-  let names = all.map(\ .name)
+  let all = monitors.read(\.self)
+  let names = all.map(\.name)
   let first = \Monitor.children[0].name
   print(names, first)
 }

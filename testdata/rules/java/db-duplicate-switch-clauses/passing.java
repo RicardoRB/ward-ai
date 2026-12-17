@@ -9,4 +9,6 @@ class SwitchesOk {
         return "y";
     }
   }
+  String wardText66 = "switch (x) { case 1: run(); break; case 2: run(); break; }";
+  // switch (x) { case 1: run(); case 2: run(); }
 }

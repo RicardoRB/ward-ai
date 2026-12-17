@@ -1,0 +1,244 @@
+---
+title: FastAPI projects
+description: Put Ward in front of an AI coding agent on a FastAPI project, from a fresh project to a failing edit and its fix.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+This guide takes a FastAPI project from zero to an agent working under Ward: set Ward up, see which gates
+it picks for FastAPI, let an edit break a layer boundary, and read the failure. Every command and output
+below was run with Ward 0.13 on a small FastAPI app managed with uv. Paths in the output are shortened to
+`<project>`.
+
+You need Ward installed (see [installation](/getting-started/installation/)) and Python 3.11 to 3.14.
+
+## The starting project
+
+```text
+pyproject.toml            (fastapi, with httpx in the dev group for the test client)
+inventory/
+  main.py                 (the FastAPI app)
+  routers/items.py        (HTTP; calls the service)
+  services/stock.py       (rules; calls the repository)
+  repositories/stock.py   (where the data is kept)
+tests/test_items.py
+```
+
+Commit it first, so you can see what Ward changes:
+
+```sh
+git init && git add -A && git commit -m "start"
+ward detect
+```
+
+```text
+Project detected
+
+Language:     Python
+Build tool:   uv
+Framework:    FastAPI
+Python:       3.13
+Project root: <project>
+```
+
+## Run `ward init`
+
+```sh
+ward init --preset standard --integration claude-code --yes
+```
+
+```text
+Selected quality gate 'mypy': AVAILABLE
+Selected quality gate 'pytest': AVAILABLE
+Selected quality gate 'coverage': AVAILABLE
+Created <project>/ward.toml
+Updated the Python ward dependency group with tools:
+- mypy
+- pytest
+- coverage
+Warning: The FastAPI project serves HTTP. Git tracks no OpenAPI spec, so openapi-lint and openapi-diff are not offered. Commit openapi.yml or openapi.json under src/main/resources or the project root, then run init again to add them.
+Wrote Ward section: <project>/.gitignore
+Wrote Ward section: <project>/.editorconfig
+Integration: Created Ward-owned Claude Code edit/write integration (or refreshed it).
+<project>/.claude/settings.json
+<project>/.claude/hooks/ward-edit-write
+```
+
+What init changed:
+
+- `pyproject.toml`: a `ward` dependency group with each tool pinned, then `uv sync --group ward`.
+  A FastAPI project also needs `httpx` for its test client; init adds it when the project has none, and
+  this project already had it.
+- `mypy.ini` loads the pydantic mypy plugin, so models are type-checked with their field types. `.coveragerc`
+  is written too. Both only when the project has none.
+- `ward-rules.toml` selects Ward's Python rules for the preset, with `languages = ["python"]`.
+- `ward.toml` holds the gates, and `.claude/` the hook that runs Ward after each edit; see
+  [Claude Code](/integrations/claude-code/).
+
+`--dry-run` prints the plan and writes nothing.
+
+### Why the `standard` preset
+
+`standard` selects `mypy`, `pytest` and `coverage` (80% of lines), and Ward's standard rules. `strict` adds
+`mutmut` in `ci` (60% minimum), 85% line and 75% branch coverage, and the strict rule set, which reports
+many more findings on code that was not written for it. Start with `standard`. See
+[Python projects](/commands/init/#python-projects).
+
+## The gates
+
+`ward.toml`, without the `enabled` lines:
+
+```toml
+version = 2
+
+[checks.mypy]
+profiles = ["pre-push", "ci"]
+command = "uv run --group ward mypy . -O json"
+
+[checks.pytest]
+profiles = ["pre-push", "ci"]
+command = "uv run --group ward coverage run -m pytest --ignore=mutants"
+
+[checks.coverage]
+profiles = ["pre-push", "ci"]
+command = "uv run --group ward coverage lcov -o .ward/reports/coverage.lcov"
+minimum = 80
+report = ".ward/reports/coverage.lcov"
+
+[checks.ward-format]
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward-format"
+
+[checks.ward]
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward"
+
+[[checks.ward.layers]]
+from = ["controller", "routers", "api", "endpoints"]
+forbidden = ["repository", "repositories", "crud"]
+```
+
+What each one checks in a FastAPI project:
+
+- **`ward`** is the linter: Ward's own Python rules replace a separate Ruff run. They cover correctness,
+  style, naming, docstrings, complexity and security, with taint rules that follow request data into
+  dangerous calls, and run on the edited files only.
+- **`ward-format`** checks formatting with the settings of `.editorconfig`.
+- **`mypy`** type-checks the whole project, with the pydantic plugin for request and response models.
+- **`pytest`** runs the tests under `coverage`, using FastAPI's `TestClient`.
+- **`coverage`** turns the data into a report and compares it with the minimum.
+
+### Layer boundaries instead of Import Linter
+
+Ward 0.13 does not run Import Linter; import rules are native and run in the `ward` gate. For FastAPI,
+`init` writes the `layers` table above: a file under a `routers`, `api`, `endpoints` or `controller`
+directory must not depend on a file under `repository`, `repositories` or `crud`. With the layout above,
+the router goes through the service. Name your own folders in the table if yours differ, and add free
+rules such as "services must not import routers" to
+[`ward-architecture.toml`](/configuration/ward-architecture/). See
+[layer boundaries](/configuration/gates/#layer-boundaries).
+
+## A first check
+
+```sh
+ward check --profile pre-push
+```
+
+```text
+✓ mypy
+✓ pytest
+✓ coverage
+✓ ward-format
+...
+Quality Gate: PASSED
+5 passed · 0 failed · 0 skipped (0 errors · 0 warnings)
+```
+
+<Aside type="note">
+A freshly written app does not pass the first time: Ward's style rules report a missing module or
+function docstring (`ward:python/missing-module-docstring`, `ward:python/missing-function-docstring`)
+on every file. They were added here before the run above. On your own project, let the agent work
+through the list with the [`ward-fix` skill](/integrations/agent-skills/).
+</Aside>
+
+## An agent edit that breaks a rule
+
+An agent asked to "skip the extra layer" can import the repository straight into the router:
+
+```diff
+-from inventory.services import stock
++from inventory.repositories import stock
+...
+-    found = stock.quantity(item)
++    found = stock.find(item)
+```
+
+The app works, the type checker is happy and the tests pass; `ward check --profile pre-push` still fails
+on one gate, and only one. The hook Ward installed runs after the edit, checks the edited file with the
+`edit` profile and, when a gate fails, writes to stderr and exits with `2`. This is what Claude Code
+receives:
+
+```text
+Ward quality findings:
+ward: 409 rule(s), 1 finding(s), 9 file(s) analysed, 0 read from the cache
+  inventory/routers/items.py:5 ward:architecture/layers Layer routers must not depend on repositories: inventory/repositories/stock.py
+```
+
+The hook gives the failed gate and its summary, then each finding with file, line, rule and message (at most
+20, then `and N more`); the file counts depend on the cache. `ward check --path` prints the same finding with
+its column, for a human:
+
+```sh
+ward check --path inventory/routers/items.py
+```
+
+```text
+Quality Gate: FAILED
+1 passed · 1 failed · 0 skipped (1 errors · 0 warnings)
+ward: 0 file(s) analysed, 9 read from the cache
+Findings: 1 production · 0 test
+
+Command:
+
+  error inventory/routers/items.py:5:1 ward:architecture/layers Layer routers must not depend on repositories: inventory/repositories/stock.py
+```
+
+The finding names the file, the line of the import, the rule and the two layers. Put the router back
+behind the service and the same command ends with `Quality Gate: PASSED`. For scripts, `ward check
+--format json` gives the findings as JSON; see [JSON output](/reference/json-output/).
+
+## Moving a gate between profiles
+
+The defaults keep the edit loop quick: the `edit` profile, which the hook runs after each edit, holds only
+formatting and Ward's rules. The type checker waits for the push. To run it after every edit too, add
+`edit` to its profiles:
+
+```toml
+[checks.mypy]
+profiles = ["edit", "pre-push", "ci"]
+command = "uv run --group ward mypy . -O json"
+```
+
+An edit that makes `services/stock.py` return `stock.find(item) + 1`, a sum with a value that may be
+`None`, then reaches the agent at once:
+
+```text
+mypy: FAILED
+```
+
+with mypy's message (`Unsupported operand types for + ("None" and "int")`) in the detail of
+`ward check --path inventory/services/stock.py`. A gate without a `paths` table runs in full, so this
+costs a mypy run of the whole project after each edit, about a second here. Keep `mypy` out of `edit` if
+yours takes much longer. For the opposite direction, a suite that needs a database or other services,
+list only `ci` for `pytest` and `coverage`, and let your CI workflow ([CI/CD](/guides/ci-cd/)) run
+`ward check --profile ci`.
+
+See [How it works](/getting-started/how-it-works/#layers-are-cumulative) and
+[`ward.toml`](/configuration/ward-toml/).
+
+## Next steps
+
+- Install the Git hooks with `ward init --quality-hooks`; see [quality hooks](/integrations/quality-hooks/).
+- Commit an `openapi.json` exported from the app to get the OpenAPI lint and breaking-change gates; see
+  [OpenAPI contract gates](/configuration/gates/#openapi-contract-gates).
+- Add `--ci github` to write a workflow that runs the `ci` profile.

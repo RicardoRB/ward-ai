@@ -1,19 +1,19 @@
 //! Checks that judge a call by the target and argument types the resolver gives: a format string
 //! that is computed, private proto accessors, `from` on an unrelated temporal type, a cast of
 //! `toArray()`, mocks of `@DoNotMock` types, and `==` on a string parameter.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::call_match::call_arguments;
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{CallTarget, FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
 const OBJECT: &str = "java.lang.Object";
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn expressions(root: &SyntaxNode) -> Vec<&SyntaxNode> {

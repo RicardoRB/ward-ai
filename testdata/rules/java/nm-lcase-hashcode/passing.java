@@ -3,3 +3,8 @@ final class Names {
     return 1;
   }
 }
+
+final class QuotedJavaNmLcaseHashcode {
+  // int hashcode() {
+  private String quoted = "int hashcode() {";
+}

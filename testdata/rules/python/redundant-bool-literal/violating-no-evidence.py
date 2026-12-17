@@ -1,0 +1,1 @@
+a: Literal[True, False]

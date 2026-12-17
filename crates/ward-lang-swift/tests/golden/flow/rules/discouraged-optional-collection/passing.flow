@@ -1,0 +1,15 @@
+== Delegate#application(2)
+graph Delegate#application(2)
+B0 [expression@6] -> B1
+  p:application p:launchOptions
+B1 [exit]
+== Loader#load(1)
+graph Loader#load(1)
+B0 [entry] -> B1
+  p:items
+B1 [exit]
+== Mode#apply(1)
+graph Mode#apply(1)
+B0 [entry] -> B1
+  p:names
+B1 [exit]

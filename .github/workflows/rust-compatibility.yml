@@ -59,10 +59,28 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  package:
+  # The build is split by the platforms the jobs below use, so a platform that waits for a runner
+  # (macOS runners are scarce) holds back only the jobs that need it.
+  package-linux:
     uses: ./.github/workflows/rust-package.yml
+    with:
+      platforms: linux-x86_64
 
-  # One job per distinct cell group of each matrix, read from the same CSV files the drivers read.
+  package-macos:
+    uses: ./.github/workflows/rust-package.yml
+    with:
+      platforms: macos-aarch64
+
+  package-others:
+    uses: ./.github/workflows/rust-package.yml
+    with:
+      platforms: linux-aarch64 macos-x86_64 windows-x86_64 windows-aarch64
+
+  # One job per cell group of each matrix, read from the same CSV files the drivers read. Python,
+  # Node and Swift group by version, not by fixture: their cells run in about a minute, so a job per
+  # fixture spent most of a run waiting for a runner. Node splits off the fixtures that need a newer npm.
+  # Swift groups by runner label and runs its Xcode versions one after another: macOS runners are
+  # scarce, and parallel jobs on one label were cancelled without ever getting a machine.
   cells:
     name: Matrix cells
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
@@ -82,14 +100,17 @@ jobs:
         run: |
           set -eu
           d=testdata
-          python=$(tail -n +2 $d/python-matrix/cells.csv | cut -d, -f1,4 | sort -u \
-            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {python: .[0], fixture: .[1]})')
+          python=$(tail -n +2 $d/python-matrix/cells.csv | cut -d, -f1 | sort -u \
+            | jq -R -sc 'split("\n") | map(select(length > 0) | {python: .})')
+          # npm 10.9 crashes installing vitest 4.1.11 (npm/cli#9787), so vue and svelte get their own job.
           node=$(tail -n +2 $d/node-matrix/cells.csv | cut -d, -f1,2 | sort -u \
-            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {node: .[0], fixture: .[1]})')
-          swift=$(tail -n +2 $d/swift-matrix/cells.csv | cut -d, -f1,4 | sort -u \
-            | awk -F, 'NR == FNR { runner[$1] = $2; next } { print $1 "," $2 "," runner[$1] }' \
+            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {node: .[0], fixture: .[1], npm11: (.[1] == "vue" or .[1] == "svelte")})
+                | group_by([.node, .npm11]) | map({node: .[0].node, npm11: .[0].npm11, fixtures: (map(.fixture) | join(","))})')
+          swift=$(tail -n +2 $d/swift-matrix/cells.csv | cut -d, -f1 | sort -u \
+            | awk -F, 'NR == FNR { runner[$1] = $2; next } { print $1 "," runner[$1] }' \
                 $d/swift-matrix/xcodes.csv - \
-            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {xcode: .[0], fixture: .[1], runner: .[2]})')
+            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {xcode: .[0], runner: .[1]})
+                | group_by(.runner) | map({runner: .[0].runner, xcodes: (map(.xcode) | join(" "))})')
           java=$(tail -n +2 $d/java-matrix/jdks.csv \
             | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {jdk: .[0], gradle: .[1]})')
           rust=$(tail -n +2 $d/rust-matrix/cells.csv | cut -d, -f1 | sort -u \
@@ -106,8 +127,8 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   python-matrix:
-    name: Python ${{ matrix.cell.python }} ${{ matrix.cell.fixture }} on the Rust binary
-    needs: [package, cells]
+    name: Python ${{ matrix.cell.python }} on the Rust binary
+    needs: [package-linux, cells]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -133,16 +154,15 @@ jobs:
           path: ${{ runner.temp }}/package
       - name: Unpack the Rust binary
         run: tar -xzf "$RUNNER_TEMP/package/ward-linux-x86_64.tar.gz" -C "$RUNNER_TEMP" ward
-      - name: Run ${{ matrix.cell.fixture }} cells for Python ${{ matrix.cell.python }}
+      - name: Run the cells for Python ${{ matrix.cell.python }}
         env:
           WARD_BINARY: ${{ runner.temp }}/ward
           WARD_MATRIX_PYTHON: ${{ matrix.cell.python }}
-          WARD_MATRIX_FIXTURE: ${{ matrix.cell.fixture }}
         run: cargo test -p ward-compat --test python_matrix -- --nocapture
 
   node-matrix:
-    name: Node ${{ matrix.cell.node }} ${{ matrix.cell.fixture }} on the Rust binary
-    needs: [package, cells]
+    name: Node ${{ matrix.cell.node }} ${{ matrix.cell.fixtures }} on the Rust binary
+    needs: [package-linux, cells]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -162,7 +182,7 @@ jobs:
           node-version: ${{ matrix.cell.node }}
       # npm 10.9 crashes installing vitest 4.1.11 (npm/cli#9787).
       - name: Upgrade npm for Vitest 4.1.11
-        if: matrix.cell.fixture == 'vue' || matrix.cell.fixture == 'svelte'
+        if: matrix.cell.npm11
         run: npm install -g npm@11.21.1
       - uses: actions/download-artifact@v7
         with:
@@ -170,18 +190,18 @@ jobs:
           path: ${{ runner.temp }}/package
       - name: Unpack the Rust binary
         run: tar -xzf "$RUNNER_TEMP/package/ward-linux-x86_64.tar.gz" -C "$RUNNER_TEMP" ward
-      - name: Run ${{ matrix.cell.fixture }} cells for Node ${{ matrix.cell.node }}
+      - name: Run ${{ matrix.cell.fixtures }} cells for Node ${{ matrix.cell.node }}
         env:
           WARD_BINARY: ${{ runner.temp }}/ward
           WARD_MATRIX_NODE: ${{ matrix.cell.node }}
-          WARD_MATRIX_FIXTURE: ${{ matrix.cell.fixture }}
+          WARD_MATRIX_FIXTURE: ${{ matrix.cell.fixtures }}
         run: cargo test -p ward-compat --test node_matrix -- --nocapture
 
   swift-matrix:
-    name: Xcode ${{ matrix.cell.xcode }} ${{ matrix.cell.fixture }} on the Rust binary
-    needs: [package, cells]
+    name: Xcode ${{ matrix.cell.xcodes }} on the Rust binary
+    needs: [package-macos, cells]
     runs-on: ${{ matrix.cell.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -201,16 +221,26 @@ jobs:
           path: ${{ runner.temp }}/package
       - name: Unpack the Rust binary
         run: tar -xzf "$RUNNER_TEMP/package/ward-macos-aarch64.tar.gz" -C "$RUNNER_TEMP" ward
-      - name: Run ${{ matrix.cell.fixture }} cells for Xcode ${{ matrix.cell.xcode }}
+      # Every Xcode of the runner runs even when one fails; the step fails if any did.
+      - name: Run the cells for Xcode ${{ matrix.cell.xcodes }}
         env:
           WARD_BINARY: ${{ runner.temp }}/ward
-          WARD_MATRIX_SWIFT: ${{ matrix.cell.xcode }}
-          WARD_MATRIX_FIXTURE: ${{ matrix.cell.fixture }}
-        run: cargo test -p ward-compat --test swift_matrix -- --nocapture
+          XCODES: ${{ matrix.cell.xcodes }}
+        run: |
+          failed=""
+          for xcode in $XCODES; do
+            echo "::group::Xcode $xcode"
+            WARD_MATRIX_SWIFT="$xcode" cargo test -p ward-compat --test swift_matrix -- --nocapture || failed="$failed $xcode"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::Swift cells failed on Xcode$failed"
+            exit 1
+          fi
 
   java-matrix:
     name: JDK ${{ matrix.cell.jdk }} on the Rust binary
-    needs: [package, cells]
+    needs: [package-linux, cells]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -281,7 +311,7 @@ jobs:
           key: java-matrix-repo-${{ matrix.cell.jdk }}-${{ hashFiles('crates/ward-cli/src/domain/init/compatibility.rs', 'crates/ward-cli/src/infrastructure/init/jvm/**', 'testdata/java-matrix/**', 'testdata/fixtures/java-matrix/**') }}-${{ github.run_id }}
   rust-matrix:
     name: Rust ${{ matrix.cell.toolchain }} on the Rust binary
-    needs: [package, cells]
+    needs: [package-linux, cells]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -315,7 +345,7 @@ jobs:
 
   csharp-matrix:
     name: .NET ${{ matrix.cell.dotnet }} ${{ matrix.cell.fixture }} on the Rust binary
-    needs: [package, cells]
+    needs: [package-linux, cells]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -349,7 +379,7 @@ jobs:
   native-smoke:
     name: Native smoke tests on the Rust binary (${{ matrix.os }})
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
-    needs: package
+    needs: [package-linux, package-macos]
     strategy:
       fail-fast: false
       matrix:
@@ -389,7 +419,7 @@ jobs:
   spectral-parity:
     name: OpenAPI lint parity of the Rust binary with Spectral
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
-    needs: package
+    needs: package-linux
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -424,7 +454,7 @@ jobs:
   oasdiff-parity:
     name: OpenAPI breaking-change parity of the Rust binary with oasdiff
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
-    needs: package
+    needs: package-linux
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -452,7 +482,7 @@ jobs:
 
   names:
     name: artifact names equal those of 0.12.x
-    needs: package
+    needs: [package-linux, package-macos, package-others]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v7
@@ -479,7 +509,7 @@ jobs:
 
   install:
     name: install (${{ matrix.platform }})
-    needs: package
+    needs: [package-linux, package-macos, package-others]
     strategy:
       fail-fast: false
       matrix:

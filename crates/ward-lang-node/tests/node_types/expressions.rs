@@ -51,6 +51,27 @@ const i = id(5);
 }
 
 #[test]
+fn infers_a_type_parameter_through_arrays_generic_types_functions_and_unions() {
+    let unit = "interface Box<T> { value: T }
+declare const box: Box<string>;
+declare const flags: boolean[];
+declare const source: () => number;
+function head<T>(items: T[]): T { return items[0]; }
+function open<T>(b: Box<T>): T { return b.value; }
+function run<T>(make: () => T): T { return make(); }
+function orNull<T>(v: T | null): T { return v as T; }
+const a = head(flags);
+const b = open(box);
+const c = run(source);
+const d = orNull(1);
+";
+    let p = project(unit);
+    for (token, expected) in [("head(flags)", "boolean"), ("open(box)", "string"), ("run(source)", NUMBER), ("orNull(1)", NUMBER)] {
+        assert_eq!(type_of(&p, token), expected, "{token}");
+    }
+}
+
+#[test]
 fn leaves_what_needs_full_checking_unknown() {
     let unit = "import { gone } from \"missing\";
 import { cond } from \"./cond\";
@@ -207,4 +228,61 @@ fn literals_and_assertions_have_their_types() {
         ("m = 5", "5"),
         ("(m, t)", "string"),
     ]);
+}
+
+#[test]
+fn an_optional_parameter_and_an_optional_property_may_be_undefined() {
+    let unit = "interface Entry { id?: string; name: string }
+function read(entry: Entry, mark?: number) {
+  return [entry.id, entry.name, mark];
+}
+";
+    let p = project(unit);
+    assert_eq!(type_of(&p, "entry.id"), "string | undefined");
+    assert_eq!(type_of(&p, "entry.name"), "string");
+    assert_eq!(type_of(&p, "mark"), "number | undefined");
+    let arrow = project("const g = (a: string, extra?: [string]) => [extra];\n");
+    assert_eq!(type_of(&arrow, "extra"), "[string] | undefined");
+}
+
+#[test]
+fn a_call_takes_the_type_of_an_overload_and_never_of_the_implementation_signature() {
+    let unit = "function pick(a: string): string;
+function pick(a: number): number;
+function pick(a: any): any { return a; }
+const text = pick(\"x\");
+const count = pick(1);
+function plain(a: any): number { return 1; }
+const one = plain(2);
+";
+    let p = project(unit);
+    assert_eq!(type_of(&p, "pick(\"x\")"), "string");
+    assert_eq!(type_of(&p, "pick(1)"), NUMBER);
+    assert_eq!(type_of(&p, "plain(2)"), NUMBER);
+    // no overload takes a boolean, and the `any` of the implementation is not an overload
+    let unit = "function pick(a: string): string;
+function pick(a: number): number;
+function pick(a: any): any { return a; }
+const flag = true;
+const odd = pick(flag);
+";
+    assert_ne!(type_of(&project(unit), "pick(flag)"), "any");
+}
+
+#[test]
+fn a_name_destructured_from_a_typed_parameter_has_no_type_of_the_whole_parameter() {
+    let unit = "interface Options { id: string; size: number }
+function describe({ id, size }: Options, [first]: string[], plain: Options) {
+  return [id, size, first, plain];
+}
+";
+    let p = project(unit);
+    let facts = p.answer(UNIT, &["plain"]);
+    assert_eq!(facts.type_of(&span(unit, "plain")).map(|ty| ty.display()).as_deref(), Some("Options"));
+    for name in ["id", "size", "first"] {
+        let facts = p.answer(UNIT, &[name]);
+        let shown = facts.type_of(&span(unit, name)).map(|ty| ty.display());
+        assert_ne!(shown.as_deref(), Some("Options"), "{name}");
+        assert_ne!(shown.as_deref(), Some("string[]"), "{name}");
+    }
 }

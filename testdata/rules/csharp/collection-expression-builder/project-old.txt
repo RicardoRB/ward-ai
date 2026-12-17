@@ -1,0 +1,1 @@
+target=net6.0

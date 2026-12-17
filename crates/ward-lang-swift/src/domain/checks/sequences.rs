@@ -3,7 +3,7 @@
 //! or, without them, by the text of the file (`SwiftSyntaxSequence`).
 use super::trees::{compact, descendants, leaves, token};
 use std::sync::LazyLock;
-use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -58,25 +58,28 @@ impl TypesafeArrayInit {
             let tokens = leaves(call);
             let map = (1..tokens.len()).find(|&i| token(tokens[i]) == Some("map") && token(tokens[i - 1]) == Some("."));
             if let Some(dot) = map.filter(|&dot| dot > 1)
-                && is_sequence(&tokens[..dot - 1], identity.text(1), types, &file)
+                && let Some(by) = is_sequence(&tokens[..dot - 1], identity.text(1), types, &file)
             {
-                found.push(RuleMatch::at(tokens[dot].span, self.message.clone()));
+                found.push(RuleMatch::at(tokens[dot].span, self.message.clone()).with_certainty(by));
             }
         }
         found
     }
 }
 
-fn is_sequence(receiver_leaves: &[&SyntaxNode], receiver: &str, types: Option<&UnitTypeFacts>, file: &str) -> bool {
+/// How sure the rule is that the receiver is a sequence, or none when it is not: `high` by its type
+/// facts, `low` by the text of the file alone, which cannot tell a type from a name that looks like
+/// one (#1030).
+fn is_sequence(receiver_leaves: &[&SyntaxNode], receiver: &str, types: Option<&UnitTypeFacts>, file: &str) -> Option<Certainty> {
     let span = span_of(receiver_leaves);
     if let Some(types) = types
         && let Some(span) = span
         && let Some(type_) = types.type_of(&span)
     {
         let supertypes = types.shape_of(&span).map(|shape| shape.supertypes.as_slice()).unwrap_or_default();
-        return is_sequence_type(type_, supertypes);
+        return is_sequence_type(type_, supertypes).then_some(Certainty::High);
     }
-    holds(receiver, file)
+    holds(receiver, file).then_some(Certainty::Low)
 }
 
 fn is_sequence_type(type_: &TypeRef, supertypes: &[TypeRef]) -> bool {

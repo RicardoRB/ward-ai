@@ -5,3 +5,52 @@ class Config:
         return 1
     def _hidden(self):
         return 0
+
+
+class Settings:
+    @property
+    def size(self):
+        return self._size
+
+    @size.setter
+    def size(self, value):
+        self._size = value
+
+    def op1(self):
+        return 1
+    def op2(self):
+        return 2
+    def op3(self):
+        return 3
+    def op4(self):
+        return 4
+    def op5(self):
+        return 5
+    def op6(self):
+        return 6
+    def op7(self):
+        return 7
+    def op8(self):
+        return 8
+    def op9(self):
+        return 9
+    def op10(self):
+        return 10
+    def op11(self):
+        return 11
+    def op12(self):
+        return 12
+    def op13(self):
+        return 13
+    def op14(self):
+        return 14
+    def op15(self):
+        return 15
+    def op16(self):
+        return 16
+    def op17(self):
+        return 17
+    def op18(self):
+        return 18
+    def op19(self):
+        return 19

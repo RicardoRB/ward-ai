@@ -4,17 +4,21 @@ use super::support::{ViewedCheck, fill};
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::scope::{BUILTIN_ID, Binding, MODULE_ID};
-use ward_analysis_engine::domain::check::ScopeView;
+use ward_analysis_engine::domain::check::{ScopeView, text};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const CLASS: &str = "classDeclaration";
 const INTERFACE: &str = "interfaceDeclaration";
 const NAMESPACE: &str = "namespaceDeclaration";
 const FUNCTION: &str = "functionDeclaration";
+const EXPRESSION: &str = "anonymousFunction";
+/// The kind of the name of a named function expression, which lives in a scope of its own.
+const EXPRESSION_NAME: &str = "functionExpressionName";
 const ENUM: &str = "enumDeclaration";
+const TYPE_ALIAS: &str = "typeAliasDeclaration";
 const NAMED: [&str; 6] = [
     INTERFACE,
-    "typeAliasDeclaration",
+    TYPE_ALIAS,
     ENUM,
     CLASS,
     NAMESPACE,
@@ -22,33 +26,43 @@ const NAMED: [&str; 6] = [
 ];
 
 /// The kind of each named TypeScript declaration of a tree, keyed by the offset of its name. The
-/// kind is the grammar rule of the declaration, such as `interfaceDeclaration`.
+/// kind is the grammar rule of the declaration, such as `interfaceDeclaration`; the name of a
+/// function expression has the kind `functionExpressionName`.
 #[must_use]
 pub fn declaration_kinds(root: &SyntaxNode) -> HashMap<usize, String> {
     let mut found = HashMap::new();
-    collect_kinds(root, &mut found);
+    collect_kinds(root, false, &mut found);
     found
 }
 
-fn collect_kinds(node: &SyntaxNode, found: &mut HashMap<usize, String>) {
+fn collect_kinds(node: &SyntaxNode, in_expression: bool, found: &mut HashMap<usize, String>) {
     if NAMED.contains(&node.kind.as_str()) {
         let name = node
             .children
             .iter()
             .find(|child| child.kind == "identifier" || child.kind == "namespaceName");
         if let Some(leaf) = name.and_then(super::support::first_identifier_leaf) {
-            found.insert(leaf.span.start_offset(), node.kind.clone());
+            let kind = if in_expression && node.kind == FUNCTION { EXPRESSION_NAME } else { node.kind.as_str() };
+            found.insert(leaf.span.start_offset(), kind.to_owned());
         }
     }
+    let expression = node.kind == EXPRESSION;
     for child in &node.children {
-        collect_kinds(child, found);
+        collect_kinds(child, expression, found);
     }
 }
 
-/// Whether the tree holds an import or export declaration.
+/// Whether the tree holds an import or export declaration, or a `require(...)` call, which makes
+/// the file a CommonJS module: its top level is the function scope of the module, not the global one.
 fn is_module(node: &SyntaxNode) -> bool {
     matches!(node.kind.as_str(), "importStatement" | "exportStatement")
+        || is_require_call(node)
         || node.children.iter().any(is_module)
+}
+
+fn is_require_call(node: &SyntaxNode) -> bool {
+    node.kind == "singleExpression"
+        && matches!(node.children.as_slice(), [callee, arguments] if arguments.kind == "arguments" && text(callee) == "require")
 }
 
 /// The options of [`RedeclareCheck`].
@@ -128,16 +142,14 @@ impl RedeclareCheck {
         }
     }
 
-    /// The declarations of one name that are reported: every one after the first, unless the
-    /// declarations merge, when the merge rules of typescript-eslint decide.
+    /// The declarations of one name that are reported: every one after the first that shares a
+    /// declaration space with an earlier one, unless the declarations merge, when the merge rules
+    /// of typescript-eslint decide.
     fn reported_of<'b>(
         &self,
         group: &[&'b Binding],
         kinds: &HashMap<usize, String>,
     ) -> Vec<&'b Binding> {
-        if !self.options.ignore_declaration_merge || group.len() <= 1 {
-            return group.iter().skip(1).copied().collect();
-        }
         let found: Vec<&str> = group
             .iter()
             .map(|binding| {
@@ -146,6 +158,21 @@ impl RedeclareCheck {
                     .map_or("", String::as_str)
             })
             .collect();
+        let candidates = if self.options.ignore_declaration_merge && group.len() > 1 {
+            self.merge_candidates(group, &found)
+        } else {
+            group.iter().skip(1).copied().collect()
+        };
+        candidates
+            .into_iter()
+            .filter(|binding| {
+                let at = group.iter().position(|other| std::ptr::eq(*other, *binding));
+                at.is_some_and(|at| (0..at).any(|before| shares_space(found[before], found[at])))
+            })
+            .collect()
+    }
+
+    fn merge_candidates<'b>(&self, group: &[&'b Binding], found: &[&str]) -> Vec<&'b Binding> {
         let merges = [
             ([CLASS, INTERFACE, NAMESPACE], CLASS),
             ([FUNCTION, NAMESPACE, NAMESPACE], FUNCTION),
@@ -156,9 +183,26 @@ impl RedeclareCheck {
             .find(|(allowed, _)| found.iter().all(|kind| allowed.contains(kind)))
             .map_or_else(
                 || group.iter().skip(1).copied().collect(),
-                |(_, kind)| only_when_repeated(group, &found, kind),
+                |(_, kind)| only_when_repeated(group, found, kind),
             )
     }
+}
+
+/// Whether two declarations of one name live in the same declaration space: a type alias or an
+/// interface only declares a type, a class or an enum both a type and a value, anything else
+/// (a variable, a function, a parameter) a value. The name of a function expression is bound in a
+/// scope between the function and its surroundings, so it shares a space with no other.
+fn shares_space(first: &str, second: &str) -> bool {
+    if first == EXPRESSION_NAME || second == EXPRESSION_NAME {
+        return false;
+    }
+    let spaces = |kind: &str| {
+        let types = kind == INTERFACE || kind == TYPE_ALIAS || kind == CLASS || kind == ENUM;
+        let values = kind != INTERFACE && kind != TYPE_ALIAS;
+        (types, values)
+    };
+    let (first, second) = (spaces(first), spaces(second));
+    (first.0 && second.0) || (first.1 && second.1)
 }
 
 /// The declarations of `kind` when there are several; a single one merges safely.
@@ -181,11 +225,7 @@ impl ViewedCheck for RedeclareCheck {
             .map(|binding| binding.name.as_str())
             .collect();
         let script = !is_module(root);
-        let kinds = if self.options.ignore_declaration_merge {
-            declaration_kinds(root)
-        } else {
-            HashMap::new()
-        };
+        let kinds = declaration_kinds(root);
         let mut matches = Vec::new();
         for scope in scopes.scopes() {
             if self.options.builtin_globals

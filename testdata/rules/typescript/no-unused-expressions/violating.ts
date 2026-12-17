@@ -6,3 +6,6 @@ typeof a;
 (a);
 a, f();
 tag`x`;
+declare const holder: {value: number};
+holder.value satisfies number;
+holder.value satisfies Outer.Inner.$Kind;

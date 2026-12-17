@@ -1,4 +1,5 @@
 //! Checks on serializable classes and on the fields servlet-like classes keep.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, holder_modifiers};
 use super::jsyntax::{assignment_target, assignments};
 use super::members::{self, FIELD};
@@ -6,7 +7,6 @@ use super::support::{FindBoxed, Hit};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const CLASS: &str = "classDeclaration";
 const SERIALIZABLE: [&str; 2] = ["Serializable", "Externalizable"];
@@ -245,8 +245,7 @@ fn framework_import(root: &SyntaxNode, struts: bool) -> bool {
     } else {
         "import(?:javax|jakarta).servlet"
     };
-    let pattern = JavaRegex::new(&format!("^{prefix}.*"))
-        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    let pattern = Builtin::new(&format!("^{prefix}.*"));
     visits(root, &|k| k == "importDeclaration")
         .into_iter()
         .any(|v| pattern.is_whole_match(&text(v.node)))
@@ -341,7 +340,7 @@ fn static_writes(
     member: &SyntaxNode,
     name: &str,
     mode: &str,
-    types: &JavaRegex,
+    types: &Builtin,
 ) -> bool {
     let Some(body) = members::body(class) else {
         return false;
@@ -365,7 +364,7 @@ fn static_writes(
 }
 
 /// A public or protected static field that is not final, by how it is written.
-pub fn static_field_writes(mode: String, types: JavaRegex) -> FindBoxed {
+pub fn static_field_writes(mode: String, types: Builtin) -> FindBoxed {
     Box::new(move |root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == CLASS) {

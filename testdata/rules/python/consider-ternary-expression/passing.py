@@ -5,3 +5,5 @@ def pick(flag):
     else:
         other = 4
     return value
+# if flag:
+_quoted = 'if flag:'

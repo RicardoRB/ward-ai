@@ -47,6 +47,8 @@ impl Walk {
             }
         } else if found.len() == TRIPLE {
             self.triple(&found);
+        } else if found.len() > TRIPLE && is_new_of_name(&found) {
+            self.new_of_name(&found);
         } else if found.len() == PAIR && updates(&found) {
             let target = if found[0].children.is_empty() {
                 found[1]
@@ -72,14 +74,21 @@ impl Walk {
                 self.optional_tail(found[2]);
             }
         } else if is_new_of_name(found) {
-            if let Some(name) = name_of(found[1]) {
-                self.read(name);
-            }
-            self.visit(found[2]);
+            self.new_of_name(found);
         } else {
             for part in found {
                 self.visit(part);
             }
+        }
+    }
+
+    /// `new Name(args)` or `new Name<T>(args)`: the constructor is read, the rest is walked.
+    fn new_of_name(&mut self, found: &[&SyntaxNode]) {
+        if let Some(name) = name_of(found[1]) {
+            self.read(name);
+        }
+        for part in &found[2..] {
+            self.visit(part);
         }
     }
 
@@ -93,6 +102,11 @@ impl Walk {
             return;
         }
         self.optional_tail(found[0]);
+        self.optional_rest(&found);
+    }
+
+    /// What follows the base of an optional chain: a member name is no read, only a `?.` continues the chain.
+    fn optional_rest(&mut self, found: &[&SyntaxNode]) {
         let member = found.len() == TRIPLE && is_member_operator(&text(found[1]));
         if !member {
             for part in found.iter().skip(1) {

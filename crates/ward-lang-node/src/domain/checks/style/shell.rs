@@ -3,24 +3,23 @@
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, Visit, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
-static SHELL: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("^shell:(?:true|[\"'`][^\"'`]+[\"'`])$").expect("the shell pattern")
+static SHELL: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("^shell:(?:true|[\"'`][^\"'`]+[\"'`])$")
 });
-static MODULE: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("[\"'](?:node:)?child_process[\"']|[\"']execa[\"']").expect("the module pattern")
+static MODULE: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("[\"'](?:node:)?child_process[\"']|[\"']execa[\"']")
 });
-static PROCESS_CALL: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new(concat!(
+static PROCESS_CALL: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new(concat!(
         "^(?:[\\w$]+\\.)*(?:spawn|spawnSync|exec|execSync|execFile|execFileSync|fork|execa|",
         "execaSync|execaNode|execaCommand|execaCommandSync)\\("
     ))
-    .expect("the process call pattern")
 });
-static NAME: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("^[\\w$]+").expect("the name pattern"));
+static NAME: LazyLock<Builtin> =
+    LazyLock::new(|| Builtin::new("^[\\w$]+"));
 
 const ARGUMENTS: &str = "arguments";
 const WRAPPERS: [&str; 4] = [

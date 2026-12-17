@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use ward_analysis_engine::domain::rule::architecture::ConstraintKind;
 
 const DEPENDENCIES: &str = "ward:architecture/dependencies";
+const UNIQUENESS: &str = "ward:architecture/unique-annotation-value";
 const REASON: &str = "the domain must not know its adapters";
 
 struct Project(PathBuf);
@@ -119,4 +120,35 @@ fn the_sarif_report_carries_the_rule_id_name_and_reason() {
     for text in [DEPENDENCIES, "domain-is-pure: ", REASON] {
         assert!(report.contains(text), "{text} not in {report}");
     }
+}
+
+fn unique_project() -> Project {
+    let project = Project::new(
+        "version = 1\n\n[[rule]]\nname = \"one-entity-per-table\"\nselect = { paths = [\"src/**\"] }\nunique-annotation-value = { annotation = \"Table\", attribute = \"name\", requires-annotation = \"Entity\", default-class-name = true }\nbecause = \"a table has one owner\"\n",
+    );
+    project.write("src/main/java/shop/Names.java", "package shop;\n\npublic class Names {\n    public static final String CLICK = \"click\";\n}\n");
+    project.write("src/main/java/shop/ClickJpaEntity.java", "package shop;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.Table;\n\n@Entity\n@Table(name = \"click\")\npublic class ClickJpaEntity {}\n");
+    project.write("src/main/java/shop/ClickStatsEntity.java", "package shop;\n\nimport javax.persistence.Entity;\nimport javax.persistence.Table;\n\n@Entity\n@Table(name = Names.CLICK)\npublic class ClickStatsEntity {}\n");
+    project
+}
+
+#[test]
+fn two_entities_of_one_table_fail_the_gate_and_name_the_table() {
+    let project = unique_project();
+    let (report, code) = project.ward(&["check", "--format", "json"]);
+    assert_eq!(code, Some(1), "{report}");
+    let start = report.find('{').expect("a JSON document");
+    let json: serde_json::Value = serde_json::Deserializer::from_str(&report[start..]).into_iter().next().expect("document").expect("JSON");
+    let findings: Vec<&serde_json::Value> = json["checks"][0]["findings"].as_array().expect("findings").iter().filter(|finding| finding["rule"] == UNIQUENESS).collect();
+    let files: BTreeSet<&str> = findings.iter().filter_map(|finding| finding["file"].as_str()).collect();
+    assert_eq!(files, BTreeSet::from(["src/main/java/shop/ClickJpaEntity.java", "src/main/java/shop/ClickStatsEntity.java"]), "{report}");
+    assert!(findings.iter().all(|finding| finding["message"].as_str().is_some_and(|message| message.contains("value \"click\"") && message.ends_with("a table has one owner"))), "{report}");
+}
+
+#[test]
+fn distinct_tables_pass_the_unique_annotation_value_rule() {
+    let project = unique_project();
+    project.write("src/main/java/shop/ClickStatsEntity.java", "package shop;\n\n@Entity\npublic class ClickStatsEntity {}\n");
+    let (report, _) = project.ward(&["check", "--format", "json"]);
+    assert!(!report.contains(UNIQUENESS), "{report}");
 }

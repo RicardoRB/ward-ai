@@ -19,4 +19,6 @@ final class Cursor {
       return "a";
     }
   }
+  String wardText96 = "public boolean hasNext() { return next() != null; }";
+  // public boolean hasNext() { return next() != null; }
 }

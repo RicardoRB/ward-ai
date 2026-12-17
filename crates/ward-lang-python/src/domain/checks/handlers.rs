@@ -3,7 +3,7 @@ use super::exceptions::Scope;
 use super::helpers::of_kinds;
 use super::shapes::{blocks, has_keyword, statements};
 use super::support::{FindBoxed, Hit};
-use crate::domain::scopes::project::ProjectClasses;
+use crate::domain::flow::project::ProjectClasses;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews};
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -32,6 +32,7 @@ pub struct HandlerBodyCheck {
     body: JavaRegex,
     sole: bool,
     unless_later: bool,
+    broad: bool,
     message: String,
 }
 
@@ -43,8 +44,17 @@ impl HandlerBodyCheck {
             body,
             sole,
             unless_later,
+            broad: false,
             message,
         }
+    }
+
+    /// Only the handlers that catch everything: a bare `except`, `Exception` or `BaseException`.
+    /// A handler of a named error skips an expected failure on purpose.
+    #[must_use]
+    pub const fn broad(mut self, broad: bool) -> Self {
+        self.broad = broad;
+        self
     }
 
     fn find(
@@ -66,7 +76,7 @@ impl HandlerBodyCheck {
                 let matched = kids
                     .get(index + 2)
                     .is_some_and(|b| self.body.is_whole_match(text(b).trim()));
-                if clause.kind == "except_clause"
+                if catches(clause, self.broad)
                     && matched
                     && !scope
                         .as_ref()
@@ -98,6 +108,19 @@ impl RuleCheck for HandlerBodyCheck {
             .unwrap_or_default();
         self.find(root, unit, project)
     }
+}
+
+/// Whether `clause` is an `except` clause the check looks at: a typed one, and a bare one when `broad`.
+fn catches(clause: &SyntaxNode, broad: bool) -> bool {
+    if !broad {
+        return clause.kind == "except_clause";
+    }
+    if clause.kind != "except_clause" {
+        return text(clause) == "except";
+    }
+    let spelled = spaced_text(clause);
+    let mut words = spelled.split_whitespace().skip(1);
+    words.next().is_none_or(|class| matches!(class.trim_end_matches(':'), "Exception" | "BaseException"))
 }
 
 fn caught_later(scope: &Scope, kids: &[SyntaxNode], index: usize) -> bool {

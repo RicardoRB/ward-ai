@@ -16,3 +16,6 @@ export const caseIdentifiers = (h: number, a: number, b: number): number[] => {
   }
   return [a, a];
 };
+// outer: for (const x of xs) {
+const quoted1032 = "outer: for (const x of xs) {";
+const templated1032 = `outer: for (const x of xs) {`; // ward #1032

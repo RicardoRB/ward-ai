@@ -6,4 +6,6 @@ final class Sample {
       throw e;
     }
   }
+  String wardText190 = "catch (IllegalMonitorStateException e) {}";
+  // catch (IllegalMonitorStateException e) {}
 }

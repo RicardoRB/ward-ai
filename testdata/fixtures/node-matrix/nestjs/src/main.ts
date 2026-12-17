@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
-import { AppModule } from "./app.module";
+import { AppModule } from "./app.module.js";
 
 const PORT = 3000;
 
@@ -10,4 +10,6 @@ async function bootstrap(): Promise<void> {
   await app.listen(PORT);
 }
 
-void bootstrap();
+bootstrap().catch((error: unknown) => {
+  throw error;
+});

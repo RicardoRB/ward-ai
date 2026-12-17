@@ -204,3 +204,36 @@ def exits_through_pytest(kind):
     else:
         pytest.exit("bad kind")
     return value
+
+
+def regenerate(model):
+    previous = True
+    while previous is not None:
+        value = make()
+        previous = model.get(value)
+    return value
+
+
+def repeated_test(ready, items):
+    if ready:
+        first = items[0]
+    if ready:
+        return first
+    return None
+
+
+def two_sources(ready, other, get):
+    if other:
+        user = get()
+    if ready:
+        user = get()
+    if ready:
+        return user
+    return None
+
+
+def last_of_filled_list():
+    routes = ["/a", "/b"]
+    for route in routes:
+        print(route)
+    return route

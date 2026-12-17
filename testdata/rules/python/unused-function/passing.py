@@ -33,3 +33,12 @@ def upgrade():
 
 def downgrade():
     op.create_table("old")
+
+
+def load_by_entry_point():
+    return 1
+
+
+LOADERS = [
+    "package.module:load_by_entry_point",
+]

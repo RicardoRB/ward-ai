@@ -7,4 +7,6 @@ class Copy implements Cloneable {
 class Named {
   void test_clone() {
   }
+  String wardText50 = "protected Object clone() { return null; }";
+  // protected Object clone() { return null; }
 }

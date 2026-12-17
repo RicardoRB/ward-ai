@@ -1,0 +1,149 @@
+//! Java checks on the shape of `switch` statements and expressions: the old colon form that an
+//! arrow form replaces, pattern labels without a `null` label, and guards written as a nested `if`.
+use super::jnodes::{kid, kids};
+use super::style_nodes::{has_token, token};
+use super::support::{FindBoxed, Hit, all_descendants};
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_engine::domain::check::visits;
+
+const GROUP: &str = "switchBlockStatementGroup";
+const RULE: &str = "switchLabeledRule";
+const BLOCK_STATEMENT: &str = "blockStatement";
+const JUMPS: [&str; 5] = ["'break'", "'return'", "'throw'", "'continue'", "'yield'"];
+const NESTED_BREAK_TARGETS: [&str; 4] = ["'for'", "'while'", "'do'", "'switch'"];
+
+/// The `switch` keyword of a statement that is a colon-form switch.
+fn colon_switch(statement: &SyntaxNode) -> Option<&SyntaxNode> {
+    let keyword = token(statement, "'switch'")?;
+    statement.children.iter().any(|c| c.kind == GROUP).then_some(keyword)
+}
+
+fn statements_of(group: &SyntaxNode) -> Vec<&SyntaxNode> {
+    kids(group, BLOCK_STATEMENT).into_iter().filter_map(|b| kid(b, "statement")).collect()
+}
+
+fn ends_with_jump(statements: &[&SyntaxNode]) -> bool {
+    statements.last().is_some_and(|last| JUMPS.iter().any(|jump| has_token(last, jump)))
+}
+
+/// A `break` that leaves the switch from the middle of a group, which an arrow form cannot say.
+fn breaks_early(statements: &[&SyntaxNode]) -> bool {
+    let early = &statements[..statements.len().saturating_sub(1)];
+    early.iter().copied().any(contains_switch_break)
+}
+
+fn contains_switch_break(statement: &SyntaxNode) -> bool {
+    if NESTED_BREAK_TARGETS.iter().any(|target| has_token(statement, target)) {
+        return false;
+    }
+    let own_break = has_token(statement, "'break'") && statement.children.len() == 2;
+    own_break || statement.children.iter().any(contains_switch_break)
+}
+
+fn group_converts(group: &SyntaxNode, last: bool) -> bool {
+    let statements = statements_of(group);
+    if statements.is_empty() {
+        return !last;
+    }
+    (last || ends_with_jump(&statements)) && !breaks_early(&statements)
+}
+
+/// A colon-form switch statement whose groups an arrow form can express.
+pub fn use_enhanced_switch() -> FindBoxed {
+    Box::new(|root, _| {
+        visits(root, &|k| k == "statement")
+            .into_iter()
+            .filter_map(|v| colon_switch(v.node).map(|keyword| (v.node, keyword)))
+            .filter(|(statement, _)| {
+                let groups = kids(statement, GROUP);
+                let count = groups.len();
+                groups.iter().enumerate().all(|(at, group)| group_converts(group, at + 1 == count))
+            })
+            .map(|(_, keyword)| Hit::at(keyword.span))
+            .collect()
+    })
+}
+
+/// A switch expression written with colon labels.
+pub fn traditional_switch_expression() -> FindBoxed {
+    Box::new(|root, _| {
+        visits(root, &|k| k == "switchExpression")
+            .into_iter()
+            .map(|v| v.node)
+            .filter(|node| node.children.iter().any(|c| c.kind == GROUP || (c.kind == RULE && has_token(c, "':'"))))
+            .filter_map(|node| token(node, "'switch'"))
+            .map(|keyword| Hit::at(keyword.span))
+            .collect()
+    })
+}
+
+/// The `if` statement that is all of a rule body, written without an `else`.
+fn lone_if(outcome: &SyntaxNode) -> Option<&SyntaxNode> {
+    let statements: Vec<&SyntaxNode> = match kid(outcome, "block") {
+        Some(block) => kids(block, BLOCK_STATEMENT),
+        None => kids(outcome, BLOCK_STATEMENT),
+    };
+    let [only] = statements.as_slice() else {
+        return None;
+    };
+    let statement = kid(only, "statement")?;
+    let keyword = token(statement, "'if'")?;
+    (!has_token(statement, "'else'")).then_some(keyword)
+}
+
+/// A pattern case whose whole body is an `if` that a `when` guard replaces.
+pub fn when_should_be_used() -> FindBoxed {
+    Box::new(|root, _| {
+        visits(root, &|k| k == RULE)
+            .into_iter()
+            .map(|v| v.node)
+            .filter(|rule| kid(rule, "casePattern").is_some() && kid(rule, "guard").is_none())
+            .filter_map(|rule| lone_if(kid(rule, "switchRuleOutcome")?))
+            .map(|keyword| Hit::at(keyword.span))
+            .collect()
+    })
+}
+
+/// The label nodes of a switch: the part of each case before its body.
+fn labels(switch: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let mut found = Vec::new();
+    for child in &switch.children {
+        if child.kind == RULE {
+            let before = child.children.iter().take_while(|c| c.kind != "switchRuleOutcome");
+            found.extend(before);
+        } else if child.kind == GROUP {
+            found.extend(kids(child, "switchLabel"));
+        }
+    }
+    found
+}
+
+fn is_pattern_label(label: &SyntaxNode) -> bool {
+    let old_style_type = label.kind == "switchLabel" && kid(label, "typeType").is_some();
+    label.kind == "casePattern" || old_style_type || all_descendants(label).iter().any(|n| n.kind == "casePattern")
+}
+
+fn is_null_label(label: &SyntaxNode) -> bool {
+    all_descendants(label).into_iter().any(|n| n.kind == "'null'")
+}
+
+fn switch_keyword(node: &SyntaxNode) -> Option<&SyntaxNode> {
+    token(node, "'switch'")
+}
+
+/// A switch with pattern labels that has no `case null`.
+pub fn missing_null_case_in_switch() -> FindBoxed {
+    Box::new(|root, _| {
+        visits(root, &|k| matches!(k, "switchExpression" | "statement"))
+            .into_iter()
+            .map(|v| v.node)
+            .filter(|node| switch_keyword(node).is_some())
+            .filter(|node| {
+                let labels = labels(node);
+                labels.iter().any(|l| is_pattern_label(l)) && !labels.iter().any(|l| is_null_label(l))
+            })
+            .filter_map(switch_keyword)
+            .map(|keyword| Hit::at(keyword.span))
+            .collect()
+    })
+}

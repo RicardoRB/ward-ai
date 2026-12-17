@@ -1,0 +1,316 @@
+# Rules of the typescript-eslint catalog that read declarations, types and templates of TypeScript and JavaScript (issue #1088).
+
+[[rules]]
+id = "ward:typescript/consistent-indexed-object-style"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["objectType"]
+parent = ["primaryType"]
+shape = [
+  "(objectType '{' (typeBody (typeMemberList (typeMember indexSignature) ..) ..) '}')",
+]
+not-shape = [
+  "(objectType '{' (typeBody (typeMemberList (typeMember _) .. (typeMember _) ..) ..) '}')",
+]
+ancestor-kinds = ["typeAliasDeclaration"]
+not-ancestor-shape = [
+  "(typeAliasDeclaration .. 'type' $n .. (^ (indexSignature .. (^ $n) ..)) ..)",
+]
+message = "write Record<K, V> instead of an object type with only an index signature"
+'''
+
+[[rules]]
+id = "ward:typescript/consistent-type-assertions"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "variableDeclaration"]
+shape = [
+  "(singleExpression typeArguments expressionSequence)",
+  "(variableDeclaration .. '=' typeParameters _)",
+]
+not-shape = [
+  "(variableDeclaration .. '=' typeParameters (singleExpression anonymousFunction))",
+]
+message = "write the assertion with as instead of angle brackets"
+'''
+
+[[rules]]
+id = "ward:typescript/consistent-type-definitions"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeAliasDeclaration"]
+shape = [
+  "(typeAliasDeclaration 'type' _ .. '=' (type_ (unionOrIntersectionOrPrimaryType (primaryType objectType))) ..)",
+]
+message = "declare an object type with interface instead of a type alias"
+'''
+
+[[rules]]
+id = "ward:typescript/no-confusing-non-null-assertion"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '!') '=='|'==='|'='|'in'|'instanceof' _)",
+]
+message = "a non-null assertion before this operator reads like a different operator; add parentheses"
+'''
+
+[[rules]]
+id = "ward:typescript/no-dynamic-delete"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'delete' (singleExpression _ '[' _ ']'))",
+]
+not-shape = [
+  "(singleExpression 'delete' (singleExpression _ '[' (expressionSequence (singleExpression literal)) ']'))",
+]
+message = "delete a property by its name, not by a computed key"
+'''
+
+[[rules]]
+id = "ward:typescript/no-import-type-side-effects"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importStatement"]
+shape = [
+  "(importStatement 'import' (importFromBlock (importModuleItems '{' (importAliasName typeOnlyModifier ..) ..) ..))",
+]
+not-shape = [
+  "(importStatement 'import' (importFromBlock (importModuleItems .. (importAliasName moduleExportName ..) ..) ..))",
+]
+message = "import the names with import type, so that no empty import stays at run time"
+'''
+
+[[rules]]
+id = "ward:typescript/no-inferrable-types"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration", "optionalParameter", "formalParameterArg"]
+shape = [
+  "(variableDeclaration _ (typeAnnotation ':' 'number') '=' (singleExpression (literal numericLiteral)))",
+  "(variableDeclaration _ (typeAnnotation ':' 'string') '=' (singleExpression (literal StringLiteral)))",
+  "(variableDeclaration _ (typeAnnotation ':' 'boolean') '=' (singleExpression BooleanLiteral))",
+  "(optionalParameter _ (typeAnnotation ':' 'number') (initializer '=' (singleExpression (literal numericLiteral))))",
+  "(optionalParameter _ (typeAnnotation ':' 'string') (initializer '=' (singleExpression (literal StringLiteral))))",
+  "(optionalParameter _ (typeAnnotation ':' 'boolean') (initializer '=' (singleExpression BooleanLiteral)))",
+  "(formalParameterArg assignable (typeAnnotation ':' 'number') '=' (singleExpression (literal numericLiteral)))",
+  "(formalParameterArg assignable (typeAnnotation ':' 'string') '=' (singleExpression (literal StringLiteral)))",
+  "(formalParameterArg assignable (typeAnnotation ':' 'boolean') '=' (singleExpression BooleanLiteral))",
+]
+message = "the type follows from the value; leave the annotation out"
+'''
+
+[[rules]]
+id = "ward:typescript/no-non-null-asserted-nullish-coalescing"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '!') '??' _)",
+]
+message = "a value that is checked for null or undefined cannot be asserted non-null first"
+'''
+
+[[rules]]
+id = "ward:typescript/parameter-properties"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["formalParameterArg"]
+shape = [
+  "(formalParameterArg accessibilityModifier ..)",
+  "(formalParameterArg 'readonly' ..)",
+]
+message = "declare the property in the class body instead of in the constructor parameter list"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-enum-initializers"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enumMember"]
+shape = [
+  "(enumMember propertyName)",
+]
+message = "give the enum member an explicit value"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-function-type"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["interfaceDeclaration"]
+shape = [
+  "(interfaceDeclaration 'interface' _ .. (objectType '{' (typeBody (typeMemberList (typeMember callSignature) ..) ..) '}'))",
+]
+not-shape = [
+  "(interfaceDeclaration 'interface' _ .. interfaceExtendsClause ..)",
+  "(interfaceDeclaration 'interface' _ .. (objectType '{' (typeBody (typeMemberList (typeMember _) .. (typeMember _) ..) ..) '}'))",
+]
+ancestor-kinds = ["namespaceDeclaration"]
+not-ancestor-shape = [
+  "(namespaceDeclaration .. 'module' StringLiteral ..)",
+  "(namespaceDeclaration .. 'global' ..)",
+]
+message = "write a function type instead of an interface with only a call signature"
+'''
+
+[[rules]]
+id = "ward:typescript/class-literal-property-style"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyMemberDeclaration"]
+shape = [
+  "(propertyMemberDeclaration propertyMemberBase (getAccessor getter '(' ')' .. '{' (functionBody (returnStatement 'return' (singleExpression literal) ..)) '}'))",
+]
+not-shape = [
+  "(^ TemplateStringStartExpression)",
+]
+message = "a getter that returns only a literal can be a readonly field"
+'''
+
+[[rules]]
+id = "ward:typescript/explicit-member-accessibility"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyMemberDeclaration"]
+shape = [
+  "(propertyMemberDeclaration (propertyMemberBase ..) ..)",
+]
+not-shape = [
+  "(propertyMemberDeclaration (propertyMemberBase .. accessibilityModifier ..) ..)",
+  "(propertyMemberDeclaration .. privateIdentifier ..)",
+]
+message = "say public, protected or private for this class member"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unnecessary-template-expression"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["templateStringAtom"]
+shape = [
+  "(templateStringAtom TemplateStringStartExpression (singleExpression (literal StringLiteral|numericLiteral)) TemplateCloseBrace)",
+]
+ancestor-kinds = ["singleExpression"]
+not-ancestor-shape = ["(singleExpression _ templateStringLiteral)"]
+message = "the value in this template placeholder is a literal; write it in the text of the template"
+'''
+
+[[rules]]
+id = "ward:javascript/no-unnecessary-template-expression"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["templateStringAtom"]
+shape = [
+  "(templateStringAtom TemplateStringStartExpression (singleExpression (literal StringLiteral|numericLiteral)) TemplateCloseBrace)",
+]
+ancestor-kinds = ["singleExpression"]
+not-ancestor-shape = ["(singleExpression _ templateStringLiteral)"]
+message = "the value in this template placeholder is a literal; write it in the text of the template"
+'''
+
+[[rules]]
+id = "ward:typescript/no-mixed-enums"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-mixed-enums"
+message = "this enum has string and number members; use one kind of value"
+'''
+
+[[rules]]
+id = "ward:typescript/ban-tslint-comment"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comment"]
+shape = [
+  "comment/^.. *tslint:(enable|disable)/",
+]
+message = "tslint is retired; remove this comment or use a comment for the linter the project runs"
+'''

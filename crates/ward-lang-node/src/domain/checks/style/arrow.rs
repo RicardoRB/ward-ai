@@ -5,12 +5,12 @@ use crate::domain::syntax::text;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// The head of a function expression: the optional generator star and the optional name.
-static FUNCTION: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("^(?:async)?function(\\*)?([A-Za-z_$][\\w$]*)?\\(").expect("the head pattern")
+static FUNCTION: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("^(?:async)?function(\\*)?([A-Za-z_$][\\w$]*)?\\(")
 });
 
 const ANONYMOUS: &str = "anonymousFunction";
@@ -81,7 +81,12 @@ fn collect_own<'t>(node: &'t SyntaxNode, tokens: &mut Vec<&'t str>, root: bool) 
 
 fn own_uses(function: &SyntaxNode) -> Uses {
     let mut tokens = Vec::new();
-    collect_own(function, &mut tokens, true);
+    // A named function expression holds its declaration, which is the function itself.
+    let own = match function.children.as_slice() {
+        [declaration] if declaration.kind == "functionDeclaration" => declaration,
+        _ => function,
+    };
+    collect_own(own, &mut tokens, true);
     let mut uses = Uses::default();
     for (i, token) in tokens.iter().enumerate() {
         uses.this_used |= *token == "this";

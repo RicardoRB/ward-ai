@@ -23,3 +23,7 @@ struct OpenThing {}
 extension OpenThing: AppIntent {
     func perform() async throws -> some IntentResult { .result() }
 }
+
+@concurrent func background() async -> Int {
+    42
+}

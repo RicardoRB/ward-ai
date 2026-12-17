@@ -29,7 +29,7 @@ use crate::application::init::service::InitService;
 use super::learning::{system_instant, JsonLearningStore};
 use super::process::{GitProjectChanges, PosixRawTerminal, ProcessConsole};
 use super::doctor::{FileUpdateCheckCache, GithubReleaseLookup, ProcessRuntimeJdk, ProcessXcodeInspection, SystemEnvironmentInspection};
-use crate::application::doctor::{DoctorService, ToolchainPorts, UpdateCheck, UpdateHost, UpdateNotice, OPT_OUT};
+use crate::application::doctor::{DoctorService, ToolchainPorts, UpdateCheck, Platform, UpdateHost, UpdateNotice, OPT_OUT};
 use std::io::IsTerminal;
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
@@ -117,11 +117,11 @@ pub fn run_process() -> i32 {
 /// either option, so a plain run pays nothing for them.
 fn run_timings(args: &[String], environment: &Environment, watched: &Arc<dyn FileWork>) -> Option<(Arc<RecordedWork>, RunTimings)> {
     let cli::Action::Check(check) = cli::parse(args, environment.jobs.as_deref()).action else { return None };
-    if !check.timings && check.trace_file.is_none() {
+    if !check.detail.timings && check.trace_file.is_none() {
         return None;
     }
     let work = Arc::new(RecordedWork::new(Arc::clone(watched)));
-    Some((Arc::clone(&work), RunTimings::new(work, check.timings, check.trace_file)))
+    Some((Arc::clone(&work), RunTimings::new(work, check.detail.timings, check.trace_file)))
 }
 
 /// The threads of `--jobs` (or `$WARD_JOBS`) for `ward check`, all cores for `auto`, its default;
@@ -138,13 +138,13 @@ fn work_limit(args: &[String], environment: &Environment) -> WorkLimit {
 /// The use case of `ward init`.
 fn init_service(executor: &Rc<ProcessCommandExecutor>) -> InitService {
     let setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)> = vec![(Toolchain::Python, Box::new(PythonSetup::new(executor.clone()))), (Toolchain::Jvm, Box::new(JvmSetup::new(executor.clone()))), (Toolchain::Rust, Box::new(RustSetup)), (Toolchain::Dotnet, Box::new(DotnetSetup)), (Toolchain::Swift, Box::new(SwiftSetup::new(executor.clone()))), (Toolchain::Node, Box::new(NodeSetup::new(executor.clone())))];
-    InitService::new(setups, Box::new(GitInitEnvironment::new(executor.clone())), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::new(integrations()), Box::new(GitQualityHooks::new(executor.clone())), Rc::new(FileSystemProjectDiscovery)).with_version(env!("CARGO_PKG_VERSION")).with_configurations(Box::new(TomlConfigurationReader))
+    InitService::new(setups, Box::new(GitInitEnvironment::new(executor.clone())), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::from(integrations()), Box::new(GitQualityHooks::new(executor.clone())), Rc::new(FileSystemProjectDiscovery)).with_version(env!("CARGO_PKG_VERSION")).with_configurations(Box::new(TomlConfigurationReader))
 }
 
 /// The use cases of `ward integrate` and `ward hook`.
 fn agent_services(executor: &Rc<ProcessCommandExecutor>) -> AgentServices {
     let detector: Rc<dyn ProjectInspection> = Rc::new(FileSystemProjectInspection);
-    let adapters: Rc<Vec<Box<dyn AgentIntegration>>> = Rc::new(integrations());
+    let adapters: Rc<[Box<dyn AgentIntegration>]> = Rc::from(integrations());
     AgentServices {
         integrations: IntegrationService::new(Rc::clone(&detector), adapters),
         prompt_tables: PromptHookConfiguration::new(Rc::clone(&detector), Box::new(FileConfigurationStorage), Rc::new(OwnedSectionWriter)),
@@ -157,10 +157,10 @@ fn agent_services(executor: &Rc<ProcessCommandExecutor>) -> AgentServices {
 /// The use cases of `ward doctor`.
 fn doctor_services(executor: &Rc<ProcessCommandExecutor>) -> DoctorServices {
     let toolchains = ToolchainPorts { runtime_jdk: Box::new(ProcessRuntimeJdk::new(executor.clone())), xcode: Box::new(ProcessXcodeInspection::new(executor.clone())), pins: Box::new(BuildFilePins) };
-    let service = DoctorService::new(Rc::new(FileSystemProjectInspection), Box::new(SystemEnvironmentInspection::new(executor.clone())), Box::new(TomlConfigurationReader), Rc::new(integrations()), toolchains);
+    let service = DoctorService::new(Rc::new(FileSystemProjectInspection), Box::new(SystemEnvironmentInspection::new(executor.clone())), Box::new(TomlConfigurationReader), Rc::from(integrations()), toolchains);
     let set = |name: &str| std::env::var_os(name).is_some_and(|value| !value.is_empty());
     let opted_out = set(OPT_OUT);
-    let host = UpdateHost { interactive: std::io::stdin().is_terminal() && std::io::stdout().is_terminal(), ci: set("CI"), opted_out, windows: cfg!(windows) };
+    let host = UpdateHost { interactive: std::io::stdin().is_terminal() && std::io::stdout().is_terminal(), ci: set("CI"), opted_out, platform: if cfg!(windows) { Platform::Windows } else { Platform::Unix } };
     let cache = FileUpdateCheckCache::for_user(std::env::var("XDG_CACHE_HOME").ok(), &std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default());
     let now = || SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_secs());
     let notice = UpdateNotice::new(env!("CARGO_PKG_VERSION"), Box::new(GithubReleaseLookup), Box::new(cache), Box::new(now), host);

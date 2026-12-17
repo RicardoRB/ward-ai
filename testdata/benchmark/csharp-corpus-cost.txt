@@ -14,3 +14,8 @@
 #   corpus run showed four grammar gaps (a class with primary constructor and ';', an alias-qualified explicit interface
 #   member, a lambda with an explicit return type, a nullable array element type in 'new T?[n]') and line numbers that were
 #   too small after a false #if branch; all are fixed in this change with fixtures.
+
+# Round 2 (#1033): CleanArchitecture 12.0.1 (369 files) and FluentValidation 12.2.0 (219 files) added; 2,079 files in all.
+# Measured 2026-12-11 with cargo test --release in the test process (no cache, not the native binary), other sessions building at
+# the same time (1-minute load average above 20), so the time is an upper bound: 20 to 27 s for the whole test (analysis, label
+# check, report) over the four projects. Files without analysis: 0 of 2,079. No .NET SDK was used; the analyzers were not run.

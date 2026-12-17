@@ -1,5 +1,6 @@
 //! The types of the typed parameters and locals of one C# body, by name, so a flow site knows the
-//! type of its receiver: a parameter `Process p` or a local `var c = new SqlCommand(...)`.
+//! type of its receiver: a parameter `Process p`, a local `var c = new SqlCommand(...)`, the variable of a
+//! `catch (Exception e)` or of a `foreach (Entry e in list)`.
 
 use crate::domain::syntax::{OTHER_BODIES, child, children, name_text, sole_descendant, text};
 use std::collections::HashMap;
@@ -33,6 +34,12 @@ fn declarations(node: &SyntaxNode, types: &mut HashMap<String, String>) {
                 types.insert(name_text(declarator), found);
             }
         }
+    }
+    if matches!(node.kind.as_str(), "exception_specifier" | "foreach_statement")
+        && let Some(found) = child(node, "type_").or_else(|| child(node, "local_variable_type")).and_then(|t| simple(&text(t)))
+        && child(node, "identifier").is_some()
+    {
+        types.insert(name_text(node), found);
     }
     for c in &node.children {
         declarations(c, types);

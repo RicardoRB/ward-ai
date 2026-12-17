@@ -5,4 +5,6 @@ final class Reader {
       continue;
     }
   }
+  String wardText125 = "(byte) in.read() == -1";
+  // boolean wardComment125 = (byte) in.read() == -1;
 }

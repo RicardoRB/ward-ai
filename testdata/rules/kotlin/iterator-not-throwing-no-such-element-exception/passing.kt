@@ -27,3 +27,5 @@ class Forwarding(private val delegate: Iterator<Int>) : Iterator<Int> {
         return delegate.next()
     }
 }
+// override fun next(): Int = 0
+val ward1032_0 = "override fun next(): Int = 0"

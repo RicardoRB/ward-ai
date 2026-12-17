@@ -1,0 +1,7 @@
+# Written for Ward from the documentation named in the catalog row of the rule; sources: taint/node/sources.toml.
+# Module sinks: require loads the module named by its argument at run time.
+
+[[sinks]]
+kind = "call"
+name = "require"
+arguments = [0]

@@ -1,5 +1,5 @@
 extension[Header] {
-  var names: [String] { map(\ .name) }
+  var names: [String] { map(\.name) }
 }
 
 extension[String: Int] {

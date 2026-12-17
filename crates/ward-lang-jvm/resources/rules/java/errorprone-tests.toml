@@ -1,0 +1,38 @@
+# Java rules on the assertion calls of a test: what an assertThrows lambda holds, and a Truth assertion
+# on a constant. The call names come from the file, so a file without a test library import gets low findings.
+
+[[rules]]
+id = "ward:java/assert-throws-multiple-statements"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "assert-throws-multiple-statements"
+message = "the lambda of assertThrows holds several statements; the ones after the first that throws never run, so keep only the call that must throw"
+'''
+
+[[rules]]
+id = "ward:java/assert-throws-block-to-expression"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "assert-throws-block-to-expression"
+message = "this assertThrows lambda wraps one statement in a block; write the expression directly"
+'''
+
+[[rules]]
+id = "ward:java/truth-constant-asserts"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "truth-constant-asserts"
+message = "assertThat is called on a constant, so the chain checks the constant and not the value under test; swap the two"
+'''

@@ -42,6 +42,10 @@ fn regex_of(glob: &str) -> Option<Regex> {
                 out.push(')');
             }
             ',' if braces > 0 => out.push('|'),
+            '[' if chars.peek() == Some(&'!') => {
+                chars.next();
+                out.push_str("[^");
+            }
             '[' => out.push('['),
             ']' => out.push(']'),
             '\\' => out.push_str(&regex::escape(&chars.next().map(String::from).unwrap_or_default())),
@@ -73,6 +77,7 @@ mod tests {
         assert!(matches("{a,b}/x", "b/x"));
         assert!(matches("p[12]", "p2") && !matches("p[12]", "p3"));
         assert!(matches("?", "a") && !matches("?", "ab"));
+        assert!(matches("crates/[!.]*", "crates/a") && !matches("crates/[!.]*", "crates/.ward"));
         assert!(!matches_any(&["*".to_owned()], Path::new("/r"), Path::new("/r")));
         assert!(!matches_any(&["*".to_owned()], Path::new("/r"), Path::new("/other/a")));
     }

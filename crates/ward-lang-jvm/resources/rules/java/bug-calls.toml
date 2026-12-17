@@ -1,0 +1,224 @@
+# Rules of the bug-pattern rows that one call decides: the declaring type, the name and the shape
+# of the arguments of the called method come from the type facts of the file, and where the call
+# sits comes from the syntax tree. They are in the strict preset, as their rows are.
+
+[[rules]]
+id = "ward:java/string-case-locale-usage"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.lang.String"]
+names = ["toLowerCase", "toUpperCase"]
+text = "\\(\\)$"
+message = "toLowerCase and toUpperCase without a Locale depend on the default locale; pass Locale.ROOT or the locale you mean"
+'''
+
+[[rules]]
+id = "ward:java/default-charset"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.lang.String"]
+names = ["getBytes"]
+text = "getBytes\\(\\)$"
+message = "getBytes without a charset uses the platform default; pass StandardCharsets.UTF_8 or the charset you mean"
+'''
+
+[[rules]]
+id = "ward:java/java-time-default-time-zone"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.time.LocalDate", "java.time.LocalDateTime", "java.time.LocalTime", "java.time.Year", "java.time.YearMonth", "java.time.MonthDay", "java.time.ZonedDateTime", "java.time.OffsetDateTime", "java.time.OffsetTime"]
+names = ["now"]
+text = "now\\(\\)$"
+message = "now() reads the default time zone of the machine; pass a Clock or a ZoneId"
+'''
+
+[[rules]]
+id = "ward:java/three-letter-time-zone-id"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.util.TimeZone", "java.time.ZoneId"]
+names = ["getTimeZone", "of"]
+text = "\\(\"(?:ACT|AET|AGT|ART|AST|BET|BST|CAT|CNT|CST|CTT|EAT|ECT|EST|HST|IET|IST|JST|MIT|MST|NET|NST|PLT|PNT|PRT|PST|SST|VST)\"\\)$"
+message = "a three-letter time zone id is ambiguous or deprecated; use a region id such as Europe/Paris"
+'''
+
+[[rules]]
+id = "ward:java/annotation-mirror-to-string"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-match"
+names = ["toString"]
+receiver-types = ["javax.lang.model.element.AnnotationMirror"]
+message = "toString of an AnnotationMirror has no specified format; read its type and values through the API"
+'''
+
+[[rules]]
+id = "ward:java/annotation-value-to-string"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-match"
+names = ["toString"]
+receiver-types = ["javax.lang.model.element.AnnotationValue"]
+message = "toString of an AnnotationValue has no specified format; read its value through a visitor or getValue"
+'''
+
+[[rules]]
+id = "ward:java/enum-ordinal"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.lang.Enum"]
+names = ["ordinal"]
+message = "ordinal() changes when constants are reordered; store a name or an explicit field of the constant"
+'''
+
+[[rules]]
+id = "ward:java/class-new-instance"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.lang.Class"]
+names = ["newInstance"]
+message = "Class.newInstance rethrows checked exceptions of the constructor unchecked; call getDeclaredConstructor().newInstance()"
+'''
+
+[[rules]]
+id = "ward:java/object-equals-for-primitives"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.util.Objects"]
+names = ["equals"]
+argument-types = ["int", "long", "short", "byte", "char", "boolean", "float", "double"]
+message = "Objects.equals boxes primitive operands; compare them with =="
+'''
+
+[[rules]]
+id = "ward:java/primitive-array-passed-to-varargs-method"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.util.Arrays", "java.util.Objects"]
+names = ["asList", "hash"]
+argument-primitive-array = true
+message = "an array of primitives is one element of the varargs list, not its items; use the wrapper type or another method"
+'''
+
+[[rules]]
+id = "ward:java/undefined-equals"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+names = ["equals"]
+receiver-types = ["java.lang.Iterable", "java.util.Collection", "java.util.Queue", "java.util.Deque", "java.util.ArrayDeque", "java.lang.CharSequence", "java.lang.StringBuilder", "java.lang.StringBuffer", "java.util.Iterator", "java.util.stream.Stream"]
+message = "equals of this type is not defined by value; compare the contents or use a type with a value equals"
+'''
+
+[[rules]]
+id = "ward:java/loop-over-char-array"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.lang.String"]
+names = ["toCharArray"]
+inside = ["enhancedForControl"]
+message = "toCharArray copies the string for the loop; loop over charAt of the index"
+'''
+
+[[rules]]
+id = "ward:java/closing-standard-output-streams"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.io.PrintStream"]
+names = ["close"]
+text = "^System\\.(?:out|err)\\.close\\(\\)$"
+message = "closing System.out or System.err silences the rest of the program; leave the standard streams open"
+'''
+
+[[rules]]
+id = "ward:java/system-out"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.io.PrintStream"]
+names = ["print", "println", "printf", "format", "write", "append"]
+text = "^System\\.(?:out|err)\\."
+message = "the standard streams are not a log; use a logger"
+'''
+
+[[rules]]
+id = "ward:java/catch-and-print-stack-trace"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.lang.Throwable"]
+names = ["printStackTrace"]
+text = "printStackTrace\\(\\)$"
+inside = ["catchClause"]
+message = "printStackTrace in a catch block writes to the standard error and handles nothing; log the exception or rethrow it"
+'''

@@ -59,6 +59,17 @@ fn method_sources(root: &SyntaxNode) -> BTreeSet<String> {
         .collect()
 }
 
+/// A `@MethodSource` without a value names the factory after the test method itself.
+fn implicit_sources(root: &SyntaxNode) -> BTreeSet<String> {
+    visits(root, &|k| k == "classBody")
+        .into_iter()
+        .flat_map(|visit| class_members(visit.node))
+        .filter(|member| annotations_of(member).contains("MethodSource"))
+        .filter_map(|member| method_of(member))
+        .map(name_of)
+        .collect()
+}
+
 fn is_private(member: &SyntaxNode) -> bool {
     member
         .children
@@ -70,7 +81,8 @@ fn is_private(member: &SyntaxNode) -> bool {
 pub fn unused_private_method() -> FindBoxed {
     Box::new(|root, _| {
         let called = called_names(root);
-        let sources = method_sources(root);
+        let mut sources = method_sources(root);
+        sources.extend(implicit_sources(root));
         visits(root, &|k| k == "classBody")
             .into_iter()
             .flat_map(|visit| class_members(visit.node))
@@ -130,7 +142,7 @@ pub fn unused_private_field(unread: bool) -> FindBoxed {
             {
                 let own = accesses.accesses_to(&field.name);
                 let read = own.iter().any(|a| a.usage == Use::Read);
-                let touched = field.initialized || !own.is_empty();
+                let touched = field.initializer.is_set() || !own.is_empty();
                 let flagged = if unread { touched && !read } else { !touched };
                 if flagged && !named_elsewhere(root, &field.name, &own) {
                     hits.push(Hit::with(field.declarator.span, field.name.clone()));

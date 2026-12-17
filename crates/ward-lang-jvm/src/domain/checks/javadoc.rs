@@ -1,11 +1,11 @@
 //! Checks on the block tags and text of Javadoc comments.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{
     Visit, first_descendant, leaf_text, leaves, text, visits,
 };
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const OPEN: &str = "/**";
 const CLOSE: &str = "*/";
@@ -17,8 +17,8 @@ pub(super) const MODIFIER_KINDS: [&str; 4] = [
     "annotation",
 ];
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 pub(super) fn comment_text(node: &SyntaxNode) -> &str {
@@ -46,7 +46,7 @@ struct Line {
 pub(super) struct Tag {
     pub(super) name: String,
     pub(super) span: Span,
-    description: String,
+    pub(super) description: String,
     continuation: Vec<Line>,
 }
 
@@ -306,7 +306,7 @@ pub(super) fn kinds_of(kinds: &[&str]) -> BTreeSet<String> {
     kinds.iter().map(|k| (*k).to_owned()).collect()
 }
 
-fn documented_by<'a>(
+pub(super) fn documented_by<'a>(
     visit: &Visit<'a>,
     modifier_kinds: &BTreeSet<String>,
 ) -> Option<(Declaration<'a>, &'a SyntaxNode)> {
@@ -383,17 +383,17 @@ pub fn atclause_order(
     })
 }
 
-fn methods(kind: &str) -> bool {
+pub(super) fn methods(kind: &str) -> bool {
     kind == "methodDeclaration" || kind == "constructorDeclaration"
 }
 
-fn first_word(description: &str) -> &str {
+pub(super) fn first_word(description: &str) -> &str {
     description
         .find(' ')
         .map_or(description, |space| &description[..space])
 }
 
-fn parameter_names(method: &SyntaxNode) -> Vec<String> {
+pub(super) fn parameter_names(method: &SyntaxNode) -> Vec<String> {
     let bodies = kinds_of(&["block", "methodBody"]);
     first_descendant(method, "formalParameters", &bodies)
         .map(|formals| {

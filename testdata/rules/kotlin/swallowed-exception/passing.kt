@@ -22,3 +22,27 @@ fun load(path: String) {
         throw e
     }
 }
+// } catch (e: java.io.IOException) {
+val ward1032_0 = "} catch (e: java.io.IOException) {"
+/*
+package fixture
+
+fun load(path: String) {
+    try {
+        read(path)
+    } catch (e: java.io.IOException) {
+        println("failed")
+    }
+}
+*/
+val ward1032Block = """
+package fixture
+
+fun load(path: String) {
+    try {
+        read(path)
+    } catch (e: java.io.IOException) {
+        println("failed")
+    }
+}
+"""

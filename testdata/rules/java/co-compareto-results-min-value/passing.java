@@ -27,4 +27,6 @@ interface Ordered {
       return Integer.MIN_VALUE;
     }
   }
+  String wardText57 = "return Integer.MIN_VALUE;";
+  // return Integer.MIN_VALUE;
 }

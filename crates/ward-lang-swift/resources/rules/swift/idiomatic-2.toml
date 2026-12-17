@@ -10,7 +10,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["if_statement"]
-text = '^if#(available|unavailable)\([^)]*\)\{\}'
+shape = [
+  "(if_statement 'if' availability_condition (code_block '{' '}') ..)",
+]
 message = "use #unavailable or #available instead of an empty #available or #unavailable body"
 '''
 
@@ -24,7 +26,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["enum_case_pattern"]
-text = '\((let|var)\w+,(let|var)\w+'
+shape = [
+  "(enum_case_pattern .. (tuple_pattern '(' (tuple_pattern_element_list (value_binding_pattern 'let'|'var' Identifier) ',' (| (value_binding_pattern 'let'|'var' Identifier) (tuple_pattern_element_list (value_binding_pattern 'let'|'var' Identifier) ..)) ..) ..))",
+]
+
 message = "combine the pattern matching keywords before the case pattern"
 '''
 
@@ -39,7 +44,12 @@ body = '''
 check = "forbidden-node"
 kinds = ["class_declaration", "struct_declaration", "enum_declaration", "actor_declaration", "protocol_declaration", "function_declaration", "constant_declaration", "variable_declaration", "typealias_declaration"]
 not-inside = ["class_body", "struct_body", "enum_body", "actor_body", "protocol_body", "extension_body", "code_block"]
-text = '^fileprivate(?!\(set\))'
+shape = [
+  "(class_declaration|struct_declaration|actor_declaration|protocol_declaration|typealias_declaration|constant_declaration|enum_declaration 'fileprivate' ..)",
+  "(function_declaration (function_head 'fileprivate' ..) ..)",
+  "(variable_declaration (variable_declaration_head 'fileprivate' ..) ..)",
+]
+
 message = "prefer private over fileprivate for {value}"
 '''
 

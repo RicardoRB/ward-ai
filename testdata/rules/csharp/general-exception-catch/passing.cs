@@ -22,3 +22,9 @@ public class Service
         }
     }
 }
+
+// catch (Exception ex)
+public class Ward1032
+{
+    public const string InAString = "catch (Exception ex)";
+}

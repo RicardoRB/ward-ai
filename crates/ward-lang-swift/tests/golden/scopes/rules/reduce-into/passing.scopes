@@ -1,6 +1,7 @@
 module
   constant bar @1:5
   constant sum @2:5
+  constant ward1032_0 @4:5
   lambda @1:35 open
 references
   1:5 bar write -> module constant bar @1:5
@@ -9,3 +10,4 @@ references
   1:37 $0 write -> unresolved open
   2:5 sum write -> module constant sum @2:5
   2:11 values read -> unresolved
+  4:5 ward1032_0 write -> module constant ward1032_0 @4:5

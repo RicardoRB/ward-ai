@@ -4,7 +4,7 @@ use super::helpers::decorator_names;
 use super::support::Hit;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::scope::{
-    Binding, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes,
+    Binding, BindingKind, Scope, ScopeKind, UnitScopes,
 };
 use ward_analysis_engine::domain::check::{ScopeView, UnusedBindings, text, visits};
 
@@ -192,7 +192,8 @@ fn first_use(binding: &Binding, scopes: &UnitScopes) -> Option<Span> {
     scopes
         .uses_of(binding)
         .iter()
-        .filter(|usage| usage.access != ReferenceAccess::Write)
+        // A later assignment is a use too: it replaces the value the declaration gave.
+        .filter(|usage| usage.span.start_offset() > binding.declaration.start_offset())
         .map(|usage| usage.span)
         .min_by_key(Span::start_offset)
 }

@@ -6,7 +6,8 @@ checkstyle = ["AbbreviationAsWordInName"]
 
 [[rule]]
 name = "abstract-class-name"
-not-applicable = { swift = "Swift has no abstract class modifier; protocols and base classes cover that role" }
+ids = { python = "ward:python/error-suffix-on-exception-name" }
+not-applicable = { swift = "Swift has no abstract class modifier; protocols and base classes cover that role", javascript = "JavaScript has no abstract class modifier" }
 checkstyle = ["AbstractClassName"]
 ruff = ["N818"]
 
@@ -23,6 +24,7 @@ checkstyle = ["ClassTypeParameterName"]
 # Swift (#596): lowerCamelCase, as the Swift API Design Guidelines name every property.
 [[rule]]
 name = "constant-name"
+not-applicable = { javascript = "JavaScript has no readonly modifier, so a field is never declared constant; static-variable-name covers static fields" }
 detekt = ["TopLevelPropertyNaming"]
 checkstyle = ["ConstantName"]
 ktlint = ["property-naming"]
@@ -39,7 +41,7 @@ checkstyle = ["GoogleNonConstantFieldName"]
 
 [[rule]]
 name = "illegal-identifier-name"
-not-applicable = { swift = "Swift identifiers cannot contain $, and the compiler already rejects reserved words as names" }
+not-applicable = { kotlin = "the reserved words of the Java rule are plain names in Kotlin, and the compiler rejects the keywords of Kotlin", swift = "Swift identifiers cannot contain $, and the compiler already rejects reserved words as names", typescript = "the contextual keywords of Java it forbids are ordinary names here, and the parser rejects the reserved words of the language as names", javascript = "the contextual keywords of Java it forbids are ordinary names here, and the parser rejects the reserved words of the language as names", python = "the contextual keywords of Java it forbids are ordinary names here, and the parser rejects the reserved words of the language as names" }
 checkstyle = ["IllegalIdentifierName"]
 
 [[rule]]
@@ -49,7 +51,9 @@ checkstyle = ["InterfaceTypeParameterName"]
 
 [[rule]]
 name = "lambda-parameter-name"
+not-applicable = { typescript = "Arrow function parameters are checked by parameter-name, which covers every parameter", javascript = "Arrow function parameters are checked by parameter-name, which covers every parameter" }
 checkstyle = ["LambdaParameterName"]
+detekt = ["LambdaParameterNaming"]
 
 [[rule]]
 name = "local-final-variable-name"
@@ -86,7 +90,7 @@ checkstyle = ["MethodTypeParameterName"]
 
 [[rule]]
 name = "package-name"
-not-applicable = { swift = "Swift has no package declaration; module names come from the package manifest", python = "Java package declarations; Python packages are directories and module names follow PEP 8" }
+not-applicable = { swift = "Swift has no package declaration; module names come from the package manifest", python = "Java package declarations; Python packages are directories and module names follow PEP 8", typescript = "Java package declarations; modules are files, whose names the file naming of the project sets", javascript = "Java package declarations; modules are files, whose names the file naming of the project sets" }
 detekt = ["PackageNaming"]
 checkstyle = ["PackageName"]
 ktlint = ["package-name"]
@@ -116,6 +120,7 @@ checkstyle = ["RecordTypeParameterName"]
 
 [[rule]]
 name = "static-variable-name"
+not-applicable = { kotlin = "Kotlin has no static fields; property names are covered by property-name and object-property-naming" }
 checkstyle = ["StaticVariableName"]
 
 [[rule]]

@@ -3,7 +3,10 @@
 use super::super::syntax::{children, leaves};
 use super::accesses::SharedAccesses;
 use super::facts::{FileFacts, is_no_return};
-use super::guards::{exits, fixed_lookup_target, membership_inside, membership_past};
+use super::guards::{
+    contained_inside, contained_past, exits, fixed_lookup_target, mapped_property_inside,
+    membership_fallback, membership_inside, membership_past, path_assignment,
+};
 use super::hosts::marks;
 use super::literals::bindings;
 use super::params::Parameters;
@@ -27,6 +30,8 @@ pub struct Lowering {
     collections: HashSet<String>,
     regions: GuardRegions,
     bound: HashSet<String>,
+    /// The names last assigned a resolved path.
+    resolved: HashSet<String>,
 }
 
 impl Lowering {
@@ -47,6 +52,7 @@ impl Lowering {
             facts: facts.clone(),
             regions,
             bound: HashSet::new(),
+            resolved: HashSet::new(),
         }
     }
 
@@ -113,6 +119,13 @@ impl Lowering {
                 if let Some(name) = fixed_lookup_target(node, &self.collections) {
                     self.clean(&name, after(node.span));
                 }
+                if let Some((name, resolved)) = path_assignment(node) {
+                    if resolved {
+                        self.resolved.insert(name);
+                    } else {
+                        self.resolved.remove(&name);
+                    }
+                }
             }
         }
     }
@@ -152,7 +165,10 @@ impl Lowering {
             let next = self.flow.new_block();
             self.flow.branch(then, next);
             self.flow.move_to(then);
-            if let Some(name) = membership_inside(condition, &self.collections) {
+            if let Some(name) = membership_inside(condition, &self.collections).or_else(|| mapped_property_inside(condition)) {
+                self.clean(&name, condition.span);
+            }
+            for name in contained_inside(condition, &self.resolved) {
                 self.clean(&name, condition.span);
             }
             self.regions.enter_inside(condition, blocks[index]);
@@ -178,7 +194,11 @@ impl Lowering {
     }
 
     fn carry_guard(&mut self, node: &SyntaxNode, condition: &SyntaxNode, block: &SyntaxNode) {
-        if let Some(name) = membership_past(condition, block, &self.facts, &self.collections) {
+        let past = membership_past(condition, block, &self.facts, &self.collections);
+        if let Some(name) = past.or_else(|| membership_fallback(condition, block, &self.collections, &self.bound)) {
+            self.clean(&name, node.span);
+        }
+        for name in contained_past(condition, block, &self.facts, &self.resolved) {
             self.clean(&name, node.span);
         }
         if exits(block, &self.facts) {

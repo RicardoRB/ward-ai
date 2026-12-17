@@ -39,9 +39,5 @@ enabled = true
 profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
 uses = "ward"
 
-[[checks.ward.layers]]
-from = ["controller"]
-forbidden = ["repository"]
-
 [checks.ward.cycles]
 roots = ["."]

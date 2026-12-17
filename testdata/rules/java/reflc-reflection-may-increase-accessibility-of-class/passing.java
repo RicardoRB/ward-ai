@@ -3,3 +3,8 @@ final class Check {
     return Class.forName("java.lang.String");
   }
 }
+
+final class QuotedJavaReflcReflectionMayIncreaseAccessibilityOfClass {
+  // return Class.forName(name);
+  private String quoted = "return Class.forName(name);";
+}

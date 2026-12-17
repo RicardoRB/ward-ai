@@ -57,14 +57,13 @@ fn every_build_tool() -> Vec<BuildTool> {
 /// The primary language of a project of `tool`.
 fn language(tool: BuildTool) -> Language {
     match tool.toolchain() {
-        Toolchain::Jvm => Language::Java,
+        Toolchain::Jvm | Toolchain::None => Language::Java,
         Toolchain::Node => Language::TypeScript,
         Toolchain::Python => Language::Python,
         Toolchain::Go => Language::Go,
         Toolchain::Rust => Language::Rust,
         Toolchain::Dotnet => Language::CSharp,
         Toolchain::Swift => Language::Swift,
-        Toolchain::None => Language::Java,
     }
 }
 
@@ -99,7 +98,7 @@ fn service(environment: Environment) -> InitService {
         (Toolchain::Swift, Box::new(SwiftSetup::new(executor.clone()))),
         (Toolchain::Node, Box::new(NodeSetup::new(executor.clone()))),
     ];
-    InitService::new(setups, Box::new(environment), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::new(integrations()), Box::new(GitQualityHooks::new(executor)), Rc::new(FileSystemProjectDiscovery))
+    InitService::new(setups, Box::new(environment), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::from(integrations()), Box::new(GitQualityHooks::new(executor)), Rc::new(FileSystemProjectDiscovery))
 }
 
 /// A temporary directory, removed when dropped.

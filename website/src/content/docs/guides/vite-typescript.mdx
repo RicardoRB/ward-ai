@@ -1,0 +1,261 @@
+---
+title: Vite and TypeScript projects
+description: Put Ward in front of an AI coding agent on a Vite and TypeScript project, from a fresh project to a failing edit and its fix.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+This guide takes a Vite and TypeScript project from zero to an agent working under Ward: set Ward up, see
+which gates it picks, let an edit introduce a security bug, and read the failure. Every command and output
+below was run with Ward 0.13 on a project made by `npm create vite@latest -- --template vanilla-ts`, with
+Node 24 and npm. Paths in the output are shortened to `<project>`.
+
+You need Ward installed (see [installation](/getting-started/installation/)), Node 22 or 24 and a
+package manager on `PATH`.
+
+## The starting project
+
+The template's demo page was replaced by a few lines that show a price, so the project is small and
+clean:
+
+```text
+index.html
+package.json              (typescript, vite)
+tsconfig.json
+src/
+  main.ts                 (reads ?label= from the URL and renders it)
+  price.ts                (withTax, formatPrice)
+  price.test.ts
+```
+
+Commit it first, so you can see what Ward changes:
+
+```sh
+git init && git add -A && git commit -m "start"
+ward detect
+```
+
+```text
+Project detected
+
+Language:     TypeScript
+Build tool:   npm
+Framework:    None
+Node:         24
+Project root: <project>
+```
+
+A project is TypeScript when `tsconfig.json` sits next to `package.json`. Ward names a framework only
+from packages such as `vue`, `svelte`, `astro`, `next` or `express`, so a plain Vite app has none.
+
+## Run `ward init`
+
+```sh
+ward init --preset standard --integration claude-code --yes
+```
+
+```text
+Selected quality gate 'tsc': AVAILABLE
+Selected quality gate 'vitest': AVAILABLE
+Selected quality gate 'coverage': AVAILABLE
+Created <project>/ward.toml
+Updated package.json with dev dependencies:
+- vitest
+- @vitest/coverage-v8
+Warning: No layers table was written: init knows no conventional layer folders for this project, so it names none. Add [[checks.ward.layers]] to ward.toml with your own folders, or rules in ward-architecture.toml.
+Wrote Ward section: <project>/.gitignore
+Wrote Ward section: <project>/.editorconfig
+Integration: Created Ward-owned Claude Code edit/write integration (or refreshed it).
+<project>/.claude/settings.json
+<project>/.claude/hooks/ward-edit-write
+```
+
+Init chose `vitest` because the project has no test runner and declares `vite`; it pins the Vitest release
+that supports the declared Vite (4.1.11 for Vite 8). It changed these files:
+
+- `package.json` gets `vitest` and `@vitest/coverage-v8`, and init ran `npm install`. If the install
+  fails, init restores `package.json` and the lock file.
+- `vitest.config.mjs` is written because the project has none: the `v8` provider with `text` and `lcov`
+  reporters. A config you already have is kept.
+- `ward.toml`, `ward-rules.toml` (with `languages = ["typescript"]`), `.editorconfig` and `.claude/`, as in the other guides.
+
+<Aside type="caution">
+Vitest 4.1.11 needs npm 11.6 or later, and Node 22 bundles npm 10.9, which crashes on it. On Node 22,
+upgrade npm first. Otherwise init prints `npm install failed`, restores `package.json` and leaves nothing
+behind. The first run for this guide hit exactly that on a machine with an older npm. See
+[Compatibility checks](/commands/init/#compatibility-checks).
+</Aside>
+
+## The gates
+
+`ward.toml`, without the `enabled` lines:
+
+```toml
+version = 2
+
+[checks.tsc]
+profiles = ["pre-push", "ci"]
+command = "npx tsc --noEmit --pretty false"
+
+[checks.vitest]
+profiles = ["pre-push", "ci"]
+command = "npx vitest run --coverage"
+
+[checks.coverage]
+profiles = ["pre-push", "ci"]
+uses = "coverage"
+minimum = 70
+
+[checks.ward-format]
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward-format"
+
+[checks.ward]
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward"
+```
+
+What each one checks:
+
+- **`tsc`** type-checks the project with your `tsconfig.json`. This is the same TypeScript your editor
+  uses, so a type error that the agent introduces fails here.
+- **`vitest`** runs the tests with coverage, and **`coverage`** reads `coverage/lcov.info` and compares it
+  with `minimum` (70% of lines under `standard`).
+- **`ward-format`** formats with the settings of `.editorconfig`. Ward does this itself; init adds no
+  Prettier.
+- **`ward`** is the linter: Ward's TypeScript rules replace a separate ESLint or Biome run. They cover
+  correctness, style, naming, complexity, duplication, accessibility and security (taint rules such as
+  `ward:typescript/xss`). Init adds no lint config, package or script. A lint config the project already
+  has is left alone and is not run.
+
+A `[[checks.ward.layers]]` table is Ward's import rule, in place of dependency-cruiser. Init writes none
+for a Vite app, because the default `layered` style names `controller` and `repository` folders that
+such a project does not have, and it says so in its output. Add layers that match your folders, for
+example:
+
+```toml
+[[checks.ward.layers]]
+from = ["components"]
+forbidden = ["api"]
+```
+
+Rules that a layer table cannot express go in [`ward-architecture.toml`](/configuration/ward-architecture/).
+See [layer boundaries](/configuration/gates/#layer-boundaries).
+
+## Standard and strict
+
+| | `standard` | `strict` |
+|---|---|---|
+| Gates | `tsc`, `vitest`, `coverage` | the same, plus `stryker` (mutation testing, in `ci`) |
+| Ward rules | the `standard` preset | the `strict` preset |
+| Coverage minimum | 70% of lines | 85% of lines and 75% of branches |
+| Slice cycles | not checked | `[checks.ward.cycles]` with `roots = ["src"]` |
+
+Choose it with `ward init --preset strict`. The strict preset reports more rules
+on code that was not written for it, so start with `standard` on an existing project. The project in this
+guide is small enough that `strict` passes `ward check --profile pre-push` as well. See
+[Node projects](/commands/init/#node-projects).
+
+## A first check
+
+```sh
+ward check --profile pre-push
+```
+
+```text
+✓ TypeScript compiler
+✓ Vitest
+✓ coverage
+✓ ward-format
+...
+Quality Gate: PASSED
+5 passed · 0 failed · 0 skipped (0 errors · 0 warnings)
+```
+
+<Aside type="note">
+The Vite template's demo `main.ts` does not pass: it has lines over 100 characters
+(`ward:typescript/line-length`) and duplicated code. A test with literal numbers fails
+`ward:typescript/magic-number`, and a JSDoc comment on a function must tag every parameter
+(`ward:typescript/javadoc-method`). For this guide the demo was replaced and the test uses named
+constants, so the run above is clean. On your own project, let the agent work through the list with the
+[`ward-fix` skill](/integrations/agent-skills/).
+</Aside>
+
+## An agent edit that breaks a rule
+
+The page shows a label from the URL with `textContent`. Asked to make the label bold, an agent writes it
+as HTML:
+
+```diff
+-  app.textContent = `${label}: ${total}`
++  app.innerHTML = `<strong>${label}</strong>: ${total}`
+```
+
+The page looks right, `tsc` passes and the tests pass. The label comes from `?label=` in the URL, so a
+crafted link runs script in the page. The hook Ward installed runs after the edit and checks the edited
+file with the `edit` profile. When a gate fails it writes to stderr and exits with `2`. This is what
+Claude Code receives:
+
+```text
+Ward quality findings:
+ward: 324 rule(s), 1 finding(s), 1 file(s) analysed, 3 read from the cache
+  src/main.ts:9 ward:typescript/xss untrusted data from search reaches the HTML sink innerHTML
+```
+
+The hook gives the failed gate and its summary, then each finding with file, line, rule and message (at
+most 20, then `and N more`); the file counts depend on the cache. `ward check --path` prints the same finding
+with its column, for a human:
+
+```sh
+ward check --path src/main.ts
+```
+
+```text
+Quality Gate: FAILED
+1 passed · 1 failed · 0 skipped (1 errors · 0 warnings)
+ward: 0 file(s) analysed, 4 read from the cache
+Findings: 1 production · 0 test
+
+Command:
+
+  error src/main.ts:9:3 ward:typescript/xss untrusted data from search reaches the HTML sink innerHTML
+```
+
+The rule follows the value from `location.search` to the `innerHTML` assignment, so the finding points at
+the sink. The fix builds the element instead of parsing a string:
+
+```ts
+const strong = document.createElement('strong')
+strong.textContent = label
+app.replaceChildren(strong, `: ${total}`)
+```
+
+After it, `ward check --path src/main.ts` and `ward check --profile pre-push` end with
+`Quality Gate: PASSED`. `ward check --format json` prints the findings as JSON; see
+[JSON output](/reference/json-output/).
+
+## Moving a gate between profiles
+
+The edit hook runs only formatting and Ward's rules, so it stays fast. The type check and the tests run
+on push and in CI. Two common changes:
+
+- `tsc` takes a second on a small project, so check types on every commit too:
+
+  ```toml
+  [checks.tsc]
+  profiles = ["pre-commit", "pre-push", "ci"]
+  command = "npx tsc --noEmit --pretty false"
+  ```
+
+  `ward check --profile pre-commit` then runs `TypeScript compiler` and `ward-format`.
+- For a large suite, keep `vitest` and `coverage` out of the push hook and leave them to CI by
+  listing only `ci`. Your CI workflow ([CI/CD](/guides/ci-cd/)) must then run `ward check --profile ci`.
+
+See [How it works](/getting-started/how-it-works/#layers-are-cumulative) and
+[`ward.toml`](/configuration/ward-toml/).
+
+## Next steps
+
+- Install the Git hooks with `ward init --quality-hooks`; see [quality hooks](/integrations/quality-hooks/).
+- Add `--ci github` to write a workflow that runs the `ci` profile.
+- Move to `strict` when the code is ready for it.

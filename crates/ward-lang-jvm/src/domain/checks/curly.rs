@@ -6,7 +6,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{
     COMMENT_KIND, leaf_text, leaves, spaced_text, text, visits,
 };
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 
 const CLOSE: &str = "'}'";
 const OPEN: &str = "'{'";
@@ -320,7 +320,7 @@ pub fn infinite_recursion() -> FindBoxed {
                 let name = kid(v.node, "identifier")
                     .map(text)
                     .filter(|n| !n.is_empty())?;
-                let call = JavaRegex::new(&format!(
+                let call = Builtin::new(&format!(
                     "^(?:return )?(?:this \\. )?{} \\([^;{{}}?&|]*\\) ;$",
                     name.chars()
                         .flat_map(|c| if c.is_alphanumeric() || c == '_' {
@@ -329,8 +329,7 @@ pub fn infinite_recursion() -> FindBoxed {
                             vec!['\\', c]
                         })
                         .collect::<String>()
-                ))
-                .expect("a valid pattern");
+                ));
                 let block = kid(kid(v.node, "methodBody")?, BLOCK)?;
                 let statements = kids(block, "blockStatement");
                 let [only] = statements.as_slice() else {

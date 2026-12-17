@@ -1,3 +1,7 @@
+const x1 = () => { return count === 0 ? <>{count}</> : <div>{count}</div>; };
+const x2 = () => (<>{items.map((item) => <i key={item}>{item}</i>)}</>);
+const x3 = () => { return <>{count}</>; };
+const x4 = cond && <>{count}</>;
 const c = <div><>x</></div>;
 function i() { return <>x</>; }
 const m = () => <><div /></>;

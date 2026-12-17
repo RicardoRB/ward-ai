@@ -5,6 +5,7 @@ Ward 0.12.4
 
 Quality Gate: FAILED
 0 passed · 2 failed · 0 skipped (2 errors · 0 warnings)
+Findings: 2 production · 0 test
 
 Command:
 

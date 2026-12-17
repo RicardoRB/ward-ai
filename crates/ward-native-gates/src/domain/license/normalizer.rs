@@ -32,7 +32,9 @@ impl<'a> LicenseNormalizer<'a> {
     }
 
     fn entry(&self, entry: &DeclaredEntry) -> Option<LicenseExpression> {
-        if let Some(id) = Some(&entry.url).filter(|url| !url.is_empty()).and_then(|url| self.catalog.alias(url)) {
+        if !entry.url.is_empty()
+            && let Some(id) = self.catalog.alias(&entry.url)
+        {
             return Some(LicenseExpression::term(&id));
         }
         if entry.name.is_empty() {

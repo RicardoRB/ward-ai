@@ -19,3 +19,8 @@ class Outer {
     return new Builder();
   }
 }
+
+final class QuotedJavaMissingStaticMethodInNonInstantiatableClass {
+  // class Util {
+  private String quoted = "class Util {";
+}

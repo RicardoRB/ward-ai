@@ -1,6 +1,6 @@
 //! Interface, enum, record and annotation type declarations.
 
-use super::builder::{B, CLASS_MODIFIERS, ch, is_annotation};
+use super::builder::{B, CLASS_MODIFIERS, absent, ch, is_annotation};
 use super::node::{J, r};
 use tree_sitter::Node;
 
@@ -38,66 +38,10 @@ impl B<'_, '_> {
         let mods = self.mods(x);
         let mut c = Vec::new();
         let inner = match x.kind() {
-            "method_declaration" => {
-                let split = mods
-                    .iter()
-                    .position(|&m| {
-                        !(is_annotation(m) || CLASS_MODIFIERS.contains(&self.src.text(m)))
-                    })
-                    .unwrap_or(mods.len());
-                c.extend(mods[..split].iter().map(|&m| self.modifier(m)));
-                let mut own: Vec<J> = mods[split..]
-                    .iter()
-                    .map(|&m| {
-                        r(
-                            "interfaceMethodModifier",
-                            vec![if is_annotation(m) {
-                                self.annotation(m)
-                            } else {
-                                self.t(m)
-                            }],
-                        )
-                    })
-                    .collect();
-                let (tparams, rest) = self.method_header(x, true);
-                let common = r("interfaceCommonBodyDeclaration", rest);
-                match tparams {
-                    Some(tp) => {
-                        own.push(tp);
-                        own.push(common);
-                        r("genericInterfaceMethodDeclaration", own)
-                    }
-                    None => {
-                        own.push(common);
-                        r("interfaceMethodDeclaration", own)
-                    }
-                }
-            }
+            "method_declaration" => self.interface_method(x, &mods, &mut c),
             "constant_declaration" => {
                 c.extend(mods.iter().map(|&m| self.modifier(m)));
-                let mut d = Vec::new();
-                for k in ch(x) {
-                    match k.kind() {
-                        "modifiers" => {}
-                        "variable_declarator" => {
-                            let mut cd = Vec::new();
-                            for v in ch(k) {
-                                match v.kind() {
-                                    "dimensions" => self.dims(v, &mut cd),
-                                    "=" => cd.push(self.t(v)),
-                                    "identifier" | "underscore_pattern" if cd.is_empty() => {
-                                        cd.push(self.ident(v))
-                                    }
-                                    _ => cd.push(self.var_init(v)),
-                                }
-                            }
-                            d.push(r("constantDeclarator", cd));
-                        }
-                        "," | ";" => d.push(self.t(k)),
-                        _ => d.push(self.type_type(k)),
-                    }
-                }
-                r("constDeclaration", d)
+                self.constant_declaration(x)
             }
             _ => {
                 c.extend(mods.iter().map(|&m| self.modifier(m)));
@@ -106,6 +50,66 @@ impl B<'_, '_> {
         };
         c.push(r("interfaceMemberDeclaration", vec![inner]));
         r("interfaceBodyDeclaration", c)
+    }
+
+    fn interface_method(&self, x: Node, mods: &[Node], c: &mut Vec<J>) -> J {
+        let split = mods
+            .iter()
+            .position(|&m| !(is_annotation(m) || CLASS_MODIFIERS.contains(&self.src.text(m))))
+            .unwrap_or(mods.len());
+        c.extend(mods[..split].iter().map(|&m| self.modifier(m)));
+        let mut own: Vec<J> = mods[split..]
+            .iter()
+            .map(|&m| {
+                r(
+                    "interfaceMethodModifier",
+                    vec![if is_annotation(m) {
+                        self.annotation(m)
+                    } else {
+                        self.t(m)
+                    }],
+                )
+            })
+            .collect();
+        let (tparams, rest) = self.method_header(x, true);
+        let common = r("interfaceCommonBodyDeclaration", rest);
+        match tparams {
+            Some(tp) => {
+                own.push(tp);
+                own.push(common);
+                r("genericInterfaceMethodDeclaration", own)
+            }
+            None => {
+                own.push(common);
+                r("interfaceMethodDeclaration", own)
+            }
+        }
+    }
+
+    fn constant_declaration(&self, x: Node) -> J {
+        let mut d = Vec::new();
+        for k in ch(x) {
+            match k.kind() {
+                "modifiers" => {}
+                "variable_declarator" => d.push(self.constant_declarator(k)),
+                "," | ";" => d.push(self.t(k)),
+                _ => d.push(self.type_type(k)),
+            }
+        }
+        r("constDeclaration", d)
+    }
+
+    fn constant_declarator(&self, k: Node) -> J {
+        let mut cd = Vec::new();
+        for v in ch(k) {
+            match v.kind() {
+                "dimensions" => self.dims(v, &mut cd),
+                "=" => cd.push(self.t(v)),
+                "identifier" | "underscore_pattern" if cd.is_empty() => cd.push(self.ident(v)),
+                _ => cd.push(self.var_init(v)),
+            }
+        }
+        r("constantDeclarator", cd)
     }
 
     pub(super) fn enum_decl(&self, n: Node) -> J {
@@ -120,44 +124,47 @@ impl B<'_, '_> {
                     c.push(self.t(s[0]));
                     c.push(self.type_list(s[1]));
                 }
-                _ => {
-                    let body = ch(k);
-                    let last_const = body.iter().rposition(|b| b.kind() == "enum_constant");
-                    let mut consts = Vec::new();
-                    for (i, &b) in body.iter().enumerate() {
-                        match b.kind() {
-                            "enum_constant" => consts.push(self.enum_constant(b)),
-                            "," if last_const.is_some_and(|l| i < l) => consts.push(self.t(b)),
-                            "enum_body_declarations" | "," | "}" => {
-                                if !consts.is_empty() {
-                                    c.push(r("enumConstants", std::mem::take(&mut consts)));
-                                }
-                                if b.kind() == "enum_body_declarations" {
-                                    let d = ch(b)
-                                        .into_iter()
-                                        .map(|x| {
-                                            if x.kind() == ";"
-                                                && x.parent() == Some(b)
-                                                && x.start_byte() == b.start_byte()
-                                            {
-                                                self.t(x)
-                                            } else {
-                                                self.class_body_decl(x)
-                                            }
-                                        })
-                                        .collect();
-                                    c.push(r("enumBodyDeclarations", d));
-                                } else {
-                                    c.push(self.t(b));
-                                }
-                            }
-                            _ => c.push(self.t(b)),
-                        }
-                    }
-                }
+                _ => self.enum_body(k, &mut c),
             }
         }
         r("enumDeclaration", c)
+    }
+
+    fn enum_body(&self, k: Node, c: &mut Vec<J>) {
+        let body = ch(k);
+        let last_const = body.iter().rposition(|b| b.kind() == "enum_constant");
+        let mut consts = Vec::new();
+        for (i, &b) in body.iter().enumerate() {
+            match b.kind() {
+                "enum_constant" => consts.push(self.enum_constant(b)),
+                "," if last_const.is_some_and(|l| i < l) => consts.push(self.t(b)),
+                "enum_body_declarations" | "," | "}" => {
+                    if !consts.is_empty() {
+                        c.push(r("enumConstants", std::mem::take(&mut consts)));
+                    }
+                    c.push(if b.kind() == "enum_body_declarations" {
+                        self.enum_body_declarations(b)
+                    } else {
+                        self.t(b)
+                    });
+                }
+                _ => c.push(self.t(b)),
+            }
+        }
+    }
+
+    fn enum_body_declarations(&self, b: Node) -> J {
+        let d = ch(b)
+            .into_iter()
+            .map(|x| {
+                if x.kind() == ";" && x.parent() == Some(b) && x.start_byte() == b.start_byte() {
+                    self.t(x)
+                } else {
+                    self.class_body_decl(x)
+                }
+            })
+            .collect();
+        r("enumBodyDeclarations", d)
     }
 
     pub(super) fn enum_constant(&self, n: Node) -> J {
@@ -309,7 +316,10 @@ impl B<'_, '_> {
                     }
                     i += 1;
                 }
-                let mut rest = vec![ty.unwrap()];
+                let Some(ty) = ty else {
+                    return absent();
+                };
+                let mut rest = vec![ty];
                 rest.push(r(
                     "annotationMethodOrConstantRest",
                     vec![r("annotationMethodRest", m)],
@@ -318,7 +328,9 @@ impl B<'_, '_> {
                 rest
             }
             "constant_declaration" => {
-                let ty = x.child_by_field_name("type").unwrap();
+                let Some(ty) = x.child_by_field_name("type") else {
+                    return absent();
+                };
                 vec![
                     self.type_type(ty),
                     r(

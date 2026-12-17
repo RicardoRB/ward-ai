@@ -1,10 +1,19 @@
 module
-  constant width @1:5
-  constant scale @2:5
-  constant retries @3:5
-  constant offset @4:5
+  function layout @1:6
+  function @1:1
+    parameter view @1:13
+    block @1:25
+      variable offset @5:9
+      constant area @6:9
+      constant first @7:9
+      constant second @7:20
 references
-  1:5 width write -> module constant width @1:5
-  2:5 scale write -> module constant scale @2:5
-  3:5 retries write -> module constant retries @3:5
-  4:5 offset write -> module constant offset @4:5
+  2:5 view read -> function parameter view @1:13
+  3:5 view read -> function parameter view @1:13
+  4:5 resize read -> unresolved
+  5:9 offset write -> block variable offset @5:9
+  6:9 area write -> block constant area @6:9
+  6:16 view read -> function parameter view @1:13
+  7:9 first write -> block constant first @7:9
+  7:20 second write -> block constant second @7:20
+  7:29 make read -> unresolved

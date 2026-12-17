@@ -22,3 +22,16 @@ enum Letters: Int {
 enum Single {
   case only
 }
+
+enum Lifecycle: Int, Comparable {
+  case placed, preparing
+  case ready
+  case completed
+
+  static func < (lhs: Lifecycle, rhs: Lifecycle) -> Bool { lhs.rawValue < rhs.rawValue }
+}
+
+enum Byte: UInt8 {
+  case low
+  case high = 5
+}

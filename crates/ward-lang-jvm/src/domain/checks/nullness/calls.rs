@@ -13,7 +13,7 @@ use ward_analysis_engine::domain::check::{text, visits};
 
 const MARKED: &str = "org.jspecify.annotations.NullMarked";
 const UNMARKED: &str = "org.jspecify.annotations.NullUnmarked";
-const PRIMITIVES: [&str; 8] = [
+pub(super) const PRIMITIVES: [&str; 8] = [
     "boolean", "byte", "char", "short", "int", "long", "float", "double",
 ];
 /// The children of `a[i]`: the array, `[`, the index and `]`.
@@ -169,7 +169,7 @@ pub(super) fn nullable_to_array(unit: &Unit<'_>) -> Vec<Hit> {
 fn arrays(ty: &Type<'_>, method: &Method<'_>) -> BTreeMap<String, bool> {
     let mut arrays = BTreeMap::new();
     for field in &ty.fields {
-        arrays.insert(field.name.clone(), field.array && !field.notes.nullable());
+        arrays.insert(field.name.clone(), field.array() && !field.notes.nullable());
     }
     for param in &method.params {
         let declared = first(param.node, "typeType");

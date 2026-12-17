@@ -31,6 +31,11 @@ ward:typescript/sql-injection | data/static/codefixes/unionSqlInjectionChallenge
 ward:typescript/sql-injection | data/static/codefixes/unionSqlInjectionChallenge_3.ts:10 | tp | a wrong fix option: limiting the search by startsWith still lets a prefixed payload reach the query, as the challenge's own explanation says
 ward:typescript/sql-injection | routes/login.ts:34 | tp | req.body.email is concatenated into the SQL text of models.sequelize.query
 ward:typescript/sql-injection | routes/search.ts:23 | tp | req.query.q is interpolated into the SQL text of models.sequelize.query
+ward:typescript/sql-string-formatting | data/static/codefixes/dbSchemaChallenge_3.ts:11 | tp | a query built by joining a value into the text
+ward:typescript/sql-string-formatting | data/static/codefixes/unionSqlInjectionChallenge_1.ts:6 | tp | a query built by joining a value into the text
+ward:typescript/sql-string-formatting | data/static/codefixes/unionSqlInjectionChallenge_3.ts:10 | tp | a query built by joining a value into the text
+ward:typescript/sql-string-formatting | routes/login.ts:34 | tp | a query built by joining a value into the text
+ward:typescript/sql-string-formatting | routes/search.ts:23 | tp | a query built by joining a value into the text
 ward:typescript/template-injection | routes/userProfile.ts:90 | tp | pug.compile of a template that holds the user name
 ward:typescript/unsafe-framework-trust | data/static/codefixes/localXssChallenge_1.ts:6 | tp | snippet of the vulnerable variant shown by the coding challenges
 ward:typescript/unsafe-framework-trust | data/static/codefixes/localXssChallenge_3.ts:6 | tp | snippet of the vulnerable variant shown by the coding challenges
@@ -47,6 +52,5 @@ ward:typescript/unsafe-framework-trust | frontend/src/app/search-result/search-r
 ward:typescript/unsafe-framework-trust | frontend/src/app/track-result/track-result.component.ts:49 | tp | the order id taken from the URL query goes into trusted HTML
 ward:typescript/untrusted-redirect | routes/redirect.ts:18 | tp | the allowlist test is url.includes(allowed), so any URL that contains an allowed string is accepted
 ward:typescript/weak-hash | lib/insecurity.ts:41 | tp | MD5 is the password hash
-ward:typescript/xss | routes/dataExport.ts:108 | fp | the response is a JSON object that holds the requesting user's own export, not markup
 ward:typescript/xss | routes/userProfile.ts:101 | tp | the profile page is rendered from a template filled with the user's name and sent as HTML
 ward:typescript/xss | routes/userProfile.ts:65 | tp | eval runs the code that the user's name carries, which the template then renders

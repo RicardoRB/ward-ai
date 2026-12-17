@@ -1,5 +1,6 @@
 //! Calls that strip every line break from a string: `replace` and `replaceAll` chains.
 
+use ward_analysis_engine::domain::regex::Builtin;
 use std::sync::LazyLock;
 use ward_analysis_engine::domain::regex::JavaRegex;
 
@@ -19,18 +20,18 @@ const ESCAPES: [(char, char); 9] = [
     ('\\', '\\'),
 ];
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
-static WHOLE_LITERAL: LazyLock<JavaRegex> = LazyLock::new(|| regex(&format!("^{LITERAL}$")));
-static QUOTED: LazyLock<JavaRegex> = LazyLock::new(|| regex(LITERAL));
-static FACTORY: LazyLock<JavaRegex> = LazyLock::new(|| {
+static WHOLE_LITERAL: LazyLock<Builtin> = LazyLock::new(|| regex(&format!("^{LITERAL}$")));
+static QUOTED: LazyLock<Builtin> = LazyLock::new(|| regex(LITERAL));
+static FACTORY: LazyLock<Builtin> = LazyLock::new(|| {
     regex(
         r"^(?:(?:java\.lang\.)?String\.(?:valueOf|format|join)|(?:java\.util\.)?Objects\.toString)\(",
     )
 });
-static TRAILING: LazyLock<JavaRegex> =
+static TRAILING: LazyLock<Builtin> =
     LazyLock::new(|| regex(&format!(r"\.(replace|replaceAll)\({LITERAL},{LITERAL}\)$")));
 
 fn is_replace(name: &str) -> bool {
@@ -104,7 +105,7 @@ fn closes_at_end(text: &str, open: usize) -> bool {
     code.ends_with(')')
 }
 
-fn quoted_removed(quoted: &JavaRegex, text: &str) -> String {
+fn quoted_removed(quoted: &Builtin, text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut kept = String::new();
     let mut from = 0;

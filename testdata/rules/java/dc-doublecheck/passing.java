@@ -6,4 +6,6 @@ final class Sample {
       }
     }
   }
+  String wardText67 = "if (a == null) { synchronized (this) { if (a == null) { a = 1; } } }";
+  // if (a == null) { synchronized (this) { if (a == null) { a = 1; } } }
 }

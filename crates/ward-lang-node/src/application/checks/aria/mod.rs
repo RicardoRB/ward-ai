@@ -6,7 +6,7 @@ use crate::domain::checks::aria::{
     ActivedescendantTabindexCheck, AmbiguousAnchorTextCheck, AriaHiddenOnFocusableCheck,
     AriaPropsCheck, AriaPropsForRoleCheck, AriaPropsSupportedByRoleCheck, AriaRoleCheck,
     AriaUnsupportedElementsCheck, AriaValuesCheck, AutofocusCheck, BlankTargetCheck,
-    DuplicatePropsCheck, ElementSpec, GoogleFontDisplayCheck, HandlerPair, HeaderScopeCheck,
+    DuplicatePropsCheck, ElementSpec, ForwardRefCheck, GoogleFontDisplayCheck, HandlerPair, HeaderScopeCheck,
     InteractiveToNoninteractiveRoleCheck, JsxAttributeValueCheck, JsxEmptyElementCheck,
     JsxHandlerPairCheck, JsxRequiredAttributeCheck, LabelWithoutControlCheck, MediaCaptionCheck,
     MisplacedListElementCheck, NoRedundantRolesCheck, NoninteractiveElementInteractionsCheck,
@@ -155,6 +155,7 @@ fn attribute_checks() -> BTreeMap<String, CheckFactory> {
         entry("node-jsx-empty-element", CheckFactory::new(empty_element)),
         entry("node-media-caption", message(MediaCaptionCheck)),
         entry("node-useless-fragments", message(UselessFragmentsCheck)),
+        entry("node-react-forward-ref", message(ForwardRefCheck)),
         entry(
             "node-void-element-children",
             CheckFactory::new(void_element_children),
@@ -246,9 +247,10 @@ mod tests {
     #[test]
     fn every_check_of_the_family_is_registered() {
         let names = checks();
-        assert_eq!(names.len(), 37);
+        assert_eq!(names.len(), 38);
         assert!(names.contains_key("node-aria-props"));
         assert!(names.contains_key("node-useless-fragments"));
+        assert!(names.contains_key("node-react-forward-ref"));
     }
 
     #[test]

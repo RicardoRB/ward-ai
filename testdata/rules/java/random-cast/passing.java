@@ -3,3 +3,8 @@ final class T {
     int x = (int) (r.nextDouble() * 10);
   }
 }
+
+final class QuotedJavaRandomCast {
+  // int x = (int) r.nextDouble();
+  private String quoted = "int x = (int) r.nextDouble();";
+}

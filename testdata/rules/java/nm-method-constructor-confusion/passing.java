@@ -34,3 +34,8 @@ class Widget {
     }
   }
 }
+
+final class QuotedJavaNmMethodConstructorConfusion {
+  // class Widget {
+  private String quoted = "class Widget {";
+}

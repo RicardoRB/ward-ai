@@ -1,5 +1,7 @@
 module
   constant image @1:5
+  constant ward1032_0 @3:5
 references
   1:5 image write -> module constant image @1:5
   1:13 view read -> unresolved
+  3:5 ward1032_0 write -> module constant ward1032_0 @3:5

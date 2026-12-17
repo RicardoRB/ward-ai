@@ -3,7 +3,7 @@
 //! passed to a call, returned or stored where it must not be.
 
 use super::events::{Kind, NullEvent, Operand};
-use super::scope::{self, NullScope};
+use super::scope::{self, Dispatch, NullScope};
 use super::solved::NullSolved;
 use super::states::{self, Nullity, State};
 use super::{Finding, Pattern};
@@ -125,11 +125,11 @@ impl<'a> NullReport<'a> {
         {
             return None;
         }
-        if callee.is_private || callee.is_static || callee.constructor {
-            return Some(Pattern::NullParamDerefNonvirtual);
+        match callee.dispatch {
+            Dispatch::Nonvirtual => Some(Pattern::NullParamDerefNonvirtual),
+            Dispatch::Closed => Some(Pattern::NullParamDerefAllTargetsDangerous),
+            Dispatch::Open => None,
         }
-        (callee.is_final || callee.closed_type)
-            .then_some(Pattern::NullParamDerefAllTargetsDangerous)
     }
 }
 

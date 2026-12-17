@@ -1,11 +1,11 @@
 //! Responses that declare a JSON content type, whose body writes are not injection sinks.
 
+use ward_analysis_engine::domain::regex::Builtin;
 use super::calls::arguments_of;
 use super::names::identifier_of;
 use super::syntax::text;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) const NAME: &str = "<json-body>";
 const HEADER_CALLS: [&str; 3] = ["setHeader", "addHeader", "header"];
@@ -16,8 +16,8 @@ const BODY_TYPES: [&str; 3] = [
     "jakarta.servlet.ServletOutputStream",
 ];
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn collect<'a>(node: &'a SyntaxNode, calls: &mut Vec<&'a SyntaxNode>) {
@@ -27,9 +27,9 @@ fn collect<'a>(node: &'a SyntaxNode, calls: &mut Vec<&'a SyntaxNode>) {
     node.children.iter().for_each(|child| collect(child, calls));
 }
 
-static JSON_LITERAL: LazyLock<JavaRegex> =
+static JSON_LITERAL: LazyLock<Builtin> =
     LazyLock::new(|| regex("^\"application/(?:[\\w.-]+\\+)?json(?:;[^\"]*)?\"$"));
-static JSON_CONSTANT: LazyLock<JavaRegex> = LazyLock::new(|| {
+static JSON_CONSTANT: LazyLock<Builtin> = LazyLock::new(|| {
     regex(r"^(?:[\w.]*\.)?MediaType\.APPLICATION_(?:PROBLEM_)?JSON(?:_UTF8)?(?:_VALUE)?$")
 });
 

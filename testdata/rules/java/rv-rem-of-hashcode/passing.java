@@ -3,3 +3,8 @@ final class Check {
     return Math.floorMod(key.hashCode(), size);
   }
 }
+
+final class QuotedJavaRvRemOfHashcode {
+  // return key.hashCode() % size;
+  private String quoted = "return key.hashCode() % size;";
+}

@@ -23,4 +23,6 @@ class Facade<A, B> implements java.util.Iterator<B> {
   public B next() {
     return convert.apply(inner.next());
   }
+  String wardText201 = "class It implements Iterator<String> { public String next() { return null; } }";
+  // class It implements Iterator<String> { public String next() { return null; } }
 }

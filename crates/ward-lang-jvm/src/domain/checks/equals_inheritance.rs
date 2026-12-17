@@ -2,7 +2,7 @@
 //! methods and the inherited methods of the member facts. It reports nothing when the member
 //! facts of the class are unknown.
 use super::jnodes::{
-    holder_modifiers, is_object, kid, members_of, methods_of, modifiers, name, parameter_types,
+    flat, holder_modifiers, is_object, kid, members_of, methods_of, modifiers, name, parameter_types,
 };
 use super::members::FIELD;
 use super::support::TypedFind;
@@ -28,6 +28,9 @@ pub enum Mode {
     HashCodeWithObjectEquals,
     /// `equals` from an abstract class and `hashCode` from `Object`.
     InheritedEqualsWithObjectHashCode,
+    /// An `equals(Object)` that tests `instanceof` its own class over a superclass that already
+    /// has an `equals(Object)` other than the one of `Object`.
+    NotSymmetric,
 }
 
 impl Mode {
@@ -41,6 +44,7 @@ impl Mode {
             "inherited-equals-with-object-hash-code" => {
                 Some(Self::InheritedEqualsWithObjectHashCode)
             }
+            "not-symmetric" => Some(Self::NotSymmetric),
             _ => None,
         }
     }
@@ -117,6 +121,7 @@ fn judge(mode: Mode, subject: &Subject<'_>, types: &UnitTypeFacts) -> Option<Spa
         Mode::FieldsWithoutEquals => fields_without_equals(subject),
         Mode::HashCodeWithObjectEquals => hash_code_with_object_equals(subject),
         Mode::InheritedEqualsWithObjectHashCode => inherited_equals_object_hash(subject, types),
+        Mode::NotSymmetric => not_symmetric(subject),
     }
 }
 
@@ -131,6 +136,38 @@ fn covariant_over_inherited(subject: &Subject<'_>) -> Option<Span> {
         .iter()
         .find(|m| name(m) == EQUALS && parameter_types(m) == [type_name.clone()])
         .map(|m| identifier(m))
+}
+
+fn not_symmetric(subject: &Subject<'_>) -> Option<Span> {
+    let class = subject.visit.node;
+    let extends = class.children.iter().any(|c| c.kind == "'extends'");
+    if !extends || !subject.inherits_other_equals() {
+        return None;
+    }
+    let own = name(class);
+    subject
+        .own
+        .iter()
+        .any(|m| tests_own_class(m, &own))
+        .then_some(class.span)
+}
+
+/// Whether `m` is `equals(Object)` and its body tests the parameter `instanceof` the class `own`.
+fn tests_own_class(m: &SyntaxNode, own: &str) -> bool {
+    let params = parameter_types(m);
+    if name(m) != EQUALS || params.len() != 1 || !is_object(&params[0]) {
+        return false;
+    }
+    let Some(parameter) = visits(m, &|k| k == "variableDeclaratorId").first().map(|v| flat(v.node))
+    else {
+        return false;
+    };
+    let needle = format!("{parameter}instanceof{own}");
+    let body = flat(m);
+    body.match_indices(&needle).any(|(at, found)| {
+        !body[at + found.len()..]
+            .starts_with(|c: char| c.is_alphanumeric() || c == '_' || c == '$')
+    })
 }
 
 fn fields_without_equals(subject: &Subject<'_>) -> Option<Span> {

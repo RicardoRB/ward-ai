@@ -116,3 +116,24 @@ fn an_archive_with_the_pinned_hash_is_unpacked_and_linked() {
     assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
     assert!(file && link);
 }
+
+#[test]
+fn the_group_filter_fetches_only_the_named_groups() {
+    let dir = scratch("groups");
+    let archive = tar(&dir);
+    let sha = sha256(&archive);
+    let manifest = dir.join("manifest.txt");
+    let url = format!("file://{}", archive.display());
+    fs::write(&manifest, format!("kotlin one {sha} {url}\ntypescript two {sha} {url}\njavascript three {sha} {url}\n")).expect("manifest");
+    let run = Command::new("sh")
+        .arg(testdata().join("corpus/fetch-corpora.sh"))
+        .args([&manifest, &dir.join("cache"), &dir.join("out")])
+        .arg("kotlin javascript")
+        .output()
+        .expect("sh runs");
+    let present = |path: &str| dir.join("out").join(path).exists();
+    let seen = (present("kotlin/top"), present("javascript/top"), present("typescript"), present("archives/typescript"));
+    let _ = fs::remove_dir_all(&dir);
+    assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+    assert_eq!(seen, (true, true, false, false));
+}

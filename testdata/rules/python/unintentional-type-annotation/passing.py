@@ -7,3 +7,5 @@ class Holder:
     def load(self):
         self.value: int | None
         self.value = None
+# x.y: int
+_quoted = 'x.y: int'

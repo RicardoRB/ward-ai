@@ -9,3 +9,8 @@ class Lists {
     return l;
   }
 }
+
+final class QuotedJavaUseArraysAsList {
+  // for (int i = 0; i < ints.length; i++) {
+  private String quoted = "for (int i = 0; i < ints.length; i++) {";
+}

@@ -1,0 +1,10 @@
+{
+  "name": "@acme/web",
+  "devDependencies": {
+    "@types/ui-dom": "^1.0.0",
+    "hook-runner": "^1.0.0",
+    "lint-staged": "^16.0.0",
+    "preview-publish": "^1.0.0",
+    "site-styles": "^1.0.0"
+  }
+}

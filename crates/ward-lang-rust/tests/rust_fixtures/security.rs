@@ -7,8 +7,12 @@ use ward_lang_rust::application::checks::rust_providers;
 const TAINT_IDS: [&str; 3] = ["ward:rust/sql-injection", "ward:rust/command-injection", "ward:rust/path-injection"];
 
 fn lines(path: &str, text: &str) -> Vec<usize> {
-    let selected: Vec<_> = rules().into_iter().filter(|rule| TAINT_IDS.contains(&rule.id())).collect();
-    assert_eq!(selected.len(), TAINT_IDS.len());
+    lines_of(&TAINT_IDS, path, text)
+}
+
+fn lines_of(ids: &[&str], path: &str, text: &str) -> Vec<usize> {
+    let selected: Vec<_> = rules().into_iter().filter(|rule| ids.contains(&rule.id())).collect();
+    assert_eq!(selected.len(), ids.len());
     let (engine, frontends) = engine(CheckRegistry::new(rust_providers()).expect("registry"));
     let unit = SourceUnit::new(path, AnalysisLanguage::Rust, text).expect("unit");
     engine.run(&[unit], &frontends, &selected).findings().iter().filter_map(|f| f.line()).collect()
@@ -40,4 +44,14 @@ fn test_code_is_exempt_from_the_command_and_path_injection_rules() {
     assert!(lines("tests/e2e.rs", library).is_empty());
     let module = format!("#[cfg(test)]\nmod t {{\n{library}}}\n");
     assert!(lines("src/lib.rs", &module).is_empty());
+}
+
+#[test]
+fn test_code_is_exempt_from_the_unsafe_code_and_mem_forget_rules() {
+    let ids = ["ward:rust/unsafe-code", "ward:rust/mem-forget"];
+    let library = "pub fn f(p: *const i32, v: String) -> i32 {\n    std::mem::forget(v);\n    unsafe { *p }\n}\n";
+    assert_eq!(lines_of(&ids, "src/lib.rs", library), [2, 3]);
+    assert!(lines_of(&ids, "tests/e2e.rs", library).is_empty());
+    let module = format!("#[cfg(test)]\nmod t {{\n{library}}}\n");
+    assert!(lines_of(&ids, "src/lib.rs", &module).is_empty());
 }

@@ -18,3 +18,5 @@ class CartTest(unittest.TestCase):
 Lookups = Iterable[tuple[str, str]]
 Number = int | float
 Item = TypeVar("Item")
+Headers = dict[str, str] | None
+Choices = list[int] | tuple[int, ...] | None

@@ -20,11 +20,14 @@ impl Repository {
     }
 
     fn run(&self, program: &str, args: &[&str]) -> Output {
-        Command::new(program).args(args).current_dir(&self.0).output().expect("run")
+        ward_native_gates::infrastructure::process::isolate_git(Command::new(program).args(args).current_dir(&self.0)).output().expect("run")
     }
 
     fn doctor(&self) -> (String, Option<i32>) {
-        let out = self.run(env!("CARGO_BIN_EXE_ward"), &["doctor"]);
+        // The release lookup needs the network; opted out, the ward line is the same on every runner.
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ward"));
+        command.arg("doctor").current_dir(&self.0).env("WARD_NO_UPDATE_CHECK", "1");
+        let out = ward_native_gates::infrastructure::process::isolate_git(&mut command).output().expect("run");
         (String::from_utf8(out.stdout).expect("utf-8"), out.status.code())
     }
 

@@ -1,0 +1,1 @@
+# False positives of the JavaScript corpus run that are known and open (none left): rule | file:line | reason | #issue (#1031).

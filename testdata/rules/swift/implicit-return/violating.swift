@@ -25,12 +25,6 @@ class Box {
   static var j: Int {
     return 0
   }
-  init() {
-    return
-  }
-  init?(flag: Bool) {
-    return nil
-  }
   subscript(index: Int) -> Int {
     return index
   }

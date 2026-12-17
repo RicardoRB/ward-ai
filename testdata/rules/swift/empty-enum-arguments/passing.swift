@@ -7,3 +7,5 @@ func run(_ action: Action) {
         break
     }
 }
+// case .tap(_):
+let ward1032_0 = "case .tap(_):"

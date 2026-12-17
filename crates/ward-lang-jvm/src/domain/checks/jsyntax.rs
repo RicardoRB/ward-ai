@@ -113,7 +113,17 @@ pub fn calls_probable_assertion(method: &SyntaxNode) -> bool {
             name.starts_with("assert")
                 || name.starts_with("check")
                 || name.starts_with("verify")
-                || name == "fail"
+                || matches!(
+                    name.as_str(),
+                    "fail"
+                        | "andExpect"
+                        | "andExpectAll"
+                        | "expectStatus"
+                        | "expectHeader"
+                        | "expectBody"
+                        | "expectCookie"
+                        | "expectAll"
+                )
         })
 }
 

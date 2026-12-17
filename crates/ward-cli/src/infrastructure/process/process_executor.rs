@@ -56,13 +56,9 @@ fn spawn(command: &[String], working_directory: &Path) -> std::io::Result<std::p
     let Some((executable, arguments)) = command.split_first() else {
         return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "empty command"));
     };
-    Command::new(launcher(&resolve(executable, working_directory)))
-        .args(arguments)
-        .current_dir(working_directory)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
+    let mut command = Command::new(launcher(&resolve(executable, working_directory)));
+    command.args(arguments).current_dir(working_directory).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    ward_native_gates::infrastructure::process::isolate_git(&mut command).spawn()
 }
 
 /// The JDK's text for a program that did not start, which 0.12.x reports, such as

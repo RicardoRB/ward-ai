@@ -7,3 +7,8 @@ class Flags {
 
   void cleanup() {}
 }
+
+final class QuotedJavaUnconditionalIfStatement {
+  // if (true) {
+  private String quoted = "if (true) {";
+}

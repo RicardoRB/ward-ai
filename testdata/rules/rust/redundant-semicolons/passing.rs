@@ -16,3 +16,6 @@ pub fn spaced() {
         y"
     };
 }
+
+// *n += 1;;
+pub const WARD_1032_IN_A_STRING: &str = r##"*n += 1;;"##;

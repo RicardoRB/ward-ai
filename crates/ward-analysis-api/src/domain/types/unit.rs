@@ -1,10 +1,11 @@
 //! The type facts of one file, looked up by span.
 
-use super::facts::{CallTarget, ConstantValue, SpanFacts, TypeMembers};
+use super::facts::{CallTarget, ConstantValue, ProjectProperties, SpanFacts, TypeMembers, TypeReach};
 use super::nullness::{Nullness, nullness_of};
 use super::refs::{TypeRef, TypeShape};
 use crate::domain::ir::Span;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 static UNKNOWN: SpanFacts = SpanFacts {
     ty: None,
@@ -16,20 +17,49 @@ static UNKNOWN: SpanFacts = SpanFacts {
     thrown: Vec::new(),
     constant: None,
     members: None,
+    reach: None,
+    hidden_cast: false,
 };
 
 /// The facts of a file by span key: `line:column-line:column` for an exact span, or the start
 /// `line:column` alone for any span that starts there.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct UnitTypeFacts {
-    facts: BTreeMap<String, SpanFacts>,
+    facts: Arc<BTreeMap<String, SpanFacts>>,
+    project: Option<Arc<ProjectProperties>>,
+}
+
+impl PartialEq for UnitTypeFacts {
+    fn eq(&self, other: &Self) -> bool {
+        self.facts == other.facts && self.project == other.project
+    }
 }
 
 impl UnitTypeFacts {
     /// Facts by key.
     #[must_use]
-    pub const fn new(facts: BTreeMap<String, SpanFacts>) -> Self {
-        Self { facts }
+    pub fn new(facts: BTreeMap<String, SpanFacts>) -> Self {
+        Self { facts: Arc::new(facts), project: None }
+    }
+
+    /// These facts, knowing how the project that builds the file is built.
+    #[must_use]
+    pub fn with_project(mut self, project: Option<ProjectProperties>) -> Self {
+        self.project = project.map(Arc::new);
+        self
+    }
+
+    /// What the project that builds the file says about how it is built, when the file belongs to
+    /// one and the language reads it; a check that depends on it reports nothing without it.
+    #[must_use]
+    pub fn project(&self) -> Option<&ProjectProperties> {
+        self.project.as_deref()
+    }
+
+    /// Whether no span has any fact: the resolver gave nothing, or the language has none.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.facts.is_empty()
     }
 
     /// The key of a whole span.
@@ -68,10 +98,7 @@ impl UnitTypeFacts {
     }
 
     fn at_owned(&self, span: &Span) -> &SpanFacts {
-        self.facts
-            .get(&Self::key(span))
-            .or_else(|| self.facts.get(&Self::start_key(span)))
-            .unwrap_or(&UNKNOWN)
+        self.facts.get(&Self::key(span)).or_else(|| self.facts.get(&Self::start_key(span))).unwrap_or(&UNKNOWN)
     }
 
     /// The type of the expression at `span`.
@@ -103,6 +130,18 @@ impl UnitTypeFacts {
     #[must_use]
     pub fn members_of(&self, span: &Span) -> Option<&TypeMembers> {
         self.at(span).members.as_deref()
+    }
+
+    /// What the whole project shows of the type declared at `span`.
+    #[must_use]
+    pub fn reach_of(&self, span: &Span) -> Option<TypeReach> {
+        self.at(span).reach
+    }
+
+    /// Whether the cast at `span` hides a second cast behind a user-defined explicit conversion.
+    #[must_use]
+    pub fn hidden_cast(&self, span: &Span) -> bool {
+        self.at(span).hidden_cast
     }
 
     /// The constant value at `span`.

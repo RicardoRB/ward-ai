@@ -1,0 +1,57 @@
+# Written for Ward from the API documentation named in the catalog row of the rule; sources: taint/java/sources.toml.
+# NoSQL sinks: the JSON text that the MongoDB drivers parse into a query, and the JavaScript text of a $where filter.
+
+[[sinks]]
+kind = "call"
+name = "parse"
+receiver = "org.bson.Document"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "parse"
+receiver = "com.mongodb.BasicDBObject"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "parse"
+receiver = "org.bson.BsonDocument"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "where"
+receiver = "com.mongodb.client.model.Filters"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "<init>"
+receiver = "org.springframework.data.mongodb.core.query.BasicQuery"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "parseInt"
+receiver = "java.lang.Integer"
+
+[[sanitizers]]
+kind = "call"
+name = "valueOf"
+receiver = "java.lang.Integer"
+
+[[sanitizers]]
+kind = "call"
+name = "parseLong"
+receiver = "java.lang.Long"
+
+[[sanitizers]]
+kind = "call"
+name = "valueOf"
+receiver = "java.lang.Long"
+
+[[sanitizers]]
+kind = "call"
+name = "parseDouble"
+receiver = "java.lang.Double"

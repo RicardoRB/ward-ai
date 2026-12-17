@@ -24,7 +24,7 @@ fn node(kind: &str, span: Span, children: Vec<SyntaxNode>) -> SyntaxNode {
     SyntaxNode {
         kind: kind.to_owned(),
         span,
-        fields: std::collections::BTreeMap::new(),
+        fields: ward_analysis_api::domain::ir::Fields::default(),
         children,
     }
 }
@@ -616,4 +616,80 @@ fn a_summary_of_the_project_does_not_hold_for_a_body_that_moved() {
     let moved = lib(deep_after("  "), "deep", "top");
     let project = ProjectSummaries::of(&every(&base), &spec());
     assert_ne!(surface(&moved, &every(&moved), Some(&project)), surface(&base, &every(&base), Some(&project)));
+}
+
+/// `lib#put(1)`, whose parameter reaches a sink.
+fn put_in_lib() -> Vec<ControlFlowGraph> {
+    let src = "def put(p): sink(p)\n";
+    let declared = at(src, "def put(p)", "p");
+    vec![graph(
+        "lib#put(1)",
+        src,
+        vec![node("expr_stmt", whole(src, "sink(p)"), vec![])],
+        vec![access("p", AccessKind::Parameter, declared, declared), access("p", AccessKind::Read, at(src, "sink(p)", "p"), declared)],
+        vec![call("sink", whole(src, "sink(p)"), vec![at(src, "sink(p)", "p")])],
+    )]
+}
+
+/// `app#<name>()`, which passes `src()` (or a constant) to `lib.put`.
+fn caller_of_put(name: &str, tainted: bool) -> Vec<ControlFlowGraph> {
+    let (src, first) = if tainted { ("x = src()\nput(x)\n", "x = src()") } else { ("x = 1\nput(x)\n", "x = 1") };
+    let target = at(src, "x = ", "x");
+    let mut put = call("put", whole(src, "put(x)"), vec![at(src, "put(x)", "x")]);
+    put.receiver_type = Some("lib".to_owned());
+    let mut sites = vec![put];
+    if tainted {
+        sites.push(call("src", whole(src, "src()"), vec![]));
+    }
+    vec![graph(
+        &format!("app#{name}(0)"),
+        src,
+        vec![node("expr_stmt", whole(src, first), vec![]), node("expr_stmt", whole(src, "put(x)"), vec![])],
+        vec![access("x", AccessKind::Write, target, target), access("x", AccessKind::Read, at(src, "put(x)", "x"), target)],
+        sites,
+    )]
+}
+
+fn every(files: &[&[ControlFlowGraph]]) -> Vec<ControlFlowGraph> {
+    files.iter().flat_map(|file| file.iter().cloned()).collect()
+}
+
+/// A project that follows flows lets the file of a method that reaches a sink report it for what
+/// its callers pass: at the sink, from the caller's source. A project that does not follow flows,
+/// and a caller that passes a constant, give no finding there.
+#[test]
+fn the_file_of_a_sink_method_reports_the_sink_for_what_its_callers_pass() {
+    let (lib, tainted, constant) = (put_in_lib(), caller_of_put("caller", true), caller_of_put("caller", false));
+    let following = ProjectSummaries::following(&every(&[&lib, &tainted]), &spec(), true);
+    let found = run_shared(&lib, &[], &FileShared::default(), Some(&following), &spec());
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!((found[0].source.as_str(), found[0].sink.name.as_str(), found[0].argument), ("src", "sink", 0));
+    assert_eq!(found[0].confidence(), Confidence::Proven);
+    let plain = ProjectSummaries::of(&every(&[&lib, &tainted]), &spec());
+    assert!(run_shared(&lib, &[], &FileShared::default(), Some(&plain), &spec()).is_empty(), "not following flows");
+    let fixed = ProjectSummaries::following(&every(&[&lib, &constant]), &spec(), true);
+    assert!(run_shared(&lib, &[], &FileShared::default(), Some(&fixed), &spec()).is_empty(), "a constant");
+    assert!(run_shared(&lib, &[], &FileShared::default(), None, &spec()).is_empty(), "no project");
+}
+
+/// What callers pass a method is part of what its file reads, and so of the key of its cached
+/// outcome: another caller, or a caller that stops passing a tainted value, changes it.
+#[test]
+fn what_callers_pass_a_method_is_part_of_what_its_file_reads() {
+    let lib = put_in_lib();
+    let reads = |callers: &[ControlFlowGraph]| -> (bool, String) {
+        let all = every(&[&lib, callers]);
+        let project = ProjectSummaries::following(&all, &spec(), true);
+        let surface = FileSurface::of(&lib, &ProjectCalls::of(all.iter()));
+        let mut hasher = DigestHasher::default();
+        (surface.write_reads(&project, &mut hasher), hasher.hex())
+    };
+    let base = reads(&caller_of_put("caller", true));
+    assert!(base.0);
+    assert_ne!(reads(&caller_of_put("other", true)).1, base.1, "another caller");
+    assert!(!reads(&caller_of_put("caller", false)).0, "a caller that passes a constant");
+    let all = every(&[&lib, &caller_of_put("caller", true)]);
+    let plain = ProjectSummaries::of(&all, &spec());
+    let surface = FileSurface::of(&lib, &ProjectCalls::of(all.iter()));
+    assert!(!surface.write_reads(&plain, &mut DigestHasher::default()), "a project that does not follow flows");
 }

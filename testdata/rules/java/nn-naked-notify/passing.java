@@ -8,3 +8,8 @@ class NakedOk {
     }
   }
 }
+
+final class QuotedJavaNnNakedNotify {
+  // synchronized (this) {
+  private String quoted = "synchronized (this) {";
+}

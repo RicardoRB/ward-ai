@@ -96,8 +96,9 @@ impl Walk {
     pub(super) fn atomic(&mut self, node: &SyntaxNode) {
         match node.children.as_slice() {
             [name] if name.kind == "simpleIdentifier" => {
+                let scope = self.reads_from.unwrap_or_else(|| self.builder.current());
                 self.builder
-                    .reference(&dotted(name), name.span, ReferenceAccess::Read);
+                    .reference_in(scope, &dotted(name), name.span, ReferenceAccess::Read);
             }
             [keyword, name] if dotted(keyword) == "val" => {
                 self.declare(Some(name), BindingKind::Constant, true, &BTreeSet::new());

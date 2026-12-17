@@ -10,3 +10,6 @@ impl Named for A {
 impl A {
   const OWN: &'static str = "o";
 }
+
+// pub const NAME: &'static str = "ward";
+pub const WARD_1032_IN_A_STRING: &str = r##"pub const NAME: &'static str = "ward";"##;

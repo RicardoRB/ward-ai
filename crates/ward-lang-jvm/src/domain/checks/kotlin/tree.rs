@@ -5,6 +5,7 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{
     RuleCheck, Visit, leaf_text, leaves, spaced_text, text, visits,
 };
+use ward_analysis_engine::domain::regex::Builtin;
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -16,18 +17,18 @@ const MEMBER: &str = "classMemberDeclaration";
 const JUMP: &str = "jumpExpression";
 const LOOPS: [&str; 3] = ["forExpression", "whileExpression", "doWhileExpression"];
 
-static CONSTANT_PROPERTY: LazyLock<JavaRegex> = LazyLock::new(|| {
+static CONSTANT_PROPERTY: LazyLock<Builtin> = LazyLock::new(|| {
     pattern(
         "(?:(?:public|internal|protected|private))?val\\w+\
          (?::(?:String|Int|Long|Short|Byte|Double|Float|Boolean))?\
          =(?:\"[^\"$\\n]*\"|-?\\d\\w*(?:\\.\\d\\w*)?|true|false)",
     )
 });
-static BARE_APPLY: LazyLock<JavaRegex> =
+static BARE_APPLY: LazyLock<Builtin> =
     LazyLock::new(|| pattern("\\.apply\\{(?:this\\.)?\\w+(?:=[^={}]+)?\\}$"));
 
-fn pattern(text: &str) -> JavaRegex {
-    JavaRegex::new(text).expect("a valid built-in pattern")
+fn pattern(text: &str) -> Builtin {
+    Builtin::new(text)
 }
 
 fn of_kind<'a>(root: &'a SyntaxNode, kinds: &[&str]) -> Vec<Visit<'a>> {

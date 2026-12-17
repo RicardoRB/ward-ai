@@ -1,10 +1,10 @@
 //! Java checks on `switch` groups and boolean expressions.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{kid, kids, name};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const STATEMENT: &str = "statement";
 const BLOCK_STATEMENT: &str = "blockStatement";
@@ -40,8 +40,36 @@ fn first_leaf(node: &SyntaxNode) -> &SyntaxNode {
     node.children.first().map_or(node, first_leaf)
 }
 
+/// The branches of an `if` with an `else`, for a statement that is one or wraps one.
+fn if_else_branches(statement: &SyntaxNode) -> Option<Vec<&SyntaxNode>> {
+    let inner = if statement.kind == BLOCK_STATEMENT {
+        *kids(statement, STATEMENT).first()?
+    } else {
+        statement
+    };
+    let has = |kind: &str| inner.children.iter().any(|child| child.kind == kind);
+    (has("'if'") && has("'else'")).then(|| kids(inner, STATEMENT))
+}
+
+/// Whether the statement is a plain block that ends with a statement that leaves.
+fn last_of_block_leaves(statement: &SyntaxNode) -> bool {
+    statement.kind == STATEMENT
+        && statement.children.len() == 1
+        && kids(statement, "block")
+            .into_iter()
+            .flat_map(|block| kids(block, BLOCK_STATEMENT))
+            .last()
+            .is_some_and(leaves_switch)
+}
+
 fn leaves_switch(statement: &SyntaxNode) -> bool {
     if LEAVING.contains(&first_leaf(statement).kind.as_str()) {
+        return true;
+    }
+    if let Some(branches) = if_else_branches(statement) {
+        return branches.len() == 2 && branches.into_iter().all(leaves_switch);
+    }
+    if last_of_block_leaves(statement) {
         return true;
     }
     let inner: Vec<&SyntaxNode> = kids(statement, STATEMENT)
@@ -52,7 +80,7 @@ fn leaves_switch(statement: &SyntaxNode) -> bool {
     inner.last().is_some_and(|last| leaves_switch(last))
 }
 
-fn marked(source: &str, statement: &Span, label: &Span, mark: &JavaRegex) -> bool {
+fn marked(source: &str, statement: &Span, label: &Span, mark: &Builtin) -> bool {
     let (from, to) = (statement.end_offset(), label.start_offset());
     from <= to && to <= source.chars().count() && {
         let between: String = source.chars().skip(from).take(to - from).collect();
@@ -62,8 +90,7 @@ fn marked(source: &str, statement: &Span, label: &Span, mark: &JavaRegex) -> boo
 
 /// A case group that runs into the next one.
 pub fn fall_through(check_last: bool) -> FindBoxed {
-    let mark = JavaRegex::new("(?i)falls?[ -]?thr(?:u|ough)")
-        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    let mark = Builtin::new("(?i)falls?[ -]?thr(?:u|ough)");
     Box::new(move |root, unit| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == STATEMENT) {
@@ -257,7 +284,7 @@ fn pure(written: &str) -> bool {
     !written.contains('(') && !written.contains("new") && !written.contains("->")
 }
 
-fn is_local_work(statement: &SyntaxNode, names: &BTreeSet<String>, update: &JavaRegex) -> bool {
+fn is_local_work(statement: &SyntaxNode, names: &BTreeSet<String>, update: &Builtin) -> bool {
     let written = text(statement);
     if written == "return;" {
         return true;
@@ -270,7 +297,7 @@ fn is_local_work(statement: &SyntaxNode, names: &BTreeSet<String>, update: &Java
         .is_some_and(|found| names.contains(found.text(1)) && pure(found.text(2)))
 }
 
-fn is_useless(method: &SyntaxNode, update: &JavaRegex) -> bool {
+fn is_useless(method: &SyntaxNode, update: &Builtin) -> bool {
     let is_void = kid(method, "typeTypeOrVoid").is_some_and(|t| text(t) == "void");
     let statements: Vec<&SyntaxNode> = kid(method, "methodBody")
         .and_then(|body| kid(body, "block"))
@@ -288,8 +315,7 @@ fn is_useless(method: &SyntaxNode, update: &JavaRegex) -> bool {
 
 /// A void method that only works on its own parameters and locals.
 pub fn useless_void_method() -> FindBoxed {
-    let update = JavaRegex::new("^(\\w+)(?:\\+\\+|--|(?:[-+*/%&|^]|<<|>>>?)?=(?!=)(.*))?;$")
-        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    let update = Builtin::new("^(\\w+)(?:\\+\\+|--|(?:[-+*/%&|^]|<<|>>>?)?=(?!=)(.*))?;$");
     Box::new(move |root, _| {
         visits(root, &|k| k == "methodDeclaration")
             .into_iter()

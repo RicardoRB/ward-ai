@@ -8,3 +8,6 @@ const r = <a onClick={go} />;
 const s = <button onClick={go} />;
 const t = <input onClick={go} />;
 const v = <div onScroll={go} />;
+const w = <img alt="x" onLoad={go} />;
+const y = <img alt="x" onError={go} />;
+const z = <iframe title="x" onLoad={go} />;

@@ -56,3 +56,29 @@ impl RuleCheck for ValueCheck {
             .collect()
     }
 }
+
+/// Finds the places of one check in a tree and the file it belongs to.
+pub type UnitFind = fn(&SyntaxNode, &SourceUnit) -> Vec<Span>;
+
+/// A check that reports its message at each span its finder returns, with the file in hand.
+pub struct UnitFindCheck {
+    message: String,
+    find: UnitFind,
+}
+
+impl UnitFindCheck {
+    /// A check with the message of the rule and its finder.
+    #[must_use]
+    pub const fn new(message: String, find: UnitFind) -> Self {
+        Self { message, find }
+    }
+}
+
+impl RuleCheck for UnitFindCheck {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        (self.find)(root, unit)
+            .into_iter()
+            .map(|span| RuleMatch::at(span, self.message.clone()))
+            .collect()
+    }
+}

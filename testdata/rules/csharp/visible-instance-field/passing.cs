@@ -27,3 +27,9 @@ class DefaultInternal
 {
     public int Open;
 }
+
+// public string Name;
+public class Ward1032
+{
+    public const string InAString = "public string Name;";
+}

@@ -10,7 +10,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["block"]
-text = '^\{[^{}]*?(\w+)\.putNextEntry\(new(java\.util\.jar\.)?JarEntry\([^;]*\)\);\1\.closeEntry\(\)'
+shape = [
+  "(block '{' .. (blockStatement (statement (expression $r:IDENTIFIER '.' (methodCall #putNextEntry (arguments '(' (expressionList (expression 'new' (creator (| (createdName #JarEntry) (createdName #java '.' #util '.' #jar '.' #JarEntry)) ..))) ')'))) ';')) (blockStatement (statement (expression $r:IDENTIFIER '.' (methodCall #closeEntry (arguments '(' ')'))) ';')) ..)",
+]
 message = "jar entry opened and closed with nothing written to it"
 '''
 
@@ -24,7 +26,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["block"]
-text = '^\{[^{}]*?(\w+)\.putNextEntry\(new(java\.util\.zip\.)?ZipEntry\([^;]*\)\);\1\.closeEntry\(\)'
+shape = [
+  "(block '{' .. (blockStatement (statement (expression $r:IDENTIFIER '.' (methodCall #putNextEntry (arguments '(' (expressionList (expression 'new' (creator (| (createdName #ZipEntry) (createdName #java '.' #util '.' #zip '.' #ZipEntry)) ..))) ')'))) ';')) (blockStatement (statement (expression $r:IDENTIFIER '.' (methodCall #closeEntry (arguments '(' ')'))) ';')) ..)",
+]
 message = "zip entry opened and closed with nothing written to it"
 '''
 
@@ -38,7 +42,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^(java\.lang\.)?Boolean\w+\([^)]*\)(?:throws[\w.,]+)?\{.*returnnull;'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #Boolean)) (classType (packageName #java '.' #lang) '.' (typeIdentifier #Boolean))))) .. (^ (statement 'return' 'null' ';')))",
+]
 message = "method returning Boolean returns null; return Boolean.FALSE or use an enum"
 '''
 
@@ -52,7 +58,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^(java\.lang\.)?StringtoString\(\)(?:throws[\w.,]+)?\{.*returnnull;'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #String)) (classType (packageName #java '.' #lang) '.' (typeIdentifier #String))))) #toString (formalParameters '(' ')') .. (^ (statement 'return' 'null' ';')))",
+]
 message = "toString returns null; return an empty string"
 '''
 
@@ -66,7 +74,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^[\w.]+clone\(\)(?:throws[\w.,]+)?\{.*returnnull;'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (classType ..))) #clone (formalParameters '(' ')') .. (^ (statement 'return' 'null' ';')))",
+]
 message = "clone returns null; throw CloneNotSupportedException instead"
 '''
 
@@ -75,11 +85,16 @@ id = "ward:java/se-no-serialversionid"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?!.*serialVersionUID)class\w+(?:<[^{]*>)?(?:extends[\w.<>,?]+)?implements[^{]*Serializable'
+shape = [
+  "(classDeclaration 'class' _ .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Serializable) ..) (classType (packageName #java '.' #io) '.' (typeIdentifier #Serializable) ..))) ..) ..)",
+]
+not-shape = [
+  "(^ #serialVersionUID)",
+]
 message = "Serializable class without a serialVersionUID; declare one"
 '''
 
@@ -93,7 +108,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class\w+(?:<[^{>]*>)?(?:extends[\w.<>,?]+)?implements(?![^{]*Serializable)[^{]*Comparator<'
+shape = [
+  "(classDeclaration 'class' _ .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Comparator) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #Comparator) typeArguments))) ..) ..)",
+]
+not-shape = [
+  "(classDeclaration .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Serializable) ..) (classType (packageName #java '.' #io) '.' (typeIdentifier #Serializable) ..))) ..) ..)",
+]
 message = "Comparator that is not Serializable breaks sorted collections that are serialized; implement Serializable"
 '''
 
@@ -107,7 +127,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?!(?:private|protected|public|final|static)*(java\.lang\.)?ObjectreadResolve)(?:private|protected|public|final|static)*[\w.<>]+readResolve\(\)'
+shape = [
+  "(classBodyDeclaration .. (methodDeclaration (typeTypeOrVoid _) #readResolve (formalParameters '(' ')') ..))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #Object)) (classType (packageName #java '.' #lang) '.' (typeIdentifier #Object))))) ..))",
+]
 message = "readResolve must return Object to be called by serialization"
 '''
 
@@ -116,14 +141,17 @@ id = "ward:java/pa-public-array-attribute"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["public"]
 not-modifiers = ["static"]
-text = '^[\w.<>]+\[\]'
+shape = [
+  "(fieldDeclaration (typeType .. '[' ']') ..)",
+  "(fieldDeclaration .. (^ (variableDeclaratorId .. '[' ']')) ..)",
+]
 message = "public array field can be changed by any caller; make it private"
 '''
 
@@ -132,14 +160,16 @@ id = "ward:java/pa-public-primitive-attribute"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["public"]
 not-modifiers = ["static", "final"]
-text = '^(?:int|long|short|byte|char|boolean|float|double)\w'
+shape = [
+  "(fieldDeclaration (typeType 'int'|'long'|'short'|'byte'|'char'|'boolean'|'float'|'double') ..)",
+]
 message = "public mutable field can be changed by any caller; make it private"
 '''
 
@@ -153,7 +183,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?!class\w*extends)class\w*Exception(?:<[^{>]*>)?(?:implements[^{]*)?\{'
+shape = [
+  "(classDeclaration 'class' IDENTIFIER/Exception$/ ..)",
+]
+not-shape = [
+  "(classDeclaration .. 'extends' ..)",
+]
 message = "class named like an exception that is not a Throwable"
 '''
 
@@ -167,7 +202,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?![^{]*(?:Cloneable|extends))class[^{]*\{.*Objectclone\(\)'
+shape = [
+  "(& (classDeclaration 'class' ..) (! (classDeclaration .. 'extends' ..)) (! (classDeclaration 'class' .. 'implements' (^ #Cloneable) ..)) (^ (methodDeclaration (typeTypeOrVoid (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..))))) #clone (formalParameters '(' ')') ..)))",
+]
 message = "class defines clone but does not implement Cloneable"
 '''
 
@@ -181,7 +218,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '^(?:3\.14(?:1[0-9]*)?|2\.718[0-9]*)[dDfF]?$'
+shape = [
+  "FLOAT_LITERAL/^(?:3\\.14(?:1[0-9]*)?|2\\.718[0-9]*)[dDfF]?$/",
+]
 message = "rough value of a Math constant; use Math.PI or Math.E"
 '''
 
@@ -195,7 +234,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?!.*hashCode\(\))class.*booleanequals\(Object\w+\)'
+shape = [
+  "(& (classDeclaration 'class' ..) (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') ..)) (! (^ (methodCall #hashCode (arguments '(' ')')))) (! (^ (methodDeclaration .. #hashCode (formalParameters '(' ')') ..))))",
+]
 message = "class overrides equals but not hashCode"
 '''
 
@@ -209,7 +250,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?!.*booleanequals\()class.*inthashCode\(\)'
+shape = [
+  "(& (classDeclaration 'class' ..) (! (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals ..))) (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'int'))) #hashCode (formalParameters '(' ')') ..)))",
+]
 message = "class overrides hashCode but not equals"
 '''
 

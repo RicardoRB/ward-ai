@@ -1,0 +1,29 @@
+# Written for Ward from the documentation named in the catalog row of the rule; sources: taint/node/sources.toml.
+# LDAP sinks: the options of a search call carry the filter text of a directory client.
+
+[[sinks]]
+kind = "call"
+name = "search"
+qualifier = "client"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "search"
+qualifier = "ldapClient"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "search"
+qualifier = "ldap"
+arguments = [1]
+
+[[sanitizers]]
+kind = "call"
+name = "escapeFilter"
+
+[[sanitizers]]
+kind = "call"
+name = "escape"
+qualifier = "Filter"

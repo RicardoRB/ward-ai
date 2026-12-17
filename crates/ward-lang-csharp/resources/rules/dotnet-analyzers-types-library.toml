@@ -1,0 +1,108 @@
+# C# rules for the .NET code-quality analyzers (CA) on library types the table of `bcl.txt` lists:
+# attributes, string formatting, logging, Entity Framework counts, intrinsics and generic math.
+# Each reads the type facts of the project and reports nothing where a type is unknown. Written
+# from scratch from the .NET documentation of each rule.
+
+[[rules]]
+id = "ward:csharp/attribute-string-literal-unparsable"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "attribute-string-literal-unparsable"
+message = "this attribute takes a GUID or a version as text, and the text is not one, so the tool that reads it later fails; write a well formed value"
+'''
+
+[[rules]]
+id = "ward:csharp/composite-format-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "composite-format-preferred"
+message = "this format string is a static readonly string parsed again on every call; parse it once into a static CompositeFormat and pass that instead"
+'''
+
+[[rules]]
+id = "ward:csharp/constant-expected-attribute-misuse"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "constant-expected-attribute-misuse"
+message = "ConstantExpected is misused: the parameter type does not support it, its bounds do not fit the type or are inverted, or a value that is not constant is passed to a parameter that expects one"
+'''
+
+[[rules]]
+id = "ward:csharp/count-async-instead-of-any-async"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "count-async-instead-of-any-async"
+message = "the whole count is computed only to ask whether any row exists; use AnyAsync, which stops at the first row"
+'''
+
+[[rules]]
+id = "ward:csharp/cross-platform-intrinsics-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "cross-platform-intrinsics-preferred"
+message = "this call of a platform specific intrinsic has a cross-platform operator for the same vectors; use the operator, which also works on other processors"
+'''
+
+[[rules]]
+id = "ward:csharp/dynamic-interface-castable-implementation"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "dynamic-interface-castable-implementation"
+message = "an interface marked DynamicInterfaceCastableImplementation must implement every abstract member it inherits explicitly and declare any new member static, or calls fail at run time"
+'''
+
+[[rules]]
+id = "ward:csharp/expensive-logging-argument"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "expensive-logging-argument"
+message = "this logging call evaluates a method call or an object creation in its arguments even when the level is off; guard the call with IsEnabled or use source-generated logging"
+'''
+
+[[rules]]
+id = "ward:csharp/generic-math-interface-implementation"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "generic-math-interface-implementation"
+message = "this type implements a generic math interface without naming itself as the first type argument, so its static members cannot be reached through the interface; pass the type itself"
+'''

@@ -12,3 +12,6 @@ export function hmac(data, key) {
 export function legacyHmac(data, key) {
   return crypto.createHmac('sha1', key).update(data).digest('hex');
 }
+// return crypto.createHash('md5').update(data).digest('hex');
+const quoted1032 = "return crypto.createHash('md5').update(data).digest('hex');";
+const templated1032 = `return crypto.createHash('md5').update(data).digest('hex');`; // ward #1032

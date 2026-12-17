@@ -2,14 +2,13 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::rc::Rc;
 use ward_native_gates::domain::api_compat::{RevisionFiles, WorkingFiles};
 use ward_native_gates::infrastructure::api_compat::{FileSystemWorkingFiles, GitRevisionFiles};
 use ward_native_gates::infrastructure::process::ProcessRunner;
 
 fn git(root: &Path, arguments: &[&str]) {
-    let status = Command::new("git")
+    let status = ward_native_gates::infrastructure::process::git_command()
         .args(["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"])
         .args(arguments)
         .current_dir(root)

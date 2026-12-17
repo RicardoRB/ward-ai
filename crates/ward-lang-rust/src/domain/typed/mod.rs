@@ -5,11 +5,11 @@ mod locals;
 mod names;
 mod returns;
 
-pub use checks::{GetFirstCheck, LenZeroCheck, MapCloneCheck, RedundantClosureCheck};
+pub use checks::{ForKvMapCheck, GetFirstCheck, LenZeroCheck, MapCloneCheck, RedundantClosureCheck};
 
-use regex::Regex;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 
 /// A pattern written with Java's ASCII `\w`, which the `regex` crate reads as Unicode.
-pub(crate) fn ascii(pattern: &str) -> Regex {
-    Regex::new(&pattern.replace(r"\w", "[0-9A-Za-z_]")).expect("valid pattern")
+pub(crate) fn ascii(pattern: &str) -> StdBuiltin {
+    StdBuiltin::new(&pattern.replace(r"\w", "[0-9A-Za-z_]"))
 }

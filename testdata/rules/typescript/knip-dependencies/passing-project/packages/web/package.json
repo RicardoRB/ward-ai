@@ -1,0 +1,9 @@
+{
+  "name": "@acme/web",
+  "dependencies": {
+    "gen-lib": "^1.0.0",
+    "post-widget": "^1.0.0",
+    "site-theme": "^1.0.0",
+    "ui-dom": "^1.0.0"
+  }
+}

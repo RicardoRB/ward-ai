@@ -102,7 +102,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^voidmain\(.*?\)(?:throws[\w.,]+)?\{(?!.*(?:invokeLater|invokeAndWait|SwingUtilities|EventQueue)).*(\w+)=new(?:javax\.swing\.|java\.awt\.)?(?:JFrame|JDialog|JWindow|Frame|Dialog|Window)\(.*\1\.(?:setVisible\(true\)|show\(\)|pack\(\)|setSize\(|setBounds\(|setLocation\()'
+shape = [
+  "(methodDeclaration 'void' #main (formalParameters ..) .. (methodBody (& (^ (| (variableDeclarator (variableDeclaratorId $w:IDENTIFIER) '=' (expression 'new' (creator (createdName .. #JFrame|JDialog|JWindow|Frame|Dialog|Window ..) ..))) (expression $w '=' (expression 'new' (creator (createdName .. #JFrame|JDialog|JWindow|Frame|Dialog|Window ..) ..))))) (^ (expression $w '.' (| (methodCall #setVisible (arguments '(' BOOL_LITERAL/^true$/ ')')) (methodCall #show (arguments '(' ')')) (methodCall #pack (arguments '(' ')')) (methodCall #setSize|setBounds|setLocation (arguments ..))))) (! (^ #invokeLater|invokeAndWait|SwingUtilities|EventQueue)))))",
+]
 message = "main shows or resizes a Swing window directly; do it on the event dispatch thread"
 '''
 
@@ -152,7 +154,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^new(?:java\.util\.)?(?:ArrayList|LinkedList|HashSet|LinkedHashSet|TreeSet|HashMap|LinkedHashMap|TreeMap|ArrayDeque|StringBuilder|StringBuffer)(?:<[^()]*>)?\([^;]*\)\.(?:add|addAll|put|putAll|push|offer|append|insert|addFirst|addLast)\(.*\);$'
+shape = [
+  "(statement (expression (expression 'new' (creator (| (createdName #ArrayList|LinkedList|HashSet|LinkedHashSet|TreeSet|HashMap|LinkedHashMap|TreeMap|ArrayDeque|StringBuilder|StringBuffer ..) (createdName #java '.' #util '.' #ArrayList|LinkedList|HashSet|LinkedHashSet|TreeSet|HashMap|LinkedHashMap|TreeMap|ArrayDeque|StringBuilder|StringBuffer ..)) (classCreatorRest (arguments ..)))) '.' (methodCall #add|addAll|put|putAll|push|offer|append|insert|addFirst|addLast (arguments ..))) ';')",
+]
 message = "this object is created only to be modified and is dropped"
 '''
 

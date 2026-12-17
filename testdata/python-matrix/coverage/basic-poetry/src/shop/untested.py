@@ -1,3 +1,4 @@
+# Copyright 2026 Ward AI.
 """Many lines that no test calls."""
 
 

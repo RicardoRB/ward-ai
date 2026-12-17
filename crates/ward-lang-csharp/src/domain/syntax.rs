@@ -113,3 +113,21 @@ pub fn between(from: &Span, to: &Span) -> Span {
     )
     .unwrap_or(*from)
 }
+
+/// The text of each token under `node`, in source order, without comments.
+#[must_use]
+pub fn tokens(node: &SyntaxNode) -> Vec<String> {
+    let mut out = Vec::new();
+    collect_tokens(node, &mut out);
+    out
+}
+
+fn collect_tokens(node: &SyntaxNode, out: &mut Vec<String>) {
+    if node.kind == "comment" {
+        return;
+    }
+    if node.children.is_empty() {
+        out.extend(node.fields.get("text").cloned());
+    }
+    node.children.iter().for_each(|c| collect_tokens(c, out));
+}

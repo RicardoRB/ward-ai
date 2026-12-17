@@ -1,0 +1,41 @@
+# Written for Ward from the documentation named in the catalog row of the rule; sources: taint/node/sources.toml.
+# XPath sinks: the expression string of the xpath package and of the browser document.
+
+[[sinks]]
+kind = "call"
+name = "select"
+qualifier = "xpath"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "select1"
+qualifier = "xpath"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "evaluate"
+qualifier = "xpath"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "evaluate"
+qualifier = "document"
+arguments = [0]
+
+
+# Numeric conversions cannot carry XPath syntax.
+
+[[sanitizers]]
+kind = "call"
+name = "Number"
+
+[[sanitizers]]
+kind = "call"
+name = "parseInt"
+
+[[sanitizers]]
+kind = "call"
+name = "parseFloat"

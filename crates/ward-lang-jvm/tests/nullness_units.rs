@@ -195,3 +195,36 @@ fn a_field_check_reaches_a_private_helper_only_when_every_call_is_guarded() {
     let assigns = "String d() { if (s == null) { return \"\"; } s = null; return h(); }";
     assert_eq!(values("dereference-nullable", &source(assigns, "private")), ["s"]);
 }
+
+fn group(pattern: &str, group: &str) -> usize {
+    let source = format!(
+        "class A {{ int f(String s) {{ Matcher m = Pattern.compile(\"{pattern}\").matcher(s); return m.group({group}).length(); }} }}"
+    );
+    values("dereference-nullable", &source).len()
+}
+
+#[test]
+fn a_regex_group_that_every_match_passes_through_is_not_null() {
+    assert_eq!(group("(a)(?:b|c)(?i:d)(?i)e", "1"), 0);
+    assert_eq!(group("a\\\\Q(\\\\E(b)", "1"), 0);
+    assert_eq!(group("[(](b)", "1"), 0);
+    assert_eq!(group("(?<n>a)+", "\"n\""), 0);
+    assert_eq!(group("((a)b)", "2"), 0);
+    assert_eq!(group("(a)", "0"), 0);
+}
+
+#[test]
+fn a_regex_group_that_a_match_can_skip_or_that_is_unknown_is_still_reported() {
+    assert_eq!(group("(a)?", "1"), 1);
+    assert_eq!(group("(a){0,2}", "1"), 1);
+    assert_eq!(group("(a)*", "1"), 1);
+    assert_eq!(group("(a)|b", "1"), 1);
+    assert_eq!(group("x(?:(a)|b)", "1"), 1);
+    assert_eq!(group("(?:x(a))?", "1"), 1);
+    assert_eq!(group("(?=(a))", "1"), 1);
+    assert_eq!(group("(a", "1"), 1);
+    assert_eq!(group("(a))", "1"), 1);
+    assert_eq!(group("(a)", "2"), 1);
+    assert_eq!(group("(a)", "\"n\""), 1);
+    assert_eq!(group("(?<n>a", "\"n\""), 1);
+}

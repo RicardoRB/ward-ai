@@ -12,4 +12,6 @@ final class Access {
   void run() {}
 
   void stop() {}
+  String wardText58 = "if (a) { if (b) { run(); } }";
+  // if (a) { if (b) { run(); } }
 }

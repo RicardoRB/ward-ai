@@ -1,0 +1,342 @@
+# Rust rules for attributes, visibility, literals, names and call shapes that the syntax tree decides without a type.
+# A rule whose verdict would depend on a type that the tree does not show reports with low certainty.
+
+[[rules]]
+id = "ward:rust/mixed-attributes-style"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (outerAttribute ..) .. (visItem .. (function_ .. (blockExpression '{' (innerAttribute ..) ..))))",
+  "(item .. (outerAttribute ..) .. (visItem (module 'mod' _ '{' (innerAttribute ..) ..)))",
+]
+message = "the item has outer attributes and also an inner attribute; write all of its attributes in one style"
+'''
+
+[[rules]]
+id = "ward:rust/pub-with-shorthand"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["visibility"]
+shape = [
+  "(visibility 'pub' '(' 'in' (| 'crate' 'self' 'super') ')')",
+]
+message = "write the restricted visibility in its short form, such as pub(crate), without in"
+'''
+
+[[rules]]
+id = "ward:rust/pub-without-shorthand"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["visibility"]
+shape = [
+  "(visibility 'pub' '(' (| 'crate' 'self' 'super') ')')",
+]
+message = "write the restricted visibility with in, such as pub(in crate), so the scope reads the same as a path"
+'''
+
+[[rules]]
+id = "ward:rust/separated-literal-suffix"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["INTEGER_LITERAL", "FLOAT_LITERAL"]
+shape = [
+  "INTEGER_LITERAL|FLOAT_LITERAL/^[0-9](?:[0-9_]*[0-9])?(?:\\.[0-9](?:[0-9_]*[0-9])?)?_(?:[iu](?:8|16|32|64|128|size)|f32|f64)$/",
+]
+message = "write the type suffix right after the number, without an underscore"
+'''
+
+[[rules]]
+id = "ward:rust/large-digit-groups"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["INTEGER_LITERAL"]
+shape = [
+  "INTEGER_LITERAL/^(?!0[xXbBoO])(?=[0-9_]*_[0-9])[0-9_]*?(?<![0-9])[0-9]{5,}(?![0-9])/",
+]
+message = "a group of digits between underscores is longer than four digits; split the number into groups of three"
+'''
+
+[[rules]]
+id = "ward:rust/inconsistent-digit-grouping"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["INTEGER_LITERAL"]
+shape = [
+  "INTEGER_LITERAL/^(?!0[xXbBoO])(?=[0-9]+_[0-9])(?![0-9]{1,1}(?:_[0-9]{1})+(?:_?(?:[iu](?:8|16|32|64|128|size)|f32|f64))?$)(?![0-9]{1,2}(?:_[0-9]{2})+(?:_?(?:[iu](?:8|16|32|64|128|size)|f32|f64))?$)(?![0-9]{1,3}(?:_[0-9]{3})+(?:_?(?:[iu](?:8|16|32|64|128|size)|f32|f64))?$)(?![0-9]{1,4}(?:_[0-9]{4})+(?:_?(?:[iu](?:8|16|32|64|128|size)|f32|f64))?$)(?![0-9]{1,5}(?:_[0-9]{5})+(?:_?(?:[iu](?:8|16|32|64|128|size)|f32|f64))?$)/",
+]
+message = "the digit groups of the number differ in length; use groups of the same length, as in 1_000_000"
+'''
+
+[[rules]]
+id = "ward:rust/unusual-byte-groupings"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["INTEGER_LITERAL"]
+shape = [
+  "INTEGER_LITERAL/^0[xX](?=[0-9a-fA-F]+_[0-9a-fA-F])(?![0-9a-fA-F]{1,2}(?:_[0-9a-fA-F]{2})+(?:_?[iu](?:8|16|32|64|128|size))?$)(?![0-9a-fA-F]{1,4}(?:_[0-9a-fA-F]{4})+(?:_?[iu](?:8|16|32|64|128|size))?$)/",
+]
+message = "group the digits of a hexadecimal number by bytes or by two bytes"
+'''
+
+[[rules]]
+id = "ward:rust/just-underscores-and-digits"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["identifierPattern"]
+shape = [
+  "(identifierPattern (identifier NON_KEYWORD_IDENTIFIER/^_[0-9_]+$/) ..)",
+  "(identifierPattern 'mut' (identifier NON_KEYWORD_IDENTIFIER/^_[0-9_]+$/) ..)",
+  "(identifierPattern 'ref' (identifier NON_KEYWORD_IDENTIFIER/^_[0-9_]+$/) ..)",
+]
+message = "a name made only of underscores and digits says nothing about the value; pick a name that does"
+'''
+
+[[rules]]
+id = "ward:rust/builtin-type-shadow"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "suspicious"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeParam"]
+shape = [
+  "(typeParam (identifier NON_KEYWORD_IDENTIFIER/^(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64|bool|char|str)$/) ..)",
+]
+message = "the generic parameter has the name of a built-in type, so every use of that name in the item means the parameter"
+'''
+
+[[rules]]
+id = "ward:rust/macro-use-imports"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (outerAttribute '#' '[' #macro_use ']') .. (visItem (useDeclaration ..)))",
+]
+message = "import the macros by path with use instead of macro_use"
+'''
+
+[[rules]]
+id = "ward:rust/manual-non-exhaustive"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (visItem (visibility 'pub') (struct_ (structStruct 'struct' _ '{' (structFields .. (structField (visibility 'pub') ..) .. (structField (identifier NON_KEYWORD_IDENTIFIER/^_/) ':' (type_ (typeNoBounds (tupleType '(' ')')))) ..) '}'))))",
+  "(item .. (visItem (visibility 'pub') (struct_ (structStruct 'struct' _ '{' (structFields .. (structField (identifier NON_KEYWORD_IDENTIFIER/^_/) ':' (type_ (typeNoBounds (tupleType '(' ')')))) .. (structField (visibility 'pub') ..) ..) '}'))))",
+]
+message = "a private field of type () only keeps the struct from being built outside the crate; mark the struct non_exhaustive"
+'''
+
+[[rules]]
+id = "ward:rust/needless-question-mark"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+# Known limit (#1031): a function that returns a bare one-argument Result<T> (an alias that may hide a different error type) is skipped, because
+# the question mark may convert the error and this rule has no type facts to tell. The cost: a real needless question mark there is not reported.
+body = '''
+check = "forbidden-node"
+kinds = ["function_"]
+shape = [
+  "(function_ .. (blockExpression '{' (statements .. (expression (expression #Some|Ok) '(' (callParams (expression (expression ..) '?')) ')')) '}'))",
+  "(function_ .. (blockExpression '{' (statements .. (statement (expressionStatement (expression 'return' (expression (expression #Some|Ok) '(' (callParams (expression (expression ..) '?')) ')')) ';'))) '}'))",
+]
+not-shape = [
+  "(function_ .. (functionReturnType '->' (typePathSegment #Result (genericArgs '<' (genericArgsTypes _) '>'))) ..)",
+]
+certainty = "low"
+message = "the value is unwrapped with ? and wrapped again at once; return it as it is"
+'''
+
+[[rules]]
+id = "ward:rust/manual-main-separator-str"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '&' (expression (expression #MAIN_SEPARATOR) '.' (pathExprSegment #to_string) '(' ')'))",
+]
+message = "the separator is a character; use MAIN_SEPARATOR_STR instead of building a string from it"
+'''
+
+[[rules]]
+id = "ward:rust/unneeded-struct-pattern"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["structPattern"]
+shape = [
+  "(structPattern (pathInExpression .. (pathExprSegment (pathIdentSegment (identifier NON_KEYWORD_IDENTIFIER/^[A-Z]/))) '::' (pathExprSegment ..)) '{' '}')",
+]
+message = "the braces match no field; write the variant by its path alone"
+'''
+
+[[rules]]
+id = "ward:rust/missing-assert-message"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocation|macroInvocationSemi (simplePath #assert|debug_assert) '!' '(' _ ')' ..)",
+  "(macroInvocation|macroInvocationSemi (simplePath #assert_eq|assert_ne|debug_assert_eq|debug_assert_ne) '!' '(' _ ',' _ ')' ..)",
+  "(macroInvocation|macroInvocationSemi (simplePath #assert_eq|assert_ne|debug_assert_eq|debug_assert_ne) '!' '(' _ ',' _ ',' ')' ..)",
+]
+message = "the assertion has no message; say what a failure means"
+'''
+
+[[rules]]
+id = "ward:rust/manual-c-str-literals"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression (pathExpression (pathInExpression .. (pathExprSegment #CStr) '::' (pathExprSegment #from_bytes_with_nul)))) '(' (callParams (expression BYTE_STRING_LITERAL/\\\\0\"$/)) ')') '.' (pathExprSegment #unwrap) '(' ')')",
+]
+message = "write the C string as a c\"...\" literal instead of checking a byte string at run time"
+'''
+
+[[rules]]
+id = "ward:rust/duplicate-macro-attributes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (outerAttribute '#' '[' #test ']') .. (outerAttribute '#' '[' #test ']') ..)",
+  "(item .. (outerAttribute '#' '[' #bench ']') .. (outerAttribute '#' '[' #bench ']') ..)",
+  "(item .. (outerAttribute '#' '[' #global_allocator ']') .. (outerAttribute '#' '[' #global_allocator ']') ..)",
+  "(item .. (outerAttribute '#' '[' #test_case ']') .. (outerAttribute '#' '[' #test_case ']') ..)",
+]
+message = "the attribute macro is written twice on one item, so it expands twice"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-lifetimes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["lifetimeParam", "genericParams"]
+shape = [
+  "(lifetimeParam LIFETIME_OR_LABEL ':' (lifetimeBounds (lifetime _)))",
+  "(genericParams '<' .. (genericParam (lifetimeParam $a:LIFETIME_OR_LABEL ':' (lifetimeBounds (lifetime $b:LIFETIME_OR_LABEL)))) .. (genericParam (lifetimeParam $b ':' (lifetimeBounds (lifetime $a)))) .. '>')",
+]
+not-shape = [
+  "(lifetimeParam .. (lifetimeBounds .. (lifetime LIFETIME_OR_LABEL) ..))",
+]
+message = "the lifetime is equal to another lifetime, so it adds nothing; use that lifetime"
+'''
+
+[[rules]]
+id = "ward:rust/unused-visibilities"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["visItem"]
+shape = [
+  "(visItem (visibility ..) (constantItem 'const' '_' ..))",
+]
+message = "a const item named _ is never named, so its visibility does nothing; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/repeated-reprs"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["outerAttribute"]
+shape = [
+  "(outerAttribute '#' '[' (attr #repr (attrInput (delimTokenTree '(' (tokenTree .. (tokenTreeToken $r@chain) .. (tokenTreeToken $r) ..) ')'))) ']')",
+]
+message = "the same representation is listed twice in one repr attribute"
+'''

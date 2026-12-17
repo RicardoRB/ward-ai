@@ -29,3 +29,15 @@ class Events {
 class Impl : Api {
     override var item_id: Long = 0
 }
+
+internal val SERIALIZER_CACHE = createCache { 1 }
+
+val DEFAULT_METHODS = listOf("get", "post")
+
+fun discard() {
+    val _ = compute()
+}
+
+actual val ApplicationDispatcher: Int = 0
+
+external val Host_Value: Int

@@ -10,6 +10,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
+skip-inside = ["templateStringLiteral"]
 pattern = "\\s+$"
 message = "line has trailing whitespace"
 '''
@@ -24,6 +25,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
+skip-inside = ["templateStringLiteral"]
 pattern = "\\s+$"
 message = "line has trailing whitespace"
 '''

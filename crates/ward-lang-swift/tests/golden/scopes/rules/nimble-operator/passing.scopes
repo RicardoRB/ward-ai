@@ -1,4 +1,6 @@
 module
+  constant ward1032_0 @3:5
 references
   1:1 expect read -> unresolved
   1:8 value read -> unresolved
+  3:5 ward1032_0 write -> module constant ward1032_0 @3:5

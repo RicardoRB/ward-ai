@@ -3,3 +3,8 @@ final class T {
     Object x = Optional.ofNullable(a).orElse(null);
   }
 }
+
+final class QuotedJavaOptionalOfRedundantMethod {
+  // Object x = Optional.of(a).orElse(null);
+  private String quoted = "Object x = Optional.of(a).orElse(null);";
+}

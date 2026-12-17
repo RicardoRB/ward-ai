@@ -142,11 +142,31 @@ fn is_extends_operand(conditional: &SyntaxNode, child: &SyntaxNode) -> bool {
         })
 }
 
+/// The operands of a union, nested unions flattened.
+fn members<'t>(union: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
+    for child in union.children.iter().filter(|child| child.kind == "unionOrIntersectionOrPrimaryType") {
+        if has_token(child, "|") {
+            members(child, found);
+        } else {
+            found.push(child);
+        }
+    }
+}
+
+/// A union whose every operand is `void` or a generic type with `void` as an argument, such as
+/// `Promise<void> | void`, the result of a function that may or may not be async.
+fn only_void_and_generics_of_void(union: &SyntaxNode) -> bool {
+    let mut found = Vec::new();
+    members(union, &mut found);
+    let holds = |member: &SyntaxNode, kind: &str| !visits(member, &|found| found == kind).is_empty();
+    found.iter().all(|member| text(member) == VOID || holds(member, "typeGeneric") && visits(member, &|kind| kind == "predefinedType").iter().any(|visit| text(visit.node) == VOID))
+}
+
 fn context(node: &SyntaxNode, child: &SyntaxNode) -> Context {
     let kind = node.kind.as_str();
     if kind == "unionOrIntersectionOrPrimaryType" {
         return if has_token(node, "|") {
-            Context::Report
+            if only_void_and_generics_of_void(node) { Context::Silent } else { Context::Report }
         } else {
             Context::Continue
         };

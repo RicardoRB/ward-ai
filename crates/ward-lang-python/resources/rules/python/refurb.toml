@@ -11,7 +11,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^print\\((\"\"|'')(,end=(\"\"|''))?\\)$"
+shape = [
+  "(atom_expr #print (trailer '(' (| STRING/^(?:\"\"|'')$/ (arglist STRING/^(?:\"\"|'')$/ ',' (argument #end '=' STRING/^(?:\"\"|'')$/))) ')'))",
+]
 message = "print of an empty string; call print() or print(end='') instead"
 '''
 
@@ -25,7 +27,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^isinstance\\(.*,type\\(None\\)\\)$"
+shape = [
+  "(atom_expr #isinstance (trailer '(' (arglist _ ',' (atom_expr (| #type 'type') (trailer '(' 'None' ')'))) ')'))",
+]
 message = "isinstance check against type(None); compare with is None"
 '''
 
@@ -39,7 +43,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^re\\.(A|I|L|M|S|U|X)$"
+shape = [
+  "(atom_expr #re (trailer '.' #A|I|L|M|S|U|X))",
+]
 message = "regex flag alias; use the full flag name such as re.IGNORECASE"
 '''
 
@@ -53,7 +59,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^Path\\(\\)\\.resolve\\(\\)$"
+shape = [
+  "(atom_expr #Path (trailer '(' ')') (trailer '.' #resolve) (trailer '(' ')'))",
+]
 message = "Path().resolve() is the current directory; use Path.cwd()"
 '''
 
@@ -67,7 +75,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classdef"]
-text = "metaclass=ABCMeta\\)"
+shape = [
+  "(classdef 'class' _ '(' (| (argument #metaclass '=' #ABCMeta) (arglist .. (argument #metaclass '=' #ABCMeta))) ')' ..)",
+]
 message = "metaclass=ABCMeta; inherit from ABC instead"
 '''
 
@@ -81,7 +91,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "\\.digest\\(\\)\\.hex\\(\\)$"
+shape = [
+  "(atom_expr .. (trailer '.' #digest) (trailer '(' ')') (trailer '.' #hex) (trailer '(' ')'))",
+]
 message = "digest().hex() is hexdigest(); call hexdigest() instead"
 '''
 
@@ -95,6 +107,8 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classdef"]
-text = "^class\\w+\\((dict|list|str)\\)"
+shape = [
+  "(classdef 'class' _ '(' #dict|list|str ')' ..)",
+]
 message = "subclassing a builtin collection or str; subclass collections.UserDict, UserList or UserString instead"
 '''

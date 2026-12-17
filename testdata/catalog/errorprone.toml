@@ -1,12 +1,6 @@
 # Rule catalog rows, one [[rule]] per Ward rule concept. Edit by hand; the reference page website/src/content/docs/reference/rules.mdx is generated from these files.
 
 [[rule]]
-name = "ast-helpers-suggestions"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ASTHelpersSuggestions"]
-
-[[rule]]
 name = "add-null-marked-to-class"
 presets = ["strict"]
 category = "style"
@@ -35,12 +29,6 @@ name = "almost-javadoc"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["AlmostJavadoc"]
-
-[[rule]]
-name = "already-checked"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["AlreadyChecked"]
 
 [[rule]]
 name = "always-throws"
@@ -113,12 +101,6 @@ name = "arrays-as-list-primitive-array"
 errorprone = ["ArraysAsListPrimitiveArray"]
 
 [[rule]]
-name = "assert-equals-argument-order-checker"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["AssertEqualsArgumentOrderChecker"]
-
-[[rule]]
 name = "assert-false"
 category = "correctness"
 errorprone = ["AssertFalse"]
@@ -137,12 +119,6 @@ category = "correctness"
 errorprone = ["AssertThrowsBlockToExpression"]
 
 [[rule]]
-name = "assert-throws-minimizer"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["AssertThrowsMinimizer"]
-
-[[rule]]
 name = "assert-throws-multiple-statements"
 presets = ["strict"]
 category = "correctness"
@@ -153,12 +129,6 @@ name = "assertion-failure-ignored"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["AssertionFailureIgnored"]
-
-[[rule]]
-name = "assignment-expression"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["AssignmentExpression"]
 
 [[rule]]
 name = "assisted-inject-and-inject-on-constructors"
@@ -339,12 +309,6 @@ category = "correctness"
 errorprone = ["BoxingComparator"]
 
 [[rule]]
-name = "bug-pattern-naming"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["BugPatternNaming"]
-
-[[rule]]
 name = "builder-return-this"
 presets = ["strict"]
 category = "correctness"
@@ -441,12 +405,6 @@ name = "checked-exception-not-thrown"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["CheckedExceptionNotThrown"]
-
-[[rule]]
-name = "class-can-be-static"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ClassCanBeStatic"]
 
 [[rule]]
 name = "class-initialization-deadlock"
@@ -664,12 +622,6 @@ category = "correctness"
 errorprone = ["DoNotCallSuggester"]
 
 [[rule]]
-name = "do-not-claim-annotations"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["DoNotClaimAnnotations"]
-
-[[rule]]
 name = "do-not-mock"
 errorprone = ["DoNotMock"]
 
@@ -690,12 +642,6 @@ name = "duplicate-assertion"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["DuplicateAssertion"]
-
-[[rule]]
-name = "duplicate-branches"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["DuplicateBranches"]
 
 [[rule]]
 name = "duplicate-date-format-field"
@@ -730,14 +676,7 @@ category = "correctness"
 errorprone = ["EffectivelyPrivate"]
 
 [[rule]]
-name = "empty-block-tag"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["EmptyBlockTag"]
-
-[[rule]]
 name = "empty-catch"
-presets = ["strict"]
 category = "correctness"
 errorprone = ["EmptyCatch"]
 
@@ -864,22 +803,10 @@ name = "extends-auto-value"
 errorprone = ["ExtendsAutoValue"]
 
 [[rule]]
-name = "field-can-be-final"
-presets = ["strict"]
-category = "style"
-errorprone = ["FieldCanBeFinal"]
-
-[[rule]]
 name = "field-can-be-local"
 presets = ["strict"]
 category = "style"
 errorprone = ["FieldCanBeLocal"]
-
-[[rule]]
-name = "field-can-be-static"
-presets = ["strict"]
-category = "style"
-errorprone = ["FieldCanBeStatic"]
 
 [[rule]]
 name = "field-missing-nullable"
@@ -889,7 +816,6 @@ errorprone = ["FieldMissingNullable"]
 
 [[rule]]
 name = "finalize"
-presets = ["strict"]
 category = "correctness"
 errorprone = ["Finalize"]
 
@@ -1161,22 +1087,10 @@ category = "correctness"
 errorprone = ["ImmutableAnnotationChecker"]
 
 [[rule]]
-name = "immutable-enum-checker"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ImmutableEnumChecker"]
-
-[[rule]]
 name = "immutable-member-collection"
 presets = ["strict"]
 category = "style"
 errorprone = ["ImmutableMemberCollection"]
-
-[[rule]]
-name = "immutable-refactoring"
-presets = ["strict"]
-category = "style"
-errorprone = ["ImmutableRefactoring"]
 
 [[rule]]
 name = "immutable-set-for-contains"
@@ -1269,12 +1183,6 @@ name = "inject-more-than-one-scope-annotation-on-class"
 errorprone = ["InjectMoreThanOneScopeAnnotationOnClass"]
 
 [[rule]]
-name = "inject-on-bug-checkers"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["InjectOnBugCheckers"]
-
-[[rule]]
 name = "inject-on-constructor-of-abstract-class"
 presets = ["strict"]
 category = "correctness"
@@ -1301,18 +1209,6 @@ name = "inline-format-string"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["InlineFormatString"]
-
-[[rule]]
-name = "inline-me-inliner"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["InlineMeInliner"]
-
-[[rule]]
-name = "inline-me-suggester"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["InlineMeSuggester"]
 
 [[rule]]
 name = "inline-me-validator"
@@ -1385,12 +1281,6 @@ name = "interruption"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["Interruption"]
-
-[[rule]]
-name = "invalid-block-tag"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["InvalidBlockTag"]
 
 [[rule]]
 name = "invalid-inline-tag"
@@ -1777,12 +1667,6 @@ name = "math-round-int-long"
 errorprone = ["MathRoundIntLong"]
 
 [[rule]]
-name = "memoize-constant-visitor-state-lookups"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["MemoizeConstantVisitorStateLookups"]
-
-[[rule]]
 name = "memory-segment-reference-equality"
 errorprone = ["MemorySegmentReferenceEquality"]
 
@@ -1791,12 +1675,6 @@ name = "method-can-be-static"
 presets = ["strict"]
 category = "style"
 errorprone = ["MethodCanBeStatic"]
-
-[[rule]]
-name = "misformatted-test-data"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["MisformattedTestData"]
 
 [[rule]]
 name = "mislabeled-android-string"
@@ -1815,12 +1693,6 @@ name = "misplaced-scope-annotations"
 errorprone = ["MisplacedScopeAnnotations"]
 
 [[rule]]
-name = "missing-braces"
-presets = ["strict"]
-category = "style"
-errorprone = ["MissingBraces"]
-
-[[rule]]
 name = "missing-cases-in-enum-switch"
 presets = ["strict"]
 category = "correctness"
@@ -1828,7 +1700,6 @@ errorprone = ["MissingCasesInEnumSwitch"]
 
 [[rule]]
 name = "missing-default"
-presets = ["strict"]
 category = "correctness"
 errorprone = ["MissingDefault"]
 
@@ -1845,20 +1716,8 @@ category = "correctness"
 errorprone = ["MissingImplementsComparable"]
 
 [[rule]]
-name = "missing-refaster-annotation"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["MissingRefasterAnnotation"]
-
-[[rule]]
 name = "missing-runtime-retention"
 errorprone = ["MissingRuntimeRetention"]
-
-[[rule]]
-name = "missing-summary"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["MissingSummary"]
 
 [[rule]]
 name = "missing-super-call"
@@ -1914,12 +1773,6 @@ errorprone = ["MockitoDoSetup"]
 [[rule]]
 name = "mockito-usage"
 errorprone = ["MockitoUsage"]
-
-[[rule]]
-name = "modified-but-not-used"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ModifiedButNotUsed"]
 
 [[rule]]
 name = "modify-collection-in-enhanced-for-loop"
@@ -2058,20 +1911,8 @@ category = "correctness"
 errorprone = ["NonApiType"]
 
 [[rule]]
-name = "non-atomic-volatile-update"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["NonAtomicVolatileUpdate"]
-
-[[rule]]
 name = "non-canonical-static-import"
-errorprone = ["NonCanonicalStaticImport"]
-
-[[rule]]
-name = "non-canonical-static-member-import"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["NonCanonicalStaticMemberImport"]
+errorprone = ["NonCanonicalStaticImport", "NonCanonicalStaticMemberImport"]
 
 [[rule]]
 name = "non-canonical-type"
@@ -2090,20 +1931,8 @@ category = "correctness"
 errorprone = ["NonFinalStaticField"]
 
 [[rule]]
-name = "non-overriding-equals"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["NonOverridingEquals"]
-
-[[rule]]
 name = "non-runtime-annotation"
 errorprone = ["NonRuntimeAnnotation"]
-
-[[rule]]
-name = "not-javadoc"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["NotJavadoc"]
 
 [[rule]]
 name = "null-argument-for-non-null-parameter"
@@ -2374,12 +2203,6 @@ category = "style"
 errorprone = ["PrivateConstructorForNoninstantiableModule"]
 
 [[rule]]
-name = "private-constructor-for-utility-class"
-presets = ["strict"]
-category = "style"
-errorprone = ["PrivateConstructorForUtilityClass"]
-
-[[rule]]
 name = "private-security-contract-proto-access"
 errorprone = ["PrivateSecurityContractProtoAccess"]
 
@@ -2518,18 +2341,6 @@ name = "refers-to-dagger-codegen"
 errorprone = ["RefersToDaggerCodegen"]
 
 [[rule]]
-name = "remove-unused-imports"
-presets = ["strict"]
-category = "style"
-errorprone = ["RemoveUnusedImports"]
-
-[[rule]]
-name = "require-non-null-refactoring"
-presets = ["strict"]
-category = "style"
-errorprone = ["RequireNonNullRefactoring"]
-
-[[rule]]
 name = "required-modifiers"
 errorprone = ["RequiredModifiers"]
 
@@ -2577,12 +2388,6 @@ name = "robolectric-shadow-directly-on"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["RobolectricShadowDirectlyOn"]
-
-[[rule]]
-name = "rule-not-run"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["RuleNotRun"]
 
 [[rule]]
 name = "rx-return-value-ignored"
@@ -2773,12 +2578,6 @@ name = "substring-of-zero"
 errorprone = ["SubstringOfZero"]
 
 [[rule]]
-name = "sun-api"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["SunApi"]
-
-[[rule]]
 name = "super-call-to-object-method"
 presets = ["strict"]
 category = "correctness"
@@ -2802,15 +2601,8 @@ errorprone = ["SwigMemoryLeak"]
 
 [[rule]]
 name = "switch-default"
-presets = ["strict"]
 category = "style"
 errorprone = ["SwitchDefault"]
-
-[[rule]]
-name = "symbol-to-string"
-presets = ["strict"]
-category = "style"
-errorprone = ["SymbolToString"]
 
 [[rule]]
 name = "synchronize-on-non-final-field"
@@ -2909,12 +2701,6 @@ category = "correctness"
 errorprone = ["ThrowableEqualsHashCode"]
 
 [[rule]]
-name = "throws-unchecked-exception"
-presets = ["strict"]
-category = "style"
-errorprone = ["ThrowsUncheckedException"]
-
-[[rule]]
 name = "time-in-static-initializer"
 presets = ["strict"]
 category = "correctness"
@@ -2931,18 +2717,6 @@ name = "time-unit-mismatch"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["TimeUnitMismatch"]
-
-[[rule]]
-name = "to-string-returns-null"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ToStringReturnsNull"]
-
-[[rule]]
-name = "too-many-parameters"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["TooManyParameters"]
 
 [[rule]]
 name = "traditional-javadoc-to-markdown"
@@ -2997,12 +2771,6 @@ category = "correctness"
 errorprone = ["TruthIncompatibleType"]
 
 [[rule]]
-name = "try-fail-refactoring"
-presets = ["strict"]
-category = "style"
-errorprone = ["TryFailRefactoring"]
-
-[[rule]]
 name = "try-fail-throwable"
 errorprone = ["TryFailThrowable"]
 
@@ -3047,12 +2815,6 @@ category = "correctness"
 errorprone = ["TypeParameterUnusedInFormals"]
 
 [[rule]]
-name = "type-to-string"
-presets = ["strict"]
-category = "style"
-errorprone = ["TypeToString"]
-
-[[rule]]
 name = "url-equals-hash-code"
 presets = ["strict"]
 category = "correctness"
@@ -3069,12 +2831,6 @@ name = "unescaped-entity"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["UnescapedEntity"]
-
-[[rule]]
-name = "ungrouped-overloads"
-presets = ["strict"]
-category = "style"
-errorprone = ["UngroupedOverloads"]
 
 [[rule]]
 name = "unicode-directionality-characters"
@@ -3095,12 +2851,6 @@ name = "unnamed-variable"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["UnnamedVariable"]
-
-[[rule]]
-name = "unnecessarily-fully-qualified"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnnecessarilyFullyQualified"]
 
 [[rule]]
 name = "unnecessarily-used-value"
@@ -3185,12 +2935,6 @@ category = "correctness"
 errorprone = ["UnnecessaryLongToIntConversion"]
 
 [[rule]]
-name = "unnecessary-method-invocation-matcher"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnnecessaryMethodInvocationMatcher"]
-
-[[rule]]
 name = "unnecessary-method-reference"
 presets = ["strict"]
 category = "correctness"
@@ -3246,7 +2990,7 @@ errorprone = ["UnnecessaryTypeArgument"]
 name = "unrecognised-javadoc-tag"
 presets = ["strict"]
 category = "correctness"
-errorprone = ["UnrecognisedJavadocTag"]
+errorprone = ["UnrecognisedJavadocTag", "InvalidBlockTag"]
 
 [[rule]]
 name = "unsafe-finalization"
@@ -3282,13 +3026,7 @@ errorprone = ["UnusedAnonymousClass"]
 
 [[rule]]
 name = "unused-collection-modified-in-place"
-errorprone = ["UnusedCollectionModifiedInPlace"]
-
-[[rule]]
-name = "unused-exception"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnusedException"]
+errorprone = ["UnusedCollectionModifiedInPlace", "ModifiedButNotUsed"]
 
 [[rule]]
 name = "unused-nested-class"

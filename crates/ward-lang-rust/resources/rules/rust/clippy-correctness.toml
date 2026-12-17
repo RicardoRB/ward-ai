@@ -1,0 +1,122 @@
+# Rust rules for code that is almost certainly wrong, decided by the shape of the syntax tree alone. A rule only
+# reports a shape that has no sensible reading; where a type could change the answer, the shape is left out.
+
+[[rules]]
+id = "ward:rust/almost-swapped"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (expressionStatement (expression $a@chain '=' $b@chain) ';') (expressionStatement (expression $b '=' $a) ';') ..)",
+]
+message = "the second assignment copies the value back, so nothing is swapped; use std::mem::swap or a temporary"
+'''
+
+[[rules]]
+id = "ward:rust/ifs-same-cond"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' $c@chain _ 'else' (| (ifExpression 'if' $c _ ..) (ifExpression 'if' _ _ 'else' (| (ifExpression 'if' $c _ ..) (ifExpression 'if' _ _ 'else' (| (ifExpression 'if' $c _ ..) (ifExpression 'if' _ _ 'else' (ifExpression 'if' $c _ ..))))))))",
+]
+message = "an earlier branch of this if chain tests the same condition, so this branch never runs"
+'''
+
+[[rules]]
+id = "ward:rust/invisible-characters"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["STRING_LITERAL"]
+shape = [
+  "STRING_LITERAL/[\u200b\u00ad\u2060]/",
+]
+message = "the literal holds a character that cannot be seen; write it as an escape"
+'''
+
+[[rules]]
+id = "ward:rust/iterator-step-by-zero"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #step_by '(' INTEGER_LITERAL/^0(usize)?$/ ')')",
+]
+message = "step_by(0) panics at run time; the step must be at least one"
+'''
+
+[[rules]]
+id = "ward:rust/mistyped-literal-suffixes"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["INTEGER_LITERAL", "FLOAT_LITERAL"]
+shape = [
+  "INTEGER_LITERAL/^[0-9]+_(8|16|32|64|128)$/",
+  "FLOAT_LITERAL/^[0-9]+\\.[0-9]+_(32|64)$/",
+  "FLOAT_LITERAL/^[0-9]+(\\.[0-9]+)?[eE][+-]?[0-9]+_(32|64)$/",
+]
+message = "the digits after the underscore look like a type suffix with its letter missing; write i32, u64 or f32 in full"
+'''
+
+[[rules]]
+id = "ward:rust/never-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["infiniteLoopExpression", "predicateLoopExpression", "iteratorLoopExpression"]
+shape = [
+  "(infiniteLoopExpression 'loop' (blockExpression '{' (statements .. (| (expressionStatement 'break' ';') (expressionStatement (expression 'return' ..) ';') 'break' (expression 'return' ..))) '}'))",
+  "(predicateLoopExpression 'while' _ (blockExpression '{' (statements .. (| (expressionStatement 'break' ';') (expressionStatement (expression 'return' ..) ';') 'break' (expression 'return' ..))) '}'))",
+  "(iteratorLoopExpression 'for' _ 'in' _ (blockExpression '{' (statements .. (| (expressionStatement 'break' ';') (expressionStatement (expression 'return' ..) ';') 'break' (expression 'return' ..))) '}'))",
+]
+not-shape = [
+  "(^ 'continue')",
+]
+message = "the loop body always ends in break or return, so the loop runs at most once"
+'''
+
+[[rules]]
+id = "ward:rust/nonsensical-open-options"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (^ (expression (^ (expression (^ (expression (pathInExpression .. #OpenOptions '::' #new) '(' ')')) '.' #append '(' 'true' ')')) '.' #truncate '(' 'true' ')')) '.' #open '(' _ ')')",
+  "(expression (^ (expression (^ (expression (^ (expression (pathInExpression .. #OpenOptions '::' #new) '(' ')')) '.' #truncate '(' 'true' ')')) '.' #append '(' 'true' ')')) '.' #open '(' _ ')')",
+]
+message = "truncate and append cannot be combined; truncate needs write access without append"
+'''

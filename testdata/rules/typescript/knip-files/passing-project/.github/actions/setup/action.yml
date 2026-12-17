@@ -1,0 +1,5 @@
+runs:
+  using: composite
+  steps:
+    - run: node tools/setup.ts
+      shell: bash

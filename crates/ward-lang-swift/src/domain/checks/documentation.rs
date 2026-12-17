@@ -15,8 +15,8 @@ fn compile(pattern: &str) -> Option<Regex> {
     Regex::new(&ascii).ok()
 }
 
-fn hit(pattern: &Option<Regex>, text: &str) -> bool {
-    pattern.as_ref().is_some_and(|pattern| pattern.is_match(text))
+fn hit(pattern: Option<&Regex>, text: &str) -> bool {
+    pattern.is_some_and(|pattern| pattern.is_match(text))
 }
 
 static INITIALIZER: LazyLock<Option<Regex>> = LazyLock::new(|| {
@@ -36,7 +36,7 @@ pub fn constructor_group(root: &SyntaxNode) -> Vec<(Span, String)> {
         let (mut initialized, mut left_group) = (false, false);
         // a comment between two initializers is not a member that ends their group
         for member in body.node.children.iter().filter(|member| member.kind != COMMENT_KIND) {
-            let initializer = hit(&INITIALIZER, &text(member));
+            let initializer = hit(INITIALIZER.as_ref(), &text(member));
             if initializer && left_group {
                 found.push((member.span, "init".to_owned()));
             }
@@ -100,7 +100,12 @@ fn missing_tags(signature: &SyntaxNode, comment: &str) -> Vec<String> {
         .map(|name| format!("- Parameter {name}:"))
         .collect();
     for (kind, tag) in [("function_result", "Returns"), ("throws_clause", "Throws")] {
-        if !visits(signature, &|k| k == kind).is_empty() && !has_tag(comment, tag) {
+        // A `throws` inside a parameter or the result type belongs to a function type, not to the function.
+        let own = visits(signature, &|k| k == kind)
+            .iter()
+            .any(|visit| !visit.ancestors.iter().any(|a| matches!(a.kind.as_str(), "parameter" | "function_type" | "function_result")));
+        let rethrows = kind == "throws_clause" && signature.children.iter().any(|child| child.kind == "'rethrows'");
+        if (own || rethrows) && !has_tag(comment, tag) {
             missing.push(format!("- {tag}:"));
         }
     }
@@ -113,7 +118,7 @@ fn has_parameter(comment: &str, name: &str) -> bool {
 }
 
 fn has_tag(comment: &str, tag: &str) -> bool {
-    hit(&compile(&format!(r"-\s*{tag}\s*:")), comment)
+    hit(compile(&format!(r"(?i)-\s*{tag}\s*:")).as_ref(), comment)
 }
 
 /// `swift-doc-summary`: a run of documentation comments whose first paragraph does not end a
@@ -144,7 +149,7 @@ fn check_run(run: &[&SyntaxNode], found: &mut Vec<Span>) {
         return;
     };
     let summary = summary(&lines(run));
-    if !summary.is_empty() && !hit(&SENTENCE_END, &summary) {
+    if !summary.is_empty() && !hit(SENTENCE_END.as_ref(), &summary) {
         found.push(first.span);
     }
 }
@@ -152,7 +157,7 @@ fn check_run(run: &[&SyntaxNode], found: &mut Vec<Span>) {
 fn summary(lines: &[String]) -> String {
     let mut summary = String::new();
     for line in lines {
-        let ends = line.is_empty() || hit(&PARAGRAPH_END, line);
+        let ends = line.is_empty() || hit(PARAGRAPH_END.as_ref(), line);
         if ends && !summary.is_empty() {
             break;
         }
@@ -190,8 +195,8 @@ mod tests {
     fn a_summary_ends_at_the_first_blank_or_list_line() {
         let lines: Vec<String> = ["Does a thing", "well.", "", "More."].map(str::to_owned).to_vec();
         assert_eq!(summary(&lines), "Does a thing well.");
-        assert!(hit(&SENTENCE_END, "Done."));
-        assert!(!hit(&SENTENCE_END, "Done"));
+        assert!(hit(SENTENCE_END.as_ref(), "Done."));
+        assert!(!hit(SENTENCE_END.as_ref(), "Done"));
     }
 
     #[test]
@@ -199,6 +204,7 @@ mod tests {
         assert!(has_tag("- Parameter x: the x", r"Parameter\s*x"));
         assert!(has_parameter("- Parameters:\n  - x: the x", "x"));
         assert!(!has_tag("Returns the x", "Returns"));
+        assert!(has_tag("- returns: the x", "Returns") && has_parameter("- parameter x: the x", "x"));
         assert!(utf16_less("Alpha", "Beta") && !utf16_less("b", "B"));
     }
 }

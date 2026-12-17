@@ -7,3 +7,8 @@ class SemaphoresOk {
     }
   }
 }
+
+final class QuotedJavaPsPublicSemaphores {
+  // public synchronized void bad() throws InterruptedException {
+  private String quoted = "public synchronized void bad() throws InterruptedException {";
+}

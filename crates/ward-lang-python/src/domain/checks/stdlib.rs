@@ -301,8 +301,16 @@ pub const NAMES: &[&str] = &[
     "zoneinfo",
 ];
 
+/// Modules that were part of the standard library until a release before 3.14 removed them. Code
+/// written for those releases groups them with the standard library, so import order does too.
+const FORMER: &[&str] = &[
+    "aifc", "asynchat", "asyncore", "audioop", "cgi", "cgitb", "chunk", "crypt", "distutils", "imghdr",
+    "imp", "lib2to3", "mailcap", "msilib", "nis", "nntplib", "ossaudiodev", "pipes", "smtpd", "sndhdr",
+    "spwd", "sunau", "telnetlib", "uu", "xdrlib",
+];
+
 /// Whether `module` is a top-level module of the standard library.
 #[must_use]
 pub fn is_standard(module: &str) -> bool {
-    NAMES.binary_search(&module).is_ok()
+    NAMES.binary_search(&module).is_ok() || FORMER.contains(&module)
 }

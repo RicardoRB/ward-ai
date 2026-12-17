@@ -47,6 +47,16 @@ pub struct PartialGateConfiguration {
 /// One layer boundary: the layers (`from`) and the layers they must not reach (`forbidden`).
 pub type LayerBoundary = (Vec<String>, Vec<String>);
 
+/// The lowest severity of a finding that fails a `ward` check (`fail-on`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum FailOn {
+    /// Only error findings fail the check; warnings are reported.
+    #[default]
+    Error,
+    /// Warning findings fail the check too.
+    Warning,
+}
+
 /// The keys of a `ward` check that choose its rules.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AnalysisSettings {
@@ -70,6 +80,14 @@ pub struct AnalysisSettings {
     /// Not a key: the project-relative files this run names (`--path`, or edited by an agent),
     /// which the gate analyses even when they look minified.
     pub named: Vec<String>,
+    /// Not a key: `--scope production` leaves the findings in test files out of the gate.
+    pub production_only: bool,
+    /// `honor-suppressions`: findings that a reviewed `eslint-disable-next-line <rule>` or
+    /// `eslint-disable-line <rule>` comment of the project suppresses are listed apart and do not
+    /// fail the gate. Defaults to true when the key is absent.
+    pub honor_suppressions: bool,
+    /// `fail-on`: the lowest severity of a confident finding that fails the gate.
+    pub fail_on: FailOn,
 }
 
 /// The `report`, `minimum-branches` and `max` keys of a `coverage` or `crap` check.
@@ -107,16 +125,29 @@ impl Default for LicenseOptions {
     }
 }
 
-/// `minimum-severity` and `max-age-days` of a `vulnerabilities` check.
+/// How the `vulnerabilities` check gets the packages of a Maven or Gradle project.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Resolve {
+    /// The build tool resolves the graph, which runs the build scripts of the project (the default).
+    BuildTool,
+    /// Only lockfiles are read and no build tool is started.
+    LockfileOnly,
+}
+
+/// `minimum-severity`, `max-age-days`, `resolve` and `honor-suppressions` of a `vulnerabilities` check.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VulnerabilityOptions {
     pub minimum_severity: String,
     pub max_age_days: u32,
+    pub resolve: Resolve,
+    /// `honor-suppressions`: the `[[IgnoredVulns]]` of the project's `osv-scanner.toml` do not fail
+    /// the gate and are listed apart. On by default.
+    pub honor_suppressions: bool,
 }
 
 impl Default for VulnerabilityOptions {
     fn default() -> VulnerabilityOptions {
-        VulnerabilityOptions { minimum_severity: "low".to_owned(), max_age_days: 7 }
+        VulnerabilityOptions { minimum_severity: "low".to_owned(), max_age_days: 7, resolve: Resolve::BuildTool, honor_suppressions: true }
     }
 }
 

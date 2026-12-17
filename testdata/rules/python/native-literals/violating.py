@@ -1,0 +1,6 @@
+name = str('abc')
+raw = bytes(b'abc')
+count = int(3)
+ratio = float(1.5)
+flag = bool(True)
+empty = str()

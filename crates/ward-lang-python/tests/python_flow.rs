@@ -11,7 +11,7 @@ use ward_lang_python::domain::flow::PythonControlFlow;
 fn dump(source: &str, path: &str) -> String {
     let unit = SourceUnit::new(path, AnalysisLanguage::Python, source).unwrap();
     let tree = PythonFrontend.parse(&unit).tree;
-    PythonControlFlow
+    PythonControlFlow::default()
         .lower(&unit, &tree)
         .graphs
         .iter()

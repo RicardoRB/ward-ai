@@ -334,21 +334,32 @@ fn rendered_parent(visit: &Visit<'_>) -> Option<String> {
     if visit.node.kind == jsx::OPENING && !chain.is_empty() {
         chain = &chain[..chain.len() - 1];
     }
-    chain
-        .iter()
-        .rev()
-        .find_map(|ancestor| rendered_step(ancestor))
-        .flatten()
+    for ancestor in chain.iter().rev() {
+        match rendered_step(ancestor) {
+            Step::Rendered(name) => return Some(name),
+            Step::Stop => return None,
+            Step::Continue => {}
+        }
+    }
+    None
 }
 
-/// `Some(name)` for a rendered parent, `Some(None)` where the search stops, `None` to go on.
-fn rendered_step(ancestor: &SyntaxNode) -> Option<Option<String>> {
+/// What one ancestor says about the search for a rendered parent.
+enum Step {
+    /// The name of the rendered parent.
+    Rendered(String),
+    /// The search ends with no parent.
+    Stop,
+    /// The search goes on to the next ancestor.
+    Continue,
+}
+
+fn rendered_step(ancestor: &SyntaxNode) -> Step {
     match ancestor.kind.as_str() {
-        jsx::ELEMENT => {
-            jsx::child(ancestor, jsx::OPENING).map(|opening| Some(jsx::element_name(opening)))
-        }
-        jsx::FRAGMENT | jsx::EXPRESSION_CHILD | "singleExpression" => None,
-        _ => Some(None),
+        jsx::ELEMENT => jsx::child(ancestor, jsx::OPENING)
+            .map_or(Step::Continue, |opening| Step::Rendered(jsx::element_name(opening))),
+        jsx::FRAGMENT | jsx::EXPRESSION_CHILD | "singleExpression" => Step::Continue,
+        _ => Step::Stop,
     }
 }
 

@@ -1,5 +1,7 @@
 module
   constant callback @1:5
+  constant ward1032_0 @3:5
   lambda @1:28 open
 references
   1:5 callback write -> module constant callback @1:5
+  3:5 ward1032_0 write -> module constant ward1032_0 @3:5

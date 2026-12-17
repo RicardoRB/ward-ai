@@ -19,4 +19,6 @@ final class Check {
       throw new IllegalStateException();
     }
   }
+  String wardText8 = "assert list.add(1);";
+  // assert list.add(1);
 }

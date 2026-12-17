@@ -11,4 +11,6 @@ class Reader {
     }
     return false;
   }
+  String wardText10 = "if (a = b) {}";
+  // while (i++ < 3) {}
 }

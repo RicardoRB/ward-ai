@@ -70,6 +70,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["importDeclaration"]
-text = '^import(?:static)?(?:dagger\.(?:internal|producers\.internal)\.|[\w.]*\.\w+_(?:Factory|MembersInjector))'
+shape = [
+  "(importDeclaration .. (qualifiedName #dagger '.' #internal ..) ..)",
+  "(importDeclaration .. (qualifiedName #dagger '.' #producers '.' #internal ..) ..)",
+  "(importDeclaration .. (qualifiedName .. IDENTIFIER/^\\w+_(?:Factory|MembersInjector)$/) ..)",
+]
 message = "import of Dagger internal or generated code; depend on the public Dagger API instead"
 '''

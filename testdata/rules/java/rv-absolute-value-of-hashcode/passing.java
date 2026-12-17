@@ -3,3 +3,8 @@ final class Hashes {
     return key.hashCode() & 0x7fffffff;
   }
 }
+
+final class QuotedJavaRvAbsoluteValueOfHashcode {
+  // return Math.abs(key.hashCode());
+  private String quoted = "return Math.abs(key.hashCode());";
+}

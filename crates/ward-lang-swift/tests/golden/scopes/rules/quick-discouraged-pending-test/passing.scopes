@@ -1,4 +1,6 @@
 module
+  constant ward1032_0 @3:5
   lambda @1:13 open
 references
   1:1 it read -> unresolved
+  3:5 ward1032_0 write -> module constant ward1032_0 @3:5

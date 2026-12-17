@@ -7,3 +7,8 @@ final class Passing {
     }
   }
 }
+
+final class QuotedJavaRecCatchException {
+  // try {
+  private String quoted = "try {";
+}

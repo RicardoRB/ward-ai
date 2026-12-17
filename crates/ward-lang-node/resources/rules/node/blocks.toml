@@ -11,7 +11,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["statement"]
 parent = ["ifStatement"]
-text = '^(?!\{|if\()'
+not-shape = [
+  "(statement block)",
+  "(statement ifStatement)",
+]
 message = "if branch needs braces around its statement"
 '''
 
@@ -26,7 +29,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["statement"]
 parent = ["ifStatement"]
-text = '^(?!\{|if\()'
+not-shape = [
+  "(statement block)",
+  "(statement ifStatement)",
+]
 message = "if branch needs braces around its statement"
 '''
 
@@ -40,8 +46,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["block"]
+without-child = ["comment"]
 parent = ["catchProduction"]
-text = '^\{\}$'
+shape = [
+  "(block '{' '}')",
+]
 message = "empty catch block; handle or rethrow the error"
 '''
 
@@ -55,7 +64,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["block"]
+without-child = ["comment"]
 parent = ["catchProduction"]
-text = '^\{\}$'
+shape = [
+  "(block '{' '}')",
+]
 message = "empty catch block; handle or rethrow the error"
 '''

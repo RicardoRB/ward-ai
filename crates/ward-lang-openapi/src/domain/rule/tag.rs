@@ -59,7 +59,9 @@ pub(super) fn alphabetical(document: &OpenApiDocument) -> Vec<OpenApiFinding> {
     }
 }
 
-/// A comparison like `Collator.getInstance(Locale.ENGLISH)`: letters ignore case and accents first,
+/// A comparison like `Collator.getInstance(Locale.ENGLISH)`.
+///
+/// Letters ignore case and accents first,
 /// spaces and punctuation sort before digits and digits before letters, then the accents decide,
 /// and a lower case letter sorts before the same upper case one.
 ///

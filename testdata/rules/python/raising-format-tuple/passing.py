@@ -10,3 +10,5 @@ class Err(Exception):
 
 def lookup(bit):
     raise Err("Failed lookup for key [%s]", (bit,))
+# raise ValueError("bad value %s", value)
+_quoted = 'raise ValueError("bad value %s", value)'

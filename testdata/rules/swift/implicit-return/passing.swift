@@ -54,3 +54,11 @@ protocol Shape {
   var area: Double { get }
   func scale() -> Double
 }
+struct Failable {
+    init?(string: String) { return nil }
+}
+struct Initializers {
+    init() {
+        return
+    }
+}

@@ -1,0 +1,38 @@
+# Rules of the SpotBugs 4.10 rows on unsafe code and on locks that untrusted code can reach. They are
+# written from the public descriptions of the rows and the CERT guidance they cite (LCK00-J, LCK04-J).
+
+[[rules]]
+id = "ward:java/uns-unsafe-call"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "unsafe-class-use"
+message = "Unsafe skips the checks of the JVM; use VarHandle or the foreign function and memory API"
+'''
+
+[[rules]]
+id = "ward:java/uso-unsafe-object-synchronization"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "unsafe-lock-object"
+message = "synchronized on '{value}', a lock that other code can reach; lock a private final object"
+'''
+
+[[rules]]
+id = "ward:java/usbc-unsafe-synchronization-with-backing-collection"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "unsafe-view-lock"
+message = "synchronized on a view of '{value}', which other code can reach; lock the backing collection itself"
+'''

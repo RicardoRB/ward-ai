@@ -37,7 +37,8 @@ impl CognitiveComplexityCheck {
             return 1;
         }
         if self.chaining.contains(&child.kind) {
-            return usize::from(!self.continues_chain(children, i));
+            // An `else` that belongs to no counted structure, as that of a `when` entry, chains nothing.
+            return usize::from(self.holds_structure(node) && !self.continues_chain(children, i));
         }
         if child.children.is_empty() {
             return 0;

@@ -73,6 +73,7 @@ impl Refs {
     }
 
     /// A reader that also knows the given method type parameters, as `!!n`.
+    #[must_use]
     pub fn with_method_variables(&self, names: &[String]) -> Self {
         let mut all = self.variables.clone();
         for (at, name) in names.iter().enumerate() {
@@ -152,7 +153,7 @@ fn word_char(c: char) -> bool {
 /// The key without type arguments.
 fn erase(key: &str) -> String {
     let mut out = String::new();
-    let mut depth = 0usize;
+    let mut depth = 0_usize;
     for c in key.chars() {
         match c {
             '<' => depth += 1,
@@ -188,6 +189,7 @@ impl Modifiers {
     }
 
     /// The modifiers of an accessor: the accessibility it writes replaces the property's.
+    #[must_use]
     pub fn with_accessor(&self, accessor: &SyntaxNode) -> Self {
         let written: BTreeSet<String> = children(accessor, "accessor_modifier")
             .map(text)

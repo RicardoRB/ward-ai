@@ -1,0 +1,77 @@
+# JavaScript counterparts of the AWS CDK security rules (aws-cdk-lib). Each reports a setting that is written explicitly in a call or new expression; an absent setting is never reported.
+
+[[rules]]
+id = "ward:javascript/cdk-public-bucket"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' (| #Bucket (singleExpression _ '.' #Bucket)) (arguments '(' .. (argument (^ (| (propertyAssignment #publicReadAccess ':' BooleanLiteral/^true$/) (propertyAssignment #accessControl ':' (singleExpression (| #BucketAccessControl (singleExpression _ '.' #BucketAccessControl)) '.' #PUBLIC_READ|PUBLIC_READ_WRITE))))) .. ')'))",
+  "(singleExpression 'new' (| #BlockPublicAccess (singleExpression _ '.' #BlockPublicAccess)) (arguments '(' .. (argument (^ (propertyAssignment #blockPublicAcls|blockPublicPolicy|ignorePublicAcls|restrictPublicBuckets ':' BooleanLiteral/^false$/))) .. ')'))",
+  "(singleExpression (singleExpression _ '.' #grantPublicAccess) arguments)",
+]
+message = "this bucket is open to anyone on the internet; keep public access blocked and grant access to named principals"
+'''
+
+
+[[rules]]
+id = "ward:javascript/cdk-unencrypted-storage"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' (| #Bucket (singleExpression _ '.' #Bucket)) (arguments '(' .. (argument (^ (propertyAssignment #encryption ':' (singleExpression (| #BucketEncryption|QueueEncryption (singleExpression _ '.' #BucketEncryption|QueueEncryption)) '.' #UNENCRYPTED)))) .. ')'))",
+  "(singleExpression 'new' (| #Queue (singleExpression _ '.' #Queue)) (arguments '(' .. (argument (^ (propertyAssignment #encryption ':' (singleExpression (| #BucketEncryption|QueueEncryption (singleExpression _ '.' #BucketEncryption|QueueEncryption)) '.' #UNENCRYPTED)))) .. ')'))",
+  "(singleExpression 'new' (| #Volume (singleExpression _ '.' #Volume)) (arguments '(' .. (argument (^ (propertyAssignment #encrypted ':' BooleanLiteral/^false$/))) .. ')'))",
+  "(singleExpression 'new' (| #DatabaseInstance (singleExpression _ '.' #DatabaseInstance)) (arguments '(' .. (argument (^ (propertyAssignment #storageEncrypted ':' BooleanLiteral/^false$/))) .. ')'))",
+  "(singleExpression 'new' (| #DatabaseInstanceReadReplica (singleExpression _ '.' #DatabaseInstanceReadReplica)) (arguments '(' .. (argument (^ (propertyAssignment #storageEncrypted ':' BooleanLiteral/^false$/))) .. ')'))",
+  "(singleExpression 'new' (| #DatabaseCluster (singleExpression _ '.' #DatabaseCluster)) (arguments '(' .. (argument (^ (propertyAssignment #storageEncrypted ':' BooleanLiteral/^false$/))) .. ')'))",
+  "(singleExpression (singleExpression (| #BlockDeviceVolume (singleExpression _ '.' #BlockDeviceVolume)) '.' #ebs) (arguments '(' .. (argument (^ (propertyAssignment #encrypted ':' BooleanLiteral/^false$/))) .. ')'))",
+]
+message = "this storage is created with encryption switched off; leave encryption on or name a KMS key"
+'''
+
+
+[[rules]]
+id = "ward:javascript/cdk-open-security-group"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #addIngressRule) (arguments '(' (argument (| (singleExpression (singleExpression (| #Peer (singleExpression _ '.' #Peer)) '.' #anyIpv4|anyIpv6) (arguments '(' ')')) (singleExpression (singleExpression (| #Peer (singleExpression _ '.' #Peer)) '.' #ipv4) (arguments '(' (argument StringLiteral/^[\"'`]0\\.0\\.0\\.0\\/0[\"'`]$/) ')')) (singleExpression (singleExpression (| #Peer (singleExpression _ '.' #Peer)) '.' #ipv6) (arguments '(' (argument StringLiteral/^[\"'`]::\\/0[\"'`]$/) ')')))) .. ')'))",
+  "(singleExpression (singleExpression _ '.' #allowFromAnyIpv4|allowDefaultPortFromAnyIpv4) arguments)",
+]
+message = "this rule lets the whole internet connect; limit the source to a known address range or security group"
+'''
+
+
+[[rules]]
+id = "ward:javascript/cdk-wildcard-iam-policy"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' (| #PolicyStatement (singleExpression _ '.' #PolicyStatement)) (arguments '(' .. (argument (& (^ (propertyAssignment #actions ':' (arrayLiteral '[' (^ StringLiteral/^[\"']\\*[\"']$/) ']'))) (^ (propertyAssignment #resources ':' (arrayLiteral '[' (^ StringLiteral/^[\"']\\*[\"']$/) ']'))) (! (^ (propertyAssignment #effect ':' (singleExpression _ '.' #DENY)))))) .. ')'))",
+]
+message = "this statement allows every action on every resource; list the actions and resources it needs"
+'''

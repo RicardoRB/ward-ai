@@ -13,4 +13,6 @@ class Square {
   boolean equals(Square other) {
     return true;
   }
+  String wardText126 = "abstract class A { boolean equals(A other) { return true; } }";
+  // abstract class A { boolean equals(A other) { return true; } }
 }

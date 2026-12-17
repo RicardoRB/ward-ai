@@ -116,7 +116,6 @@ const GRAMMAR_GAPS: &[(&str, &str)] = &[
         "typescript/import-equals-forms.ts",
         "`export import x = require(...)`",
     ),
-    ("typescript/variance.ts", "`in out T` type parameters"),
 ];
 
 #[test]
@@ -258,4 +257,10 @@ fn the_sources_of_a_golden_folder_give_their_trees() {
     report.sort();
     fs::write(dir.join("report.txt"), report.join("\n\n")).unwrap();
     eprintln!("{same}/{total} identical");
+}
+
+#[test]
+fn an_import_equals_declaration_gives_the_import_equals_node() {
+    let dumped = tree("m.ts", "import fs = require(\"fs\");\n").expect("parsed");
+    assert!(dumped.contains("importEqualsDeclaration") && dumped.contains("'require'"), "{dumped}");
 }

@@ -1,6 +1,13 @@
 {
-  "3:5": { "call": { "declaring": { "name": "java.util.regex.Pattern" }, "name": "compile", "params": [{ "name": "java.lang.String" }], "returns": { "name": "java.util.regex.Pattern" } } },
-  "4:5": { "call": { "declaring": { "name": "java.lang.String" }, "name": "split", "params": [{ "name": "java.lang.String" }], "returns": { "name": "java.lang.String", "array": 1 } } },
-  "5:12": { "call": { "declaring": { "name": "java.lang.String" }, "name": "split", "params": [{ "name": "java.lang.String" }], "returns": { "name": "java.lang.String", "array": 1 } } },
-  "20:12": { "call": { "declaring": { "name": "Encoder" }, "name": "matches", "params": [{ "name": "java.lang.String" }, { "name": "java.lang.String" }], "returns": { "name": "boolean", "primitive": true } } }
+  "3:5": {"call": {"declaring": {"name": "java.util.regex.Pattern"}, "name": "compile", "params": [{"name": "java.lang.String"}], "returns": {"name": "java.util.regex.Pattern"}}},
+  "4:5": {"call": {"declaring": {"name": "java.lang.String"}, "name": "split", "params": [{"name": "java.lang.String"}], "returns": {"name": "java.lang.String", "array": 1}}},
+  "5:12": {"call": {"declaring": {"name": "java.lang.String"}, "name": "split", "params": [{"name": "java.lang.String"}], "returns": {"name": "java.lang.String", "array": 1}}},
+  "20:12": {"call": {"declaring": {"name": "Encoder"}, "name": "matches", "params": [{"name": "java.lang.String"}, {"name": "java.lang.String"}], "returns": {"name": "boolean", "primitive": true}}},
+  "26:5": {"call": {"declaring": {"name": "java.util.regex.Pattern"}, "name": "compile", "params": [{"name": "java.lang.String"}, {"name": "int", "primitive": true}], "returns": {"name": "java.util.regex.Pattern"}}},
+  "27:5": {"call": {"declaring": {"name": "java.util.regex.Pattern"}, "name": "compile", "params": [{"name": "java.lang.String"}, {"name": "int", "primitive": true}], "returns": {"name": "java.util.regex.Pattern"}}},
+  "28:12": {"call": {"declaring": {"name": "java.util.regex.Pattern"}, "name": "compile", "params": [{"name": "java.lang.String"}], "returns": {"name": "java.util.regex.Pattern"}}},
+  "11:5": {"call": {"declaring": {"name": "java.util.regex.Pattern"}, "name": "compile", "params": [{"name": "java.lang.String"}], "returns": {"name": "java.util.regex.Pattern"}}},
+  "12:5": {"call": {"declaring": {"name": "java.util.regex.Pattern"}, "name": "compile", "params": [{"name": "java.lang.String"}], "returns": {"name": "java.util.regex.Pattern"}}},
+  "13:5": {"call": {"declaring": {"name": "java.util.regex.Pattern"}, "name": "compile", "params": [{"name": "java.lang.String"}], "returns": {"name": "java.util.regex.Pattern"}}},
+  "14:12": {"call": {"declaring": {"name": "java.util.regex.Pattern"}, "name": "compile", "params": [{"name": "java.lang.String"}], "returns": {"name": "java.util.regex.Pattern"}}}
 }

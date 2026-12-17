@@ -1,10 +1,10 @@
 //! The `for-loop-can-be-foreach` check: a counting loop whose index only reads elements.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::support::all_descendants;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
 
 const ITERABLES: [&str; 3] = [
@@ -19,15 +19,14 @@ const EXPRESSION: &str = "expression";
 /// Reports a loop `for (int i = 0; i < c.size(); i++)` that only reads `c.get(i)` or `c[i]`.
 pub struct ForeachCheck {
     message: String,
-    bound: JavaRegex,
+    bound: Builtin,
 }
 
 impl ForeachCheck {
     /// The check; `{value}` in the message is the collection.
     #[must_use]
     pub fn new(message: String) -> Self {
-        let bound = JavaRegex::new("^([A-Za-z_]\\w*)<([A-Za-z_][\\w.]*)(\\.size\\(\\)|\\.length)$")
-            .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+        let bound = Builtin::new("^([A-Za-z_]\\w*)<([A-Za-z_][\\w.]*)(\\.size\\(\\)|\\.length)$");
         Self { message, bound }
     }
 
@@ -93,8 +92,7 @@ fn index_name(init: &SyntaxNode) -> String {
 
 fn counts_up_from_zero(parts: &[&SyntaxNode], index: &str) -> bool {
     let update = text(parts[2]);
-    let init = JavaRegex::new(&format!("[\\w.]*\\Q{index}\\E=0"))
-        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    let init = Builtin::new(&format!("[\\w.]*\\Q{index}\\E=0"));
     !index.is_empty()
         && init.is_whole_match(&text(parts[0]))
         && (update == format!("{index}++") || update == format!("++{index}"))
@@ -111,12 +109,14 @@ fn only_reads(
         .into_iter()
         .filter(|n| n.kind == "identifier" && text(n) == index)
         .count();
-    let reads = JavaRegex::new(&format!(
+    let reads = Builtin::new(&format!(
         "(?<![\\w.])\\Q{collection}\\E(\\[\\Q{index}\\E\\]|\\.get\\(\\Q{index}\\E\\)){ASSIGNED}"
-    ))
-    .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
-    let allowed = reads.captures_all(&text(body)).len();
-    allowed > 0 && allowed == named && (array || iterable(body, collection, types))
+    ));
+    let written = text(body);
+    let allowed = reads.captures_all(&written).len();
+    // An array element at another index, such as a compaction `a[n++] = a[i]`, is not a read of the element.
+    let other_index = array && written.matches(&format!("{collection}[")).count() != allowed;
+    allowed > 0 && allowed == named && !other_index && (array || iterable(body, collection, types))
 }
 
 fn iterable(body: &SyntaxNode, collection: &str, types: Option<&UnitTypeFacts>) -> bool {

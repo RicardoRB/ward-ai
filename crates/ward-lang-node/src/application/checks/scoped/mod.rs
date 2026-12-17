@@ -1,13 +1,18 @@
 //! The factories of the scoped checks.
 
+use crate::domain::checks::scoped::block_var::BlockScopedVarCheck;
 use crate::domain::checks::scoped::distance::VariableDistanceCheck;
 use crate::domain::checks::scoped::hidden_field::HiddenFieldCheck;
+use crate::domain::checks::scoped::imports_shadows::{ShadowCheck, UnusedImportsCheck};
+use crate::domain::checks::scoped::localize::LocalizeMetadataCheck;
+use crate::domain::checks::scoped::loop_condition::UnmodifiedLoopConditionCheck;
 use crate::domain::checks::scoped::names::{
     LabelVarCheck, NamespaceAccessCheck, UnassignedVarsCheck, UnusedParameterCheck,
 };
 use crate::domain::checks::scoped::prefer_const::PreferConstCheck;
 use crate::domain::checks::scoped::redeclare::{RedeclareCheck, RedeclareOptions};
 use crate::domain::checks::scoped::support::{Scoped, ViewedCheck};
+use crate::domain::checks::scoped::test_names::ConsistentTestNameCheck;
 use crate::domain::checks::scoped::type_only::{TypeOnlyExportCheck, TypeOnlyImportCheck};
 use crate::domain::checks::scoped::use_before_define::{
     DefineKinds, DefineTypes, UseBeforeDefineCheck,
@@ -99,6 +104,30 @@ fn variable_distance(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 /// The checks of this family by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
+        (
+            "node-unused-imports".to_owned(),
+            message_only(UnusedImportsCheck::new),
+        ),
+        (
+            "node-no-unmodified-loop-condition".to_owned(),
+            message_only(UnmodifiedLoopConditionCheck::new),
+        ),
+        (
+            "node-require-localize-metadata".to_owned(),
+            message_only(LocalizeMetadataCheck::new),
+        ),
+        (
+            "node-use-consistent-test-it".to_owned(),
+            message_only(ConsistentTestNameCheck::new),
+        ),
+        (
+            "node-block-scoped-var".to_owned(),
+            message_only(BlockScopedVarCheck::new),
+        ),
+        (
+            "node-no-shadow".to_owned(),
+            message_only(ShadowCheck::new),
+        ),
         (
             "node-prefer-const".to_owned(),
             CheckFactory::new(prefer_const),

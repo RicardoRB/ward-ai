@@ -1,0 +1,290 @@
+# C# rules for the .NET code-quality analyzers (CA) read from the type facts of the project: library
+# types and calls that resolve, the members and ancestors of the types it declares, and the `#:`
+# directives of a file-based program. They report nothing where a type is unknown. Written from
+# scratch from the .NET documentation of each rule.
+
+[[rules]]
+id = "ward:csharp/dispose-without-suppress-finalize"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "dispose-without-suppress-finalize"
+message = "the public Dispose() of this class does not call GC.SuppressFinalize, so a finalizer or a derived class's finalizer still runs after the object is disposed"
+'''
+
+[[rules]]
+id = "ward:csharp/generic-list-exposed"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "generic-list-exposed"
+message = "a public or protected member exposes List<T> in its signature; expose a Collection<T>, a ReadOnlyCollection<T> or an interface so the implementation can change"
+'''
+
+[[rules]]
+id = "ward:csharp/sync-call-in-async-method"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "sync-call-in-async-method"
+message = "an async method calls a blocking member that has an asynchronous counterpart; await the asynchronous one instead"
+'''
+
+[[rules]]
+id = "ward:csharp/cast-or-of-type-incompatible"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "cast-or-of-type-incompatible"
+message = "the sequence holds one primitive type and the call asks for another; no such conversion applies to boxed values, so Cast throws and OfType returns an empty sequence"
+'''
+
+[[rules]]
+id = "ward:csharp/non-generic-event-handler-delegate"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "non-generic-event-handler-delegate"
+message = "this delegate has the shape of an event handler; use EventHandler<TEventArgs> instead of declaring a new delegate type"
+'''
+
+[[rules]]
+id = "ward:csharp/max-response-headers-length"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "max-response-headers-length"
+message = "MaxResponseHeadersLength is measured in kilobytes, not bytes; a value above 128 is probably a byte count"
+'''
+
+[[rules]]
+id = "ward:csharp/file-program-directive-whitespace"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "file-program-directive-whitespace"
+message = "this directive value of a file-based program contains whitespace that is not quoted; wrap the value in double quotes"
+'''
+
+[[rules]]
+id = "ward:csharp/file-program-shebang-missing"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "file-program-shebang-missing"
+message = "this file-based program includes other files but does not start with a #! line, so tools cannot tell it from the files it includes"
+'''
+
+[[rules]]
+id = "ward:csharp/disposable-lost-before-dispose"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "disposable-lost-before-dispose"
+message = "this object is never disposed, or a return or throw before its Dispose call can skip it; wrap it in a using"
+'''
+
+[[rules]]
+id = "ward:csharp/disposable-passed-to-unawaited-task"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "disposable-passed-to-unawaited-task"
+message = "this call starts a task that nothing awaits while it holds a using variable; the using can dispose the object before the task is done"
+'''
+
+[[rules]]
+id = "ward:csharp/multiple-enumeration"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "multiple-enumeration"
+message = "this sequence is walked more than once on one path; each walk runs the query again, so materialize it once with ToList or ToArray"
+'''
+
+[[rules]]
+id = "ward:csharp/public-argument-not-validated"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "public-argument-not-validated"
+message = "this parameter of a visible method is used before anything checks it for null; validate it first, for example with ArgumentNullException.ThrowIfNull"
+'''
+
+[[rules]]
+id = "ward:csharp/dead-conditional-code"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "dead-conditional-code"
+message = "this null check always has the same answer, since the value was created here or an earlier check already returned or threw on null; remove it"
+'''
+
+[[rules]]
+id = "ward:csharp/concrete-type-preferred"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "concrete-type-preferred"
+message = "this variable is declared as an interface but always holds one class created here; declare it with the class so calls are not dispatched through the interface"
+'''
+
+[[rules]]
+id = "ward:csharp/value-task-misuse"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "value-task-misuse"
+message = "a ValueTask must be awaited once, straight from the call; do not drop it, block on its result, or await a stored one twice"
+'''
+
+[[rules]]
+id = "ward:csharp/task-delay-not-cancelled-after-when-any"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "task-delay-not-cancelled-after-when-any"
+message = "this race includes a Task.Delay with no cancellation token, so its timer keeps running after another task wins; pass a token and cancel it"
+'''
+
+[[rules]]
+id = "ward:csharp/int-ptr-operator-behavior-change"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "int-ptr-operator-behavior-change"
+message = "IntPtr and UIntPtr have built-in operators since .NET 7, so this expression now throws on overflow in a checked context, or no longer throws in an unchecked one; use nint or nuint, or wrap it in the checked or unchecked context that keeps the old result"
+'''
+
+[[rules]]
+id = "ward:csharp/memory-manager-finalizer"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "memory-manager-finalizer"
+message = "a MemoryManager hands out spans of its memory, and a finalizer can free that memory while a span is still in use; remove the finalizer and release the memory in Dispose"
+'''
+
+[[rules]]
+id = "ward:csharp/search-values-not-cached"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "search-values-not-cached"
+message = "this search of a span for a fixed set of more than five values builds its lookup on each call; create the set once with SearchValues.Create in a static readonly field and pass that"
+'''
+
+[[rules]]
+id = "ward:csharp/span-instead-of-readonly-span"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "csharp-typed"
+rule = "span-instead-of-readonly-span"
+message = "this parameter only reads the data it points to; declare it as ReadOnlySpan<T> or ReadOnlyMemory<T> so callers can pass data they must not change"
+'''
+
+[[rules]]
+id = "ward:csharp/string-comparison-kind"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "csharp-typed"
+rule = "string-comparison-kind"
+message = "this string comparison does not state how to compare: pass StringComparison.Ordinal or OrdinalIgnoreCase, or the culture comparison the text needs, and do not use an invariant-culture comparison for equality"
+'''
+
+[[rules]]
+id = "ward:csharp/uri-argument-passed-as-string"
+language = "csharp"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "csharp-typed"
+rule = "uri-argument-passed-as-string"
+message = "this request method has an overload that takes a Uri, and the address is passed as a string that is parsed again at the call; build a Uri once and pass it"
+'''

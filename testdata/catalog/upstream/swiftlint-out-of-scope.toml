@@ -52,3 +52,10 @@ reason = "run configuration of SwiftLint, not a rule"
 rules = [
   "warning_threshold",
 ]
+
+[[group]]
+reason = "the check reads a header or a list of cases that a project supplies in its own configuration, and Ward has no default that applies to Swift code"
+rules = [
+  "file_header",
+  "required_enum_case",
+]

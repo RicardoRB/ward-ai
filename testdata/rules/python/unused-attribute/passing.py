@@ -15,3 +15,10 @@ import configparser
 
 parser = configparser.ConfigParser()
 parser.optionxform = str
+
+
+class Level(int):
+    def __new__(cls, value):
+        obj = int.__new__(cls, value)
+        obj._value_ = value
+        return obj

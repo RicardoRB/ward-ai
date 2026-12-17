@@ -1,0 +1,119 @@
+# Rust rules that read comments and doc comments. A comment is one token of kind `comment`, so a shape sees its
+# characters only there and never in a string literal with the same characters. A doc comment that may hold a code
+# example is read by line, and the tree does not say whether the line is inside a code fence, so those rules report
+# with low certainty.
+
+[[rules]]
+id = "ward:rust/four-forward-slashes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comment"]
+shape = [
+  "comment/^\\/\\/\\/\\/(?:[^\\/]|$)/",
+]
+message = "four slashes start an ordinary comment, so the item below it gets no documentation; use three"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-doc-comments"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comment"]
+shape = [
+  "comment/^\\/\\/\\/!/",
+]
+message = "three slashes and a bang document the next item; write two slashes and a bang for the enclosing item"
+'''
+
+[[rules]]
+id = "ward:rust/tabs-in-doc-comments"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comment"]
+shape = [
+  "comment/^\\/\\/(?:\\/(?!\\/)|!).*\\t/",
+]
+message = "a tab in a doc comment renders at a width the reader does not control; use spaces"
+'''
+
+[[rules]]
+id = "ward:rust/doc-link-with-quotes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comment"]
+shape = [
+  "comment/^\\/\\/(?:\\/[^\\/]|!).*\\['[^'\\]]+'\\]/",
+]
+certainty = "low"
+message = "a link written with single quotes is not a link; put the item name in backticks"
+'''
+
+[[rules]]
+id = "ward:rust/needless-doctest-main"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comment"]
+shape = [
+  "comment/^\\/\\/[\\/!][ \\t]*fn[ \\t]+main[ \\t]*\\([ \\t]*\\)/",
+]
+certainty = "low"
+message = "a documentation example is wrapped in a main function on its own; leave the wrapper out"
+'''
+
+[[rules]]
+id = "ward:rust/test-attr-in-doctest"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comment"]
+shape = [
+  "comment/^\\/\\/[\\/!][ \\t]*#\\[test\\]/",
+]
+certainty = "low"
+message = "a test attribute in a documentation example makes the example compile as a test that never runs"
+'''
+
+[[rules]]
+id = "ward:rust/text-direction-codepoint-in-comment"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comment"]
+shape = [
+  "comment/[\u202a-\u202e\u2066-\u2069]/",
+]
+message = "the comment holds a text direction control character that can hide the real code"
+'''

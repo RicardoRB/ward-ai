@@ -31,6 +31,7 @@ use ward_lang_node::infrastructure::support::{javascript_support, typescript_sup
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::application::checks::kotlin_taint::kotlin_spec_source;
 use ward_lang_jvm::domain::flow::KotlinControlFlow;
+use super::csharp_types::CSharpTypeFactsAdapters;
 use super::jvm_types::JvmTypeFactsAdapters;
 use ward_lang_jvm::domain::kotlin_scopes::KotlinScopes;
 use ward_lang_jvm::infrastructure::builtins::KotlinBuiltins;
@@ -161,7 +162,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
         frontends: vec![
             support(AnalysisLanguage::Python, Arc::new(PythonFrontend))
                 .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins))))
-                .with_flow(Arc::new(PythonControlFlow))
+                .with_flow(Arc::new(PythonControlFlow::default()))
                 .with_capabilities([RuleCapability::Symbols, RuleCapability::Taint])
                 .with_manifests(PYTHON_TEMPLATES.map(str::to_owned)),
             support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),
@@ -192,7 +193,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             Box::new(RustDependencyAdapters),
             Box::new(NodeDependencyAdapters),
         ],
-        type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters)],
+        type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters), Box::new(CSharpTypeFactsAdapters)],
         caches: Box::new(FileAnalysisCaches),
         version: cache_version(std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok())),
     }
@@ -226,7 +227,26 @@ mod tests {
         let toolkit = bundled_toolkit();
         assert!(toolkit.catalog_errors.is_empty(), "{:?}", toolkit.catalog_errors);
         assert_eq!(providers().iter().filter(|provider| provider.name() == CORE).count(), 1);
-        assert!(CheckRegistry::new(providers()).is_ok());
+        CheckRegistry::new(providers()).expect("the providers register no name twice");
+    }
+
+    #[test]
+    fn a_bundled_rule_that_reads_facts_has_the_types_capability() {
+        use ward_analysis_engine::domain::rule::{CompiledRule, RuleMatcher};
+        let toolkit = bundled_toolkit();
+        let mut errors = Vec::new();
+        let matcher = NodeRuleMatcher::new(Arc::new(DeclarativeRuleMatcher::with_modifiers(CheckRegistry::new(providers()).expect("registry"), Arc::new(modifiers(&mut errors)))));
+        assert!(errors.is_empty(), "{errors:?}");
+        let mislabelled: Vec<&str> = toolkit
+            .catalog
+            .iter()
+            .filter(|rule| rule.capability() != RuleCapability::Types)
+            .filter(|rule| matcher.compile(rule).is_ok_and(|compiled: Box<dyn CompiledRule>| !compiled.needs().is_none()))
+            .map(RuleDefinition::id)
+            .collect();
+        let reads = toolkit.catalog.iter().filter(|rule| rule.capability() == RuleCapability::Types).filter(|rule| matcher.compile(rule).is_ok_and(|compiled: Box<dyn CompiledRule>| !compiled.needs().is_none())).count();
+        assert!(reads > 100, "the compiled rules are read: {reads}");
+        assert!(mislabelled.is_empty(), "the gate gives facts only to languages with a Types rule: {mislabelled:?}");
     }
 
     #[test]

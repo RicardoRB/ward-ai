@@ -19,8 +19,8 @@ pub fn implicit_return(root: &SyntaxNode) -> Vec<Span> {
 fn sole_returns(node: &SyntaxNode, found: &mut Vec<Span>) {
     let statements = match node.kind.as_str() {
         "closure_expression" => child(node, "statements"),
+        // An initializer is left out: it cannot return an expression implicitly, and `return nil` fails it.
         "function_body"
-        | "initializer_body"
         | "getter_clause"
         | "variable_declaration"
         | "subscript_declaration" => {

@@ -50,7 +50,7 @@ id = "ward:java/system-exit-outside-main"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "enclosing-method"
@@ -97,7 +97,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^try\{(?:.*;)?(?:Assert\.)?fail\([^;]*\);\}catch\((?:final)?(?:java\.lang\.)?Throwable\w+\)'
+shape = [
+  "(statement 'try' (block '{' .. (statement (expression (| (methodCall #fail (arguments ..)) (expression #Assert '.' (methodCall #fail (arguments ..))))) ';') '}') (catchClause 'catch' '(' .. (catchType (| #Throwable (qualifiedName #java '.' #lang '.' #Throwable))) _ ')' _) ..)",
+]
 message = "fail() throws an AssertionError that this catch of Throwable swallows; catch a narrower type or use assertThrows"
 '''
 
@@ -106,12 +108,14 @@ id = "ward:java/unicode-in-code"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
-text = '[^\x00-\x7F]'
+shape = [
+  "(identifier IDENTIFIER/[^\\x00-\\x7F]/)",
+]
 message = "identifier uses a non-ASCII character; use ASCII letters and digits"
 '''
 
@@ -120,12 +124,14 @@ id = "ward:java/unused-anonymous-class"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '(?s)^new[\w.<>,?]+\([^;]*\)\{(?!\{).*\};?$'
+shape = [
+  "(statement (expression 'new' (creator _ (classCreatorRest (arguments ..) (& (classBody ..) (! (classBody '{' (block ..) ..)))))) ';')",
+]
 message = "an anonymous class instance is created and dropped; use it or remove it"
 '''
 
@@ -139,6 +145,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^android\.R\.string\.(?:yes|no)$'
+shape = [
+  "(expression (expression (expression #android '.' #R) '.' #string) '.' #yes|no)",
+]
 message = "android.R.string.yes and android.R.string.no show the labels OK and Cancel; use your own string resources"
 '''

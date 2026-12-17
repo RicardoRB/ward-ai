@@ -24,4 +24,6 @@ class Sample {
   String again(Future<String> f, Duration d) throws Exception {
     return f.get(d.toSeconds(), TimeUnit.SECONDS);
   }
+  String wardText118 = "wait(d.toMillis(), TimeUnit.SECONDS)";
+  // wait(d.toMillis(), TimeUnit.SECONDS);
 }

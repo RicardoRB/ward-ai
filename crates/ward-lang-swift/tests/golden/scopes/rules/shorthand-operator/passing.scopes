@@ -1,5 +1,6 @@
 module
   function run @1:6
+  constant ward1032_0 @7:5
   function @1:1
     block @1:12
       variable count @2:9
@@ -9,3 +10,4 @@ references
   3:5 count write -> block variable count @2:9
   4:5 print read -> unresolved
   4:11 count read -> block variable count @2:9
+  7:5 ward1032_0 write -> module constant ward1032_0 @7:5

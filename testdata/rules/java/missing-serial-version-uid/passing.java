@@ -6,3 +6,8 @@ class Session implements java.io.Serializable {
 class SerializableFieldCheck implements Runnable {
   public void run() {}
 }
+
+final class QuotedJavaMissingSerialVersionUid {
+  // class Session implements java.io.Serializable {
+  private String quoted = "class Session implements java.io.Serializable {";
+}

@@ -1,6 +1,10 @@
 module
   function notReady @2:6
+  constant ward1032_0 @6:5
+  constant ward1032Block @12:5
   function @1:1
     block @2:17
 references
   3:5 fatalError read -> unresolved
+  6:5 ward1032_0 write -> module constant ward1032_0 @6:5
+  12:5 ward1032Block write -> module constant ward1032Block @12:5

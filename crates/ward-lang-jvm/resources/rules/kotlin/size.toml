@@ -44,6 +44,7 @@ body = '''
 check = "descendant-count"
 kinds = ["functionValueParameters"]
 counted = ["functionValueParameter"]
+exempt-modifiers = ["actual", "external"]
 max = 5
 message = "method declares {value} parameters; the limit is {max}"
 '''
@@ -60,6 +61,7 @@ body = '''
 check = "descendant-count"
 kinds = ["functionDeclaration"]
 counted = ["ifExpression", "whenEntry", "forStatement", "whileStatement", "doWhileStatement", "catchBlock", "'&&'", "'||'"]
+except-first-child = { whenEntry = "'else'" }
 base = 1
 max = 10
 message = "cyclomatic complexity is {value}; the limit is {max}"

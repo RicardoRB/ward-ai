@@ -29,3 +29,5 @@
 
 
 throw new Error('x');
+
+throw new ChildFailure("x");

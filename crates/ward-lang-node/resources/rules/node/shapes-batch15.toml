@@ -1,0 +1,53 @@
+# Rules of epic #1092 (batch 15) for TypeScript and JavaScript: script-scope declarations.
+
+[[rules]]
+id = "ward:typescript/no-implicit-globals"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElement"]
+parent = ["sourceElements"]
+parent-path = "sourceElements>program"
+shape = [
+  "(sourceElement (statement (variableStatement (varModifier 'var') ..)))",
+  "(sourceElement (statement (variableStatement (variableDeclarationList (varModifier 'var') ..) ..)))",
+  "(sourceElement (statement (functionDeclaration 'function' ..)))",
+]
+not-root-shape = [
+  "(^ importStatement)",
+  "(^ exportStatement)",
+  "(^ (singleExpression #require (arguments ..)))",
+  "(^ (singleExpression #module|exports))",
+]
+message = "this top-level declaration becomes a global in a script file; wrap it in a function or make the file a module"
+'''
+
+[[rules]]
+id = "ward:javascript/no-implicit-globals"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["sourceElement"]
+parent = ["sourceElements"]
+parent-path = "sourceElements>program"
+shape = [
+  "(sourceElement (statement (variableStatement (varModifier 'var') ..)))",
+  "(sourceElement (statement (variableStatement (variableDeclarationList (varModifier 'var') ..) ..)))",
+  "(sourceElement (statement (functionDeclaration 'function' ..)))",
+]
+not-root-shape = [
+  "(^ importStatement)",
+  "(^ exportStatement)",
+  "(^ (singleExpression #require (arguments ..)))",
+  "(^ (singleExpression #module|exports))",
+]
+message = "this top-level declaration becomes a global in a script file; wrap it in a function or make the file a module"
+'''

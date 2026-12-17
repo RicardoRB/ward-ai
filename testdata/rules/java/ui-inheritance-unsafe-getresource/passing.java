@@ -4,3 +4,8 @@ final class Sample {
     return resource;
   }
 }
+
+final class QuotedJavaUiInheritanceUnsafeGetresource {
+  // Object resource = getClass().getResource("a.txt");
+  private String quoted = "Object resource = getClass().getResource(\"a.txt\");";
+}

@@ -15,3 +15,8 @@ final class Check {
     return "||" + '&' + "&&";
   }
 }
+
+final class QuotedJavaRpCRepeatedConditionalTest {
+  // return a == b || a == b;
+  private String quoted = "return a == b || a == b;";
+}

@@ -118,3 +118,23 @@ fn a_comma_that_is_not_between_patterns_is_still_a_syntax_error() {
     let parsed = JavaFrontend.parse(&unit("class A {\n  int f(Object s) {\n    return switch (s) {\n      case Circle _, -> 1;\n      default -> 2;\n    };\n  }\n}\n"));
     assert_eq!(parsed.diagnostics.len(), 1);
 }
+
+#[test]
+fn a_lambda_of_var_parameters_has_a_var_parameter_list() {
+    let source = "class A { void f() { java.util.function.BiFunction<Integer, Integer, Integer> g = (var a, final var b) -> a; } }\n";
+    let parsed = JavaFrontend.parse(&unit(source));
+    assert!(parsed.diagnostics.is_empty());
+    let mut tree = String::new();
+    dump(&parsed.tree, 0, &mut tree);
+    assert!(tree.contains("lambdaLVTIList") && tree.contains("lambdaLVTIParameter"), "{tree}");
+}
+
+#[test]
+fn a_receiver_parameter_and_a_varargs_with_annotations_have_their_own_nodes() {
+    let source = "class A { void f(A this, String @Ann ... rest) {} int g(final int[] a[]) { return 0; } }\n";
+    let parsed = JavaFrontend.parse(&unit(source));
+    assert!(parsed.diagnostics.is_empty());
+    let mut tree = String::new();
+    dump(&parsed.tree, 0, &mut tree);
+    assert!(tree.contains("receiverParameter") && tree.contains("variableDeclaratorId"), "{tree}");
+}

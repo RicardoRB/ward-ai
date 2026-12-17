@@ -22,7 +22,7 @@ pub(super) struct BodyLowering {
     pub(super) flow: ControlFlowBuilder,
     pub(super) accesses: Rc<Accesses>,
     sites: Rc<dyn FlowSites>,
-    guards: Guards,
+    pub(super) guards: Guards,
 }
 
 struct SharedSites(Rc<dyn FlowSites>);
@@ -198,11 +198,13 @@ impl BodyLowering {
         };
         self.condition(inner[CONDITION_INDEX], then_block, else_block);
         self.flow.move_to(then_block);
+        self.record_fixed(inner[CONDITION_INDEX], true);
         self.statement(inner[BODY_INDEX], None)?;
         self.flow
             .edge(self.flow.current(), after, FlowEdgeKind::Normal);
         if has_else {
             self.flow.move_to(else_block);
+            self.record_fixed(inner[CONDITION_INDEX], false);
             self.statement(inner[ELSE_BODY_INDEX], None)?;
             self.flow
                 .edge(self.flow.current(), after, FlowEdgeKind::Normal);
@@ -212,6 +214,17 @@ impl BodyLowering {
             self.record_guard(inner);
         }
         Ok(())
+    }
+
+    /// Writes clean the value that `condition` fixes to constants when it evaluates to `when`, at
+    /// the start of the branch that it leads to.
+    pub(super) fn record_fixed(&mut self, condition: &SyntaxNode, when: bool) {
+        let local = |name: &str| self.accesses.is_local(name);
+        let Some(name) = self.guards.fixed(condition, when, &local).filter(|n| local(n)) else {
+            return;
+        };
+        let clean = self.accesses.clean(&name, condition.span);
+        self.flow.record(clean, Vec::new());
     }
 
     fn record_guard(&mut self, inner: &[&SyntaxNode]) {

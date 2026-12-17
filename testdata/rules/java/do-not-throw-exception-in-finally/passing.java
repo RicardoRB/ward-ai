@@ -8,4 +8,6 @@ class Cleanup {
   }
 
   void run() {}
+  String wardText111 = "finally { throw new RuntimeException(); }";
+  // finally { throw new RuntimeException(); }
 }

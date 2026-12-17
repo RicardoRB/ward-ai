@@ -10,7 +10,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["propertyName"]
-text = '^(0[xXoObB]\w*|\d*_[\d_.]*|\d+n)$'
+shape = [
+  "(propertyName (| HexIntegerLiteral|OctalIntegerLiteral|OctalIntegerLiteral2|BinaryIntegerLiteral|BigHexIntegerLiteral|BigOctalIntegerLiteral|BigBinaryIntegerLiteral|BigDecimalIntegerLiteral DecimalLiteral/_/))",
+]
 message = "object key must be a base-10 number without underscores"
 '''
 
@@ -24,7 +26,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["propertyName"]
-text = '^(0[xXoObB]\w*|\d*_[\d_.]*|\d+n)$'
+shape = [
+  "(propertyName (| HexIntegerLiteral|OctalIntegerLiteral|OctalIntegerLiteral2|BinaryIntegerLiteral|BigHexIntegerLiteral|BigOctalIntegerLiteral|BigBinaryIntegerLiteral|BigDecimalIntegerLiteral DecimalLiteral/_/))",
+]
 message = "object key must be a base-10 number without underscores"
 '''
 
@@ -36,10 +40,14 @@ severity = "WARNING"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-# shortcut: node text has no whitespace, so members are matched as static<name>...; or static<name>{...}
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class[\w$]+(extends[\w.$]+)?\{(static[^{};]*(\{[^{}]*\}|;))+\}$'
+shape = [
+  "(classDeclaration 'class' _ .. (classTail '{' (+ (| (classElement 'static' ..) (classElement (propertyMemberDeclaration (propertyMemberBase .. 'static' ..) ..)))) '}'))",
+]
+not-shape = [
+  "(classDeclaration 'class' _ (classTail .. '{' (+ (classElement emptyStatement_)) '}'))",
+]
 message = "class has only static members; use a module with functions instead"
 '''
 
@@ -51,10 +59,14 @@ severity = "WARNING"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-# shortcut: node text has no whitespace, so members are matched as static<name>...; or static<name>{...}
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class[\w$]+(extends[\w.$]+)?\{(static[^{};]*(\{[^{}]*\}|;))+\}$'
+shape = [
+  "(classDeclaration 'class' _ (classTail .. '{' (+ (| (classElement #static ..) (classElement emptyStatement_))) '}'))",
+]
+not-shape = [
+  "(classDeclaration 'class' _ (classTail .. '{' (+ (classElement emptyStatement_)) '}'))",
+]
 message = "class has only static members; use a module with functions instead"
 '''
 
@@ -66,12 +78,16 @@ severity = "NOTE"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-# shortcut: node text has no whitespace; a block is kept when a let, const, class or function keyword prefixes any name in it
 check = "forbidden-node"
 kinds = ["statement"]
 parent = ["statementList", "sourceElement"]
 not-parent-path = "statementList>caseClause|defaultClause"
-text = '^\{(?![\s\S]*(?<![\w$])(let|const|class|function)[\w$])[\s\S]*\}$'
+shape = [
+  "(statement block)",
+]
+not-shape = [
+  "(statement (block .. (^ (| 'let' 'const' let_ NonStrictLet classDeclaration functionDeclaration)) ..))",
+]
 message = "unnecessary nested block; remove the braces"
 '''
 
@@ -83,12 +99,16 @@ severity = "NOTE"
 category = "complexity"
 presets = ["standard", "strict"]
 body = '''
-# shortcut: node text has no whitespace; a block is kept when a let, const, class or function keyword prefixes any name in it
 check = "forbidden-node"
 kinds = ["statement"]
 parent = ["statementList", "sourceElement"]
 not-parent-path = "statementList>caseClause|defaultClause"
-text = '^\{(?![\s\S]*(?<![\w$])(let|const|class|function)[\w$])[\s\S]*\}$'
+shape = [
+  "(statement block)",
+]
+not-shape = [
+  "(statement (block .. (^ (| 'let' 'const' let_ NonStrictLet classDeclaration functionDeclaration)) ..))",
+]
 message = "unnecessary nested block; remove the braces"
 '''
 
@@ -103,7 +123,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["typeParameters"]
 parent = ["interfaceDeclaration", "typeAliasDeclaration"]
-text = '^<\s*>$'
+shape = [
+  "(typeParameters '<' '>')",
+]
 message = "type parameter list must not be empty"
 '''
 

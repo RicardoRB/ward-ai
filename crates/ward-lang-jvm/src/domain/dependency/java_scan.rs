@@ -2,7 +2,8 @@
 //! imports and the type names it uses. Declarations are qualified by their enclosing type, and the
 //! type names come from the type positions.
 
-use super::names::{children, dotted, qualify, text_of};
+use super::names::{add_external_candidates, children, dotted, qualify, text_of};
+use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{FileSummary, Reference, SourceUnit, Span, Symbol, SyntaxNode};
 use ward_analysis_api::domain::port::FileSummarizer;
 
@@ -26,9 +27,11 @@ impl FileSummarizer for JavaFileSummarizer {
         let mut scan = Scan {
             declared: Vec::new(),
             references: Vec::new(),
+            locals: HashSet::new(),
         };
         let package = scan.read_header(tree);
         scan.visit(tree, &package);
+        add_external_candidates(&mut scan.references, &scan.locals, &scan.declared);
         FileSummary::declarations(
             unit.path(),
             scan.declared.clone(),
@@ -41,6 +44,7 @@ impl FileSummarizer for JavaFileSummarizer {
 struct Scan {
     declared: Vec<Symbol>,
     references: Vec<Reference>,
+    locals: HashSet<String>,
 }
 
 fn reference(specifier: String, span: Span) -> Reference {
@@ -92,6 +96,9 @@ impl Scan {
         if TYPE_DECLARATIONS.contains(&kind) {
             self.declare(node, owner);
             return;
+        }
+        if ["variableDeclaratorId", "lambdaParameters", "catchClause"].contains(&kind) {
+            self.locals.extend(children(node, "identifier").map(dotted));
         }
         if TYPE_POSITIONS.contains(&kind) {
             let name = name_chain(node);

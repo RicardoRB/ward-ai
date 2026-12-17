@@ -5,3 +5,8 @@ final class Sample {
     }
   }
 }
+
+final class QuotedJavaNoNotifyNotNotifyall {
+  // notify();
+  private String quoted = "notify();";
+}

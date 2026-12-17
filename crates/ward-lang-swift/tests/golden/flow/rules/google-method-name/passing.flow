@@ -7,3 +7,23 @@ graph Sales#<(2)
 B0 [expression@3] -> B1
   p:lhs p:rhs
 B1 [exit]
+== asURLRequest(0)
+graph asURLRequest(0)
+B0 [entry] -> B1
+B1 [exit]
+== cURLDescription(0)
+graph cURLDescription(0)
+B0 [entry] -> B1
+B1 [exit]
+== testHTTPBasicAuthentication(0)
+graph testHTTPBasicAuthentication(0)
+B0 [entry] -> B1
+B1 [exit]
+== `default`(0)
+graph `default`(0)
+B0 [entry] -> B1
+B1 [exit]
+== _response(0)
+graph _response(0)
+B0 [entry] -> B1
+B1 [exit]

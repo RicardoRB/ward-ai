@@ -4,3 +4,5 @@ func f(x: E) {
     default: break
     }
 }
+// case .foo(let a, let b): break
+let ward1032_0 = "case .foo(let a, let b): break"

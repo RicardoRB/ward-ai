@@ -1,0 +1,129 @@
+[[rules]]
+id = "ward:typescript/return-count"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "count"
+kinds = ["functionBody"]
+counted = ["returnStatement"]
+skip = ["functionBody"]
+max = 2
+message = "function has {value} return statements; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:javascript/return-count"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "count"
+kinds = ["functionBody"]
+counted = ["returnStatement"]
+skip = ["functionBody"]
+max = 2
+message = "function has {value} return statements; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:typescript/lambda-body-length"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "lines"
+kinds = ["arrowFunctionBody"]
+max = 10
+message = "lambda body has {value} lines; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:javascript/lambda-body-length"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "lines"
+kinds = ["arrowFunctionBody"]
+max = 10
+message = "lambda body has {value} lines; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:typescript/method-count"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "count"
+kinds = ["classTail"]
+counted = ["functionBody"]
+skip = ["functionBody"]
+max = 100
+message = "class declares {value} methods; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:javascript/method-count"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "count"
+kinds = ["classTail"]
+counted = ["functionBody"]
+skip = ["functionBody"]
+max = 100
+message = "class declares {value} methods; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:typescript/unnecessary-parentheses"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression '(' (expressionSequence (singleExpression (| identifier StringLiteral BooleanLiteral 'this'))) ')')",
+]
+message = "the parentheses around a single name or literal change nothing; remove them"
+'''
+
+[[rules]]
+id = "ward:javascript/unnecessary-parentheses"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression '(' (expressionSequence (singleExpression (| identifier StringLiteral BooleanLiteral 'this'))) ')')",
+]
+message = "the parentheses around a single name or literal change nothing; remove them"
+'''

@@ -12,7 +12,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
-pattern = '^\s*(@\w+\([^)]*\)\s+\S|@\w+\s+@)'
+pattern = '^\s*(?:@\w+\((?:[^()]|\([^()]*\))*\)\s+(?:@\w+(?:\((?:[^()]|\([^()]*\))*\))?\s+)*(?:(?:public|open|internal|private|fileprivate|package|final|static|override|nonisolated|mutating|convenience|required|indirect)\s+)*(?:func|init|class|struct|enum|protocol|actor|extension|subscript)\b|@\w+\s+@\w+(?:\((?:[^()]|\([^()]*\))*\))?\s+(?:@\w+(?:\((?:[^()]|\([^()]*\))*\))?\s+)*(?:(?:public|open|internal|private|fileprivate|package|final|static|override|nonisolated|mutating|convenience|required|indirect)\s+)*(?:func|init|class|struct|enum|protocol|actor|extension|subscript)\b)'
 message = "annotation with arguments, or several annotations, shares a line with the declaration"
 '''
 
@@ -25,8 +25,12 @@ category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["catch_clause"]
-text = '\{\}$'
+kinds = ["code_block"]
+without-child = ["comment"]
+parent = ["catch_clause"]
+shape = [
+  "(code_block '{' '}')",
+]
 message = "empty catch block; handle or rethrow the error"
 '''
 
@@ -62,11 +66,12 @@ language = "swift"
 capability = "SYNTAX"
 severity = "error"
 category = "style"
-presets = ["standard", "strict"]
+presets = ["strict"]
 body = '''
-check = "literal"
+check = "forbidden-node"
 kinds = ["numeric_literal"]
-ignore = ["-1", "0", "1", "2"]
+not-shape = ["(numeric_literal (| Decimal_literal/^[012]$/ Floating_point_literal/^[012]\\.0$/))"]
+not-parent-path = "literal>literal_expression>primary_expression>postfix_expression>prefix_expression>expression>initializer>pattern_initializer>pattern_initializer_list>constant_declaration"
 message = "'{value}' is a magic number"
 '''
 
@@ -224,7 +229,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["pattern_initializer"]
-text = '^(?!_=)\w+='
+shape = [
+  "(pattern_initializer Identifier initializer)",
+]
+not-shape = [
+  "(pattern_initializer #_ ..)",
+]
 message = "declare the type of this property or variable explicitly"
 '''
 

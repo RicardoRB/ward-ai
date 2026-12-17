@@ -1,14 +1,14 @@
 # Status of the checkstyle-imports rows in kotlin: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
 avoid-module-import = "not-applicable"
-avoid-star-import = { status = "planned", issue = "#294" }
-avoid-static-import = { status = "planned", issue = "#294" }
-custom-import-order = { status = "planned", issue = "#294" }
-illegal-import = { status = "planned", issue = "#294" }
-import-control = { status = "planned", issue = "#294" }
-import-order = { status = "planned", issue = "#294" }
+avoid-star-import = "implemented"
+avoid-static-import = "not-applicable"
+custom-import-order = "implemented"
+illegal-import = "implemented"
+import-control = "not-applicable"
+import-order = "implemented"
 module-directive-order = "not-applicable"
 module-import-order = "not-applicable"
-redundant-import = { status = "planned", issue = "#294" }
-unnecessary-fully-qualified-type = { status = "planned", issue = "#294" }
+redundant-import = "implemented"
+unnecessary-fully-qualified-type = "implemented"
 unused-imports = "implemented"

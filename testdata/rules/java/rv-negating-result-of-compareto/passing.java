@@ -3,3 +3,8 @@ final class Sample {
     return second.compareTo(first);
   }
 }
+
+final class QuotedJavaRvNegatingResultOfCompareto {
+  // return -first.compareTo(second);
+  private String quoted = "return -first.compareTo(second);";
+}

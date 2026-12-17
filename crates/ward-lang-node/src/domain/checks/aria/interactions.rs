@@ -146,11 +146,22 @@ pub struct NoninteractiveElementInteractionsCheck(pub TableCheck);
 
 impl NoninteractiveElementInteractionsCheck {
     const TYPES: [&str; 4] = ["focus", "image", "keyboard", "mouse"];
+    /// The groups of an element whose load and error events are no interaction.
+    const RESOURCE_TYPES: [&str; 3] = ["focus", "keyboard", "mouse"];
+    const RESOURCE_ELEMENTS: [&str; 3] = ["img", "iframe", "body"];
+
+    fn handler_groups(element: &SyntaxNode) -> &'static [&'static str] {
+        if Self::RESOURCE_ELEMENTS.contains(&jsx::element_name(element).as_str()) {
+            &Self::RESOURCE_TYPES
+        } else {
+            &Self::TYPES
+        }
+    }
 
     fn reported(&self, element: &SyntaxNode, source: &str) -> bool {
         let table = self.0.table();
         let silenced = elements::component(element)
-            || !elements::has_event_handler(table, &Self::TYPES, element)
+            || !elements::has_event_handler(table, Self::handler_groups(element), element)
             || elements::content_editable(element)
             || presentation_role(element, source)
             || elements::hidden(element)

@@ -5,3 +5,8 @@ final class Hashes {
     }
   }
 }
+
+final class QuotedJavaQbaQuestionableBooleanAssignment {
+  // if (done = true) {
+  private String quoted = "if (done = true) {";
+}

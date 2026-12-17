@@ -109,9 +109,11 @@ impl B<'_, '_> {
             "captured_pattern" => {
                 let kids = named(n);
                 let mut out = self.identifier_pattern(kids[0]);
-                if let Some(rest) = kids.get(1) {
+                // `_` is an unnamed child, so `name @ _` has no second named child.
+                let rest = kids.get(1).copied().or_else(|| ch(n).into_iter().find(|c| c.kind() == "_"));
+                if let Some(rest) = rest {
                     out.extend(self.toks(kids[0].end_byte(), rest.start_byte()));
-                    out.push(self.pattern(*rest));
+                    out.push(self.pattern(rest));
                 }
                 out
             }
@@ -121,11 +123,11 @@ impl B<'_, '_> {
 
     fn reference_pattern(&self, n: Node) -> J {
         let i = self.idx(n.start_byte());
-        let mut node = n;
-        if self.kind(i) == "'&&'"
-            && let Some(inner) = named(n).into_iter().find(|c| c.kind() == "reference_pattern") {
-                node = inner;
-            }
+        let node = if self.kind(i) == "'&&'" {
+            named(n).into_iter().find(|c| c.kind() == "reference_pattern").unwrap_or(n)
+        } else {
+            n
+        };
         let mut out = vec![self.tok(i)];
         // `_` is an unnamed child of a reference pattern.
         for c in ch(node).into_iter().filter(|c| c.is_named() || c.kind() == "_") {

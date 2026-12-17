@@ -54,7 +54,7 @@ impl ControlFlowLowering for RustControlFlow {
             .as_ref()
             .map_or_else(|| Arc::new(scopes_of(tree)), |shared| shared.analyze(unit, tree));
         let mut collector = Collector {
-            references: Rc::new(scopes.references().to_vec()),
+            references: Rc::from(scopes.references()),
             scopes: &scopes,
             write_ends: Rc::new(write_ends(tree)),
             never: never_functions(tree),
@@ -79,7 +79,7 @@ fn never_functions(tree: &SyntaxNode) -> HashSet<String> {
 }
 
 struct Collector<'a> {
-    references: Rc<Vec<NameReference>>,
+    references: Rc<[NameReference]>,
     scopes: &'a UnitScopes,
     write_ends: Rc<HashMap<usize, usize>>,
     never: HashSet<String>,

@@ -1,5 +1,7 @@
 module
   function f @1:6
+  constant ward1032_0 @7:5
+  constant ward1032Block @15:5
   function @1:1
     parameter xs @1:8
     block @1:19
@@ -9,3 +11,5 @@ module
 references
   2:16 x write -> block variable x @2:16
   2:21 xs read -> function parameter xs @1:8
+  7:5 ward1032_0 write -> module constant ward1032_0 @7:5
+  15:5 ward1032Block write -> module constant ward1032Block @15:5

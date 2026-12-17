@@ -4,3 +4,8 @@ final class T {
     new Thread() {}.start();
   }
 }
+
+final class QuotedJavaUnusedAnonymousClass {
+  // new Object() {};
+  private String quoted = "new Object() {};";
+}

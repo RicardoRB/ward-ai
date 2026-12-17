@@ -3,16 +3,16 @@
 //!
 //! shortcut: only appends of a string literal to the variable count, by the literal's written
 //! length; other appends count as nothing and nested blocks are not searched.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 /// The capacity of a builder created with no argument.
 const DEFAULT_CAPACITY: usize = 16;
 const LITERAL_APPEND: &str = "\\.append\\(\"((?:[^\"\\\\]|\\\\.)*+)\"\\);$";
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 /// The finder of the `insufficient-string-buffer-declaration` check.

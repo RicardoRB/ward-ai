@@ -31,7 +31,7 @@ pub fn classes(root: &SyntaxNode) -> BTreeMap<String, Info<'_>> {
         let name = class_name_of(&source);
         if !name.is_empty() {
             found.entry(name).or_insert_with(|| Info {
-                bases: bases(&source),
+                bases: bases_of(&source),
                 members: members(visit.node),
                 text: source,
                 node: visit.node,
@@ -41,7 +41,9 @@ pub fn classes(root: &SyntaxNode) -> BTreeMap<String, Info<'_>> {
     found
 }
 
-fn bases(class_text: &str) -> Vec<String> {
+/// The base expressions of a class text, without keyword arguments.
+#[must_use]
+pub fn bases_of(class_text: &str) -> Vec<String> {
     BASES.captures(class_text).map_or_else(Vec::new, |header| {
         header
             .text(1)

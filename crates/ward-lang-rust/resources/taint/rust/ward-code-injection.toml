@@ -1,0 +1,13 @@
+# Script text of Rust programs, written for Ward from the rhai and evalexpr documentation on docs.rs: Engine::eval and
+# eval_with_scope run the text as a script, and evalexpr::eval computes an expression string, so text built from input
+# lets the sender run what the engine can reach. The calls have no declared receiver type, so the method name decides.
+
+[[sinks]]
+kind = "call"
+name = "eval"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "eval_with_scope"
+arguments = [1]

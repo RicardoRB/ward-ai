@@ -271,3 +271,33 @@ min-confidence = "proven"
 specs = ["taint/java/sources.toml", "taint/kotlin/sources.toml", "taint/kotlin/sanitizers.toml", "taint/java/ward-session-attribute-injection.toml"]
 message = "untrusted data from {source} is stored in the session by {sink}, where the application treats it as trusted"
 '''
+
+[[rules]]
+id = "ward:kotlin/nosql-injection"
+language = "kotlin"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/java/sources.toml", "taint/kotlin/sources.toml", "taint/kotlin/sanitizers.toml", "taint/kotlin/ward-nosql-injection.toml"]
+message = "untrusted data from {source} is parsed as a query by {sink}; build the filter with the typed filter builders and pass the data as a value"
+'''
+
+[[rules]]
+id = "ward:kotlin/template-injection"
+language = "kotlin"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/java/sources.toml", "taint/kotlin/sources.toml", "taint/kotlin/sanitizers.toml", "taint/kotlin/ward-template-injection.toml"]
+message = "untrusted data from {source} is compiled as a template by {sink}; load a fixed template and pass the data as a model value"
+'''

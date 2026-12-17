@@ -11,7 +11,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:java\.util\.logging\.)?Logger\.getLogger\([^()]*\)\.(?:setLevel|addHandler|setUseParentHandlers)\('
+shape = [
+  "(expression (expression (| #Logger (expression (expression (expression (expression #java) '.' #util) '.' #logging) '.' #Logger)) '.' (methodCall #getLogger ..)) '.' (methodCall #setLevel|addHandler|setUseParentHandlers ..))",
+]
 message = "logger is configured without a strong reference and can be garbage collected"
 '''
 
@@ -25,7 +27,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:java\.text\.)?SimpleDateFormat\("[^"]*YYYY[^"]*M'
+shape = [
+  "(expression 'new' (creator (| (createdName #SimpleDateFormat) (createdName #java '.' #text '.' #SimpleDateFormat)) (classCreatorRest (arguments '(' (expressionList STRING_LITERAL/^\"[^\"]*YYYY[^\"]*M/ ..) ')'))))",
+]
 message = "week-year YYYY is combined with a month; use yyyy"
 '''
 

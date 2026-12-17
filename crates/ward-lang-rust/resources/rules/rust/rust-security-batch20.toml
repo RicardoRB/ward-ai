@@ -1,0 +1,90 @@
+# Security rules for Rust written for Ward from the documentation of the tera, handlebars, lettre, sha2, cipher, cbc, sqlx
+# and rusqlite crates on docs.rs and the MITRE CWE entries named in the catalog rows. The shape rules read method and
+# path names, so each reports low certainty.
+
+[[rules]]
+id = "ward:rust/template-injection"
+language = "rust"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/rust/sources.toml", "taint/rust/ward-template-injection.toml"]
+message = "untrusted data from {source} is the template that {sink} compiles, so the sender runs what the template language can reach; render only templates the program ships and pass the data as context"
+'''
+
+[[rules]]
+id = "ward:rust/cleartext-transport"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. '::' #builder_dangerous) '(' ..)",
+]
+certainty = "low"
+message = "the mail client is built without TLS and without authentication, so the messages and any credentials cross the network in the clear; build it with relay or starttls_relay"
+'''
+
+[[rules]]
+id = "ward:rust/weak-password-hash"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. #Sha224|Sha256|Sha384|Sha512 '::' #digest) '(' (callParams (^ NON_KEYWORD_IDENTIFIER/(?i)(pass(word|wd)|pwd)/)) ')')",
+]
+certainty = "low"
+message = "the password is hashed with a fast general-purpose hash, which an attacker can try billions of times a second; hash passwords with a slow salted function such as argon2, scrypt or bcrypt"
+'''
+
+[[rules]]
+id = "ward:rust/static-iv"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. NON_KEYWORD_IDENTIFIER/(Cbc|Ctr|Cfb|Ofb)/ '::' #new) '(' (callParams _ ',' (expression '&' (expression (expression '[' .. ']') '.' #into '(' ')'))) ')')",
+  "(expression (pathInExpression .. NON_KEYWORD_IDENTIFIER/(Cbc|Ctr|Cfb|Ofb)/ '::' #new_from_slices) '(' (callParams _ ',' (| (expression '&' (expression '[' .. ']')) BYTE_STRING_LITERAL (expression '&' BYTE_STRING_LITERAL))) ')')",
+]
+certainty = "low"
+message = "the initialization vector is a constant, so equal plaintexts give equal ciphertexts and the mode loses its guarantees; draw a fresh random vector for every message and send it along"
+'''
+
+[[rules]]
+id = "ward:rust/sql-built-from-parameter"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' (identifierPattern $q@chain) '=' (expression (macroInvocation #format '!' ..)) ';') .. (^ (expression _ '.' #execute|execute_batch|batch_execute|prepare|query|query_row|query_one|query_map|query_as|sql_query '(' (callParams (| $q (expression '&' $q)) ..) ')')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $q@chain) '=' (expression (macroInvocation #format '!' ..)) ';') .. (^ (expression _ '.' #execute|execute_batch|batch_execute|prepare|query|query_row|query_one|query_map|query_as|sql_query '(' (callParams (| $q (expression '&' $q)) ..) ')')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern $q@chain) '=' (expression (macroInvocation #format '!' ..)) ';') .. (^ (expression (pathInExpression .. #query|query_as|query_scalar|sql_query) '(' (callParams (| $q (expression '&' $q)) ..) ')')) ..)",
+  "(statements .. (letStatement 'let' (identifierPattern 'mut' $q@chain) '=' (expression (macroInvocation #format '!' ..)) ';') .. (^ (expression (pathInExpression .. #query|query_as|query_scalar|sql_query) '(' (callParams (| $q (expression '&' $q)) ..) ')')) ..)",
+]
+certainty = "low"
+message = "the SQL text is built with format! into a variable and then run, so a value placed in it becomes part of the statement; write a placeholder in the text and pass the value as a bound parameter"
+'''

@@ -1,10 +1,10 @@
 //! Checks on locks: lazy static initialization and `wait` calls.
+use ward_analysis_engine::domain::regex::Builtin;
 use super::jnodes::{field_names, holder_modifiers, kid, kids, members_of};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
 
 const STATEMENT: &str = "statement";
 const EXPRESSION: &str = "expression";
@@ -20,8 +20,8 @@ const STOPS: [&str; 4] = [
 ];
 const MAX_ARGUMENTS: usize = 2;
 
-fn regex(source: &str) -> JavaRegex {
-    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+fn regex(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 fn first_is(node: &SyntaxNode, kind: &str) -> bool {

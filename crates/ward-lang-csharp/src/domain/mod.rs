@@ -1,8 +1,19 @@
 //! Domain layer: no I/O, depends on nothing above it.
 
 pub mod api;
+pub mod declared;
 pub mod dependency;
+pub mod design;
+pub mod documentation;
 pub mod flow;
+mod idioms;
+mod modern;
+mod names;
+mod ordering;
+pub mod scan;
 pub mod scopes;
+mod style;
 pub mod suppression;
 pub mod syntax;
+pub mod typed;
+pub mod types;

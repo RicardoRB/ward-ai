@@ -1,0 +1,48 @@
+# Java rules on the annotations of dependency injection: qualifier and scope annotations declared
+# or placed where the frameworks ignore them. The annotation names come from the file, so each
+# finding is low.
+
+[[rules]]
+id = "ward:java/qualifier-with-type-use"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "annotation-structure"
+types = ["@interface"]
+class-has = ['^@(?:[\w.]*\.)?(?:Qualifier|BindingAnnotation)\b', '^@(?:[\w.]*\.)?Target\(.*\bTYPE_(?:USE|PARAMETER)\b']
+certainty = "low"
+message = "injection frameworks do not read a qualifier on a type argument or a type parameter, so a use there changes nothing; leave TYPE_USE and TYPE_PARAMETER out of its targets"
+'''
+
+[[rules]]
+id = "ward:java/inject-invalid-targeting-on-scoping-annotation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "annotation-structure"
+types = ["@interface"]
+class-has = ['^@(?:[\w.]*\.)?(?:Scope|ScopeAnnotation)\b', '^@(?:[\w.]*\.)?Target\b']
+class-lacks = '^@(?:[\w.]*\.)?Target\((?=.*\bTYPE\b)(?=.*\bMETHOD\b)'
+certainty = "low"
+message = "a scope annotation must be usable on a class and on a provider method; its targets lack TYPE or METHOD"
+'''
+
+[[rules]]
+id = "ward:java/scope-on-module"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "annotation-structure"
+class-has = ['^@(?:[\w.]*\.)?(?:Module|ProducerModule)\b', '^@(?:[\w.]*\.)?(?:Singleton|Reusable|RequestScoped|SessionScoped|ApplicationScoped|ConversationScoped)\b']
+certainty = "low"
+message = "a scope on a module scopes nothing; put the scope on each binding method"
+'''

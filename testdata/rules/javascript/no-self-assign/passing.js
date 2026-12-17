@@ -13,3 +13,6 @@ function members(o: Wide, count: number) {
   count = count as number;
   return [count as number, o as Narrow];
 }
+// o.total = o.total;
+const quoted1032 = "o.total = o.total;";
+const templated1032 = `o.total = o.total;`; // ward #1032

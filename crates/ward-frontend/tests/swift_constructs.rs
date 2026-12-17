@@ -195,3 +195,12 @@ fn an_initializer_may_be_async_without_throws() {
     );
     rejected("enum O {\n  case a\n  init(x: Int) async {\n    do {\n      self = .a\n  }\n}\n");
 }
+
+#[test]
+fn a_freestanding_macro_with_attributes_is_a_declaration_at_top_level_and_in_a_type() {
+    let text = "let x = 1\n@available(iOS 17, *)\n#Preview(\"A\") {\n    V()\n}\nstruct S {\n    @available(iOS 17, *)\n    #Preview(\"B\") {\n        V()\n    }\n}\n";
+    let found = shapes(text, "freestanding_macro_declaration");
+    assert_eq!(found.len(), 2);
+    assert!(found.iter().all(|kinds| kinds.contains(&"attributes".to_owned())));
+    assert_eq!(parse("@available(iOS 17, *)\n#Preview {\n").1, 1);
+}

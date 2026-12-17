@@ -11,7 +11,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^exec\\("
+shape = [
+  "(atom_expr #exec (trailer '(' ..) ..)",
+]
 message = "exec runs arbitrary code; avoid it"
 '''
 
@@ -25,7 +27,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["STRING"]
-text = "^[\"']0\\.0\\.0\\.0[\"']$"
+shape = [
+  "STRING/^[\"']0\\.0\\.0\\.0[\"']$/",
+]
 message = "string 0.0.0.0 binds every interface; bind a specific address"
 '''
 
@@ -39,7 +43,13 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^\\w*(password|passwd|pwd|secret|token)\\w*=(?!=)(?![\"'][^\"']*(?i:\\1)[^\"']*[\"'])[\"'][^\"']+[\"']$"
+shape = [
+  "(expr_stmt NAME/^\\w*password\\w*$/ '=' STRING/^(?![\"'][^\"']*(?i:password)[^\"']*[\"'])[\"'][^\"']+[\"']$/)",
+  "(expr_stmt NAME/^\\w*passwd\\w*$/ '=' STRING/^(?![\"'][^\"']*(?i:passwd)[^\"']*[\"'])[\"'][^\"']+[\"']$/)",
+  "(expr_stmt NAME/^\\w*pwd\\w*$/ '=' STRING/^(?![\"'][^\"']*(?i:pwd)[^\"']*[\"'])[\"'][^\"']+[\"']$/)",
+  "(expr_stmt NAME/^\\w*secret\\w*$/ '=' STRING/^(?![\"'][^\"']*(?i:secret)[^\"']*[\"'])[\"'][^\"']+[\"']$/)",
+  "(expr_stmt NAME/^\\w*token\\w*$/ '=' STRING/^(?![\"'][^\"']*(?i:token)[^\"']*[\"'])[\"'][^\"']+[\"']$/)",
+]
 message = "hardcoded password or secret in an assignment; read it from the environment"
 '''
 
@@ -54,7 +64,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["argument"]
 sources = "main"
-text = "^\\w*(password|passwd|pwd|secret|token)\\w*=[\"'][^\"']+[\"']$"
+shape = [
+  "(argument NAME/^\\w*(?:password|passwd|pwd|secret|token)\\w*$/ '=' STRING/^[\"'][^\"']+[\"']$/)",
+]
 message = "hardcoded password or secret passed as an argument; read it from the environment"
 '''
 
@@ -69,7 +81,13 @@ body = '''
 check = "forbidden-node"
 kinds = ["parameters"]
 sources = "main"
-text = "(password|passwd|pwd|secret|token)\\w*=(?![\"'][^\"']*(?i:\\1)[^\"']*[\"'])[\"'][^\"']+[\"']"
+shape = [
+  "(parameters '(' (typedargslist .. (tfpdef NAME/password/) '=' STRING/^(?![\"'][^\"']*(?i:password)[^\"']*[\"'])[\"'][^\"']+[\"']$/ ..) ..)",
+  "(parameters '(' (typedargslist .. (tfpdef NAME/passwd/) '=' STRING/^(?![\"'][^\"']*(?i:passwd)[^\"']*[\"'])[\"'][^\"']+[\"']$/ ..) ..)",
+  "(parameters '(' (typedargslist .. (tfpdef NAME/pwd/) '=' STRING/^(?![\"'][^\"']*(?i:pwd)[^\"']*[\"'])[\"'][^\"']+[\"']$/ ..) ..)",
+  "(parameters '(' (typedargslist .. (tfpdef NAME/secret/) '=' STRING/^(?![\"'][^\"']*(?i:secret)[^\"']*[\"'])[\"'][^\"']+[\"']$/ ..) ..)",
+  "(parameters '(' (typedargslist .. (tfpdef NAME/token/) '=' STRING/^(?![\"'][^\"']*(?i:token)[^\"']*[\"'])[\"'][^\"']+[\"']$/ ..) ..)",
+]
 message = "hardcoded password or secret as a default value; read it from the environment"
 '''
 
@@ -83,7 +101,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["STRING"]
-text = "^[\"']/tmp/"
+shape = [
+  "STRING/^[\"']\\/tmp\\//",
+]
 sources = "main"
 message = "hardcoded /tmp path; use tempfile instead"
 '''
@@ -98,7 +118,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^requests\\.(get|post|put|delete|patch|head|options|request)\\((?![^)]*timeout=)"
+shape = [
+  "(atom_expr #requests (trailer '.' #get|post|put|delete|patch|head|options|request) (trailer '(' ..) ..)",
+]
+not-shape = [
+  "(^ (argument #timeout '=' _))",
+]
 message = "requests call without a timeout can hang; pass timeout="
 '''
 
@@ -112,7 +137,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "\\.run\\(.*debug=True"
+shape = [
+  "(atom_expr .. (trailer '.' #run) (trailer '(' (^ (argument #debug '=' 'True')) ..) ..)",
+]
 message = "Flask debug mode must not run in production"
 '''
 
@@ -126,7 +153,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(pickle|cPickle|dill|shelve)\\.(load|loads|Unpickler)\\("
+shape = [
+  "(atom_expr #pickle|cPickle|dill|shelve (trailer '.' #load|loads|Unpickler) (trailer '(' ..) ..)",
+]
 message = "pickle can run arbitrary code when loading untrusted data"
 '''
 
@@ -140,7 +169,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^marshal\\.loads?\\("
+shape = [
+  "(atom_expr #marshal (trailer '.' #load|loads) (trailer '(' ..) ..)",
+]
 message = "marshal can run code when loading untrusted data"
 '''
 
@@ -154,7 +185,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(Crypto|Cryptodome)\\w*\\.Hash\\.(MD2|MD4|MD5|SHA|SHA1)\\.new\\("
+shape = [
+  "(atom_expr NAME/^(?:Crypto|Cryptodome)\\w*$/ (trailer '.' #Hash) (trailer '.' #MD2|MD4|MD5|SHA|SHA1) (trailer '.' #new) (trailer '(' ..) ..)",
+]
 message = "insecure hash algorithm"
 '''
 
@@ -168,7 +201,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^eval\\("
+shape = [
+  "(atom_expr #eval (trailer '(' ..) ..)",
+]
 message = "eval runs arbitrary code; avoid it"
 '''
 
@@ -185,8 +220,10 @@ kinds = ["atom_expr"]
 sources = "main"
 # Only a function, or a file, that deals with a security value: random picks sample data and
 # jitter that protect nothing.
-scope-text = '(?i)token|secret|passw|nonce|salt|session|otp|key|csrf|auth|crypt'
-text = "^random\\.(random|randrange|randint|choice|choices|uniform|triangular|randbytes|sample|getrandbits|shuffle)\\("
+shape = [
+  "(atom_expr #random (trailer '.' #random|randrange|randint|choice|choices|uniform|triangular|randbytes|sample|getrandbits|shuffle) (trailer '(' ..) ..)",
+]
+scope-shape = ["(^ NAME|STRING/(?i)token|secret|passw|nonce|salt|session|otp|key|csrf|auth|crypt/)"]
 message = "random is not for security; use secrets"
 '''
 
@@ -215,7 +252,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^yaml\\.load\\((?![^)]*SafeLoader)"
+shape = [
+  "(atom_expr #yaml (trailer '.' #load) (trailer '(' ..) ..)",
+]
+not-shape = [
+  "(^ NAME/SafeLoader/)",
+]
 message = "yaml.load without SafeLoader can build arbitrary objects; use yaml.safe_load"
 '''
 
@@ -229,7 +271,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^subprocess\\.(run|call|check_call|check_output|Popen)\\(.*shell=True"
+shape = [
+  "(atom_expr #subprocess (trailer '.' #run|call|check_call|check_output|Popen) (trailer '(' (^ (argument #shell '=' 'True')) ..) ..)",
+]
 message = "subprocess with shell=True; pass an argument list"
 '''
 
@@ -243,6 +287,11 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^subprocess\\.(run|call|check_call|check_output|Popen)\\((?![^)]*shell=True)"
+shape = [
+  "(atom_expr #subprocess (trailer '.' #run|call|check_call|check_output|Popen) (trailer '(' ..) ..)",
+]
+not-shape = [
+  "(^ (argument #shell '=' 'True'))",
+]
 message = "subprocess call; check that its arguments are trusted"
 '''

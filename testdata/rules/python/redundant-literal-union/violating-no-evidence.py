@@ -1,0 +1,1 @@
+a = Literal["x"] | str

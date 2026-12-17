@@ -20,3 +20,7 @@ class Panel {
     @Composable
     private fun PanelPreview() {}
 }
+
+private fun main() {
+    println("run")
+}

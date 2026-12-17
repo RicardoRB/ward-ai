@@ -3,16 +3,30 @@
 
 use super::declarations::GradleDeclarations;
 use super::{lockfiles, modules};
-use crate::domain::dependency::{DependencyInventory, Ecosystem, InventoryError, ModuleDependencies, PackageId};
+use crate::domain::dependency::{DependencyInventory, DependencySource, Ecosystem, InventoryError, ModuleDependencies, PackageId};
 use crate::domain::module_builder::ModuleBuilder;
 use crate::domain::project::Project;
-use regex::Regex;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-static LOCK_ALL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"lockAllConfigurations\s*\(\s*\)").expect("lock-all pattern"));
+static LOCK_ALL: LazyLock<StdBuiltin> = LazyLock::new(|| StdBuiltin::new(r"lockAllConfigurations\s*\(\s*\)"));
 const CONVENTION_SUFFIXES: [&str; 4] = [".kts", ".gradle", ".kt", ".groovy"];
+
+/// The Gradle inventory of a gate that never starts Gradle: the lockfiles, or an error that names
+/// the project as not resolved when the build does not lock every configuration.
+pub struct GradleLockfileOnly;
+
+impl DependencySource for GradleLockfileOnly {
+    fn read(&self, project: &Project) -> Result<DependencyInventory, InventoryError> {
+        let root = project.root.to_string_lossy();
+        read(project)?.ok_or_else(|| {
+            log::info!("event=dependency-source source=gradle-lock resolve=lockfile-only usable=false");
+            InventoryError::new(&root, "gradle.lockfile", "the build does not lock every configuration, and resolve = \"lockfile-only\" never starts Gradle", "lock every configuration (`dependencyLocking { lockAllConfigurations() }` and `gradle dependencies --write-locks`) or leave resolve at \"build-tool\"")
+        })
+    }
+}
 
 /// The inventory, or `None` so that the build tool resolves the project.
 pub fn read(project: &Project) -> Result<Option<DependencyInventory>, InventoryError> {
@@ -82,6 +96,11 @@ fn module_of(project: &Project, module: &str, declarations: &GradleDeclarations)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn its_patterns_compile() {
+        assert!(LOCK_ALL.compiled());
+    }
     use crate::domain::project::BuildTool;
     use std::fs;
 

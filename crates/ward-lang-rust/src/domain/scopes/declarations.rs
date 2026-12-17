@@ -42,7 +42,12 @@ impl Walk {
     fn declare_inner(&mut self, inner: &SyntaxNode, flags: &BTreeSet<BindingFlag>) {
         let kind = inner.kind.as_str();
         if let Some(binding) = named(kind) {
-            self.declare_named(inner, binding, flags);
+            // rustc reports an unused item constant or static as dead code, not as an unused variable.
+            let mut flags = flags.clone();
+            if matches!(kind, "constantItem" | "staticItem") {
+                flags.insert(BindingFlag::Exported);
+            }
+            self.declare_named(inner, binding, &flags);
         } else if kind == "struct_" {
             inner
                 .children

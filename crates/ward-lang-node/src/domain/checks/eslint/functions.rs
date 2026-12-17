@@ -40,6 +40,7 @@ impl PreferRestParamsCheck {
     ) {
         if node.kind == "identifier"
             && leaf_text(node) == "arguments"
+            && !Self::is_a_name(ancestors)
             && Self::reportable(ancestors)
         {
             matches.push(RuleMatch::at(node.span, self.message.clone()));
@@ -49,6 +50,19 @@ impl PreferRestParamsCheck {
             self.collect(child, ancestors, matches);
         }
         ancestors.pop();
+    }
+
+    /// The identifier is a property name (`{ arguments: 1 }`) or the name after a dot
+    /// (`spy.arguments`), not a use of the arguments object.
+    fn is_a_name(ancestors: &[&SyntaxNode]) -> bool {
+        let [.., owner, parent] = ancestors else {
+            return false;
+        };
+        parent.kind == "identifierName"
+            && (owner.kind == "propertyName"
+                || owner.children.windows(2).any(|pair| {
+                    pair[0].kind == "'.'" && std::ptr::eq(&pair[1], *parent)
+                }))
     }
 
     /// The nearest non-arrow function owns this use, and the use is not a non-computed member
@@ -95,7 +109,7 @@ impl RuleCheck for PreferRestParamsCheck {
 const RETURN: &str = "returnStatement";
 
 /// The return statements of a body, without those of nested functions and classes.
-fn returns_in<'t>(nodes: &'t [SyntaxNode], returns: &mut Vec<&'t SyntaxNode>) {
+pub(super) fn returns_in<'t>(nodes: &'t [SyntaxNode], returns: &mut Vec<&'t SyntaxNode>) {
     for node in nodes {
         if node.kind == RETURN {
             returns.push(node);

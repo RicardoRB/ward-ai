@@ -3,3 +3,8 @@ final class T implements Externalizable {
 
   public void other() {}
 }
+
+final class QuotedJavaSePreventExtObjOverwrite {
+  // public void readExternal(ObjectInput in) {}
+  private String quoted = "public void readExternal(ObjectInput in) {}";
+}

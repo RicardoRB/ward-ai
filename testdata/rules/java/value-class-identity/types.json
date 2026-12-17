@@ -52,5 +52,28 @@
     "type": {
       "name": "java.lang.String"
     }
+  },
+  "7:17-7:60": {
+    "call": {
+      "declaring": {
+        "name": "com.google.common.cache.CacheBuilder"
+      },
+      "name": "build",
+      "params": [],
+      "returns": {
+        "name": "com.google.common.cache.Cache"
+      }
+    },
+    "type": {
+      "name": "com.google.common.cache.Cache",
+      "args": [
+        {
+          "name": "java.lang.Integer"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
   }
 }

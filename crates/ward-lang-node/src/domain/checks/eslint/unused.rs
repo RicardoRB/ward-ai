@@ -1,5 +1,6 @@
 //! The eslint check of an expression statement that has no effect.
 
+use crate::domain::flags::Flags;
 use super::tree::{
     EXPRESSION_STATEMENT, SINGLE, STATEMENT, is_directive, is_parenthesized, is_string_element,
     leaf_text, prefixed, singles,
@@ -33,17 +34,29 @@ const ALWAYS_DISALLOWED: [&str; 8] = [
 
 /// The options of [`UnusedExpressionsCheck`], as ESLint names them.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct UnusedExpressionsOptions {
+pub struct UnusedExpressionsOptions(Flags);
+
+impl UnusedExpressionsOptions {
     /// A short-circuit whose right side is used is used.
-    pub allow_short_circuit: bool,
+    pub const ALLOW_SHORT_CIRCUIT: u16 = 1;
     /// A ternary whose branches are used is used.
-    pub allow_ternary: bool,
+    pub const ALLOW_TERNARY: u16 = 2;
     /// A tagged template is used.
-    pub allow_tagged_templates: bool,
+    pub const ALLOW_TAGGED_TEMPLATES: u16 = 4;
     /// JSX counts as an expression with no effect.
-    pub enforce_for_jsx: bool,
+    pub const ENFORCE_FOR_JSX: u16 = 8;
     /// A parenthesized string in a prologue is a directive.
-    pub ignore_directives: bool,
+    pub const IGNORE_DIRECTIVES: u16 = 16;
+
+    /// The options that are on.
+    #[must_use]
+    pub const fn new(flags: Flags) -> Self {
+        Self(flags)
+    }
+
+    const fn has(self, flag: u16) -> bool {
+        self.0.has(flag)
+    }
 }
 
 /// Reports an expression statement that has no effect and calls nothing, like ESLint
@@ -54,6 +67,32 @@ pub struct UnusedExpressionsOptions {
 pub struct UnusedExpressionsCheck {
     options: UnusedExpressionsOptions,
     message: String,
+}
+
+/// The operand of an unparenthesized cast that a member chain follows: `value satisfies A.B.C` reads
+/// as the cast to `A.B` and a member `.C` when the type has three names, and a member can never
+/// follow a cast in TypeScript, so the chain belongs to the type.
+fn cast_operand(node: &SyntaxNode) -> Option<&SyntaxNode> {
+    let parts = &node.children;
+    let cast = parts
+        .last()
+        .is_some_and(|last| last.kind == "satisfiesClause" || last.kind == "asExpression");
+    if cast && !parts.is_empty() && !is_parenthesized(node) {
+        return parts.first();
+    }
+    match parts.as_slice() {
+        [chain, dot, _] if MEMBERS.contains(&leaf_text(dot).as_str()) => cast_operand(chain),
+        _ => None,
+    }
+}
+
+/// Whether the expression starts with `await`: the tree reads `await tag`x`` as a template after
+/// the awaited tag, and the awaited call is the effect.
+fn awaits(expression: &SyntaxNode) -> bool {
+    expression
+        .children
+        .first()
+        .is_some_and(|first| first.children.is_empty() && leaf_text(first) == "await")
 }
 
 impl UnusedExpressionsCheck {
@@ -89,7 +128,7 @@ impl UnusedExpressionsCheck {
         matches: &mut Vec<RuleMatch>,
     ) {
         let expressions = singles(statement);
-        if prologue && is_directive(&expressions, self.options.ignore_directives) {
+        if prologue && is_directive(&expressions, self.options.has(UnusedExpressionsOptions::IGNORE_DIRECTIVES)) {
             return;
         }
         let reported = match expressions.as_slice() {
@@ -123,7 +162,7 @@ impl UnusedExpressionsCheck {
             return leaf_text(child) == THIS;
         }
         if child.kind == "jsxElement" || child.kind == "jsxFragment" {
-            return self.options.enforce_for_jsx;
+            return self.options.has(UnusedExpressionsOptions::ENFORCE_FOR_JSX);
         }
         if child.kind == SINGLE {
             return self.disallowed(child);
@@ -138,7 +177,10 @@ impl UnusedExpressionsCheck {
             return false;
         }
         if operator.kind == TEMPLATE {
-            return !self.options.allow_tagged_templates;
+            return !self.options.has(UnusedExpressionsOptions::ALLOW_TAGGED_TEMPLATES) && !awaits(&children[0]);
+        }
+        if operator.kind == "satisfiesClause" {
+            return self.disallowed(&children[0]);
         }
         let text = leaf_text(operator);
         if text == "++" || text == "--" {
@@ -160,7 +202,7 @@ impl UnusedExpressionsCheck {
             return Some(false);
         }
         if operator.kind == TEMPLATE {
-            return Some(!self.options.allow_tagged_templates);
+            return Some(!self.options.has(UnusedExpressionsOptions::ALLOW_TAGGED_TEMPLATES) && !awaits(&children[0]));
         }
         let optional_call = leaf_text(operator) == "?."
             && children.len() > CALL_SIZE
@@ -171,20 +213,20 @@ impl UnusedExpressionsCheck {
     /// A member, an assignment, a logical or cast or conditional operator, or a binary operator.
     fn operator_use(&self, text: &str, children: &[SyntaxNode]) -> bool {
         if MEMBERS.contains(&text) {
-            return true;
+            return cast_operand(&children[0]).is_none_or(|operand| self.disallowed(operand));
         }
         if ASSIGNMENTS.contains(&text) {
             return false;
         }
         if LOGICAL.contains(&text) {
-            return !self.options.allow_short_circuit
+            return !self.options.has(UnusedExpressionsOptions::ALLOW_SHORT_CIRCUIT)
                 || children.last().is_some_and(|last| self.disallowed(last));
         }
         if CASTS.contains(&text) {
             return self.disallowed(&children[0]);
         }
         if text == "?" && children.len() == CONDITIONAL_SIZE {
-            return !self.options.allow_ternary
+            return !self.options.has(UnusedExpressionsOptions::ALLOW_TERNARY)
                 || self.disallowed(&children[2])
                 || self.disallowed(&children[4]);
         }

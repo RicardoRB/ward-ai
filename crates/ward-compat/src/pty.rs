@@ -3,11 +3,17 @@
 use rustix::fs::{Mode, OFlags};
 use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
 use std::fs::File;
-use std::io::{Read, Write};
+use std::io::{self, Read, Write};
 use std::process::{Child, Command, Stdio};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
+
+/// The text the reader thread collected; a thread that panicked while holding the lock left
+/// valid text behind, so a poisoned lock is read as it is.
+fn locked(output: &Mutex<String>) -> MutexGuard<'_, String> {
+    output.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 /// The master side of a pseudo-terminal, with everything the process wrote kept as text.
 pub struct Pty {
@@ -19,17 +25,17 @@ pub struct Pty {
 impl Pty {
     /// Opens a pseudo-terminal and starts reading its output.
     ///
-    /// # Panics
+    /// # Errors
     /// When the system cannot give a pseudo-terminal.
-    pub fn open() -> Pty {
-        let master = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY).expect("open a pseudo-terminal");
-        grantpt(&master).expect("grant the pseudo-terminal");
-        unlockpt(&master).expect("unlock the pseudo-terminal");
-        let name = ptsname(&master, Vec::new()).expect("the slave name");
-        let slave = rustix::fs::open(name.as_c_str(), OFlags::RDWR | OFlags::NOCTTY, Mode::empty()).expect("open the slave");
+    pub fn open() -> io::Result<Pty> {
+        let master = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY)?;
+        grantpt(&master)?;
+        unlockpt(&master)?;
+        let name = ptsname(&master, Vec::new())?;
+        let slave = rustix::fs::open(name.as_c_str(), OFlags::RDWR | OFlags::NOCTTY, Mode::empty())?;
         let master = File::from(master);
         let output = Arc::new(Mutex::new(String::new()));
-        let mut reader = master.try_clone().expect("clone the master");
+        let mut reader = master.try_clone()?;
         let sink = Arc::clone(&output);
         thread::spawn(move || {
             let mut buffer = [0_u8; 4096];
@@ -37,58 +43,105 @@ impl Pty {
                 if read == 0 {
                     break;
                 }
-                sink.lock().expect("the output").push_str(&String::from_utf8_lossy(&buffer[..read]));
+                locked(&sink).push_str(&String::from_utf8_lossy(&buffer[..read]));
             }
         });
-        Pty { master, slave: File::from(slave), output }
+        Ok(Pty { master, slave: File::from(slave), output })
     }
 
     /// Starts `command` with the pseudo-terminal as its standard input, output and error.
-    pub fn spawn(&self, command: &mut Command) -> Child {
-        let clone = |file: &File| Stdio::from(file.try_clone().expect("clone the slave"));
-        command.stdin(clone(&self.slave)).stdout(clone(&self.slave)).stderr(clone(&self.slave)).spawn().expect("start the process")
+    ///
+    /// # Errors
+    /// When the slave cannot be cloned or the process cannot start.
+    pub fn spawn(&self, command: &mut Command) -> io::Result<Child> {
+        let clone = || self.slave.try_clone().map(Stdio::from);
+        command.stdin(clone()?).stdout(clone()?).stderr(clone()?).spawn()
     }
 
     /// Types `bytes`.
-    pub fn write(&self, bytes: &[u8]) {
-        (&self.master).write_all(bytes).expect("write to the terminal");
+    ///
+    /// # Errors
+    /// When the terminal cannot be written.
+    pub fn write(&self, bytes: &[u8]) -> io::Result<()> {
+        (&self.master).write_all(bytes)
     }
 
     /// Everything the process printed so far.
     pub fn output(&self) -> String {
-        self.output.lock().expect("the output").clone()
+        locked(&self.output).clone()
     }
 
     /// Waits until the output so far contains `needle`.
     ///
-    /// # Panics
+    /// # Errors
     /// When `timeout` passes, or the process exits, before it shows.
-    pub fn await_output(&self, child: &mut Child, needle: &str, timeout: Duration) {
+    pub fn await_output(&self, child: &mut Child, needle: &str, timeout: Duration) -> io::Result<()> {
         let deadline = Instant::now() + timeout;
         while !self.output().contains(needle) {
-            let exited = child.try_wait().expect("poll the process").is_some();
+            let exited = child.try_wait()?.is_some();
             if exited {
                 thread::sleep(Duration::from_millis(200));
             }
             if exited || Instant::now() > deadline {
-                assert!(self.output().contains(needle), "waiting for {needle:?}; terminal output so far:\n{}", self.output());
+                return if self.output().contains(needle) {
+                    Ok(())
+                } else {
+                    Err(io::Error::other(format!("waiting for {needle:?}; terminal output so far:\n{}", self.output())))
+                };
             }
             thread::sleep(Duration::from_millis(25));
         }
+        Ok(())
     }
 
     /// Waits until the process exits.
     ///
-    /// # Panics
+    /// # Errors
     /// When it is still running after `timeout`.
-    pub fn await_exit(&self, child: &mut Child, timeout: Duration) -> i32 {
+    pub fn await_exit(&self, child: &mut Child, timeout: Duration) -> io::Result<i32> {
         let deadline = Instant::now() + timeout;
         loop {
-            if let Some(status) = child.try_wait().expect("poll the process") {
-                return status.code().unwrap_or(-1);
+            if let Some(status) = child.try_wait()? {
+                return Ok(status.code().unwrap_or(-1));
             }
-            assert!(Instant::now() < deadline, "the process is still running; terminal output so far:\n{}", self.output());
+            if Instant::now() >= deadline {
+                return Err(io::Error::other(format!("the process is still running; terminal output so far:\n{}", self.output())));
+            }
             thread::sleep(Duration::from_millis(25));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shell(pty: &Pty, script: &str) -> Child {
+        pty.spawn(Command::new("sh").args(["-c", script])).expect("spawn sh")
+    }
+
+    #[test]
+    fn output_is_awaited_until_it_shows_or_the_process_ends_without_it() {
+        let pty = Pty::open().expect("pty");
+        let mut child = shell(&pty, "sleep 0.2; printf ready; sleep 5");
+        pty.await_output(&mut child, "ready", Duration::from_secs(10)).expect("ready shows");
+        child.kill().expect("kill");
+        let _ = child.wait();
+
+        let pty = Pty::open().expect("pty");
+        let mut child = shell(&pty, "printf other");
+        let error = pty.await_output(&mut child, "ready", Duration::from_secs(10)).expect_err("the process ends without it");
+        assert!(error.to_string().starts_with("waiting for \"ready\""), "{error}");
+        assert_eq!(pty.await_exit(&mut child, Duration::from_secs(10)).expect("exit"), 0);
+    }
+
+    #[test]
+    fn a_process_still_running_after_the_timeout_is_reported() {
+        let pty = Pty::open().expect("pty");
+        let mut child = shell(&pty, "sleep 5");
+        assert!(pty.await_output(&mut child, "ready", Duration::from_millis(100)).is_err());
+        assert!(pty.await_exit(&mut child, Duration::from_millis(100)).is_err());
+        child.kill().expect("kill");
+        let _ = child.wait();
     }
 }

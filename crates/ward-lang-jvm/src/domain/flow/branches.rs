@@ -62,10 +62,12 @@ impl BodyLowering {
         let join = self.flow.new_block();
         self.condition(inner[0], then_block, else_block);
         self.flow.move_to(then_block);
+        self.record_fixed(inner[0], true);
         self.emit_value(inner[RIGHT_INDEX]);
         self.flow
             .edge(self.flow.current(), join, FlowEdgeKind::Normal);
         self.flow.move_to(else_block);
+        self.record_fixed(inner[0], false);
         self.emit_value(inner[TERNARY_ELSE_INDEX]);
         self.flow
             .edge(self.flow.current(), join, FlowEdgeKind::Normal);

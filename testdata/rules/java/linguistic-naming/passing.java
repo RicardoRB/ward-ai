@@ -13,4 +13,6 @@ class Checks {
   }
   void hasNoModule() {
   }
+  String wardText215 = "void getValue() {}";
+  // void getValue() {}
 }

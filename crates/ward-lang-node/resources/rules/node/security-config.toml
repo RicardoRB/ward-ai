@@ -10,7 +10,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["propertyAssignment", "singleExpression"]
-text = '^(?:rejectUnauthorized|strictSSL):false$|^process\.env\.NODE_TLS_REJECT_UNAUTHORIZED=[\"\x27`]?0[\"\x27`]?$'
+shape = [
+  "(propertyAssignment #rejectUnauthorized|strictSSL ':' BooleanLiteral/^false$/)",
+  "(singleExpression (singleExpression (singleExpression #process '.' #env) '.' #NODE_TLS_REJECT_UNAUTHORIZED) '=' (| DecimalLiteral/^0$/ StringLiteral/^[\"']0[\"']$/))",
+]
 message = "this setting turns off certificate checks, so anyone can impersonate the server; keep verification on"
 '''
 
@@ -24,7 +27,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["propertyAssignment", "singleExpression"]
-text = '^(?:rejectUnauthorized|strictSSL):false$|^process\.env\.NODE_TLS_REJECT_UNAUTHORIZED=[\"\x27`]?0[\"\x27`]?$'
+shape = [
+  "(propertyAssignment #rejectUnauthorized|strictSSL ':' BooleanLiteral/^false$/)",
+  "(singleExpression (singleExpression (singleExpression #process '.' #env) '.' #NODE_TLS_REJECT_UNAUTHORIZED) '=' (| DecimalLiteral/^0$/ StringLiteral/^[\"']0[\"']$/))",
+]
 message = "this setting turns off certificate checks, so anyone can impersonate the server; keep verification on"
 '''
 
@@ -68,7 +74,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["propertyAssignment"]
-text = '^algorithms?:\[?[\"\x27`](?i:none)[\"\x27`]\]?$'
+shape = [
+  "(propertyAssignment #algorithm|algorithms ':' (| StringLiteral/^[\"'](?i:none)[\"']$/ (arrayLiteral '[' StringLiteral/^[\"'](?i:none)[\"']$/ ']')))",
+]
 message = "the none algorithm skips the signature, so anyone can forge the token; name a real algorithm"
 '''
 
@@ -82,7 +90,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["propertyAssignment"]
-text = '^algorithms?:\[?[\"\x27`](?i:none)[\"\x27`]\]?$'
+shape = [
+  "(propertyAssignment #algorithm|algorithms ':' (| StringLiteral/^[\"'](?i:none)[\"']$/ (arrayLiteral '[' StringLiteral/^[\"'](?i:none)[\"']$/ ']')))",
+]
 message = "the none algorithm skips the signature, so anyone can forge the token; name a real algorithm"
 '''
 
@@ -97,7 +107,11 @@ body = '''
 check = "forbidden-node"
 sources = "main"
 kinds = ["propertyAssignment", "singleExpression"]
-text = '^secret:[\"\x27`][^"\x27`$]+[\"\x27`]$|^jwt\.(?:sign|verify)\(.*,[\"\x27`][^"\x27]+[\"\x27`](?:,\{[^{}]*\})?\)$'
+shape = [
+  "(propertyAssignment #secret ':' StringLiteral/^[\"'][^\"'$]+[\"']$/)",
+  "(singleExpression (singleExpression #jwt '.' #sign|verify) (arguments '(' (argument _) ',' (argument StringLiteral/^[\"'][^\"']+[\"']$/) ')'))",
+  "(singleExpression (singleExpression #jwt '.' #sign|verify) (arguments '(' (argument _) ',' (argument StringLiteral/^[\"'][^\"']+[\"']$/) ',' (argument objectLiteral) ')'))",
+]
 message = "this secret is a string literal in the source; read it from the environment or a secret store"
 '''
 
@@ -112,7 +126,11 @@ body = '''
 check = "forbidden-node"
 sources = "main"
 kinds = ["propertyAssignment", "singleExpression"]
-text = '^secret:[\"\x27`][^"\x27`$]+[\"\x27`]$|^jwt\.(?:sign|verify)\(.*,[\"\x27`][^"\x27]+[\"\x27`](?:,\{[^{}]*\})?\)$'
+shape = [
+  "(propertyAssignment #secret ':' StringLiteral/^[\"'][^\"'$]+[\"']$/)",
+  "(singleExpression (singleExpression #jwt '.' #sign|verify) (arguments '(' (argumentList (argument _) ',' (argument StringLiteral/^[\"'][^\"']+[\"']$/)) ')'))",
+  "(singleExpression (singleExpression #jwt '.' #sign|verify) (arguments '(' (argumentList (argument _) ',' (argument StringLiteral/^[\"'][^\"']+[\"']$/) ',' (argument objectLiteral)) ')'))",
+]
 message = "this secret is a string literal in the source; read it from the environment or a secret store"
 '''
 
@@ -126,7 +144,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:res|response)\.cookie\(.*\b(?:secure|httpOnly):false\b.*\)$|^(?:session|cookieSession)\(\{.*\bcookie:\{[^{}]*\b(?:secure|httpOnly):false\b[^{}]*\}.*\}\)$'
+shape = [
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' .. (argument (^ (propertyAssignment #secure|httpOnly ':' BooleanLiteral/^false$/))) ..))",
+  "(singleExpression #session|cookieSession (arguments '(' .. (argument (^ (propertyAssignment #cookie ':' (^ (propertyAssignment #secure|httpOnly ':' BooleanLiteral/^false$/))))) ..))",
+]
 message = "this cookie is allowed over plain http or from scripts; set secure and httpOnly"
 '''
 
@@ -140,7 +161,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:res|response)\.cookie\(.*\b(?:secure|httpOnly):false\b.*\)$|^(?:session|cookieSession)\(\{.*\bcookie:\{[^{}]*\b(?:secure|httpOnly):false\b[^{}]*\}.*\}\)$'
+shape = [
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argumentList .. (argument (^ (propertyAssignment #secure|httpOnly ':' BooleanLiteral/^false$/))) ..) ')'))",
+  "(singleExpression #session|cookieSession (arguments '(' (argumentList .. (argument (^ (propertyAssignment #cookie ':' (^ (propertyAssignment #secure|httpOnly ':' BooleanLiteral/^false$/))))) ..) ')'))",
+]
 message = "this cookie is allowed over plain http or from scripts; set secure and httpOnly"
 '''
 
@@ -154,7 +178,11 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^cors\(\)$|^cors\(\{[^{}]*\borigin:(?:[\"\x27`]\*[\"\x27`]|true)(?:,|\})|^(?:\w+\.)+(?:setHeader|header|set|append)\([\"\x27`](?i:access-control-allow-origin)[\"\x27`],[\"\x27`]\*[\"\x27`]\)$'
+shape = [
+  "(singleExpression #cors (arguments '(' ')'))",
+  "(singleExpression #cors (arguments '(' (argument (objectLiteral .. (propertyAssignment #origin ':' (| StringLiteral/^[\"']\\*[\"']$/ BooleanLiteral/^true$/)) ..)) ..))",
+  "(singleExpression (singleExpression @chain '.' #setHeader|header|set|append) (arguments '(' (argument StringLiteral/^[\"'](?i:access-control-allow-origin)[\"']$/) ',' (argument StringLiteral/^[\"']\\*[\"']$/) ')'))",
+]
 message = "this setting lets every origin call the API from a browser; list the origins that need access"
 '''
 
@@ -168,7 +196,11 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^cors\(\)$|^cors\(\{[^{}]*\borigin:(?:[\"\x27`]\*[\"\x27`]|true)(?:,|\})|^(?:\w+\.)+(?:setHeader|header|set|append)\([\"\x27`](?i:access-control-allow-origin)[\"\x27`],[\"\x27`]\*[\"\x27`]\)$'
+shape = [
+  "(singleExpression #cors (arguments '(' ')'))",
+  "(singleExpression #cors (arguments '(' (argumentList (argument (objectLiteral .. (propertyAssignment #origin ':' (| StringLiteral/^[\"']\\*[\"']$/ BooleanLiteral/^true$/)) ..)) ..) ')'))",
+  "(singleExpression (singleExpression @chain '.' #setHeader|header|set|append) (arguments '(' (argumentList (argument StringLiteral/^[\"'](?i:access-control-allow-origin)[\"']$/) ',' (argument StringLiteral/^[\"']\\*[\"']$/)) ')'))",
+]
 message = "this setting lets every origin call the API from a browser; list the origins that need access"
 '''
 
@@ -182,7 +214,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)*postMessage\(.+,[\"\x27`]\*[\"\x27`](?:,\[[^\]]*\])?\)$'
+shape = [
+  "(singleExpression (| #postMessage (singleExpression @chain '.' #postMessage)) (arguments '(' (argument _) ',' (argument StringLiteral/^[\"']\\*[\"']$/) ')'))",
+  "(singleExpression (| #postMessage (singleExpression @chain '.' #postMessage)) (arguments '(' (argument _) ',' (argument StringLiteral/^[\"']\\*[\"']$/) ',' (argument arrayLiteral) ')'))",
+]
 message = "the target origin * sends the message to any page that holds the window; name the receiving origin"
 '''
 
@@ -196,7 +231,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:\w+\.)*postMessage\(.+,[\"\x27`]\*[\"\x27`](?:,\[[^\]]*\])?\)$'
+shape = [
+  "(singleExpression (| #postMessage (singleExpression @chain '.' #postMessage)) (arguments '(' (argumentList (argument _) ',' (argument StringLiteral/^[\"']\\*[\"']$/)) ')'))",
+  "(singleExpression (| #postMessage (singleExpression @chain '.' #postMessage)) (arguments '(' (argumentList (argument _) ',' (argument StringLiteral/^[\"']\\*[\"']$/) ',' (argument arrayLiteral)) ')'))",
+]
 message = "the target origin * sends the message to any page that holds the window; name the receiving origin"
 '''
 
@@ -270,7 +308,14 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?=\w)[\w.\[\]"\x27]*__proto__[\w.\[\]"\x27]*=(?!\{(?:[\w"\x27]+:(?:-?[\d.]+|"[^"]*"|\x27[^\x27]*\x27|true|false|null),?)*\}$)|^[\w.]*\.constructor\.prototype\.\w+=|^\w+\[req\.(?:body|query|params)[\w.]*\]='
+shape = [
+  "(singleExpression (^ (| #__proto__ StringLiteral/__proto__/)) '=' (! (singleExpression (| (objectLiteral '{' '}') (objectLiteral '{' (+ (| ',' (propertyAssignment _ ':' (| literal 'null' BooleanLiteral)))) '}')))))",
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' (| #constructor 'constructor')) '.' #prototype) '.' _) '=' _)",
+  "(singleExpression (singleExpression identifier '[' (expressionSequence (^ (singleExpression #req '.' #body|query|params))) ']') '=' _)",
+]
+not-shape = [
+  "(singleExpression (singleExpression (| (singleExpression 'this') (singleExpression '(' (expressionSequence (singleExpression 'this' 'as' _)) ')')) '.' (| #__proto__ 'identifierName')) '=' _)",
+]
 message = "this write changes the prototype shared by every object; build objects with Object.create(null) or a Map"
 '''
 
@@ -284,7 +329,14 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?=\w)[\w.\[\]"\x27]*__proto__[\w.\[\]"\x27]*=(?!\{(?:[\w"\x27]+:(?:-?[\d.]+|"[^"]*"|\x27[^\x27]*\x27|true|false|null),?)*\}$)|^[\w.]*\.constructor\.prototype\.\w+=|^\w+\[req\.(?:body|query|params)[\w.]*\]='
+shape = [
+  "(singleExpression (^ (| #__proto__ StringLiteral/__proto__/)) '=' (! (singleExpression (| (objectLiteral '{' '}') (objectLiteral '{' (+ (| ',' (propertyAssignment _ ':' (| literal 'null' BooleanLiteral)))) '}')))))",
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' (| #constructor 'constructor')) '.' #prototype) '.' _) '=' _)",
+  "(singleExpression (singleExpression identifier '[' (expressionSequence (^ (singleExpression #req '.' #body|query|params))) ']') '=' _)",
+]
+not-shape = [
+  "(singleExpression (singleExpression (| (singleExpression 'this') (singleExpression '(' (expressionSequence (singleExpression 'this' 'as' _)) ')')) '.' (| #__proto__ 'identifierName')) '=' _)",
+]
 message = "this write changes the prototype shared by every object; build objects with Object.create(null) or a Map"
 '''
 
@@ -298,7 +350,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["propertyAssignment"]
-text = '^(?:noent|dtdload):true$'
+shape = [
+  "(propertyAssignment #noent|dtdload ':' BooleanLiteral/^true$/)",
+]
 message = "this option makes the XML parser expand external entities or load DTDs, which can read files; turn it off"
 '''
 
@@ -312,7 +366,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["propertyAssignment"]
-text = '^(?:noent|dtdload):true$'
+shape = [
+  "(propertyAssignment #noent|dtdload ':' BooleanLiteral/^true$/)",
+]
 message = "this option makes the XML parser expand external entities or load DTDs, which can read files; turn it off"
 '''
 
@@ -350,7 +406,11 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?!.*\bsecure:)(?:(?:res|response)\.cookie\((?:[^,(){}]|\([^()]*\))+,(?:[^,(){}]|\([^()]*\))+(?:,\{[^{}]*\})?\)|(?:session|cookieSession)\(\{.*\}\))$'
+shape = [
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argument _) ',' (argument _) ')'))",
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #secure)))) ')'))",
+  "(singleExpression #session|cookieSession (arguments '(' (argument (& objectLiteral (! (^ #secure)))) ')'))",
+]
 message = "this cookie has no secure option, so the browser also sends it over plain http; set secure: true"
 '''
 
@@ -364,7 +424,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?!.*\bhttpOnly:)(?:res|response)\.cookie\((?:[^,(){}]|\([^()]*\))+,(?:[^,(){}]|\([^()]*\))+(?:,\{[^{}]*\})?\)$'
+shape = [
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argument _) ',' (argument _) ')'))",
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #httpOnly)))) ')'))",
+]
 message = "res.cookie sets no httpOnly option, so page scripts can read this cookie; set httpOnly: true"
 '''
 
@@ -378,7 +441,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?!.*\bsameSite:)(?:(?:res|response)\.cookie\((?:[^,(){}]|\([^()]*\))+,(?:[^,(){}]|\([^()]*\))+(?:,\{[^{}]*\})?\)|(?:session|cookieSession)\(\{.*\}\))$|^(?:(?:res|response)\.cookie|session|cookieSession)\(.*\bsameSite:(?:[\"\x27`](?i:none)[\"\x27`]|false).*\)$'
+shape = [
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argument _) ',' (argument _) ')'))",
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #sameSite)))) ')'))",
+  "(singleExpression #session|cookieSession (arguments '(' (argument (& objectLiteral (! (^ #sameSite)))) ')'))",
+  "(singleExpression (| (singleExpression #res|response '.' #cookie) #session|cookieSession) (arguments '(' .. (argument (^ (propertyAssignment #sameSite ':' (| StringLiteral/^[\"'](?i:none)[\"']$/ BooleanLiteral/^false$/)))) ..))",
+]
 message = "this cookie is sent with cross-site requests; set sameSite to 'lax' or 'strict'"
 '''
 
@@ -392,7 +460,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:(?:res|response)\.cookie|session|cookieSession)\(.*\b(?:domain:[\"\x27`]\.|path:[\"\x27`]/[\"\x27`]).*\)$'
+shape = [
+  "(singleExpression (| (singleExpression #res|response '.' #cookie) #session|cookieSession) (arguments '(' .. (argument (^ (| (propertyAssignment #domain ':' StringLiteral/^[\"']\\./) (propertyAssignment #path ':' StringLiteral/^[\"']\\/[\"']$/)))) ..))",
+]
 message = "this cookie is scoped to every subdomain or to the whole host; narrow its domain and path to the application that needs it"
 '''
 
@@ -406,7 +476,13 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["program"]
-text = '^(?!.*(?i:x-frame-options|frame-ancestors|frameguard|helmet\())(?=.*\bexpress\(\))'
+sources = "main"
+shape = [
+  "(program (^ (singleExpression #express (arguments '(' ')'))) ..)",
+]
+not-shape = [
+  "(program (^ (| StringLiteral/(?i)x-frame-options|frame-ancestors/ #frameguard (singleExpression #helmet arguments))) ..)",
+]
 message = "this Express application sets no X-Frame-Options or frame-ancestors, so other sites can frame it; use helmet or set the header"
 '''
 
@@ -420,7 +496,11 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?!.*\bsecure:)(?:(?:res|response)\.cookie\((?:[^,(){}]|\([^()]*\))+,(?:[^,(){}]|\([^()]*\))+(?:,\{[^{}]*\})?\)|(?:session|cookieSession)\(\{.*\}\))$'
+shape = [
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _)) ')'))",
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #secure))))) ')'))",
+  "(singleExpression #session|cookieSession (arguments '(' (argumentList (argument (& objectLiteral (! (^ #secure))))) ')'))",
+]
 message = "this cookie has no secure option, so the browser also sends it over plain http; set secure: true"
 '''
 
@@ -434,7 +514,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?!.*\bhttpOnly:)(?:res|response)\.cookie\((?:[^,(){}]|\([^()]*\))+,(?:[^,(){}]|\([^()]*\))+(?:,\{[^{}]*\})?\)$'
+shape = [
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _)) ')'))",
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #httpOnly))))) ')'))",
+]
 message = "res.cookie sets no httpOnly option, so page scripts can read this cookie; set httpOnly: true"
 '''
 
@@ -448,7 +531,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?!.*\bsameSite:)(?:(?:res|response)\.cookie\((?:[^,(){}]|\([^()]*\))+,(?:[^,(){}]|\([^()]*\))+(?:,\{[^{}]*\})?\)|(?:session|cookieSession)\(\{.*\}\))$|^(?:(?:res|response)\.cookie|session|cookieSession)\(.*\bsameSite:(?:[\"\x27`](?i:none)[\"\x27`]|false).*\)$'
+shape = [
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _)) ')'))",
+  "(singleExpression (singleExpression #res|response '.' #cookie) (arguments '(' (argumentList (argument _) ',' (argument _) ',' (argument (& objectLiteral (! (^ #sameSite))))) ')'))",
+  "(singleExpression #session|cookieSession (arguments '(' (argumentList (argument (& objectLiteral (! (^ #sameSite))))) ')'))",
+  "(singleExpression (| (singleExpression #res|response '.' #cookie) #session|cookieSession) (arguments '(' (argumentList .. (argument (^ (propertyAssignment #sameSite ':' (| StringLiteral/^[\"'](?i:none)[\"']$/ BooleanLiteral/^false$/)))) ..) ')'))",
+]
 message = "this cookie is sent with cross-site requests; set sameSite to 'lax' or 'strict'"
 '''
 
@@ -462,7 +550,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^(?:(?:res|response)\.cookie|session|cookieSession)\(.*\b(?:domain:[\"\x27`]\.|path:[\"\x27`]/[\"\x27`]).*\)$'
+shape = [
+  "(singleExpression (| (singleExpression #res|response '.' #cookie) #session|cookieSession) (arguments '(' (argumentList .. (argument (^ (| (propertyAssignment #domain ':' StringLiteral/^[\"']\\./) (propertyAssignment #path ':' StringLiteral/^[\"']\\/[\"']$/)))) ..) ')'))",
+]
 message = "this cookie is scoped to every subdomain or to the whole host; narrow its domain and path to the application that needs it"
 '''
 
@@ -476,6 +566,11 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["program"]
-text = '^(?!.*(?i:x-frame-options|frame-ancestors|frameguard|helmet\())(?=.*\bexpress\(\))'
+shape = [
+  "(program (^ (singleExpression #express (arguments '(' ')'))) ..)",
+]
+not-shape = [
+  "(program (^ (| StringLiteral/(?i)x-frame-options|frame-ancestors/ #frameguard (singleExpression #helmet arguments))) ..)",
+]
 message = "this Express application sets no X-Frame-Options or frame-ancestors, so other sites can frame it; use helmet or set the header"
 '''

@@ -43,7 +43,7 @@ fn rebased(finding: &Finding, label: &str) -> Finding {
         Some(file) if !Path::new(file).is_absolute() => Finding {
             file: Some(format!("{label}/{file}")),
             path: Vec::new(),
-            confidence: None,
+            flow_confidence: None,
             assumptions: Vec::new(),
             ..finding.clone()
         },

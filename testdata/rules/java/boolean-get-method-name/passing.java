@@ -8,4 +8,13 @@ class Passing {
   int getBar() {
     return 1;
   }
+  String wardText41 = "boolean getReady() { return true; }";
+  // boolean getReady() { return true; }
+}
+
+final class Supplying implements java.util.function.BooleanSupplier {
+  @Override
+  public boolean getAsBoolean() {
+    return true;
+  }
 }

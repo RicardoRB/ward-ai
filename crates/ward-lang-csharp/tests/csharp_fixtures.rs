@@ -3,21 +3,25 @@
 //! `expected.txt`, as `RuleCatalogFixturesTest` checks them on the Java side.
 
 use std::fs;
+#[path = "../../ward-analysis-engine/tests/support/precision.rs"]
+mod precision;
+use precision::{changed, found_places, label_problems, limit, read_corpus, rule_line};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
+use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
 use ward_analysis_engine::application::rule::{
-    CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
+    CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
     parse_modifier_table,
 };
-use ward_analysis_engine::domain::check::ModifierTable;
-use ward_analysis_engine::domain::rule::{OptionValue, RuleDefinition, apply_options};
+use ward_analysis_engine::domain::check::{ModifierTable, is_generated_source};
+use ward_analysis_engine::domain::rule::{OptionValue, RuleCapability, RuleDefinition, apply_options};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_lang_csharp::application::checks::csharp_providers;
 use ward_lang_csharp::infrastructure::support::csharp_support;
 use ward_lang_csharp::application::CSHARP_RULE_FILES;
+use ward_lang_csharp::domain::types::{CSharpTypeFacts, ProjectFlag, ProjectFlags, ProjectSettings};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -84,6 +88,84 @@ fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
     table.iter().map(|(k, v)| (k.clone(), option_value(v))).collect()
 }
 
+/// The project a fixture is built in: `project-<case>.txt` or `project.txt` beside it, with the
+/// lines `generate=false|unknown` (the build does not write the assembly attributes, or it is not known), `neutral=1`,
+/// `resx=1`, `attributes=System.CLSCompliant,...` (items of the project), `target=net9.0,net8.0`, `lang=13`, `nullable=enable`, `root=Acme` and `folder=Models/Sub` (the
+/// folder of the file below the project, which is the folder of the fixtures); else, for a case file
+/// named `<case>-net6.cs` or `<case>-net48.cs`, a project that targets that framework; else a project
+/// that targets the framework a `net10.txt` or `net8.txt` beside it names; else no project. An `exe.txt` beside it makes the
+/// project build an executable.
+fn fixture_project(file: &Path) -> Vec<ProjectSettings> {
+    let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+    let case = stem.split_once('-').map_or(String::new(), |(_, case)| format!("-{case}"));
+    let written = [format!("project{case}.txt"), "project.txt".to_owned()].iter().find_map(|name| fs::read_to_string(file.with_file_name(name)).ok());
+    let exe = file.with_file_name("exe.txt").is_file();
+    let mut settings = ProjectSettings { sdk: Some("Microsoft.NET.Sdk".to_owned()), flags: ProjectFlags::default().with(ProjectFlag::ImplicitUsings, true), generate_assembly_info: Some(true), output_type: exe.then(|| "Exe".to_owned()), ..ProjectSettings::default() };
+    let Some(written) = written else {
+        if let Some(moniker) = framework_of(file) {
+            settings.target_frameworks = vec![moniker.to_owned()];
+            return vec![settings];
+        }
+        let Some(moniker) = marked_framework(file) else { return Vec::new() };
+        settings.target_frameworks = vec![moniker.to_owned()];
+        return vec![settings];
+    };
+    for (key, value) in written.lines().filter_map(|line| line.split_once('=')) {
+        match key.trim() {
+            "target" => settings.target_frameworks = value.split(',').map(|v| v.trim().to_owned()).collect(),
+            "lang" => settings.lang_version = Some(value.trim().to_owned()),
+            "nullable" => settings.nullable = Some(value.trim().to_owned()),
+            "root" => settings.root_namespace = Some(value.trim().to_owned()),
+            "folder" => {}
+            "generate" => settings.generate_assembly_info = value.trim().parse().ok(),
+            "neutral" => settings.flags = settings.flags.with(ProjectFlag::NeutralLanguage, true),
+            "resx" => settings.flags = settings.flags.with(ProjectFlag::HasResources, true),
+            "attributes" => settings.assembly_attributes = value.split(',').map(|v| v.trim().to_owned()).collect(),
+            other => panic!("unknown project key {other}"),
+        }
+    }
+    vec![settings]
+}
+
+/// The folder below the project that the project file of a fixture gives its file.
+fn fixture_folder(file: &Path) -> Option<String> {
+    let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+    let case = stem.split_once('-').map_or(String::new(), |(_, case)| format!("-{case}"));
+    let written = [format!("project{case}.txt"), "project.txt".to_owned()].iter().find_map(|name| fs::read_to_string(file.with_file_name(name)).ok())?;
+    written.lines().filter_map(|line| line.split_once('=')).find(|(key, _)| key.trim() == "folder").map(|(_, value)| value.trim().to_owned())
+}
+
+/// The supports with the type facts of the project the units of a run make up.
+fn with_project_types(supports: &[FrontendSupport], units: &[SourceUnit], settings: Vec<ProjectSettings>) -> Vec<FrontendSupport> {
+    let facts: Arc<dyn TypeFacts> = Arc::new(CSharpTypeFacts::with_settings(settings));
+    supports.iter().map(|support| support.clone().with_type_facts(Arc::clone(&facts)).for_units(units, &std::collections::BTreeMap::new(), &std::sync::Arc::new(ward_analysis_api::domain::port::WorkLimit::serial()))).collect()
+}
+
+/// The target framework a case file names with a suffix such as `-net6` or `-net48`.
+fn framework_of(file: &Path) -> Option<&'static str> {
+    let stem = file.file_stem()?.to_string_lossy().into_owned();
+    ["net6.0", "net7.0", "net8.0", "net10.0", "net48"].into_iter().find(|moniker| stem.ends_with(&format!("-{}", moniker.trim_end_matches(".0"))))
+}
+
+/// The framework a marker file beside the fixture names: `net10.txt` for .NET 10, `net8.txt` for .NET 8.
+fn marked_framework(file: &Path) -> Option<&'static str> {
+    [("net10.txt", "net10.0"), ("net8.txt", "net8.0")].into_iter().find(|(marker, _)| file.with_file_name(marker).is_file()).map(|(_, moniker)| moniker)
+}
+
+/// The frontend with the facts of the `types.json` beside the fixture, when it has one.
+fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path, rule: &RuleDefinition, units: &[SourceUnit]) -> Vec<FrontendSupport> {
+    let types = file.with_file_name("types.json");
+    if !types.is_file() {
+        if rule.capability() == RuleCapability::Types {
+            return with_project_types(&engine.1, units, fixture_project(file));
+        }
+        return engine.1.clone();
+    }
+    let json = fs::read_to_string(&types).expect("types.json");
+    let facts: Arc<dyn TypeFacts> = Arc::new(FixtureTypeFacts::parse(&json).unwrap_or_else(|e| panic!("{}: {e}", types.display())));
+    engine.1.iter().map(|support| support.clone().with_type_facts(Arc::clone(&facts))).collect()
+}
+
 fn positions(
     engine: &(RuleEngine, Vec<FrontendSupport>),
     rule: &RuleDefinition,
@@ -91,9 +173,12 @@ fn positions(
 ) -> Result<Vec<String>, String> {
     let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let name = file.file_name().expect("name").to_string_lossy().into_owned();
-    let units = [SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit")];
+    let name = fixture_folder(file).map_or(name.clone(), |folder| format!("{folder}/{name}"));
+    let mut units = vec![SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit")];
+    units.extend(support_units(file));
     let rules = std::slice::from_ref(rule);
-    let result = engine.0.run(&units, &engine.1, rules);
+    let supports = supports_for(engine, file, rule, &units);
+    let result = engine.0.run(&units, &supports, rules);
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err(format!(
             "not run: {:?} {:?}",
@@ -101,21 +186,41 @@ fn positions(
             result.not_run()
         ));
     }
-    let duplicates = engine.0.run_duplicates(&units, &engine.1, rules);
+    let duplicates = engine.0.run_duplicates(&units, &supports, rules);
     Ok(result
         .findings()
         .iter()
         .chain(duplicates.iter())
-        .filter(|f| f.rule_id() == rule.id())
-        .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
+        .filter(|f| f.rule_id() == rule.id() && f.file().is_none_or(|path| path == name))
+        .map(|f| {
+            let low = if f.certainty() == Certainty::Low { ":low" } else { "" };
+            format!("{}:{}{low}", f.line().unwrap_or(0), f.column().unwrap_or(0))
+        })
         .collect())
+}
+
+/// The other files of the project a case is built in: the `.cs` files of `support-<case>/` (or `support/`
+/// for the case with no name) beside the fixture. Findings of those files are not compared.
+fn support_units(file: &Path) -> Vec<SourceUnit> {
+    let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+    let folder = stem.split_once('-').map_or("support".to_owned(), |(_, case)| format!("support-{case}"));
+    let Ok(entries) = fs::read_dir(file.with_file_name(&folder)) else { return Vec::new() };
+    let mut paths: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|e| e == "cs")).collect();
+    paths.sort();
+    paths
+        .iter()
+        .map(|path| {
+            let text = fs::read_to_string(path).expect("support file");
+            SourceUnit::new(format!("{folder}/{}", path.file_name().and_then(|n| n.to_str()).unwrap_or_default()), AnalysisLanguage::CSharp, &text).expect("unit")
+        })
+        .collect()
 }
 
 fn cases(directory: &Path) -> Vec<String> {
     let mut found: Vec<String> = fs::read_dir(directory)
         .expect("fixture folder")
         .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
-        .filter_map(|name| Some(name.strip_prefix("violating-")?.strip_suffix(".cs")?.to_owned()))
+        .filter_map(|name| name.strip_prefix("violating-").and_then(|rest| rest.strip_suffix(".cs")).map(str::to_owned))
         .collect();
     found.sort();
     found.insert(0, String::new());
@@ -179,12 +284,30 @@ fn every_csharp_rule_matches_its_fixtures() {
             failures.push(format!("{}: {why}", rule.id()));
         }
     }
-    assert_eq!(ran, 37, "every C# rule has fixtures");
+    assert_eq!(ran, 478, "every C# rule has fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
 }
 
-/// The `.cs` files below `root`, as units named by their path from it.
-fn corpus_units(root: &Path) -> Vec<SourceUnit> {
+/// The folders of each corpus whose project files write `<Nullable>enable</Nullable>` themselves or through a
+/// `Directory.Build.props`; every other file builds with the nullable context off.
+fn nullable_folders(corpus: &str) -> Vec<&'static str> {
+    match corpus {
+        "newtonsoft-json" => vec!["Src/Newtonsoft.Json", "Src/Newtonsoft.Json.FuzzTests"],
+        "eshop" => ["tests/Application.UnitTests", "tests/Webhooks.FunctionalTests", "tests/eShop.AppHost.UnitTests", "tests/Basket.FunctionalTests", "tests/ClientApp.UnitTests", "src/HybridApp", "src/WebAppComponents", "src/eShop.AppHost", "src/WebApp", "src/WebhookClient", "src/eShop.ServiceDefaults", "src/Catalog.API"].to_vec(),
+        "clean-architecture" => vec![""],
+        _ => Vec::new(),
+    }
+}
+
+/// The projects of a corpus: one that targets .NET 8 for every file, and one for each folder that enables the nullable context.
+fn corpus_settings(corpus: &str) -> Vec<ProjectSettings> {
+    let base = ProjectSettings { target_frameworks: vec!["net8.0".to_owned()], sdk: Some("Microsoft.NET.Sdk".to_owned()), flags: ProjectFlags::default().with(ProjectFlag::ImplicitUsings, true), ..ProjectSettings::default() };
+    let nullable = nullable_folders(corpus).into_iter().map(|folder| ProjectSettings { directory: [corpus, folder].iter().filter(|part| !part.is_empty()).copied().collect::<Vec<_>>().join("/"), nullable: Some("enable".to_owned()), ..base.clone() });
+    std::iter::once(base.clone()).chain(nullable).collect()
+}
+
+/// The `.cs` files below `root`, as units named `<corpus>/<path from root>`.
+fn corpus_units(corpus: &str, root: &Path) -> Vec<SourceUnit> {
     let mut files = Vec::new();
     let mut pending = vec![root.to_path_buf()];
     while let Some(dir) = pending.pop() {
@@ -200,17 +323,18 @@ fn corpus_units(root: &Path) -> Vec<SourceUnit> {
     files.sort();
     files
         .iter()
-        .map(|file| {
-            let name = file.strip_prefix(root).expect("below root").to_string_lossy().replace('\\', "/");
+        .filter_map(|file| {
+            let name = format!("{corpus}/{}", file.strip_prefix(root).expect("below root").to_string_lossy().replace('\\', "/"));
             let text = fs::read_to_string(file).expect("utf-8 source");
-            SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit")
+            (!is_generated_source(&name, &text)).then(|| SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit"))
         })
         .collect()
 }
 
-/// Every C# rule over the eShop and Newtonsoft.Json corpora gives the committed per-rule counts
-/// (distinct lines)
-/// and file counts of `benchmark/csharp-corpus-report.txt` (`CSharpCorpusSmokeTest`). Skipped
+/// Every C# rule over the pinned corpora gives the committed counts.
+///
+/// The corpora are eShop, Newtonsoft.Json, Clean Architecture and FluentValidation; the counts are the
+/// per-rule counts (distinct lines) and file counts of `benchmark/csharp-corpus-report.txt`. Skipped
 /// unless `WARD_CORPUS_CSHARP` is set; the sources sit in `target/corpus/out/csharp` of the
 /// repository, filled by `testdata/corpus/fetch-corpora.sh`:
 ///
@@ -229,19 +353,24 @@ fn the_corpora_give_the_committed_counts() {
     let projects = [
         ("newtonsoft-json", "Newtonsoft.Json-13.0.4"),
         ("eshop", "eShop-ab10e4c68fd26369578ebfb3fd1ccf3b867d0444"),
+        ("clean-architecture", "CleanArchitecture-12.0.1"),
+        ("fluentvalidation", "FluentValidation-12.2.0"),
     ];
     let engine = engine();
-    let rules = rules();
+    let rules = limit(rules());
     let mut counts: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
     let mut lines = Vec::new();
+    let mut findings = Vec::new();
     for (name, folder) in projects {
-        let units = corpus_units(&repository().join("target/corpus/out/csharp").join(folder));
-        let result = engine.0.run(&units, &engine.1, &rules);
+        let units = corpus_units(name, &repository().join("target/corpus/out/csharp").join(folder));
+        let supports = with_project_types(&engine.1, &units, corpus_settings(name));
+        let result = engine.0.run(&units, &supports, &rules);
         // `CorpusRun` calls `run` only, so the clone detector of `duplicate-code` reports nothing.
         assert!(result.execution_errors().is_empty(), "{name}: {:?}", result.execution_errors());
         assert!(result.not_run().is_empty(), "{name}: {:?}", result.not_run());
         let syntax = result.findings().iter().filter(|f| f.rule_id() == "syntax").count();
         lines.push(format!("{name} | files {} | not analysed {syntax}", units.len()));
+        findings.extend(result.findings().iter().cloned());
         // As `CorpusRun`: one finding per rule and line.
         let places: std::collections::BTreeSet<(&str, &str, usize)> = result
             .findings()
@@ -252,6 +381,11 @@ fn the_corpora_give_the_committed_counts() {
             *counts.entry(rule.to_owned()).or_default() += 1;
         }
     }
+    let (labels, approximations) = read_corpus(&repository().join("testdata/benchmark"), "csharp-corpus");
+    let (places, low) = found_places(&findings);
+    rules.iter().for_each(|rule| eprintln!("{}", rule_line(rule, &places, &low, &labels)));
+    let unmet = label_problems(&rules, &places, &low, &labels, &approximations, |_| true);
+    assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
     for rule in &rules {
         lines.push(format!("{} | findings {}", rule.id(), counts.get(rule.id()).copied().unwrap_or(0)));
     }
@@ -261,6 +395,13 @@ fn the_corpora_give_the_committed_counts() {
         .map(|line| line.split(" | labelled").next().unwrap_or(line).to_owned())
         .collect();
     let mut ours = lines;
-    ours[2..].sort();
+    ours[4..].sort();
+    if changed().is_some() {
+        // A limited run compares only the rows of its rules.
+        let rows: Vec<String> = ours.split_off(4);
+        let committed: Vec<String> = committed.into_iter().filter(|line| rows.iter().any(|row| row.split(" | ").next() == line.split(" | ").next())).collect();
+        assert_eq!(rows, committed);
+        return;
+    }
     assert_eq!(ours, committed);
 }

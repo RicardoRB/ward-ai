@@ -72,8 +72,8 @@ impl Stripper<'_> {
                 return next;
             }
         }
-        if self.state.header_pending && !self.continues_header(at) {
-            self.state.header_pending = false;
+        if self.state.header.pending && !self.continues_header(at) {
+            self.state.header.pending = false;
         }
         if self.t.is_text(at, MATCH) {
             let in_class = self.state.top_kind() == FrameKind::Class;
@@ -135,12 +135,12 @@ impl Stripper<'_> {
         if self.statements.is_component(at) {
             self.blanker
                 .overwrite(self.t.at(at).start, COMPONENT_AS_FUNCTION);
-            self.state.header_pending = true;
-            self.state.component_pending = true;
+            self.state.header.pending = true;
+            self.state.header.component = true;
             return at + 1;
         }
         if self.statements.is_hook(at) {
-            self.state.header_pending = true;
+            self.state.header.pending = true;
             return at + 1;
         }
         if self.is_enum(at) {

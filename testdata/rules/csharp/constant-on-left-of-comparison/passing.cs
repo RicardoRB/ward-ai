@@ -19,3 +19,9 @@ public class Names
         return hash + x;
     }
 }
+
+// return 5 < value && "a" == name;
+public class Ward1032
+{
+    public const string InAString = "return 5 < value && \"a\" == name;";
+}

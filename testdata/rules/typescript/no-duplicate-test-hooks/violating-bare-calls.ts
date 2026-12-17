@@ -1,0 +1,2 @@
+beforeEach(setup);
+beforeEach(other);

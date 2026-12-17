@@ -1,0 +1,41 @@
+# Test title rule of the catalog rows of #1088. It runs on the shared syntax tree.
+
+[[rules]]
+id = "ward:typescript/use-valid-test-title"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #describe|it|test) (arguments '(' (argumentList (argument StringLiteral/^(.{2}|.[ \\t].*|.*[ \\t].)$/) ','  ..) ')'))",
+]
+high-shape = [
+  "(singleExpression (singleExpression #describe|it|test) (arguments '(' (argumentList (argument StringLiteral/^(.{2}|.[ \\t].*|.*[ \\t].)$/) ',' (argument (singleExpression anonymousFunction)) ..) ')'))",
+]
+certainty = "low"
+message = "a test title is empty or starts or ends with a space; write a title that reads cleanly in the test report"
+'''
+
+[[rules]]
+id = "ward:javascript/use-valid-test-title"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #describe|it|test) (arguments '(' (argument StringLiteral/^(.{2}|.[ \\t].*|.*[ \\t].)$/) ','  .. ')'))",
+]
+high-shape = [
+  "(singleExpression (singleExpression #describe|it|test) (arguments '(' (argument StringLiteral/^(.{2}|.[ \\t].*|.*[ \\t].)$/) ',' (argument (singleExpression anonymousFunction)) .. ')'))",
+]
+certainty = "low"
+message = "a test title is empty or starts or ends with a space; write a title that reads cleanly in the test report"
+'''

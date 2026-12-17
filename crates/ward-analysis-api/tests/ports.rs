@@ -90,6 +90,7 @@ fn a_cache_over_a_project_free_analysis_stays_as_it_is() {
         units: vec![unit("x")],
         files: BTreeMap::new(),
         frontend: Arc::new(Frontend),
+        limit: Arc::new(WorkLimit::serial()),
     };
     assert!(CachedScopes::new(Arc::new(Counting::default())).for_project(&project).is_none());
     assert!(LastScopes::new(Arc::new(Counting::default())).for_project(&project).is_none());
@@ -123,6 +124,7 @@ fn a_cache_over_a_project_analysis_caches_the_project_one() {
         units: Vec::new(),
         files: BTreeMap::new(),
         frontend: Arc::new(Frontend),
+        limit: Arc::new(WorkLimit::serial()),
     };
     let scoped = CachedScopes::new(Arc::new(Projected)).for_project(&project).unwrap();
     assert_eq!(scoped.project_digest(), "digest");
@@ -255,7 +257,7 @@ fn a_failed_item_ends_the_call() {
     let limit = WorkLimit::new(2).unwrap();
     let items: Vec<usize> = (0..50).collect();
     limit.map(&items, |item| {
-        assert!(*item != 3, "item failed");
+        assert_ne!(*item, 3, "item failed");
         *item
     });
 }

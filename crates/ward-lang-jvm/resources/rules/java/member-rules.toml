@@ -1,0 +1,194 @@
+# Java rules on the members one class declares: what a class says it is against what it has, the
+# static state a constructor or a lock touches, and annotations that do not fit their member.
+
+[[rules]]
+id = "ward:java/missing-implements-comparable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "missing-implements-comparable"
+message = "this class declares compareTo but does not implement Comparable, so sorted collections and Collections.sort cannot use it"
+'''
+
+[[rules]]
+id = "ward:java/super-call-to-object-method"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "super-call-to-object-method"
+message = "this class extends Object, so super.{value}() gives the identity version; write the comparison or the hash you mean"
+'''
+
+[[rules]]
+id = "ward:java/unused-nested-class"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "unused-nested-class"
+message = "the private nested type '{value}' is never used in this file; remove it"
+'''
+
+[[rules]]
+id = "ward:java/time-in-static-initializer"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "time-in-static-initializer"
+message = "the static field reads the clock with {value} once, when the class loads; read the time where it is needed"
+'''
+
+[[rules]]
+id = "ward:java/static-assignment-in-constructor"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "static-assignment-in-constructor"
+message = "the constructor assigns the static field '{value}', so every new object changes state that all objects share"
+'''
+
+[[rules]]
+id = "ward:java/synchronize-on-non-final-field"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "synchronize-on-non-final-field"
+message = "synchronized on the field '{value}', which is not final; another thread may lock a different object after it changes"
+'''
+
+[[rules]]
+id = "ward:java/interrupted-exception-swallowed"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "interrupted-exception-swallowed"
+message = "InterruptedException is caught and dropped; rethrow it or call Thread.currentThread().interrupt() so the caller learns of the interrupt"
+'''
+
+[[rules]]
+id = "ward:java/system-console-null"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "system-console-null"
+message = "System.console() compared with null does not tell whether a terminal is attached; since JDK 22 a console can exist without one"
+'''
+
+[[rules]]
+id = "ward:java/transient-misuse"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "transient-misuse"
+message = "the field '{value}' is both static and transient; serialization never reads a static field, so transient has no effect"
+'''
+
+[[rules]]
+id = "ward:java/static-guarded-by-instance"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "static-guarded-by-instance"
+message = "this static member is guarded by this, a lock of one instance; guard it with a static lock"
+'''
+
+[[rules]]
+id = "ward:java/javax-inject-on-final-field"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "javax-inject-on-final-field"
+message = "the field '{value}' is final and annotated @Inject, so the container cannot set it; inject through the constructor"
+'''
+
+[[rules]]
+id = "ward:java/assisted-inject-and-inject-on-constructors"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "assisted-inject-and-inject"
+message = "this class has a constructor marked @Inject and another marked @AssistedInject; Guice allows only one kind"
+'''
+
+[[rules]]
+id = "ward:java/use-binds"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "use-binds"
+message = "this @Provides method only returns its parameter; declare it with @Binds instead"
+'''
+
+[[rules]]
+id = "ward:java/mutable-guice-module"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "mutable-guice-module"
+message = "the field '{value}' of this Guice module is not final; a module is configuration and should hold no changing state"
+'''
+
+[[rules]]
+id = "ward:java/negative-boolean"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "negative-boolean"
+message = "'{value}' names a boolean by what it is not; name it for the positive case so its negation reads simply"
+'''
+
+[[rules]]
+id = "ward:java/throwable-equals-hash-code"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "throwable-equals-hash-code"
+message = "'{value}' is declared in a class that extends an exception or error; throwables are compared by identity, so leave it out"
+'''

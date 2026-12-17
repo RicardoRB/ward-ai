@@ -10,4 +10,6 @@ final class Check {
   interface Response {
     void setHeader(String name, String value);
   }
+  String wardText167 = "response.setHeader(\"n\", request.getParameter(\"v\"))";
+  // response.setHeader("n", request.getParameter("v"));
 }

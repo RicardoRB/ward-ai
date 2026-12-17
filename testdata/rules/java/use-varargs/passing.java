@@ -21,3 +21,10 @@ final class Joiner {
     return args.length;
   }
 }
+
+final class Handler implements java.lang.reflect.InvocationHandler {
+  @Override
+  public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) {
+    return null;
+  }
+}

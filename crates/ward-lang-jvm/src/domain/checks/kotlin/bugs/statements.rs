@@ -150,7 +150,8 @@ impl RuleCheck for UnreachableStatementCheck {
 
 /// Reports a Kotlin statement that is only a unary plus or minus and is followed by another
 /// statement, such as the `+ 3` that starts a new line after `val sum = 1 + 2`: its value is
-/// unused. The last statement of a block is skipped, because a lambda returns it.
+/// unused. The last statement of a block is skipped, because a lambda returns it, and so is a sign
+/// before a string literal, which is the `unaryPlus` of an HTML builder.
 pub struct UnusedUnaryOperatorCheck {
     /// The message reported at the statement.
     pub message: String,
@@ -178,6 +179,7 @@ fn is_signed_operand(statement: &SyntaxNode) -> bool {
         (text.starts_with('+') || text.starts_with('-'))
             && !text.starts_with("++")
             && !text.starts_with("--")
+            && !text[1..].trim_start().starts_with('"')
     })
 }
 

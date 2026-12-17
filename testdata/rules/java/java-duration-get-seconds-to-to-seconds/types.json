@@ -1,0 +1,54 @@
+{
+  "5:12-5:29": {
+    "call": {
+      "declaring": {
+        "name": "java.time.Duration"
+      },
+      "name": "getSeconds",
+      "params": [],
+      "returns": {
+        "name": "long",
+        "primitive": true
+      }
+    }
+  },
+  "9:12-9:26": {
+    "call": {
+      "declaring": {
+        "name": "java.time.Duration"
+      },
+      "name": "getNano",
+      "params": [],
+      "returns": {
+        "name": "int",
+        "primitive": true
+      }
+    }
+  },
+  "9:38-9:55": {
+    "call": {
+      "declaring": {
+        "name": "java.time.Duration"
+      },
+      "name": "getSeconds",
+      "params": [],
+      "returns": {
+        "name": "long",
+        "primitive": true
+      }
+    }
+  },
+  "13:12-13:31": {
+    "call": {
+      "declaring": {
+        "name": "Counter"
+      },
+      "name": "getSeconds",
+      "params": [],
+      "returns": {
+        "name": "long",
+        "primitive": true
+      }
+    }
+  }
+}

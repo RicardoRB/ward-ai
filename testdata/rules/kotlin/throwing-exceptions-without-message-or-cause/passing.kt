@@ -24,3 +24,5 @@ fun other() = IllegalFormatException().message
 fun named(exception: () -> Unit) = exception()
 
 fun withBlock() = Exception { }
+// throw IllegalStateException()
+val ward1032_0 = "throw IllegalStateException()"

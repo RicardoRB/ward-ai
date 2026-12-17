@@ -8,3 +8,9 @@ public class Names
         return value == string.Empty;
     }
 }
+
+// public string Title = "";
+public class Ward1032
+{
+    public const string InAString = "public string Title = \"\";";
+}

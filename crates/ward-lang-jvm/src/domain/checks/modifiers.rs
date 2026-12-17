@@ -81,15 +81,22 @@ pub fn modifier_order() -> FindBoxed {
 fn check_order(holder: &SyntaxNode, hits: &mut Vec<Hit>) {
     let mut highest: Option<usize> = None;
     let mut keyword_seen = false;
-    for child in holder
+    let last_modifier = holder
         .children
         .iter()
-        .filter(|child| ORDER_KINDS.contains(&child.kind.as_str()))
+        .rposition(|child| ORDER_KINDS.contains(&child.kind.as_str()));
+    for (at, child) in holder
+        .children
+        .iter()
+        .enumerate()
+        .filter(|(_, child)| ORDER_KINDS.contains(&child.kind.as_str()))
     {
         let word = text(child);
         let word = word.trim();
         if word.starts_with('@') {
-            if keyword_seen {
+            let on_type = last_modifier == Some(at)
+                && holder.children.get(at + 1).is_some_and(leads_with_type);
+            if keyword_seen && !on_type {
                 hits.push(Hit::at(child.span));
             }
         } else if let Some(rank) = KEYWORD_ORDER.iter().position(|name| *name == word) {
@@ -99,6 +106,20 @@ fn check_order(holder: &SyntaxNode, hits: &mut Vec<Hit>) {
             highest = highest.max(Some(rank));
             keyword_seen = true;
         }
+    }
+}
+
+/// Whether the node is, or starts with, a written type other than `void`: an annotation that
+/// is the last modifier before one may be a type annotation, which may follow a keyword.
+fn leads_with_type(node: &SyntaxNode) -> bool {
+    match node.kind.as_str() {
+        "typeType" => true,
+        "typeTypeOrVoid" => node.children.first().is_some_and(|c| c.kind == "typeType"),
+        "memberDeclaration" | "fieldDeclaration" | "methodDeclaration" => {
+            node.children.first().is_some_and(leads_with_type)
+        }
+        "genericMethodDeclaration" => node.children.get(1).is_some_and(leads_with_type),
+        _ => false,
     }
 }
 

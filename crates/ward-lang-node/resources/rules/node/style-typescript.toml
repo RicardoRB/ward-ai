@@ -5,12 +5,18 @@ id = "ward:typescript/prefer-literal-enum-member"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["enumMember"]
-text = '=(?!-?[0-9]+(?:\.[0-9]+)?$)(?![\x27"].*[\x27"]$)'
+shape = [
+  "(enumMember _ '=' _)",
+]
+not-shape = [
+  "(enumMember _ '=' DecimalLiteral|StringLiteral)",
+  "(enumMember _ '=' (singleExpression '-' DecimalLiteral))",
+]
 message = "enum member initializer is not a literal"
 '''
 
@@ -19,12 +25,18 @@ id = "ward:typescript/prefer-optional-chain"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["singleExpression"]
-text = '^([\w$]+)&&\1\.[\w$.()]+$'
+shape = [
+  "(singleExpression $a '&&' (singleExpression $a '.' _))",
+  "(singleExpression $a '&&' (singleExpression (singleExpression $a '.' _) '.' _))",
+  "(singleExpression $a '&&' (singleExpression (singleExpression (singleExpression $a '.' _) '.' _) '.' _))",
+  "(singleExpression $a '&&' (singleExpression (singleExpression $a '.' _) arguments))",
+  "(singleExpression $a '&&' (singleExpression (singleExpression (singleExpression $a '.' _) '.' _) arguments))",
+]
 message = "prefer an optional chain over this logical expression"
 '''
 

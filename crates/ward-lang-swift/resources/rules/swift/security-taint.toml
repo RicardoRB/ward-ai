@@ -46,3 +46,108 @@ min-confidence = "proven"
 specs = ["taint/swift/sources.toml", "taint/swift/ward-path-injection.toml"]
 message = "untrusted data from {source} is part of the file path that {sink} opens; keep the last path component only and join it to a fixed directory"
 '''
+
+[[rules]]
+id = "ward:swift/server-side-request-forgery"
+language = "swift"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/swift/sources.toml", "taint/swift/ward-server-side-request-forgery.toml"]
+message = "untrusted data from {source} decides the address that {sink} requests; send requests only to hosts from a fixed list"
+'''
+
+[[rules]]
+id = "ward:swift/regex-injection"
+language = "swift"
+capability = "DATAFLOW"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/swift/sources.toml", "taint/swift/ward-regex-injection.toml"]
+message = "untrusted data from {source} is part of the pattern that {sink} compiles; escape it or match it as plain text"
+'''
+
+[[rules]]
+id = "ward:swift/header-injection"
+language = "swift"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/swift/sources.toml", "taint/swift/ward-header-injection.toml"]
+message = "untrusted data from {source} is the name or the value of a header that {sink} sets; remove line breaks or encode the value first"
+'''
+
+[[rules]]
+id = "ward:swift/untrusted-redirect"
+language = "swift"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/swift/sources.toml", "taint/swift/ward-untrusted-redirect.toml"]
+message = "untrusted data from {source} decides where {sink} sends the client; redirect only to paths or hosts from a fixed list"
+'''
+
+[[rules]]
+id = "ward:swift/environment-injection"
+language = "swift"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/swift/sources.toml", "taint/swift/ward-environment-injection.toml"]
+message = "untrusted data from {source} reaches {sink}, which changes the environment of the program; set only names and values the code fixes"
+'''
+
+[[rules]]
+id = "ward:swift/log-forging"
+language = "swift"
+capability = "DATAFLOW"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/swift/sources.toml", "taint/swift/ward-log-forging.toml"]
+message = "untrusted data from {source} is written to the log by {sink}; remove line breaks from it first"
+'''
+
+[[rules]]
+id = "ward:swift/xpath-injection"
+language = "swift"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/swift/sources.toml", "taint/swift/ward-xpath-injection.toml"]
+message = "untrusted data from {source} is part of the query that {sink} evaluates; pass values apart from the query text"
+'''

@@ -13,3 +13,6 @@ function f(x: number): number {
     }
   }
 }
+// let a = 1;
+const quoted1032 = "let a = 1;";
+const templated1032 = `let a = 1;`; // ward #1032

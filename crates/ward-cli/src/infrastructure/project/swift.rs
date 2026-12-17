@@ -1,7 +1,7 @@
 //! A Swift project's build tool and target Swift version, from the listing of its directory.
 
 use crate::domain::project::{BuildTool, Framework, Language, Project};
-use regex::Regex;
+use ward_analysis_engine::domain::regex::StdBuiltin;
 use std::fs;
 use std::path::Path;
 
@@ -49,7 +49,7 @@ fn version(dir: &Path, names: &[String], tool: BuildTool) -> String {
 }
 
 fn tools_version(manifest: &Path) -> Option<String> {
-    let pattern = Regex::new(r"swift-tools-version\s*:\s*(\d+\.\d+)").expect("tools version pattern");
+    let pattern = StdBuiltin::new(r"swift-tools-version\s*:\s*(\d+\.\d+)");
     let text = fs::read_to_string(manifest).unwrap_or_default();
     pattern.captures(&text).map(|found| found[1].to_owned())
 }
@@ -59,7 +59,7 @@ fn build_setting_version(dir: &Path, names: &[String]) -> Option<String> {
     let mut projects: Vec<&String> = names.iter().filter(|name| name.ends_with(".xcodeproj")).collect();
     projects.sort();
     let project = projects.first()?;
-    let pattern = Regex::new(r#"SWIFT_VERSION\s*=\s*"?(\d{1,9})\.(\d{1,9})"?\s*;"#).expect("swift version pattern");
+    let pattern = StdBuiltin::new(r#"SWIFT_VERSION\s*=\s*"?(\d{1,9})\.(\d{1,9})"?\s*;"#);
     let text = fs::read_to_string(dir.join(project).join("project.pbxproj")).unwrap_or_default();
     pattern
         .captures_iter(&text)

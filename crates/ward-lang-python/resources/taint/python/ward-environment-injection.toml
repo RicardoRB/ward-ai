@@ -1,0 +1,43 @@
+# Writes to the process environment: os.putenv and the setdefault and update of os.environ.
+
+[[sinks]]
+kind = "call"
+name = "putenv"
+receiver = "os"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "setdefault"
+qualifier = "=os.environ"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "setdefault"
+qualifier = "=environ"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "update"
+qualifier = "=os.environ"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "update"
+qualifier = "=environ"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "bool"

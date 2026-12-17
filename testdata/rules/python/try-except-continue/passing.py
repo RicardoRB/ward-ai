@@ -4,3 +4,8 @@ for x in y:
     except ValueError:
         log()
         continue
+for x in y:
+    try:
+        f()
+    except KeyError:
+        continue

@@ -6,4 +6,14 @@ final class Helpers {
     }
     return sum;
   }
+
+  int compact(char[] chars, char remove) {
+    int kept = 0;
+    for (int i = 0; i < chars.length; i++) {
+      if (chars[i] != remove) {
+        chars[kept++] = chars[i];
+      }
+    }
+    return kept;
+  }
 }

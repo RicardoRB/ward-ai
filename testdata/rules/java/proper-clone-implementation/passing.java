@@ -8,3 +8,8 @@ class Named {
   void test_clone() {
   }
 }
+
+final class QuotedJavaProperCloneImplementation {
+  // Copy clone() {
+  private String quoted = "Copy clone() {";
+}

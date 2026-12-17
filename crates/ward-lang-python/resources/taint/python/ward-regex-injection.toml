@@ -1,0 +1,72 @@
+# Patterns that the re module compiles or applies: the pattern is argument 0. re.escape quotes a value.
+
+[[sinks]]
+kind = "call"
+name = "compile"
+receiver = "re"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "match"
+receiver = "re"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "search"
+receiver = "re"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "fullmatch"
+receiver = "re"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "sub"
+receiver = "re"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "subn"
+receiver = "re"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "split"
+receiver = "re"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "findall"
+receiver = "re"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "finditer"
+receiver = "re"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "bool"
+
+[[sanitizers]]
+kind = "call"
+name = "escape"
+receiver = "re"

@@ -111,6 +111,8 @@ fn properties(body: &SyntaxNode) -> HashSet<&str> {
     children_of(body, MEMBER)
         .into_iter()
         .flat_map(|member| children_of(member, PROPERTY))
+        // An extension property needs a receiver, so it is no field of the class a local can hide.
+        .filter(|property| !property.children.iter().any(|c| text_of(c) == "."))
         .filter_map(|property| {
             children_of(property, "variableDeclaration")
                 .first()

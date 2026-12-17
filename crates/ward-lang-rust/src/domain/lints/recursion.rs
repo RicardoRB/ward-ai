@@ -1,0 +1,142 @@
+//! A function that calls itself before anything can end it.
+//!
+//! shortcut: only a call that stands as a whole statement, a `let` initializer, the tail or a `return` value counts,
+//! and a statement before it must hold no branch, loop, `?`, `return` or short-circuit; upgrade with the control-flow
+//! graph when a recursion hidden behind a branch that both sides call is worth finding.
+use super::Found;
+use crate::domain::trees::{all, child, children, find, leaves, name, text};
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::SyntaxNode;
+
+/// What the file declares: its types, and the methods of its inherent impls. A call in a trait impl may reach an
+/// inherent method of the same name, which the call resolves to first, so the impl counts only for a type the file
+/// declares and whose inherent impls the file has.
+struct Declared {
+    types: BTreeSet<String>,
+    inherent: BTreeSet<(String, String)>,
+}
+
+impl Declared {
+    fn of(root: &SyntaxNode) -> Self {
+        let mut types = BTreeSet::new();
+        for kind in ["structStruct", "tupleStruct", "enumeration", "union_"] {
+            types.extend(all(root, kind).into_iter().filter_map(|n| child(n, "identifier")).map(name));
+        }
+        let mut inherent = BTreeSet::new();
+        for block in all(root, "inherentImpl") {
+            let Some(owner) = impl_type(block) else { continue };
+            let methods = all(block, "function_").into_iter().filter_map(|f| child(f, "identifier")).map(name);
+            inherent.extend(methods.map(|method| (owner.clone(), method)));
+        }
+        Self { types, inherent }
+    }
+
+    fn resolves_to_the_trait(&self, owner: Option<&str>, method: &str) -> bool {
+        owner.is_some_and(|ty| self.types.contains(ty) && !self.inherent.contains(&(ty.to_owned(), method.to_owned())))
+    }
+}
+
+/// The last name of the type that an impl block is for.
+fn impl_type(block: &SyntaxNode) -> Option<String> {
+    let ty = children(block, "type_").next()?;
+    find(ty, "typePathSegment").and_then(|segment| find(segment, "identifier")).map(name)
+}
+
+/// Where a function stands, which decides how it can name itself.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Home {
+    Free,
+    Inherent,
+    TraitImpl,
+    Trait,
+}
+
+const ESCAPES: [&str; 12] = [
+    "'return'", "'?'", "'break'", "'continue'", "'if'", "'match'", "'while'", "'for'", "'loop'", "'&&'", "'||'", "'|'",
+];
+
+pub(super) fn scan(root: &SyntaxNode) -> Vec<Found> {
+    let mut found = Vec::new();
+    visit(root, Home::Free, (None, &Declared::of(root)), &mut found);
+    found
+}
+
+fn visit(node: &SyntaxNode, home: Home, context: (Option<&str>, &Declared), found: &mut Vec<Found>) {
+    let (owner, declared) = context;
+    let own_owner = matches!(node.kind.as_str(), "inherentImpl" | "traitImpl").then(|| impl_type(node)).flatten();
+    let owner = own_owner.as_deref().or(owner);
+    let inner = match node.kind.as_str() {
+        "inherentImpl" => Home::Inherent,
+        "traitImpl" => Home::TraitImpl,
+        "trait_" => Home::Trait,
+        "function_" => {
+            let method = child(node, "identifier").map(name).unwrap_or_default();
+            if home != Home::TraitImpl || declared.resolves_to_the_trait(owner, &method) {
+                found.extend(recursive_call(node, home));
+            }
+            Home::Free
+        }
+        _ => home,
+    };
+    node.children.iter().for_each(|c| visit(c, inner, (owner, declared), found));
+}
+
+fn recursive_call(function: &SyntaxNode, home: Home) -> Option<Found> {
+    let own = name(child(function, "identifier")?);
+    let statements = child(child(function, "blockExpression")?, "statements")?;
+    for statement in statements.children.iter().filter(|s| s.kind != "comment") {
+        if let Some(call) = expression_of(statement).and_then(|e| self_call(e, &own, home)) {
+            return Some(match home {
+                Home::TraitImpl | Home::Trait => Found::unsure(call.span),
+                Home::Free | Home::Inherent => Found::sure(call.span),
+            });
+        }
+        if escapes(statement) {
+            return None;
+        }
+    }
+    None
+}
+
+/// The expression that a statement evaluates: an expression statement, the initializer of a `let`, or a tail.
+fn expression_of(statement: &SyntaxNode) -> Option<&SyntaxNode> {
+    if statement.kind == "expression" {
+        return Some(statement);
+    }
+    let inner = child(statement, "expressionStatement").or_else(|| child(statement, "letStatement"))?;
+    children(inner, "expression").last()
+}
+
+fn escapes(node: &SyntaxNode) -> bool {
+    let mut all = Vec::new();
+    leaves(node, &mut all);
+    all.iter().any(|leaf| ESCAPES.contains(&leaf.kind.as_str()))
+}
+
+/// The call of `own` that `expression` is, looking through a `return`.
+fn self_call<'a>(expression: &'a SyntaxNode, own: &str, home: Home) -> Option<&'a SyntaxNode> {
+    let returned = match expression.children.as_slice() {
+        [keyword, value] if keyword.kind == "'return'" => value,
+        _ => expression,
+    };
+    let reaches = match returned.children.as_slice() {
+        [callee, open, rest @ ..] if open.kind == "'('" => path_names(callee, own, home) && rest_is_plain(rest),
+        [receiver, dot, segment, open, rest @ ..] if dot.kind == "'.'" && open.kind == "'('" => {
+            home != Home::Free && text(receiver) == "self" && text(segment) == own && rest_is_plain(rest)
+        }
+        _ => false,
+    };
+    reaches.then_some(returned)
+}
+
+fn path_names(callee: &SyntaxNode, own: &str, home: Home) -> bool {
+    let spelled = text(callee);
+    match home {
+        Home::Free => spelled == own,
+        Home::Inherent | Home::TraitImpl | Home::Trait => spelled == format!("Self::{own}"),
+    }
+}
+
+fn rest_is_plain(arguments: &[SyntaxNode]) -> bool {
+    !arguments.iter().any(escapes)
+}

@@ -1,5 +1,7 @@
 module
   constant flag @1:5
+  constant ward1032_0 @3:5
 references
   1:5 flag write -> module constant flag @1:5
   1:12 value read -> unresolved
+  3:5 ward1032_0 write -> module constant ward1032_0 @3:5

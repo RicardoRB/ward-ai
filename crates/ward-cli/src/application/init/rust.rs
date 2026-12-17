@@ -2,7 +2,7 @@
 
 use crate::domain::init::{GateOption, Preset};
 
-const REPORT: &str = ".ward/reports/coverage.lcov";
+pub const REPORT: &str = ".ward/reports/coverage.lcov";
 const WORKSPACE: &str = "--workspace";
 const STANDARD: [&str; 3] = ["cargo-clippy", "cargo-test", "coverage"];
 const STRICT: [&str; 4] = ["cargo-clippy", "cargo-test", "coverage", "cargo-mutants"];

@@ -6,8 +6,9 @@ use super::config_text::implied_by;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Commands that a package installs, for a script run when `node_modules` is not installed.
-const KNOWN_BINARIES: [(&str, &str); 4] = [
+const KNOWN_BINARIES: [(&str, &str); 5] = [
     ("tsc", "typescript"),
+    ("tsgo", "@typescript/native-preview"),
     ("playwright", "@playwright/test"),
     ("babel", "@babel/cli"),
     ("stryker", "@stryker-mutator/core"),

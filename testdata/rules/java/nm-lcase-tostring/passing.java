@@ -3,3 +3,8 @@ final class Names {
     return "";
   }
 }
+
+final class QuotedJavaNmLcaseTostring {
+  // String tostring() {
+  private String quoted = "String tostring() {";
+}

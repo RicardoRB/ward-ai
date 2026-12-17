@@ -4,3 +4,8 @@ final class Check {
     return line != null;
   }
 }
+
+final class QuotedJavaRvDontJustNullCheckReadline {
+  // return reader.readLine() != null;
+  private String quoted = "return reader.readLine() != null;";
+}

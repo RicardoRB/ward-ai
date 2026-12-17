@@ -14,7 +14,8 @@ const WRAPPERS: &[&str] = &[
     "async_stmt",
 ];
 const SCOPES: &[&str] = &["funcdef", "classdef", "lambdef", "lambdef_nocond"];
-const EXIT_CALLS: &[&str] = &["sys.exit", "os._exit", "exit", "quit"];
+// `abort` is the Flask and Werkzeug helper that always raises an HTTP exception.
+const EXIT_CALLS: &[&str] = &["sys.exit", "os._exit", "exit", "quit", "abort", "flask.abort"];
 const CALL_HEAD_TOKENS: usize = 4;
 
 /// The statements of a node, seen through the wrapper nodes of the grammar.
@@ -162,8 +163,8 @@ fn try_ends(node: &SyntaxNode) -> bool {
             .get(handlers + 1)
             .is_some_and(|b| ends_in_return(b));
     let handler_blocks: Vec<&&SyntaxNode> = blocks.iter().skip(1).take(handlers).collect();
+    // a `try` with only a `finally` has no handler to leave the body early
     (body_ends || else_ends)
-        && handlers > 0
         && handler_blocks.len() == handlers
         && handler_blocks.iter().all(|b| ends_in_return(b))
 }

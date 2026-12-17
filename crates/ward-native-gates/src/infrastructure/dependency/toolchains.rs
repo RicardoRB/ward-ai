@@ -2,7 +2,7 @@
 
 use super::cargo::CargoDependencySource;
 use super::dotnet::DotnetDependencySource;
-use super::gradle::GradleDependencySource;
+use super::gradle::{GradleDependencySource, GradleLockfileOnly};
 use super::maven::MavenDependencySource;
 use super::node::NodeDependencySource;
 use super::python::PythonDependencySource;
@@ -15,15 +15,35 @@ use std::rc::Rc;
 pub struct ToolchainDependencies {
     runner: Rc<dyn CommandRunner>,
     offline: bool,
+    lockfile_only: bool,
+}
+
+/// The Maven inventory of a gate that never starts Maven: Maven has no lockfile, so every Maven
+/// project is one it could not resolve.
+struct MavenWithoutBuild;
+
+impl DependencySource for MavenWithoutBuild {
+    fn read(&self, project: &Project) -> Result<DependencyInventory, InventoryError> {
+        log::info!("event=dependency-source source=maven resolve=lockfile-only usable=false");
+        Err(InventoryError::new(&project.root.to_string_lossy(), "pom.xml", "Maven has no lockfile, and resolve = \"lockfile-only\" never starts Maven", "leave resolve at \"build-tool\" for this project"))
+    }
 }
 
 impl ToolchainDependencies {
     pub fn new(runner: Rc<dyn CommandRunner>, offline: bool) -> ToolchainDependencies {
-        ToolchainDependencies { runner, offline }
+        ToolchainDependencies { runner, offline, lockfile_only: false }
+    }
+
+    /// Never starts Maven or Gradle: the projects that need them are reported as not resolved.
+    pub fn lockfile_only(mut self) -> ToolchainDependencies {
+        self.lockfile_only = true;
+        self
     }
 
     fn source(&self, tool: BuildTool) -> Box<dyn DependencySource> {
         match tool {
+            BuildTool::Maven if self.lockfile_only => Box::new(MavenWithoutBuild),
+            BuildTool::Gradle if self.lockfile_only => Box::new(GradleLockfileOnly),
             BuildTool::Maven => Box::new(MavenDependencySource::new(Rc::clone(&self.runner), self.offline)),
             BuildTool::Gradle => Box::new(GradleDependencySource::new(Rc::clone(&self.runner), self.offline)),
             BuildTool::Npm | BuildTool::Pnpm | BuildTool::Yarn | BuildTool::Bun => Box::new(NodeDependencySource),
@@ -71,6 +91,34 @@ mod tests {
             let runs_a_tool = matches!(tool, BuildTool::Maven | BuildTool::Gradle);
             assert_eq!(dependencies.read(&project).is_err(), runs_a_tool, "{tool:?}");
         }
+    }
+
+    struct Counting(std::cell::Cell<usize>);
+
+    impl CommandRunner for Counting {
+        fn run(&self, _: &[String], _: &Path, _: Duration) -> CommandOutput {
+            self.0.set(self.0.get() + 1);
+            CommandOutput { exit_code: 0, stdout: String::new(), stderr: String::new(), execution_error: None }
+        }
+    }
+
+    #[test]
+    fn lockfile_only_never_starts_the_build_tool_and_names_the_project_it_could_not_resolve() {
+        let root = std::env::temp_dir().join(format!("ward-lockonly-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("build.gradle"), "dependencyLocking { lockAllConfigurations() }").unwrap();
+        let runner = Rc::new(Counting(std::cell::Cell::new(0)));
+        let dependencies = ToolchainDependencies::new(runner.clone(), false).lockfile_only();
+        let unlocked = dependencies.read(&Project::new(root.clone(), BuildTool::Gradle, false)).unwrap_err();
+        std::fs::write(root.join("gradle.lockfile"), "g:a:1.0=runtimeClasspath\n").unwrap();
+        let locked = dependencies.read(&Project::new(root.clone(), BuildTool::Gradle, false));
+        let maven = dependencies.read(&Project::new(root.clone(), BuildTool::Maven, false)).unwrap_err();
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(runner.0.get(), 0);
+        assert_eq!(locked.unwrap().entry_count(), 1);
+        assert_eq!((unlocked.subject.as_str(), maven.subject.as_str()), ("gradle.lockfile", "pom.xml"));
+        assert!(unlocked.reason.contains("never starts Gradle") && maven.reason.contains("never starts Maven"));
     }
 
     #[test]

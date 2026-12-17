@@ -1,0 +1,170 @@
+# Python rules over comments, read from the lines of a file with its string literals blanked: tag
+# comments, empty comments, the encoding declaration and the shebang line.
+
+[[rules]]
+id = "ward:python/line-contains-fixme"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "fixme-comment"
+message = "comment starts with FIXME; track the work in an issue or do it now"
+'''
+
+[[rules]]
+id = "ward:python/line-contains-hack"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "hack-comment"
+message = "comment starts with HACK; track the cleanup in an issue or remove the workaround"
+'''
+
+[[rules]]
+id = "ward:python/line-contains-xxx"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "xxx-comment"
+message = "comment starts with XXX; track the work in an issue or do it now"
+'''
+
+[[rules]]
+id = "ward:python/empty-comment"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "empty-comment"
+message = "a comment holds only the # sign; write the comment or delete it"
+'''
+
+[[rules]]
+id = "ward:python/utf8-encoding-declaration"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "utf8-encoding-declaration"
+message = "UTF-8 is the default source encoding of Python 3; delete the encoding declaration"
+'''
+
+[[rules]]
+id = "ward:python/shebang-leading-whitespace"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "shebang-leading-whitespace"
+message = "blanks come before the #! of the shebang line, so the system does not read it; remove the blanks"
+'''
+
+[[rules]]
+id = "ward:python/shebang-missing-python"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "shebang-missing-python"
+message = "the shebang line names no Python interpreter, in a Python file"
+'''
+
+[[rules]]
+id = "ward:python/shebang-not-first-line"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "shebang-not-first-line"
+message = "a shebang line that is not the first line is only a comment; move it to the first line or delete it"
+'''
+
+[[rules]]
+id = "ward:python/invalid-todo-capitalization"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "invalid-todo-capitalization"
+message = "the TODO tag is not written in capitals"
+'''
+
+[[rules]]
+id = "ward:python/missing-todo-author"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "missing-todo-author"
+message = "the TODO comment does not name its author in parentheses, as TODO(name)"
+'''
+
+[[rules]]
+id = "ward:python/missing-todo-colon"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "missing-todo-colon"
+message = "the TODO comment has no colon after the tag or the author"
+'''
+
+[[rules]]
+id = "ward:python/missing-todo-description"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "missing-todo-description"
+message = "the TODO comment says nothing about what is to be done"
+'''
+
+[[rules]]
+id = "ward:python/missing-space-after-todo-colon"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "missing-space-after-todo-colon"
+message = "the colon of the TODO comment is not followed by a space"
+'''
+
+[[rules]]
+id = "ward:python/missing-copyright-notice"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "missing-copyright-notice"
+message = "the file has no copyright notice with a year in a comment near its top"
+'''

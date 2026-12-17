@@ -1,0 +1,145 @@
+# Rules of epic #1092 (batch 5): attribute and brace placement, access levels of extensions, shorthand closure arguments, file names, imports and object literals.
+
+[[rules]]
+id = "ward:swift/annotation-on-same-line"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "swift-annotation-on-same-line"
+message = "put the attribute on the line of the declaration it marks"
+'''
+
+[[rules]]
+id = "ward:swift/attributes"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "swift-attributes"
+message = "put the attributes of a function or a type on a line above it, and the attributes of a variable on its line"
+'''
+
+[[rules]]
+id = "ward:swift/contrasted-opening-brace"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "swift-contrasted-opening-brace"
+message = "put the opening brace of a function or a type on a line of its own"
+'''
+
+[[rules]]
+id = "ward:swift/extension-access-modifier"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "swift-extension-access-modifier"
+message = "every member of this extension has the same access level; put it on the extension"
+'''
+
+[[rules]]
+id = "ward:swift/shorthand-argument"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-shorthand-argument"
+message = "name the parameters of a closure that spans more than five lines instead of using the numbered shorthand names"
+'''
+
+[[rules]]
+id = "ward:swift/unnecessary-null-check-with-instance-of"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-unnecessary-nil-check-with-type-test"
+message = "the type test is false for nil, so the comparison with nil before it is redundant"
+'''
+
+[[rules]]
+id = "ward:swift/file-name"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-file-name"
+message = "name the file after a type it declares at its top level"
+'''
+
+[[rules]]
+id = "ward:swift/illegal-import"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_declaration"]
+shape = [
+  "(import_declaration .. (import_path (import_path_identifier (declaration_identifier Identifier/^_/)) ..))",
+]
+message = "this module name starts with an underscore, so the toolchain keeps it for its own use; import the public module instead"
+'''
+
+[[rules]]
+id = "ward:swift/object-literal"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression (postfix_expression #UIImage|NSImage) (function_call_argument_clause '(' (function_call_argument_list (function_call_argument (label_identifier #named) ':' Static_string_literal)) ')'))",
+  "(postfix_expression (postfix_expression #UIColor|NSColor) (function_call_argument_clause '(' (function_call_argument_list (function_call_argument (label_identifier 'red') ':' numeric_literal) ',' (function_call_argument (label_identifier 'green') ':' numeric_literal) ',' (function_call_argument (label_identifier 'blue') ':' numeric_literal) ',' (function_call_argument (label_identifier 'alpha') ':' numeric_literal)) ')'))",
+]
+not-root-shape = [
+  "(! (^ (import_declaration 'import' (import_path (import_path_identifier (declaration_identifier #UIKit|AppKit|SwiftUI))))))",
+]
+message = "write the color or the image as an object literal, so the editor shows it"
+'''
+
+[[rules]]
+id = "ward:swift/n-path-complexity"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "swift-n-path-complexity"
+message = "NPath complexity is {value}; the limit is 200"
+'''
+
+[[rules]]
+id = "ward:swift/prefer-self-in-static-references"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-prefer-self-in-static-references"
+message = "use Self instead of the name of the type inside its own body"
+'''

@@ -1,0 +1,281 @@
+# Python rules over calls into libraries whose use needs a check of its input: XML parsers, FTP,
+# the logging configuration listener and Mako templates. A callee is resolved through the imports
+# of the file, so a call that only has the same spelling does not report.
+
+[[rules]]
+id = "ward:python/suspicious-xml-element-tree-usage"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["xml.etree.ElementTree.parse", "xml.etree.ElementTree.iterparse", "xml.etree.ElementTree.fromstring", "xml.etree.ElementTree.XML", "xml.etree.ElementTree.XMLParser"]
+message = "this parser reads untrusted XML unsafely (entity expansion, large documents); parse it with a hardened library such as defusedxml"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-xmlc-element-tree-usage"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["xml.etree.cElementTree.parse", "xml.etree.cElementTree.iterparse", "xml.etree.cElementTree.fromstring", "xml.etree.cElementTree.XML", "xml.etree.cElementTree.XMLParser"]
+message = "this parser reads untrusted XML unsafely (entity expansion, large documents); parse it with a hardened library such as defusedxml"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-xml-expat-reader-usage"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["xml.sax.expatreader.create_parser"]
+message = "the expat reader expands entities from untrusted XML; use a hardened library such as defusedxml"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-xml-expat-builder-usage"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["xml.dom.expatbuilder.parse", "xml.dom.expatbuilder.parseString"]
+message = "the expat builder expands entities from untrusted XML; use a hardened library such as defusedxml"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-xml-sax-usage"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["xml.sax.parse", "xml.sax.parseString", "xml.sax.make_parser"]
+message = "the SAX parser expands entities from untrusted XML; use a hardened library such as defusedxml"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-xml-mini-dom-usage"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["xml.dom.minidom.parse", "xml.dom.minidom.parseString"]
+message = "minidom expands entities from untrusted XML; use a hardened library such as defusedxml"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-xml-pull-dom-usage"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["xml.dom.pulldom.parse", "xml.dom.pulldom.parseString"]
+message = "pulldom expands entities from untrusted XML; use a hardened library such as defusedxml"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-ftp-lib-usage"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["ftplib.FTP"]
+message = "FTP sends the login and the data as plain text; use ftplib.FTP_TLS or SFTP"
+'''
+
+[[rules]]
+id = "ward:python/logging-config-insecure-listen"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["logging.config.listen"]
+message = "the logging configuration listener runs any configuration a client sends it, including code; avoid it or restrict who can connect"
+'''
+
+[[rules]]
+id = "ward:python/mako-templates"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["mako.template.Template"]
+message = "Mako does not escape output by default and a template can run Python code; escape values with the h filter and never build a template from user input"
+'''
+
+[[rules]]
+id = "ward:python/ssh-no-host-key-verification"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #set_missing_host_key_policy) (trailer '(' (^ #AutoAddPolicy|WarningPolicy) ')') ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #paramiko)) (import_from 'from' (| #paramiko (dotted_name #paramiko '.' ..)) 'import' ..))))",
+]
+message = "unknown host keys are accepted, so the connection can be intercepted; load the known host keys and reject unknown hosts"
+'''
+
+[[rules]]
+id = "ward:python/call-with-shell-equals-true"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '(' (arglist .. (argument #shell '=' 'True') ..) ')') ..)",
+  "(atom_expr .. (trailer '(' (argument #shell '=' 'True') ')') ..)",
+]
+not-shape = [
+  "(atom_expr #subprocess (trailer '.' _) ..)",
+  "(atom_expr #run|call|check_call|check_output|Popen|getoutput|getstatusoutput (trailer '(' ..) ..)",
+]
+certainty = "low"
+message = "a call passes shell=True; if the function runs a command through the shell, pass an argument list and leave the shell out"
+'''
+
+[[rules]]
+id = "ward:python/snmp-insecure-version"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #CommunityData (trailer '(' (arglist .. (argument #mpModel '=' NUMBER/^[01]$/) ..) ')') ..)",
+  "(atom_expr .. (trailer '.' #CommunityData) (trailer '(' (arglist .. (argument #mpModel '=' NUMBER/^[01]$/) ..) ')') ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pysnmp)) (import_from 'from' (| #pysnmp (dotted_name #pysnmp '.' ..)) 'import' ..))))",
+]
+message = "SNMP versions 1 and 2c send the community string as plain text; use SNMPv3 with authentication and privacy"
+'''
+
+[[rules]]
+id = "ward:python/snmp-weak-cryptography"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #UsmUserData (trailer '(' ')') ..)",
+  "(atom_expr #UsmUserData (trailer '(' (| (arglist _) (arglist _ ',' _)) ')') ..)",
+  "(atom_expr .. (trailer '.' #UsmUserData) (trailer '(' ')') ..)",
+  "(atom_expr .. (trailer '.' #UsmUserData) (trailer '(' (| (arglist _) (arglist _ ',' _)) ')') ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #pysnmp)) (import_from 'from' (| #pysnmp (dotted_name #pysnmp '.' ..)) 'import' ..))))",
+]
+message = "an SNMPv3 user is created with fewer than three arguments, so the traffic has no authentication or privacy key; pass the keys"
+'''
+
+[[rules]]
+id = "ward:python/start-process-with-no-shell"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.execl", "os.execle", "os.execlp", "os.execlpe", "os.execv", "os.execve", "os.execvp", "os.execvpe", "os.spawnl", "os.spawnle", "os.spawnlp", "os.spawnlpe", "os.spawnv", "os.spawnve", "os.spawnvp", "os.spawnvpe", "os.startfile"]
+message = "this starts a process from arguments; check that no input reaches the program name or its arguments"
+'''
+
+[[rules]]
+id = "ward:python/start-process-with-a-shell"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.system", "os.popen", "subprocess.getoutput", "subprocess.getstatusoutput", "commands.getoutput", "commands.getstatusoutput"]
+message = "this runs a command through the shell; pass an argument list to subprocess instead, so input cannot add commands"
+'''
+
+[[rules]]
+id = "ward:python/start-process-with-partial-path"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #subprocess (trailer '.' #run|call|check_call|check_output|Popen) (trailer '(' (| (atom '[' (| STRING/^[rRbBuU]{0,2}[\"'][^\\/\"']+[\"']$/ (testlist_comp STRING/^[rRbBuU]{0,2}[\"'][^\\/\"']+[\"']$/ ',' ..)) ']') (arglist (atom '[' (| STRING/^[rRbBuU]{0,2}[\"'][^\\/\"']+[\"']$/ (testlist_comp STRING/^[rRbBuU]{0,2}[\"'][^\\/\"']+[\"']$/ ',' ..)) ']') ',' ..)) ..) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #subprocess)) (import_from 'from' (| #subprocess (dotted_name #subprocess '.' ..)) 'import' ..))))",
+]
+message = "the program is started by a bare name, so the search path decides which program runs; use its full path"
+'''
+
+[[rules]]
+id = "ward:python/unix-command-wildcard-injection"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #os (trailer '.' #system|popen) (trailer '(' STRING/\\b(chown|chmod|tar|rsync)\\b[^\"']*\\*/ ')') ..)",
+  "(atom_expr #subprocess (trailer '.' #run|call|check_call|check_output|Popen|getoutput|getstatusoutput) (trailer '(' (| STRING/\\b(chown|chmod|tar|rsync)\\b[^\"']*\\*/ (arglist STRING/\\b(chown|chmod|tar|rsync)\\b[^\"']*\\*/ ',' ..)) ..) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #os)) (import_from 'from' (| #os (dotted_name #os '.' ..)) 'import' ..) (import_name 'import' (^ #subprocess)) (import_from 'from' (| #subprocess (dotted_name #subprocess '.' ..)) 'import' ..))))",
+]
+message = "a shell command passes a wildcard to chown, chmod, tar or rsync; a file named like an option then becomes an option, so give the files explicitly"
+'''

@@ -9,6 +9,11 @@ fn bundled(path: &str) -> Option<String> {
         "taint/node/command.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/command.toml")),
         "taint/node/path.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/path.toml")),
         "taint/node/sources.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/sources.toml")),
+        "taint/node/ward-argument-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-argument-injection.toml")),
+        "taint/node/ward-xpath-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-xpath-injection.toml")),
+        "taint/node/ward-ldap-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-ldap-injection.toml")),
+        "taint/node/ward-expression-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-expression-injection.toml")),
+        "taint/node/ward-unsafe-reflection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-unsafe-reflection.toml")),
         "taint/node/ward-header-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-header-injection.toml")),
         "taint/node/ward-log-forging.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-log-forging.toml")),
         "taint/node/ward-nosql-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-nosql-injection.toml")),
@@ -19,7 +24,8 @@ fn bundled(path: &str) -> Option<String> {
         "taint/node/ward-template-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-template-injection.toml")),
         "taint/node/ward-untrusted-deserialization.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-untrusted-deserialization.toml")),
         "taint/node/ward-untrusted-redirect.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-untrusted-redirect.toml")),
-        "taint/node/xss.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/xss.toml")),
+        "taint/node/ward-markup-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-markup-injection.toml")),
+        "taint/node/ward-log-sources.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-log-sources.toml")),
         _ => return None,
     };
     Some(text.to_owned())

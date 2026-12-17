@@ -20,4 +20,6 @@ final class Chained {
   java.util.Properties props() {
     return new java.util.Properties();
   }
+  String wardText98 = "DriverManager.getConnection(url, user, \"secret\")";
+  // DriverManager.getConnection(url, user, "secret");
 }

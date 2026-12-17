@@ -1,0 +1,181 @@
+# Python rules over statement and expression shapes: asserts, boolean arguments, builtin shadowing, format strings and class members.
+
+[[rules]]
+id = "ward:python/assert-with-print-message"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "assert-print-message"
+message = "the assert message is print(...), which prints and gives None; pass the text itself"
+'''
+
+[[rules]]
+id = "ward:python/pytest-composite-assertion"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "composite-assertion"
+message = "assert joins several checks with and; assert each on its own"
+'''
+
+[[rules]]
+id = "ward:python/pytest-assert-always-false"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "assert-always-false"
+message = "assert of a false literal; raise AssertionError or call pytest.fail()"
+'''
+
+[[rules]]
+id = "ward:python/assignment-in-assert"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "assignment-in-assert"
+message = "assignment expression in an assert is skipped when Python runs with -O"
+'''
+
+[[rules]]
+id = "ward:python/collapsible-else-if"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "collapsible-else-if"
+message = "else block holds only an if; write elif"
+'''
+
+[[rules]]
+id = "ward:python/super-call-with-parameters"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "super-with-parameters"
+message = "super() needs no arguments inside a method"
+'''
+
+[[rules]]
+id = "ward:python/printf-string-formatting"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "printf-string-formatting"
+message = "percent formatting of a string literal; use an f-string or str.format()"
+'''
+
+[[rules]]
+id = "ward:python/collection-literal-concatenation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "collection-literal-concatenation"
+message = "list literal added to another sequence; unpack it in one literal"
+'''
+
+[[rules]]
+id = "ward:python/boolean-positional-value-in-call"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "boolean-positional-value-in-call"
+message = "boolean passed by position; pass it as a keyword"
+'''
+
+[[rules]]
+id = "ward:python/boolean-default-value-positional-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "boolean-default-value-positional-argument"
+message = "positional parameter with a boolean default; make it keyword-only"
+'''
+
+[[rules]]
+id = "ward:python/boolean-type-hint-positional-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "boolean-type-hint-positional-argument"
+message = "positional parameter annotated bool; make it keyword-only"
+'''
+
+[[rules]]
+id = "ward:python/any-eq-ne-annotation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "any-eq-ne-annotation"
+message = "the operand of __eq__ and __ne__ is object, not Any"
+'''
+
+[[rules]]
+id = "ward:python/builtin-variable-shadowing"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "builtin-variable-shadowing"
+message = "variable shadows a builtin"
+'''
+
+[[rules]]
+id = "ward:python/builtin-argument-shadowing"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "builtin-argument-shadowing"
+message = "parameter shadows a builtin"
+'''
+
+[[rules]]
+id = "ward:python/bad-dunder-method-name"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "bad-dunder-method-name"
+message = "method with a double-underscore name that Python does not define"
+'''

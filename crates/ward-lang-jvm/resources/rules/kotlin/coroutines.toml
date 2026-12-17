@@ -11,9 +11,15 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
 not-inside = ["functionValueParameter", "classParameter"]
-ancestor-kinds = ["functionDeclaration"]
-not-ancestor-text = '^(?:(?:@[\w.]+(?:\([^)]*\))?|\w+)\s+)*@(?:\w+\.)*Provides\b'
-text = '^Dispatchers\s*\.\s*(IO|Default|Unconfined)\b'
+shape = [
+  "(postfixUnaryExpression #Dispatchers (postfixUnaryOperation '.' (| #IO|Default|Unconfined (postfixUnaryExpression #IO|Default|Unconfined ..))) ..)",
+]
+inside = ["functionDeclaration"]
+every-ancestor-kinds = ["functionDeclaration"]
+every-ancestor-not-shape = [
+  "(functionDeclaration (^ (| LabelReference/^@Provides$/ (annotation LabelReference .. #Provides ..))) ..)",
+]
+
 message = "dispatcher is hard-coded; inject it so that tests can replace it"
 '''
 
@@ -28,10 +34,19 @@ body = '''
 check = "forbidden-node"
 kinds = ["type"]
 parent = ["functionDeclaration"]
-text = '^(?:[\w.]+\.)?Flow<'
-parent-text = '^[^{=]*suspendfun'
-not-previous-text = '[^:]'
+shape = [
+  "(type (simpleUserType #Flow (typeArguments ..)))",
+  "(type (userType .. (simpleUserType #Flow (typeArguments ..))))",
+]
+every-ancestor-kinds = ["functionDeclaration"]
+every-ancestor-shape = [
+  "(functionDeclaration (| 'suspend' (functionModifierList .. 'suspend' ..)) ..)",
+]
 previous-of = "type"
+not-previous-shape = [
+  "'fun'",
+  "typeParameters",
+]
 message = "suspend function returns a Flow; a Flow is cold, so drop the suspend modifier"
 '''
 
@@ -45,7 +60,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
-text = '^GlobalScope\.'
+shape = [
+  "(postfixUnaryExpression #GlobalScope (postfixUnaryOperation '.' ..))",
+]
 message = "GlobalScope starts a coroutine that nothing cancels; use a structured scope"
 '''
 
@@ -59,7 +76,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["functionDeclaration"]
-text = 'suspendfun(?:<[^>]*>)?(?:[\w.]+\.)?CoroutineScope\.'
+shape = [
+  "(functionDeclaration (| 'suspend' (functionModifierList .. 'suspend' ..)) 'fun' .. #CoroutineScope '.' _ ..)",
+  "(functionDeclaration (| 'suspend' (functionModifierList .. 'suspend' ..)) 'fun' .. (userType .. #CoroutineScope) '.' _ ..)",
+]
 message = "suspend function takes a CoroutineScope receiver; use coroutineScope instead"
 '''
 
@@ -73,7 +93,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["functionDeclaration"]
-text = 'suspendfun[\s\S]*Thread\.sleep\('
+shape = [
+  "(functionDeclaration (| 'suspend' (functionModifierList .. 'suspend' ..)) .. (^ (postfixUnaryExpression #Thread (postfixUnaryOperation '.' (postfixUnaryExpression #sleep (valueArguments '(' ..))))) ..)",
+]
 message = "Thread.sleep blocks the thread of a suspend function; use delay"
 '''
 

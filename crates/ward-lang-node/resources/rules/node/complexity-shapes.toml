@@ -1,0 +1,75 @@
+# Complexity and iteration rules (catalog rows of #1088).
+
+[[rules]]
+id = "ward:typescript/no-excessive-cognitive-complexity"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "cognitive-complexity"
+kinds = ["functionDeclaration", "anonymousFunction", "methodDefinition", "propertyMemberDeclaration", "getter", "setter"]
+structures = ["'if'", "'for'", "'while'", "'do'", "'switch'", "'catch'", "'?'"]
+requires-sibling = { "'?'" = "':'" }
+cancelled-by = { "'while'" = "'do'" }
+flat = ["'&&'", "'||'", "'??'"]
+chaining = ["'else'"]
+max = 15
+message = "cognitive complexity is {value}; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:javascript/no-excessive-cognitive-complexity"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "cognitive-complexity"
+kinds = ["functionDeclaration", "anonymousFunction", "methodDefinition", "propertyMemberDeclaration", "getter", "setter"]
+structures = ["'if'", "'for'", "'while'", "'do'", "'switch'", "'catch'", "'?'"]
+requires-sibling = { "'?'" = "':'" }
+cancelled-by = { "'while'" = "'do'" }
+flat = ["'&&'", "'||'", "'??'"]
+chaining = ["'else'"]
+max = 15
+message = "cognitive complexity is {value}; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:typescript/use-jsx-key-in-iterable"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #map) (arguments .. (^ (arrowFunctionBody (singleExpression jsxElement))) ..))",
+]
+not-descendant-shape = ["(jsxAttribute JsxIdentifier/^key$/ ..)"]
+message = "an element created in a map() callback needs a key attribute"
+'''
+
+[[rules]]
+id = "ward:javascript/use-jsx-key-in-iterable"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #map) (arguments .. (^ (arrowFunctionBody (singleExpression jsxElement))) ..))",
+]
+not-descendant-shape = ["(jsxAttribute JsxIdentifier/^key$/ ..)"]
+message = "an element created in a map() callback needs a key attribute"
+'''

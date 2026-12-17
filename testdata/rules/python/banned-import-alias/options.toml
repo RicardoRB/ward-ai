@@ -1,0 +1,1 @@
+aliases = ["numpy=nmp", "matplotlib.pyplot=plot"]

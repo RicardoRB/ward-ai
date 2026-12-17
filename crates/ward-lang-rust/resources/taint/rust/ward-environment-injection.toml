@@ -1,0 +1,9 @@
+# Environment variables of Rust programs, written for Ward from the std::env::set_var documentation: the key and the
+# value both become part of the environment that every later child process and library call reads, so input that picks
+# either one lets the sender change how the program and its children behave.
+
+[[sinks]]
+kind = "call"
+name = "set_var"
+qualifier = "*env"
+arguments = [0, 1]

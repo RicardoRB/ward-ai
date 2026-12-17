@@ -41,3 +41,14 @@ B0 [declaration@41, expression@47, expression@48] -> B1
   p:session r:session w:current w:current r:weakSession
   s:call print(1)
 B1 [exit]
+== resetAll(0)
+graph resetAll(0)
+B0 [declaration@52] -> B2
+  w:counters
+  s:call makeCounters(0)
+B1 [exit]
+B2 [empty] -> B3:true B4:false
+B3 [for_header@53, expression@54] -> B2
+  r:counters w:counters r:counters
+  s:call reset@counters(0)
+B4 [empty] -> B1

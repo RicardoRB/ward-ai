@@ -6,7 +6,7 @@ use super::super::syntax::{first_identifier, unwrap};
 use super::super::values::{numeric_member, numeric_operator, unary_or_call};
 use super::bindings;
 use super::files::FileId;
-use super::shapes::{self, Call, Member, PROPERTY, SINGLE};
+use super::shapes::{self, Call, Held, Member, PROPERTY, SINGLE};
 use super::{Program, Term, Terms};
 use crate::domain::syntax::{parts, text};
 use std::cell::{Cell, RefCell};
@@ -176,12 +176,12 @@ impl<'p, 'a> Values<'p, 'a> {
         let mut found = Vec::new();
         for object in objects {
             match shapes::property(&object, &member.name)? {
-                Some(expression) => found.push(Term {
+                Held::Value(expression) => found.push(Term {
                     file: object.file,
                     expression,
                 }),
-                None if INHERITED.contains(&member.name.as_str()) => return None,
-                None => {}
+                Held::Absent if INHERITED.contains(&member.name.as_str()) => return None,
+                Held::Absent => {}
             }
         }
         Some(found)

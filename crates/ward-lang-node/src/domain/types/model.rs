@@ -241,6 +241,8 @@ impl Decl {
     pub const DEFAULT: u32 = 4;
     pub const CONST: u32 = 8;
     pub const MODULE: u32 = 16;
+    /// A function declaration that has a body, which is not one of its overloads.
+    pub const IMPLEMENTATION: u32 = 32;
 
     pub const fn has(&self, flag: u32) -> bool {
         self.flags & flag != 0

@@ -5,10 +5,10 @@ use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
-use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::regex::Builtin;
 
-fn pattern(source: &str) -> JavaRegex {
-    JavaRegex::new(source).expect("a valid built-in pattern")
+fn pattern(source: &str) -> Builtin {
+    Builtin::new(source)
 }
 
 const CONTAINERS: [&str; 4] = [
@@ -168,11 +168,31 @@ fn leaf_tokens(statement: &SyntaxNode) -> String {
         })
 }
 
+/// The tokens of a statement that run when it runs: a lambda body only runs when something calls it.
+fn executed_tokens(statement: &SyntaxNode) -> String {
+    fn collect(node: &SyntaxNode, out: &mut String) {
+        if node.kind == "lambdaExpression" {
+            return;
+        }
+        if node.children.is_empty() {
+            if !leaf_text(node).starts_with('"') {
+                out.push(' ');
+                out.push_str(leaf_text(node));
+            }
+            return;
+        }
+        node.children.iter().for_each(|child| collect(child, out));
+    }
+    let mut out = String::new();
+    collect(statement, &mut out);
+    out
+}
+
 fn exit_before_use(
     following: &[&SyntaxNode],
     name: &str,
-    exit: &JavaRegex,
-    throw: &JavaRegex,
+    exit: &Builtin,
+    throw: &Builtin,
 ) -> bool {
     let quoted: String = name
         .chars()
@@ -194,7 +214,7 @@ fn exit_before_use(
         if is_impure(statement) && !throw.is_match(&written) {
             return false;
         }
-        exited = exited || exit.is_match(&written);
+        exited = exited || exit.is_match(&executed_tokens(statement));
     }
     false
 }

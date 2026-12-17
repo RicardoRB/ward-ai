@@ -1,0 +1,4 @@
+{
+  "files": ["checks/stray.ts"],
+  "include": ["checks/*.ts"]
+}

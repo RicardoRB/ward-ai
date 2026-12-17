@@ -1,0 +1,6 @@
+unsafe fn raw(value: *mut u32) {
+	unsafe { *value = 1 };
+	{
+		println!("scoped")
+	};
+}

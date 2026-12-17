@@ -1,0 +1,155 @@
+# C# naming rules of the StyleCop family. Written from scratch; each rule is a generic check of
+# the engine over the Ward-owned C# grammar.
+
+[[rules]]
+id = "ward:csharp/extern-alias-name-lower-case"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["extern_alias_directive"]
+name = "identifier"
+pattern = '[a-z]\w*'
+message = "extern alias '{value}' should start with a lowercase letter"
+'''
+
+[[rules]]
+id = "ward:csharp/readonly-field-name-pascal-case"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(& (member_declaration .. 'readonly' ..) (member_declaration .. 'public'|'protected'|'internal' ..) (member_declaration .. (field_declaration .. (variable_declarators .. (variable_declarator identifier/^[^\\p{Lu}]/ ..) ..) ..)))",
+]
+not-shape = [
+  "(member_declaration .. 'static' ..)",
+]
+message = "name a non-private readonly field with an uppercase first letter"
+'''
+
+[[rules]]
+id = "ward:csharp/static-readonly-field-name-pascal-case"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(& (member_declaration .. 'static' ..) (member_declaration .. 'readonly' ..) (member_declaration .. (field_declaration .. (variable_declarators .. (variable_declarator identifier/^[^\\p{Lu}]/ ..) ..) ..)))",
+]
+message = "name a static readonly field with an uppercase first letter"
+'''
+
+[[rules]]
+id = "ward:csharp/accessible-field-name-pascal-case"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["member_declaration"]
+shape = [
+  "(& (member_declaration .. 'public'|'protected'|'internal' ..) (member_declaration .. (field_declaration .. (variable_declarators .. (variable_declarator identifier/^[^\\p{Lu}]/ ..) ..) ..)))",
+]
+not-shape = [
+  "(member_declaration .. 'readonly' ..)",
+]
+message = "name an accessible field with an uppercase first letter"
+'''
+
+[[rules]]
+id = "ward:csharp/field-name-prefix"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variable_declarator"]
+shape = [
+  "(variable_declarator identifier/^[mst]_/ ..)",
+]
+message = "do not prefix a field name with m_, s_ or t_"
+'''
+
+[[rules]]
+id = "ward:csharp/field-name-underscore"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variable_declarator"]
+shape = [
+  "(variable_declarator identifier/^_*[^_]\\w*_/ ..)",
+]
+message = "do not use an underscore inside a field name"
+'''
+
+[[rules]]
+id = "ward:csharp/type-parameter-name-prefix"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_parameter", "member_name"]
+shape = [
+  "(type_parameter .. identifier/^[^T]/ ..)",
+  "(member_name .. (type_argument_list .. (type_argument identifier/^[^T]/) ..))",
+]
+message = "start the name of a type parameter with T"
+'''
+
+[[rules]]
+id = "ward:csharp/tuple-element-name-pascal-case"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["tuple_type_element"]
+name = "identifier"
+skip = ["type_"]
+pattern = '@?\p{Lu}\w*'
+message = "tuple element name '{value}' should start with an uppercase letter"
+'''
+
+[[rules]]
+id = "ward:csharp/identifier-latin-letters"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["class_declaration", "struct_declaration", "interface_declaration", "enum_declaration", "record_declaration", "method_declaration", "property_declaration", "enum_member_declaration", "variable_declarator", "local_variable_declarator", "constant_declarator", "parameter", "type_parameter"]
+name = "identifier"
+skip = ["attributes", "type_", "return_type", "type_parameter_list", "primary_parameters", "class_base", "type_parameter_constraints_clause", "class_body", "enum_body", "parameter_list", "method_body", "property_body", "default_argument", "variable_initializer", "local_variable_initializer"]
+pattern = '(?:[A-Za-z]|[^\p{L}])*'
+message = "name '{value}' holds a letter that is not a basic Latin letter"
+'''

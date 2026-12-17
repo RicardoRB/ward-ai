@@ -18,7 +18,7 @@ impl Stripper<'_> {
         }
         let kind = self.t.kind(at);
         if kind == Kind::Function {
-            self.state.header_pending = true;
+            self.state.header.pending = true;
         } else if kind == Kind::Class {
             self.start_class(at);
         } else if is_declaration(kind) && self.starts_binding(at + 1) {

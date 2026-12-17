@@ -5,3 +5,8 @@ final class Check {
     }
   }
 }
+
+final class QuotedJavaUcfUselessControlFlow {
+  // if (flag) {}
+  private String quoted = "if (flag) {}";
+}

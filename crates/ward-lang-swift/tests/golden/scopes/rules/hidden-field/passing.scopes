@@ -1,6 +1,7 @@
 module
   class Point @1:7
   class Box @11:15
+  class Encoder @23:15
   class @1:1
     variable x @2:9
     function move @6:10
@@ -19,6 +20,15 @@ module
       parameter rawValue @18:30
       parameter label @18:45
       block @18:60
+  class @23:1
+    variable encoder @24:9
+    variable sorted @26:23
+    function make @31:17
+    block @26:39
+      constant encoder @27:13
+    function @31:5
+      parameter encoder @31:24
+      block @31:49
 references
   2:9 x write -> class variable x @2:9
   4:18 x read -> function parameter x @3:10
@@ -27,3 +37,8 @@ references
   7:14 delta read -> function parameter delta @6:18
   15:25 rawValue read -> function parameter rawValue @14:17
   19:29 rawValue read -> function parameter rawValue @18:30
+  27:13 encoder write -> block constant encoder @27:13
+  28:16 Encoder read -> module class Encoder @23:15
+  28:33 encoder read -> block constant encoder @27:13
+  32:9 Encoder read -> module class Encoder @23:15
+  32:26 encoder read -> function parameter encoder @31:24

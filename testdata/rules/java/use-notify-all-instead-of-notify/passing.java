@@ -3,3 +3,8 @@ class Waiters {
     lock.notifyAll();
   }
 }
+
+final class QuotedJavaUseNotifyAllInsteadOfNotify {
+  // lock.notify();
+  private String quoted = "lock.notify();";
+}

@@ -5,3 +5,5 @@ def parse(value):
 
 def _helper(value):
     return value
+# def parse(value):
+_quoted = 'def parse(value):'

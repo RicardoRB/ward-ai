@@ -15,7 +15,7 @@ const OPERATION: usize = 3;
 pub(super) type Lowered = Rc<RefCell<Vec<Span>>>;
 
 pub(super) struct RustAccesses {
-    pub(super) references: Rc<Vec<NameReference>>,
+    pub(super) references: Rc<[NameReference]>,
     pub(super) body: Span,
     pub(super) nested: Vec<Span>,
     pub(super) write_ends: Rc<HashMap<usize, usize>>,

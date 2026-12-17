@@ -11,6 +11,7 @@ mod line_length;
 mod lines;
 mod literal;
 mod measured;
+mod callbacks;
 mod metric;
 mod modifier;
 mod node_filter;
@@ -19,6 +20,7 @@ mod preceding_comment;
 mod required_node;
 mod rule_check;
 mod scoped;
+mod shape;
 mod sources;
 mod taint;
 mod text_match;
@@ -39,6 +41,7 @@ pub use line_length::LineLengthCheck;
 pub use lines::LinesCheck;
 pub use literal::LiteralCheck;
 pub use measured::{CountCheck, DepthCheck};
+pub use callbacks::callback_names;
 pub use metric::MetricCheck;
 pub use modifier::ModifierTable;
 pub use node_filter::{Narrowing, NodeFilter, selects};
@@ -50,7 +53,8 @@ pub use scoped::{
     ReassignedBindingCheck, UndefinedNameCheck, UnresolvedNameCheck, UnusedBindingCheck,
     UnusedBindings,
 };
-pub use sources::{Sources, has_generated_header};
+pub use shape::Shape;
+pub use sources::{Sources, has_generated_header, is_generated_source};
 pub use taint::TaintCheck;
 pub use text_match::{Target, TextMatchCheck, TextRule};
 pub use unreferenced_name::UnreferencedNameCheck;

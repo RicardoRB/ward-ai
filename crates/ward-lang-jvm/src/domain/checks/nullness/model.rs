@@ -24,11 +24,21 @@ pub(super) struct Field<'a> {
     pub name: String,
     pub node: &'a SyntaxNode,
     pub notes: Notes<'a>,
-    pub primitive: bool,
-    pub array: bool,
     pub init: bool,
     pub is_static: bool,
     pub type_node: &'a SyntaxNode,
+}
+
+impl Field<'_> {
+    /// Whether the declared type is a primitive.
+    pub fn primitive(&self) -> bool {
+        syntax::is_primitive(self.type_node)
+    }
+
+    /// Whether the declared type is an array.
+    pub fn array(&self) -> bool {
+        syntax::is_array(self.type_node)
+    }
 }
 
 /// What a method returns.

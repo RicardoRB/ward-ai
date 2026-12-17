@@ -3,6 +3,7 @@ module
   class Mixed @7:6
   class Letters @12:6
   class Folded @17:6
+  class Tag @21:6
   class @1:1
     constant south @2:8
     constant north @2:15
@@ -19,4 +20,7 @@ module
     constant Banana @18:15
     constant cherry @18:23
     constant Aardvark @18:31
+  class @21:1 open
+    constant beta @22:8
+    constant alpha @23:8
 references

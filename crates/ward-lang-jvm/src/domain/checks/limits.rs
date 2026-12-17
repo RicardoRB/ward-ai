@@ -4,7 +4,7 @@ use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{first_descendant, text, visits};
+use ward_analysis_engine::domain::check::{Visit, first_descendant, text, visits};
 
 const CLASS: &str = "classDeclaration";
 const INTERFACE: &str = "interfaceDeclaration";
@@ -377,6 +377,15 @@ fn exempt(member: &SyntaxNode) -> bool {
     method && (annotations_of(member).contains("Override") || main)
 }
 
+/// A public method of a type with supertypes can be the one an interface or a superclass requires to be public,
+/// which only the source of that supertype tells.
+fn may_implement_inherited(v: &Visit<'_>) -> bool {
+    let method = members::declaration(v.node)
+        .is_some_and(|d| d.kind == members::METHOD || d.kind == "genericMethodDeclaration");
+    let owner = v.ancestors.iter().rev().find(|a| TYPES.contains(&a.kind.as_str()));
+    method && owner.is_some_and(|o| o.children.iter().any(|c| matches!(c.kind.as_str(), "'extends'" | "'implements'")))
+}
+
 /// A `public` member of a type that is not public.
 pub fn public_in_non_public() -> FindBoxed {
     Box::new(|root, _| {
@@ -386,6 +395,7 @@ pub fn public_in_non_public() -> FindBoxed {
         .into_iter()
         .filter(|v| modifier_texts(v.node).iter().any(|m| m == PUBLIC))
         .filter(|v| !exempt(v.node) && !declares(v.node, "recordDeclaration"))
+        .filter(|v| !may_implement_inherited(v))
         .filter(|v| hidden_type(&v.ancestors))
         .map(|v| {
             let at = v

@@ -51,27 +51,26 @@ impl Frame {
     }
 }
 
-/// The stack of nesting levels of the document being built.
+/// The nesting levels of the document being built: the root, which always stays, and the
+/// levels opened inside it.
 struct Frames {
+    root: Frame,
     stack: Vec<Frame>,
 }
 
 impl Frames {
     fn top(&mut self) -> &mut Frame {
-        self.stack.last_mut().expect("the root frame stays")
+        self.stack.last_mut().unwrap_or(&mut self.root)
     }
 
     fn top_is(&self, kind: FrameKind, origin: impl Fn(Origin) -> bool) -> bool {
-        self.stack
-            .last()
-            .is_some_and(|f| f.kind == kind && origin(f.origin))
+        let top = self.stack.last().unwrap_or(&self.root);
+        top.kind == kind && origin(top.origin)
     }
 
     /// Closes the innermost frame and adds its document to the frame around it.
     fn pop(&mut self) {
-        if self.stack.len() > 1
-            && let Some(frame) = self.stack.pop()
-        {
+        if let Some(frame) = self.stack.pop() {
             self.top().parts.push(frame.document());
         }
     }
@@ -107,10 +106,10 @@ impl Frames {
     }
 
     fn finish(mut self) -> Document {
-        while self.stack.len() > 1 {
+        while !self.stack.is_empty() {
             self.pop();
         }
-        self.stack.pop().map_or_else(|| Document::concat(Vec::new()), Frame::document)
+        self.root.document()
     }
 }
 
@@ -139,7 +138,8 @@ impl<'a> Builder<'a> {
             boundaries: Boundaries::new(tokens, kinds),
             spacing,
             frames: Frames {
-                stack: vec![Frame::new(FrameKind::Root, None, Origin::Other)],
+                root: Frame::new(FrameKind::Root, None, Origin::Other),
+                stack: Vec::new(),
             },
             where_open: false,
             flat_chain: false,

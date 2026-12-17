@@ -1,0 +1,259 @@
+# Rules for Playwright tests of TypeScript and JavaScript (issue #1088): calls that make a test slow, flaky or tied to a stale handle.
+
+[[rules]]
+id = "ward:typescript/no-playwright-wait-for-timeout"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #waitForTimeout) arguments)",
+]
+message = "a fixed wait slows the test and makes it flaky; wait for a condition instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-playwright-wait-for-timeout"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #waitForTimeout) arguments)",
+]
+message = "a fixed wait slows the test and makes it flaky; wait for a condition instead"
+'''
+
+[[rules]]
+id = "ward:typescript/no-playwright-wait-for-selector"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #waitForSelector) arguments)",
+]
+message = "waitForSelector is discouraged; wait for a locator to be visible with an assertion instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-playwright-wait-for-selector"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #waitForSelector) arguments)",
+]
+message = "waitForSelector is discouraged; wait for a locator to be visible with an assertion instead"
+'''
+
+[[rules]]
+id = "ward:typescript/no-playwright-wait-for-navigation"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #waitForNavigation) arguments)",
+]
+message = "waitForNavigation is deprecated; wait for the URL or a locator instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-playwright-wait-for-navigation"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #waitForNavigation) arguments)",
+]
+message = "waitForNavigation is deprecated; wait for the URL or a locator instead"
+'''
+
+[[rules]]
+id = "ward:typescript/no-playwright-page-pause"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #page '.' #pause) arguments)",
+]
+message = "page.pause stops the test run for a debugger; remove it before committing"
+'''
+
+[[rules]]
+id = "ward:javascript/no-playwright-page-pause"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #page '.' #pause) arguments)",
+]
+message = "page.pause stops the test run for a debugger; remove it before committing"
+'''
+
+[[rules]]
+id = "ward:typescript/no-playwright-eval"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' Identifier/^[$]{1,2}eval$/) arguments)",
+]
+message = "$eval and $$eval run code outside the locator API; use locators and assertions instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-playwright-eval"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' Identifier/^[$]{1,2}eval$/) arguments)",
+]
+message = "$eval and $$eval run code outside the locator API; use locators and assertions instead"
+'''
+
+[[rules]]
+id = "ward:typescript/no-playwright-element-handle"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' Identifier/^[$]{1,2}$/) arguments)",
+]
+message = "element handles go stale; use a locator instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-playwright-element-handle"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' Identifier/^[$]{1,2}$/) arguments)",
+]
+message = "element handles go stale; use a locator instead"
+'''
+
+[[rules]]
+id = "ward:typescript/no-playwright-networkidle"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "propertyAssignment"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #waitForLoadState) (arguments '(' (argumentList (argument StringLiteral/^[\"']networkidle[\"']$/) ..) ..))",
+  "(propertyAssignment #waitUntil ':' StringLiteral/^[\"']networkidle[\"']$/)",
+]
+message = "the networkidle state is discouraged; wait for a locator or a response instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-playwright-networkidle"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression", "propertyAssignment"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #waitForLoadState) (arguments '(' (argument StringLiteral/^[\"']networkidle[\"']$/) ..))",
+  "(propertyAssignment #waitUntil ':' StringLiteral/^[\"']networkidle[\"']$/)",
+]
+message = "the networkidle state is discouraged; wait for a locator or a response instead"
+'''
+
+[[rules]]
+id = "ward:typescript/no-playwright-force-option"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #click|dblclick|check|uncheck|hover|tap|fill|selectOption|setChecked|dragTo|press|clear|focus|dispatchEvent) (^ (propertyAssignment #force ':' BooleanLiteral/^true$/)))",
+]
+message = "the force option skips the actionability checks; fix the page state or the locator instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-playwright-force-option"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #click|dblclick|check|uncheck|hover|tap|fill|selectOption|setChecked|dragTo|press|clear|focus|dispatchEvent) (^ (propertyAssignment #force ':' BooleanLiteral/^true$/)))",
+]
+message = "the force option skips the actionability checks; fix the page state or the locator instead"
+'''

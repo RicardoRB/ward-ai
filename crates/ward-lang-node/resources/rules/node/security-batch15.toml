@@ -1,0 +1,151 @@
+# Taint rules of epic #1092 (batch 15) for TypeScript and JavaScript: untrusted request data reaches an argument list, an XPath, an LDAP filter, an expression engine or a module name.
+
+[[rules]]
+id = "ward:typescript/argument-injection"
+language = "TYPESCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-argument-injection.toml"]
+message = "untrusted data from {source} becomes an argument of the program that {sink} starts; pass fixed options and validate the value"
+'''
+
+[[rules]]
+id = "ward:javascript/argument-injection"
+language = "JAVASCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-argument-injection.toml"]
+message = "untrusted data from {source} becomes an argument of the program that {sink} starts; pass fixed options and validate the value"
+'''
+
+[[rules]]
+id = "ward:typescript/xpath-injection"
+language = "TYPESCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-xpath-injection.toml"]
+message = "untrusted data from {source} is part of the XPath that {sink} evaluates; pass the value as a variable or validate it"
+'''
+
+[[rules]]
+id = "ward:javascript/xpath-injection"
+language = "JAVASCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-xpath-injection.toml"]
+message = "untrusted data from {source} is part of the XPath that {sink} evaluates; pass the value as a variable or validate it"
+'''
+
+[[rules]]
+id = "ward:typescript/ldap-injection"
+language = "TYPESCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-ldap-injection.toml"]
+message = "untrusted data from {source} is part of the filter that {sink} sends; escape every value before it joins the filter"
+'''
+
+[[rules]]
+id = "ward:javascript/ldap-injection"
+language = "JAVASCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-ldap-injection.toml"]
+message = "untrusted data from {source} is part of the filter that {sink} sends; escape every value before it joins the filter"
+'''
+
+[[rules]]
+id = "ward:typescript/expression-injection"
+language = "TYPESCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-expression-injection.toml"]
+message = "untrusted data from {source} is parsed as an expression by {sink}; evaluate only fixed expressions"
+'''
+
+[[rules]]
+id = "ward:javascript/expression-injection"
+language = "JAVASCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-expression-injection.toml"]
+message = "untrusted data from {source} is parsed as an expression by {sink}; evaluate only fixed expressions"
+'''
+
+[[rules]]
+id = "ward:typescript/unsafe-reflection"
+language = "TYPESCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-unsafe-reflection.toml"]
+message = "untrusted data from {source} names the module that {sink} loads; choose from a fixed list of modules"
+'''
+
+[[rules]]
+id = "ward:javascript/unsafe-reflection"
+language = "JAVASCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-unsafe-reflection.toml"]
+message = "untrusted data from {source} names the module that {sink} loads; choose from a fixed list of modules"
+'''

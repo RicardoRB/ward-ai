@@ -82,6 +82,7 @@ fn collect_statements<'a>(node: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
 pub fn unneeded_synthesized_initializer(root: &SyntaxNode) -> Vec<Span> {
     descendants(root, "struct_declaration")
         .into_iter()
+        .filter(|struct_| !has_restricted_property(struct_))
         .filter_map(|struct_| explicit_initializer(struct_).filter(|init| is_synthesized(init, &stored_properties(struct_))))
         .map(|init| init.span)
         .collect()
@@ -96,11 +97,21 @@ fn member_declarations(struct_: &SyntaxNode) -> impl Iterator<Item = &SyntaxNode
 }
 
 fn explicit_initializer(struct_: &SyntaxNode) -> Option<&SyntaxNode> {
-    let initializers: Vec<&SyntaxNode> = member_declarations(struct_).filter_map(|declaration| child(declaration, "initializer_declaration")).collect();
+    let initializers: Vec<(&SyntaxNode, &SyntaxNode)> =
+        member_declarations(struct_).filter_map(|declaration| child(declaration, "initializer_declaration").map(|init| (declaration, init))).collect();
     match initializers[..] {
-        [init] => Some(init),
+        // an access modifier or attribute beside the initializer makes it differ from the synthesized one
+        [(declaration, init)] if declaration.children.iter().all(|c| c.kind == "initializer_declaration") => Some(init),
         _ => None,
     }
+}
+
+/// A private or file-private stored property lowers the access of the synthesized initializer.
+fn has_restricted_property(struct_: &SyntaxNode) -> bool {
+    member_declarations(struct_)
+        .flat_map(|declaration| declaration.children.iter())
+        .filter(|binding| matches!(binding.kind.as_str(), "variable_declaration" | "constant_declaration"))
+        .any(|binding| has_token(binding, "private") || has_token(binding, "fileprivate"))
 }
 
 fn stored_properties(struct_: &SyntaxNode) -> Vec<(String, String)> {
@@ -123,7 +134,10 @@ fn is_synthesized(init: &SyntaxNode, properties: &[(String, String)]) -> bool {
         return false;
     }
     let same = properties.iter().zip(&parameters).all(|((name, type_), parameter)| {
-        child(parameter, "local_parameter_name").map(compact).unwrap_or_default() == *name && type_of(parameter) == *type_
+        child(parameter, "local_parameter_name").map(compact).unwrap_or_default() == *name
+            && type_of(parameter) == *type_
+            && child(parameter, "external_parameter_name").is_none()
+            && child(parameter, "default_argument_clause").is_none()
     });
     let expected: Vec<String> = properties.iter().map(|(name, _)| format!("self.{name}={name}")).collect();
     let mut actual = Vec::new();

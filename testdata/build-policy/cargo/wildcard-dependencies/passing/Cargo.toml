@@ -1,0 +1,10 @@
+[package]
+name = "sample"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+serde = "1"
+local = { path = "../local", version = "*" }
+remote = { git = "https://example.com/remote.git", version = "*" }
+tokio = { version = "1", features = ["rt"] }

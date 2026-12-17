@@ -20,3 +20,5 @@ class Counter {
     fun outerName() = super@Counter.toString()
   }
 }
+// if (it < 0) return@forEach
+val ward1032_0 = "if (it < 0) return@forEach"

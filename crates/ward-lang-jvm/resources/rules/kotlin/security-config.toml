@@ -1,0 +1,175 @@
+# Transport and configuration rules for Kotlin: protocols, certificate and host checks, parser, serializer, CORS and cookie settings that are dangerous when set to the value they match.
+
+[[rules]]
+id = "ward:kotlin/weak-tls-protocol"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #SSLContext (postfixUnaryOperation '.' (postfixUnaryExpression #getInstance (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^(?:SSL|SSLv2|SSLv3|TLSv1|TLSv1\\.1)$/) '\"')) ..) ..)))",
+]
+message = "SSL, SSLv2, SSLv3, TLS 1.0 and TLS 1.1 are broken or retired; use TLSv1.2 or TLSv1.3"
+'''
+
+[[rules]]
+id = "ward:kotlin/cleartext-url"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #URL (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^(?:http|ftp):\\/\\/(?!localhost|127\\.0\\.0\\.1|\\[::1\\]).*$/) '\"')) ..) ..)",
+  "(postfixUnaryExpression #URI (postfixUnaryOperation '.' (postfixUnaryExpression #create (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^(?:http|ftp):\\/\\/(?!localhost|127\\.0\\.0\\.1|\\[::1\\]).*$/) '\"')) ..) ..)))",
+  "(postfixUnaryExpression #HttpGet|HttpPost|HttpPut|HttpDelete (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^http:\\/\\/(?!localhost|127\\.0\\.0\\.1|\\[::1\\]).*$/) '\"')) ..) ..)",
+]
+message = "this address uses http or ftp, which send data in clear text; use https"
+'''
+
+[[rules]]
+id = "ward:kotlin/jwt-without-verification"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #parseClaimsJwt|parsePlaintextJwt (valueArguments ..) ..)",
+  "(postfixUnaryExpression #JWT (postfixUnaryOperation '.' (postfixUnaryExpression #decode (valueArguments '(' _ ..) ..)))",
+  "(postfixUnaryExpression #Algorithm (postfixUnaryOperation '.' (postfixUnaryExpression #none (valueArguments '(' RPAREN) ..)))",
+]
+message = "this call reads a token without checking its signature, so anyone can forge it; verify it with a key"
+'''
+
+[[rules]]
+id = "ward:kotlin/hostname-verification-disabled"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #NoopHostnameVerifier (postfixUnaryOperation '.' (postfixUnaryExpression #INSTANCE ..)))",
+  "(postfixUnaryExpression #NoopHostnameVerifier|AllowAllHostnameVerifier (valueArguments '(' RPAREN) ..)",
+  "(postfixUnaryExpression #HostnameVerifier (functionLiteral .. '->' (statements (statement BooleanLiteral/^true$/)) '}'))",
+]
+message = "this verifier accepts every host name, so a certificate for any host is trusted; keep the default verifier"
+'''
+
+[[rules]]
+id = "ward:kotlin/trust-all-certificates"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #TrustAllStrategy|InsecureTrustManagerFactory (postfixUnaryOperation '.' (postfixUnaryExpression #INSTANCE ..)))",
+  "(postfixUnaryExpression #TrustAllStrategy|TrustSelfSignedStrategy (valueArguments '(' RPAREN) ..)",
+]
+message = "this trust strategy accepts any certificate chain, so anyone can impersonate the server; trust a key store"
+'''
+
+[[rules]]
+id = "ward:kotlin/xml-external-entities"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #setFeature (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^http:\\/\\/xml\\.org\\/sax\\/features\\/external-(?:general|parameter)-entities$/) '\"')) .. (valueArgument BooleanLiteral/^true$/) ..) ..)",
+  "(postfixUnaryExpression #setFeature (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^http:\\/\\/apache\\.org\\/xml\\/features\\/disallow-doctype-decl$/) '\"')) .. (valueArgument BooleanLiteral/^false$/) ..) ..)",
+  "(postfixUnaryExpression #setFeature (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^http:\\/\\/javax\\.xml\\.XMLConstants\\/feature\\/secure-processing$/) '\"')) .. (valueArgument BooleanLiteral/^false$/) ..) ..)",
+  "(postfixUnaryExpression #setExpandEntityReferences|setXIncludeAware (valueArguments '(' (valueArgument BooleanLiteral/^true$/) RPAREN) ..)",
+]
+message = "this setting lets the XML parser load external entities or DTDs, which can read files and call servers; disable it"
+'''
+
+[[rules]]
+id = "ward:kotlin/unsafe-deserialization-settings"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #enableDefaultTyping (valueArguments ..) ..)",
+  "(postfixUnaryExpression #activateDefaultTyping (valueArguments '(' (valueArgument (^ (postfixUnaryExpression #LaissezFaireSubTypeValidator ..))) ..) ..)",
+]
+message = "default typing with no type restrictions lets the input choose the class to build; use a PolymorphicTypeValidator that lists the allowed types"
+'''
+
+[[rules]]
+id = "ward:kotlin/permissive-cors"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #allowedOrigins|addAllowedOrigin|addAllowedOriginPattern (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^[*]$/) '\"')) ..) ..)",
+  "(postfixUnaryExpression #setAllowedOrigins (valueArguments '(' (valueArgument (postfixUnaryExpression #listOf|setOf|mutableListOf (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^[*]$/) '\"')) ..) ..)) ..) ..)",
+  "(postfixUnaryExpression #setHeader|addHeader|header (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^Access-Control-Allow-Origin$/) '\"')) .. (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^[*]$/) '\"')) ..) ..)",
+]
+message = "this setting lets every origin call the API from a browser; list the origins that need access"
+'''
+
+[[rules]]
+id = "ward:kotlin/insecure-cookie"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression", "expression"]
+shape = [
+  "(postfixUnaryExpression #setSecure|setHttpOnly (valueArguments '(' (valueArgument BooleanLiteral/^false$/) RPAREN) ..)",
+  "(expression (postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression #isSecure|isHttpOnly))) assignmentOperator (postfixUnaryExpression BooleanLiteral/^false$/))",
+]
+message = "this cookie is allowed over plain http or from scripts; set Secure and HttpOnly"
+'''
+
+[[rules]]
+id = "ward:kotlin/missing-frame-protection"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #frameOptions (valueArguments '(' RPAREN) (postfixUnaryOperation '.' (postfixUnaryExpression #disable (valueArguments '(' RPAREN) ..)))",
+]
+message = "frame protection is switched off, so another site can show this page in a frame and trick the user into clicking; keep X-Frame-Options or a frame-ancestors policy"
+'''

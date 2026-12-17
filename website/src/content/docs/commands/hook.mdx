@@ -28,7 +28,7 @@ ward hook native --agent <agent> [-C <dir>] [--event-stdin]
 when Claude stops.
 
 Without `--event-stdin`, or when the payload is empty or not valid JSON, the adapter behaves as it always has. It
-runs the `default` profile gates as a `PostToolUse` check. When they pass, it returns any learning prompts as
+runs the gates of the `edit` profile as a `PostToolUse` check. When they pass, it returns any learning prompts as
 `PostToolUse` context. When they fail, or Ward cannot run, it writes the failures to stderr and exits `2`,
 which Claude Code shows to the agent so it can fix them.
 
@@ -47,6 +47,23 @@ changed, is analysed even when it looks minified; see [minified scripts](/comman
 This holds for the native adapter too.
 
 See [Claude Code](/integrations/claude-code/) and [learning](/configuration/learning/).
+
+## What the agent reads
+
+Every adapter writes a failure the same way, in the response shape its harness documents:
+
+```text
+Ward quality findings:
+ward: 2 rule(s), 2 finding(s), 1 file(s) analysed, 0 read from the cache
+  src/app.py:12 ward:python/print-empty-string print() with an empty string
+  src/app.py:30 ward:python/print-empty-string print() with an empty string
+```
+
+- One line per failed gate (name and summary), then each of its findings as `path:line rule message`. At
+  most 20 findings are listed over all gates, followed by `and N more`.
+- A failed command gate (tests, a type checker) has no findings: its line is followed by the last 15
+  lines of its output.
+- A clean check is silent. The whole text is cut at 8192 characters.
 
 ## Native adapter
 
@@ -120,6 +137,11 @@ A native hook started outside every project, as the shared repository-level hook
 - checks each configured project (a directory with `ward.toml`) that contains an edited file, and at
   turn end each configured project with changes;
 - starts findings with `Ward checked <project>:`.
+
+## Findings of low confidence
+
+A finding of [low confidence](/commands/check/#confidence) never fails a hook and is never written to
+the agent: the failure text of every adapter lists only findings of high confidence.
 
 ## Verbose diagnostics
 

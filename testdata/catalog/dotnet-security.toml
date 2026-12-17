@@ -2,20 +2,328 @@
 
 [[rule]]
 name = "insecure-xml-processing"
+presets = ["standard", "strict"]
 category = "security"
-dotnet-analyzers = ["CA3075", "CA3076", "CA3077"]
+dotnet-analyzers = ["CA3077"]
+cwe = ["CWE-611"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca3077", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmldocument.xmlresolver", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmltextreader", "https://cwe.mitre.org/data/definitions/611.html"]
 
 [[rule]]
-name = "tainted-data-sinks"
+name = "information-disclosure-flow"
+presets = ["standard", "strict"]
 category = "security"
-dotnet-analyzers = ["CA2100", "CA2101", "CA3001", "CA3002", "CA3003", "CA3004", "CA3005", "CA3006", "CA3007", "CA3008", "CA3009", "CA3010", "CA3011", "CA3012", "CA3061", "CA3147"]
+dotnet-analyzers = ["CA3004"]
+cwe = ["CWE-209"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca3004", "https://learn.microsoft.com/en-us/dotnet/api/system.exception.stacktrace", "https://learn.microsoft.com/en-us/dotnet/api/system.exception.message", "https://learn.microsoft.com/en-us/dotnet/api/system.web.httpresponse.write", "https://cwe.mitre.org/data/definitions/209.html"]
 
 [[rule]]
-name = "tls-and-crypto-misuse"
+name = "xml-schema-added-by-url"
+presets = ["standard", "strict"]
 category = "security"
-dotnet-analyzers = ["CA5350", "CA5351", "CA5358", "CA5360", "CA5361", "CA5362", "CA5363", "CA5364", "CA5365", "CA5366", "CA5367", "CA5368", "CA5369", "CA5370", "CA5371", "CA5372", "CA5373", "CA5374", "CA5375", "CA5376", "CA5377", "CA5378", "CA5379", "CA5380", "CA5381", "CA5382", "CA5383", "CA5384", "CA5385", "CA5386", "CA5387", "CA5388", "CA5389", "CA5390", "CA5391", "CA5392", "CA5393", "CA5394", "CA5395", "CA5396", "CA5397", "CA5398", "CA5399", "CA5400", "CA5401", "CA5402", "CA5403", "CA5404", "CA5405"]
+dotnet-analyzers = ["CA3061"]
+cwe = ["CWE-611"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca3061", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.schema.xmlschemaset.add", "https://cwe.mitre.org/data/definitions/611.html"]
 
 [[rule]]
-name = "unsafe-deserialization-and-trust"
+name = "action-missing-antiforgery"
+presets = ["standard", "strict"]
 category = "security"
-dotnet-analyzers = ["CA2119", "CA2153", "CA2300", "CA2301", "CA2302", "CA2305", "CA2310", "CA2311", "CA2312", "CA2315", "CA2321", "CA2322", "CA2326", "CA2327", "CA2328", "CA2329", "CA2330", "CA2350", "CA2351", "CA2352", "CA2353", "CA2354", "CA2355", "CA2356", "CA2361", "CA2362"]
+dotnet-analyzers = ["CA3147", "CA5391"]
+cwe = ["CWE-352"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca3147", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5391", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.validateantiforgerytokenattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.web.mvc.controller?view=aspnet-mvc-5.2", "https://learn.microsoft.com/en-us/dotnet/api/system.web.mvc.controllerbase?view=aspnet-mvc-5.2", "https://cwe.mitre.org/data/definitions/352.html"]
+
+[[rule]]
+name = "action-missing-http-verb"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5395"]
+cwe = ["CWE-352"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5395", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.validateantiforgerytokenattribute", "https://cwe.mitre.org/data/definitions/352.html"]
+
+[[rule]]
+name = "dangerous-call-in-deserialization-callback"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5360"]
+cwe = ["CWE-502"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5360", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.ideserializationcallback", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.ondeserializedattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.ondeserializingattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assembly.loadfrom", "https://learn.microsoft.com/en-us/dotnet/api/system.io.file.delete", "https://cwe.mitre.org/data/definitions/502.html"]
+
+[[rule]]
+name = "reference-cycle-in-deserialized-graph"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5362"]
+cwe = ["CWE-835"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5362", "https://cwe.mitre.org/data/definitions/835.html"]
+
+[[rule]]
+name = "xml-parsed-without-xml-reader"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5366", "CA5369", "CA5372"]
+cwe = ["CWE-611", "CWE-776"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5366", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5369", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5372", "https://learn.microsoft.com/en-us/dotnet/api/system.data.dataset.readxml", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.serialization.xmlserializer.deserialize", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xpath.xpathdocument.-ctor", "https://cwe.mitre.org/data/definitions/611.html", "https://cwe.mitre.org/data/definitions/776.html"]
+
+[[rule]]
+name = "xml-validating-reader-without-xml-reader"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5370"]
+cwe = ["CWE-611"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5370", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlvalidatingreader.-ctor", "https://cwe.mitre.org/data/definitions/611.html"]
+
+[[rule]]
+name = "xml-schema-read-without-xml-reader"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5371"]
+cwe = ["CWE-611"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5371", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.schema.xmlschema.read", "https://cwe.mitre.org/data/definitions/611.html"]
+
+[[rule]]
+name = "serialized-type-with-pointer-field"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5367"]
+cwe = ["CWE-822"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5367", "https://learn.microsoft.com/en-us/dotnet/api/system.serializableattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.nonserializedattribute", "https://cwe.mitre.org/data/definitions/822.html"]
+
+[[rule]]
+name = "view-state-user-key-missing"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5368"]
+cwe = ["CWE-352"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5368", "https://learn.microsoft.com/en-us/dotnet/api/system.web.ui.page.viewstateuserkey", "https://cwe.mitre.org/data/definitions/352.html"]
+
+[[rule]]
+name = "account-shared-access-signature"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5375"]
+cwe = ["CWE-732"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5375", "https://learn.microsoft.com/en-us/dotnet/api/azure.storage.sas.accountsasbuilder", "https://cwe.mitre.org/data/definitions/732.html"]
+
+[[rule]]
+name = "security-protocol-selection-disabled"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5378"]
+cwe = ["CWE-757"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5378", "https://learn.microsoft.com/en-us/dotnet/api/system.appcontext.setswitch", "https://cwe.mitre.org/data/definitions/757.html"]
+
+[[rule]]
+name = "certificate-added-to-root-store"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5380"]
+cwe = ["CWE-295"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5380", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509store", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.storename", "https://cwe.mitre.org/data/definitions/295.html"]
+
+[[rule]]
+name = "certificate-flows-to-root-store"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5381"]
+cwe = ["CWE-295"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5381", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.x509store", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.storename", "https://cwe.mitre.org/data/definitions/295.html"]
+
+[[rule]]
+name = "kdf-iteration-count-from-flow"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5388"]
+cwe = ["CWE-916"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5388", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.rfc2898derivebytes", "https://cwe.mitre.org/data/definitions/916.html"]
+
+[[rule]]
+name = "archive-entry-path-traversal"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5389"]
+cwe = ["CWE-22"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5389", "https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.ziparchiveentry.fullname", "https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.zipfileextensions.extracttofile", "https://learn.microsoft.com/en-us/dotnet/api/system.io.path.getfullpath", "https://cwe.mitre.org/data/definitions/22.html"]
+
+[[rule]]
+name = "encryptor-iv-mismatch"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5401", "CA5402"]
+cwe = ["CWE-329", "CWE-1204"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5401", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5402", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.symmetricalgorithm.createencryptor", "https://cwe.mitre.org/data/definitions/329.html", "https://cwe.mitre.org/data/definitions/1204.html"]
+
+[[rule]]
+name = "dataset-read-xml-untrusted-input"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA2350", "CA2351"]
+cwe = ["CWE-502"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2350", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2351", "https://learn.microsoft.com/en-us/dotnet/api/system.data.dataset.readxml", "https://learn.microsoft.com/en-us/dotnet/api/system.data.datatable.readxml", "https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/dataset-datatable-dataview/security-guidance", "https://cwe.mitre.org/data/definitions/502.html"]
+
+[[rule]]
+name = "unsafe-dataset-in-serializable-type"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA2352", "CA2353", "CA2362"]
+cwe = ["CWE-502"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2352", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2353", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2362", "https://learn.microsoft.com/en-us/dotnet/api/system.serializableattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.nonserializedattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.datacontractattribute", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.datamemberattribute", "https://cwe.mitre.org/data/definitions/502.html"]
+
+[[rule]]
+name = "unsafe-dataset-in-deserialized-graph"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA2354", "CA2355", "CA2356"]
+cwe = ["CWE-502"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2354", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2355", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2356", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.iformatter.deserialize", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.serialization.xmlserializer", "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.datacontractserializer", "https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/dataset-datatable-dataview/security-guidance", "https://cwe.mitre.org/data/definitions/502.html"]
+
+[[rule]]
+name = "sealed-method-for-private-interface"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA2119"]
+cwe = ["CWE-668"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2119", "https://cwe.mitre.org/data/definitions/668.html"]
+
+[[rule]]
+name = "schannel-strong-crypto-disabled"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5361"]
+cwe = ["CWE-327"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5361", "https://cwe.mitre.org/data/definitions/327.html"]
+
+[[rule]]
+name = "request-validation-disabled"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5363"]
+cwe = ["CWE-20"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5363", "https://cwe.mitre.org/data/definitions/20.html"]
+
+[[rule]]
+name = "header-checking-disabled"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5365"]
+cwe = ["CWE-113"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5365", "https://cwe.mitre.org/data/definitions/113.html"]
+
+[[rule]]
+name = "weak-pbkdf2-hash"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5379"]
+cwe = ["CWE-328"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5379", "https://cwe.mitre.org/data/definitions/328.html"]
+
+[[rule]]
+name = "weak-pbkdf2-iterations"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5387"]
+cwe = ["CWE-916"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5387", "https://cwe.mitre.org/data/definitions/916.html"]
+
+[[rule]]
+name = "hard-coded-encryption-key"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5390"]
+cwe = ["CWE-321"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5390", "https://cwe.mitre.org/data/definitions/321.html"]
+
+[[rule]]
+name = "hard-coded-certificate"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5403"]
+cwe = ["CWE-321"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5403", "https://cwe.mitre.org/data/definitions/321.html"]
+
+[[rule]]
+name = "xslt-script-enabled"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA3076"]
+cwe = ["CWE-94"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca3076", "https://cwe.mitre.org/data/definitions/94.html"]
+
+[[rule]]
+name = "process-corrupted-state-exceptions"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA2153"]
+cwe = ["CWE-396"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2153", "https://cwe.mitre.org/data/definitions/396.html"]
+
+[[rule]]
+name = "platform-invoke-search-paths-missing"
+presets = ["strict"]
+category = "security"
+dotnet-analyzers = ["CA5392"]
+cwe = ["CWE-427"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5392", "https://cwe.mitre.org/data/definitions/427.html"]
+
+[[rule]]
+name = "unsafe-dll-search-path"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5393"]
+cwe = ["CWE-427"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5393", "https://cwe.mitre.org/data/definitions/427.html"]
+
+[[rule]]
+name = "xsl-transform-usage"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5374"]
+cwe = ["CWE-94"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5374", "https://cwe.mitre.org/data/definitions/94.html"]
+
+[[rule]]
+name = "platform-invoke-string-marshaling"
+presets = ["strict"]
+category = "security"
+dotnet-analyzers = ["CA2101"]
+cwe = ["CWE-176"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2101", "https://cwe.mitre.org/data/definitions/176.html"]
+
+[[rule]]
+name = "token-validator-always-true"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5405"]
+cwe = ["CWE-345"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5405", "https://cwe.mitre.org/data/definitions/345.html"]
+
+[[rule]]
+name = "javascript-serializer-type-resolver"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA2321", "CA2322"]
+cwe = ["CWE-502"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2321", "https://cwe.mitre.org/data/definitions/502.html"]
+
+[[rule]]
+name = "shared-access-signature-over-http"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5376"]
+cwe = ["CWE-319"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5376", "https://cwe.mitre.org/data/definitions/319.html"]
+
+[[rule]]
+name = "dataset-read-xml-in-generated-class"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA2361"]
+cwe = ["CWE-502"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2361", "https://learn.microsoft.com/en-us/dotnet/api/system.data.dataset.readxml", "https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/dataset-datatable-dataview/security-guidance", "https://cwe.mitre.org/data/definitions/502.html"]
+
+[[rule]]
+name = "shared-access-signature-without-policy"
+presets = ["standard", "strict"]
+category = "security"
+dotnet-analyzers = ["CA5377"]
+cwe = ["CWE-284"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5377", "https://learn.microsoft.com/en-us/dotnet/api/azure.storage.sas.blobsasbuilder.identifier", "https://cwe.mitre.org/data/definitions/284.html"]

@@ -1,2 +1,0 @@
-# Valid files that the Kotlin parser rejects, and so no rule runs on: path | reason | #issue (#760).
-# A file listed here is not counted as a file left without analysis; remove the line when the issue is fixed.

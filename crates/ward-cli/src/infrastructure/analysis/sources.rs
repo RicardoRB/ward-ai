@@ -1,7 +1,8 @@
 //! Reads the source files of the project working tree, skipping build output, hidden folders and
 //! the files that Git ignores.
 
-use crate::application::analysis::SourceUnits;
+use crate::application::analysis::{is_script, SourceFiles, SourceUnits, TooLarge};
+use crate::domain::oversize;
 use crate::domain::config::WardError;
 use crate::domain::process::CommandExecutor;
 use crate::infrastructure::format::{git_ignored, skips_directory};
@@ -13,6 +14,7 @@ use regex::Regex;
 use std::rc::Rc;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_engine::domain::check::is_generated_source;
 
 pub struct FileSystemSourceUnits {
     executor: Rc<dyn CommandExecutor>,
@@ -26,14 +28,19 @@ impl FileSystemSourceUnits {
 
 impl SourceUnits for FileSystemSourceUnits {
     fn read(&self, root: &Path, languages: &[AnalysisLanguage]) -> Result<Vec<SourceUnit>, WardError> {
-        let mut units = Vec::new();
+        Ok(self.read_files(root, languages)?.units)
+    }
+
+    fn read_files(&self, root: &Path, languages: &[AnalysisLanguage]) -> Result<SourceFiles, WardError> {
+        let mut found = SourceFiles::default();
         if !languages.is_empty() {
             let ignored = git_ignored(self.executor.as_ref(), root);
-            walk(root, root, languages, &ignored, &mut units)
+            walk(root, root, languages, &ignored, &mut found)
                 .map_err(|_| WardError::new(format!("Could not list the source files under {}.", root.display())))?;
         }
-        units.sort_by(|left, right| left.path().cmp(right.path()));
-        Ok(units)
+        found.units.sort_by(|left, right| left.path().cmp(right.path()));
+        found.too_large.sort_by(|left, right| left.path.cmp(&right.path));
+        Ok(found)
     }
 
     fn manifests(&self, root: &Path, names: &BTreeSet<String>) -> BTreeMap<String, String> {
@@ -68,29 +75,38 @@ fn wanted(names: &BTreeSet<String>, name: &str) -> bool {
     names.contains(name) || names.iter().any(|pattern| pattern.strip_prefix('*').is_some_and(|suffix| name.ends_with(suffix)))
 }
 
-fn walk(root: &Path, directory: &Path, languages: &[AnalysisLanguage], ignored: &BTreeSet<String>, units: &mut Vec<SourceUnit>) -> io::Result<()> {
+fn walk(root: &Path, directory: &Path, languages: &[AnalysisLanguage], ignored: &BTreeSet<String>, found: &mut SourceFiles) -> io::Result<()> {
     for entry in fs::read_dir(directory)? {
         let path = entry?.path();
         let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
         let relative = path.strip_prefix(root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
         if path.is_dir() {
             if !skips_directory(&name) && !ignored.contains(&format!("{relative}/")) {
-                walk(root, &path, languages, ignored, units)?;
+                walk(root, &path, languages, ignored, found)?;
             }
         } else if let Some(language) = language_at(&name, &relative).filter(|language| languages.contains(language) && !jvm_resource(*language, &relative)) {
-            add(&path, &relative, language, ignored, units);
+            add(&path, &relative, language, ignored, found);
         }
     }
     Ok(())
 }
 
-/// A file that cannot be read as text is left out, as the 0.12.x reader does.
-fn add(path: &Path, relative: &str, language: AnalysisLanguage, ignored: &BTreeSet<String>, units: &mut Vec<SourceUnit>) {
+/// A file that cannot be read as text is left out, as the 0.12.x reader does. A file over the read
+/// limit of its language is not read at all: its size on disk is enough to list it.
+fn add(path: &Path, relative: &str, language: AnalysisLanguage, ignored: &BTreeSet<String>, found: &mut SourceFiles) {
+    let limit = oversize::read_limit(is_script(language));
     if ignored.contains(relative) || !path.is_file() {
         return;
     }
+    let bytes = fs::metadata(path).map_or(0, |metadata| metadata.len());
+    if bytes > limit {
+        log::debug!("event=source-skipped reason=too-large bytes={bytes} limit={limit}");
+        found.too_large.push(TooLarge { path: relative.to_owned(), bytes });
+        return;
+    }
+    let units = &mut found.units;
     match fs::read_to_string(path) {
-        Ok(text) if language == AnalysisLanguage::CSharp && generated_csharp(relative, &text) => {
+        Ok(text) if is_generated_source(relative, &text) => {
             log::debug!("event=source-skipped reason=generated");
         }
         Ok(text) => match SourceUnit::new(relative, language, &text) {
@@ -106,30 +122,6 @@ fn jvm_resource(language: AnalysisLanguage, relative: &str) -> bool {
     let folders: Vec<&str> = relative.split('/').collect();
     matches!(language, AnalysisLanguage::Java | AnalysisLanguage::Kotlin)
         && folders.windows(3).any(|window| window[0] == "src" && window[2] == "resources")
-}
-
-/// A C# file that a tool generated, as the .NET analyzers tell it: named `*.Designer.cs`, `*.g.cs`
-/// or `*.g.i.cs`, or with `<auto-generated` or `<autogenerated` in the comments, blank lines and
-/// directives before its first line of code (0.12.x `GeneratedCSharp`; a leading byte order mark is
-/// not code).
-fn generated_csharp(path: &str, text: &str) -> bool {
-    let name = path.rsplit('/').next().unwrap_or(path).to_lowercase();
-    if [".designer.cs", ".g.cs", ".g.i.cs"].iter().any(|suffix| name.ends_with(suffix)) {
-        return true;
-    }
-    let mut block = false;
-    for line in text.trim_start_matches('\u{feff}').lines().map(str::trim) {
-        let trivia = line.is_empty() || ["//", "/*", "#"].iter().any(|start| line.starts_with(start));
-        if !block && !trivia {
-            return false;
-        }
-        let lower = line.to_lowercase();
-        if lower.contains("<auto-generated") || lower.contains("<autogenerated") {
-            return true;
-        }
-        block = if block { !line.contains("*/") } else { line.starts_with("/*") && !line[2..].contains("*/") };
-    }
-    false
 }
 
 /// The manifest, and the XML files of the resource folders whose rules read them.
@@ -193,18 +185,22 @@ mod tests {
     }
 
     #[test]
-    fn a_csharp_file_is_generated_by_its_name_or_by_a_marker_before_its_first_code_line() {
-        for path in ["Resources.Designer.cs", "a/LinqClasses.designer.cs", "View.g.cs", "View.g.i.cs"] {
-            assert!(generated_csharp(path, "class A {}\n"), "{path}");
-        }
-        assert!(generated_csharp("A.cs", "// <auto-generated>\n//---\nnamespace App {}\n"));
-        assert!(generated_csharp("B.cs", "\n/* <autogenerated /> */\nclass B {}\n"));
-        assert!(generated_csharp("C.cs", "// <AUTO-GENERATED>\nclass C {}\n"));
-        assert!(generated_csharp("D.cs", "\u{feff}#if !NET20\n#pragma warning disable 1591\n// <auto-generated>\nclass D {}\n"));
-        assert!(generated_csharp("E.cs", "/*\n  <auto-generated>\n*/\nclass E {}\n"));
-        assert!(!generated_csharp("Hand.cs", "// Copyright the authors\nclass Hand {}\n"));
-        assert!(!generated_csharp("Late.cs", "using System;\n// <auto-generated>\nclass Late {}\n"));
-        assert!(!generated_csharp("Design.cs", "class Design {}\n"));
+    fn a_file_over_the_limit_is_listed_with_its_size_and_never_read() {
+        let root = std::env::temp_dir().join(format!("ward-oversized-{}", std::process::id()));
+        fs::create_dir_all(root.join("src")).unwrap();
+        fs::write(root.join("src/small.py"), "x = 1\n").unwrap();
+        let limit = usize::try_from(oversize::MAX_FILE_BYTES).unwrap();
+        fs::write(root.join("src/Big.java"), "class Big {}\n".repeat(limit / 12)).unwrap();
+        // Not UTF-8: reading it as text would drop it silently, so only its size can list it.
+        fs::write(root.join("src/blob.rs"), vec![0xff_u8; limit + 1]).unwrap();
+        // A script over the limit is still read, to be recognised as minified.
+        fs::write(root.join("src/bundle.js"), "var a = 1;\n".repeat(limit / 10)).unwrap();
+        let languages = [AnalysisLanguage::Python, AnalysisLanguage::Java, AnalysisLanguage::Rust, AnalysisLanguage::JavaScript];
+        let found = FileSystemSourceUnits::new(Rc::new(NoGit)).read_files(&root, &languages).unwrap();
+        assert_eq!(found.units.iter().map(|unit| unit.path()).collect::<Vec<_>>(), ["src/bundle.js", "src/small.py"]);
+        let too_large: Vec<(&str, bool)> = found.too_large.iter().map(|file| (file.path.as_str(), file.bytes > oversize::MAX_FILE_BYTES)).collect();
+        assert_eq!(too_large, [("src/Big.java", true), ("src/blob.rs", true)]);
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

@@ -6,6 +6,7 @@ mod accessibility;
 pub mod architecture;
 mod cyclic;
 mod general;
+mod unique_annotation;
 mod unused;
 
 use super::body::RuleBody;
@@ -23,6 +24,11 @@ pub fn is_symbols_rule(rule: &RuleDefinition) -> bool {
     unused::is_rule(rule) || accessibility::is_rule(rule) || cyclic::is_rule(rule)
 }
 
+/// Whether `run` evaluates `rule`: a symbols check, an architecture rule or a general rule.
+pub(super) fn is_chosen(rule: &RuleDefinition) -> bool {
+    is_symbols_rule(rule) && has_check(rule) || architecture::is_rule(rule) || general::is_rule(rule)
+}
+
 /// The findings of the symbols rules among `rules`, over the summaries of `units`; `files` are the
 /// other files of the project (templates) by path.
 /// The general architecture rules also say why one cannot be evaluated.
@@ -35,7 +41,7 @@ pub(super) fn run(
 ) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>) {
     let chosen: Vec<&RuleDefinition> = rules
         .iter()
-        .filter(|rule| is_symbols_rule(rule) && has_check(rule) || architecture::is_rule(rule) || general::is_rule(rule))
+        .filter(|rule| is_chosen(rule))
         .collect();
     if chosen.is_empty() {
         return (Vec::new(), Vec::new());

@@ -47,18 +47,6 @@ name = "no-assign-in-expressions"
 biome = ["noAssignInExpressions"]
 
 [[rule]]
-name = "no-astro-conflicting-set-directives"
-presets = ["strict"]
-category = "experimental"
-biome = ["noAstroConflictingSetDirectives"]
-
-[[rule]]
-name = "no-astro-set-html-directive"
-presets = ["strict"]
-category = "experimental"
-biome = ["noAstroSetHtmlDirective"]
-
-[[rule]]
 name = "no-autofocus"
 presets = ["standard", "strict"]
 category = "accessibility"
@@ -131,8 +119,9 @@ biome = ["noConfusingLabels"]
 name = "no-confusing-void-type"
 not-applicable = { javascript = "TypeScript void type annotations have no JavaScript counterpart" }
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 biome = ["noConfusingVoidType"]
+typescript-eslint = ["no-invalid-void-type"]
 
 [[rule]]
 name = "no-const-enum"
@@ -243,12 +232,14 @@ biome = ["noEmptyTypeParameters"]
 
 [[rule]]
 name = "no-enum"
+not-applicable = { javascript = "TypeScript enum declarations have no JavaScript counterpart" }
 presets = ["strict"]
 category = "style"
 biome = ["noEnum"]
 
 [[rule]]
 name = "no-evolving-types"
+not-applicable = { javascript = "an evolving type comes from a TypeScript declaration without a type annotation; JavaScript declares no types" }
 presets = ["strict"]
 category = "correctness"
 biome = ["noEvolvingTypes"]
@@ -258,18 +249,6 @@ name = "no-excessive-cognitive-complexity"
 presets = ["strict"]
 category = "complexity"
 biome = ["noExcessiveCognitiveComplexity"]
-
-[[rule]]
-name = "no-excessive-lines-per-file"
-presets = ["strict"]
-category = "style"
-biome = ["noExcessiveLinesPerFile"]
-
-[[rule]]
-name = "no-excessive-lines-per-function"
-presets = ["strict"]
-category = "complexity"
-biome = ["noExcessiveLinesPerFunction"]
 
 [[rule]]
 name = "no-excessive-nested-test-suites"
@@ -355,7 +334,7 @@ biome = ["noImgElement"]
 name = "no-implicit-any-let"
 not-applicable = { javascript = "TypeScript variable type annotations have no JavaScript counterpart" }
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 biome = ["noImplicitAnyLet"]
 
 [[rule]]
@@ -470,10 +449,6 @@ category = "style"
 biome = ["noMultilineString"]
 
 [[rule]]
-name = "no-namespace-import"
-biome = ["noNamespaceImport"]
-
-[[rule]]
 name = "no-negation-in-equality-check"
 presets = ["strict"]
 category = "experimental"
@@ -532,12 +507,6 @@ name = "no-obsolete-tags"
 presets = ["strict"]
 category = "experimental"
 biome = ["noObsoleteTags"]
-
-[[rule]]
-name = "no-parameter-assign"
-presets = ["strict"]
-category = "style"
-biome = ["noParameterAssign"]
 
 [[rule]]
 name = "no-parameters-only-used-in-recursion"
@@ -724,12 +693,6 @@ name = "no-return-in-finally"
 biome = ["noReturnInFinally"]
 
 [[rule]]
-name = "no-secrets"
-presets = ["strict"]
-category = "security"
-biome = ["noSecrets"]
-
-[[rule]]
 name = "no-self-import"
 presets = ["strict"]
 category = "experimental"
@@ -782,18 +745,6 @@ category = "correctness"
 biome = ["noSuspiciousSemicolonInJsx"]
 
 [[rule]]
-name = "no-svelte-export-let"
-presets = ["strict"]
-category = "experimental"
-biome = ["noSvelteExportLet"]
-
-[[rule]]
-name = "no-svelte-unnecessary-state-wrap"
-presets = ["strict"]
-category = "experimental"
-biome = ["noSvelteUnnecessaryStateWrap"]
-
-[[rule]]
 name = "no-svg-without-title"
 presets = ["standard", "strict"]
 category = "accessibility"
@@ -818,12 +769,6 @@ category = "experimental"
 biome = ["noTailwindRawColors"]
 
 [[rule]]
-name = "no-ternary"
-presets = ["strict"]
-category = "style"
-biome = ["noTernary"]
-
-[[rule]]
 name = "no-then-property"
 biome = ["noThenProperty"]
 
@@ -836,12 +781,6 @@ name = "no-this-outside-of-class"
 presets = ["strict"]
 category = "experimental"
 biome = ["noThisOutsideOfClass"]
-
-[[rule]]
-name = "no-unassigned-variables"
-presets = ["strict"]
-category = "correctness"
-biome = ["noUnassignedVariables"]
 
 [[rule]]
 name = "no-undeclared-classes"
@@ -955,7 +894,7 @@ biome = ["noVoidElementsWithChildren"]
 name = "no-void-type-return"
 not-applicable = { javascript = "TypeScript return type annotations have no JavaScript counterpart" }
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 biome = ["noVoidTypeReturn"]
 
 [[rule]]
@@ -1055,6 +994,7 @@ biome = ["useAriaPropsSupportedByRole"]
 [[rule]]
 name = "use-array-find"
 biome = ["useArrayFind"]
+typescript-eslint = ["prefer-find"]
 
 [[rule]]
 name = "use-array-some"
@@ -1088,15 +1028,10 @@ biome = ["useComponentExportOnlyModules"]
 
 [[rule]]
 name = "use-consistent-array-type"
+not-applicable = { javascript = "TypeScript array types have no JavaScript counterpart" }
 presets = ["strict"]
 category = "style"
 biome = ["useConsistentArrayType"]
-
-[[rule]]
-name = "use-consistent-arrow-return"
-presets = ["strict"]
-category = "style"
-biome = ["useConsistentArrowReturn"]
 
 [[rule]]
 name = "use-consistent-builtin-instantiation"
@@ -1111,22 +1046,11 @@ category = "style"
 biome = ["useConsistentCurlyBraces"]
 
 [[rule]]
-name = "use-consistent-enum-value-type"
-presets = ["strict"]
-category = "style"
-biome = ["useConsistentEnumValueType"]
-
-[[rule]]
 name = "use-consistent-member-accessibility"
+not-applicable = { javascript = "the public, protected and private modifiers of class members are TypeScript syntax; JavaScript has only # private names" }
 presets = ["strict"]
 category = "style"
 biome = ["useConsistentMemberAccessibility"]
-
-[[rule]]
-name = "use-consistent-object-definitions"
-presets = ["strict"]
-category = "style"
-biome = ["useConsistentObjectDefinitions"]
 
 [[rule]]
 name = "use-consistent-test-it"
@@ -1145,16 +1069,6 @@ name = "use-date-now"
 biome = ["useDateNow"]
 
 [[rule]]
-name = "use-default-switch-clause"
-presets = ["strict"]
-category = "style"
-biome = ["useDefaultSwitchClause"]
-
-[[rule]]
-name = "use-default-switch-clause-last"
-biome = ["useDefaultSwitchClauseLast"]
-
-[[rule]]
 name = "use-disposables"
 presets = ["strict"]
 category = "experimental"
@@ -1169,12 +1083,6 @@ name = "use-dom-query-selector"
 presets = ["strict"]
 category = "experimental"
 biome = ["useDomQuerySelector"]
-
-[[rule]]
-name = "use-error-cause"
-presets = ["strict"]
-category = "style"
-biome = ["useErrorCause"]
 
 [[rule]]
 name = "use-error-message"
@@ -1207,13 +1115,8 @@ category = "style"
 biome = ["useExplicitLengthCheck"]
 
 [[rule]]
-name = "use-explicit-return-type"
-presets = ["strict"]
-category = "experimental"
-biome = ["useExplicitReturnType"]
-
-[[rule]]
 name = "use-explicit-type"
+not-applicable = { javascript = "JavaScript has no type annotations to require" }
 presets = ["strict"]
 category = "experimental"
 biome = ["useExplicitType"]
@@ -1257,7 +1160,7 @@ biome = ["useGlobalThis"]
 [[rule]]
 name = "use-google-font-display"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 biome = ["useGoogleFontDisplay"]
 
 [[rule]]
@@ -1457,12 +1360,6 @@ category = "experimental"
 biome = ["useReactNativePlatformComponents"]
 
 [[rule]]
-name = "use-reduce-type-parameter"
-presets = ["strict"]
-category = "experimental"
-biome = ["useReduceTypeParameter"]
-
-[[rule]]
 name = "use-regexp-test"
 presets = ["strict"]
 category = "experimental"
@@ -1500,12 +1397,6 @@ name = "use-single-js-doc-asterisk"
 presets = ["strict"]
 category = "correctness"
 biome = ["useSingleJsDocAsterisk"]
-
-[[rule]]
-name = "use-single-var-declarator"
-presets = ["strict"]
-category = "style"
-biome = ["useSingleVarDeclarator"]
 
 [[rule]]
 name = "use-solid-for-component"
@@ -1648,4 +1539,3 @@ biome = ["useVueNextTickPromise"]
 [[rule]]
 name = "use-while"
 biome = ["useWhile"]
-

@@ -30,10 +30,12 @@ fn used_names(function: &SyntaxNode) -> BTreeSet<String> {
         for leaf in leaves(body) {
             let word = text(leaf);
             if F_STRING.is_match(&word) {
+                // find_all offsets are code points, not bytes.
+                let chars: Vec<char> = word.chars().collect();
                 used.extend(
                     WORD.find_all(&word)
                         .iter()
-                        .map(|(a, b)| word[*a..*b].to_owned()),
+                        .map(|(a, b)| chars[*a..*b].iter().collect::<String>()),
                 );
             }
             used.insert(word);

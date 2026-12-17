@@ -13,3 +13,8 @@ fun outer(total: Int) {
         println(first + second)
     }
 }
+
+fun afterwards(items: List<Int>) {
+    val total = items.size
+    items.forEach { total -> println(total) }
+}

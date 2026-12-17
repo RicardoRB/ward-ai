@@ -148,3 +148,58 @@ fn swift(gates: &[GateOption], preset_id: &str) -> Vec<String> {
     }
     std::iter::once(format!("- Swift: the `ward` check applies the Ward {preset_id} rules selected in `ward-rules.toml`; fix each finding at its cause.")).chain(lines).collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::project::BuildTool;
+    use std::path::PathBuf;
+
+    fn gate(id: &str) -> GateOption {
+        GateOption { command: vec!["run".to_owned(), id.to_owned()], ..GateOption::native(id, "") }
+    }
+
+    fn body(language: Language, tool: BuildTool, ids: &[&str], preset: Option<Preset>, owned: &[String]) -> String {
+        let project = Project::new(PathBuf::from("/p"), language, tool, Framework::None);
+        let gates: Vec<GateOption> = ids.iter().map(|id| gate(id)).collect();
+        section(&project, &gates, preset, owned).body
+    }
+
+    #[test]
+    fn a_strict_node_project_states_its_coverage_and_mutation_limits() {
+        let text = body(Language::TypeScript, BuildTool::Npm, &["tsc", "vitest", "coverage", "stryker"], Some(Preset::Strict), &[]);
+        assert!(text.contains("- TypeScript compiler: `run tsc` must report no errors."));
+        assert!(text.contains("- Tests (Vitest): `run vitest`.. "));
+        assert!(text.contains("requires at least 85% line and 75% branch coverage"));
+        assert!(text.contains("with a mutation score of at least 60% set in `stryker.config.mjs`"));
+    }
+
+    #[test]
+    fn a_node_project_with_its_own_stryker_file_and_bun_states_no_branch_minimum() {
+        let owned = ["stryker.config.json".to_owned()];
+        let text = body(Language::JavaScript, BuildTool::Bun, &["bun-test", "jest", "coverage", "stryker"], Some(Preset::Strict), &owned);
+        assert!(text.contains("- Tests (Bun): `run bun-test`.. "));
+        assert!(text.contains("- Tests (Jest): `run jest`.. "));
+        assert!(text.contains("requires at least 85% line coverage"));
+        assert!(!text.contains("stryker.config.mjs"));
+    }
+
+    #[test]
+    fn a_jvm_project_states_coverage_mutation_and_build_policy_for_its_preset() {
+        let strict = body(Language::Java, BuildTool::Maven, &["coverage", "mutation", "build-policy", "crap"], Some(Preset::Strict), &[]);
+        assert!(strict.contains("branch at least 75%, line at least 85%"));
+        assert!(strict.contains("- Mutation (PIT): at least 60% of mutants killed."));
+        assert!(strict.contains("- Build policy: plugin versions pinned"));
+        assert!(strict.contains("- CRAP (`crap`)"));
+        let standard = body(Language::Java, BuildTool::Maven, &["coverage", "mutation"], Some(Preset::Standard), &[]);
+        assert!(standard.contains("line at least 70%") && !standard.contains("Mutation (PIT)"));
+    }
+
+    #[test]
+    fn a_rust_project_gets_a_row_for_each_gate_it_runs() {
+        let text = body(Language::Rust, BuildTool::Cargo, &["cargo-clippy", "cargo-test", "coverage", "cargo-mutants", "ward-format"], None, &[]);
+        for row in ["- Clippy: `run cargo-clippy`", "- Tests: `run cargo-test`.", "- Coverage: `run coverage` writes", "- Mutation testing: `run cargo-mutants`", "- Format: `ward-format`"] {
+            assert!(text.contains(row), "missing {row}");
+        }
+    }
+}
