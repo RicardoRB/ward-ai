@@ -1,0 +1,63 @@
+# Rust rules for std functions and format strings that the syntax of one file decides.
+
+[[rules]]
+id = "ward:rust/unnecessary-unwrap-unchecked"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (pathInExpression .. #str|String '::' #from_utf8|from_utf8_mut) '(' (callParams ..) ')') '.' #unwrap_unchecked '(' ')')",
+  "(expression (expression (pathInExpression .. #char '::' #from_u32) '(' (callParams ..) ')') '.' #unwrap_unchecked '(' ')')",
+  "(expression (expression (pathInExpression .. #Layout '::' #from_size_align) '(' (callParams ..) ')') '.' #unwrap_unchecked '(' ')')",
+  "(expression (expression (pathInExpression .. (pathExprSegment #NonZero '::' (genericArgs ..)) '::' #new) '(' (callParams ..) ')') '.' #unwrap_unchecked '(' ')')",
+  "(expression (expression (pathInExpression #NonZeroU8|NonZeroU16|NonZeroU32|NonZeroU64|NonZeroU128|NonZeroUsize|NonZeroI8|NonZeroI16|NonZeroI32|NonZeroI64|NonZeroI128|NonZeroIsize '::' #new) '(' (callParams ..) ')') '.' #unwrap_unchecked '(' ')')",
+]
+message = "the standard library has an unchecked variant of this function; call it instead of checking and then discarding the check with unwrap_unchecked"
+'''
+
+[[rules]]
+id = "ward:rust/uninhabited-references"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionReturnType"]
+shape = [
+  "(functionReturnType '->' (referenceType '&' .. #Infallible))",
+  "(functionReturnType '->' (type_ (referenceType '&' .. #Infallible)))",
+  "(functionReturnType '->' (referenceType '&' .. (typePath .. #convert '::' #Infallible)))",
+  "(functionReturnType '->' (type_ (referenceType '&' .. (typePath .. #convert '::' #Infallible))))",
+]
+message = "the function returns a reference to a type that has no values; a caller that dereferences it is in undefined behaviour, so return the type by value or do not return it"
+'''
+
+[[rules]]
+id = "ward:rust/unused-format-specs"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #print|println|eprint|eprintln|format|panic '!' '(' STRING_LITERAL/^\"(?:[^\"\\\\{}]|\\\\.|\\{\\{|\\}\\}|\\{[^{}]*\\})*?\\{[^{}:]*:\\.\\}/ ..)",
+  "(macroInvocation #print|println|eprint|eprintln|format|panic '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/^\"(?:[^\"\\\\{}]|\\\\.|\\{\\{|\\}\\}|\\{[^{}]*\\})*?\\{[^{}:]*:\\.\\}/)) ..))",
+  "(macroInvocationSemi #write|writeln '!' '(' _ ',' STRING_LITERAL/^\"(?:[^\"\\\\{}]|\\\\.|\\{\\{|\\}\\}|\\{[^{}]*\\})*?\\{[^{}:]*:\\.\\}/ ..)",
+  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/^\"(?:[^\"\\\\{}]|\\\\.|\\{\\{|\\}\\}|\\{[^{}]*\\})*?\\{[^{}:]*:\\.\\}/)) ..))",
+  "(macroInvocationSemi #print|println|eprint|eprintln|format|panic '!' '(' STRING_LITERAL/^\"(?:[^\"\\\\{}]|\\\\.|\\{\\{|\\}\\})*\\{[^{}:]*:[^{}]*[0-9$*][^{}]*\\}(?:[^\"\\\\{}]|\\\\.|\\{\\{|\\}\\})*\"$/ ',' (expression (macroInvocation #format_args '!' ..)) ')' ';')",
+  "(macroInvocation #print|println|eprint|eprintln|format|panic '!' (delimTokenTree '(' (expression (literalExpression STRING_LITERAL/^\"(?:[^\"\\\\{}]|\\\\.|\\{\\{|\\}\\})*\\{[^{}:]*:[^{}]*[0-9$*][^{}]*\\}(?:[^\"\\\\{}]|\\\\.|\\{\\{|\\}\\})*\"$/)) ',' (expression (macroInvocation #format_args '!' ..)) ')'))",
+  "(macroInvocationSemi #write|writeln '!' '(' _ ',' STRING_LITERAL/^\"(?:[^\"\\\\{}]|\\\\.|\\{\\{|\\}\\})*\\{[^{}:]*:[^{}]*[0-9$*][^{}]*\\}(?:[^\"\\\\{}]|\\\\.|\\{\\{|\\}\\})*\"$/ ',' (expression (macroInvocation #format_args '!' ..)) ')' ';')",
+  "(macroInvocation #write|writeln '!' (delimTokenTree '(' _ ',' (expression (literalExpression STRING_LITERAL/^\"(?:[^\"\\\\{}]|\\\\.|\\{\\{|\\}\\})*\\{[^{}:]*:[^{}]*[0-9$*][^{}]*\\}(?:[^\"\\\\{}]|\\\\.|\\{\\{|\\}\\})*\"$/)) ',' (expression (macroInvocation #format_args '!' ..)) ')'))",
+]
+message = "this format spec has no effect; remove it, or format the value into a String first when padding is wanted"
+'''
