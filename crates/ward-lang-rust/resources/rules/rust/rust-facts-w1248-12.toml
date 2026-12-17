@@ -1,0 +1,13 @@
+# Rust rules over the type facts that join the presets of the lints the external gate enforces by default (#1283).
+
+[[rules]]
+id = "ward:rust/redundant-slicing"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-redundant-slicing"
+message = "the full-range slice gives back the reference it slices; use the reference itself"
+'''

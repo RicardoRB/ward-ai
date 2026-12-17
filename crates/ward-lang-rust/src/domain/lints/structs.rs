@@ -203,10 +203,13 @@ pub(super) fn struct_field_names(root: &SyntaxNode) -> Vec<Found> {
         .collect()
 }
 
-/// An enum whose variants all begin or end with one word, or a variant that repeats the name of its enum.
+/// An enum whose variants all begin or end with one word, or a variant that repeats the name of its enum. A `pub` enum
+/// is left out: renaming its variants breaks the crates that use it, which is the cost the lint's default avoids.
 pub(super) fn enum_variant_names(root: &SyntaxNode) -> Vec<Found> {
-    all(root, "enumeration")
+    all(root, "visItem")
         .into_iter()
+        .filter(|item| child(item, "visibility").is_none_or(|v| text(v) != "pub"))
+        .filter_map(|item| child(item, "enumeration"))
         .filter(|definition| {
             let own = name_of(definition).map(|n| words(&n)).unwrap_or_default();
             let variants: Vec<Vec<String>> = find(definition, "enumItems")

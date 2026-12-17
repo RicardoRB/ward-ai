@@ -139,6 +139,7 @@ fn style_checks() -> Vec<(String, CheckFactory)> {
         ("rust-serde-api-misuse".to_owned(), message_only(facts::serde_api_misuse)),
         ("rust-unused-async-trait-impl".to_owned(), message_only(facts::unused_async_trait_impl)),
         ("rust-iter-out-of-bounds".to_owned(), message_only(facts::iter_out_of_bounds)),
+        ("rust-redundant-slicing".to_owned(), message_only(facts::redundant_slicing)),
         ("rust-by-ref-peekable-peek".to_owned(), message_only(facts::by_ref_peekable_peek)),
         ("rust-unnecessary-mut-passed".to_owned(), message_only(facts::unnecessary_mut_passed)),
         ("rust-let-underscore-future".to_owned(), message_only(facts::let_underscore_future)),
