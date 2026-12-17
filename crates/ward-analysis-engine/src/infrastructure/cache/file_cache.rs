@@ -41,6 +41,10 @@ impl AnalysisCache for FileAnalysisCache {
         fs::read_to_string(self.entry(key)?).ok()
     }
 
+    fn contains(&self, key: &str) -> bool {
+        self.entry(key).is_some_and(|entry| entry.is_file())
+    }
+
     fn write(&self, key: &str, value: &str) {
         let Some(entry) = self.entry(key) else { return };
         if self.store(&entry, value).is_err() {

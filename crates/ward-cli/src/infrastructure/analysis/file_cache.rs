@@ -30,6 +30,10 @@ impl AnalysisCache for FileAnalysisCache {
         fs::read_to_string(self.directory.join(format!("{key}{SUFFIX}"))).ok()
     }
 
+    fn contains(&self, key: &str) -> bool {
+        self.directory.join(format!("{key}{SUFFIX}")).is_file()
+    }
+
     fn write(&self, key: &str, value: &str) {
         let stored = fs::create_dir_all(&self.directory).and_then(|()| {
             let temporary = self.directory.join(format!("{key}{TEMPORARY}-{}", std::process::id()));

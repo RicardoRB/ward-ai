@@ -16,6 +16,11 @@ pub trait AnalysisCache: Send + Sync {
 
     /// Stores `value` under `key`.
     fn write(&self, key: &str, value: &str);
+
+    /// Whether a value is stored under `key`, without reading it when the cache can tell.
+    fn contains(&self, key: &str) -> bool {
+        self.read(key).is_some()
+    }
 }
 
 /// The builtin names of a language for each environment.
@@ -213,6 +218,11 @@ pub trait TypeFacts: Send + Sync {
     fn for_project(&self, _project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
         None
     }
+
+    /// Starts, in the background and without waiting, the work the facts of a file need that
+    /// every file shares, for a run that knows some file is analysed. Nothing by default; the
+    /// facts must give the same answers whether or not this was called.
+    fn prefetch(&self) {}
 
     /// A digest of what the project adds to the facts, empty when it adds nothing.
     fn project_digest(&self) -> String {
