@@ -196,6 +196,24 @@ impl TypeFacts for CompilerFacts {
         Some(Arc::new(Self { project: Some(Arc::new(project)), library: self.library }))
     }
 
+    /// The analyzer's load and the declarations are built on threads of their own, beside each other
+    /// and beside the rest of the run, which finds them done or waits for what is left. They take no
+    /// permit of the work limit: the rule workers may already hold all of them.
+    fn prefetch(&self) {
+        let Some(project) = &self.project else { return };
+        let (loading, declaring) = (Arc::clone(project), Arc::clone(project));
+        log::debug!("event=rust_facts_prefetch_started files={}", project.units.len());
+        let session = std::thread::spawn(move || {
+            let loaded = loading.session().is_some();
+            log::debug!("event=rust_facts_prefetch_session_done loaded={loaded}");
+        });
+        let declared = std::thread::spawn(move || {
+            declaring.declared();
+            log::debug!("event=rust_facts_prefetch_declarations_done");
+        });
+        drop((session, declared));
+    }
+
     /// What every file reads of the declarations of the others: a digest of all of them, which a
     /// body edit leaves as it was (see [`Surfaces`]).
     fn project_digest(&self) -> String {
@@ -303,6 +321,23 @@ mod tests {
         let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
         assert_eq!(resolved(facts.as_ref(), &lib) + resolved(facts.as_ref(), &lib), 0);
         assert_eq!(*work.0.lock().unwrap_or_else(PoisonError::into_inner), ["rust compiler facts"]);
+    }
+
+    #[test]
+    fn prefetching_loads_the_facts_before_any_file_asks_for_them() {
+        let lib = unit("src/lib.rs", "use std::rc::Rc;\n\npub fn run() {}\n");
+        let work = Arc::new(Recorded(Mutex::new(Vec::new())));
+        let context = ProjectContext::new(vec![lib.clone()], BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial())).with_work(work.clone());
+        let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
+        assert!(work.0.lock().unwrap_or_else(PoisonError::into_inner).is_empty(), "nothing loads before the run knows a file is analysed");
+        facts.prefetch();
+        let started = std::time::Instant::now();
+        while !work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|name| name == "rust compiler facts") {
+            assert!(started.elapsed().as_secs() < 30, "the load never ran");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert_eq!(resolved(facts.as_ref(), &lib), 0);
+        assert_eq!(work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().filter(|name| *name == "rust compiler facts").count(), 1);
     }
 
     #[test]
