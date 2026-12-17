@@ -152,3 +152,13 @@ fn distinct_tables_pass_the_unique_annotation_value_rule() {
     let (report, _) = project.ward(&["check", "--format", "json"]);
     assert!(!report.contains(UNIQUENESS), "{report}");
 }
+
+#[test]
+fn a_double_star_between_folders_also_selects_the_files_with_no_folder_there() {
+    let project = Project::new("version = 1\n\n[[rule]]\nname = \"probe\"\nselect = { paths = [\"**/src/main/java/x/api/**/App.java\"] }\nfile-name = \"Nope*\"\nbecause = \"probe\"\n");
+    project.write("m/src/main/java/x/api/App.java", "package x.api;\n\npublic class App {}\n");
+    let (report, code) = project.ward(&["check", "--format", "json"]);
+    assert_eq!(code, Some(1), "{report}");
+    assert!(!report.contains("selects no file"), "{report}");
+    assert!(report.contains("m/src/main/java/x/api/App.java"), "{report}");
+}
