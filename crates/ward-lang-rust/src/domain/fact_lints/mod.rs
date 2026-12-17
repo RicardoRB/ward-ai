@@ -1,9 +1,15 @@
 //! The checks that read the type facts of Rust files (#681): each reports a place only where the
 //! facts say what its decision rests on, and nothing where a type or a target is unknown.
+mod expression_types;
 mod resolution;
 mod shapes;
 mod typed;
 
+pub use expression_types::{
+    cast_enum_truncation, cast_lossless, cast_ptr_alignment, cast_slice_different_sizes, cloned_instead_of_copied, drop_non_drop,
+    explicit_auto_deref, flat_map_option, forget_non_drop, ignored_unit_patterns, implicit_clone, inefficient_to_string, large_enum_variant,
+    large_types_passed_by_value, match_wildcard_for_single_variants, missing_trait_methods,
+};
 pub use resolution::{
     cast_enum_constructor, invalid_regex, rest_pat_in_fully_bound_structs, rest_pattern_accessible_field, serde_api_misuse,
     unused_async_trait_impl,

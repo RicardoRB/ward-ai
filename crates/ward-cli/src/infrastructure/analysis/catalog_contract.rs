@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 26] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 299] = [
+const OPT_IN_ONLY: [&str; 300] = [
     // Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
     "ward:kotlin/class-data-abstraction-coupling",
     "ward:kotlin/double-mutability-for-collection",
@@ -143,6 +143,7 @@ const OPT_IN_ONLY: [&str; 299] = [
     "ward:rust/literal-string-with-formatting-args",
     "ward:rust/hard-coded-password",
     "ward:rust/hard-coded-secret",
+    "ward:rust/missing-trait-methods",
     // no-implicit-globals reports the var declarations that no-var, in the strict preset, already reports
     "ward:typescript/no-implicit-globals",
     "ward:javascript/no-implicit-globals",
