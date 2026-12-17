@@ -21,3 +21,16 @@ impl Holder {
 pub fn bytes(holder: &Holder, data: &[u8]) -> usize {
     holder.length(&data)
 }
+
+pub fn annotated(name: &str) -> usize {
+    let view: &str = &name;
+    view.len()
+}
+
+pub fn receiver(name: &str) -> usize {
+    (&name).len()
+}
+
+pub fn deeper(name: &&str) -> usize {
+    takes(&name)
+}

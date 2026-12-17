@@ -4,7 +4,9 @@
 //! Ward's own syntax tree gives the same range, and what the analyzer cannot settle (a type it
 //! only partly knows, a call it cannot resolve) is left out, so the rules that read it stay silent.
 use super::asm;
+use super::borrows;
 use super::expression_types;
+mod dependent;
 mod expressions;
 
 use super::imports::Imports;
@@ -31,13 +33,14 @@ pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: 
         let tree = sema.parse(editioned);
         let krate = sema.scope(tree.syntax())?.module().krate(db);
         let iterator = FamousDefs(&sema, krate).core_iter_Iterator();
-        let mut reader = Reader { sema: &sema, db, text, file: editioned, iterator, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new() };
+        let mut reader = Reader { sema: &sema, db, text, file: editioned, iterator, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new() };
         reader.walk(tree.syntax(), 0, None);
         for (key, notes) in super::usage::read(&sema, db, text, tree.syntax(), iterator) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
         reader.drop_fallback_units();
         reader.drop_tainted();
+        reader.drop_dependent();
         Some(reader.facts)
     })
 }
@@ -56,6 +59,8 @@ struct Reader<'a> {
     unsettled: BTreeSet<Body>,
     /// The bodies that name a type the analyzer cannot resolve, whose other types it fills in by unifying.
     tainted: BTreeSet<Body>,
+    /// The patterns that bind names of a type that does not resolve, by body: only what depends on them is dropped.
+    narrow: BTreeMap<Body, Vec<SyntaxNode>>,
 }
 
 /// Where a function, constant or static starts and ends in the file.
@@ -166,6 +171,7 @@ impl Reader<'_> {
             }
         }
         facts.annotations.extend(expression_types::notes(self.sema, self.db, expr));
+        facts.annotations.extend(borrows::notes(self.sema, expr));
         if let Some(body) = body {
             if facts.ty.is_none() {
                 self.unsettled.insert(body);

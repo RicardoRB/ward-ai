@@ -37,3 +37,15 @@ pub fn infallible(small: u8) -> u32 {
 pub fn unknown(value: Missing) -> u32 {
   value.try_into().unwrap()
 }
+
+pub fn narrow_path(big: u64) -> u32 {
+  TryInto::try_into(big).unwrap()
+}
+
+pub fn narrow_trait(big: i64) -> u8 {
+  TryFrom::try_from(big).unwrap()
+}
+
+pub fn unknown_path(value: Missing) -> u32 {
+  TryInto::try_into(value).unwrap()
+}
