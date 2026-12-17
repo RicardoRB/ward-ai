@@ -14,6 +14,11 @@
 //!
 //! A file's key is the declarations digest with its own uses, so an edit that adds or removes the
 //! last use of an item of this file in another file changes this file's key and no other.
+//!
+//! Three things written inside a function body are still seen by the other files, so their text is
+//! part of the declarations: an `impl` block (a trait is implemented for the whole crate wherever
+//! the block is written), a `macro_rules!` definition (`#[macro_export]` publishes it at the crate
+//! root from any depth) and a macro 2.0 definition.
 use ra_ap_syntax::{AstNode, Edition, NodeOrToken, SourceFile, SyntaxKind, WalkEvent, ast};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -31,6 +36,8 @@ pub(super) struct Surfaces {
     own: Vec<BTreeSet<String>>,
     /// A digest of the files, by position in `paths`, that spell each name.
     spelling: BTreeMap<String, u64>,
+    /// The positions in `paths` of the files that spell each name, to look a name up in them only.
+    spellers: BTreeMap<String, Vec<u32>>,
 }
 
 impl Surfaces {
@@ -45,14 +52,29 @@ impl Surfaces {
             hash.feed(text);
         });
         let mut spelling: BTreeMap<String, Fnv> = BTreeMap::new();
+        let mut spellers: BTreeMap<String, Vec<u32>> = BTreeMap::new();
         for (index, (path, read)) in reads.iter().enumerate() {
             hash.feed(path);
             hash.number(read.declarations);
-            read.spelled.iter().for_each(|name| spelling.entry(name.clone()).or_default().number(index as u64));
+            for name in &read.spelled {
+                spelling.entry(name.clone()).or_default().number(index as u64);
+                spellers.entry(name.clone()).or_default().push(index as u32);
+            }
         }
         let spelling = spelling.into_iter().map(|(name, files)| (name, files.value)).collect();
         let (paths, reads): (Vec<String>, Vec<Read>) = reads.into_iter().unzip();
-        Self { global: hash.finish(), paths, own: reads.into_iter().map(|read| read.own).collect(), spelling }
+        Self { global: hash.finish(), paths, own: reads.into_iter().map(|read| read.own).collect(), spelling, spellers }
+    }
+
+    /// What every file reads of the declarations of the project: a digest of all of them, the
+    /// manifests and the toolchain.
+    pub(super) fn global(&self) -> &str {
+        &self.global
+    }
+
+    /// The paths of the files that spell `name` as an identifier anywhere, in a body or a macro.
+    pub(super) fn spelling(&self, name: &str) -> impl Iterator<Item = &str> {
+        self.spellers.get(name).into_iter().flatten().map(|index| self.paths[*index as usize].as_str())
     }
 
     /// The key of the facts of the file at `path`; empty for a path the project does not hold.
@@ -75,11 +97,15 @@ pub(super) fn read(text: &str) -> Read {
     let mut spelled = BTreeSet::new();
     let mut own = BTreeSet::new();
     let mut in_body = 0_usize;
+    let mut in_leaking = 0_usize;
     for event in tree.syntax().preorder_with_tokens() {
         match event {
             WalkEvent::Enter(NodeOrToken::Node(node)) => {
                 if is_function_body(&node) {
                     in_body += 1;
+                }
+                if leaks_out_of_a_body(&node) {
+                    in_leaking += 1;
                 }
                 declared_name(&node, &mut own);
             }
@@ -87,13 +113,16 @@ pub(super) fn read(text: &str) -> Read {
                 if is_function_body(&node) {
                     in_body -= 1;
                 }
+                if leaks_out_of_a_body(&node) {
+                    in_leaking -= 1;
+                }
             }
             WalkEvent::Enter(NodeOrToken::Token(token)) => {
                 let kind = token.kind();
                 if kind == SyntaxKind::IDENT {
                     spelled.insert(token.text().to_owned());
                 }
-                if in_body == 0 && !kind.is_trivia() {
+                if (in_body == 0 || in_leaking > 0) && !is_comment(kind) {
                     hash.feed(token.text());
                 }
             }
@@ -101,6 +130,44 @@ pub(super) fn read(text: &str) -> Read {
         }
     }
     Read { declarations: hash.value, own, spelled }
+}
+
+/// Whitespace and every kind of comment; a doc comment says nothing the facts read.
+fn is_comment(kind: SyntaxKind) -> bool {
+    kind.is_trivia() || matches!(kind, SyntaxKind::OUTER_DOC_COMMENT | SyntaxKind::INNER_DOC_COMMENT)
+}
+
+/// An item whose effect reaches the other files from wherever it is written.
+fn leaks_out_of_a_body(node: &ra_ap_syntax::SyntaxNode) -> bool {
+    matches!(node.kind(), SyntaxKind::IMPL | SyntaxKind::MACRO_RULES | SyntaxKind::MACRO_DEF)
+}
+
+/// The text of a file with the body of every function left empty and the comments left out: what the
+/// declarations of the project are made of, and a fraction of its size to parse again.
+pub(super) fn skeleton(text: &str) -> String {
+    let tree = SourceFile::parse(text, Edition::CURRENT).tree();
+    let mut out = String::with_capacity(text.len() / 3);
+    let mut in_body = 0_usize;
+    for event in tree.syntax().preorder_with_tokens() {
+        match event {
+            WalkEvent::Enter(NodeOrToken::Node(node)) if is_function_body(&node) => {
+                if in_body == 0 {
+                    out.push_str("{}");
+                }
+                in_body += 1;
+            }
+            WalkEvent::Leave(NodeOrToken::Node(node)) if is_function_body(&node) => in_body -= 1,
+            WalkEvent::Enter(NodeOrToken::Token(token)) if in_body == 0 => {
+                if is_comment(token.kind()) {
+                    out.push(' ');
+                } else {
+                    out.push_str(token.text());
+                }
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 fn is_function_body(node: &ra_ap_syntax::SyntaxNode) -> bool {
@@ -209,6 +276,13 @@ mod tests {
     }
 
     #[test]
+    fn a_doc_comment_edit_keeps_every_key() {
+        let before = keys(&[("src/a.rs", "/// Counts.\npub(crate) fn helper() -> u8 {\n    1\n}\n"), ("src/b.rs", "fn go() {}\n")]);
+        let after = keys(&[("src/a.rs", "/// Counts the things.\n//! inner\npub(crate) fn helper() -> u8 {\n    1\n}\n"), ("src/b.rs", "fn go() {}\n")]);
+        assert_eq!(before.of("src/b.rs"), after.of("src/b.rs"));
+    }
+
+    #[test]
     fn a_signature_edit_changes_every_key() {
         let before = keys(&[OWNER, ("src/b.rs", "fn go() {}\n")]);
         let after = keys(&[("src/a.rs", "pub(crate) fn helper() -> u16 {\n    1\n}\n"), ("src/b.rs", "fn go() {}\n")]);
@@ -221,6 +295,46 @@ mod tests {
         let before = keys(&[owner, ("src/b.rs", "fn go() {}\n")]);
         let after = keys(&[owner, ("src/b.rs", "fn go() {\n    let _none: Option<super::Rc<u8>> = None;\n}\n")]);
         assert_ne!(before.of("src/a.rs"), after.of("src/a.rs"));
+    }
+
+    #[test]
+    fn a_macro_defined_in_a_body_and_exported_is_part_of_the_declarations() {
+        let user = ("src/b.rs", "fn go() {}\n");
+        let defines = |text: &str| ("src/a.rs", format!("fn setup() {{\n    #[macro_export]\n    macro_rules! make {{\n        () => {{ {text} }};\n    }}\n}}\n"));
+        let before = keys(&[(defines("1u8").0, &defines("1u8").1), user]);
+        let after = keys(&[(defines("2u8").0, &defines("2u8").1), user]);
+        assert_ne!(before.of("src/b.rs"), after.of("src/b.rs"));
+    }
+
+    #[test]
+    fn an_impl_block_written_in_a_body_is_part_of_the_declarations() {
+        let user = ("src/b.rs", "fn go() {}\n");
+        let before = keys(&[("src/a.rs", "fn setup() {\n    impl Copy for P {}\n}\n"), user]);
+        let after = keys(&[("src/a.rs", "fn setup() {\n    impl Send for P {}\n}\n"), user]);
+        assert_ne!(before.of("src/b.rs"), after.of("src/b.rs"));
+    }
+
+    #[test]
+    fn a_local_item_other_than_an_impl_or_a_macro_stays_out_of_the_declarations() {
+        let user = ("src/b.rs", "fn go() {}\n");
+        let before = keys(&[("src/a.rs", "fn setup() {\n    struct Local(u8);\n    let _ = Local(1);\n}\n"), user]);
+        let after = keys(&[("src/a.rs", "fn setup() {\n    struct Local(u16);\n    let _ = Local(2);\n}\n"), user]);
+        assert_eq!(before.of("src/b.rs"), after.of("src/b.rs"));
+    }
+
+    #[test]
+    fn the_skeleton_of_a_file_keeps_its_declarations_and_empties_every_body() {
+        let text = "/// docs\nuse std::rc::Rc;\n\npub struct P(u8);\n\nimpl P {\n    #[must_use]\n    pub fn get(&self) -> u8 {\n        let nested = || 1;\n        fn inner() {}\n        self.0 + nested()\n    }\n}\n";
+        let skeleton = skeleton(text);
+        assert!(skeleton.contains("use std::rc::Rc;") && skeleton.contains("pub fn get(&self) -> u8 {}") && skeleton.contains("#[must_use]"));
+        assert!(!skeleton.contains("nested") && !skeleton.contains("docs"), "{skeleton}");
+    }
+
+    #[test]
+    fn the_files_that_spell_a_name_are_listed_by_path() {
+        let files = keys(&[OWNER, ("src/b.rs", "fn go() {\n    crate::a::helper();\n}\n"), ("src/c.rs", "fn other() {}\n")]);
+        assert_eq!(files.spelling("helper").collect::<Vec<_>>(), ["src/a.rs", "src/b.rs"]);
+        assert_eq!(files.spelling("missing").count(), 0);
     }
 
     #[test]

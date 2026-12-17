@@ -1,7 +1,7 @@
 //! The facts read from rust-analyzer's semantic model: an import nothing uses, a crate-private
 //! item nothing uses, and a `.clone()` on a `Copy` type. Each is answered as a [`Resolved`] on the
 //! span that Ward's own syntax tree gives the same place.
-use super::workspace::Loaded;
+use super::surface::Surfaces;
 use ra_ap_hir::{self as hir, AsAssocItem, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{
     RootDatabase,
@@ -9,18 +9,38 @@ use ra_ap_ide_db::{
     search::SearchScope,
 };
 use ra_ap_syntax::{AstNode, TextRange, ast, ast::HasArgList, ast::HasAttrs, ast::HasName, ast::HasVisibility};
-use std::cell::OnceCell;
+use ra_ap_vfs::FileId;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex, PoisonError};
 use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::{Resolved, SpanFacts, UnitTypeFacts};
 
-/// The facts of the unit at `path`, whose text is in `texts`, by span key; none for a file that
-/// the build configuration leaves out of every crate. `texts` holds every unit of the project.
-pub(super) fn answer(loaded: &Loaded, texts: &BTreeMap<&str, &str>, path: &str) -> Option<BTreeMap<String, SpanFacts>> {
-    let (text, file) = (texts.get(path)?, loaded.files.get(path)?);
-    hir::attach_db(&loaded.db, || {
-        let sema = Semantics::new(&loaded.db);
-        let hidden = Hidden { sema: &sema, loaded, texts, names: OnceCell::new() };
+/// Works out the name tables of every crate of the database (the standard library's among them),
+/// which the first question about any file would otherwise stop to do.
+pub(super) fn prepare(db: &RootDatabase) {
+    hir::attach_db(db, || {
+        for krate in hir::Crate::all(db) {
+            let _ = krate.root_module(db).scope(db, None);
+        }
+    });
+}
+
+/// What the questions about one file read: the database, the file of each unit, what the files
+/// spell and the names each file hides, which one file's answer leaves for the next.
+pub(super) struct Context<'a> {
+    pub db: &'a RootDatabase,
+    pub files: &'a BTreeMap<String, FileId>,
+    pub surfaces: &'a Surfaces,
+    pub hidden: &'a Mutex<BTreeMap<String, Arc<BTreeSet<String>>>>,
+}
+
+/// The facts of the unit at `path`, whose text is `text`, by span key; none for a file that the
+/// build configuration leaves out of every crate.
+pub(super) fn answer(context: &Context<'_>, path: &str, text: &str) -> Option<BTreeMap<String, SpanFacts>> {
+    let file = context.files.get(path)?;
+    hir::attach_db(context.db, || {
+        let sema = Semantics::new(context.db);
+        let hidden = Hidden { sema: &sema, context };
         let editioned = sema.attach_first_edition_opt(*file)?;
         let tree = sema.parse(editioned);
         let mut facts = BTreeMap::new();
@@ -32,11 +52,11 @@ pub(super) fn answer(loaded: &Loaded, texts: &BTreeMap<&str, &str>, path: &str) 
         };
         for node in tree.syntax().descendants() {
             if let Some(tree) = ast::UseTree::cast(node.clone()) {
-                if unused_import(&sema, &loaded.db, &hidden, &tree) {
+                if unused_import(&sema, context.db, &hidden, &tree) {
                     mark(tree.syntax().text_range(), Resolved::UnusedImport);
                 }
             } else if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
-                if clone_on_copy(&sema, &loaded.db, &call) {
+                if clone_on_copy(&sema, context.db, &call) {
                     mark(call.syntax().text_range(), Resolved::CloneOnCopy);
                 }
             } else if let Some(name) = dead_item(&sema, &hidden, editioned, &node) {
@@ -48,18 +68,25 @@ pub(super) fn answer(loaded: &Loaded, texts: &BTreeMap<&str, &str>, path: &str) 
 }
 
 /// The names written in attributes and in macro calls the analyzer cannot expand (a procedural
-/// macro is never loaded), where a use of an item is hidden from the semantic model. Finding them
-/// reads every file of the project, so it is done when a file has a candidate to report, not before.
+/// macro is never loaded), where a use of an item is hidden from the semantic model. Only the files
+/// that spell a name are read for it, and what a file hides is worked out once.
 struct Hidden<'a> {
     sema: &'a Semantics<'a, RootDatabase>,
-    loaded: &'a Loaded,
-    texts: &'a BTreeMap<&'a str, &'a str>,
-    names: OnceCell<BTreeSet<String>>,
+    context: &'a Context<'a>,
 }
 
 impl Hidden<'_> {
     fn contains(&self, name: &str) -> bool {
-        self.names.get_or_init(|| hidden_mentions(self.sema, self.loaded, self.texts)).contains(name)
+        self.context.surfaces.spelling(name).any(|path| self.of_file(path).contains(name))
+    }
+
+    fn of_file(&self, path: &str) -> Arc<BTreeSet<String>> {
+        if let Some(known) = self.context.hidden.lock().unwrap_or_else(PoisonError::into_inner).get(path) {
+            return Arc::clone(known);
+        }
+        let names = Arc::new(hidden_in(self.sema, self.context.files, path));
+        self.context.hidden.lock().unwrap_or_else(PoisonError::into_inner).insert(path.to_owned(), Arc::clone(&names));
+        names
     }
 }
 
@@ -204,26 +231,75 @@ fn is_active(sema: &Semantics<'_, RootDatabase>, node: &ra_ap_syntax::SyntaxNode
     })
 }
 
-fn hidden_mentions(sema: &Semantics<'_, RootDatabase>, loaded: &Loaded, texts: &BTreeMap<&str, &str>) -> BTreeSet<String> {
+/// What a file hides: the names inside an attribute or a macro call that cannot be expanded, and
+/// every name of a file that an `include!` it holds names (the analyzer reads the included file as a
+/// file of its own, so the uses in it are never found as uses of the including module).
+fn hidden_in(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
-    for (path, file) in &loaded.files {
-        if !texts.contains_key(path.as_str()) {
-            continue;
+    hide_file(sema, files, path, &mut names, &mut BTreeSet::new());
+    names
+}
+
+fn hide_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, names: &mut BTreeSet<String>, visited: &mut BTreeSet<String>) {
+    let Some(editioned) = files.get(path).and_then(|file| sema.attach_first_edition_opt(*file)) else { return };
+    if !visited.insert(path.to_owned()) {
+        return;
+    }
+    let tree = sema.parse(editioned);
+    for node in tree.syntax().descendants() {
+        let call = ast::MacroCall::cast(node.clone());
+        let hides = if ast::Attr::can_cast(node.kind()) {
+            true
+        } else if let Some(call) = &call {
+            sema.expand_macro_call(call).is_none()
+        } else {
+            false
+        };
+        if hides {
+            names.extend(idents(&node));
         }
-        let Some(editioned) = sema.attach_first_edition_opt(*file) else { continue };
-        let tree = sema.parse(editioned);
-        for node in tree.syntax().descendants() {
-            let hides = if ast::Attr::can_cast(node.kind()) {
-                true
-            } else if let Some(call) = ast::MacroCall::cast(node.clone()) {
-                sema.expand_macro_call(&call).is_none()
-            } else {
-                false
-            };
-            if hides {
-                names.extend(node.descendants_with_tokens().filter_map(|e| e.into_token()).filter(|t| t.kind() == ra_ap_syntax::SyntaxKind::IDENT).map(|t| t.text().to_owned()));
-            }
+        if let Some(included) = call.as_ref().and_then(|call| included_path(call, path)) {
+            hide_whole_file(sema, files, &included, names, visited);
         }
     }
-    names
+}
+
+/// Every name of the file at `path` and of the files it includes in turn.
+fn hide_whole_file(sema: &Semantics<'_, RootDatabase>, files: &BTreeMap<String, FileId>, path: &str, names: &mut BTreeSet<String>, visited: &mut BTreeSet<String>) {
+    let Some(editioned) = files.get(path).and_then(|file| sema.attach_first_edition_opt(*file)) else { return };
+    if !visited.insert(path.to_owned()) {
+        return;
+    }
+    let tree = sema.parse(editioned);
+    names.extend(idents(tree.syntax()));
+    for call in tree.syntax().descendants().filter_map(ast::MacroCall::cast) {
+        if let Some(included) = included_path(&call, path) {
+            hide_whole_file(sema, files, &included, names, visited);
+        }
+    }
+}
+
+fn idents(node: &ra_ap_syntax::SyntaxNode) -> impl Iterator<Item = String> {
+    node.descendants_with_tokens().filter_map(|e| e.into_token()).filter(|t| t.kind() == ra_ap_syntax::SyntaxKind::IDENT).map(|t| t.text().to_owned())
+}
+
+/// The path of the file an `include!("file.rs")` in the file at `from` names, relative to it.
+fn included_path(call: &ast::MacroCall, from: &str) -> Option<String> {
+    if call.path()?.segment()?.name_ref()?.text() != "include" {
+        return None;
+    }
+    let literal = call.token_tree()?.syntax().children_with_tokens().filter_map(|e| e.into_token()).find(|t| t.kind() == ra_ap_syntax::SyntaxKind::STRING)?;
+    let name = literal.text().strip_prefix('"')?.strip_suffix('"')?;
+    let mut parts: Vec<&str> = from.split('/').collect();
+    parts.pop();
+    for part in name.split('/') {
+        match part {
+            "." | "" => {}
+            ".." => {
+                parts.pop();
+            }
+            other => parts.push(other),
+        }
+    }
+    Some(parts.join("/"))
 }

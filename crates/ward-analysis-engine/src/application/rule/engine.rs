@@ -70,6 +70,12 @@ impl RuleEngine {
         phase(self.file_work.as_ref(), name, work)
     }
 
+    /// Where the time of the run is recorded.
+    #[must_use]
+    pub fn file_work(&self) -> Arc<dyn FileWork> {
+        Arc::clone(&self.file_work)
+    }
+
     /// The limit of the threads that analyse units.
     #[must_use]
     pub fn limit(&self) -> &Arc<WorkLimit> {

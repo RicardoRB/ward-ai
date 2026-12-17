@@ -9,10 +9,10 @@ mod std_table;
 use crate::domain::dependency::{RustCrate, RustProjectLayout};
 pub use std_table::is_iterator;
 use index::Index;
-use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::sync::{Arc, Mutex, PoisonError};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::port::{ProjectContext, TypeFacts};
+use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
 
 /// The name of the manifest the layout of a project is read from.
@@ -24,9 +24,39 @@ pub struct RustTypeFacts {
     project: Option<Project>,
 }
 
+/// How many parsed files stay in memory when the files are parsed as they are asked for: the rules
+/// of a file ask for its facts one after the other, so the files being analysed are the ones asked.
+const RESIDENT_TREES: usize = 96;
+
+/// The tree of each file read, by path, and the paths from the oldest to the newest.
+type Held = (BTreeMap<String, Arc<SyntaxNode>>, VecDeque<String>);
+
 struct Project {
     index: Index,
-    trees: BTreeMap<String, SyntaxNode>,
+    trees: Mutex<Held>,
+    /// Parses a file whose tree is not held; none when every tree was given.
+    frontend: Option<Arc<dyn LanguageFrontend>>,
+}
+
+impl Project {
+    /// The tree of `unit`: the one held, else parsed now and kept for the next questions, while the
+    /// oldest of the files parsed here are let go.
+    fn tree_of(&self, unit: &SourceUnit) -> Option<Arc<SyntaxNode>> {
+        if let Some(tree) = self.trees.lock().unwrap_or_else(PoisonError::into_inner).0.get(unit.path()) {
+            return Some(Arc::clone(tree));
+        }
+        let tree = Arc::new(self.frontend.as_ref()?.parse(unit).tree);
+        let mut held = self.trees.lock().unwrap_or_else(PoisonError::into_inner);
+        if held.0.insert(unit.path().to_owned(), Arc::clone(&tree)).is_none() {
+            held.1.push_back(unit.path().to_owned());
+        }
+        while held.1.len() > RESIDENT_TREES {
+            if let Some(oldest) = held.1.pop_front() {
+                held.0.remove(&oldest);
+            }
+        }
+        Some(tree)
+    }
 }
 
 impl RustTypeFacts {
@@ -40,19 +70,29 @@ impl RustTypeFacts {
     #[must_use]
     pub fn of(layout: RustProjectLayout, trees: BTreeMap<String, SyntaxNode>) -> Self {
         let index = Index::build(layout, &trees);
-        Self { project: Some(Project { index, trees }) }
+        let trees = trees.into_iter().map(|(path, tree)| (path, Arc::new(tree))).collect();
+        Self { project: Some(Project { index, trees: Mutex::new((trees, VecDeque::new())), frontend: None }) }
+    }
+
+    /// The facts of a project whose declarations are `declarations` (the tree of each file with the
+    /// bodies of its functions left out, by path) under the crates of `layout`. A file is parsed
+    /// whole, by `frontend`, only when its facts are asked.
+    #[must_use]
+    pub fn declared(layout: RustProjectLayout, declarations: &BTreeMap<String, SyntaxNode>, frontend: Arc<dyn LanguageFrontend>) -> Self {
+        let index = Index::build(layout, declarations);
+        Self { project: Some(Project { index, trees: Mutex::new((BTreeMap::new(), VecDeque::new())), frontend: Some(frontend) }) }
     }
 }
 
 impl TypeFacts for RustTypeFacts {
     fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
-        let Some(tree) = project.trees.get(unit.path()) else { return Arc::new(UnitTypeFacts::default()) };
         if spans.is_empty() || !kinds.iter().any(|kind| matches!(kind, FactKind::Type | FactKind::Call)) {
             return Arc::new(UnitTypeFacts::default());
         }
+        let Some(tree) = project.tree_of(unit) else { return Arc::new(UnitTypeFacts::default()) };
         let wanted: BTreeSet<String> = spans.iter().map(UnitTypeFacts::key).collect();
-        let mut answers: BTreeMap<String, SpanFacts> = infer::facts_of_file(&project.index, unit.path(), tree);
+        let mut answers: BTreeMap<String, SpanFacts> = infer::facts_of_file(&project.index, unit.path(), &tree);
         answers.retain(|key, _| wanted.contains(key));
         for facts in answers.values_mut() {
             if !kinds.contains(&FactKind::Type) {

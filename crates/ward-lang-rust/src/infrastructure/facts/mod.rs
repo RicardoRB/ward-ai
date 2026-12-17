@@ -4,17 +4,23 @@
 //! the rules that need them report nothing, and the run says why.
 mod layout;
 mod queries;
+mod spread;
 mod surface;
 mod workspace;
 
-use crate::domain::types::RustTypeFacts;
+use crate::domain::types::{RustTypeFacts, layout_of};
+use ra_ap_ide_db::RootDatabase;
+use ra_ap_vfs::FileId;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use surface::Surfaces;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
-use ward_analysis_api::domain::port::{ProjectContext, TypeFacts, WorkLimit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::port::{FileWork, LanguageFrontend, ProjectContext, TypeFacts, WorkLimit, phase};
 use ward_analysis_api::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
+
+/// The version of the analyzer crates that work the facts out, which is part of the key of a result.
+const ANALYZER: &str = "ra_ap-0.0.370";
 
 /// Where the toolchain's sources of the standard library are: its sysroot and its `library`
 /// folder; none when `rust-src` is not installed.
@@ -22,20 +28,31 @@ type Library = fn() -> Option<(PathBuf, PathBuf)>;
 
 /// The facts of #681 for types and calls, and the compiler's facts for names and `Copy`.
 pub struct CompilerFacts {
-    base: Arc<dyn TypeFacts>,
     project: Option<Arc<Project>>,
     library: Library,
 }
 
 struct Project {
     units: Vec<SourceUnit>,
+    positions: BTreeMap<String, usize>,
     manifests: BTreeMap<String, String>,
     limit: Arc<WorkLimit>,
+    work: Arc<dyn FileWork>,
+    frontend: Arc<dyn LanguageFrontend>,
     library: Library,
     toolchain: OnceLock<Option<(PathBuf, PathBuf)>>,
-    session: OnceLock<Option<Mutex<workspace::Loaded>>>,
+    session: OnceLock<Option<Session>>,
     answers: Mutex<BTreeMap<String, Arc<BTreeMap<String, SpanFacts>>>>,
+    hidden: Mutex<BTreeMap<String, Arc<BTreeSet<String>>>>,
     surfaces: OnceLock<Surfaces>,
+    declared: OnceLock<RustTypeFacts>,
+}
+
+/// The loaded database. Each thread asks its questions of a handle of its own, taken under the
+/// lock, so the files of the project are answered at the same time.
+struct Session {
+    db: Mutex<RootDatabase>,
+    files: BTreeMap<String, FileId>,
 }
 
 impl CompilerFacts {
@@ -47,7 +64,7 @@ impl CompilerFacts {
     }
 
     fn with_library(library: Library) -> Self {
-        Self { base: Arc::new(RustTypeFacts::new()), project: None, library }
+        Self { project: None, library }
     }
 }
 
@@ -62,22 +79,28 @@ impl Project {
         self.toolchain.get_or_init(self.library).as_ref()
     }
 
-    /// The project loaded once, when the first file asks; none when it cannot be loaded.
-    fn session(&self) -> Option<&Mutex<workspace::Loaded>> {
+    /// The project loaded once, when the first file asks, and its crates' name tables worked out
+    /// (the standard library's among them) so that the time of it is one named phase of the run;
+    /// none when it cannot be loaded.
+    fn session(&self) -> Option<&Session> {
         self.session
             .get_or_init(|| {
-                let started = std::time::Instant::now();
-                let units: Vec<(&str, &str)> = self.units.iter().map(|unit| (unit.path(), unit.text())).collect();
-                match workspace::load(&units, &self.manifests, self.toolchain()) {
-                    Ok(loaded) => {
-                        log::debug!("event=rust_facts_loaded files={} elapsed_ms={}", units.len(), started.elapsed().as_millis());
-                        Some(Mutex::new(loaded))
+                phase(self.work.as_ref(), "rust compiler facts", || {
+                    let started = std::time::Instant::now();
+                    let units: Vec<(&str, &str)> = self.units.iter().map(|unit| (unit.path(), unit.text())).collect();
+                    match workspace::load(&units, &self.manifests, self.toolchain()) {
+                        Ok(loaded) => {
+                            let loaded_in = started.elapsed().as_millis();
+                            queries::prepare(&loaded.db);
+                            log::debug!("event=rust_facts_loaded files={} loaded_ms={loaded_in} elapsed_ms={}", units.len(), started.elapsed().as_millis());
+                            Some(Session { db: Mutex::new(loaded.db), files: loaded.files })
+                        }
+                        Err(reason) => {
+                            log::info!("event=rust_facts_unavailable reason={reason} files={}", units.len());
+                            None
+                        }
                     }
-                    Err(reason) => {
-                        log::info!("event=rust_facts_unavailable reason={reason} files={}", units.len());
-                        None
-                    }
-                }
+                })
             })
             .as_ref()
     }
@@ -85,36 +108,65 @@ impl Project {
     /// The facts of the file at `path`, worked out the first time it is asked.
     fn answers(&self, path: &str) -> Option<Arc<BTreeMap<String, SpanFacts>>> {
         let session = self.session()?;
-        let mut known = self.answers.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(answer) = known.get(path) {
+        if let Some(answer) = self.answers.lock().unwrap_or_else(PoisonError::into_inner).get(path) {
             return Some(Arc::clone(answer));
         }
+        let unit = &self.units[*self.positions.get(path)?];
         let started = std::time::Instant::now();
-        let loaded = session.lock().unwrap_or_else(PoisonError::into_inner);
-        let texts: BTreeMap<&str, &str> = self.units.iter().map(|unit| (unit.path(), unit.text())).collect();
-        let answer = Arc::new(queries::answer(&loaded, &texts, path)?);
+        let db = session.db.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let context = queries::Context { db: &db, files: &session.files, surfaces: self.surfaces(), hidden: &self.hidden };
+        let answer = Arc::new(queries::answer(&context, path, unit.text())?);
         log::debug!("event=rust_facts_answered path={path} elapsed_ms={}", started.elapsed().as_millis());
-        known.insert(path.to_owned(), Arc::clone(&answer));
+        self.answers.lock().unwrap_or_else(PoisonError::into_inner).insert(path.to_owned(), Arc::clone(&answer));
         Some(answer)
+    }
+
+    /// What the facts of the standard library depend on: the sysroot, the size and time of the
+    /// `core` source of the toolchain (an update in place changes them) and the analyzer's version.
+    /// The result of a file is cached under it, so a run on the same toolchain reads nothing of the
+    /// standard library for a file whose result is cached.
+    fn toolchain_key(&self) -> String {
+        let Some((sysroot, library)) = self.toolchain() else { return format!("no-rust-src:{ANALYZER}") };
+        let stamp = std::fs::metadata(library.join("core/src/lib.rs")).ok().map(|core| {
+            let seconds = core.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok()).map(|elapsed| elapsed.as_secs());
+            format!("{}:{seconds:?}", core.len())
+        });
+        format!("{}:{stamp:?}:{ANALYZER}", sysroot.display())
     }
 
     fn surfaces(&self) -> &Surfaces {
         self.surfaces.get_or_init(|| {
             let started = std::time::Instant::now();
             let reads = self.limit.map(&self.units, |unit| (unit.path().to_owned(), surface::read(unit.text())));
-            let toolchain = self.toolchain().map_or_else(|| "no-rust-src".to_owned(), |(sysroot, _)| sysroot.display().to_string());
+            let toolchain = self.toolchain_key();
             log::debug!("event=rust_facts_surfaces files={} elapsed_ms={}", reads.len(), started.elapsed().as_millis());
             Surfaces::new(reads, &self.manifests, &toolchain)
+        })
+    }
+
+    /// The facts of #681, which read what the files of the project declare: their declarations are
+    /// parsed when a file first asks for them, and each file whole only when its own facts are asked.
+    fn declared(&self) -> &RustTypeFacts {
+        self.declared.get_or_init(|| {
+            phase(self.work.as_ref(), "rust declarations", || {
+                let started = std::time::Instant::now();
+                let trees: Vec<(String, SyntaxNode)> = spread::spread(self.limit.threads(), &self.units, |unit| {
+                    let skeleton = SourceUnit::new(unit.path(), unit.language(), surface::skeleton(unit.text()));
+                    (unit.path().to_owned(), self.frontend.parse(skeleton.as_ref().unwrap_or(unit)).tree)
+                });
+                log::debug!("event=rust_declarations files={} elapsed_ms={}", trees.len(), started.elapsed().as_millis());
+                RustTypeFacts::declared(layout_of(&self.manifests), &trees.into_iter().collect(), Arc::clone(&self.frontend))
+            })
         })
     }
 }
 
 impl TypeFacts for CompilerFacts {
     fn facts_of(&self, unit: &SourceUnit, spans: &[Span], kinds: &BTreeSet<FactKind>) -> Arc<UnitTypeFacts> {
-        if !kinds.contains(&FactKind::Resolution) {
-            return self.base.facts_of(unit, spans, kinds);
-        }
         let Some(project) = &self.project else { return Arc::new(UnitTypeFacts::default()) };
+        if !kinds.contains(&FactKind::Resolution) {
+            return project.declared().facts_of(unit, spans, kinds);
+        }
         let Some(answers) = project.answers(unit.path()) else {
             log::debug!("event=rust_facts_none path={}", unit.path());
             return Arc::new(UnitTypeFacts::default());
@@ -124,25 +176,30 @@ impl TypeFacts for CompilerFacts {
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
-        let base = self.base.for_project(project).unwrap_or_else(|| Arc::clone(&self.base));
-        let units = project.units.iter().filter(|unit| unit.language() == AnalysisLanguage::Rust).cloned().collect();
+        let units: Vec<SourceUnit> = project.units.iter().filter(|unit| unit.language() == AnalysisLanguage::Rust).cloned().collect();
         let manifests = project.files.iter().filter(|(path, _)| path.ends_with("Cargo.toml")).map(|(path, text)| (path.clone(), text.clone())).collect();
         let project = Project {
+            positions: units.iter().enumerate().map(|(position, unit)| (unit.path().to_owned(), position)).collect(),
             units,
             manifests,
             limit: Arc::clone(&project.limit),
+            work: Arc::clone(&project.work),
+            frontend: Arc::clone(&project.frontend),
             library: self.library,
             toolchain: OnceLock::new(),
             session: OnceLock::new(),
             answers: Mutex::new(BTreeMap::new()),
+            hidden: Mutex::new(BTreeMap::new()),
             surfaces: OnceLock::new(),
+            declared: OnceLock::new(),
         };
-        Some(Arc::new(Self { base, project: Some(Arc::new(project)), library: self.library }))
+        Some(Arc::new(Self { project: Some(Arc::new(project)), library: self.library }))
     }
 
-    /// The declarations of #681, which every file reads of the others.
+    /// What every file reads of the declarations of the others: a digest of all of them, which a
+    /// body edit leaves as it was (see [`Surfaces`]).
     fn project_digest(&self) -> String {
-        self.base.project_digest()
+        self.project.as_ref().map(|project| project.surfaces().global().to_owned()).unwrap_or_default()
     }
 
     /// What the compiler's facts of `unit` read of the other files: see [`Surfaces`].
@@ -157,6 +214,7 @@ impl TypeFacts for CompilerFacts {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ward_analysis_api::domain::types::Resolved;
     use ward_analysis_api::domain::ir::SyntaxNode;
     use ward_analysis_api::domain::port::LanguageFrontend;
 
@@ -173,7 +231,7 @@ mod tests {
     }
 
     fn project_with(library: Library, units: &[SourceUnit]) -> Arc<dyn TypeFacts> {
-        let context = ProjectContext { units: units.to_vec(), files: BTreeMap::new(), frontend: Arc::new(NoFrontend), limit: Arc::new(WorkLimit::serial()) };
+        let context = ProjectContext::new(units.to_vec(), BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial()));
         CompilerFacts::with_library(library).for_project(&context).expect("facts of the project")
     }
 
@@ -195,6 +253,56 @@ mod tests {
         let loose = unit("loose.rs", "use std::rc::Rc;\n");
         let facts = project_with(|| None, std::slice::from_ref(&loose));
         assert_eq!(resolved(facts.as_ref(), &loose), 0);
+    }
+
+    /// The files of a project are answered by several threads at once, each from a handle of its own.
+    #[test]
+    fn several_threads_ask_for_the_facts_of_different_files_at_once() {
+        let text = "use std::rc::Rc;\n\npub fn run() {}\n";
+        let mut units = vec![unit("src/lib.rs", "mod a;\nmod b;\nmod c;\nmod d;\n")];
+        units.extend(["a", "b", "c", "d"].map(|name| unit(&format!("src/{name}.rs"), text)));
+        let manifests = BTreeMap::from([("Cargo.toml".to_owned(), "[package]\nname = \"x\"\nedition = \"2021\"\n".to_owned())]);
+        let context = ProjectContext::new(units.clone(), manifests, Arc::new(NoFrontend), Arc::new(WorkLimit::serial()));
+        let facts = CompilerFacts::new().for_project(&context).expect("facts of the project");
+        let import = Span::from_byte_range(text, 4..15).expect("span");
+        let answers: Vec<Vec<Resolved>> = std::thread::scope(|scope| {
+            let asked: Vec<_> = units[1..].iter().map(|unit| scope.spawn(|| facts.facts_of(unit, &[import], &BTreeSet::from([FactKind::Resolution])).at(&import).resolved.clone())).collect();
+            asked.into_iter().map(|thread| thread.join().expect("answer")).collect()
+        });
+        let expected: Vec<Resolved> = if workspace::library_directory().is_some() { vec![Resolved::UnusedImport] } else { Vec::new() };
+        assert_eq!(answers, vec![expected; 4]);
+    }
+
+    #[test]
+    fn the_key_of_a_file_follows_the_toolchain() {
+        let lib = unit("src/lib.rs", "pub fn run() {}\n");
+        let key = |library: Library| project_with(library, std::slice::from_ref(&lib)).unit_digest(&lib);
+        let one = key(|| Some((PathBuf::from("/toolchains/one"), PathBuf::from("/toolchains/one/library"))));
+        assert_eq!(one, key(|| Some((PathBuf::from("/toolchains/one"), PathBuf::from("/toolchains/one/library")))));
+        assert_ne!(one, key(|| Some((PathBuf::from("/toolchains/two"), PathBuf::from("/toolchains/two/library")))));
+        assert_ne!(one, key(|| None));
+    }
+
+    struct Recorded(Mutex<Vec<String>>);
+
+    impl FileWork for Recorded {
+        fn run(&self, _: &str, _: ward_analysis_api::domain::port::FilePhase, _: &str, work: &mut dyn FnMut()) {
+            work();
+        }
+
+        fn phase(&self, name: &str, _: std::time::Instant) {
+            self.0.lock().unwrap_or_else(PoisonError::into_inner).push(name.to_owned());
+        }
+    }
+
+    #[test]
+    fn loading_the_facts_is_a_named_phase_that_runs_once_even_when_the_load_fails() {
+        let lib = unit("src/lib.rs", "use std::rc::Rc;\n\npub fn run() {}\n");
+        let work = Arc::new(Recorded(Mutex::new(Vec::new())));
+        let context = ProjectContext::new(vec![lib.clone()], BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial())).with_work(work.clone());
+        let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
+        assert_eq!(resolved(facts.as_ref(), &lib) + resolved(facts.as_ref(), &lib), 0);
+        assert_eq!(*work.0.lock().unwrap_or_else(PoisonError::into_inner), ["rust compiler facts"]);
     }
 
     #[test]

@@ -7,6 +7,11 @@ use std::rc::*;
 use std::future::Future;
 use std::os::fd::{AsRawFd, FromRawFd};
 use std::io::IsTerminal;
+use std::collections::BTreeMap as Ordered;
+use std::sync::Arc;
+use std::cmp::max;
+
+mod child;
 
 pub fn run(map: &HashMap<u8, u8>, value: &dyn Shown) -> fmt::Result {
   let _ = (map, value);
@@ -23,4 +28,15 @@ pub fn load(path: &str) -> Result<String> {
   let text = std::fs::read_to_string(path).context("could not read the file")?;
   let again = std::fs::read_to_string(path).wrap_err("could not read it again")?;
   Ok(format!("{text}{again}"))
+}
+
+// Used by the module in the other file, through `super`.
+pub fn ordered(map: Option<Ordered<u8, u8>>) -> usize {
+  map.map_or(0, |m| m.len()) + child::shared_value()
+}
+
+// Used only inside a macro call.
+pub fn biggest() -> i32 {
+  assert_eq!(max(1, 2), 2);
+  max(3, 4)
 }

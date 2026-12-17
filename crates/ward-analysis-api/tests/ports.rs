@@ -86,12 +86,7 @@ fn the_last_scopes_are_remembered_until_another_file_is_analysed() {
 
 #[test]
 fn a_cache_over_a_project_free_analysis_stays_as_it_is() {
-    let project = ProjectContext {
-        units: vec![unit("x")],
-        files: BTreeMap::new(),
-        frontend: Arc::new(Frontend),
-        limit: Arc::new(WorkLimit::serial()),
-    };
+    let project = ProjectContext::new(vec![unit("x")], BTreeMap::new(), Arc::new(Frontend), Arc::new(WorkLimit::serial()));
     assert!(CachedScopes::new(Arc::new(Counting::default())).for_project(&project).is_none());
     assert!(LastScopes::new(Arc::new(Counting::default())).for_project(&project).is_none());
     assert!(NoScopes.for_project(&project).is_none());
@@ -120,12 +115,7 @@ impl ScopeAnalysis for Projected {
 
 #[test]
 fn a_cache_over_a_project_analysis_caches_the_project_one() {
-    let project = ProjectContext {
-        units: Vec::new(),
-        files: BTreeMap::new(),
-        frontend: Arc::new(Frontend),
-        limit: Arc::new(WorkLimit::serial()),
-    };
+    let project = ProjectContext::new(Vec::new(), BTreeMap::new(), Arc::new(Frontend), Arc::new(WorkLimit::serial()));
     let scoped = CachedScopes::new(Arc::new(Projected)).for_project(&project).unwrap();
     assert_eq!(scoped.project_digest(), "digest");
     let last = LastScopes::new(Arc::new(Projected)).for_project(&project).unwrap();
