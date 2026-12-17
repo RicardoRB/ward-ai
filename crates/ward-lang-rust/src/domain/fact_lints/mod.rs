@@ -55,3 +55,56 @@ impl RuleCheck for FactCheck {
 
 /// The kinds whose spans most checks ask the facts about.
 const EXPRESSIONS: [&str; 3] = ["expression", "pathExpression", "literalExpression"];
+
+/// A check that reports every node of `kinds` that the facts of the compiler mark with `tag`
+/// (#1248): an import nothing uses, a private item nothing uses, a `clone` on a `Copy` type.
+struct MarkedCheck {
+    message: String,
+    need: FactNeed,
+    tag: &'static str,
+}
+
+impl RuleCheck for MarkedCheck {
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn needs(&self) -> FactNeed {
+        self.need.clone()
+    }
+
+    fn matches_typed(&self, root: &SyntaxNode, _unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+        let mut found = Vec::new();
+        collect_marked(root, &self.need.node_kinds, types, self.tag, &mut found);
+        found.into_iter().map(|span| RuleMatch::at(span, self.message.clone())).collect()
+    }
+}
+
+fn collect_marked(node: &SyntaxNode, kinds: &std::collections::BTreeSet<String>, types: &UnitTypeFacts, tag: &str, found: &mut Vec<Span>) {
+    if kinds.contains(&node.kind) && types.at(&node.span).annotations.iter().any(|a| a == tag) {
+        found.push(node.span);
+    }
+    node.children.iter().for_each(|c| collect_marked(c, kinds, types, tag, found));
+}
+
+fn marked(message: String, kinds: &[&str], tag: &'static str) -> Box<dyn RuleCheck> {
+    Box::new(MarkedCheck { message, need: FactNeed::of(kinds, &[FactKind::Annotations]), tag })
+}
+
+/// An import that nothing in its module or the modules below uses, by the compiler's own names.
+#[must_use]
+pub fn resolved_unused_imports(message: String) -> Box<dyn RuleCheck> {
+    marked(message, &["useTree"], "unused-import")
+}
+
+/// A private or crate-private item that nothing in the crate names.
+#[must_use]
+pub fn resolved_dead_code(message: String) -> Box<dyn RuleCheck> {
+    marked(message, &["identifier"], "dead-code")
+}
+
+/// A `.clone()` whose receiver is a `Copy` type.
+#[must_use]
+pub fn resolved_clone_on_copy(message: String) -> Box<dyn RuleCheck> {
+    marked(message, &["expression"], "clone-on-copy")
+}

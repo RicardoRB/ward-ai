@@ -32,6 +32,9 @@ impl CheckProvider for RustCheckProvider {
 fn unused_and_dead_checks() -> Vec<(String, CheckFactory)> {
     vec![
         ("rust-dead-code".to_owned(), message_only(lints::dead_code)),
+        ("rust-resolved-dead-code".to_owned(), message_only(facts::resolved_dead_code)),
+        ("rust-resolved-unused-imports".to_owned(), message_only(facts::resolved_unused_imports)),
+        ("rust-resolved-clone-on-copy".to_owned(), message_only(facts::resolved_clone_on_copy)),
         ("rust-named-arguments-used-positionally".to_owned(), message_only(lints::named_arguments_used_positionally)),
         ("rust-unused-imports".to_owned(), message_only(lints::unused_imports)),
         ("rust-duplicate-underscore-argument".to_owned(), message_only(lints::duplicate_underscore_argument)),

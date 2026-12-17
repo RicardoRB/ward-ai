@@ -1,0 +1,38 @@
+# Experiment of #1248: the same lints as `unused-imports` and `dead-code`, and a clone on a `Copy` type, decided on the
+# facts of the compiler (resolved names across the crate, types and `Copy`) and reported only where those facts exist.
+
+[[rules]]
+id = "ward:rust/resolved-unused-imports"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-resolved-unused-imports"
+message = "no code in this module or the modules below uses this import; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/resolved-dead-code"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-resolved-dead-code"
+message = "nothing in the crate uses this item, which no other crate can reach; remove it, or make it public if it is meant as API"
+'''
+
+[[rules]]
+id = "ward:rust/resolved-clone-on-copy"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-resolved-clone-on-copy"
+message = "the type of the receiver is Copy; use the value or a dereference instead of clone"
+'''

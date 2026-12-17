@@ -11,10 +11,19 @@ ward-analysis-api = { path = "../ward-analysis-api" }
 ward-analysis-engine = { path = "../ward-analysis-engine" }
 # The attribute and `mod x;` patterns of the suppression, as the Java module spells them.
 regex = "1"
+# The compiler's own facts (#1248): names, types and `Copy`, from the rust-analyzer library crates.
+ra_ap_hir = "=0.0.370"
+ra_ap_ide_db = "=0.0.370"
+ra_ap_paths = "=0.0.370"
+ra_ap_project_model = "=0.0.370"
+ra_ap_syntax = "=0.0.370"
+ra_ap_vfs = "=0.0.370"
+log = "0.4"
+serde_json = "1"
+toml = "1"
 
 [dev-dependencies]
 # The tests check every shared taint part against the part built for the file alone (#1190).
 ward-analysis-engine = { path = "../ward-analysis-engine", features = ["verify-shared"] }
-toml = "1"
 ward-frontend = { path = "../ward-frontend" }
 ward-native-gates = { path = "../ward-native-gates" }
