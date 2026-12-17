@@ -320,6 +320,7 @@ fn debugged_paths<'a>(node: &'a SyntaxNode, types: &UnitTypeFacts) -> Vec<&'a Sy
     let expressions: Vec<&SyntaxNode> = children(body, "expression").skip(skipped).collect();
     let Some((format, positional)) = expressions.split_first() else { return Vec::new() };
     let Some(placeholders) = literal(format).as_deref().and_then(debug_placeholders) else { return Vec::new() };
+    let format = *format;
     let named = |wanted: &str| children(body, "macroNamedArgument").find(|a| child(a, "identifier").is_some_and(|i| name(i) == wanted)).and_then(|a| child(a, "expression"));
     placeholders
         .iter()
@@ -329,7 +330,16 @@ fn debugged_paths<'a>(node: &'a SyntaxNode, types: &UnitTypeFacts) -> Vec<&'a Sy
             Argument::Next => None,
         })
         .filter(|argument| peeled(types, argument).is_some_and(|(held, _)| is_path_like(held)))
+        .chain(captured_paths(node, format, &placeholders.iter().filter(|argument| matches!(argument, Argument::Named(wanted) if named(wanted).is_none())).collect::<Vec<_>>(), types))
         .collect()
+}
+
+/// The format string, when a `Debug` placeholder of it captures a name that is a path (`{path:?}`),
+/// which the facts note on the macro call.
+fn captured_paths<'a>(node: &SyntaxNode, format: &'a SyntaxNode, placeholders: &[&Argument], types: &UnitTypeFacts) -> Option<&'a SyntaxNode> {
+    let notes = &types.at(&node.span).annotations;
+    let captured = placeholders.iter().any(|argument| matches!(argument, Argument::Named(wanted) if notes.iter().any(|note| note.strip_prefix("captured-path:") == Some(wanted.as_str()))));
+    captured.then_some(format)
 }
 
 fn collect_debugged(node: &SyntaxNode, in_debug_impl: bool, types: &UnitTypeFacts, found: &mut Vec<Span>) {
@@ -341,11 +351,11 @@ fn collect_debugged(node: &SyntaxNode, in_debug_impl: bool, types: &UnitTypeFact
 }
 
 /// A `Path`, `PathBuf`, `OsStr` or `OsString` formatted with `{:?}` in a format macro, where
-/// `display()` shows the text without the quotes and escapes. Names captured inside the format
-/// string (`{path:?}`) have no expression of their own and are not read.
+/// `display()` shows the text without the quotes and escapes. A name captured inside the format
+/// string (`{path:?}`) is reported at the string.
 #[must_use]
 pub fn unnecessary_debug_formatting(message: String) -> Box<dyn RuleCheck> {
-    FactCheck::boxed(message, &EXPRESSIONS, |root, types| {
+    FactCheck::boxed(message, &["expression", "pathExpression", "literalExpression", "macroInvocationSemi"], |root, types| {
         let mut found = Vec::new();
         collect_debugged(root, false, types, &mut found);
         found
@@ -463,6 +473,7 @@ fn first_adjusted(pattern: &SyntaxNode, types: &UnitTypeFacts) -> Option<Span> {
 fn collect_mismatches(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
     match node.kind.as_str() {
         "letStatement" => found.extend(child(node, "patternNoTopAlt").and_then(|p| first_adjusted(p, types))),
+        "iteratorLoopExpression" => found.extend(child(node, "pattern").and_then(|p| first_adjusted(p, types))),
         "closureParam" => found.extend(child(node, "patternNoTopAlt").and_then(|p| first_adjusted(p, types))),
         "functionParamPattern" => found.extend(child(node, "pattern").and_then(|p| first_adjusted(p, types))),
         "expression" if node.children.first().is_some_and(|c| c.kind == "'let'") => found.extend(child(node, "pattern").and_then(|p| first_adjusted(p, types))),
@@ -473,7 +484,7 @@ fn collect_mismatches(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<
 }
 
 /// A pattern that matches a reference with a pattern of the referent, the compiler dereferencing
-/// for it. The patterns of a `for` loop are not read.
+/// for it. Of the nested patterns of one pattern, the first that does is reported.
 #[must_use]
 pub fn pattern_type_mismatch(message: String) -> Box<dyn RuleCheck> {
     FactCheck::boxed(message, &["patternWithoutRange"], |root, types| {

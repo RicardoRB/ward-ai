@@ -24,3 +24,9 @@ pub fn own(shelf: &Shelf) -> u8 {
 pub fn owned(values: &[u32]) -> Vec<u32> {
 	values.iter().map(|value| *value).collect()
 }
+pub fn slot_name(value: Option<&mut String>) -> Option<String> {
+	value.cloned()
+}
+pub fn slot_copied(value: Option<&mut u32>) -> Option<u32> {
+	value.copied()
+}

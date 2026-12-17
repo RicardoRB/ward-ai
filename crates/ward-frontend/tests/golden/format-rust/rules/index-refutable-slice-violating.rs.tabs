@@ -25,3 +25,23 @@ pub fn shown(items: Option<&[u32]>) {
 		println!("{}", slice[0]);
 	}
 }
+pub fn chained(items: Option<&[u32]>, flag: bool) -> u32 {
+	if let Some(slice) = items && flag {
+		slice[0]
+	} else {
+		0
+	}
+}
+pub fn looped(mut items: Vec<Option<&[u32]>>) -> u32 {
+	let mut total = 0;
+	while let Some(Some(slice)) = items.pop() {
+		total += slice[0];
+	}
+	total
+}
+pub fn matched(items: Option<&[u32]>) -> u32 {
+	match items {
+		Some(slice) => slice[0] + slice[1],
+		None => 0,
+	}
+}

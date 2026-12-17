@@ -202,6 +202,7 @@ impl Reader<'_> {
         let Some(declared) = self.sema.to_def(function) else { return };
         self.large_error(function, declared);
         self.renamed_parameters(function, declared);
+        self.parameter_notes(function, declared);
     }
 
     /// `large-error:<bytes>` on the return type of a function that returns a `Result` whose error is large.

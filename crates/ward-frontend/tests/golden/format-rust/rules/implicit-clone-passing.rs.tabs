@@ -18,3 +18,9 @@ pub fn own(mine: &Mine) -> Mine {
 pub fn number(value: &u32) -> u32 {
 	value.to_owned()
 }
+pub fn copy_pair(pair: &(u8, u8)) -> (u8, u8) {
+	pair.to_owned()
+}
+pub fn into_vec(list: &[String; 2]) -> Vec<String> {
+	list.to_vec()
+}

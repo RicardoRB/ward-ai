@@ -20,3 +20,20 @@ impl fmt::Debug for Location {
 pub fn unknown(path: &Missing) {
   println!("{:?}", path);
 }
+
+pub fn captured_name(name: &str, path: &Path) -> String {
+  format!("{name:?} {}", path.display())
+}
+
+pub fn captured_display(path: &Path) -> String {
+  format!("{path}", path = path.display())
+}
+
+pub fn shadowed(path: &Path) -> String {
+  let path = path.display().to_string();
+  format!("{path:?}")
+}
+
+pub fn named_over_captured(path: &Path, other: &str) -> String {
+  format!("{path:?}", path = other)
+}

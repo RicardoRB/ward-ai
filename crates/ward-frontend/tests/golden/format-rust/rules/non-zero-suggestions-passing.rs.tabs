@@ -17,3 +17,12 @@ pub fn sign_change(y: NonZeroU32) -> i64 {
 pub fn unknown(y: Unknown) -> u64 {
 	u64::from(y.get())
 }
+pub fn cast_narrowing(y: NonZeroU32) -> u16 {
+	y.get() as u16
+}
+pub fn cast_sign(y: NonZeroU32) -> i64 {
+	y.get() as i64
+}
+pub fn cast_other(cell: std::cell::Cell<u32>) -> u64 {
+	cell.get() as u64
+}

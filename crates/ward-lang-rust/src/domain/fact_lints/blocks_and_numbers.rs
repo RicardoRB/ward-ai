@@ -1,10 +1,10 @@
 //! The checks of #1278 that read the unsafe operations of a block, the `NonZero` types and the
 //! slices that an `if let` binds.
-use super::shapes::{call, every, method_call, unwrapped};
+use super::shapes::{call, cast, every, method_call, unwrapped};
 use super::typed::{integer_value, width};
 use super::{EXPRESSIONS, FactCheck};
 use crate::domain::trees::{child, name, text};
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::RuleCheck;
 
@@ -31,8 +31,9 @@ fn non_zero_of(ty: &TypeRef) -> Option<(bool, u32)> {
     width(&ty.name.strip_prefix("NonZero")?.to_ascii_lowercase())
 }
 
-/// `u64::from(value.get())` where `value` is a `NonZero` integer of the same signedness and no
-/// more bits: the `NonZero` type of the target has a `From` for it, so the value need not leave it.
+/// `u64::from(value.get())` or `value.get() as u64` where `value` is a `NonZero` integer of the same
+/// signedness and no more bits: the `NonZero` type of the target has a `From` for it, so the value
+/// need not leave it.
 #[must_use]
 pub fn non_zero_suggestions(message: String) -> Box<dyn RuleCheck> {
     FactCheck::boxed(message, &EXPRESSIONS, |root, types| {
@@ -45,11 +46,19 @@ pub fn non_zero_suggestions(message: String) -> Box<dyn RuleCheck> {
 }
 
 fn widened_non_zero(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    if let Some((operand, target)) = cast(node) {
+        return width(&text(target)).is_some_and(|target| widens(operand, target, types));
+    }
     let Some(converted) = call(node) else { return false };
     let [argument] = converted.arguments.as_slice() else { return false };
     let target = text(unwrapped(converted.callee));
-    let Some(target) = target.strip_suffix("::from").and_then(width) else { return false };
-    let Some(getter) = method_call(unwrapped(argument)).filter(|getter| getter.name == "get" && getter.arguments.is_empty()) else { return false };
+    target.strip_suffix("::from").and_then(width).is_some_and(|target| widens(argument, target, types))
+}
+
+/// Whether `value` is the `get()` of a `NonZero` integer of the same signedness as `target` and no
+/// more bits.
+fn widens(value: &SyntaxNode, target: (bool, u32), types: &UnitTypeFacts) -> bool {
+    let Some(getter) = method_call(unwrapped(value)).filter(|getter| getter.name == "get" && getter.arguments.is_empty()) else { return false };
     let Some(source) = types.type_of(&getter.receiver.span).and_then(non_zero_of) else { return false };
     source.0 == target.0 && source.1 <= target.1
 }
@@ -57,34 +66,67 @@ fn widened_non_zero(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {
 /// The most elements a slice pattern that replaces an index may name.
 const LONGEST_PATTERN: u128 = 3;
 
-/// A slice bound by an `if let` pattern that the body only reads at small literal indices.
+/// A slice bound by the pattern of an `if let` (or one of its chain), a `while let` or a `match` arm
+/// that the places the binding lives in only read at small literal indices.
 #[must_use]
 pub fn index_refutable_slice(message: String) -> Box<dyn RuleCheck> {
     FactCheck::boxed(message, &EXPRESSIONS, |root, types| {
-        every(root, "ifExpression").into_iter().flat_map(|branch| refutable_bindings(branch, types)).collect()
+        let mut found = Vec::new();
+        for kind in ["ifExpression", "predicateLoopExpression"] {
+            every(root, kind).into_iter().for_each(|branch| found.extend(condition_bindings(branch, types)));
+        }
+        every(root, "matchArms").into_iter().for_each(|arms| found.extend(arm_bindings(arms, types)));
+        found
     })
 }
 
-fn refutable_bindings(branch: &SyntaxNode, types: &UnitTypeFacts) -> Vec<ward_analysis_api::domain::ir::Span> {
+/// The bindings of the `let` conditions of an `if` or a `while`, whose scope is what follows the
+/// `let` in the condition and the block.
+fn condition_bindings(branch: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
     let [_, condition, body, ..] = branch.children.as_slice() else { return Vec::new() };
-    let [let_token, pattern, _, _] = condition.children.as_slice() else { return Vec::new() };
-    if let_token.kind != "'let'" || body.kind != "blockExpression" {
+    if body.kind != "blockExpression" {
         return Vec::new();
     }
-    every(pattern, "identifierPattern")
+    let lets = every(condition, "expression").into_iter().filter(|each| each.children.first().is_some_and(|first| first.kind == "'let'"));
+    lets.filter_map(|each| Some((each, each.children.get(1)?)))
+        .flat_map(|(each, pattern)| slice_bindings(pattern, each.span.end_offset(), &[condition, body], types))
+        .collect()
+}
+
+/// The bindings of each arm of a `match`, whose scope is the guard and the value of the arm.
+fn arm_bindings(arms: &SyntaxNode, types: &UnitTypeFacts) -> Vec<Span> {
+    let starts: Vec<usize> = arms.children.iter().enumerate().filter(|(_, each)| each.kind == "matchArm").map(|(at, _)| at).collect();
+    let mut found = Vec::new();
+    for (position, start) in starts.iter().enumerate() {
+        let end = starts.get(position + 1).copied().unwrap_or(arms.children.len());
+        let scope: Vec<&SyntaxNode> = arms.children[*start..end].iter().collect();
+        if let Some(pattern) = child(&arms.children[*start], "pattern") {
+            found.extend(slice_bindings(pattern, pattern.span.end_offset(), &scope, types));
+        }
+    }
+    found
+}
+
+/// The plain bindings of `pattern`, each of a name the pattern binds once, that `scopes` only index.
+fn slice_bindings(pattern: &SyntaxNode, after: usize, scopes: &[&SyntaxNode], types: &UnitTypeFacts) -> Vec<Span> {
+    let bindings: Vec<(&SyntaxNode, String)> = every(pattern, "identifierPattern")
         .into_iter()
         .filter(|binding| binding.children.len() == 1)
         .filter_map(|binding| child(binding, "identifier").map(|identifier| (binding, name(identifier))))
-        .filter(|(_, binding_name)| only_indexed_as_slice(body, binding_name, types))
+        .collect();
+    bindings
+        .iter()
+        .filter(|(_, binding_name)| bindings.iter().filter(|(_, other)| other == binding_name).count() == 1)
+        .filter(|(_, binding_name)| only_indexed_as_slice(scopes, after, binding_name, types))
         .map(|(binding, _)| binding.span)
         .collect()
 }
 
-/// Whether every spelling of `binding` in `body` is a use `binding[literal]` of a shared slice
-/// reference, with a literal that a pattern of the longest length still names.
-fn only_indexed_as_slice(body: &SyntaxNode, binding: &str, types: &UnitTypeFacts) -> bool {
-    let spelled = every(body, "identifier").into_iter().filter(|identifier| name(identifier) == binding).count();
-    let indexed: Vec<&SyntaxNode> = every(body, "expression").into_iter().filter(|node| indexes(node, binding)).collect();
+/// Whether every spelling of `binding` from `after` on in `scopes` is a use `binding[literal]` of a
+/// shared slice reference, with a literal that a pattern of the longest length still names.
+fn only_indexed_as_slice(scopes: &[&SyntaxNode], after: usize, binding: &str, types: &UnitTypeFacts) -> bool {
+    let spelled = scopes.iter().flat_map(|scope| every(scope, "identifier")).filter(|identifier| identifier.span.start_offset() >= after && name(identifier) == binding).count();
+    let indexed: Vec<&SyntaxNode> = scopes.iter().flat_map(|scope| every(scope, "expression")).filter(|node| node.span.start_offset() >= after && indexes(node, binding)).collect();
     let literal_indexes = indexed.iter().filter_map(|node| node.children.get(2).and_then(|index| integer_value(&text(index))));
     let all_small = literal_indexes.clone().count() == indexed.len() && literal_indexes.max().is_some_and(|largest| largest < LONGEST_PATTERN);
     spelled == indexed.len() && all_small && indexed.iter().all(|node| shared_slice(node.children.first(), types))

@@ -164,7 +164,7 @@ impl Project {
                 let context = queries::Context { db: &db, files: &session.files, surfaces: self.surfaces(), hidden: &self.hidden };
                 queries::answer(&context, path, unit.text())?
             }
-            Part::Typed => typed::answer(&db, &session.files, path, unit.text())?,
+            Part::Typed => typed::answer(&db, &session.files, path, unit.text(), &|name| self.surfaces().spelling(name).any(|other| other != path))?,
         };
         let answer = Arc::new(answer);
         log::debug!("event=rust_facts_answered path={path} part={} elapsed_ms={}", if part == Part::Typed { "typed" } else { "resolution" }, started.elapsed().as_millis());

@@ -10,3 +10,9 @@ pub fn same(y: NonZeroU32) -> u32 {
 pub fn small(y: NonZeroU8) -> u16 {
 	u16::from(y.get())
 }
+pub fn cast_widen(y: NonZeroU32) -> u64 {
+	y.get() as u64
+}
+pub fn cast_same(y: NonZeroU8) -> u8 {
+	y.get() as u8
+}
