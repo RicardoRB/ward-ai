@@ -1,0 +1,194 @@
+# Rust expression lints decided by the types and call targets of the compiler's facts (#1281): a place is reported only where the facts say what
+# the decision rests on, and nothing where a type or a call target is unknown. The groups follow the Clippy group of each lint.
+
+[[rules]]
+id = "ward:rust/mut-mutex-lock"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-mut-mutex-lock"
+message = "`lock()` on a `&mut Mutex` takes a lock that nothing else can hold; `get_mut()` reaches the value without it"
+'''
+
+[[rules]]
+id = "ward:rust/needless-borrow"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-needless-borrow"
+message = "this borrow is of a value that is a reference already, and the compiler dereferences it at once; pass the reference itself"
+'''
+
+[[rules]]
+id = "ward:rust/needless-nonzero-get"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-needless-nonzero-get"
+message = "`get()` is followed by an operation that `NonZero` has itself; use the `NonZero` value directly"
+'''
+
+[[rules]]
+id = "ward:rust/needless-option-as-deref"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-needless-option-as-deref"
+message = "`as_deref()` gives the same type back; drop the call"
+'''
+
+[[rules]]
+id = "ward:rust/pattern-type-mismatch"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-pattern-type-mismatch"
+message = "this pattern is matched against a reference without saying so; the compiler dereferences for it, so match `&` explicitly or dereference the value"
+'''
+
+[[rules]]
+id = "ward:rust/ref-binding-to-reference"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-ref-binding-to-reference"
+message = "this `ref` binding makes a reference to a value that is a reference already; bind the value and borrow where it is used"
+'''
+
+[[rules]]
+id = "ward:rust/renamed-function-params"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-renamed-function-params"
+message = "this parameter has another name than in the declaration of the trait method it implements; keep the name of the trait"
+'''
+
+[[rules]]
+id = "ward:rust/result-large-err"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-result-large-err"
+message = "the error type of this `Result` is large and every return pays for it; box the error or its large part"
+'''
+
+[[rules]]
+id = "ward:rust/stable-sort-primitive"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-stable-sort-primitive"
+message = "the elements are primitive, so the order of equal ones cannot be seen; `sort_unstable()` is as good and faster"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-to-owned"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-suspicious-to-owned"
+message = "`to_owned()` on a `Cow` clones the `Cow` and leaves what it holds borrowed; use `into_owned()` to own the contents or `clone()` to say it is a clone"
+'''
+
+[[rules]]
+id = "ward:rust/type-id-on-box"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-type-id-on-box"
+message = "`type_id()` of a `Box<dyn ..>` is the type of the box and not of what it holds; call it on the contents or name `TypeId::of`"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-debug-formatting"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-unnecessary-debug-formatting"
+message = "`{:?}` of a path shows quotes and escapes; use `display()` to show the path as text"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-fallible-conversions"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unnecessary-fallible-conversions"
+message = "this conversion cannot fail, since the target type has `From` for the source; use `into()` or `from()`"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-to-owned"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unnecessary-to-owned"
+message = "this makes an owned copy only to borrow it; borrow the value it is made from"
+'''
+
+[[rules]]
+id = "ward:rust/useless-asref"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-useless-asref"
+message = "`as_ref()` or `as_mut()` gives the type it is called on and does nothing; drop the call"
+'''
+
+[[rules]]
+id = "ward:rust/zst-offset"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-zst-offset"
+message = "this steps a pointer to a type of no size, which never moves it"
+'''

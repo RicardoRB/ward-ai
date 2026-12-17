@@ -4,6 +4,8 @@
 //! Ward's own syntax tree gives the same range, and what the analyzer cannot settle (a type it
 //! only partly knows, a call it cannot resolve) is left out, so the rules that read it stay silent.
 use super::expression_types;
+mod expressions;
+
 use super::imports::Imports;
 use ra_ap_hir::{self as hir, AsAssocItem, AssocItemContainer, HasAttrs, HasSource, HasVisibility, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, base_db::EditionedFileId, famous_defs::FamousDefs};
@@ -27,12 +29,13 @@ pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: 
         let tree = sema.parse(editioned);
         let krate = sema.scope(tree.syntax())?.module().krate(db);
         let iterator = FamousDefs(&sema, krate).core_iter_Iterator();
-        let mut reader = Reader { sema: &sema, db, text, file: editioned, iterator, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new() };
+        let mut reader = Reader { sema: &sema, db, text, file: editioned, iterator, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new() };
         reader.walk(tree.syntax(), 0, None);
         for (key, notes) in super::usage::read(&sema, db, text, tree.syntax(), iterator) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
         reader.drop_fallback_units();
+        reader.drop_tainted();
         Some(reader.facts)
     })
 }
@@ -49,6 +52,8 @@ struct Reader<'a> {
     owners: BTreeMap<String, Body>,
     /// The bodies in which an expression has no type the analyzer can settle.
     unsettled: BTreeSet<Body>,
+    /// The bodies that name a type the analyzer cannot resolve, whose other types it fills in by unifying.
+    tainted: BTreeSet<Body>,
 }
 
 /// Where a function, constant or static starts and ends in the file.
@@ -78,6 +83,7 @@ impl Reader<'_> {
                     self.put_range(&node, placed.range, placed.facts);
                 }
             }
+            self.read_declaration(&node, depth);
         }
     }
 
@@ -146,6 +152,7 @@ impl Reader<'_> {
             ast::Expr::PathExpr(path) => facts.annotations.extend(self.tuple_variant(path)),
             _ => {}
         }
+        facts.annotations.extend(self.lint_notes(expr));
         if facts != SpanFacts::default() {
             self.facts.insert(key, facts);
         }
@@ -336,6 +343,8 @@ fn target(db: &RootDatabase, function: hir::Function, path_call: bool) -> CallTa
     if must_use(db, function) {
         annotations.push("must_use".to_owned());
     }
+    annotations.extend(expressions::generic_notes(db, &params));
+    annotations.extend(expressions::trait_note(db, function));
     let declaring_type = match function.as_assoc_item(db).map(|item| item.container(db)) {
         Some(AssocItemContainer::Impl(block)) => type_ref(db, &block.self_ty(db)),
         Some(AssocItemContainer::Trait(owner)) => TypeRef::of(path_of(db, owner.module(db), &owner.name(db))).ok(),

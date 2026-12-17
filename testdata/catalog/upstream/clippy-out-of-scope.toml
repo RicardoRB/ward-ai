@@ -20,31 +20,6 @@ rules = [
 ]
 
 [[group]]
-reason = "decided by the type of an expression (its size, whether it is Copy or Send, its signature or who owns it), which the syntax tree of one file does not give"
-rules = [
-  "clippy::mut-mutex-lock",
-  "clippy::needless-borrow",
-  "clippy::needless-borrows-for-generic-args",
-  "clippy::needless-nonzero-get",
-  "clippy::needless-option-as-deref",
-  "clippy::needless-pass-by-ref-mut",
-  "clippy::needless-pass-by-value",
-  "clippy::pattern-type-mismatch",
-  "clippy::ref-binding-to-reference",
-  "clippy::renamed-function-params",
-  "clippy::result-large-err",
-  "clippy::stable-sort-primitive",
-  "clippy::suspicious-to-owned",
-  "clippy::transmute-undefined-repr",
-  "clippy::type-id-on-box",
-  "clippy::unnecessary-debug-formatting",
-  "clippy::unnecessary-fallible-conversions",
-  "clippy::unnecessary-to-owned",
-  "clippy::useless-asref",
-  "clippy::zst-offset",
-]
-
-[[group]]
 reason = "the manifest rows are checked by the build policy rule of the same name (ward:build/<name>), which reads Cargo.toml"
 rules = [
   "clippy::cargo-common-metadata",
