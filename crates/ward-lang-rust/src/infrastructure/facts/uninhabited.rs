@@ -1,4 +1,5 @@
-//! Which types have no value (#1278): the never type and an enum with no variant.
+//! Which types have no value (#1278): the never type, an enum with no variant or whose variants all
+//! hold such a type, and a struct or tuple with a field of such a type.
 use ra_ap_hir::{self as hir, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
@@ -9,10 +10,29 @@ pub(super) const NOTE: &str = "deref:uninhabited";
 /// The note the returned type of a function carries when it is a reference to a type with no value.
 pub(super) const RETURN_NOTE: &str = "return:uninhabited-reference";
 
-/// Whether the type has no value. A struct or tuple that holds such a type is not looked into, so
-/// it is taken as inhabited.
+/// How many levels of fields are looked into before a type is taken as inhabited.
+const DEPTH: usize = 6;
+
+/// Whether the type has no value: the never type, an enum with no variant or only variants that hold
+/// such a type, and a struct or tuple with a field of such a type. A field whose type names a type
+/// parameter is taken as inhabited.
 pub(super) fn is_uninhabited(db: &RootDatabase, ty: &hir::Type<'_>) -> bool {
-    ty.is_never() || matches!(ty.as_adt(), Some(hir::Adt::Enum(declared)) if declared.variants(db).is_empty())
+    uninhabited_within(db, ty, 0)
+}
+
+fn uninhabited_within(db: &RootDatabase, ty: &hir::Type<'_>, depth: usize) -> bool {
+    if ty.is_never() {
+        return true;
+    }
+    if depth >= DEPTH || ty.contains_unknown() {
+        return false;
+    }
+    let holds_none = |fields: Vec<hir::Field>| fields.iter().any(|field| uninhabited_within(db, &field.ty(db), depth + 1));
+    match ty.as_adt() {
+        Some(hir::Adt::Enum(declared)) => declared.variants(db).into_iter().all(|variant| holds_none(variant.fields(db))),
+        Some(hir::Adt::Struct(declared)) => holds_none(declared.fields(db)),
+        _ => ty.tuple_fields(db).iter().any(|field| uninhabited_within(db, field, depth + 1)),
+    }
 }
 
 /// The written return type of a function with a body when the function returns a reference to a

@@ -27,3 +27,11 @@ pub fn not_a_literal(source: u8) -> u64 {
 	let copy: u8 = source;
 	copy as u64
 }
+pub fn negative_to_unsigned() -> u32 {
+	let offset = -3_i32;
+	offset as u32
+}
+pub fn large_to_float() -> f32 {
+	let big = 16_777_217_i32;
+	big as f32
+}

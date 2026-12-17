@@ -37,3 +37,21 @@ pub unsafe fn whole_body(p: *const u8) -> u8 {
 pub fn reference_deref(r: &u8) -> u8 {
     unsafe { *r + *r }
 }
+
+pub fn one_in_macro(p: *const u8) -> String {
+    unsafe { format!("{}", *p) }
+}
+
+pub union Bits {
+    pub whole: u32,
+    pub parts: [u8; 4],
+}
+
+pub fn union_write(mut bits: Bits) {
+    unsafe { bits.whole = 1 };
+    bits.parts = [0; 4];
+}
+
+pub fn one_union_read(bits: Bits) -> u32 {
+    unsafe { bits.whole }
+}

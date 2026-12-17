@@ -62,3 +62,33 @@ pub fn unknown(items: Option<Unknown>) -> u32 {
         0
     }
 }
+
+pub fn chained_whole(items: Option<&[u32]>, flag: bool) -> usize {
+    if let Some(slice) = items && flag {
+        slice.len()
+    } else {
+        0
+    }
+}
+
+pub fn looped_far(mut items: Vec<Option<&[u32]>>) -> u32 {
+    let mut total = 0;
+    while let Some(Some(slice)) = items.pop() {
+        total += slice[3];
+    }
+    total
+}
+
+pub fn matched_whole(items: Option<&[u32]>) -> usize {
+    match items {
+        Some(slice) => slice[0] as usize + slice.len(),
+        None => 0,
+    }
+}
+
+pub fn matched_later_use(items: Option<&[u32]>) -> u32 {
+    match items {
+        Some(slice) if slice.len() > 1 => slice[0],
+        _ => 0,
+    }
+}

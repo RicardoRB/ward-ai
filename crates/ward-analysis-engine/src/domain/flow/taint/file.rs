@@ -199,7 +199,7 @@ fn prepare_shared(
             None => summarized(spec, &methods, &own, None, Some(&reused), &Fields::new()),
         }
     };
-    followed(own, methods, spec, effective, project, Some(&reused))
+    followed(own, &methods, spec, effective, project, Some(&reused))
 }
 
 /// The preparation with the fields that the file's classes store tainted values into. A project
@@ -207,7 +207,7 @@ fn prepare_shared(
 /// the summaries are made again once the fields are known.
 fn followed(
     own: Vec<ControlFlowGraph>,
-    methods: BTreeMap<String, LocalMethod>,
+    methods: &BTreeMap<String, LocalMethod>,
     spec: &TaintSpec,
     mut effective: TaintSpec,
     project: Option<&ProjectSummaries>,
@@ -217,7 +217,7 @@ fn followed(
     let known = flowing.map(|project| project.fields.clone()).unwrap_or_default();
     let mut fields = fields::seeded(&own, &effective, known, flowing.is_some());
     if flowing.is_some() && methods.values().any(|method| fields::method_reads_tainted(method, &fields)) {
-        effective = summarized(spec, &methods, &own, project, reused, &fields);
+        effective = summarized(spec, methods, &own, project, reused, &fields);
         fields = fields::seeded(&own, &effective, fields, true);
     }
     Prepared { own, spec: effective, fields }
@@ -270,7 +270,7 @@ fn prepare_alone(
     } else {
         summarized(spec, &methods, &own, project, Some(&reused), &Fields::new())
     };
-    followed(own, methods, spec, effective, project, Some(&reused))
+    followed(own, &methods, spec, effective, project, Some(&reused))
 }
 
 /// What the project knows of its methods: the summary of each, and with `flows` the fields that

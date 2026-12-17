@@ -52,3 +52,24 @@ pub fn elsewhere() -> &'static Unknown {
 pub trait Maker {
     fn make() -> &'static Infallible;
 }
+
+pub struct Holder(Option<Infallible>, u8);
+
+pub fn holder() -> &'static Holder {
+    loop {}
+}
+
+pub enum Maybe {
+    Nothing,
+    Gone(Infallible),
+}
+
+pub fn maybe(m: &Maybe) -> &Maybe {
+    m
+}
+
+pub struct Boxed<T>(T);
+
+pub fn generic_holder<T>(value: &Boxed<T>) -> &Boxed<T> {
+    value
+}

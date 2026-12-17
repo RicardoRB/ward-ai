@@ -37,3 +37,7 @@ pub fn mutably_borrowed(text: &str) -> Option<&str> {
 	let words = text.split_whitespace();
 	words.clone().find(|word| word.len() > 2)
 }
+pub fn branch_then_use(label: String, flag: bool) -> usize {
+	let first = if flag { consume(label.clone()) } else { 0 };
+	first + label.len()
+}

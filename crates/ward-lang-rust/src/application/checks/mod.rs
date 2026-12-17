@@ -24,7 +24,7 @@ impl CheckProvider for RustCheckProvider {
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
-        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).collect()
+        unused_and_dead_checks().into_iter().chain(declaration_checks()).chain(style_checks()).chain(expression_type_checks()).chain(expression_checks()).chain(parameter_and_transmute_checks()).collect()
     }
 }
 
@@ -186,6 +186,15 @@ fn expression_type_checks() -> Vec<(String, CheckFactory)> {
 }
 
 /// The checks of the expression lints that the types of the compiler decide (#1281).
+/// The checks of the parameters a function takes more of than it needs, and of transmutes (#1281).
+fn parameter_and_transmute_checks() -> Vec<(String, CheckFactory)> {
+    vec![
+        ("rust-needless-pass-by-ref-mut".to_owned(), message_only(facts::needless_pass_by_ref_mut)),
+        ("rust-needless-pass-by-value".to_owned(), message_only(facts::needless_pass_by_value)),
+        ("rust-transmute-undefined-repr".to_owned(), message_only(facts::transmute_undefined_repr)),
+    ]
+}
+
 fn expression_checks() -> Vec<(String, CheckFactory)> {
     vec![
         ("rust-mut-mutex-lock".to_owned(), message_only(facts::mut_mutex_lock)),

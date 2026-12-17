@@ -5,6 +5,7 @@
 //! only partly knows, a call it cannot resolve) is left out, so the rules that read it stay silent.
 use super::asm;
 use super::expression_types;
+mod batch14;
 mod expressions;
 
 use super::imports::Imports;
@@ -23,7 +24,8 @@ const EXPANSION_DEPTH: usize = 8;
 
 /// The typed facts of the unit at `path`, whose text is `text`, by span key; none for a file that
 /// the build configuration leaves out of every crate.
-pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: &str, text: &str) -> Option<BTreeMap<String, SpanFacts>> {
+/// `spelled_elsewhere` tells whether a file other than this one spells a name.
+pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: &str, text: &str, spelled_elsewhere: &dyn Fn(&str) -> bool) -> Option<BTreeMap<String, SpanFacts>> {
     let file = files.get(path)?;
     hir::attach_db(db, || {
         let sema = Semantics::new(db);
@@ -33,7 +35,7 @@ pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: 
         let iterator = FamousDefs(&sema, krate).core_iter_Iterator();
         let mut reader = Reader { sema: &sema, db, text, file: editioned, iterator, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new() };
         reader.walk(tree.syntax(), 0, None);
-        for (key, notes) in super::usage::read(&sema, db, text, tree.syntax(), iterator) {
+        for (key, notes) in super::usage::read(&sema, db, text, tree.syntax(), iterator, spelled_elsewhere) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
         reader.drop_fallback_units();
@@ -81,6 +83,9 @@ impl Reader<'_> {
     fn macro_call(&mut self, call: &ast::MacroCall, node: &SyntaxNode, depth: usize, inherited: Option<Body>) {
         if depth >= EXPANSION_DEPTH {
             return;
+        }
+        if depth == 0 {
+            self.captured_paths(call, node);
         }
         let Some(expanded) = self.sema.expand_macro_call(call) else { return };
         if asm::nomem_with_pointer(self.sema, &expanded.value) {
@@ -166,6 +171,7 @@ impl Reader<'_> {
             }
         }
         facts.annotations.extend(expression_types::notes(self.sema, self.db, expr));
+        facts.annotations.extend(batch14::expression_notes(self.sema, self.db, expr));
         if let Some(body) = body {
             if facts.ty.is_none() {
                 self.unsettled.insert(body);

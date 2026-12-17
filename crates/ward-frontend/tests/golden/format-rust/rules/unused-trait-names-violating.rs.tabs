@@ -17,3 +17,8 @@ pub fn bytes(mut input: &[u8]) -> usize {
 	let mut buffer = Vec::new();
 	input.read_to_end(&mut buffer).unwrap_or(0)
 }
+mod inner;
+use std::ops::Neg;
+pub fn negated(value: i32) -> i32 {
+	value.neg()
+}

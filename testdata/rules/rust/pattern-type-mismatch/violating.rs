@@ -17,3 +17,11 @@ pub fn maybe(value: &Option<u8>) -> u8 {
         0
     }
 }
+
+pub fn sum_pairs(pairs: &[(u8, u8)]) -> u8 {
+    let mut total = 0;
+    for (left, right) in pairs {
+        total += *left + *right;
+    }
+    total
+}

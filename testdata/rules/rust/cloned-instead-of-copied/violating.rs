@@ -9,3 +9,7 @@ pub fn first(values: &[u8]) -> Option<u8> {
 pub fn pairs(values: &[(u8, bool)]) -> Vec<(u8, bool)> {
     values.iter().cloned().collect()
 }
+
+pub fn slot(value: Option<&mut u32>) -> Option<u32> {
+    value.cloned()
+}
