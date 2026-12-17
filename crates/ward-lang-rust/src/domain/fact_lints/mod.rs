@@ -1,13 +1,17 @@
 //! The checks that read the type facts of Rust files (#681): each reports a place only where the
 //! facts say what its decision rests on, and nothing where a type or a target is unknown.
+mod blocks_and_numbers;
 mod resolution;
 mod shapes;
 mod typed;
+mod uninhabited;
 
 pub use resolution::{
     cast_enum_constructor, invalid_regex, rest_pat_in_fully_bound_structs, rest_pattern_accessible_field, serde_api_misuse,
     unused_async_trait_impl,
 };
+pub use blocks_and_numbers::{index_refutable_slice, multiple_unsafe_ops_per_block, non_zero_suggestions, pointers_in_nomem_asm_block};
+pub use uninhabited::uninhabited_references;
 pub use typed::{
     assert_is_empty, by_ref_peekable_peek, coerce_container_to_any, invalid_upcast_comparisons, iter_out_of_bounds,
     let_underscore_future, let_underscore_must_use, mismatched_bit_width_type, significant_drop_tightening, unit_arg,

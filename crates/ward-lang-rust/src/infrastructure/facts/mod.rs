@@ -3,11 +3,14 @@
 //! function a call reaches and the traits a type implements. The project is loaded once, when the
 //! first rule asks for a fact, from the files Ward already read. Anything the load cannot do leaves
 //! the facts empty, so the rules that need them report nothing, and the run says why.
+mod asm;
 mod imports;
 mod layout;
 mod queries;
 mod surface;
 mod typed;
+mod uninhabited;
+mod unsafe_ops;
 mod workspace;
 
 use ra_ap_ide_db::RootDatabase;

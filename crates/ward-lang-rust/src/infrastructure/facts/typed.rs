@@ -3,7 +3,9 @@
 //! fields of the struct a pattern names. They are answered as the [`SpanFacts`] of the place that
 //! Ward's own syntax tree gives the same range, and what the analyzer cannot settle (a type it
 //! only partly knows, a call it cannot resolve) is left out, so the rules that read it stay silent.
+use super::asm;
 use super::imports::Imports;
+use super::{uninhabited, unsafe_ops};
 use ra_ap_hir::{self as hir, AsAssocItem, AssocItemContainer, HasAttrs, HasSource, HasVisibility, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, base_db::EditionedFileId, famous_defs::FamousDefs};
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, ast, ast::HasAttrs as _};
@@ -57,6 +59,10 @@ impl Reader<'_> {
         for node in root.descendants() {
             if let Some(call) = ast::MacroCall::cast(node.clone()) {
                 if depth < EXPANSION_DEPTH && let Some(expanded) = self.sema.expand_macro_call(&call) {
+                    if asm::nomem_with_pointer(self.sema, &expanded.value) {
+                        let wrappers = node.ancestors().take_while(|up| matches!(up.kind(), SyntaxKind::MACRO_CALL | SyntaxKind::MACRO_EXPR | SyntaxKind::EXPR_STMT));
+                        wrappers.for_each(|up| self.annotate(&up, asm::NOTE));
+                    }
                     self.walk(&expanded.value, depth + 1, body_of(&node).or(inherited));
                 }
             } else if let Some(expr) = ast::Expr::cast(node.clone()) {
@@ -65,6 +71,8 @@ impl Reader<'_> {
                 self.record_pattern(&pattern, &node);
             } else if let Some(implementation) = ast::Impl::cast(node.clone()) {
                 self.implemented_trait(&implementation);
+            } else if let Some(function) = ast::Fn::cast(node.clone()) {
+                self.returned_reference(&function);
             } else if let Some(statement) = ast::LetStmt::cast(node.clone()) {
                 self.annotation(&statement);
             }
@@ -97,12 +105,18 @@ impl Reader<'_> {
         if let Some(info) = self.sema.type_of_expr(expr) {
             facts.ty = type_ref(self.db, &info.original);
             facts.annotations = self.type_notes(&info.original);
+            if is_dereference(expr) && uninhabited::is_uninhabited(self.db, &info.original) {
+                facts.annotations.push(uninhabited::NOTE.to_owned());
+            }
         }
         if let Some(body) = body {
             if facts.ty.is_none() {
                 self.unsettled.insert(body);
             }
             self.owners.insert(key.clone(), body);
+        }
+        if let Some(block) = unsafe_ops::is_unsafe_block(expr) {
+            facts.annotations.push(format!("{}{}", unsafe_ops::NOTE, unsafe_ops::count(self.sema, self.db, block)));
         }
         match expr {
             ast::Expr::CallExpr(call) => facts.call = self.called(call),
@@ -140,6 +154,14 @@ impl Reader<'_> {
             notes.push("trait:Iterator".to_owned());
         }
         notes
+    }
+
+    /// Adds `note` to the facts of the place of `node`, which an expression of the same range may hold.
+    fn annotate(&mut self, node: &SyntaxNode, note: &str) {
+        let Some(original) = self.sema.original_range_opt(node).filter(|original| original.file_id == self.file) else { return };
+        let range = original.range;
+        let Ok(span) = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())) else { return };
+        self.facts.entry(UnitTypeFacts::key(&span)).or_default().annotations.push(note.to_owned());
     }
 
     /// `variant:tuple` for a path to a tuple variant, which names a constructor function.
@@ -180,6 +202,13 @@ impl Reader<'_> {
         }
     }
 
+    /// Marks the return type of a function that returns a reference to a type with no value.
+    fn returned_reference(&mut self, function: &ast::Fn) {
+        if let Some(written) = uninhabited::returned_reference(self.sema, self.db, function) {
+            self.put(&written, SpanFacts { annotations: vec![uninhabited::RETURN_NOTE.to_owned()], ..SpanFacts::default() });
+        }
+    }
+
     /// The type a `let` writes after its pattern.
     fn annotation(&mut self, statement: &ast::LetStmt) {
         let Some(written) = statement.ty() else { return };
@@ -209,6 +238,11 @@ impl Reader<'_> {
         let ty = type_ref(self.db, &declared.ty(self.db));
         self.put(node, SpanFacts { ty, members: Some(Arc::new(members)), annotations: notes, ..SpanFacts::default() });
     }
+}
+
+/// A `*value` expression.
+fn is_dereference(expr: &ast::Expr) -> bool {
+    matches!(expr, ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Deref))
 }
 
 /// The function, constant or static around `node`, whose body is typed as one.

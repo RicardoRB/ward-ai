@@ -21,25 +21,6 @@ message = "the standard library has an unchecked variant of this function; call 
 '''
 
 [[rules]]
-id = "ward:rust/uninhabited-references"
-language = "rust"
-capability = "SYNTAX"
-severity = "warning"
-category = "style"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["functionReturnType"]
-shape = [
-  "(functionReturnType '->' (referenceType '&' .. #Infallible))",
-  "(functionReturnType '->' (type_ (referenceType '&' .. #Infallible)))",
-  "(functionReturnType '->' (referenceType '&' .. (typePath .. #convert '::' #Infallible)))",
-  "(functionReturnType '->' (type_ (referenceType '&' .. (typePath .. #convert '::' #Infallible))))",
-]
-message = "the function returns a reference to a type that has no values; a caller that dereferences it is in undefined behaviour, so return the type by value or do not return it"
-'''
-
-[[rules]]
 id = "ward:rust/unused-format-specs"
 language = "rust"
 capability = "SYNTAX"
