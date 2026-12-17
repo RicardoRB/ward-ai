@@ -3,7 +3,7 @@
 //! toolchain's `rust-src`, and when they are absent the database has no `core` and every fact that
 //! needs a std type is unknown. No build script runs and no procedural macro is loaded.
 use super::layout::{Package, packages};
-use ra_ap_ide_db::{ChangeWithProcMacros, FxHashMap, RootDatabase, base_db::SourceRoot};
+use ra_ap_ide_db::{ChangeWithProcMacros, FxHashMap, RootDatabase, base_db::{SourceRoot, target::{Arch, TargetData}}};
 use ra_ap_paths::{AbsPathBuf, Utf8PathBuf};
 use ra_ap_project_model::{
     ProjectWorkspace, ProjectWorkspaceKind, RustSourceWorkspaceConfig, Sysroot,
@@ -47,6 +47,20 @@ fn host_cfg() -> Vec<String> {
     cfg.push(std::env::consts::FAMILY.to_owned());
     cfg.extend(["8", "16", "32", "64", "ptr"].map(|width| format!("target_has_atomic=\"{width}\"")));
     cfg
+}
+
+/// The LLVM data layout of the host, which the analyzer reads the sizes of integers and pointers from
+/// (the length of an array type is a constant it evaluates with them); none for a host not listed.
+fn data_layout() -> Option<&'static str> {
+    match (std::env::consts::ARCH, std::env::consts::OS) {
+        ("aarch64", "macos") => Some("e-m:o-i64:64-i128:128-n32:64-S128-Fn32"),
+        ("x86_64", "macos") => Some("e-m:o-i64:64-i128:128-f80:128-n8:16:32:64-S128"),
+        ("aarch64", "linux") => Some("e-m:e-i8:8:32-i16:16:32-i64:64-i128:128-n32:64-S128-Fn32"),
+        ("x86_64", "linux") => Some("e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"),
+        ("x86_64", "windows") => Some("e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"),
+        ("aarch64", "windows") => Some("e-m:w-p:64:64-i32:32-i64:64-i128:128-n32:64-S128-Fn32"),
+        _ => None,
+    }
 }
 
 fn sysroot_json(library: &Path) -> serde_json::Value {
@@ -154,7 +168,7 @@ pub(super) fn load(units: &[(&str, &str)], manifests: &BTreeMap<String, String>,
         sysroot,
         rustc_cfg: Vec::new(),
         toolchain: None,
-        target: Err("no-target-data".into()),
+        target: data_layout().map(|layout| TargetData { data_layout: layout.into(), arch: Arch::Other }).ok_or_else(|| "no-target-data".into()),
         cfg_overrides: Default::default(),
         extra_includes: Vec::new(),
         set_test: false,

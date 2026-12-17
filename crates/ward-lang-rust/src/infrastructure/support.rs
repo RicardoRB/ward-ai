@@ -5,7 +5,6 @@
 use crate::domain::flow::RustControlFlow;
 use crate::domain::scopes::RustScopes;
 use crate::domain::suppression::RustSuppression;
-use crate::domain::types::MANIFEST;
 use crate::infrastructure::facts::CompilerFacts;
 use crate::infrastructure::builtins::RustBuiltins;
 use std::sync::Arc;
@@ -25,6 +24,6 @@ pub fn rust_support(frontend: Arc<dyn LanguageFrontend>) -> FrontendSupport {
         .with_scopes(Arc::clone(&scopes))
         .with_flow(Arc::new(RustControlFlow::sharing(scopes)))
         .with_type_facts(Arc::new(CompilerFacts::new()))
-        .with_manifests([MANIFEST.to_owned()])
+        .with_manifests(["Cargo.toml".to_owned()])
         .with_capabilities([RuleCapability::Dataflow, RuleCapability::Taint])
 }

@@ -223,15 +223,19 @@ first hides every C# rule. A pragma for an id that no Ward rule follows has no e
 
 ## Rust rules that need the compiler's facts
 
-A few Rust rules decide on what a compiler knows and a syntax tree does not: `ward:rust/unused-imports`
+Rust rules decide on what a compiler knows and a syntax tree does not: `ward:rust/unused-imports`
 and `ward:rust/dead-code` (names resolved across the crate, so a use in another file or in a macro counts),
-and `ward:rust/clone-on-copy` (the type of the receiver). Ward loads the project in memory with the
-rust-analyzer libraries, runs no `cargo` and no build script, and loads no procedural macro. It reads the
-standard library from the `rust-src` component of the toolchain (`rustup component add rust-src`). Without
-that component, with no crate root among the files, or for a path the analysis cannot resolve (an
-unresolved dependency, a module the build configuration leaves out), these rules report nothing, and
-`ward check --verbose` prints an `event=rust_facts_unavailable reason=...` line that says why. A trait
-imported only for its methods is never reported.
+`ward:rust/clone-on-copy` (the type of the receiver) and the rules that read the type of an expression, the
+function a call reaches or a trait a type implements (`ward:rust/iter-out-of-bounds`,
+`ward:rust/unnecessary-mut-passed`, `ward:rust/let-underscore-must-use`, `ward:rust/unit-arg` and the other
+rules of capability `TYPES`). Ward loads the project in memory with the rust-analyzer libraries, runs no
+`cargo` and no build script, and loads no procedural macro. It reads the standard library from the `rust-src`
+component of the toolchain (`rustup component add rust-src`). A rule on a crate that is not a path dependency
+of the project (a call of `regex::Regex::new` is read from the path as the file writes it, through its
+imports) is decided from the name alone. Without that component, with no crate root among the files, or for a
+path the analysis cannot resolve (an unresolved dependency, a module the build configuration leaves out),
+these rules report nothing, and `ward check --verbose` prints an `event=rust_facts_unavailable reason=...`
+line that says why. A trait imported only for its methods is never reported.
 
 The cache key of such a file covers the declarations of the other files (signatures, visibility,
 attributes, `use`, `mod` and macro definitions, the manifests) and which other files spell a name that
