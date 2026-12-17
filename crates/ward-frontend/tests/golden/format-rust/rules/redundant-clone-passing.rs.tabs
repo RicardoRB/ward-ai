@@ -33,3 +33,7 @@ pub fn named_in_a_format(name: String) -> String {
 	let copy = name.clone();
 	format!("{copy}{name}")
 }
+pub fn mutably_borrowed(text: &str) -> Option<&str> {
+	let words = text.split_whitespace();
+	words.clone().find(|word| word.len() > 2)
+}

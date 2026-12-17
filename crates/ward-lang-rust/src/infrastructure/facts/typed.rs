@@ -67,31 +67,46 @@ impl Reader<'_> {
     fn walk(&mut self, root: &SyntaxNode, depth: usize, inherited: Option<Body>) {
         for node in root.descendants() {
             if let Some(call) = ast::MacroCall::cast(node.clone()) {
-                if depth < EXPANSION_DEPTH && let Some(expanded) = self.sema.expand_macro_call(&call) {
-                    if asm::nomem_with_pointer(self.sema, &expanded.value) {
-                        let wrappers = node.ancestors().take_while(|up| matches!(up.kind(), SyntaxKind::MACRO_CALL | SyntaxKind::MACRO_EXPR | SyntaxKind::EXPR_STMT));
-                        wrappers.for_each(|up| self.annotate(&up, asm::NOTE));
-                    }
-                    self.walk(&expanded.value, depth + 1, body_of(&node).or(inherited));
-                }
+                self.macro_call(&call, &node, depth, inherited);
             } else if let Some(expr) = ast::Expr::cast(node.clone()) {
                 self.expression(&expr, &node, body_of(&node).or(inherited));
-            } else if let Some(pattern) = ast::RecordPat::cast(node.clone()) {
-                self.record_pattern(&pattern, &node);
-            } else if let Some(implementation) = ast::Impl::cast(node.clone()) {
-                self.implemented_trait(&implementation);
-            } else if let Some(function) = ast::Fn::cast(node.clone()) {
-                self.returned_reference(&function);
-            } else if let Some(statement) = ast::LetStmt::cast(node.clone()) {
-                self.annotation(&statement);
-            } else if let Some(pattern) = ast::WildcardPat::cast(node.clone()) {
-                self.wildcard(&pattern, &node, body_of(&node).or(inherited));
             } else {
-                for placed in expression_types::item(self.sema, self.db, &node) {
-                    self.put_range(&node, placed.range, placed.facts);
-                }
+                self.other_node(&node, body_of(&node).or(inherited));
             }
             self.read_declaration(&node, depth);
+        }
+    }
+
+    /// Reads the expansion of a macro call, and marks the call when its `asm!` holds a pointer in a `nomem` block.
+    fn macro_call(&mut self, call: &ast::MacroCall, node: &SyntaxNode, depth: usize, inherited: Option<Body>) {
+        if depth >= EXPANSION_DEPTH {
+            return;
+        }
+        let Some(expanded) = self.sema.expand_macro_call(call) else { return };
+        if asm::nomem_with_pointer(self.sema, &expanded.value) {
+            let wrappers = node.ancestors().take_while(|up| matches!(up.kind(), SyntaxKind::MACRO_CALL | SyntaxKind::MACRO_EXPR | SyntaxKind::EXPR_STMT));
+            wrappers.for_each(|up| self.annotate(&up, asm::NOTE));
+        }
+        self.walk(&expanded.value, depth + 1, body_of(node).or(inherited));
+    }
+
+    /// Reads a node that is neither an expression nor a macro call. A function, an `impl` and the
+    /// other items also give the facts of the item rules, which read no other way.
+    fn other_node(&mut self, node: &SyntaxNode, body: Option<Body>) {
+        if let Some(pattern) = ast::RecordPat::cast(node.clone()) {
+            self.record_pattern(&pattern, node);
+        } else if let Some(implementation) = ast::Impl::cast(node.clone()) {
+            self.implemented_trait(&implementation);
+        } else if let Some(statement) = ast::LetStmt::cast(node.clone()) {
+            self.annotation(&statement);
+        } else if let Some(pattern) = ast::WildcardPat::cast(node.clone()) {
+            self.wildcard(&pattern, node, body);
+        }
+        if let Some(function) = ast::Fn::cast(node.clone()) {
+            self.returned_reference(&function);
+        }
+        for placed in expression_types::item(self.sema, self.db, node) {
+            self.put_range(node, placed.range, placed.facts);
         }
     }
 
