@@ -21,7 +21,7 @@ env:
 
 jobs:
   test:
-    name: clippy, test (${{ matrix.os }})
+    name: compile, test (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -44,7 +44,10 @@ jobs:
             ~/.cargo/git
             target
           key: rust-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # Every target compiles with no warning; Ward's own rules run in verify.yml (#1237).
+      - run: cargo check --workspace --all-targets --locked
+        env:
+          RUSTFLAGS: -D warnings
       # --no-fail-fast reports every failing test binary of a platform in one run.
       - run: cargo test --workspace --locked --no-fail-fast
 

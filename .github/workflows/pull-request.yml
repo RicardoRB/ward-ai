@@ -1,6 +1,6 @@
 name: Pull request
 
-# Every pull request must pass the Ward ci profile (clippy, tests, coverage, mutation testing, Ward's
+# Every pull request must pass the Ward ci profile (compile check, tests, coverage, mutation testing, Ward's
 # own rules). Pull requests into main also build the release binary on every runner and run the
 # agent-harness suites against it. Pull requests into other branches build it on Ubuntu only.
 on:

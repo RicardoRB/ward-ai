@@ -31,7 +31,7 @@ enabled = true
 uses = "build-policy"
 profiles = ["pre-push", "ci"]
 
-# The Rust workspace: clippy, the tests (crates/ward-architecture holds the layer test), coverage and
+# The Rust workspace: Ward's own rules, the compile check, the tests (crates/ward-architecture holds the layer test), coverage and
 # mutation testing.
 
 [checks.ward-rust]
@@ -47,13 +47,15 @@ command = ["ward", "check", "-C", "crates"]
 match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**"]
 full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
-[checks.cargo-clippy]
+[checks.rust-compile]
 enabled = true
-uses = "cargo-clippy"
+uses = "command"
 profiles = ["pre-commit", "pre-push", "ci"]
-command = ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
+# Every target of the workspace compiles with no warning. Ward's own rules (ward-rust) replaced the
+# lint process (#1237); this keeps the compiler's warnings failing the commit.
+command = ["cargo", "check", "--workspace", "--all-targets", "--locked", "--config", "build.rustflags=['-D', 'warnings']"]
 
-[checks.cargo-clippy.paths]
+[checks.rust-compile.paths]
 match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**"]
 full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
