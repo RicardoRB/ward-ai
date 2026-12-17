@@ -29,7 +29,7 @@ const TESTS_FILE: &str = "tests.rs";
 const PROGRAM_EXEMPT: [&str; 1] = ["print_stdout"];
 const PROGRAM_DIRECTORIES: [&str; 2] = ["examples", "bin"];
 const PROGRAM_FILES: [&str; 2] = ["build.rs", "main.rs"];
-const TEST_EXEMPT: [&str; 14] = [
+const TEST_EXEMPT: [&str; 15] = [
     "unsafe_code",
     "missing_safety_doc",
     "new_without_default",
@@ -40,6 +40,7 @@ const TEST_EXEMPT: [&str; 14] = [
     "dbg_macro",
     "print_stdout",
     "print_stderr",
+    "unnecessary_debug_formatting",
     "indexing_slicing",
     "wildcard_imports",
     "command_injection",

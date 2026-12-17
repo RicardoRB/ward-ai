@@ -1,9 +1,15 @@
 //! The checks that read the type facts of Rust files (#681): each reports a place only where the
 //! facts say what its decision rests on, and nothing where a type or a target is unknown.
+mod expressions;
 mod resolution;
 mod shapes;
 mod typed;
 
+pub use expressions::{
+    mut_mutex_lock, needless_borrow, needless_nonzero_get, needless_option_as_deref, pattern_type_mismatch, ref_binding_to_reference,
+    renamed_function_params, result_large_err, stable_sort_primitive, suspicious_to_owned, type_id_on_box, unnecessary_debug_formatting,
+    unnecessary_fallible_conversions, unnecessary_to_owned, useless_asref, zst_offset,
+};
 pub use resolution::{
     cast_enum_constructor, invalid_regex, rest_pat_in_fully_bound_structs, rest_pattern_accessible_field, serde_api_misuse,
     unused_async_trait_impl,
