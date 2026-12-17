@@ -56,6 +56,23 @@ pub struct ProjectContext {
     pub frontend: Arc<dyn LanguageFrontend>,
     /// The threads that per-file work of the project, such as parsing every file, may use.
     pub limit: Arc<super::WorkLimit>,
+    /// Where the project work that no file owns is timed, such as loading the compiler's facts.
+    pub work: Arc<dyn super::FileWork>,
+}
+
+impl ProjectContext {
+    /// A project whose shared work is not timed.
+    #[must_use]
+    pub fn new(units: Vec<SourceUnit>, files: BTreeMap<String, String>, frontend: Arc<dyn LanguageFrontend>, limit: Arc<super::WorkLimit>) -> Self {
+        Self { units, files, frontend, limit, work: Arc::new(super::UntimedFileWork) }
+    }
+
+    /// The same project, timing its shared work in `work`.
+    #[must_use]
+    pub fn with_work(mut self, work: Arc<dyn super::FileWork>) -> Self {
+        self.work = work;
+        self
+    }
 }
 
 /// Builds the scopes of a file.

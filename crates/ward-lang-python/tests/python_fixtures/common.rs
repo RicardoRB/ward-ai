@@ -140,12 +140,7 @@ pub fn project_lines(rule: &str, sources: &[(&str, &str)]) -> Vec<String> {
         .iter()
         .map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Python, *text).expect("unit"))
         .collect();
-    let project = ProjectContext {
-        units: units.clone(),
-        files: std::collections::BTreeMap::new(),
-        frontend: Arc::new(PythonFrontend),
-        limit: Arc::new(WorkLimit::serial()),
-    };
+    let project = ProjectContext::new(units.clone(), std::collections::BTreeMap::new(), Arc::new(PythonFrontend), Arc::new(WorkLimit::serial()));
     let frontends: Vec<FrontendSupport> =
         frontends.iter().map(|support| support.for_project(&project)).collect();
     let chosen: Vec<_> = rules()

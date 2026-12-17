@@ -5,8 +5,8 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
-    ControlFlowLowering, FindingSuppression, LanguageFrontend, ParseResult, ProjectContext,
-    ScopeAnalysis, SuppressionDeclared, TypeFacts, WorkLimit,
+    ControlFlowLowering, FileWork, FindingSuppression, LanguageFrontend, ParseResult, ProjectContext,
+    ScopeAnalysis, SuppressionDeclared, TypeFacts, UntimedFileWork, WorkLimit,
 };
 
 /// The frontend of a language and the capabilities it provides.
@@ -21,6 +21,7 @@ pub struct FrontendSupport {
     flow: Option<Arc<dyn ControlFlowLowering>>,
     manifests: BTreeSet<String>,
     project_languages: BTreeSet<AnalysisLanguage>,
+    work: Arc<dyn FileWork>,
 }
 
 /// A suppression that hides nothing.
@@ -54,7 +55,16 @@ impl FrontendSupport {
             flow: None,
             manifests: BTreeSet::new(),
             project_languages: BTreeSet::new(),
+            work: Arc::new(UntimedFileWork),
         }
+    }
+
+    /// The same frontend whose project work that no file owns (such as loading the compiler's
+    /// facts) is timed in `work`.
+    #[must_use]
+    pub fn with_work(mut self, work: Arc<dyn FileWork>) -> Self {
+        self.work = work;
+        self
     }
 
     /// The same frontend with more capabilities.
@@ -136,12 +146,7 @@ impl FrontendSupport {
     /// per-file project work runs on the threads of `limit`.
     #[must_use]
     pub fn for_units(&self, units: &[SourceUnit], files: &BTreeMap<String, String>, limit: &Arc<WorkLimit>) -> Self {
-        self.for_project(&ProjectContext {
-            units: units.to_vec(),
-            files: files.clone(),
-            frontend: Arc::clone(&self.frontend),
-            limit: Arc::clone(limit),
-        })
+        self.for_project(&ProjectContext::new(units.to_vec(), files.clone(), Arc::clone(&self.frontend), Arc::clone(limit)).with_work(Arc::clone(&self.work)))
     }
 
     /// The same frontend whose project checks also read the files of `languages`, as TypeScript's

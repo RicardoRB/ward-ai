@@ -542,6 +542,58 @@ fn rust_name_used_in_another_file_is_part_of_the_cache_key() {
     }
 }
 
+const RUST_MANIFEST: &str = "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n";
+
+/// Runs `edits` over a project warm and cold and returns the number of findings after each.
+fn rust_edits(files: &[(&str, &str)], edits: &[(&str, &str, &str)]) -> Vec<usize> {
+    let warm = Project::new(files);
+    for (path, text) in &configuration("**/*.rs", "rust.unused-imports\", \"rust.dead-code") {
+        warm.write(path, text);
+    }
+    warm.check();
+    edits
+        .iter()
+        .map(|(name, path, text)| {
+            warm.write(path, text);
+            let (found, _) = warm.check();
+            let (cold, _) = warm.cold().check();
+            assert_eq!(found, cold, "{name}: warm and cold differ");
+            found.len()
+        })
+        .collect()
+}
+
+/// A file that another file includes with `include!` is part of the including file: what the
+/// included file spells changes the including file's findings, so it changes its key.
+#[test]
+fn rust_file_included_by_another_is_part_of_the_cache_key() {
+    let main = "use std::rc::Rc;\n\ninclude!(\"made.rs\");\n\nfn main() {\n    let _ = made();\n}\n";
+    let uses_rc = "fn made() -> Rc<u8> {\n    Rc::new(1)\n}\n";
+    let no_rc = "fn made() -> u8 {\n    1\n}\n";
+    let counts = rust_edits(
+        &[("Cargo.toml", RUST_MANIFEST), ("src/main.rs", main), ("src/made.rs", uses_rc)],
+        &[("without the name", "src/made.rs", no_rc), ("with the name again", "src/made.rs", uses_rc), ("without it, once more", "src/made.rs", no_rc)],
+    );
+    assert_eq!(counts, [1, 0, 1], "the import is used only while the included file spells its name");
+}
+
+/// A `#[macro_export]` macro written inside a function body is visible to the other files, so its
+/// text is part of every key, whether or not the analyzer expands it (`surface.rs` has the key
+/// tests).
+#[test]
+fn rust_macro_exported_from_a_function_body_is_part_of_the_cache_key() {
+    let main = "use std::rc::Rc;\n\nmod user;\nmod setup;\n\nfn main() {\n    user::go();\n}\n";
+    let setup = |body: &str| format!("pub(crate) fn install() {{\n    #[macro_export]\n    macro_rules! shared {{\n        () => {{ {body} }};\n    }}\n}}\n");
+    let user = "pub(crate) fn go() -> u8 {\n    crate::shared!()\n}\n";
+    let uses_rc = setup("*Rc::new(1u8)");
+    let no_rc = setup("1u8");
+    let counts = rust_edits(
+        &[("Cargo.toml", RUST_MANIFEST), ("src/main.rs", main), ("src/setup.rs", uses_rc.as_str()), ("src/user.rs", user)],
+        &[("macro without the name", "src/setup.rs", no_rc.as_str()), ("macro with the name again", "src/setup.rs", uses_rc.as_str())],
+    );
+    assert_eq!(counts, [2, 2], "the analyzer does not expand the macro, so only the key reflects the edit");
+}
+
 const SWIFT_APP: &str = "import Foundation\nimport Core\n\nfunc open(_ url: URL) {\n    runCommand(url.query ?? \"\")\n}\n\nfunc direct(_ url: URL) {\n    let command = url.query ?? \"\"\n    system(command)\n}\n";
 const SWIFT_BASE: &str = "import Foundation\n\npublic func runCommand(_ command: String) {\n    let line = command\n    system(line)\n}\n";
 
