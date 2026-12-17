@@ -167,6 +167,11 @@ category = "complexity"
 clippy = ["clippy::borrowed-box"]
 
 [[rule]]
+name = "boxed-local"
+category = "performance"
+clippy = ["clippy::boxed-local"]
+
+[[rule]]
 name = "box-collection"
 category = "performance"
 clippy = ["clippy::box-collection"]

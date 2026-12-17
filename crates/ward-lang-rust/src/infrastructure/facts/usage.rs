@@ -139,12 +139,12 @@ pub(super) fn uses_of(scope: &SyntaxNode, name: &str, binding: &ast::IdentPat) -
     spelled(scope, name).into_iter().filter(|token| Some(token.text_range()) != own).collect()
 }
 
-fn is_library(db: &RootDatabase, krate: hir::Crate) -> bool {
+pub(super) fn is_library(db: &RootDatabase, krate: hir::Crate) -> bool {
     krate.display_name(db).is_some_and(|name| matches!(name.to_string().as_str(), "core" | "alloc" | "std"))
 }
 
 /// Whether `node` is inside code that runs more than once or later than the code around it.
-fn repeated_between(node: &SyntaxNode, limit: &SyntaxNode) -> bool {
+pub(super) fn repeated_between(node: &SyntaxNode, limit: &SyntaxNode) -> bool {
     node.ancestors().take_while(|ancestor| ancestor != limit).any(|ancestor| {
         matches!(ancestor.kind(), SyntaxKind::LOOP_EXPR | SyntaxKind::WHILE_EXPR | SyntaxKind::FOR_EXPR | SyntaxKind::CLOSURE_EXPR | SyntaxKind::FN)
             || ast::BlockExpr::cast(ancestor).is_some_and(|block| block.async_token().is_some() || block.const_token().is_some())

@@ -280,7 +280,7 @@ pub fn check_forbid_unsafe(root: &Path) -> Result<Vec<String>, String> {
         let krate = name(&manifest(&dir)?)?;
         for entry in ["lib.rs", "main.rs"] {
             let path = dir.join("src").join(entry);
-            let Ok(text) = fs::read_to_string(&path) else {
+            let Ok(text) = fs::read_to_string(path) else {
                 continue;
             };
             if !text.contains("#![forbid(unsafe_code)]") {

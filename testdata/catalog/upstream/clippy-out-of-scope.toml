@@ -36,12 +36,6 @@ rules = [
 ]
 
 [[group]]
-reason = "decided by whether the boxed value is moved anywhere in the function body (which uses of it consume the box and which only look through it), an analysis of how each expression uses its operand that the compiler's facts do not give"
-rules = [
-  "clippy::boxed-local",
-]
-
-[[group]]
 reason = "decided by the types a future holds across an `.await`, and the compiler's facts do not model them: the analyzer finds an async function's future not `Send` only through a parameter, so a check on them would miss the usual cause and report a part of the lint"
 rules = [
   "clippy::future-not-send",

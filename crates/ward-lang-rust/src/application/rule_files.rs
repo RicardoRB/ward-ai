@@ -19,6 +19,7 @@ pub const RUST_RULE_FILES: &[(&str, &str)] = &[
     ("rules/rust/rust-facts-w1248-10.toml", include_str!("../../resources/rules/rust/rust-facts-w1248-10.toml")),
     ("rules/rust/rust-facts-w1248-12.toml", include_str!("../../resources/rules/rust/rust-facts-w1248-12.toml")),
     ("rules/rust/rust-facts-w1248-14.toml", include_str!("../../resources/rules/rust/rust-facts-w1248-14.toml")),
+    ("rules/rust/rust-facts-w1248-16.toml", include_str!("../../resources/rules/rust/rust-facts-w1248-16.toml")),
     ("rules/rust/rust-facts-w1248-7.toml", include_str!("../../resources/rules/rust/rust-facts-w1248-7.toml")),
     ("rules/rust/rust-facts-w1248-8.toml", include_str!("../../resources/rules/rust/rust-facts-w1248-8.toml")),
     ("rules/rust/rust-facts-w1248-9.toml", include_str!("../../resources/rules/rust/rust-facts-w1248-9.toml")),

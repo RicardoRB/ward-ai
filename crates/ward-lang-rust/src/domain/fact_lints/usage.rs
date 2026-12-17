@@ -36,7 +36,7 @@ fn collect(node: &SyntaxNode, kinds: &BTreeSet<String>, types: &UnitTypeFacts, n
     node.children.iter().for_each(|child| collect(child, kinds, types, note, found));
 }
 
-fn noted(message: String, kinds: &[&str], note: &'static str) -> Box<dyn RuleCheck> {
+pub(super) fn noted(message: String, kinds: &[&str], note: &'static str) -> Box<dyn RuleCheck> {
     Box::new(NoteCheck { message, need: FactNeed::of(kinds, &[FactKind::Type]), note })
 }
 

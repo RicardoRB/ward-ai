@@ -95,23 +95,6 @@ message = "the items are collected into a collection only to be counted or searc
 '''
 
 [[rules]]
-id = "ward:rust/chunks-exact-to-as-chunks"
-language = "rust"
-capability = "SYNTAX"
-severity = "warning"
-category = "style"
-presets = []
-body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-shape = [
-  "(expression _ '.' #chunks_exact|chunks_exact_mut '(' (callParams (expression INTEGER_LITERAL)) ')')",
-]
-certainty = "low"
-message = "chunks_exact with a fixed size can use as_chunks, whose items are arrays of that size"
-'''
-
-[[rules]]
 id = "ward:rust/manual-memcpy"
 language = "rust"
 capability = "SYNTAX"
