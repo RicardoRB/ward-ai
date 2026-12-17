@@ -220,6 +220,16 @@ category = "correctness"
 clippy = ["clippy::cast-enum-constructor"]
 
 [[rule]]
+name = "cast-enum-truncation"
+category = "correctness"
+clippy = ["clippy::cast-enum-truncation"]
+
+[[rule]]
+name = "cast-lossless"
+category = "style"
+clippy = ["clippy::cast-lossless"]
+
+[[rule]]
 name = "cast-nan-to-int"
 category = "correctness"
 clippy = ["clippy::cast-nan-to-int"]
@@ -240,9 +250,19 @@ category = "style"
 clippy = ["clippy::cast-precision-loss"]
 
 [[rule]]
+name = "cast-ptr-alignment"
+category = "style"
+clippy = ["clippy::cast-ptr-alignment"]
+
+[[rule]]
 name = "cast-sign-loss"
 category = "style"
 clippy = ["clippy::cast-sign-loss"]
+
+[[rule]]
+name = "cast-slice-different-sizes"
+category = "correctness"
+clippy = ["clippy::cast-slice-different-sizes"]
 
 [[rule]]
 name = "cast-slice-from-raw-parts"
@@ -296,6 +316,11 @@ clippy = ["clippy::clone-on-copy"]
 name = "clone-on-ref-ptr"
 category = "style"
 clippy = ["clippy::clone-on-ref-ptr"]
+
+[[rule]]
+name = "cloned-instead-of-copied"
+category = "style"
+clippy = ["clippy::cloned-instead-of-copied"]
 
 [[rule]]
 name = "cloned-ref-to-slice-refs"
@@ -550,6 +575,11 @@ category = "performance"
 clippy = ["clippy::drain-collect"]
 
 [[rule]]
+name = "drop-non-drop"
+category = "correctness"
+clippy = ["clippy::drop-non-drop"]
+
+[[rule]]
 name = "duplicate-mod"
 category = "correctness"
 clippy = ["clippy::duplicate-mod"]
@@ -702,6 +732,11 @@ category = "style"
 clippy = ["clippy::expl-impl-clone-on-copy"]
 
 [[rule]]
+name = "explicit-auto-deref"
+category = "complexity"
+clippy = ["clippy::explicit-auto-deref"]
+
+[[rule]]
 name = "explicit-counter-loop"
 category = "complexity"
 clippy = ["clippy::explicit-counter-loop"]
@@ -786,6 +821,11 @@ category = "complexity"
 clippy = ["clippy::flat-map-identity"]
 
 [[rule]]
+name = "flat-map-option"
+category = "style"
+clippy = ["clippy::flat-map-option"]
+
+[[rule]]
 name = "float-arithmetic"
 category = "style"
 clippy = ["clippy::float-arithmetic"]
@@ -834,6 +874,11 @@ clippy = ["clippy::for-kv-map"]
 name = "for-unbounded-range"
 category = "correctness"
 clippy = ["clippy::for-unbounded-range"]
+
+[[rule]]
+name = "forget-non-drop"
+category = "correctness"
+clippy = ["clippy::forget-non-drop"]
 
 [[rule]]
 name = "format-collect"
@@ -924,6 +969,11 @@ category = "style"
 clippy = ["clippy::ignore-without-reason"]
 
 [[rule]]
+name = "ignored-unit-patterns"
+category = "style"
+clippy = ["clippy::ignored-unit-patterns"]
+
+[[rule]]
 name = "impl-hash-borrow-with-str-and-bytes"
 category = "correctness"
 clippy = ["clippy::impl-hash-borrow-with-str-and-bytes"]
@@ -932,6 +982,11 @@ clippy = ["clippy::impl-hash-borrow-with-str-and-bytes"]
 name = "impl-trait-in-params"
 category = "style"
 clippy = ["clippy::impl-trait-in-params"]
+
+[[rule]]
+name = "implicit-clone"
+category = "style"
+clippy = ["clippy::implicit-clone"]
 
 [[rule]]
 name = "implicit-hasher"
@@ -992,6 +1047,11 @@ clippy = ["clippy::ineffective-bit-mask"]
 name = "ineffective-open-options"
 category = "correctness"
 clippy = ["clippy::ineffective-open-options"]
+
+[[rule]]
+name = "inefficient-to-string"
+category = "style"
+clippy = ["clippy::inefficient-to-string"]
 
 [[rule]]
 name = "infallible-destructuring-match"
@@ -1249,9 +1309,19 @@ category = "style"
 clippy = ["clippy::large-digit-groups"]
 
 [[rule]]
+name = "large-enum-variant"
+category = "performance"
+clippy = ["clippy::large-enum-variant"]
+
+[[rule]]
 name = "large-stack-arrays"
 category = "style"
 clippy = ["clippy::large-stack-arrays"]
+
+[[rule]]
+name = "large-types-passed-by-value"
+category = "style"
+clippy = ["clippy::large-types-passed-by-value"]
 
 [[rule]]
 name = "legacy-numeric-constants"
@@ -1759,6 +1829,11 @@ category = "style"
 clippy = ["clippy::match-wild-err-arm"]
 
 [[rule]]
+name = "match-wildcard-for-single-variants"
+category = "style"
+clippy = ["clippy::match-wildcard-for-single-variants"]
+
+[[rule]]
 name = "maybe-infinite-iter"
 category = "style"
 clippy = ["clippy::maybe-infinite-iter"]
@@ -1864,6 +1939,11 @@ clippy = ["clippy::missing-safety-doc"]
 name = "missing-spin-loop"
 category = "performance"
 clippy = ["clippy::missing-spin-loop"]
+
+[[rule]]
+name = "missing-trait-methods"
+category = "style"
+clippy = ["clippy::missing-trait-methods"]
 
 [[rule]]
 name = "missing-transmute-annotations"

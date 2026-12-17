@@ -1,0 +1,197 @@
+# Rust rules that the type of an expression decides (#1280), read from the compiler's facts: the types of
+# the operands of a cast, of the receiver of a call and of a pattern, the sizes and alignments of a layout, the
+# discriminants of an enum and the provided methods of a trait. They need the standard library sources (`rust-src`)
+# and report nothing where the facts are missing. Sizes follow the defaults Clippy documents: 200 bytes between the
+# largest variants of an enum and 256 bytes for a `Copy` value passed by value.
+
+[[rules]]
+id = "ward:rust/cast-enum-truncation"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-cast-enum-truncation"
+message = "this cast keeps fewer bits than the discriminants of the enum need, so a variant turns into another number; cast to a wider integer type"
+'''
+
+[[rules]]
+id = "ward:rust/cast-lossless"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-cast-lossless"
+message = "this cast never loses a value; write the conversion with `From` (`u64::from(x)`) so that a later change of the types cannot make it lossy unseen"
+'''
+
+[[rules]]
+id = "ward:rust/cast-ptr-alignment"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-cast-ptr-alignment"
+message = "this casts a pointer to a type that needs a larger alignment than the type it points to, and reading through it is undefined unless the address is aligned; use `read_unaligned` or check the alignment"
+'''
+
+[[rules]]
+id = "ward:rust/cast-slice-different-sizes"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-cast-slice-different-sizes"
+message = "the elements of these two slice types differ in size and the cast keeps the length, so the new slice covers more or less memory than the old one; work out the new length"
+'''
+
+[[rules]]
+id = "ward:rust/cloned-instead-of-copied"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-cloned-instead-of-copied"
+message = "the items are `Copy`, so `.copied()` says what happens here and cannot turn into a costly clone later"
+'''
+
+[[rules]]
+id = "ward:rust/drop-non-drop"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-drop-non-drop"
+message = "nothing in this type runs on drop, so `drop` does nothing; remove the call and let the value go out of scope"
+'''
+
+[[rules]]
+id = "ward:rust/explicit-auto-deref"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-explicit-auto-deref"
+message = "this borrows a dereference to give the type the function takes, which the reference converts to by itself; pass `&value`"
+'''
+
+[[rules]]
+id = "ward:rust/flat-map-option"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-flat-map-option"
+message = "the function returns an `Option`, so `.filter_map(..)` does the same without an iterator for each item"
+'''
+
+[[rules]]
+id = "ward:rust/forget-non-drop"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-forget-non-drop"
+message = "nothing in this type runs on drop, so `forget` does nothing; remove the call"
+'''
+
+[[rules]]
+id = "ward:rust/ignored-unit-patterns"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-ignored-unit-patterns"
+message = "this `_` matches a `()` value; write `()` so that the pattern says what it matches"
+'''
+
+[[rules]]
+id = "ward:rust/implicit-clone"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-implicit-clone"
+message = "this method only clones a value of its own type; call `.clone()`, which says so"
+'''
+
+[[rules]]
+id = "ward:rust/inefficient-to-string"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-inefficient-to-string"
+message = "this calls `to_string` on a reference to a reference, which misses the fast path of the type; dereference first, as in `(**x).to_string()`"
+'''
+
+[[rules]]
+id = "ward:rust/large-enum-variant"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-large-enum-variant"
+message = "the largest variant of this enum is far larger than the next one, so every value takes the size of the largest; box the fields of that variant"
+'''
+
+[[rules]]
+id = "ward:rust/large-types-passed-by-value"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-large-types-passed-by-value"
+message = "this `Copy` value is large and is passed by value; take a reference to it"
+'''
+
+[[rules]]
+id = "ward:rust/match-wildcard-for-single-variants"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-match-wildcard-for-single-variants"
+message = "this `_` stands for one variant only; name the variant so that a variant added later is not matched unseen"
+'''
+
+[[rules]]
+id = "ward:rust/missing-trait-methods"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-missing-trait-methods"
+message = "this impl leaves out a method that the trait provides, so it takes the default and changes when the trait does; write the method"
+'''

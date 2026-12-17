@@ -3,10 +3,11 @@
 //! fields of the struct a pattern names. They are answered as the [`SpanFacts`] of the place that
 //! Ward's own syntax tree gives the same range, and what the analyzer cannot settle (a type it
 //! only partly knows, a call it cannot resolve) is left out, so the rules that read it stay silent.
+use super::expression_types;
 use super::imports::Imports;
 use ra_ap_hir::{self as hir, AsAssocItem, AssocItemContainer, HasAttrs, HasSource, HasVisibility, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, base_db::EditionedFileId, famous_defs::FamousDefs};
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, ast, ast::HasAttrs as _};
+use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasAttrs as _};
 use ra_ap_vfs::FileId;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -67,6 +68,12 @@ impl Reader<'_> {
                 self.implemented_trait(&implementation);
             } else if let Some(statement) = ast::LetStmt::cast(node.clone()) {
                 self.annotation(&statement);
+            } else if let Some(pattern) = ast::WildcardPat::cast(node.clone()) {
+                self.wildcard(&pattern, &node, body_of(&node).or(inherited));
+            } else {
+                for placed in expression_types::item(self.sema, self.db, &node) {
+                    self.put_range(&node, placed.range, placed.facts);
+                }
             }
         }
     }
@@ -91,6 +98,31 @@ impl Reader<'_> {
         }
     }
 
+    /// A fact for `range` of the item `owner`, which Ward's tree spells at a range other than the
+    /// node's own; none for an item an expansion spells.
+    fn put_range(&mut self, owner: &SyntaxNode, range: TextRange, facts: SpanFacts) {
+        let in_file = self.sema.original_range_opt(owner).is_some_and(|original| original.file_id == self.file && original.range == owner.text_range());
+        let span = Span::from_byte_range(self.text, usize::from(range.start())..usize::from(range.end())).ok();
+        if let Some(span) = span.filter(|_| in_file) {
+            self.facts.entry(UnitTypeFacts::key(&span)).or_insert(facts);
+        }
+    }
+
+    /// What a `_` shows: a unit value it ignores and the one variant of a `match` it stands for.
+    fn wildcard(&mut self, pattern: &ast::WildcardPat, node: &SyntaxNode, body: Option<Body>) {
+        let found = expression_types::wildcard(self.sema, self.db, pattern);
+        let ty = found.unit.then(|| TypeRef { name: "()".to_owned(), arguments: Vec::new(), array_depth: 0, primitive: false });
+        let facts = SpanFacts { ty, annotations: found.single_variant.into_iter().collect(), ..SpanFacts::default() };
+        if facts == SpanFacts::default() {
+            return;
+        }
+        let Some(key) = self.free_key(node) else { return };
+        if let Some(body) = body {
+            self.owners.insert(key.clone(), body);
+        }
+        self.facts.insert(key, facts);
+    }
+
     fn expression(&mut self, expr: &ast::Expr, node: &SyntaxNode, body: Option<Body>) {
         let Some(key) = self.free_key(node) else { return };
         let mut facts = SpanFacts::default();
@@ -98,6 +130,7 @@ impl Reader<'_> {
             facts.ty = type_ref(self.db, &info.original);
             facts.annotations = self.type_notes(&info.original);
         }
+        facts.annotations.extend(expression_types::notes(self.sema, self.db, expr));
         if let Some(body) = body {
             if facts.ty.is_none() {
                 self.unsettled.insert(body);
@@ -176,7 +209,8 @@ impl Reader<'_> {
             None => self.imports.expand(&path),
         };
         if let Some(ty) = name.and_then(|name| TypeRef::of(name).ok()) {
-            self.put(written.syntax(), SpanFacts { ty: Some(ty), ..SpanFacts::default() });
+            let annotations = expression_types::missing_provided(self.sema, self.db, implementation);
+            self.put(written.syntax(), SpanFacts { ty: Some(ty), annotations, ..SpanFacts::default() });
         }
     }
 
