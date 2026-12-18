@@ -7,7 +7,7 @@
 use super::{Reader, is_library};
 use crate::infrastructure::facts::{expression_types, usage};
 use ra_ap_hir::{self as hir, ModuleDef, PathResolution, Semantics};
-use ra_ap_ide_db::RootDatabase;
+use ra_ap_ide_db::{RootDatabase, defs::Definition, search::FileReferenceNode};
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasArgList as _, ast::HasName as _};
 use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -147,7 +147,7 @@ impl Reader<'_> {
     /// `needless-pass:ref-mut` or `needless-pass:by-value` on the parameters of a function that can be
     /// changed and whose body only reads what they hold.
     pub(super) fn parameter_notes(&mut self, function: &ast::Fn, declared: hir::Function) {
-        if !expression_types::changeable(function) || function.body().is_none() || self.is_trait_function(declared) {
+        if !expression_types::changeable(function, false) || function.body().is_none() || self.is_trait_function(declared) {
             return;
         }
         let Some(list) = function.param_list() else { return };
@@ -162,7 +162,7 @@ impl Reader<'_> {
                 None if self.worth_borrowing(ty) => PASS_BY_VALUE,
                 _ => continue,
             };
-            if self.only_read(function, &binding) {
+            if self.only_read(function, declared, &binding) {
                 self.note_range(function.syntax(), written.syntax().text_range(), note);
             }
         }
@@ -186,12 +186,12 @@ impl Reader<'_> {
 
     /// Whether the body mentions the binding, only to read what it holds, and nowhere the walk does
     /// not read (a macro, a closure, a shadowing binding, a path that is not a call).
-    fn only_read(&self, function: &ast::Fn, binding: &ast::IdentPat) -> bool {
+    fn only_read(&self, function: &ast::Fn, declared: hir::Function, binding: &ast::IdentPat) -> bool {
         let (Some(body), Some(name)) = (function.body(), binding.name().map(|name| name.text().to_string())) else { return false };
         if usage::captured_in_text(body.syntax(), &name) || usage::bindings(function.syntax(), &name).len() != 1 {
             return false;
         }
-        if !self.only_called(function) {
+        if !self.only_called(function) || !self.referenced_only_by_calls(declared) {
             return false;
         }
         let mentions = usage::spelled(body.syntax(), &name);
@@ -214,6 +214,16 @@ impl Reader<'_> {
             let called = path.and_then(|path| ast::CallExpr::cast(path.syntax().parent()?).filter(|call| call.expr().is_some_and(|callee| callee.syntax() == path.syntax())));
             method.is_some() || called.is_some()
         })
+    }
+
+    /// Whether every mention of the function in the other files of the project is a call, found by
+    /// the analyzer's search for its uses; a function pointer taken there fixes its signature too.
+    fn referenced_only_by_calls(&self, declared: hir::Function) -> bool {
+        let found = Definition::Function(declared).usages(self.sema).all();
+        found.iter().all(|(_, references)| references.iter().all(|reference| match &reference.name {
+            FileReferenceNode::NameRef(name) => called(name),
+            _ => false,
+        }))
     }
 
     /// Whether the use of the place only reads it: a method that takes `&self`, a shared borrow, or a
@@ -247,6 +257,14 @@ impl Reader<'_> {
     fn copied(&self, expr: &ast::Expr) -> bool {
         self.sema.type_of_expr(expr).is_some_and(|info| !info.original.contains_unknown() && info.original.is_copy(self.db))
     }
+}
+
+/// Whether a name is the method of a call or the callee of a call.
+fn called(name: &ast::NameRef) -> bool {
+    let method = name.syntax().parent().and_then(ast::MethodCallExpr::cast).is_some();
+    let path = name.syntax().ancestors().find_map(ast::PathExpr::cast);
+    let callee = path.and_then(|path| ast::CallExpr::cast(path.syntax().parent()?).filter(|call| call.expr().is_some_and(|callee| callee.syntax() == path.syntax())));
+    method || callee.is_some()
 }
 
 /// The place a path is part of: the path itself, widened over the field accesses, dereferences,

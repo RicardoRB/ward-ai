@@ -501,6 +501,36 @@ fn rust_signature_declared_in_another_file_is_part_of_the_cache_key() {
     }
 }
 
+const RUST_POINTER_UTIL: &str = "pub(crate) struct Meter;\n\nimpl Meter {\n    pub(crate) fn size(names: Vec<String>) -> usize {\n        names.len()\n    }\n}\n\npub(crate) fn count(names: Vec<String>) -> usize {\n    names.len()\n}\n";
+const RUST_POINTER_CALLS: &str = "mod util;\n\nfn main() {\n    util::count(vec![]);\n    util::Meter::size(vec![]);\n}\n";
+
+/// A function pointer taken to a function of another file fixes its signature, so the parameter
+/// is no finding any more: taking it, and dropping it again, changes the key of the file that
+/// declares the function, for a function and for a method alike.
+#[test]
+fn rust_function_pointer_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[
+        ("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
+        ("src/main.rs", RUST_POINTER_CALLS),
+        ("src/util.rs", RUST_POINTER_UTIL),
+    ]);
+    for (path, text) in &configuration("**/*.rs", "rust.needless-pass-by-value") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 2, "both parameters are only read: {base:?}");
+    let function = RUST_POINTER_CALLS.replace("util::count(vec![]);", "let _: fn(Vec<String>) -> usize = util::count;");
+    let method = RUST_POINTER_CALLS.replace("util::Meter::size(vec![]);", "let _ = util::Meter::size as fn(Vec<String>) -> usize;");
+    let both = function.replace("util::Meter::size(vec![]);", "let _ = util::Meter::size as fn(Vec<String>) -> usize;");
+    for (name, text, count) in [("function pointer", function.as_str(), 1), ("method pointer", method.as_str(), 1), ("both", both.as_str(), 0), ("calls again", RUST_POINTER_CALLS, 2)] {
+        warm.write("src/main.rs", text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+    }
+}
+
 const RUST_NAMES_MAIN: &str = "use std::rc::Rc;\n\nmod user;\nmod util;\n\nfn main() {\n    user::go();\n}\n\nfn forgotten() {}\n";
 const RUST_NAMES_UTIL: &str = "pub(crate) fn helper() -> u8 {\n    1\n}\n";
 const RUST_NAMES_USER: &str = "pub(crate) fn go() -> usize {\n    let shared = super::Rc::new(crate::util::helper());\n    usize::from(*shared)\n}\n";

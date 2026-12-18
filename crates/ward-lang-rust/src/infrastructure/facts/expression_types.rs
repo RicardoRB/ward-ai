@@ -301,12 +301,12 @@ fn single_variant(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, pattern
 
 /// The facts of the items an enum or a function declares: the sizes of an enum's variants and the
 /// size of the `Copy` types a private function takes by value.
-pub(super) fn item(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, node: &ra_ap_syntax::SyntaxNode) -> Vec<Placed> {
+pub(super) fn item(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, node: &ra_ap_syntax::SyntaxNode, binary: bool) -> Vec<Placed> {
     if let Some(declared) = ast::Enum::cast(node.clone()) {
         return variant_sizes(sema, db, &declared).into_iter().collect();
     }
     if let Some(function) = ast::Fn::cast(node.clone()) {
-        return by_value_sizes(sema, db, &function);
+        return by_value_sizes(sema, db, &function, binary);
     }
     Vec::new()
 }
@@ -327,16 +327,17 @@ fn variant_sizes(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, declared
 }
 
 /// Whether a function can be changed without breaking another crate: it is private or limited to
-/// the crate, is not part of a trait, and has no fixed symbol.
-pub(super) fn changeable(function: &ast::Fn) -> bool {
-    let plain_pub = function.visibility().is_some_and(|visibility| !visibility.syntax().to_string().contains('('));
+/// the crate (or `pub` in a binary crate, which no other crate names), is not part of a trait, and
+/// has no fixed symbol.
+pub(super) fn changeable(function: &ast::Fn, binary: bool) -> bool {
+    let plain_pub = !binary && function.visibility().is_some_and(|visibility| !visibility.syntax().to_string().contains('('));
     let in_trait = function.syntax().ancestors().skip(1).take(2).any(|owner| ast::Trait::cast(owner.clone()).is_some() || ast::Impl::cast(owner).is_some_and(|block| block.trait_().is_some()));
     let fixed_symbol = function.attrs().any(|attribute| attribute.simple_name().is_some_and(|name| matches!(name.as_str(), "no_mangle" | "export_name")));
     !plain_pub && !in_trait && !fixed_symbol && function.abi().is_none()
 }
 
-fn by_value_sizes(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, function: &ast::Fn) -> Vec<Placed> {
-    if !changeable(function) {
+fn by_value_sizes(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, function: &ast::Fn, binary: bool) -> Vec<Placed> {
+    if !changeable(function, binary) {
         return Vec::new();
     }
     let (Some(def), Some(list)) = (sema.to_def(function), function.param_list()) else { return Vec::new() };

@@ -36,6 +36,14 @@ fn collect(node: &SyntaxNode, kinds: &BTreeSet<String>, types: &UnitTypeFacts, n
     node.children.iter().for_each(|child| collect(child, kinds, types, note, found));
 }
 
+/// The spans of the nodes of `kinds` that the facts give `note`.
+pub(super) fn spans_noted(root: &SyntaxNode, kinds: &[&str], types: &UnitTypeFacts, note: &str) -> Vec<Span> {
+    let kinds: BTreeSet<String> = kinds.iter().map(|kind| (*kind).to_owned()).collect();
+    let mut found = Vec::new();
+    collect(root, &kinds, types, note, &mut found);
+    found
+}
+
 pub(super) fn noted(message: String, kinds: &[&str], note: &'static str) -> Box<dyn RuleCheck> {
     Box::new(NoteCheck { message, need: FactNeed::of(kinds, &[FactKind::Type]), note })
 }

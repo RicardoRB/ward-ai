@@ -3,17 +3,18 @@
 //! is left alone: the parameter appears once in the signature and has only plain trait bounds
 //! (closed over concrete types), the callee is a function the analyzer resolves with its source,
 //! and the borrowed value is a temporary, a `Copy` value, or a local that nothing else mentions.
-use super::{GENERIC_BORROW, Notes};
+use super::{GENERIC_BORROW, GENERIC_TO_OWNED, Notes};
 use crate::infrastructure::facts::usage::{bindings, captured_in_text, local_path, plain, repeated_between, spelled};
 use ra_ap_hir::{self as hir, PathResolution};
 use ra_ap_ide_db::famous_defs::FamousDefs;
 use ra_ap_syntax::ast::{HasArgList, HasGenericArgs, HasGenericParams, HasName, HasTypeBounds, UnaryOp};
 use ra_ap_syntax::{AstNode, SyntaxNode, SyntaxToken, ast};
 
-/// The arguments of a call, when one of them is a borrow, which is the only shape that is read.
+/// The arguments of a call, when one of them is a borrow or an owning conversion, which are the
+/// only shapes that are read.
 fn borrowing_arguments(list: Option<ast::ArgList>) -> Option<Vec<ast::Expr>> {
     let arguments: Vec<ast::Expr> = list?.args().collect();
-    arguments.iter().any(|argument| matches!(argument, ast::Expr::RefExpr(_))).then_some(arguments)
+    arguments.iter().any(|argument| matches!(argument, ast::Expr::RefExpr(_) | ast::Expr::MethodCallExpr(_))).then_some(arguments)
 }
 
 pub(super) fn method_call(notes: &mut Notes, call: &ast::MethodCallExpr) {
@@ -47,8 +48,10 @@ fn check_arguments(notes: &mut Notes, call: &SyntaxNode, function: hir::Function
         return;
     }
     for (argument, parameter) in arguments.iter().zip(&parameters) {
-        if let ast::Expr::RefExpr(borrow) = argument && fits(notes, call, &declared, parameter, borrow) {
-            notes.note(borrow.syntax().text_range(), GENERIC_BORROW);
+        match argument {
+            ast::Expr::RefExpr(borrow) if fits(notes, call, &declared, parameter, borrow) => notes.note(borrow.syntax().text_range(), GENERIC_BORROW),
+            ast::Expr::MethodCallExpr(conversion) if super::owned::fits(notes, call, &declared, parameter, conversion) => notes.note(conversion.syntax().text_range(), GENERIC_TO_OWNED),
+            _ => {}
         }
     }
 }
@@ -66,13 +69,18 @@ fn fits(notes: &Notes, call: &SyntaxNode, declared: &ast::Fn, parameter: &ast::P
     if held.contains_unknown() || !movable(notes, call, &inner, &held) {
         return false;
     }
+    satisfies_bounds(notes, borrow.syntax(), declared, parameter, &held)
+}
+
+/// Whether `held` meets every bound of the generic parameter that `parameter` is typed by.
+pub(super) fn satisfies_bounds(notes: &Notes, at: &SyntaxNode, declared: &ast::Fn, parameter: &ast::Param, held: &hir::Type<'_>) -> bool {
     let Some(bounds) = bounds_of(declared, parameter) else { return false };
-    let Some(krate) = notes.sema.scope(borrow.syntax()).map(|scope| scope.module().krate(notes.db)) else { return false };
+    let Some(krate) = notes.sema.scope(at).map(|scope| scope.module().krate(notes.db)) else { return false };
     let in_scope = names_in_scope(declared);
     let mut sized = true;
     let mut checked = 0;
     for bound in &bounds {
-        match bound_holds(notes, &held, bound, &in_scope) {
+        match bound_holds(notes, held, bound, &in_scope) {
             Some(Verdict::Holds) => checked += 1,
             Some(Verdict::MaybeUnsized) => sized = false,
             None => return false,
@@ -169,7 +177,7 @@ fn last_use_of_a_local(notes: &Notes, call: &SyntaxNode, path: &ast::PathExpr) -
 /// The bounds of the type parameter that the callee's `parameter` is typed by, when that parameter
 /// is a type parameter of the callee (or an `impl Trait`) that no other part of the signature
 /// mentions.
-fn bounds_of(declared: &ast::Fn, parameter: &ast::Param) -> Option<Vec<ast::TypeBound>> {
+pub(super) fn bounds_of(declared: &ast::Fn, parameter: &ast::Param) -> Option<Vec<ast::TypeBound>> {
     match parameter.ty()? {
         ast::Type::ImplTraitType(opaque) => Some(opaque.type_bound_list()?.bounds().collect()),
         ast::Type::PathType(path) => {

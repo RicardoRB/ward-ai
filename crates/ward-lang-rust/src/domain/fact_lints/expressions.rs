@@ -1,6 +1,7 @@
 //! The expression lints of #1281, decided by the types and call targets the compiler gives: each
 //! reports a place only where the types make it true, and nothing where a type is unknown.
 use super::shapes::{binary, call, every, method_call, unwrapped};
+use super::usage::spans_noted;
 use super::{EXPRESSIONS, FactCheck};
 use crate::domain::trees::{child, children, name, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -532,6 +533,8 @@ fn copied_iterable(node: &SyntaxNode, types: &UnitTypeFacts) -> Option<(Span, St
 fn collect_copies(node: &SyntaxNode, types: &UnitTypeFacts, found: &mut Vec<Span>) {
     let copy = match node.kind.as_str() {
         "statement" => every(node, "expression").into_iter().filter_map(|each| borrowed_receiver(each, types)).collect(),
+        // the last expression of a block, which has no semicolon and so is no statement
+        "statements" => children(node, "expression").flat_map(|tail| every(tail, "expression").into_iter().filter_map(|each| borrowed_receiver(each, types).filter(|(_, name)| mentions(tail, name) == 1))).collect(),
         "iteratorLoopExpression" => copied_iterable(node, types).into_iter().collect(),
         _ => Vec::new(),
     };
@@ -552,6 +555,7 @@ pub fn unnecessary_to_owned(message: String) -> Box<dyn RuleCheck> {
             .flat_map(|node| unnecessary_owned(node, types).into_iter().chain(borrowed_arguments(node, types)))
             .collect();
         collect_copies(root, types, &mut found);
+        found.extend(spans_noted(root, &["expression"], types, "gate:unnecessary-to-owned-for-generic-arg"));
         found
     })
 }
