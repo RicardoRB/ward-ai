@@ -5,10 +5,13 @@
 //! the facts empty, so the rules that need them report nothing, and the run says why.
 mod asm;
 mod borrows;
+mod constants;
 mod expression_types;
+mod exports;
 mod gate;
 mod imports;
 mod layout;
+mod liveness;
 mod queries;
 mod surface;
 mod typed;
@@ -16,6 +19,7 @@ mod uninhabited;
 mod unsafe_ops;
 mod usage;
 mod workspace;
+mod writers;
 
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_vfs::FileId;

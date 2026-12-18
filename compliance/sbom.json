@@ -2856,6 +2856,8 @@
         "pkg:cargo/mimalloc@0.1.52",
         "pkg:cargo/quick-xml@0.42.0",
         "pkg:cargo/ra_ap_hir@0.0.370",
+        "pkg:cargo/ra_ap_hir_def@0.0.370",
+        "pkg:cargo/ra_ap_hir_ty@0.0.370",
         "pkg:cargo/ra_ap_ide_db@0.0.370",
         "pkg:cargo/ra_ap_paths@0.0.370",
         "pkg:cargo/ra_ap_project_model@0.0.370",

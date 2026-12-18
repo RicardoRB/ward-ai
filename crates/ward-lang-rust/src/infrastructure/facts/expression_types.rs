@@ -337,10 +337,12 @@ pub(super) fn changeable(function: &ast::Fn, binary: bool) -> bool {
 }
 
 fn by_value_sizes(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, function: &ast::Fn, binary: bool) -> Vec<Placed> {
-    if !changeable(function, binary) {
+    let (Some(def), Some(list)) = (sema.to_def(function), function.param_list()) else { return Vec::new() };
+    // A `pub fn` that no public path of its crate leads to is as free to change as a private one.
+    let open = !changeable(function, binary);
+    if open && !changeable(function, true) {
         return Vec::new();
     }
-    let (Some(def), Some(list)) = (sema.to_def(function), function.param_list()) else { return Vec::new() };
     let mut placed = Vec::new();
     for (parameter, written) in def.params_without_self(db).into_iter().zip(list.params()) {
         let ty = parameter.ty();
@@ -348,6 +350,9 @@ fn by_value_sizes(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, functio
         if let Some((size, _)) = layout_of(db, ty).filter(|_| candidate) {
             placed.push(Placed { range: written.syntax().text_range(), facts: SpanFacts { annotations: vec![format!("by_value_size:{size}")], ..SpanFacts::default() } });
         }
+    }
+    if open && (placed.is_empty() || !super::exports::hidden_from_other_crates(db, def)) {
+        return Vec::new();
     }
     placed
 }
