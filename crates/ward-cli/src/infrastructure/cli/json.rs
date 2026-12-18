@@ -3,7 +3,7 @@
 
 use crate::domain::finding::{Certainty, Finding, FindingStep, SuppressedFinding};
 use crate::domain::gate::{CheckReport, FileCounts, GateResult, OutputVisibility, SkippedFile};
-use crate::domain::oversize::MAX_FILE_BYTES;
+use crate::domain::oversize::{MAX_FILE_BYTES, SYNTAX_BUDGET};
 use crate::domain::finding::SeverityThreshold;
 use crate::domain::learning::LearningOutcome;
 use serde_json::{json, Map, Value};
@@ -120,12 +120,13 @@ fn files_json(files: FileCounts, skipped: &[SkippedFile]) -> Value {
     json!({ "analysed": files.analysed, "fromCache": files.from_cache, "skipped": skipped.len(), "skippedByReason": by_reason })
 }
 
-/// A file the gate did not analyse: its path and reason, and for a file over the size limit its
-/// size and the limit.
+/// A file the gate did not analyse: its path and reason, and for a file over the size or work limit
+/// its size or node count and the limit.
 fn skipped_json(file: &SkippedFile) -> Value {
-    match file.bytes {
-        Some(bytes) => json!({ "file": file.path, "reason": file.reason, "bytes": bytes, "limit": MAX_FILE_BYTES }),
-        None => json!({ "file": file.path, "reason": file.reason }),
+    match (file.bytes, file.nodes) {
+        (Some(bytes), _) => json!({ "file": file.path, "reason": file.reason, "bytes": bytes, "limit": MAX_FILE_BYTES }),
+        (None, Some(nodes)) => json!({ "file": file.path, "reason": file.reason, "nodes": nodes, "limit": SYNTAX_BUDGET.max_nodes }),
+        (None, None) => json!({ "file": file.path, "reason": file.reason }),
     }
 }
 
@@ -211,6 +212,14 @@ mod tests {
              \"summary\":\"PASSED\",\"findings\":[],\"findingsTotal\":0,\"findingsHidden\":0,\"findingsTruncated\":false}],\
              \"policies\":[{\"name\":\"all-gates-pass\",\"passed\":true,\"message\":\"Policy passed.\"}]}"
         );
+    }
+
+    #[test]
+    fn a_file_over_the_work_limit_is_listed_with_its_nodes_and_the_limit() {
+        let skipped = vec![crate::domain::gate::SkippedFile::too_complex("Dense.py", 2_000_000)];
+        let passed = GateResult { skipped_files: skipped, files: Some(FileCounts { analysed: 1, from_cache: 0 }), ..GateResult::new("ward", GateStatus::Passed) };
+        let json = render(&report(vec![passed]), false, false, SeverityThreshold::Warning, None);
+        assert!(json.contains("\"skippedByReason\":{\"too-complex\":1}},\"skippedFiles\":[{\"file\":\"Dense.py\",\"reason\":\"too-complex\",\"nodes\":2000000,\"limit\":1000000}]"), "{json}");
     }
 
     #[test]
