@@ -63,3 +63,30 @@ fn calls_super(method: &SyntaxNode) -> bool {
         .unwrap_or_default();
     !name.is_empty() && text(method).contains(&format!("super.{name}("))
 }
+
+/// A method that overrides one whose last parameter is variable arity where its own is not, or the
+/// other way round. A method whose overridden method is unknown is never reported.
+pub fn varargs_mismatch() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == METHOD)
+            .iter()
+            .filter(|visit| {
+                let own = declares_varargs(visit.node);
+                types.at(&visit.node.span).overrides.iter().any(|target| target.is_varargs != own)
+            })
+            .map(|visit| visit.node.span)
+            .collect()
+    })
+}
+
+fn declares_varargs(method: &SyntaxNode) -> bool {
+    method
+        .children
+        .iter()
+        .find(|child| child.kind == "formalParameters")
+        .is_some_and(|list| {
+            visits(list, &|kind| kind == "formalParameter")
+                .iter()
+                .any(|visit| visit.node.children.iter().any(|c| c.kind == "'...'"))
+        })
+}

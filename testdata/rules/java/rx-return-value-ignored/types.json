@@ -1,0 +1,42 @@
+{
+  "3:5-3:15": {
+    "call": {
+      "declaring": {"name": "example.Feed"},
+      "name": "load",
+      "params": [],
+      "returns": {"name": "io.reactivex.Observable"}
+    }
+  },
+  "4:5-4:17": {
+    "call": {
+      "declaring": {"name": "example.Feed"},
+      "name": "reload",
+      "params": [],
+      "returns": {"name": "io.reactivex.rxjava3.core.Single"}
+    }
+  },
+  "3:19-3:29": {
+    "call": {
+      "declaring": {"name": "example.Feed"},
+      "name": "load",
+      "params": [],
+      "returns": {"name": "io.reactivex.Observable"}
+    }
+  },
+  "4:5-4:16": {
+    "call": {
+      "declaring": {"name": "example.Feed"},
+      "name": "touch",
+      "params": [],
+      "returns": {"name": "void", "primitive": true}
+    }
+  },
+  "5:5-5:23": {
+    "call": {
+      "declaring": {"name": "example.Feed"},
+      "name": "subscribeAll",
+      "params": [],
+      "returns": {"name": "io.reactivex.disposables.Disposable"}
+    }
+  }
+}

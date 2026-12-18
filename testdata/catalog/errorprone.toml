@@ -1501,12 +1501,6 @@ category = "correctness"
 errorprone = ["JdkObsolete"]
 
 [[rule]]
-name = "joda-constructors"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["JodaConstructors"]
-
-[[rule]]
 name = "joda-date-time-constants"
 presets = ["strict"]
 category = "correctness"
@@ -1523,12 +1517,6 @@ name = "joda-instant-with-millis"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["JodaInstantWithMillis"]
-
-[[rule]]
-name = "joda-new-period"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["JodaNewPeriod"]
 
 [[rule]]
 name = "joda-plus-minus-long"
@@ -1639,12 +1627,6 @@ name = "loop-over-char-array"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["LoopOverCharArray"]
-
-[[rule]]
-name = "loop-to-test-parameter"
-presets = ["strict"]
-category = "style"
-errorprone = ["LoopToTestParameter"]
 
 [[rule]]
 name = "lossy-primitive-compare"
@@ -1905,12 +1887,6 @@ name = "no-can-ignore-return-value-on-classes"
 errorprone = ["NoCanIgnoreReturnValueOnClasses"]
 
 [[rule]]
-name = "non-api-type"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["NonApiType"]
-
-[[rule]]
 name = "non-canonical-static-import"
 errorprone = ["NonCanonicalStaticImport", "NonCanonicalStaticMemberImport"]
 
@@ -2051,12 +2027,6 @@ name = "orphaned-format-string"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["OrphanedFormatString"]
-
-[[rule]]
-name = "outline-none"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["OutlineNone"]
 
 [[rule]]
 name = "overlapping-qualifier-and-scope-annotation"
@@ -2331,12 +2301,6 @@ category = "correctness"
 errorprone = ["RefactorSwitch"]
 
 [[rule]]
-name = "reference-equality"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ReferenceEquality"]
-
-[[rule]]
 name = "refers-to-dagger-codegen"
 errorprone = ["RefersToDaggerCodegen"]
 
@@ -2394,12 +2358,6 @@ name = "rx-return-value-ignored"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["RxReturnValueIgnored"]
-
-[[rule]]
-name = "same-name-but-different"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["SameNameButDifferent"]
 
 [[rule]]
 name = "scanner-use-delimiter"
@@ -2562,12 +2520,6 @@ name = "string-splitter"
 errorprone = ["StringSplitter"]
 
 [[rule]]
-name = "strongly-type-byte-string"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["StronglyTypeByteString"]
-
-[[rule]]
 name = "strongly-type-time"
 presets = ["strict"]
 category = "correctness"
@@ -2592,12 +2544,6 @@ name = "suppress-warnings-without-explanation"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["SuppressWarningsWithoutExplanation"]
-
-[[rule]]
-name = "swig-memory-leak"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["SwigMemoryLeak"]
 
 [[rule]]
 name = "switch-default"
@@ -2711,12 +2657,6 @@ name = "time-unit-conversion-checker"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["TimeUnitConversionChecker"]
-
-[[rule]]
-name = "time-unit-mismatch"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["TimeUnitMismatch"]
 
 [[rule]]
 name = "traditional-javadoc-to-markdown"
@@ -2853,18 +2793,6 @@ category = "correctness"
 errorprone = ["UnnamedVariable"]
 
 [[rule]]
-name = "unnecessarily-used-value"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnnecessarilyUsedValue"]
-
-[[rule]]
-name = "unnecessarily-visible"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnnecessarilyVisible"]
-
-[[rule]]
 name = "unnecessary-anonymous-class"
 presets = ["strict"]
 category = "correctness"
@@ -2875,12 +2803,6 @@ name = "unnecessary-assignment"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["UnnecessaryAssignment"]
-
-[[rule]]
-name = "unnecessary-async"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnnecessaryAsync"]
 
 [[rule]]
 name = "unnecessary-boxed-assignment"
@@ -2929,12 +2851,6 @@ ruff = ["PLW0108"]
 pylint = ["unnecessary-lambda"]
 
 [[rule]]
-name = "unnecessary-long-to-int-conversion"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnnecessaryLongToIntConversion"]
-
-[[rule]]
 name = "unnecessary-method-reference"
 presets = ["strict"]
 category = "correctness"
@@ -2957,12 +2873,6 @@ name = "unnecessary-semicolon"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["UnnecessarySemicolon"]
-
-[[rule]]
-name = "unnecessary-set-default"
-presets = ["strict"]
-category = "style"
-errorprone = ["UnnecessarySetDefault"]
 
 [[rule]]
 name = "unnecessary-static-import"
@@ -3079,12 +2989,6 @@ name = "value-class-identity"
 errorprone = ["ValueClassIdentity"]
 
 [[rule]]
-name = "var"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["Var"]
-
-[[rule]]
 name = "var-type-name"
 errorprone = ["VarTypeName"]
 
@@ -3099,12 +3003,6 @@ name = "variable-name-same-as-type"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["VariableNameSameAsType"]
-
-[[rule]]
-name = "varifier"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["Varifier"]
 
 [[rule]]
 name = "void-missing-nullable"
