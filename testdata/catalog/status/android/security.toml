@@ -8,7 +8,7 @@ cdk-unencrypted-storage = "not-applicable"
 cdk-wildcard-iam-policy = "not-applicable"
 certificate-revocation-check-disabled = "not-applicable"
 cleartext-transport = "implemented"
-cleartext-url = { status = "planned", issue = "#1085" }
+cleartext-url = "implemented"
 code-injection = "not-applicable"
 constant-gcm-nonce = "not-applicable"
 cookie-broad-scope = "not-applicable"
@@ -27,9 +27,9 @@ exported-receiver = "implemented"
 exported-service = "implemented"
 expression-injection = "not-applicable"
 flask-insecure-config = "not-applicable"
-hard-coded-credential = { status = "planned", issue = "#1085" }
-hard-coded-password = { status = "planned", issue = "#1085" }
-hard-coded-secret = { status = "planned", issue = "#1085" }
+hard-coded-credential = "implemented"
+hard-coded-password = "implemented"
+hard-coded-secret = "implemented"
 hard-coded-security-protocol = "not-applicable"
 hard-coded-ssl-protocols = "not-applicable"
 header-injection = "not-applicable"

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="privacy_url">http://example.com/privacy</string>
+    <string name="terms_url">HTTP://example.org/terms?lang=en</string>
+    <string name="api_base">https://api.example.com</string>
+</resources>

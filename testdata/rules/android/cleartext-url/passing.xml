@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="privacy_url">https://example.com/privacy</string>
+    <string name="emulator_host">http://10.0.2.2:8080/api</string>
+    <string name="local_host">http://localhost:3000</string>
+    <string name="schema">http://www.w3.org/2001/XMLSchema</string>
+    <string name="sentence">Visit http://example.com for more</string>
+    <string name="plain">example.com</string>
+</resources>

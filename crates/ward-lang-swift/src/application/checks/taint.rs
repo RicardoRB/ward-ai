@@ -16,6 +16,9 @@ fn bundled(path: &str) -> Option<String> {
         "taint/swift/ward-server-side-request-forgery.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-swift/resources/taint/swift/ward-server-side-request-forgery.toml")),
         "taint/swift/ward-untrusted-redirect.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-swift/resources/taint/swift/ward-untrusted-redirect.toml")),
         "taint/swift/ward-xpath-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-swift/resources/taint/swift/ward-xpath-injection.toml")),
+        "taint/swift/ward-html-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-swift/resources/taint/swift/ward-html-injection.toml")),
+        "taint/swift/ward-template-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-swift/resources/taint/swift/ward-template-injection.toml")),
+        "taint/swift/ward-xml-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-swift/resources/taint/swift/ward-xml-injection.toml")),
         _ => return None,
     };
     Some(text.to_owned())

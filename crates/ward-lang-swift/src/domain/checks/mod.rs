@@ -23,6 +23,7 @@ pub mod npath;
 pub mod optional_collections;
 pub mod quick;
 pub mod redundant;
+pub mod redundant_self;
 pub mod shadowing;
 pub mod shorthand;
 pub mod scoped;
