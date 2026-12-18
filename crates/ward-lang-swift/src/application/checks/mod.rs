@@ -23,6 +23,7 @@ use ward_analysis_engine::application::rule::{
 
 /// The checks that report the rule's message at each place one finder returns.
 const FINDERS: &[(&str, Find)] = &[
+    ("swift-redundant-self", crate::domain::checks::redundant_self::redundant_self),
     ("swift-discouraged-default-parameter", default_parameters::discouraged_default_parameter),
     ("swift-unneeded-escaping", escaping::unneeded_escaping),
     ("swift-variable-shadowing", shadowing::variable_shadowing),

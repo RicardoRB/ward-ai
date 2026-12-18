@@ -43,6 +43,25 @@
         }
       }
     },
+    "ward:android/cleartext-url": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:android/debuggable-application": {
       "type": "object",
       "additionalProperties": false,
@@ -101,6 +120,63 @@
       }
     },
     "ward:android/exported-service": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:android/hard-coded-credential": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:android/hard-coded-password": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:android/hard-coded-secret": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -51402,6 +51478,25 @@
         }
       }
     },
+    "ward:kotlin/cast-nullable-to-non-nullable-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/cast-to-nullable-type": {
       "type": "object",
       "additionalProperties": false,
@@ -52304,6 +52399,25 @@
       }
     },
     "ward:kotlin/ecb-mode": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/else-case-instead-of-exhaustive-when": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -54837,6 +54951,25 @@
         }
       }
     },
+    "ward:kotlin/multiline-raw-string-indentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/multiple-string-literals": {
       "type": "object",
       "additionalProperties": false,
@@ -55426,7 +55559,45 @@
         }
       }
     },
+    "ward:kotlin/null-check-on-mutable-property": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/nullable-boolean-check": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/nullable-to-string-call": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -57244,6 +57415,25 @@
         }
       }
     },
+    "ward:kotlin/unnecessary-not-null-check": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/unnecessary-not-null-operator": {
       "type": "object",
       "additionalProperties": false,
@@ -57302,6 +57492,25 @@
       }
     },
     "ward:kotlin/unnecessary-parentheses-before-trailing-lambda": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/unnecessary-part-of-binary-expression": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -57873,6 +58082,25 @@
         }
       }
     },
+    "ward:kotlin/use-let": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/use-or-empty": {
       "type": "object",
       "additionalProperties": false,
@@ -58288,6 +58516,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:kotlin/xml-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -104203,6 +104457,32 @@
         }
       }
     },
+    "ward:swift/html-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:swift/ibinspectable-in-extension": {
       "type": "object",
       "additionalProperties": false,
@@ -106695,6 +106975,25 @@
         }
       }
     },
+    "ward:swift/redundant-self": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/redundant-sendable": {
       "type": "object",
       "additionalProperties": false,
@@ -107405,6 +107704,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:swift/template-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -108465,6 +108790,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:swift/xml-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -122762,10 +123113,14 @@
             "enum": [
               "android.allow-backup",
               "android.cleartext-transport",
+              "android.cleartext-url",
               "android.debuggable-application",
               "android.exported-content-provider",
               "android.exported-receiver",
               "android.exported-service",
+              "android.hard-coded-credential",
+              "android.hard-coded-password",
+              "android.hard-coded-secret",
               "android.hardcoded-text",
               "android.missing-content-description",
               "android.unused-resources",
@@ -125366,6 +125721,7 @@
               "kotlin.boolean-property-naming",
               "kotlin.braces-on-when-statements",
               "kotlin.cascading-call-wrapping",
+              "kotlin.cast-nullable-to-non-nullable-type",
               "kotlin.cast-to-nullable-type",
               "kotlin.catch-parameter-name",
               "kotlin.cdk-open-security-group",
@@ -125410,6 +125766,7 @@
               "kotlin.dsa-signature-algorithm",
               "kotlin.duplicate-code",
               "kotlin.ecb-mode",
+              "kotlin.else-case-instead-of-exhaustive-when",
               "kotlin.empty-catch-block",
               "kotlin.empty-class-block",
               "kotlin.empty-default-constructor",
@@ -125533,6 +125890,7 @@
               "kotlin.modifier-order",
               "kotlin.multiline-comment-leading-asterisk-presence",
               "kotlin.multiline-lambda-it-parameter",
+              "kotlin.multiline-raw-string-indentation",
               "kotlin.multiple-string-literals",
               "kotlin.multiple-variable-declarations",
               "kotlin.mutable-exception",
@@ -125561,7 +125919,9 @@
               "kotlin.non-empty-atclause-description",
               "kotlin.nosql-injection",
               "kotlin.not-implemented-declaration",
+              "kotlin.null-check-on-mutable-property",
               "kotlin.nullable-boolean-check",
+              "kotlin.nullable-to-string-call",
               "kotlin.numerical-prefixes-infixes-suffixes-character-case",
               "kotlin.object-extends-throwable",
               "kotlin.object-literal-to-lambda",
@@ -125649,10 +126009,12 @@
               "kotlin.unnecessary-inheritance",
               "kotlin.unnecessary-inner-class",
               "kotlin.unnecessary-let",
+              "kotlin.unnecessary-not-null-check",
               "kotlin.unnecessary-not-null-operator",
               "kotlin.unnecessary-null-check-with-instance-of",
               "kotlin.unnecessary-parentheses",
               "kotlin.unnecessary-parentheses-before-trailing-lambda",
+              "kotlin.unnecessary-part-of-binary-expression",
               "kotlin.unnecessary-safe-call",
               "kotlin.unnecessary-temporary-instantiation",
               "kotlin.unreachable-catch-block",
@@ -125681,6 +126043,7 @@
               "kotlin.use-if-empty-or-if-blank",
               "kotlin.use-if-instead-of-when",
               "kotlin.use-is-null-or-empty",
+              "kotlin.use-let",
               "kotlin.use-or-empty",
               "kotlin.use-require",
               "kotlin.use-require-not-null",
@@ -125703,6 +126066,7 @@
               "kotlin.weak-tls-protocol",
               "kotlin.wrong-equals-type-parameter",
               "kotlin.xml-external-entities",
+              "kotlin.xml-injection",
               "kotlin.xpath-injection",
               "openapi.array-items",
               "openapi.contact-properties",
@@ -128058,6 +128422,7 @@
               "swift.hex-literal-case",
               "swift.hidden-field",
               "swift.hostname-verification-disabled",
+              "swift.html-injection",
               "swift.ibinspectable-in-extension",
               "swift.identical-operands",
               "swift.identifier-name",
@@ -128184,6 +128549,7 @@
               "swift.redundant-objc-attribute",
               "swift.redundant-protocol",
               "swift.redundant-public-accessibility",
+              "swift.redundant-self",
               "swift.redundant-sendable",
               "swift.redundant-set-access-control",
               "swift.redundant-string-enum-value",
@@ -128220,6 +128586,7 @@
               "swift.superfluous-else",
               "swift.switch-case-on-newline",
               "swift.syntactic-sugar",
+              "swift.template-injection",
               "swift.test-case-accessibility",
               "swift.tls-verification-disabled",
               "swift.todo-comment",
@@ -128275,6 +128642,7 @@
               "swift.xct-specific-matcher",
               "swift.xctfail-message",
               "swift.xml-external-entities",
+              "swift.xml-injection",
               "swift.xpath-injection",
               "swift.yoda-condition",
               "typescript.abbreviation-as-word-in-name",
@@ -129001,10 +129369,14 @@
             "enum": [
               "android.allow-backup",
               "android.cleartext-transport",
+              "android.cleartext-url",
               "android.debuggable-application",
               "android.exported-content-provider",
               "android.exported-receiver",
               "android.exported-service",
+              "android.hard-coded-credential",
+              "android.hard-coded-password",
+              "android.hard-coded-secret",
               "android.hardcoded-text",
               "android.missing-content-description",
               "android.unused-resources",
@@ -131605,6 +131977,7 @@
               "kotlin.boolean-property-naming",
               "kotlin.braces-on-when-statements",
               "kotlin.cascading-call-wrapping",
+              "kotlin.cast-nullable-to-non-nullable-type",
               "kotlin.cast-to-nullable-type",
               "kotlin.catch-parameter-name",
               "kotlin.cdk-open-security-group",
@@ -131649,6 +132022,7 @@
               "kotlin.dsa-signature-algorithm",
               "kotlin.duplicate-code",
               "kotlin.ecb-mode",
+              "kotlin.else-case-instead-of-exhaustive-when",
               "kotlin.empty-catch-block",
               "kotlin.empty-class-block",
               "kotlin.empty-default-constructor",
@@ -131772,6 +132146,7 @@
               "kotlin.modifier-order",
               "kotlin.multiline-comment-leading-asterisk-presence",
               "kotlin.multiline-lambda-it-parameter",
+              "kotlin.multiline-raw-string-indentation",
               "kotlin.multiple-string-literals",
               "kotlin.multiple-variable-declarations",
               "kotlin.mutable-exception",
@@ -131800,7 +132175,9 @@
               "kotlin.non-empty-atclause-description",
               "kotlin.nosql-injection",
               "kotlin.not-implemented-declaration",
+              "kotlin.null-check-on-mutable-property",
               "kotlin.nullable-boolean-check",
+              "kotlin.nullable-to-string-call",
               "kotlin.numerical-prefixes-infixes-suffixes-character-case",
               "kotlin.object-extends-throwable",
               "kotlin.object-literal-to-lambda",
@@ -131888,10 +132265,12 @@
               "kotlin.unnecessary-inheritance",
               "kotlin.unnecessary-inner-class",
               "kotlin.unnecessary-let",
+              "kotlin.unnecessary-not-null-check",
               "kotlin.unnecessary-not-null-operator",
               "kotlin.unnecessary-null-check-with-instance-of",
               "kotlin.unnecessary-parentheses",
               "kotlin.unnecessary-parentheses-before-trailing-lambda",
+              "kotlin.unnecessary-part-of-binary-expression",
               "kotlin.unnecessary-safe-call",
               "kotlin.unnecessary-temporary-instantiation",
               "kotlin.unreachable-catch-block",
@@ -131920,6 +132299,7 @@
               "kotlin.use-if-empty-or-if-blank",
               "kotlin.use-if-instead-of-when",
               "kotlin.use-is-null-or-empty",
+              "kotlin.use-let",
               "kotlin.use-or-empty",
               "kotlin.use-require",
               "kotlin.use-require-not-null",
@@ -131942,6 +132322,7 @@
               "kotlin.weak-tls-protocol",
               "kotlin.wrong-equals-type-parameter",
               "kotlin.xml-external-entities",
+              "kotlin.xml-injection",
               "kotlin.xpath-injection",
               "openapi.array-items",
               "openapi.contact-properties",
@@ -134297,6 +134678,7 @@
               "swift.hex-literal-case",
               "swift.hidden-field",
               "swift.hostname-verification-disabled",
+              "swift.html-injection",
               "swift.ibinspectable-in-extension",
               "swift.identical-operands",
               "swift.identifier-name",
@@ -134423,6 +134805,7 @@
               "swift.redundant-objc-attribute",
               "swift.redundant-protocol",
               "swift.redundant-public-accessibility",
+              "swift.redundant-self",
               "swift.redundant-sendable",
               "swift.redundant-set-access-control",
               "swift.redundant-string-enum-value",
@@ -134459,6 +134842,7 @@
               "swift.superfluous-else",
               "swift.switch-case-on-newline",
               "swift.syntactic-sugar",
+              "swift.template-injection",
               "swift.test-case-accessibility",
               "swift.tls-verification-disabled",
               "swift.todo-comment",
@@ -134514,6 +134898,7 @@
               "swift.xct-specific-matcher",
               "swift.xctfail-message",
               "swift.xml-external-entities",
+              "swift.xml-injection",
               "swift.xpath-injection",
               "swift.yoda-condition",
               "typescript.abbreviation-as-word-in-name",
@@ -135261,6 +135646,9 @@
             "cleartext-transport": {
               "$ref": "#/$defs/ward:android~1cleartext-transport"
             },
+            "cleartext-url": {
+              "$ref": "#/$defs/ward:android~1cleartext-url"
+            },
             "debuggable-application": {
               "$ref": "#/$defs/ward:android~1debuggable-application"
             },
@@ -135272,6 +135660,15 @@
             },
             "exported-service": {
               "$ref": "#/$defs/ward:android~1exported-service"
+            },
+            "hard-coded-credential": {
+              "$ref": "#/$defs/ward:android~1hard-coded-credential"
+            },
+            "hard-coded-password": {
+              "$ref": "#/$defs/ward:android~1hard-coded-password"
+            },
+            "hard-coded-secret": {
+              "$ref": "#/$defs/ward:android~1hard-coded-secret"
             },
             "hardcoded-text": {
               "$ref": "#/$defs/ward:android~1hardcoded-text"
@@ -143097,6 +143494,9 @@
             "cascading-call-wrapping": {
               "$ref": "#/$defs/ward:kotlin~1cascading-call-wrapping"
             },
+            "cast-nullable-to-non-nullable-type": {
+              "$ref": "#/$defs/ward:kotlin~1cast-nullable-to-non-nullable-type"
+            },
             "cast-to-nullable-type": {
               "$ref": "#/$defs/ward:kotlin~1cast-to-nullable-type"
             },
@@ -143228,6 +143628,9 @@
             },
             "ecb-mode": {
               "$ref": "#/$defs/ward:kotlin~1ecb-mode"
+            },
+            "else-case-instead-of-exhaustive-when": {
+              "$ref": "#/$defs/ward:kotlin~1else-case-instead-of-exhaustive-when"
             },
             "empty-catch-block": {
               "$ref": "#/$defs/ward:kotlin~1empty-catch-block"
@@ -143598,6 +144001,9 @@
             "multiline-lambda-it-parameter": {
               "$ref": "#/$defs/ward:kotlin~1multiline-lambda-it-parameter"
             },
+            "multiline-raw-string-indentation": {
+              "$ref": "#/$defs/ward:kotlin~1multiline-raw-string-indentation"
+            },
             "multiple-string-literals": {
               "$ref": "#/$defs/ward:kotlin~1multiple-string-literals"
             },
@@ -143682,8 +144088,14 @@
             "not-implemented-declaration": {
               "$ref": "#/$defs/ward:kotlin~1not-implemented-declaration"
             },
+            "null-check-on-mutable-property": {
+              "$ref": "#/$defs/ward:kotlin~1null-check-on-mutable-property"
+            },
             "nullable-boolean-check": {
               "$ref": "#/$defs/ward:kotlin~1nullable-boolean-check"
+            },
+            "nullable-to-string-call": {
+              "$ref": "#/$defs/ward:kotlin~1nullable-to-string-call"
             },
             "numerical-prefixes-infixes-suffixes-character-case": {
               "$ref": "#/$defs/ward:kotlin~1numerical-prefixes-infixes-suffixes-character-case"
@@ -143946,6 +144358,9 @@
             "unnecessary-let": {
               "$ref": "#/$defs/ward:kotlin~1unnecessary-let"
             },
+            "unnecessary-not-null-check": {
+              "$ref": "#/$defs/ward:kotlin~1unnecessary-not-null-check"
+            },
             "unnecessary-not-null-operator": {
               "$ref": "#/$defs/ward:kotlin~1unnecessary-not-null-operator"
             },
@@ -143957,6 +144372,9 @@
             },
             "unnecessary-parentheses-before-trailing-lambda": {
               "$ref": "#/$defs/ward:kotlin~1unnecessary-parentheses-before-trailing-lambda"
+            },
+            "unnecessary-part-of-binary-expression": {
+              "$ref": "#/$defs/ward:kotlin~1unnecessary-part-of-binary-expression"
             },
             "unnecessary-safe-call": {
               "$ref": "#/$defs/ward:kotlin~1unnecessary-safe-call"
@@ -144042,6 +144460,9 @@
             "use-is-null-or-empty": {
               "$ref": "#/$defs/ward:kotlin~1use-is-null-or-empty"
             },
+            "use-let": {
+              "$ref": "#/$defs/ward:kotlin~1use-let"
+            },
             "use-or-empty": {
               "$ref": "#/$defs/ward:kotlin~1use-or-empty"
             },
@@ -144107,6 +144528,9 @@
             },
             "xml-external-entities": {
               "$ref": "#/$defs/ward:kotlin~1xml-external-entities"
+            },
+            "xml-injection": {
+              "$ref": "#/$defs/ward:kotlin~1xml-injection"
             },
             "xpath-injection": {
               "$ref": "#/$defs/ward:kotlin~1xpath-injection"
@@ -151203,6 +151627,9 @@
             "hostname-verification-disabled": {
               "$ref": "#/$defs/ward:swift~1hostname-verification-disabled"
             },
+            "html-injection": {
+              "$ref": "#/$defs/ward:swift~1html-injection"
+            },
             "ibinspectable-in-extension": {
               "$ref": "#/$defs/ward:swift~1ibinspectable-in-extension"
             },
@@ -151581,6 +152008,9 @@
             "redundant-public-accessibility": {
               "$ref": "#/$defs/ward:swift~1redundant-public-accessibility"
             },
+            "redundant-self": {
+              "$ref": "#/$defs/ward:swift~1redundant-self"
+            },
             "redundant-sendable": {
               "$ref": "#/$defs/ward:swift~1redundant-sendable"
             },
@@ -151688,6 +152118,9 @@
             },
             "syntactic-sugar": {
               "$ref": "#/$defs/ward:swift~1syntactic-sugar"
+            },
+            "template-injection": {
+              "$ref": "#/$defs/ward:swift~1template-injection"
             },
             "test-case-accessibility": {
               "$ref": "#/$defs/ward:swift~1test-case-accessibility"
@@ -151853,6 +152286,9 @@
             },
             "xml-external-entities": {
               "$ref": "#/$defs/ward:swift~1xml-external-entities"
+            },
+            "xml-injection": {
+              "$ref": "#/$defs/ward:swift~1xml-injection"
             },
             "xpath-injection": {
               "$ref": "#/$defs/ward:swift~1xpath-injection"

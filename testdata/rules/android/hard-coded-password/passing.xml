@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="password">Password</string>
+    <string name="password_hint">Enter your password</string>
+    <string name="password_ref">@string/password</string>
+    <string name="password_format">%1$s123</string>
+    <string name="password_short">ab1</string>
+    <string name="passwords_title">Saved passwords1</string>
+    <string name="app_name">Hunter2022</string>
+</resources>

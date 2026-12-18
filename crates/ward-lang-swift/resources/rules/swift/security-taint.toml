@@ -151,3 +151,48 @@ min-confidence = "proven"
 specs = ["taint/swift/sources.toml", "taint/swift/ward-xpath-injection.toml"]
 message = "untrusted data from {source} is part of the query that {sink} evaluates; pass values apart from the query text"
 '''
+
+[[rules]]
+id = "ward:swift/xml-injection"
+language = "swift"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/swift/sources.toml", "taint/swift/ward-xml-injection.toml"]
+message = "untrusted data from {source} is part of the XML text that {sink} parses, so it can add elements of its own; add values with XMLElement(name:stringValue:) instead"
+'''
+
+[[rules]]
+id = "ward:swift/html-injection"
+language = "swift"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/swift/sources.toml", "taint/swift/ward-html-injection.toml"]
+message = "untrusted data from {source} is part of the HTML that {sink} renders, so it can add markup and script; escape it for HTML first"
+'''
+
+[[rules]]
+id = "ward:swift/template-injection"
+language = "swift"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/swift/sources.toml", "taint/swift/ward-template-injection.toml"]
+message = "untrusted data from {source} is compiled as a template by {sink}; load a fixed template and pass the data as context"
+'''

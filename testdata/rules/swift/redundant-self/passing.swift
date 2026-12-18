@@ -1,0 +1,34 @@
+final class Counter {
+  var count = 0
+  var name = ""
+
+  init(count: Int) {
+    self.count = count
+  }
+
+  func rename(_ name: String) {
+    self.name = name
+  }
+
+  func later() {
+    queue.async {
+      self.count += 1
+    }
+  }
+
+  func shadowed() {
+    let count = 3
+    print(count + self.count)
+  }
+
+  func plain() -> Int {
+    count + 1
+  }
+}
+
+struct Limits {
+    static let limit = 3
+    func capped(_ value: Int) -> Bool {
+        return value < Self.limit
+    }
+}
