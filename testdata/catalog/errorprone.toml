@@ -449,12 +449,6 @@ name = "collection-to-array-safe-parameter"
 errorprone = ["CollectionToArraySafeParameter"]
 
 [[rule]]
-name = "collector-should-not-use-state"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["CollectorShouldNotUseState"]
-
-[[rule]]
 name = "comparable-and-comparator"
 presets = ["strict"]
 category = "correctness"
@@ -549,12 +543,6 @@ errorprone = ["DeadThread"]
 [[rule]]
 name = "deduplicate-constants"
 errorprone = ["DeduplicateConstants"]
-
-[[rule]]
-name = "deeply-nested"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["DeeplyNested"]
 
 [[rule]]
 name = "default-charset"
@@ -713,12 +701,6 @@ name = "equals-get-class"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["EqualsGetClass"]
-
-[[rule]]
-name = "equals-incompatible-type"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["EqualsIncompatibleType"]
 
 [[rule]]
 name = "equals-missing-nullable"
@@ -1099,12 +1081,6 @@ category = "style"
 errorprone = ["ImmutableSetForContains"]
 
 [[rule]]
-name = "implement-assertion-with-chaining"
-presets = ["strict"]
-category = "style"
-errorprone = ["ImplementAssertionWithChaining"]
-
-[[rule]]
 name = "impossible-null-comparison"
 errorprone = ["ImpossibleNullComparison"]
 
@@ -1253,12 +1229,6 @@ category = "correctness"
 errorprone = ["IntLiteralCast"]
 
 [[rule]]
-name = "int-long-math"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["IntLongMath"]
-
-[[rule]]
 name = "interface-with-only-statics"
 presets = ["strict"]
 category = "correctness"
@@ -1303,12 +1273,6 @@ errorprone = ["InvalidParam"]
 [[rule]]
 name = "invalid-pattern-syntax"
 errorprone = ["InvalidPatternSyntax"]
-
-[[rule]]
-name = "invalid-snippet"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["InvalidSnippet"]
 
 [[rule]]
 name = "invalid-throws"
