@@ -11,6 +11,7 @@ mod options_apply;
 mod preset;
 mod project_files;
 mod result;
+pub mod target_version;
 
 pub use capability::RuleCapability;
 pub use compiled::{CompiledRule, RuleMatcher};

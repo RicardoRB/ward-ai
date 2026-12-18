@@ -2529,26 +2529,6 @@ ward:java/parameter-count | commons-lang/src/test/java/org/apache/commons/lang3/
 ward:java/parameter-name | commons-lang/src/main/java/org/apache/commons/lang3/time/ImmutableTimeZone.java:143 | tp | a parameter name that starts with a capital letter
 ward:java/parameter-name | commons-lang/src/test/java/org/apache/commons/lang3/builder/ReflectionToStringBuilderIncludeTest.java:222 | tp | a parameter name that starts with a capital letter
 ward:java/parameter-name | spring-data-examples/elasticsearch/reactive/src/main/java/example/springdata/elasticsearch/conference/ConferenceRepository.java:26 | un | needs more of the class or the project conventions than was read
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/CharSequenceUtils.java:195 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/CharSequenceUtils.java:329 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/builder/EqualsBuilder.java:880 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/builder/HashCodeBuilder.java:932 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/builder/HashCodeBuilder.java:936 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/builder/ToStringStyle.java:1836 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/mutable/MutableInt.java:182 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/reflect/TypeUtils.java:1234 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/reflect/TypeUtils.java:1730 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/reflect/TypeUtils.java:512 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/reflect/TypeUtils.java:518 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/reflect/TypeUtils.java:551 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/reflect/TypeUtils.java:908 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/text/StrBuilder.java:480 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/time/DateUtils.java:1209 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:1366 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/main/java/org/apache/commons/lang3/tuple/Pair.java:176 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/test/java/org/apache/commons/lang3/builder/EqualsBuilderTest.java:1294 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/test/java/org/apache/commons/lang3/builder/EqualsBuilderTest.java:57 | tp | the value is cast right after the instanceof test
-ward:java/pattern-matching-instanceof | commons-lang/src/test/java/org/apache/commons/lang3/builder/EqualsBuilderTest.java:98 | tp | the value is cast right after the instanceof test
 ward:java/permissive-cors | eladmin/eladmin-system/src/main/java/me/zhengjie/config/ConfigurerAdapter.java:57 | tp | every origin pattern is allowed together with credentials
 ward:java/permissive-cors | mall/mall-admin/src/main/java/com/macro/mall/config/GlobalCorsConfig.java:23 | tp | every origin pattern is allowed
 ward:java/permissive-cors | mall/mall-portal/src/main/java/com/macro/mall/portal/config/GlobalCorsConfig.java:23 | tp | every origin pattern is allowed
@@ -2985,7 +2965,6 @@ ward:java/static-variable-name | spring-data-examples/web/projection/src/main/ja
 ward:java/stcal-static-simple-date-format-instance | spring-data-examples/elasticsearch/example/src/test/java/example/springdata/elasticsearch/conference/ElasticsearchOperationsTest.java:53 | tp | the line is a real instance of what the rule names
 ward:java/stcal-static-simple-date-format-instance | spring-data-examples/elasticsearch/reactive/src/test/java/example/springdata/elasticsearch/conference/ReactiveElasticsearchOperationsTest.java:53 | tp | the line is a real instance of what the rule names
 ward:java/stcal-static-simple-date-format-instance | spring-data-examples/elasticsearch/reactive/src/test/java/example/springdata/elasticsearch/conference/ReactiveElasticsearchRepositoryTest.java:49 | tp | the line is a real instance of what the rule names
-ward:java/string-concat-to-text-block | commons-lang/src/test/java/org/apache/commons/lang3/exception/ExceptionUtilsTest.java:538 | tp | string literals that each end a line are joined with plus
 ward:java/string-concat-to-text-block | spring-data-examples/cassandra/util/src/main/java/example/springdata/cassandra/util/CassandraExtension.java:84 | tp | string literals that each end a line are joined with plus
 ward:java/summary-javadoc | commons-lang/src/main/java/org/apache/commons/lang3/function/FailableIntFunction.java:32 | tp | the Javadoc has no summary sentence, or the sentence does not end
 ward:java/summary-javadoc | commons-lang/src/main/java/org/apache/commons/lang3/math/NumberUtils.java:51 | tp | the first sentence of the Javadoc is missing or does not end properly
@@ -3425,26 +3404,18 @@ ward:java/unused-anonymous-class | commons-lang/src/test/java/org/apache/commons
 ward:java/unused-anonymous-class | commons-lang/src/test/java/org/apache/commons/lang3/FunctionsTest.java:959 | tp | an anonymous class instance is created and dropped
 ward:java/unused-anonymous-class | commons-lang/src/test/java/org/apache/commons/lang3/FunctionsTest.java:974 | tp | an anonymous class instance is created and dropped
 ward:java/unused-anonymous-class | commons-lang/src/test/java/org/apache/commons/lang3/FunctionsTest.java:989 | tp | an anonymous class instance is created and dropped
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/EnumUtils.java:247 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/SystemProperties.java:3938 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/concurrent/BackgroundInitializer.java:348 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/concurrent/Memoizer.java:149 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/math/NumberUtils.java:111 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/math/NumberUtils.java:475 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/math/NumberUtils.java:504 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/reflect/FieldUtils.java:135 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/text/translate/NumericEntityUnescaper.java:145 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/ThreadUtilsTest.java:80 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/TimedSemaphoreTest.java:883 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/math/NumberUtilsTest.java:127 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java:80 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/util/FluentBitSetTest.java:1443 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/util/FluentBitSetTest.java:1450 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/util/FluentBitSetTest.java:1641 | tp | the catch parameter is never used
-ward:java/unused-catch-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/util/FluentBitSetTest.java:756 | tp | the catch parameter is never used
 ward:java/unused-catch-parameter-should-be-unnamed | spring-data-examples/couchbase/transactions/src/main/java/com/example/demo/CmdRunner.java:42 | tp | the catch parameter is never used
 ward:java/unused-catch-parameter-should-be-unnamed | spring-data-examples/mongodb/transactions/src/test/java/example/springdata/mongodb/imperative/TransitionServiceTests.java:106 | tp | the catch parameter is never used
 ward:java/unused-catch-parameter-should-be-unnamed | spring-data-examples/redis/util/src/main/java/example/springdata/redis/test/condition/RedisDetector.java:35 | tp | the catch parameter is never used
+ward:java/unused-catch-parameter-should-be-unnamed | spring-data-examples/cassandra/util/src/main/java/example/springdata/cassandra/util/CassandraServer.java:74 | tp | the catch parameter is never read
+ward:java/unused-catch-parameter-should-be-unnamed | spring-data-examples/couchbase/transactions/src/main/java/com/example/demo/CmdRunner.java:45 | tp | the catch parameter is never read
+ward:java/unused-catch-parameter-should-be-unnamed | spring-data-examples/rest/security/src/test/java/example/springdata/rest/security/MethodLevelSecurityTests.java:52 | tp | the catch parameter is never read
+ward:java/unused-catch-parameter-should-be-unnamed | spring-data-examples/rest/security/src/test/java/example/springdata/rest/security/MethodLevelSecurityTests.java:59 | tp | the catch parameter is never read
+ward:java/unused-catch-parameter-should-be-unnamed | spring-data-examples/rest/security/src/test/java/example/springdata/rest/security/MethodLevelSecurityTests.java:66 | tp | the catch parameter is never read
+ward:java/unused-catch-parameter-should-be-unnamed | spring-data-examples/rest/security/src/test/java/example/springdata/rest/security/MethodLevelSecurityTests.java:81 | tp | the catch parameter is never read
+ward:java/unused-catch-parameter-should-be-unnamed | spring-data-examples/rest/security/src/test/java/example/springdata/rest/security/MethodLevelSecurityTests.java:87 | tp | the catch parameter is never read
+ward:java/unused-catch-parameter-should-be-unnamed | spring-data-examples/web/example/src/main/java/example/users/web/UserController.java:149 | tp | the catch parameter is never read
+ward:java/unused-catch-parameter-should-be-unnamed | spring-data-examples/web/querydsl/src/main/java/example/users/UserInitializer.java:89 | tp | the catch parameter is never read
 ward:java/unused-formal-parameter | commons-lang/src/test/java/org/apache/commons/lang3/SerializationUtilsTest.java:52 | tp | the parameter is never used in the method body
 ward:java/unused-formal-parameter | commons-lang/src/test/java/org/apache/commons/lang3/builder/CompareToBuilderTest.java:169 | tp | the parameter is not used in the body
 ward:java/unused-formal-parameter | commons-lang/src/test/java/org/apache/commons/lang3/reflect/MethodUtilsTest.java:469 | tp | the parameter is never used in the method body
@@ -3476,26 +3447,26 @@ ward:java/unused-import | spring-data-examples/mongodb/reactive/src/main/java/ex
 ward:java/unused-import | spring-data-examples/r2dbc/example/src/test/java/example/springdata/r2dbc/basics/TransactionalServiceIntegrationTests.java:23 | tp | the imported name is not used in the file
 ward:java/unused-import | spring-data-examples/redis/reactive/src/test/java/example/springdata/redis/EmailAddress.java:18 | tp | the imported name is not used in the file
 ward:java/unused-import | spring-data-examples/redis/reactive/src/test/java/example/springdata/redis/EmailAddress.java:19 | tp | the imported name is not used in the file
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/function/FailableDoubleConsumer.java:34 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/function/FailableDoubleToLongFunction.java:33 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/function/FailableLongFunction.java:34 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/function/FailableLongPredicate.java:34 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/function/FailableLongUnaryOperator.java:33 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/function/FailableToDoubleBiFunction.java:35 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/main/java/org/apache/commons/lang3/time/AbstractFormatCache.java:113 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/AnnotationUtilsTest.java:580 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/MultiBackgroundInitializerSupplierTest.java:85 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableByteConsumerTest.java:69 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableConsumerTest.java:90 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableDoublePredicateTest.java:39 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableDoublePredicateTest.java:80 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableIntConsumerTest.java:80 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableLongFunctionTest.java:44 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableLongPredicateTest.java:44 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableTest.java:1401 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableTest.java:2608 | tp | the lambda parameter is never used
-ward:java/unused-lambda-parameter-should-be-unnamed | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableToDoubleBiFunctionTest.java:43 | tp | the lambda parameter is never used
 ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/jpa/envers/src/test/java/example/springdata/jpa/envers/EnversIntegrationTests.java:82 | tp | the lambda parameter is never used
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/cassandra/reactive/src/test/java/example/springdata/cassandra/people/ReactiveCassandraTemplateIntegrationTest.java:69 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/cassandra/vector-search/src/test/java/example/springdata/vector/CassandraDBConfiguration.java:45 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/jdbc/aot-optimization/src/main/java/example/springdata/aot/AotJdbcApp.java:44 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/jdbc/aot-optimization/src/main/java/example/springdata/aot/CategoryConfiguration.java:55 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/jdbc/basics/src/main/java/example/springdata/jdbc/basics/simpleentity/CategoryConfiguration.java:58 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/jdbc/howto/schema-generation/src/test/java/example/springdata/jdbc/howto/caching/SchemaGenerationTest.java:78 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/jpa/multitenant/partition/src/test/java/example/springdata/jpa/hibernatemultitenant/partition/ApplicationTests.java:91 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/jpa/multitenant/schema/src/test/java/example/springdata/jpa/hibernatemultitenant/schema/ApplicationTests.java:41 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/jpa/query-by-example/src/test/java/example/springdata/jpa/querybyexample/UserRepositoryIntegrationTests.java:133 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/mongodb/example/src/main/java/example/springdata/mongodb/immutable/ApplicationConfiguration.java:44 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/mongodb/example/src/main/java/example/springdata/mongodb/immutable/ApplicationConfiguration.java:63 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/mongodb/query-by-example/src/test/java/example/springdata/mongodb/querybyexample/MongoOperationsIntegrationTests.java:155 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/mongodb/reactive/src/test/java/example/springdata/mongodb/people/ReactiveMongoTemplateIntegrationTest.java:84 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/redis/pubsub/src/test/java/example/springdata/redis/PubSubVirtualThreadsTests.java:60 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/redis/reactive/src/test/java/example/springdata/redis/commands/KeyCommandsTests.java:96 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/redis/reactive/src/test/java/example/springdata/redis/commands/KeyCommandsTests.java:98 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/redis/util/src/main/java/example/springdata/redis/test/condition/EnabledOnCommandCondition.java:61 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/web/example/src/main/java/example/users/UserManagement.java:57 | tp | the lambda parameter is never read in its body
+ward:java/unused-lambda-parameter-should-be-unnamed | spring-data-examples/web/example/src/main/java/example/users/web/UserController.java:147 | tp | the lambda parameter is never read in its body
 ward:java/unused-local-variable | commons-lang/src/test/java/org/apache/commons/lang3/SerializationUtilsTest.java:201 | tp | the local is assigned and never read
 ward:java/unused-local-variable | commons-lang/src/test/java/org/apache/commons/lang3/StringUtilsAbbreviateTest.java:278 | tp | the only other mention of the local is in a comment
 ward:java/unused-local-variable | commons-lang/src/test/java/org/apache/commons/lang3/StringUtilsAbbreviateTest.java:287 | tp | the local variable is assigned and never read
@@ -3569,26 +3540,6 @@ ward:java/urf-unread-field | spring-data-examples/mongodb/example/src/test/java/
 ward:java/urf-unread-field | spring-data-examples/mongodb/query-by-example/src/test/java/example/springdata/mongodb/querybyexample/UserRepositoryIntegrationTests.java:61 | tp | the private field is written and never read
 ward:java/use-diamond-operator | spring-data-examples/web/querydsl/src/main/java/example/users/UserInitializer.java:103 | tp | the line is a real instance of what the rule names
 ward:java/use-diamond-operator | spring-data-examples/web/querydsl/src/main/java/example/users/UserInitializer.java:70 | tp | the type arguments can be inferred
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/Conversion.java:1015 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/Conversion.java:621 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/JavaVersion.java:237 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/RandomStringUtils.java:419 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/StringUtils.java:1441 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/StringUtils.java:6231 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/event/EventUtils.java:83 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/text/ExtendedMessageFormat.java:396 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/time/DateUtils.java:1088 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/time/DateUtils.java:1308 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/time/DateUtils.java:1350 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/time/DurationFormatUtils.java:652 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/time/DurationUtils.java:206 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDateParser.java:232 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDateParser.java:622 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDateParser.java:759 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:1521 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:279 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/main/java/org/apache/commons/lang3/time/StopWatch.java:396 | tp | the switch can be written with arrows
-ward:java/use-enhanced-switch | commons-lang/src/test/java/org/apache/commons/lang3/CharSequenceUtilsBenchmark.java:182 | tp | the switch can be written with arrows
 ward:java/use-explicit-types | spring-data-examples/cassandra/example/src/main/java/example/springdata/cassandra/auditing/BasicConfiguration.java:60 | tp | the line is a real instance of what the rule names
 ward:java/use-explicit-types | spring-data-examples/cassandra/example/src/test/java/example/springdata/cassandra/auditing/AuditedPersonRepositoryTests.java:53 | tp | the line is a real instance of what the rule names
 ward:java/use-explicit-types | spring-data-examples/cassandra/example/src/test/java/example/springdata/cassandra/basic/CassandraOperationsIntegrationTests.java:107 | tp | the line is a real instance of what the rule names
@@ -4644,13 +4595,6 @@ ward:java/parameter-assignment | jsoup/src/main/java/org/jsoup/helper/DataUtil.j
 ward:java/parameter-assignment | jsoup/src/main/java/org/jsoup/helper/DataUtil.java:386 | tp | parameter cs of validateCharset is reassigned
 ward:java/parameter-assignment | jsoup/src/main/java/org/jsoup/nodes/Node.java:163 | tp | parameter attributeKey of attr is reassigned
 ward:java/path-injection | jsoup/src/test/java11/org/jsoup/integration/MultiReleaseJarIT.java:23 | tp | system property value flows into Paths.get, though only a build-supplied test path
-ward:java/pattern-matching-instanceof | jsoup/src/main/java/org/jsoup/helper/HttpConnection.java:1350 | tp | req.body is cast to String right after the instanceof test
-ward:java/pattern-matching-instanceof | jsoup/src/main/java/org/jsoup/helper/W3CDom.java:373 | tp | source is cast to Element on the next line after instanceof
-ward:java/pattern-matching-instanceof | jsoup/src/main/java/org/jsoup/nodes/Element.java:1273 | tp | node cast to Element in the same statement as the instanceof
-ward:java/pattern-matching-instanceof | jsoup/src/main/java/org/jsoup/nodes/Element.java:1681 | tp | child cast to TextNode in first statement of the branch
-ward:java/pattern-matching-instanceof | jsoup/src/main/java/org/jsoup/nodes/Element.java:1739 | tp | node cast to TextNode in first statement of the branch
-ward:java/pattern-matching-instanceof | jsoup/src/main/java/org/jsoup/nodes/Element.java:1768 | tp | childNode cast to CDataNode after only comments in the branch
-ward:java/pattern-matching-instanceof | jsoup/src/main/java/org/jsoup/nodes/LeafNode.java:54 | tp | value cast to Attributes in the same return after instanceof
 ward:java/pi-do-not-reuse-public-identifiers-class-names | jsoup/src/main/java/org/jsoup/parser/Token.java:468 | tp | nested class Character reuses the java.lang.Character name
 ward:java/pi-do-not-reuse-public-identifiers-class-names | jsoup/src/main/java/org/jsoup/select/Evaluator.java:254 | tp | nested class Class reuses the java.lang.Class name
 ward:java/pi-do-not-reuse-public-identifiers-field-names | jsoup/src/main/java/org/jsoup/parser/Tag.java:24 | tp | field named Void reuses the java.lang.Void class name
@@ -4777,24 +4721,6 @@ ward:java/static-variable-name | jsoup/src/test/java/org/jsoup/integration/TestA
 ward:java/static-variable-name | jsoup/src/test/java/org/jsoup/integration/TestAuth.java:18 | tp | private static volatile (not final) ProxyPassword starts with an uppercase letter
 ward:java/static-variable-name | jsoup/src/test/java/org/jsoup/parser/PositionTest.java:34 | tp | non-final static Parser TrackingHtmlParser starts with an uppercase letter
 ward:java/static-variable-name | jsoup/src/test/java/org/jsoup/parser/PositionTest.java:35 | tp | non-final static Parser TrackingXmlParser starts with an uppercase letter
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/nodes/CommentTest.java:48 | tp | expected html built from four plain literals joined with + each ending in a newline
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/nodes/DocumentTest.java:176 | tp | expected xml document is a plain chain of newline-ended literals
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/nodes/DocumentTest.java:373 | tp | two plain literals, the xml declaration ends in a newline
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/nodes/ElementTest.java:3315 | tp | CDATA script text in three literals joined with + each line ending in a newline
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/nodes/ElementTest.java:3360 | tp | table markup input built from newline-ended literals
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/nodes/ElementTest.java:742 | tp | expected span and div output as newline-ended literals joined with +
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/nodes/FormElementTest.java:149 | tp | html form input built from newline-ended literals, no variables
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/nodes/FormElementTest.java:194 | tp | html form input built from newline-ended literals, no variables
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/parser/HtmlParserTest.java:1429 | tp | doctype and paragraph markup as newline-ended literals
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/parser/HtmlParserTest.java:1579 | tp | doctype split over literals ending in a CRLF escape, still pure literals a text block can hold
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/parser/HtmlParserTest.java:1770 | tp | body and table markup as newline-ended literals
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/parser/HtmlParserTest.java:1887 | tp | script and div fragment as newline-ended literals
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/parser/HtmlTreeBuilderStateTest.java:110 | tp | expected pretty-printed html as newline-ended literals
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/parser/XmlTreeBuilderTest.java:431 | tp | xml with doctype subset as newline-ended literals
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/parser/XmlTreeBuilderTest.java:563 | tp | expected html output as newline-ended literals
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/parser/XmlTreeBuilderTest.java:636 | tp | xml document as newline-ended literals
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/safety/CleanerTest.java:590 | tp | expected svg output as newline-ended literals
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/select/WebDomQueryTest.java:585 | tp | two div literals joined with + at the line start, the first ends in a newline
 ward:java/summary-javadoc | jsoup/src/main/java/org/jsoup/Connection.java:872 | tp | Javadoc of postDataCharset has a first sentence with no ending period
 ward:java/summary-javadoc | jsoup/src/main/java/org/jsoup/parser/ParseErrorList.java:21 | tp | constructor Javadoc first sentence has no ending period
 ward:java/summary-javadoc | jsoup/src/test/java/org/jsoup/integration/netty/NettyProxyServer.java:101 | tp | bind Javadoc first sentence has no ending period
@@ -4904,10 +4830,6 @@ ward:java/unnecessary-warning-suppression | jsoup/src/test/java11/org/jsoup/help
 ward:java/unused-assignment | jsoup/src/test/java/org/jsoup/integration/FuzzFixesTest.java:78 | tp | doc is reassigned on the last statement and never read afterwards
 ward:java/unused-assignment | jsoup/src/test/java/org/jsoup/nodes/ElementTest.java:3483 | tp | the new StringBuilder stored in seen is never read after the reset
 ward:java/unused-assignment | jsoup/src/test/java/org/jsoup/nodes/LeafNodeTest.java:32 | tp | the select result stored in els is never read again
-ward:java/unused-catch-parameter-should-be-unnamed | jsoup/src/main/java/org/jsoup/helper/AuthenticationHandler.java:24 | tp | catch parameter e of ClassNotFoundException is not used in the handler body
-ward:java/unused-catch-parameter-should-be-unnamed | jsoup/src/main/java/org/jsoup/helper/Re2jRegex.java:22 | tp | multi-catch parameter e is not used in the handler body
-ward:java/unused-catch-parameter-should-be-unnamed | jsoup/src/test/java/org/jsoup/integration/ConnectTest.java:145 | tp | catch parameter e of IOException has an empty handler body
-ward:java/unused-catch-parameter-should-be-unnamed | jsoup/src/test/java/org/jsoup/nodes/ElementTest.java:1327 | tp | catch parameter e of IndexOutOfBoundsException has an empty handler body
 ward:java/unused-import | jsoup/src/main/java/org/jsoup/helper/Regex.java:5 | tp | InvocationTargetException appears only in its import line in this file
 ward:java/unused-import | jsoup/src/main/java/org/jsoup/nodes/Node.java:11 | tp | IOException is only named in plain javadoc text and never in code or a link
 ward:java/unused-import | jsoup/src/test/java/org/jsoup/integration/ParseTest.java:9 | tp | Elements appears only in its import line
@@ -4916,9 +4838,6 @@ ward:java/unused-import | jsoup/src/test/java/org/jsoup/internal/ReaderTest.java
 ward:java/unused-import | jsoup/src/test/java/org/jsoup/internal/ReaderTest.java:4 | tp | Document appears only in its import line
 ward:java/unused-import | jsoup/src/test/java/org/jsoup/nodes/DocumentTest.java:12 | tp | the Disabled annotation is imported but never used (only method names contain Disabled)
 ward:java/unused-import | jsoup/src/test/java/org/jsoup/select/SelectorIT.java:6 | tp | StreamParser appears only in its import line
-ward:java/unused-lambda-parameter-should-be-unnamed | jsoup/src/main/java/org/jsoup/helper/UrlConnectionExecutor.java:125 | tp | lambda parameter k of computeIfAbsent is not used in the body
-ward:java/unused-lambda-parameter-should-be-unnamed | jsoup/src/test/java/org/jsoup/select/TraversorTest.java:188 | tp | neither node nor depth is used in the lambda body
-ward:java/unused-lambda-parameter-should-be-unnamed | jsoup/src/test/java11/org/jsoup/helper/HttpClientExecutorTest.java:122 | tp | lambda parameter context is not used in the body that returns null
 ward:java/unused-local-variable | jsoup/src/test/java/org/jsoup/integration/ConnectTest.java:1218 | tp | local password is assigned and never read
 ward:java/unused-local-variable | jsoup/src/test/java/org/jsoup/integration/ConnectTest.java:490 | tp | local doc is assigned and never read in the lambda
 ward:java/unused-local-variable | jsoup/src/test/java/org/jsoup/integration/ConnectTest.java:491 | tp | local body is assigned and never read in the lambda
@@ -4950,19 +4869,6 @@ ward:java/use-diamond-operator | jsoup/src/test/java/org/jsoup/integration/netty
 ward:java/use-diamond-operator | jsoup/src/test/java/org/jsoup/integration/netty/TestRequest.java:187 | tp | ArrayList of TestPart is created with explicit type argument on a typed local
 ward:java/use-diamond-operator | jsoup/src/test/java/org/jsoup/integration/netty/TestRequest.java:214 | tp | LinkedHashMap is created with explicit type arguments on a typed local
 ward:java/use-diamond-operator | jsoup/src/test/java/org/jsoup/integration/netty/TestRequest.java:250 | tp | ArrayList of Cookie is created with explicit type argument on a typed local
-ward:java/use-enhanced-switch | jsoup/src/main/java/org/jsoup/parser/HtmlTreeBuilder.java:107 | tp | colon switch on contextName whose three groups all end in break and convert to arrows
-ward:java/use-enhanced-switch | jsoup/src/main/java/org/jsoup/parser/HtmlTreeBuilder.java:159 | tp | one stacked-label group ending in return converts to a single arrow rule
-ward:java/use-enhanced-switch | jsoup/src/main/java/org/jsoup/parser/HtmlTreeBuilderState.java:1151 | tp | inner switch on normalName whose groups end in return or break
-ward:java/use-enhanced-switch | jsoup/src/main/java/org/jsoup/parser/TokeniserState.java:126 | tp | switch on r.current with groups ending in break and a default
-ward:java/use-enhanced-switch | jsoup/src/main/java/org/jsoup/parser/TokeniserState.java:1428 | tp | switch on c with groups ending in break and a default
-ward:java/use-enhanced-switch | jsoup/src/main/java/org/jsoup/parser/TokeniserState.java:1542 | tp | switch on c with stacked whitespace labels and groups ending in break
-ward:java/use-enhanced-switch | jsoup/src/main/java/org/jsoup/parser/TokeniserState.java:1649 | tp | switch on c with groups ending in break and a default
-ward:java/use-enhanced-switch | jsoup/src/main/java/org/jsoup/parser/TokeniserState.java:300 | tp | switch on r.current with groups ending in break and a default
-ward:java/use-enhanced-switch | jsoup/src/main/java/org/jsoup/parser/TokeniserState.java:356 | tp | switch on c with groups ending in break and a default
-ward:java/use-enhanced-switch | jsoup/src/main/java/org/jsoup/parser/TokeniserState.java:606 | tp | switch on c with stacked labels and groups ending in break
-ward:java/use-enhanced-switch | jsoup/src/main/java/org/jsoup/parser/TokeniserState.java:734 | tp | switch on c with groups ending in break and a default
-ward:java/use-enhanced-switch | jsoup/src/main/java/org/jsoup/parser/TokeniserState.java:846 | tp | switch on c with groups ending in break and a default
-ward:java/use-enhanced-switch | jsoup/src/main/java/org/jsoup/select/QueryParser.java:254 | tp | switch on combinator whose groups all end in return or throw
 ward:java/use-locale-with-case-conversions | jsoup/src/test/java/org/jsoup/parser/TokeniserTest.java:141 | tp | attrName.toLowerCase() is called without a Locale
 ward:java/use-locale-with-case-conversions | jsoup/src/test/java/org/jsoup/select/QueryCompatTest.java:53 | tp | mode.toLowerCase() is called without a Locale
 ward:java/use-proper-class-loader | jsoup/src/main/java/org/jsoup/helper/Regex.java:70 | tp | Regex.class.getClassLoader() is a getClassLoader call on a class literal
@@ -5031,7 +4937,6 @@ ward:java/modifier-order | jsoup/src/main/java/org/jsoup/select/QueryParser.java
 ward:java/modifier-order | jsoup/src/test/java/org/jsoup/parser/CharacterReaderTest.java:20 | tp | the field is written final static, but static comes before final in the JLS order
 ward:java/modifier-order | spring-data-examples/jdbc/basics/src/main/java/example/springdata/jdbc/basics/simpleentity/Category.java:40 | tp | the Id and With declaration annotations come after the final modifier, so an annotation follows a modifier
 ward:java/modifier-order | spring-data-examples/mongodb/aggregation/src/test/java/example/springdata/mongodb/aggregation/OrderRepositoryIntegrationTests.java:60 | tp | the field is written final static, but static comes before final in the JLS order
-ward:java/string-concat-to-text-block | jsoup/src/test/java/org/jsoup/nodes/ElementTest.java:2967 | tp | three string literals that each end a line are joined with plus inside the assertEquals call
 ward:java/unnecessary-block | commons-lang/src/test/java/org/apache/commons/lang3/RandomStringUtilsTest.java:277 | tp | the braces after case a only group a counter increment and a break and declare no variable
 ward:java/unnecessary-block | commons-lang/src/test/java/org/apache/commons/lang3/RandomStringUtilsTest.java:281 | tp | the braces after case b only group a counter increment and a break and declare no variable
 ward:java/unnecessary-block | jsoup/src/main/java/org/jsoup/parser/HtmlTreeBuilderState.java:268 | tp | the braces after case Doctype group an error call and a return and declare no local
@@ -5544,6 +5449,26 @@ ward:java/redundant-this | spring-data-examples/rest/security/src/main/java/exam
 ward:java/illegal-symbol | commons-lang/src/main/java/org/apache/commons/lang3/StringUtils.java:2919 | tp | a comment holds a symbol of the default forbidden ranges (a math operator or an arrow)
 ward:java/illegal-symbol | commons-lang/src/main/java/org/apache/commons/lang3/StringUtils.java:2950 | tp | a comment holds a symbol of the default forbidden ranges (a math operator or an arrow)
 ward:java/illegal-symbol | commons-lang/src/test/java/org/apache/commons/lang3/builder/HashCodeBuilderCycleTest.java:32 | tp | a comment holds a symbol of the default forbidden ranges (a math operator or an arrow)
+ward:java/ima-inefficient-member-access | commons-lang/src/main/java/org/apache/commons/lang3/event/EventListenerSupport.java:124 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDateParser.java:475 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDateParser.java:484 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDateParser.java:496 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDateParser.java:501 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:396 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:640 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:647 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:855 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:895 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:939 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:941 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/test/java/org/apache/commons/lang3/StringUtilsJoinBenchmark.java:196 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/test/java/org/apache/commons/lang3/StringUtilsJoinBenchmark.java:259 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | commons-lang/src/test/java/org/apache/commons/lang3/builder/ToStringBuilderTraversalConcurrencyTest.java:126 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | jsoup/src/main/java/org/jsoup/helper/HttpConnection.java:1458 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | jsoup/src/main/java/org/jsoup/nodes/Attributes.java:748 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | jsoup/src/main/java/org/jsoup/parser/StreamParser.java:336 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | jsoup/src/test/java/org/jsoup/nodes/BuildEntities.java:96 | tp | a nested class reads a private member of the class around it by its simple name
+ward:java/ima-inefficient-member-access | jsoup/src/test/java/org/jsoup/nodes/BuildEntities.java:98 | tp | a nested class reads a private member of the class around it by its simple name
 ward:java/javadoc-end-comment-delimiter | spring-data-examples/redis/repositories/src/test/java/example/springdata/redis/repositories/PersonRepositoryTests.java:62 | tp | the Javadoc closes with two asterisks before the slash
 ward:java/javadoc-link-well-known-api | commons-lang/src/main/java/org/apache/commons/lang3/CharSequenceUtils.java:33 | tp | the comment links String or another class of java.lang, which a reader knows
 ward:java/javadoc-link-well-known-api | commons-lang/src/main/java/org/apache/commons/lang3/ClassUtils.java:923 | tp | the comment links String or another class of java.lang, which a reader knows
@@ -5597,3 +5522,5 @@ ward:java/javadoc-type | spring-data-examples/redis/pubsub-listener/src/main/jav
 ward:java/javadoc-type | spring-petclinic-microservices/spring-petclinic-api-gateway/src/main/java/org/springframework/samples/petclinic/api/dto/PetType.java:18 | tp | the Javadoc of the type has no @param tag for a type parameter or record component
 ward:java/javadoc-type | spring-petclinic-microservices/spring-petclinic-api-gateway/src/main/java/org/springframework/samples/petclinic/api/dto/Visits.java:22 | tp | the Javadoc of the type has no @param tag for a type parameter or record component
 ward:java/javadoc-type | spring-petclinic-microservices/spring-petclinic-genai-service/src/main/java/org/springframework/samples/petclinic/genai/dto/PetRequest.java:22 | tp | the Javadoc of the type has no @param tag for a type parameter or record component
+ward:java/pattern-matching-instanceof | spring-data-examples/jdbc/basics/src/main/java/example/springdata/jdbc/basics/aggregate/AggregateConfiguration.java:56 | tp | the cast of the tested value follows the instanceof
+ward:java/pattern-matching-instanceof | spring-data-examples/mongodb/text-search/src/test/java/example/springdata/mongodb/util/BlogPostInitializer.java:57 | tp | the cast of the tested value follows the instanceof

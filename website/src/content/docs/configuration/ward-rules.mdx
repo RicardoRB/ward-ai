@@ -109,6 +109,41 @@ bring it back. A rule's own `exclude-paths` is applied on top, for that rule onl
 compile, or a list that is not a list of strings, is a configuration problem that names the key.
 Patterns match `/` and `\` separators alike, so the same list works on Windows.
 
+## Target version
+
+Some rules apply only to code that targets a language version: `ward:python/deprecated-import` needs
+Python 3.9, `ward:python/custom-type-var-for-self` Python 3.11 and `ward:csharp/static-anonymous-function`
+C# 9. Ward reads the version from the build file nearest to each source file, so the members of a
+monorepo each use their own:
+
+| Language | Read from |
+| --- | --- |
+| Java | `maven.compiler.release`, `maven.compiler.source` or the `maven-compiler-plugin` `release` of `pom.xml`; the Gradle `toolchain`, `release`, `sourceCompatibility`, `jvmToolchain` or `jvmTarget` |
+| Kotlin | the `languageVersion` of `build.gradle(.kts)` |
+| Python | the lower bound of `requires-python` in `pyproject.toml`, or of `python` under `[tool.poetry.dependencies]` |
+| TypeScript, JavaScript | the lower bound of `engines.node` in `package.json` |
+| C# | `LangVersion` of the `.csproj` or `Directory.Build.props`, else the default of its lowest `TargetFramework` (`net8.0` is C# 12) |
+| Swift | `// swift-tools-version` of `Package.swift` |
+| Rust | `rust-version` of `Cargo.toml`, else what its `edition` needs at least (2021 is Rust 1.56) |
+
+A rule whose version condition cannot be decided, because no build file declares a version, reports
+nothing, and `RUST_LOG=ward=debug` shows `event=target-version-unknown` with the rule and the file.
+
+The top-level `[target-version]` table sets the version of a language for the whole project and
+replaces what the build files say. A language is `java`, `kotlin`, `typescript`, `javascript`,
+`python`, `swift`, `rust` or `csharp`; the value is a string or an integer. Java, C#, TypeScript and
+JavaScript take the major number; Python, Kotlin, Swift and Rust take `major.minor`.
+
+```toml
+version = 1
+
+[target-version]
+python = "3.9"
+csharp = 9
+```
+
+A rule file entry names the lowest version with `min-target-version`, such as `min-target-version = "3.9"`; `min-java-release` is the same key for a Java rule. The same gate runs for every language, so a Java rule with a lowest release reports nothing in a project that declares no release. `max-target-version` is the highest version, inclusive, a rule reports for, such as `max-target-version = 10` for a Java rule about code that Java 11 makes unnecessary; it is encoded as `min-target-version` is, and a project whose version is unknown gets no report from it either.
+
 ## Rule tables
 
 A rule table is named `[rules.<language>.<rule-name>]`, such as `[rules.java.method-length]`, which

@@ -229,7 +229,7 @@ mod tests {
     fn rule(id: &str, category: &str) -> RuleDefinition {
         let body = "check = \"x\"";
         let definition = RuleDefinition::new(id, [AnalysisLanguage::Python], RuleCapability::Syntax, AnalysisSeverity::Error, body).expect("rule");
-        definition.with_metadata(category, Vec::<ward_analysis_engine::domain::rule::RulePreset>::new(), Vec::new(), 0)
+        definition.with_metadata(category, Vec::<ward_analysis_engine::domain::rule::RulePreset>::new(), Vec::new())
     }
 
     fn run(findings: Vec<AnalysisFinding>) -> RuleRunResult {

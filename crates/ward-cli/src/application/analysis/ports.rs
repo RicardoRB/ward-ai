@@ -3,6 +3,7 @@
 use crate::domain::config::{CacheSettings, WardError};
 use crate::domain::oversize;
 use std::collections::{BTreeMap, BTreeSet};
+pub use ward_native_gates::domain::target_version::TargetVersions;
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -165,6 +166,8 @@ pub struct RuleToolkit {
     pub caches: Box<dyn AnalysisCaches>,
     /// The version of the engine, the first part of every cache key.
     pub version: String,
+    /// The language version each file targets, for the rules that depend on it.
+    pub targets: Box<dyn TargetVersions>,
 }
 
 impl RuleToolkit {

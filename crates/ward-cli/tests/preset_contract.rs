@@ -88,7 +88,7 @@ fn a_platform_rule_of_a_platform_free_language_is_gated_by_android_types() {
 }
 
 fn resolve(text: &str, catalog: &[RuleDefinition]) -> RuleSet {
-    RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", text), catalog, 0, bundled_conflicts())
+    RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", text), catalog, bundled_conflicts())
 }
 
 #[test]

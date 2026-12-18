@@ -72,6 +72,7 @@ pub mod inherited;
 pub mod inherited_signature;
 pub mod initialization;
 pub mod inner_class_use;
+pub mod private_outer_access;
 pub mod int_limit_comparison;
 pub mod integer_arithmetic;
 pub mod inverted_length_guard;

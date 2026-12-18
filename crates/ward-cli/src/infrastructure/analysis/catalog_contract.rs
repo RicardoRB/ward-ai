@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 329] = [
+const OPT_IN_ONLY: [&str; 328] = [
     // ordering taste of Javadoc tags and links, with no defect behind it (#1222)
     "ward:java/javadoc-link-first-occurrence",
     "ward:java/javadoc-see-tag-order",
@@ -45,8 +45,7 @@ const OPT_IN_ONLY: [&str; 329] = [
     // rules that report only the names the project lists in its own configuration, so no preset can enable them (#1220)
     "ward:javascript/no-restricted-globals",
     "ward:typescript/no-restricted-globals",
-    // the clean matrix fixtures report them (#1259): a trailing comma is what a formatter writes after the last element of a multi-line array, a deinit is wanted on every class and no empty one is allowed, Nimble is a library a project may not use, and a static lambda needs C# 9, an access level and a type on every declaration cannot be written in the SwiftPM manifest or an empty entry file of an app
-    "ward:csharp/static-anonymous-function",
+    // the clean matrix fixtures report them (#1259; the static lambda rule returned to strict with a C# 9 condition in #1233): a trailing comma is what a formatter writes after the last element of a multi-line array, a deinit is wanted on every class and no empty one is allowed, Nimble is a library a project may not use, an access level and a type on every declaration cannot be written in the SwiftPM manifest or an empty entry file of an app
     "ward:javascript/no-array-trailing-comma",
     "ward:kotlin/no-array-trailing-comma",
     "ward:swift/explicit-acl",

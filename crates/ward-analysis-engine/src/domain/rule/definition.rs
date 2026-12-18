@@ -42,7 +42,8 @@ pub struct RuleDefinition {
     category: String,
     presets: BTreeSet<RulePreset>,
     options: Vec<RuleOption>,
-    min_java_release: u32,
+    min_target_version: u32,
+    max_target_version: u32,
 }
 
 fn prefix_of(languages: &BTreeSet<AnalysisLanguage>, text: bool) -> &'static str {
@@ -109,23 +110,38 @@ impl RuleDefinition {
             category: String::new(),
             presets: BTreeSet::new(),
             options: Vec::new(),
-            min_java_release: 0,
+            min_target_version: 0,
+            max_target_version: 0,
         })
     }
 
-    /// The same rule with a category, presets, options and a lowest Java release (0 for none).
+    /// The same rule with a category, presets and options.
     #[must_use]
     pub fn with_metadata(
         mut self,
         category: &str,
         presets: impl IntoIterator<Item = RulePreset>,
         options: impl IntoIterator<Item = RuleOption>,
-        min_java_release: u32,
     ) -> Self {
         category.clone_into(&mut self.category);
         self.presets = presets.into_iter().collect();
         self.options = options.into_iter().collect();
-        self.min_java_release = min_java_release;
+        self
+    }
+
+    /// The same rule that reports only in code whose target language version (see
+    /// `target_version`) is at least `version`; 0 for no condition.
+    #[must_use]
+    pub const fn with_min_target_version(mut self, version: u32) -> Self {
+        self.min_target_version = version;
+        self
+    }
+
+    /// The same rule that reports only in code whose target language version is at most
+    /// `version` (inclusive); 0 for no limit.
+    #[must_use]
+    pub const fn with_max_target_version(mut self, version: u32) -> Self {
+        self.max_target_version = version;
         self
     }
 
@@ -201,16 +217,16 @@ impl RuleDefinition {
         &self.options
     }
 
-    /// The lowest Java release the rule suggests; 0 when it does not depend on the release.
+    /// The lowest target language version the rule reports for; 0 when it does not depend on it.
     #[must_use]
-    pub const fn min_java_release(&self) -> u32 {
-        self.min_java_release
+    pub const fn min_target_version(&self) -> u32 {
+        self.min_target_version
     }
 
-    /// Whether a project on `release` runs the rule; 0 means the release is unknown.
+    /// The highest target language version (inclusive) the rule reports for; 0 for no limit.
     #[must_use]
-    pub const fn runs_on(&self, release: u32) -> bool {
-        release == 0 || release >= self.min_java_release
+    pub const fn max_target_version(&self) -> u32 {
+        self.max_target_version
     }
 
     /// The option called `name`.

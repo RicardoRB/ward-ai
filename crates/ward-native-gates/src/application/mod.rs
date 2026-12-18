@@ -10,3 +10,4 @@ pub mod secrets_history;
 pub mod secrets_prompt;
 pub mod secrets_selection;
 pub mod coverage;
+pub mod target_version;

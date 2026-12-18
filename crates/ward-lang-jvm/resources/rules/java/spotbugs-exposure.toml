@@ -369,3 +369,17 @@ check = "non-serializable-value"
 session = true
 message = "a value of type {value} is not serializable but is stored in an HTTP session, which the container may serialize"
 '''
+
+[[rules]]
+id = "ward:java/ima-inefficient-member-access"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+max-target-version = 10
+body = '''
+check = "private-outer-access"
+certainty = "low"
+message = "this nested class reaches a private member of the class around it, which the compiler serves through a synthetic accessor before Java 11; give the member package access"
+'''

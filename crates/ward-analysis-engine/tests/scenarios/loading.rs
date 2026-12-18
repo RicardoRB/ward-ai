@@ -31,7 +31,6 @@ fn resolve(config: &str) -> RuleSet {
     RuleSet::resolve(
         &RuleConfigFile::parse("ward-rules.toml", config),
         &catalog(),
-        0,
         &[],
     )
 }

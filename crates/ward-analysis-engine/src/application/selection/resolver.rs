@@ -10,13 +10,10 @@ use crate::domain::regex::JavaRegex;
 use crate::domain::rule::{OptionValue, RuleDefinition, apply_options, exclude_glob};
 use ward_analysis_api::domain::ir::AnalysisSeverity;
 
-/// The rule option that carries the Java release.
-pub const JAVA_RELEASE_OPTION: &str = "java-release";
 const BUILD_RULES: &str = "ward:build/";
 
 struct Resolver<'a> {
     catalog: &'a [RuleDefinition],
-    release: u32,
     problems: Problems,
     excludes: Vec<(String, Vec<JavaRegex>)>,
     configured: Vec<RuleDefinition>,
@@ -25,12 +22,10 @@ struct Resolver<'a> {
 pub(super) fn resolve(
     file: &RuleConfigFile,
     catalog: &[RuleDefinition],
-    release: u32,
     conflicts: &[RuleConflict],
 ) -> RuleSet {
     let mut resolver = Resolver {
         catalog,
-        release,
         problems: Problems::new(file.name(), file.problems()),
         excludes: Vec::new(),
         configured: Vec::new(),
@@ -38,22 +33,11 @@ pub(super) fn resolve(
     resolver.run(file, conflicts)
 }
 
-/// `rule` with its `java-release` option set to `release`; a rule without the option is unchanged.
-fn with_default(rule: &RuleDefinition, release: u32) -> RuleDefinition {
-    if rule.option(JAVA_RELEASE_OPTION).is_none() {
-        return rule.clone();
-    }
-    let value = OptionValue::Integer(i64::from(release));
-    apply_options(rule, &[(JAVA_RELEASE_OPTION.to_owned(), value)]).unwrap_or_else(|_| rule.clone())
-}
-
 impl Resolver<'_> {
     fn run(&mut self, file: &RuleConfigFile, conflicts: &[RuleConflict]) -> RuleSet {
         let chosen = selected(file.select(), self.catalog, conflicts, &mut self.problems);
         let ids: Vec<String> = chosen.iter().map(|rule| rule.id().to_owned()).collect();
-        for rule in chosen.iter().filter(|rule| rule.runs_on(self.release)) {
-            self.configured.push(with_default(rule, self.release));
-        }
+        self.configured.extend(chosen.iter().map(|rule| (*rule).clone()));
         for table in file.rules() {
             self.tune(table, &ids);
         }
@@ -64,7 +48,8 @@ impl Resolver<'_> {
                 std::mem::take(&mut self.excludes),
                 Vec::new(),
             )
-            .with_global_excludes(global);
+            .with_global_excludes(global)
+            .with_target_versions(file.target_versions());
         }
         log::debug!(
             "event=rule-config problems={}",
@@ -107,14 +92,6 @@ impl Resolver<'_> {
                 }
                 _ => {}
             }
-        }
-        if rule.option(JAVA_RELEASE_OPTION).is_some()
-            && !options.iter().any(|(k, _)| k == JAVA_RELEASE_OPTION)
-        {
-            options.push((
-                JAVA_RELEASE_OPTION.to_owned(),
-                OptionValue::Integer(i64::from(self.release)),
-            ));
         }
         self.apply(rule, where_, severity, &options);
     }
@@ -217,14 +194,13 @@ impl Resolver<'_> {
         options: &[(String, OptionValue)],
     ) {
         match apply_options(rule, options) {
-            Ok(tuned) if rule.runs_on(self.release) => {
+            Ok(tuned) => {
                 let tuned = tuned.with_severity(severity);
                 match self.configured.iter().position(|r| r.id() == rule.id()) {
                     Some(at) => self.configured[at] = tuned,
                     None => self.configured.push(tuned),
                 }
             }
-            Ok(_) => {}
             Err(error) => self.problems.add(where_, "", &error.to_string()),
         }
     }

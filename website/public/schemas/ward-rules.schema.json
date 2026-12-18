@@ -21136,6 +21136,25 @@
         }
       }
     },
+    "ward:java/ima-inefficient-member-access": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/immutable": {
       "type": "object",
       "additionalProperties": false,
@@ -63375,6 +63394,25 @@
         }
       }
     },
+    "ward:python/custom-type-var-for-self": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/cyclic-import": {
       "type": "object",
       "additionalProperties": false,
@@ -63604,6 +63642,25 @@
       }
     },
     "ward:python/deprecated-c-element-tree": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/deprecated-import": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -124156,6 +124213,7 @@
               "java.im-average-computation-could-overflow",
               "java.im-bad-check-for-odd",
               "java.im-multiplying-result-of-irem",
+              "java.ima-inefficient-member-access",
               "java.immutable",
               "java.immutable-field",
               "java.implicit-functional-interface",
@@ -126290,6 +126348,7 @@
               "python.cookie-missing-secure",
               "python.create-subprocess-in-async-function",
               "python.csrf-protection-disabled",
+              "python.custom-type-var-for-self",
               "python.cyclic-import",
               "python.dataclass-enum",
               "python.datetime-min-max",
@@ -126303,6 +126362,7 @@
               "python.delete-full-slice",
               "python.deprecated-abc-decorator",
               "python.deprecated-c-element-tree",
+              "python.deprecated-import",
               "python.deprecated-mock-import",
               "python.deprecated-unittest-alias",
               "python.dict-get-with-none-default",
@@ -130412,6 +130472,7 @@
               "java.im-average-computation-could-overflow",
               "java.im-bad-check-for-odd",
               "java.im-multiplying-result-of-irem",
+              "java.ima-inefficient-member-access",
               "java.immutable",
               "java.immutable-field",
               "java.implicit-functional-interface",
@@ -132546,6 +132607,7 @@
               "python.cookie-missing-secure",
               "python.create-subprocess-in-async-function",
               "python.csrf-protection-disabled",
+              "python.custom-type-var-for-self",
               "python.cyclic-import",
               "python.dataclass-enum",
               "python.datetime-min-max",
@@ -132559,6 +132621,7 @@
               "python.delete-full-slice",
               "python.deprecated-abc-decorator",
               "python.deprecated-c-element-tree",
+              "python.deprecated-import",
               "python.deprecated-mock-import",
               "python.deprecated-unittest-alias",
               "python.dict-get-with-none-default",
@@ -135601,6 +135664,69 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "target-version": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The language version the project targets, which replaces the one read from the build files.",
+      "properties": {
+        "java": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "A version such as \"3.9\" or 17."
+        },
+        "kotlin": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "A version such as \"3.9\" or 17."
+        },
+        "typescript": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "A version such as \"3.9\" or 17."
+        },
+        "javascript": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "A version such as \"3.9\" or 17."
+        },
+        "python": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "A version such as \"3.9\" or 17."
+        },
+        "swift": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "A version such as \"3.9\" or 17."
+        },
+        "rust": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "A version such as \"3.9\" or 17."
+        },
+        "csharp": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "A version such as \"3.9\" or 17."
         }
       }
     },
@@ -138842,6 +138968,9 @@
             },
             "im-multiplying-result-of-irem": {
               "$ref": "#/$defs/ward:java~1im-multiplying-result-of-irem"
+            },
+            "ima-inefficient-member-access": {
+              "$ref": "#/$defs/ward:java~1ima-inefficient-member-access"
             },
             "immutable": {
               "$ref": "#/$defs/ward:java~1immutable"
@@ -145269,6 +145398,9 @@
             "csrf-protection-disabled": {
               "$ref": "#/$defs/ward:python~1csrf-protection-disabled"
             },
+            "custom-type-var-for-self": {
+              "$ref": "#/$defs/ward:python~1custom-type-var-for-self"
+            },
             "cyclic-import": {
               "$ref": "#/$defs/ward:python~1cyclic-import"
             },
@@ -145307,6 +145439,9 @@
             },
             "deprecated-c-element-tree": {
               "$ref": "#/$defs/ward:python~1deprecated-c-element-tree"
+            },
+            "deprecated-import": {
+              "$ref": "#/$defs/ward:python~1deprecated-import"
             },
             "deprecated-mock-import": {
               "$ref": "#/$defs/ward:python~1deprecated-mock-import"
