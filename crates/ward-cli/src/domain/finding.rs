@@ -140,6 +140,14 @@ impl GateFindings {
         &self.items
     }
 
+    /// The same findings, only those of the rules in `ids`; all of them when `ids` is empty.
+    pub fn only_rules(self, ids: &[String]) -> GateFindings {
+        if ids.is_empty() {
+            return self;
+        }
+        GateFindings { items: self.items.into_iter().filter(|finding| ids.contains(&finding.rule_id)).collect(), ..self }
+    }
+
     /// The listing limit; 0 lists all.
     pub fn limit(&self) -> usize {
         self.limit
@@ -164,6 +172,24 @@ impl GateFindings {
         let cap = if self.limit == 0 { matching.len() } else { self.limit.min(matching.len()) };
         Visible { total: confident.len(), hidden: confident.len() - matching.len(), truncated: matching.len() > cap, items: matching[..cap].to_vec(), low: self.low().collect() }
     }
+}
+
+/// How many findings of high certainty one rule reported in a gate (#1254).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuleCount {
+    pub rule: String,
+    pub category: String,
+    pub count: usize,
+}
+
+/// The rules of `findings` with their counts of high certainty, most findings first and by id on a
+/// tie; `category_of` names the category of a rule id.
+pub fn rule_counts<'a>(findings: impl Iterator<Item = &'a str>, category_of: impl Fn(&str) -> String) -> Vec<RuleCount> {
+    let mut counts: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    findings.for_each(|rule| *counts.entry(rule).or_default() += 1);
+    let mut rules: Vec<RuleCount> = counts.into_iter().map(|(rule, count)| RuleCount { rule: rule.to_owned(), category: category_of(rule), count }).collect();
+    rules.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.rule.cmp(&b.rule)));
+    rules
 }
 
 /// One part of a gate that checks several things, such as a rule category of the `ward` gate.

@@ -31,6 +31,7 @@ diagnostics go to stderr.
       "scope": "production|test", "confidence": "low", "flowConfidence": "proven|possible", "assumptions": ["string"]
     }],
     "findingsTotal": "number", "findingsHidden": "number", "findingsTruncated": "boolean",
+    "ruleSummary": [{ "rule": "string", "category": "string", "count": "number" }],
     "findingsLow": "number?",
     "files": { "analysed": "number", "fromCache": "number", "skipped": "number", "skippedByReason": { "minified": "number", "vendored": "number", "excluded": "number", "too-large": "number", "too-complex": "number" } },
     "skippedFiles": [{ "file": "string", "reason": "minified|vendored|excluded|too-large|too-complex", "bytes": "number?", "limit": "number?" }],
@@ -96,6 +97,13 @@ Every check has the four findings fields: `findingsTotal` counts all findings, a
 counts findings below the threshold. Gates that passed or have no supported source have an empty
 array, `findingsTotal` `0`, `findingsHidden` `0`, and `findingsTruncated` `false`.
 
+A `ward` check also has `ruleSummary`, omitted when it has no findings: one entry per rule with
+findings of high certainty (`rule`, `category`, `count`), most findings first and by rule id on a tie.
+It counts every finding of the run, not only the listed ones, so it shows which rules cause the
+volume when `findings` is capped; the text report prints the first 20 rules. `--rule <id>` keeps
+only the named rules in `findings`, `findingsTotal` and `ruleSummary`, and `--max-findings all` lists
+every finding.
+
 ```json
 {
   "tool": "ward", "rule": "ward:java/missing-javadoc", "severity": "error",
@@ -104,7 +112,7 @@ array, `findingsTotal` `0`, `findingsHidden` `0`, and `findingsTruncated` `false
 }
 ```
 
-- At most `--max-findings` visible findings (default 50, `0` for all) are listed per check. `findingsTotal` is the full count, `findingsHidden`
+- At most `--max-findings` visible findings (default 50, `0` or `all` for all) are listed per check. `findingsTotal` is the full count, `findingsHidden`
   counts findings below the threshold, and
   `findingsTruncated` is `true` when entries were left out. The number left out is `findingsTotal`
   minus `findingsHidden` minus the length of `findings`; the text format prints it as `… N more`.

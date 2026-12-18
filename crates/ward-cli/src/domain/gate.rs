@@ -1,6 +1,6 @@
 //! Gates and their results: what a check run reports.
 
-use crate::domain::finding::{GateFindings, GateSection, SeverityThreshold, SuppressedFinding, Visible};
+use crate::domain::finding::{GateFindings, GateSection, RuleCount, SeverityThreshold, SuppressedFinding, Visible};
 use crate::domain::project::Project;
 use std::time::Duration;
 
@@ -69,6 +69,8 @@ pub struct GateResult {
     pub warnings: Option<u32>,
     pub findings: GateFindings,
     pub sections: Vec<GateSection>,
+    /// The findings of high certainty per rule, most first; empty for a gate that has no rules.
+    pub rules: Vec<RuleCount>,
     /// The files the gate left out without analysing them, such as minified scripts.
     pub skipped_files: Vec<SkippedFile>,
     /// The files the gate analysed and read from its cache, for a gate that counts them.
@@ -163,6 +165,7 @@ impl GateResult {
             warnings: None,
             findings: GateFindings::default(),
             sections: Vec::new(),
+            rules: Vec::new(),
             skipped_files: Vec::new(),
             files: None,
             suppressed: Vec::new(),

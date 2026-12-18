@@ -116,6 +116,8 @@ pub struct CheckArgs {
     pub offline: bool,
     pub output: Option<PathBuf>,
     pub max_findings: Option<i32>,
+    /// `--rule`: list only the findings of these rule ids.
+    pub rules: Vec<String>,
     pub detail: ReportDetail,
     /// `--trace-file`: where to write the trace of the run.
     pub trace_file: Option<PathBuf>,
@@ -285,7 +287,7 @@ const VERBOSE: &str = "--verbose";
 
 static ROOT_OPTIONS: [Opt; 3] = [flag(HELP, Some('h')), flag(VERSION, Some('V')), flag(VERBOSE, None)];
 
-static CHECK_OPTIONS: [Opt; 18] = [
+static CHECK_OPTIONS: [Opt; 19] = [
     flag(HELP, Some('h')),
     flag(VERSION, Some('V')),
     flag(VERBOSE, None),
@@ -304,6 +306,7 @@ static CHECK_OPTIONS: [Opt; 18] = [
     one("--trace-file", None, "<path>", Convert::Text),
     many("--gate", "<name>"),
     many("--path", "<path>"),
+    many("--rule", "<id>"),
 ];
 
 static PROFILE: Opt = many("--profile", "<profiles>");
@@ -588,6 +591,9 @@ fn parse_jobs(value: &str) -> Result<usize, String> {
 }
 
 fn parse_max_findings(value: &str) -> Result<i32, String> {
+    if value.eq_ignore_ascii_case("all") {
+        return Ok(0);
+    }
     let max = number(value)?;
     (max >= 0)
         .then_some(max)
@@ -942,6 +948,7 @@ fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, St
         offline: found.has("--offline"),
         output: found.last("--output").map(PathBuf::from),
         max_findings: found.last("--max-findings").and_then(|v| parse_max_findings(v).ok()),
+        rules: split(&found.all("--rule")),
         detail: ReportDetail { low_confidence: found.has("--show-low-confidence"), timings: found.has("--timings") },
         trace_file: found.last("--trace-file").map(PathBuf::from),
     })
@@ -950,6 +957,12 @@ fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn max_findings_all_is_zero_and_rule_may_repeat_or_list_ids() {
+        assert_eq!(check("check --max-findings all").max_findings, Some(0));
+        assert_eq!(check("check --rule a --rule b,c").rules, ["a", "b", "c"]);
+    }
 
     #[test]
     fn scope_production_is_read_and_anything_else_is_rejected() {

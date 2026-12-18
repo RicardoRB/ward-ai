@@ -6,6 +6,7 @@ use crate::application::run_mode::RunMode;
 use crate::application::runner::{self, CheckProgress};
 use crate::application::selection;
 use crate::domain::config::{CacheSettings, ConfigurationReader, GateConfiguration, WardConfiguration, WardError, EDIT_PROFILE, FILE_NAME};
+use crate::domain::finding::RuleCount;
 use crate::domain::gate::{CheckReport, GateResult, GateScope, QualityGate};
 use crate::domain::partial::{GatePlan, PartialCheckPlan, PathExistence, Scope};
 use crate::domain::paths;
@@ -21,6 +22,8 @@ pub struct CheckRunOptions {
     pub gates: Vec<String>,
     /// `--max-findings`; without it `max-findings` of `ward.toml` decides.
     pub max_findings: Option<usize>,
+    /// `--rule`: list only the findings of these rule ids (and their counts); none lists all.
+    pub rules: Vec<String>,
     /// `--offline`: no network request.
     pub offline: bool,
     /// The files an agent edited: analysed even when they look minified, as `--path` names them.
@@ -59,8 +62,17 @@ fn naming(selected: WardConfiguration, root: &Path, files: &[PathBuf], productio
 }
 
 /// Caps the findings each gate lists; 0 lists all.
-fn limited(results: Vec<GateResult>, limit: usize) -> Vec<GateResult> {
-    results.into_iter().map(|result| GateResult { findings: result.findings.clone().with_limit(limit), ..result }).collect()
+fn limited(results: Vec<GateResult>, limit: usize, rules: &[String]) -> Vec<GateResult> {
+    log::debug!("event=report-limit limit={limit} rules={}", rules.len());
+    let keep = |count: &RuleCount| rules.is_empty() || rules.contains(&count.rule);
+    results
+        .into_iter()
+        .map(|result| GateResult {
+            findings: result.findings.clone().only_rules(rules).with_limit(limit),
+            rules: result.rules.iter().filter(|count| keep(count)).cloned().collect(),
+            ..result
+        })
+        .collect()
 }
 
 const NOT_AFFECTED: &str = "Not affected by the edited files";
@@ -173,7 +185,7 @@ impl CheckService {
         self.verify(project, selected.checks.iter())?;
         let gates = self.factory.create(&selected, &[]);
         let results = runner::run(project, &gates, options.fail_fast, progress);
-        Ok(CheckReport::new(project.clone(), limited(results, options.max_findings.unwrap_or(selected.max_findings))))
+        Ok(CheckReport::new(project.clone(), limited(results, options.max_findings.unwrap_or(selected.max_findings), &options.rules)))
     }
 
     /// Runs the selected gates for the edited `paths`, by default the `edit` profile. A check with
@@ -229,7 +241,7 @@ impl CheckService {
         self.verify(&project, selected.checks.iter().filter(|check| !skipped(check, &plan)))?;
         let gates = self.partial_gates(&selected, &plan);
         let results = runner::run(&project, &gates, options.fail_fast, progress);
-        let results = limited(results, options.max_findings.unwrap_or(selected.max_findings));
+        let results = limited(results, options.max_findings.unwrap_or(selected.max_findings), &options.rules);
         Ok(scoped(CheckReport::new(project, results), &plan, paths))
     }
 
@@ -333,7 +345,7 @@ mod tests {
             assumptions: Vec::new(),
         };
         let gate = GateResult { findings: GateFindings::of(vec![finding; 3]), ..GateResult::new("ward", GateStatus::Failed) };
-        let listed = |limit: usize| limited(vec![gate.clone()], limit)[0].findings.visible(SeverityThreshold::Info).items.len();
+        let listed = |limit: usize| limited(vec![gate.clone()], limit, &[])[0].findings.visible(SeverityThreshold::Info).items.len();
         assert_eq!((listed(2), listed(0)), (2, 3));
     }
 

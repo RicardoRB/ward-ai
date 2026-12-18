@@ -85,6 +85,10 @@ fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
     map.insert("findingsTotal".to_owned(), json!(visible.total));
     map.insert("findingsHidden".to_owned(), json!(visible.hidden));
     map.insert("findingsTruncated".to_owned(), json!(visible.truncated));
+    if !result.rules.is_empty() {
+        let rules: Vec<Value> = result.rules.iter().map(|rule| json!({ "rule": rule.rule, "category": rule.category, "count": rule.count })).collect();
+        map.insert("ruleSummary".to_owned(), Value::Array(rules));
+    }
     if let Some(files) = result.files {
         map.insert("files".to_owned(), files_json(files, &result.skipped_files));
     }

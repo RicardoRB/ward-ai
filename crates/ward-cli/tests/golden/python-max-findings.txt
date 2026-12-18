@@ -7,6 +7,9 @@ Quality Gate: FAILED
 0 passed · 2 failed · 0 skipped (4 errors · 0 warnings)
 Findings: 4 production · 0 test
 
+ward: findings by rule
+      3  ward:python/bare-except (style)
+
 Command:
 
   error m1.py:4:5 ward:python/bare-except bare except catches every exception; name the exception

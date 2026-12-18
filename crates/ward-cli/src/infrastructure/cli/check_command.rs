@@ -177,6 +177,7 @@ fn execute(check: &CheckArgs, env: &Environment, service: &CheckService, progres
         fail_fast: check.fail_fast,
         gates: check.gates.iter().map(|g| g.trim().to_owned()).collect(),
         max_findings: check.max_findings.and_then(|max| usize::try_from(max).ok()),
+        rules: check.rules.iter().map(|rule| rule.trim().to_owned()).collect(),
         offline: check.offline,
         named: Vec::new(),
         production_only: check.scope == ScopeFilter::Production,
