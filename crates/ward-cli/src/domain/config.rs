@@ -218,6 +218,8 @@ pub struct GateConfiguration {
     pub partial: Option<PartialGateConfiguration>,
     /// The `minimum` of a mutation or coverage check, when set.
     pub minimum: Option<i64>,
+    /// The `minimums` table of a `cargo-mutants` check: the score each named package must reach on its own.
+    pub package_minimums: std::collections::BTreeMap<String, i64>,
     pub analysis: AnalysisSettings,
     /// `exclude-paths` of a `secrets` check: globs of root-relative paths it does not scan.
     pub exclude_paths: Vec<String>,
@@ -245,6 +247,7 @@ impl GateConfiguration {
             profiles: vec![DEFAULT_PROFILE.to_owned()],
             partial: None,
             minimum: None,
+            package_minimums: std::collections::BTreeMap::new(),
             analysis: AnalysisSettings::default(),
             exclude_paths: Vec::new(),
             secrets: SecretsSettings::default(),
