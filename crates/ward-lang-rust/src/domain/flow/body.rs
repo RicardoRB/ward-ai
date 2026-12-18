@@ -5,7 +5,7 @@ use crate::domain::trees::{child, is_token, text};
 use std::collections::HashSet;
 use ward_analysis_api::domain::error::InvalidArgument;
 use ward_analysis_api::domain::ir::{
-    ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, Span, SyntaxNode, VariableAccess,
+    ControlFlowBuilder, ControlFlowGraph, FlowEdgeKind, FlowSite, Span, SyntaxNode, VariableAccess,
 };
 
 const BLOCK: &str = "blockExpression";
@@ -48,10 +48,11 @@ impl BodyLowering<'_> {
         mut self,
         name: &str,
         entry: Vec<VariableAccess>,
+        marks: Vec<FlowSite>,
         body: &SyntaxNode,
         span: Span,
     ) -> Result<ControlFlowGraph, InvalidArgument> {
-        self.flow.record(entry, Vec::new());
+        self.flow.record(entry, marks);
         if body.kind == BLOCK {
             self.block(body);
         } else {
