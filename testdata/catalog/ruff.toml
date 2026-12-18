@@ -55,64 +55,25 @@ category = "correctness"
 ruff = ["AIR003"]
 
 [[rule]]
-name = "airflow-task-branch-as-short-circuit"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR004"]
-
-[[rule]]
-name = "airflow-xcom-pull-in-template-string"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR201"]
-
-[[rule]]
-name = "airflow-task-implicit-multiple-outputs"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR202"]
-
-[[rule]]
 name = "airflow3-removal"
 presets = ["strict"]
 category = "correctness"
 ruff = ["AIR301"]
-
-[[rule]]
-name = "airflow3-moved-to-provider"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR302"]
-
-[[rule]]
-name = "airflow3-incompatible-function-signature"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR303"]
-
-[[rule]]
-name = "airflow3-dag-dynamic-value"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR304"]
+sources = ["https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html"]
 
 [[rule]]
 name = "airflow3-suggested-update"
 presets = ["strict"]
 category = "correctness"
 ruff = ["AIR311"]
+sources = ["https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html"]
 
 [[rule]]
 name = "airflow3-suggested-to-move-to-provider"
 presets = ["strict"]
 category = "correctness"
 ruff = ["AIR312"]
-
-[[rule]]
-name = "airflow31-moved"
-presets = ["strict"]
-category = "correctness"
-ruff = ["AIR321"]
+sources = ["https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html", "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/operators/index.html", "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/sensors/index.html"]
 
 [[rule]]
 name = "missing-type-function-argument"

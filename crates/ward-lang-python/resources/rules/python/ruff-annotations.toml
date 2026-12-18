@@ -142,3 +142,22 @@ not-root-shape = [
 ]
 message = "the annotation is quoted although annotations are not evaluated in this file; remove the quotes"
 '''
+
+[[rules]]
+id = "ward:python/context-manager-iterator"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorated"]
+shape = [
+  "(decorated (| (decorator '@' (| #contextmanager #asynccontextmanager (atom_expr #contextlib (trailer '.' #contextmanager|asynccontextmanager))) NEWLINE) (decorators .. (decorator '@' (| #contextmanager #asynccontextmanager (atom_expr #contextlib (trailer '.' #contextmanager|asynccontextmanager))) NEWLINE)) ) (| (funcdef 'def' _ (parameters ..) '->' (| #Iterator|AsyncIterator (atom_expr #Iterator|AsyncIterator ..) (atom_expr .. (trailer '.' #Iterator|AsyncIterator) ..)) ..) (async_funcdef 'async' (funcdef 'def' _ (parameters ..) '->' (| #Iterator|AsyncIterator (atom_expr #Iterator|AsyncIterator ..) (atom_expr .. (trailer '.' #Iterator|AsyncIterator) ..)) ..))))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #contextlib)) (import_from 'from' #contextlib 'import' ..))))",
+]
+message = "a context manager built from a generator is annotated as an Iterator; annotate it as a Generator, which is what contextmanager requires and what supports throw"
+'''

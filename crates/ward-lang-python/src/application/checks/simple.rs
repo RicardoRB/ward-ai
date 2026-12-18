@@ -190,6 +190,7 @@ const CHECKS: &[(&str, Find)] = &[
     ("hack-comment", c::hack_comment),
     ("xxx-comment", c::xxx_comment),
     ("empty-comment", c::empty_comment),
+    ("commented-out-code", c::commented_out_code),
     ("utf8-encoding-declaration", c::utf8_encoding_declaration),
     ("shebang-leading-whitespace", c::shebang_leading_whitespace),
     ("shebang-missing-python", c::shebang_missing_python),

@@ -10,23 +10,23 @@ pub(super) struct Comment {
     pub(super) line: usize,
     pub(super) column: usize,
     pub(super) text: String,
-    own_line: bool,
+    pub(super) own_line: bool,
     pub(super) offset: usize,
 }
 
 impl Comment {
-    fn span(&self) -> Span {
+    pub(super) fn span(&self) -> Span {
         let length = self.text.chars().count();
         Span::new(self.line, self.column, self.line, self.column + length, self.offset, self.offset + self.text.len())
             .unwrap_or(Span::NOWHERE)
     }
 
-    fn hit(&self) -> Hit {
+    pub(super) fn hit(&self) -> Hit {
         Hit::at(self.span())
     }
 
     /// The text after the `#` signs and the blanks that follow them.
-    fn body(&self) -> &str {
+    pub(super) fn body(&self) -> &str {
         self.text.trim_start_matches('#').trim()
     }
 }

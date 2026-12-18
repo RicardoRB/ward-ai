@@ -2208,3 +2208,18 @@ ward:python/unused-import | CTFd/constants/config.py:12 | tp | name re-exported 
 ward:python/unused-import | CTFd/constants/config.py:7 | tp | name re-exported for compatibility with a noqa F401, never read in the file; an explicit alias or __all__ states that
 ward:python/unused-import | CTFd/constants/config.py:9 | tp | name re-exported for compatibility with a noqa F401, never read in the file; an explicit alias or __all__ states that
 ward:python/unused-import | CTFd/utils/security/signing.py:8 | tp | name re-exported for compatibility with a noqa F401, never read in the file; an explicit alias or __all__ states that
+ward:python/commented-out-code | CTFd/api/v1/files.py:126 | tp | a call that an earlier version of the loop made, switched off with the code below it
+ward:python/commented-out-code | migrations/env.py:22 | un | a line of the migration template that shows what to write, an example the project ships and not code that was switched off
+ward:python/commented-out-code | migrations/env.py:23 | un | a line of the migration template that shows what to write, an example the project ships and not code that was switched off
+ward:python/commented-out-code | tests/users/test_challenges.py:78 | tp | a whole test function switched off
+ward:python/commented-out-code | tests/utils/test_events.py:196 | tp | an import switched off
+ward:python/commented-out-code | tests/utils/test_events.py:197 | tp | an import switched off
+ward:python/commented-out-code | tests/utils/test_events.py:198 | tp | an import switched off
+ward:python/commented-out-code | tests/utils/test_events.py:200 | tp | a call switched off
+ward:python/commented-out-code | tests/utils/test_events.py:201 | tp | a call switched off
+ward:python/commented-out-code | tests/utils/test_events.py:232 | tp | a function definition switched off
+ward:python/commented-out-code | tests/utils/test_events.py:235 | tp | a with statement switched off
+ward:python/commented-out-code | tests/utils/test_events.py:246 | tp | an import switched off
+ward:python/commented-out-code | tests/utils/test_events.py:247 | tp | an import switched off
+ward:python/commented-out-code | tests/utils/test_events.py:249 | tp | a call switched off
+ward:python/commented-out-code | tests/utils/test_events.py:250 | tp | a call switched off

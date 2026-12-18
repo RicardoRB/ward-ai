@@ -2,18 +2,11 @@
 abstract-base-class-without-abstract-method = "implemented"
 access-annotations-from-class-dict = "implemented"
 airflow-dag-no-schedule-argument = "implemented"
-airflow-task-branch-as-short-circuit = { status = "planned", issue = "#334" }
-airflow-task-implicit-multiple-outputs = { status = "planned", issue = "#334" }
 airflow-variable-get-outside-task = "implemented"
 airflow-variable-name-task-id-mismatch = "implemented"
-airflow-xcom-pull-in-template-string = { status = "planned", issue = "#334" }
-airflow3-dag-dynamic-value = { status = "planned", issue = "#334" }
-airflow3-incompatible-function-signature = { status = "planned", issue = "#334" }
-airflow3-moved-to-provider = { status = "planned", issue = "#334" }
-airflow3-removal = { status = "planned", issue = "#334" }
-airflow3-suggested-to-move-to-provider = { status = "planned", issue = "#334" }
-airflow3-suggested-update = { status = "planned", issue = "#334" }
-airflow31-moved = { status = "planned", issue = "#334" }
+airflow3-removal = "implemented"
+airflow3-suggested-to-move-to-provider = "implemented"
+airflow3-suggested-update = "implemented"
 ambiguous-class-name = "implemented"
 ambiguous-function-name = "implemented"
 ambiguous-unicode-character-comment = "implemented"
@@ -96,17 +89,17 @@ collapsible-else-if = "implemented"
 collapsible-if = "implemented"
 collection-literal-concatenation = "implemented"
 collections-named-tuple = "implemented"
-commented-out-code = { status = "planned", issue = "#297" }
+commented-out-code = "implemented"
 compare-to-empty-string = "implemented"
 comparison-of-constant = "implemented"
 comparison-with-itself = "implemented"
 constant-imported-as-non-constant = "implemented"
-context-manager-iterator = { status = "planned", issue = "#334" }
+context-manager-iterator = "implemented"
 continue-outside-loop = "implemented"
 convert-named-tuple-functional-to-class = "implemented"
 convert-typed-dict-functional-to-class = "implemented"
 create-subprocess-in-async-function = "implemented"
-custom-type-var-for-self = { status = "planned", issue = "#334" }
+custom-type-var-for-self = { status = "planned", issue = "#1233" }
 dataclass-enum = "implemented"
 datetime-min-max = "implemented"
 datetime-timezone-utc = "implemented"
@@ -118,7 +111,7 @@ del-attr-with-constant = "implemented"
 delete-full-slice = "implemented"
 deprecated-abc-decorator = "implemented"
 deprecated-c-element-tree = "implemented"
-deprecated-import = { status = "planned", issue = "#334" }
+deprecated-import = { status = "planned", issue = "#1233" }
 deprecated-mock-import = "implemented"
 deprecated-unittest-alias = "implemented"
 dict-get-with-none-default = "implemented"

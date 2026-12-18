@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 310] = [
+const OPT_IN_ONLY: [&str; 313] = [
     // rules that report only the names the project lists in its own configuration, so no preset can enable them (#1220)
     "ward:javascript/no-restricted-globals",
     "ward:typescript/no-restricted-globals",
@@ -427,6 +427,10 @@ const OPT_IN_ONLY: [&str; 310] = [
     // the corpus labels a false positive for each: a name the type checker does not know is a runtime global, and a file or binary is reached through a document or a process call the import graph does not read
     "ward:typescript/no-undef",
     "ward:typescript/knip-files",
+    // Airflow 3 upgrade rules: they apply only to a project that uses Airflow, so no preset enables them
+    "ward:python/airflow3-removal",
+    "ward:python/airflow3-suggested-to-move-to-provider",
+    "ward:python/airflow3-suggested-update",
 ];
 
 const SECURITY_PAGE: &str = "security";
