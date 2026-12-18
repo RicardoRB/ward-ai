@@ -297,3 +297,29 @@ body = '''
 check = "node-block-scoped-var"
 message = "{value} is declared with var inside a block but used outside of it; declare it where it is used or use let"
 '''
+
+[[rules]]
+id = "ward:typescript/no-restricted-globals"
+language = "TYPESCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "style"
+presets = []
+options.globals = { type = "table-list" }
+body = '''
+check = "node-no-restricted-globals"
+message = "{value} is a restricted global"
+'''
+
+[[rules]]
+id = "ward:javascript/no-restricted-globals"
+language = "JAVASCRIPT"
+capability = "SCOPES"
+severity = "WARNING"
+category = "style"
+presets = []
+options.globals = { type = "table-list" }
+body = '''
+check = "node-no-restricted-globals"
+message = "{value} is a restricted global"
+'''

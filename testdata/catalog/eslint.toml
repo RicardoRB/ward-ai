@@ -570,6 +570,11 @@ name = "no-regex-spaces"
 eslint = ["no-regex-spaces"]
 
 [[rule]]
+name = "no-restricted-globals"
+eslint = ["no-restricted-globals"]
+biome = ["noRestrictedGlobals"]
+
+[[rule]]
 name = "no-return-assign"
 presets = ["strict"]
 category = "style"

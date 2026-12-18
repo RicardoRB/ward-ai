@@ -11,6 +11,7 @@ use crate::domain::checks::scoped::names::{
 };
 use crate::domain::checks::scoped::prefer_const::PreferConstCheck;
 use crate::domain::checks::scoped::redeclare::{RedeclareCheck, RedeclareOptions};
+use crate::domain::checks::scoped::restricted_globals::{RestrictedGlobal, RestrictedGlobalsCheck};
 use crate::domain::checks::scoped::support::{Scoped, ViewedCheck};
 use crate::domain::checks::scoped::test_names::ConsistentTestNameCheck;
 use crate::domain::checks::scoped::type_only::{TypeOnlyExportCheck, TypeOnlyImportCheck};
@@ -19,6 +20,8 @@ use crate::domain::checks::scoped::use_before_define::{
 };
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
+use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::rule::exclude_glob;
 
 fn built<C: ViewedCheck + 'static>(check: C) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(Scoped(check))))
@@ -37,6 +40,29 @@ fn two_messages<C: ViewedCheck + 'static>(build: fn(String, String) -> C) -> Che
             body.required("partial-message")?,
         ))
     })
+}
+
+fn globs(entry: &BTreeMap<String, Vec<String>>, key: &str) -> Result<Vec<JavaRegex>, BodyError> {
+    entry
+        .get(key)
+        .into_iter()
+        .flatten()
+        .map(|glob| exclude_glob(glob).map_err(|_| BodyError::Invalid(format!("invalid glob \"{glob}\" in '{key}'"))))
+        .collect()
+}
+
+fn restricted_global(entry: &BTreeMap<String, Vec<String>>) -> Result<RestrictedGlobal, BodyError> {
+    if let Some(key) = entry.keys().find(|key| !["name", "message", "paths", "exclude-paths"].contains(&key.as_str())) {
+        return Err(BodyError::Invalid(format!("unknown key '{key}' in 'globals'; expected name, message, paths, exclude-paths")));
+    }
+    let single = |key: &str| entry.get(key).and_then(|values| (values.len() == 1).then(|| values[0].clone()));
+    let name = single("name").filter(|name| !name.is_empty()).ok_or_else(|| BodyError::Invalid("each entry of 'globals' needs a 'name' string".to_owned()))?;
+    Ok(RestrictedGlobal::new(name, single("message"), globs(entry, "paths")?, globs(entry, "exclude-paths")?))
+}
+
+fn restricted_globals(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let globals = body.string_tables("globals")?.iter().map(restricted_global).collect::<Result<Vec<_>, _>>()?;
+    built(RestrictedGlobalsCheck::new(globals, body.required("message")?))
 }
 
 fn redeclare(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
@@ -137,6 +163,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             message_only(UnassignedVarsCheck::new),
         ),
         ("node-no-redeclare".to_owned(), CheckFactory::new(redeclare)),
+        (
+            "node-no-restricted-globals".to_owned(),
+            CheckFactory::new(restricted_globals),
+        ),
         (
             "node-no-label-var".to_owned(),
             message_only(LabelVarCheck::new),

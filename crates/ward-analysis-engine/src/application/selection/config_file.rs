@@ -309,6 +309,7 @@ fn option_value(value: &Value) -> OptionValue {
         Value::Float(f) => OptionValue::Float(*f),
         Value::Boolean(b) => OptionValue::Boolean(*b),
         Value::Array(items) => OptionValue::List(items.iter().map(option_value).collect()),
+        Value::Table(table) => OptionValue::Table(values(table)),
         other => OptionValue::Text(
             other
                 .as_str()

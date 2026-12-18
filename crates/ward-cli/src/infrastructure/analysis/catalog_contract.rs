@@ -37,7 +37,10 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 298] = [
+const OPT_IN_ONLY: [&str; 300] = [
+    // rules that report only the names the project lists in its own configuration, so no preset can enable them (#1220)
+    "ward:javascript/no-restricted-globals",
+    "ward:typescript/no-restricted-globals",
     // Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
     "ward:kotlin/class-data-abstraction-coupling",
     "ward:kotlin/double-mutability-for-collection",

@@ -9,6 +9,7 @@ pub mod loop_condition;
 pub mod names;
 pub mod prefer_const;
 pub mod redeclare;
+pub mod restricted_globals;
 pub mod test_names;
 pub mod support;
 pub mod type_only;
