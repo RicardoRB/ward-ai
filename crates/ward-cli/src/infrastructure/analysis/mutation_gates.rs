@@ -92,7 +92,7 @@ impl MutationScoreGate {
     }
 
     fn command(&self, project: &Project) -> GateResult {
-        let result = CommandQualityGate::new(&self.check.name, Rc::clone(&self.executor), self.check.command.clone()).execute(project);
+        let result = CommandQualityGate::new(&self.check.name, Rc::clone(&self.executor), self.check.command.clone()).defaulting_to(&self.check.gate_type).execute(project);
         let finished = self.check.gate_type == "cargo-mutants" && CARGO_FINISHED.contains(&result.exit_code);
         if result.status == GateStatus::Failed && finished {
             return GateResult { status: GateStatus::Passed, ..result };
@@ -334,6 +334,29 @@ mod tests {
         fs::write(root.join("mutants/pkg/a.py.meta"), r#"{"exit_code_by_key":{"a":1,"b":0,"c":null,"d":33,"e":3}}"#).expect("meta");
         let result = gate("mutmut", 50, 0).execute(&project(&root, BuildTool::Uv));
         assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Passed, Some("Mutation score 50% meets the minimum of 50%.")));
+        let _ = fs::remove_dir_all(root);
+    }
+
+    struct Scored;
+
+    impl crate::application::gates::NativeGates for Scored {
+        fn create(&self, check: &GateConfiguration, _: &[String]) -> Box<dyn QualityGate> {
+            Box::new(MutationScoreGate::new(check.clone(), Rc::new(Exits(0))))
+        }
+    }
+
+    #[test]
+    fn a_stryker_check_with_a_directory_reads_the_report_of_that_folder() {
+        let root = scratch("stryker-dir");
+        let package = root.join("apps").join("web");
+        fs::create_dir_all(package.join("reports").join("mutation")).expect("dir");
+        let json = r#"{"files":{"src/a.ts":{"mutants":[{"status":"Killed"},{"status":"Killed"}]}}}"#;
+        fs::write(package.join("reports").join("mutation").join("mutation.json"), json).expect("report");
+        let check = GateConfiguration { gate_type: "stryker".to_owned(), minimum: Some(80), command: Vec::new(), directory: Some("apps/web".to_owned()), ..GateConfiguration::simple("mutation", true, &[]) };
+        let factory = crate::application::gates::GateFactory::new(Rc::new(Exits(0)), Box::new(Scored));
+        let configuration = crate::domain::config::WardConfiguration { checks: vec![check], max_findings: 50 };
+        let result = factory.create(&configuration, &[])[0].execute(&project(&root, BuildTool::Npm));
+        assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Passed, Some("Mutation score 100% meets the minimum of 80%.")));
         let _ = fs::remove_dir_all(root);
     }
 

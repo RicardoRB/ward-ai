@@ -1,6 +1,7 @@
 //! The gate that runs a configured command as an argument vector from the project root.
 
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
+use crate::domain::node_tools;
 use crate::domain::process::{CommandExecutor, CommandResult};
 use crate::domain::project::Project;
 use std::rc::Rc;
@@ -9,11 +10,29 @@ pub struct CommandQualityGate {
     name: String,
     executor: Rc<dyn CommandExecutor>,
     command: Vec<String>,
+    /// The `uses` type whose default command runs when `command` is empty.
+    default_for: Option<String>,
 }
 
 impl CommandQualityGate {
     pub fn new(name: &str, executor: Rc<dyn CommandExecutor>, command: Vec<String>) -> CommandQualityGate {
-        CommandQualityGate { name: name.to_owned(), executor, command }
+        CommandQualityGate { name: name.to_owned(), executor, command, default_for: None }
+    }
+
+    /// Runs the default command of `kind` through the package manager of the project when the command is empty.
+    pub fn defaulting_to(self, kind: &str) -> CommandQualityGate {
+        CommandQualityGate { default_for: Some(kind.to_owned()), ..self }
+    }
+
+    fn resolved(&self, project: &Project) -> Vec<String> {
+        let default = self.default_for.as_deref().filter(|_| self.command.is_empty());
+        match default.and_then(|kind| node_tools::default_command(kind, project.build_tool)) {
+            Some(command) => {
+                log::debug!("event=default-command gate={} type={}", self.name, default.unwrap_or_default());
+                command
+            }
+            None => self.command.clone(),
+        }
     }
 }
 
@@ -23,7 +42,8 @@ impl QualityGate for CommandQualityGate {
     }
 
     fn execute(&self, project: &Project) -> GateResult {
-        from_process(&self.name, &self.command, self.executor.execute(&self.command, &project.root))
+        let command = self.resolved(project);
+        from_process(&self.name, &command, self.executor.execute(&command, &project.root))
     }
 }
 
@@ -96,6 +116,26 @@ mod tests {
         assert_eq!(run(failing(-3, "PROCESS_TIMEOUT")).status, GateStatus::ExecutionError);
         assert_eq!(run(failing(-1, "PROCESS_TIMEOUT")).status, GateStatus::ExecutionError);
         assert_eq!(run(failing(0, "   ")).status, GateStatus::Passed);
+    }
+
+    struct Recorder(std::cell::RefCell<Vec<(Vec<String>, PathBuf)>>);
+
+    impl CommandExecutor for Recorder {
+        fn execute(&self, command: &[String], directory: &Path) -> CommandResult {
+            self.0.borrow_mut().push((command.to_vec(), directory.to_path_buf()));
+            CommandResult::finished(0, "", "", Duration::ZERO)
+        }
+    }
+
+    #[test]
+    fn an_empty_command_runs_the_default_of_its_type_and_an_explicit_one_wins() {
+        use crate::domain::project::{BuildTool, Framework, Language};
+        let project = Project::new(PathBuf::from("/p"), Language::TypeScript, BuildTool::Pnpm, Framework::None);
+        let recorder = Rc::new(Recorder(std::cell::RefCell::default()));
+        CommandQualityGate::new("t", recorder.clone(), vec![]).defaulting_to("tsc").execute(&project);
+        CommandQualityGate::new("t", recorder.clone(), vec!["tsc".into(), "-b".into()]).defaulting_to("tsc").execute(&project);
+        let runs: Vec<String> = recorder.0.borrow().iter().map(|(command, _)| command.join(" ")).collect();
+        assert_eq!(runs, ["pnpm exec tsc --noEmit --pretty false", "tsc -b"]);
     }
 
     #[test]

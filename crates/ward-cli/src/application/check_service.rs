@@ -255,6 +255,9 @@ fn narrowed(check: &GateConfiguration, plan: &PartialCheckPlan) -> GateConfigura
         return check.clone();
     }
     let base = check.partial.as_ref().filter(|partial| !partial.command.is_empty()).map_or(&check.command, |partial| &partial.command);
+    if base.is_empty() && crate::domain::node_tools::TYPES.contains(&check.gate_type.as_str()) {
+        return check.clone();
+    }
     GateConfiguration { command: base.iter().chain(&gate.args).cloned().collect(), ..check.clone() }
 }
 
