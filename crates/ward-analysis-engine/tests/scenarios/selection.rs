@@ -155,7 +155,7 @@ fn the_shape_of_the_file_is_checked() {
     assert_eq!(
         file.problems(),
         [
-            "ward-rules.toml: extra: unknown key; expected [version, select, rules]",
+            "ward-rules.toml: extra: unknown key; expected [version, select, exclude, rules]",
             "ward-rules.toml: version: expected 1, got 2",
             "ward-rules.toml: [rules.\"ward:java/a\"]: name the table [rules.<language>.<rule-name>]; write [rules.java.a]",
             "ward-rules.toml: [select] who: unknown key; expected [preset, languages, categories, include, exclude]",

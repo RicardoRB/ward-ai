@@ -98,6 +98,7 @@ fn render(definitions: &[RuleDefinition]) -> String {
         "properties": {
             "version": {"const": 1},
             "select": select(definitions),
+            "exclude": {"type": "object", "additionalProperties": false, "properties": {"paths": string_array(json!({"type": "string"}))}},
             "rules": {"type": "object", "additionalProperties": false, "properties": rules},
         }
     });
@@ -168,6 +169,7 @@ fn a_rule_lists_its_options_with_their_declared_types_bounds_and_escaped_enum_va
         "\"exclude-paths\": {",
         "\"additionalProperties\": false",
         "\"version\": {\n",
+        "\"exclude\": {",
         "\"const\": 1",
         "\"$ref\": \"#/$defs/ward:java~1method-length\"",
     ] {

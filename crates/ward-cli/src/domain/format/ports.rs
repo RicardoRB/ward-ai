@@ -29,6 +29,15 @@ pub trait FormatTargets {
     fn project_root(&self, start: &Path) -> PathBuf;
 }
 
+/// The files the project asks `ward format` to leave alone.
+pub trait FormatExclusions {
+    /// `targets` without the files of the project's `[exclude] paths` list.
+    ///
+    /// # Errors
+    /// Fails when the list is not valid, naming the file and the key.
+    fn retain(&self, root: &Path, targets: Vec<FormatTarget>) -> Result<Vec<FormatTarget>, WardError>;
+}
+
 /// A file as read: its text without the byte order mark, and what the text lost.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceText {

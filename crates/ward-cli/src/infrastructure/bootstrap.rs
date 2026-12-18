@@ -1,7 +1,7 @@
 //! Wires the object graph of the process, explicitly: Rust has no runtime container and the
 //! 0.12.x Dagger component is explicit too.
 
-use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemManifests, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, RecordedWork, RunTimings, WatchedFiles, bundled_catalog, bundled_toolkit};
+use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemManifests, FileSystemRuleConfigurations, FileSystemSourceUnits, RuleFileFormatExclusions, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, RecordedWork, RunTimings, WatchedFiles, bundled_catalog, bundled_toolkit};
 use super::cli::{self, AgentServices, DoctorServices, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::openapi::{GitRevisionFiles, OpenApiNativeGates};
@@ -66,6 +66,7 @@ pub fn run_process() -> i32 {
     let format = Rc::new(FormatService::new(
         registry,
         Box::new(EditorConfigFormatTargets::new(executor.clone())),
+        Box::new(RuleFileFormatExclusions::new(Box::new(TomlConfigurationReader))),
         Box::new(FileSystemSourceFiles),
         Box::new(FileSystemSourceFiles),
     ));

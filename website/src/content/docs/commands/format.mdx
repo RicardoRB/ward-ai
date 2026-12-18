@@ -117,6 +117,13 @@ its first `from`, and it indents a label like a statement.
 Ward refuses a C# file that has a conditional-compilation branch the parser skips (an `#if` whose
 symbol is not defined in the file), because the formatter cannot read the code in that branch.
 
+## Excluded paths
+
+`ward format` and `ward format --check` skip the files that match the `[exclude] paths` list of the
+rules file of the project's `ward` gate (`ward-rules.toml` at the project root, or the `rules-file` of the `ward` check in `ward.toml`), the same list that keeps them out of every rule of the `ward`
+gate. See [excluded paths](/configuration/ward-rules/#excluded-paths). A list that is not valid stops the
+run with exit code 2.
+
 ## Formatting in `ward check`
 
 The [`ward-format` gate](/configuration/gates/#format-gate) runs the same formatter in `ward check`,

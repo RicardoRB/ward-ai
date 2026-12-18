@@ -8,7 +8,7 @@ use toml::{Table, Value};
 pub const DEFAULT_NAME: &str = "ward-rules.toml";
 
 const SUPPORTED_VERSION: i64 = 1;
-const TOP_LEVEL: [&str; 3] = ["version", "select", "rules"];
+const TOP_LEVEL: [&str; 4] = ["version", "select", "exclude", "rules"];
 const SELECT_KEYS: [&str; 5] = ["preset", "languages", "categories", "include", "exclude"];
 
 /// The `[select]` table.
@@ -36,6 +36,7 @@ pub type RuleTable = (String, Vec<(String, OptionValue)>);
 pub struct RuleConfigFile {
     name: String,
     select: Select,
+    exclude_paths: Vec<String>,
     rules: Vec<RuleTable>,
     problems: Vec<String>,
 }
@@ -50,6 +51,7 @@ impl RuleConfigFile {
                 file: name.to_owned(),
                 ..Select::default()
             },
+            exclude_paths: Vec::new(),
             rules: Vec::new(),
             problems: vec![format!("{name}: {problem}")],
         }
@@ -80,9 +82,11 @@ impl RuleConfigFile {
         version(&toml, &mut problems);
         let rules = read_rules(&toml, &mut problems);
         let select = read_select(name, &toml, &mut problems);
+        let exclude_paths = read_exclude(&toml, &mut problems);
         Self {
             name: name.to_owned(),
             select,
+            exclude_paths,
             rules,
             problems: problems.messages().to_vec(),
         }
@@ -98,6 +102,12 @@ impl RuleConfigFile {
     #[must_use]
     pub const fn select(&self) -> &Select {
         &self.select
+    }
+
+    /// The globs of `[exclude] paths`: the files no rule looks at and `ward format` leaves alone.
+    #[must_use]
+    pub fn exclude_paths(&self) -> &[String] {
+        &self.exclude_paths
     }
 
     /// The rule tables in file order.
@@ -124,6 +134,7 @@ impl RuleConfigFile {
                 exclude: keep(&self.select.exclude),
                 ..self.select.clone()
             },
+            exclude_paths: self.exclude_paths.clone(),
             rules: self.rules.iter().filter(|(id, _)| rule(id)).cloned().collect(),
             problems: self.problems.clone(),
         }
@@ -185,6 +196,29 @@ fn read_select(name: &str, toml: &Table, problems: &mut Problems) -> Select {
     select.include = strings(table, "include", problems);
     select.exclude = strings(table, "exclude", problems);
     select
+}
+
+fn read_exclude(toml: &Table, problems: &mut Problems) -> Vec<String> {
+    let Some(value) = toml.get("exclude") else {
+        return Vec::new();
+    };
+    let Some(table) = value.as_table() else {
+        problems.add("", "exclude", "expected a table");
+        return Vec::new();
+    };
+    for key in table.keys().filter(|key| key.as_str() != "paths") {
+        problems.add("[exclude]", key, "unknown key; expected \"paths\"");
+    }
+    let Some(paths) = table.get("paths") else {
+        return Vec::new();
+    };
+    let items: Option<Vec<String>> = paths
+        .as_array()
+        .and_then(|items| items.iter().map(|i| i.as_str().map(str::to_owned)).collect());
+    items.unwrap_or_else(|| {
+        problems.add("[exclude]", "paths", &format!("expected a list of glob strings, got {}", show(paths)));
+        Vec::new()
+    })
 }
 
 fn text(table: &Table, key: &str, problems: &mut Problems) -> Option<String> {

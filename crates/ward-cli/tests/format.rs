@@ -206,3 +206,34 @@ fn a_script_that_cannot_be_parsed_is_refused_like_a_python_file() {
     assert!(run.stderr.contains("refused broken.ts:1: input has a syntax error\n"), "{}", run.stderr);
     assert!(run.stderr.starts_with("refused broken.js:"), "{}", run.stderr);
 }
+
+#[test]
+fn files_of_the_exclude_list_of_ward_rules_are_left_alone_by_check_and_by_write() {
+    let project = Project::new();
+    fs::write(project.0.join("ward-rules.toml"), "version = 1\n[exclude]\npaths = [\"needs.py\", \"sub/**\", \"*.py.bak\"]\n").expect("rules");
+    let run = project.ward(&["--check"]);
+    assert_eq!((run.stdout.as_str(), run.stderr.as_str(), run.code), ("needs formatting bom.py:1\nneeds formatting crlf.py:1\n", REFUSED, 2));
+    project.ward(&[]);
+    assert_eq!(project.read("needs.py"), b"x=1\n");
+    assert_eq!(project.read("sub/inner.py"), b"if x:\n  y=1\n");
+    assert_eq!(project.read("bom.py"), b"\xEF\xBB\xBFx = 1\n");
+}
+
+#[test]
+fn a_bad_exclude_list_stops_ward_format_naming_the_key() {
+    let project = Project::new();
+    fs::write(project.0.join("ward-rules.toml"), "version = 1\n[exclude]\npaths = 3\n").expect("rules");
+    let run = project.ward(&["--check"]);
+    assert_eq!(run.code, 2);
+    assert!(run.stderr.contains("[exclude] paths: expected a list of glob strings"), "{}", run.stderr);
+}
+
+#[test]
+fn ward_format_reads_the_rules_file_that_the_ward_gate_names() {
+    let project = Project::new();
+    fs::write(project.0.join("ward.toml"), "version = 2\n[checks.ward]\nuses = \"ward\"\nrules-file = \"config/rules.toml\"\n").expect("ward.toml");
+    fs::create_dir(project.0.join("config")).expect("config");
+    fs::write(project.0.join("config/rules.toml"), "version = 1\n[exclude]\npaths = [\"needs.py\", \"sub/**\"]\n").expect("rules");
+    let run = project.ward(&["--check"]);
+    assert_eq!((run.stdout.as_str(), run.stderr.as_str(), run.code), ("needs formatting bom.py:1\nneeds formatting crlf.py:1\n", REFUSED, 2));
+}
