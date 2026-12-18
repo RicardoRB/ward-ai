@@ -25,6 +25,7 @@ mod singles;
 mod source_style;
 mod statements;
 mod style;
+mod symbols;
 mod targets;
 pub mod taint;
 mod typed;
@@ -68,6 +69,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(api::checks());
         all.extend(misc::checks());
         all.extend(style::checks());
+        all.extend(symbols::checks());
         all.extend(bugs::checks());
         all.extend(bugs_declared::checks());
         all.extend(modifiers::checks());

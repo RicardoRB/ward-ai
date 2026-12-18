@@ -6,7 +6,7 @@ address-selection = "implemented"
 almost-exhaustive-test-parameter = { status = "planned", issue = "#1231" }
 almost-javadoc = "implemented"
 always-throws = "implemented"
-ambiguous-method-reference = { status = "planned", issue = "#1231" }
+ambiguous-method-reference = "implemented"
 android-injection-before-super = "implemented"
 annotate-format-method = "implemented"
 annotation-mirror-to-string = "implemented"
@@ -68,13 +68,13 @@ cannot-mock-method = { status = "planned", issue = "#1231" }
 canonical-duration = "implemented"
 catch-and-print-stack-trace = "implemented"
 catch-fail = "implemented"
-catching-unchecked = { status = "planned", issue = "#1231" }
+catching-unchecked = "implemented"
 chained-assertion-loses-context = "implemented"
 chaining-constructor-ignores-parameter = "implemented"
 character-get-numeric-value = "implemented"
 check-not-null-multiple-times = "implemented"
 check-return-value = "implemented"
-checked-exception-not-thrown = { status = "planned", issue = "#1231" }
+checked-exception-not-thrown = "implemented"
 class-initialization-deadlock = "implemented"
 class-name = "implemented"
 class-named-like-type-parameter = "implemented"
@@ -120,7 +120,6 @@ do-not-call-suggester = "implemented"
 do-not-mock = "implemented"
 do-not-mock-auto-value = { status = "planned", issue = "#1231" }
 double-brace-initialization = "implemented"
-duplicate-assertion = { status = "planned", issue = "#1231" }
 duplicate-date-format-field = "implemented"
 duplicate-map-keys = "implemented"
 duration-from = "implemented"
@@ -147,10 +146,10 @@ escaped-entity = "implemented"
 expected-exception-checker = "implemented"
 expensive-lenient-format-string = "implemented"
 explicit-array-for-varargs = "implemented"
-exposed-private-type = { status = "planned", issue = "#1231" }
+exposed-private-type = "implemented"
 extending-j-unit-assert = "implemented"
 extends-auto-value = "implemented"
-field-can-be-local = { status = "planned", issue = "#1231" }
+field-can-be-local = "implemented"
 field-missing-nullable = "implemented"
 finalize = "implemented"
 finally = "implemented"
@@ -195,7 +194,6 @@ guice-nested-combine = "implemented"
 hard-coded-sd-card-path = "implemented"
 hash-code-in-objects-hash = "implemented"
 hashtable-contains = "implemented"
-hiding-field = { status = "planned", issue = "#1231" }
 icc-profile-get-instance = "implemented"
 identifier-name = "implemented"
 identity-binary-expression = "implemented"
@@ -205,22 +203,21 @@ if-chain-to-switch = "implemented"
 ignored-pure-getter = "implemented"
 immutable = "implemented"
 immutable-annotation-checker = { status = "planned", issue = "#1231" }
-immutable-member-collection = { status = "planned", issue = "#1231" }
-immutable-set-for-contains = { status = "planned", issue = "#1231" }
+immutable-set-for-contains = "implemented"
 impossible-null-comparison = "implemented"
 incomparable = "implemented"
 incompatible-argument-type = "implemented"
 incompatible-modifiers = "implemented"
 inconsistent-capitalization = "implemented"
-inconsistent-hash-code = { status = "planned", issue = "#1231" }
-inconsistent-overloads = { status = "planned", issue = "#1231" }
+inconsistent-hash-code = "implemented"
+inconsistent-overloads = "implemented"
 incorrect-main-method = "implemented"
 increment-in-for-loop-and-header = "implemented"
 index-of-char = "implemented"
 inexact-varargs-conditional = "implemented"
 infinite-recursion = "implemented"
 inherit-doc = "implemented"
-initialize-inline = { status = "planned", issue = "#1231" }
+initialize-inline = "implemented"
 inject-invalid-targeting-on-scoping-annotation = "implemented"
 inject-more-than-one-scope-annotation-on-class = "implemented"
 inject-on-constructor-of-abstract-class = "implemented"
@@ -257,7 +254,7 @@ iterable-path-parameter = "implemented"
 j-unit-ambiguous-test-class = "implemented"
 j-unit-assert-same-check = "implemented"
 j-unit-incompatible-type = "implemented"
-j-unit-method-invoked = { status = "planned", issue = "#1231" }
+j-unit-method-invoked = "implemented"
 j-unit-parameter-method-not-found = "implemented"
 j-unit3-floating-point-comparison-without-delta = "implemented"
 j-unit3-test-not-run = "implemented"
@@ -311,7 +308,7 @@ malformed-inline-tag = "implemented"
 math-absolute-negative = "implemented"
 math-round-int-long = "implemented"
 memory-segment-reference-equality = "implemented"
-method-can-be-static = { status = "planned", issue = "#1231" }
+method-can-be-static = "implemented"
 mislabeled-android-string = "implemented"
 misleading-empty-varargs = "implemented"
 misleading-escaped-space = "implemented"
@@ -388,7 +385,7 @@ override-throwable-to-string = "implemented"
 overrides = "implemented"
 overrides-guice-injectable-method = "implemented"
 overrides-javax-injectable-method = "implemented"
-overriding-method-inconsistent-argument-names-checker = { status = "planned", issue = "#1231" }
+overriding-method-inconsistent-argument-names-checker = "implemented"
 package-info = "implemented"
 package-location = "implemented"
 parameter-comment = { status = "planned", issue = "#1230" }
@@ -433,7 +430,7 @@ redundant-control-flow = "implemented"
 redundant-null-check = { status = "planned", issue = "#1230" }
 redundant-override = "implemented"
 redundant-setter-call = "implemented"
-redundant-throws = { status = "planned", issue = "#1231" }
+redundant-throws = "implemented"
 refactor-switch = { status = "planned", issue = "#1233" }
 refers-to-dagger-codegen = "implemented"
 required-modifiers = "implemented"
@@ -531,7 +528,6 @@ unnamed-variable = { status = "planned", issue = "#1233" }
 unnecessary-anonymous-class = "implemented"
 unnecessary-assignment = "implemented"
 unnecessary-boxed-assignment = "implemented"
-unnecessary-boxed-variable = { status = "planned", issue = "#1231" }
 unnecessary-break-in-switch = "implemented"
 unnecessary-check-not-null = "implemented"
 unnecessary-copy = { status = "planned", issue = "#1230" }
@@ -551,7 +547,7 @@ unsafe-finalization = { status = "planned", issue = "#1231" }
 unsafe-locale-usage = "implemented"
 unsafe-reflective-construction-cast = "implemented"
 unsafe-wildcard = "implemented"
-unsynchronized-overrides-synchronized = { status = "planned", issue = "#1231" }
+unsynchronized-overrides-synchronized = "implemented"
 unused-anonymous-class = "implemented"
 unused-collection-modified-in-place = "implemented"
 unused-nested-class = "implemented"

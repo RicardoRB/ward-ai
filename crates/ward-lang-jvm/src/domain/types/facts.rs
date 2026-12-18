@@ -223,9 +223,10 @@ impl FactTable<'_> {
 
     fn checked(&self, ty: &JType) -> Option<TypeRef> {
         let JType::Class { name, .. } = ty else { return None };
-        let known = self.classes().find(name).is_some();
+        // A class Ward cannot find is not proven unchecked, so it stays in the list: a rule that
+        // needs "throws nothing checked" must not read a missing class as nothing.
         let unchecked = self.classes().is_subclass(name, "java.lang.RuntimeException") || self.classes().is_subclass(name, "java.lang.Error");
-        (known && !unchecked).then(|| class_ref(name))
+        (!unchecked).then(|| class_ref(name))
     }
 }
 
