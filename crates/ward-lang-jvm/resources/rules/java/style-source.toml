@@ -90,7 +90,7 @@ category = "style"
 presets = []
 body = '''
 check = "at-least-one-constructor"
-message = "the class declares no constructor; add one that states how it is created"
+message = "the class declares no constructor and relies on the default one; add one that states how it is created"
 '''
 
 [[rules]]

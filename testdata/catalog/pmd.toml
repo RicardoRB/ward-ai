@@ -56,6 +56,7 @@ name = "at-least-one-constructor"
 presets = ["strict"]
 category = "style"
 pmd = ["AtLeastOneConstructor"]
+checkstyle = ["MissingCtor"]
 
 [[rule]]
 name = "avoid-accessibility-alteration"

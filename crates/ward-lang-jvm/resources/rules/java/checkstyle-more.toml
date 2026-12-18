@@ -117,22 +117,6 @@ message = "assignment inside a larger expression; move it to its own statement"
 '''
 
 [[rules]]
-id = "ward:java/missing-ctor"
-language = "java"
-capability = "SYNTAX"
-severity = "error"
-category = "style"
-presets = []
-body = '''
-check = "required-node"
-kinds = ["classDeclaration"]
-not-modifiers = ["abstract"]
-descendant = ["constructorDeclaration"]
-skip = ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration"]
-message = "class declares no constructor and relies on the default one"
-'''
-
-[[rules]]
 id = "ward:java/uncommented-main"
 language = "java"
 capability = "SYNTAX"

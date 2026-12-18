@@ -17,9 +17,8 @@ ward:java/class-member-implied-modifier
 ward:java/interface-member-implied-modifier
 # the formatter closes an array initializer on its own line, which array-trailing-comma wants
 ward:java/no-array-trailing-comma
-# unnecessary-constructor reports the constructor these two demand of a class without state
+# unnecessary-constructor reports the constructor this demands of a class without state
 ward:java/at-least-one-constructor
-ward:java/missing-ctor
 # final-parameters, final-local-variable and final-pattern-variable demand the final this rule reports
 ward:java/unnecessary-final
 # call-super-in-constructor demands the super() call this rule forbids (#701)
