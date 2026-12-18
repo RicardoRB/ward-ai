@@ -3,7 +3,7 @@
 
 use super::suppressed::Suppressed;
 use crate::domain::config::FailOn;
-use crate::domain::finding::{Certainty, Finding, FindingSeverity, FindingStep, GateFindings, GateSection, SuppressedFinding};
+use crate::domain::finding::{Certainty, Finding, FindingSeverity, FindingStep, GateFindings, GateSection, RuleCount, SuppressedFinding, rule_counts};
 use crate::domain::gate::{FileCounts, GateResult, GateStatus, SkippedFile};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity};
@@ -35,6 +35,7 @@ pub fn result(name: &str, run: &RuleRunResult, rules: &[RuleDefinition]) -> Gate
         warnings: Some(warnings),
         findings: GateFindings::of(findings),
         sections: sections(run.findings(), rules),
+        rules: rule_summary(run.findings(), rules),
         ..GateResult::new(name, status(run, errors))
     }
 }
@@ -152,6 +153,15 @@ fn sections(findings: &[AnalysisFinding], rules: &[RuleDefinition]) -> Vec<GateS
         }
     }
     sections.into_iter().map(|(name, (errors, warnings))| GateSection { name, errors, warnings }).collect()
+}
+
+/// The findings of high certainty per rule with the category of the rule (#1254).
+fn rule_summary(findings: &[AnalysisFinding], rules: &[RuleDefinition]) -> Vec<RuleCount> {
+    let category_of = |id: &str| {
+        let category = rules.iter().find(|rule| rule.id() == id).map_or("", |rule| rule.category());
+        (if category.is_empty() { NO_CATEGORY } else { category }).to_owned()
+    };
+    rule_counts(findings.iter().filter(|finding| finding.certainty() == Certainty::High).map(AnalysisFinding::rule_id), category_of)
 }
 
 fn count(findings: &[Finding], severity: FindingSeverity) -> u32 {

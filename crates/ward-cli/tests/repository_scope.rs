@@ -123,3 +123,12 @@ fn every_language_is_checked_and_test_data_is_left_alone() {
         assert!(globs.iter().any(|glob| glob.contains(extension)), "the format gate selects no .{extension} file: {globs:?}");
     }
 }
+
+#[test]
+fn ward_honors_no_project_suppressions_in_its_own_repository() {
+    let read = |path: &str| -> toml::Table { fs::read_to_string(repository().join(path)).expect(path).parse().expect("TOML") };
+    for (file, check) in [("ward.toml", "vulnerabilities"), ("crates/ward.toml", "ward")] {
+        let honor = read(file)["checks"][check]["honor-suppressions"].as_bool();
+        assert_eq!(honor, Some(false), "{file} check {check} must set honor-suppressions = false");
+    }
+}

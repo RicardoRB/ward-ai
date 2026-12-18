@@ -883,3 +883,65 @@ fn a_turborepo_member_without_a_ward_toml_stops_the_check_like_the_jar() {
     assert!(both.contains("rule(s), 0 finding(s)"), "{both}");
     let _ = fs::remove_dir_all(dir);
 }
+
+/// A project whose C# rules find 3 `sql-injection` and 7 `field-not-private` findings (#1254).
+fn distribution_project() -> Project {
+    let project = Project::from("detect/dotnet-sln");
+    let write = |path: &str, text: &str| fs::write(project.0.join(path), text).expect("write");
+    write("ward.toml", "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n");
+    write("ward-rules.toml", "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"csharp.sql-injection\", \"csharp.field-not-private\"]\n");
+    write("src/A/Orders.cs", &csharp_fixture("sql-injection", "violating.cs"));
+    write("src/A/Fields.cs", &csharp_fixture("field-not-private", "violating.cs"));
+    project
+}
+
+fn ward_check(project: &Project, args: &[&str]) -> serde_json::Value {
+    let mut all = vec!["check", "--format", "json"];
+    all.extend(args);
+    let out = project.ward(&all);
+    assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
+    let report: serde_json::Value = serde_json::from_str(&stdout(&out)).expect("JSON report");
+    report["checks"][0].clone()
+}
+
+#[test]
+fn the_json_report_counts_the_findings_per_rule_even_when_it_lists_few() {
+    let ward = ward_check(&distribution_project(), &["--max-findings", "2"]);
+    assert_eq!(ward["findings"].as_array().expect("findings").len(), 2, "{ward}");
+    assert_eq!(ward["findingsTotal"], 10, "{ward}");
+    let rules: Vec<(String, String, u64)> = ward["ruleSummary"]
+        .as_array()
+        .expect("ruleSummary")
+        .iter()
+        .map(|rule| (rule["rule"].as_str().unwrap().to_owned(), rule["category"].as_str().unwrap().to_owned(), rule["count"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(rules.iter().map(|(rule, _, count)| (rule.as_str(), *count)).collect::<Vec<_>>(), [("ward:csharp/field-not-private", 7), ("ward:csharp/sql-injection", 3)], "{rules:?}");
+    assert!(rules.iter().all(|(_, category, _)| !category.is_empty()), "{rules:?}");
+}
+
+#[test]
+fn the_text_report_lists_the_rules_by_count() {
+    let out = distribution_project().ward(&["check", "--max-findings", "2"]);
+    let text = stdout(&out);
+    let field = text.find("7  ward:csharp/field-not-private").expect(&text);
+    assert!(field < text.find("3  ward:csharp/sql-injection").expect(&text), "{text}");
+}
+
+#[test]
+fn max_findings_all_lists_every_finding() {
+    let project = distribution_project();
+    let all = ward_check(&project, &["--max-findings", "all"]);
+    assert_eq!((all["findings"].as_array().expect("findings").len(), all["findingsTruncated"].as_bool()), (10, Some(false)), "{all}");
+}
+
+#[test]
+fn rule_lists_only_the_findings_of_the_named_rules_and_may_repeat() {
+    let project = distribution_project();
+    let one = ward_check(&project, &["--max-findings", "all", "--rule", "ward:csharp/sql-injection"]);
+    let rules: Vec<&str> = one["findings"].as_array().expect("findings").iter().map(|f| f["rule"].as_str().unwrap()).collect();
+    assert_eq!(rules, ["ward:csharp/sql-injection"; 3], "{one}");
+    assert_eq!(one["findingsTotal"], 3, "{one}");
+    assert_eq!(one["ruleSummary"].as_array().expect("ruleSummary").len(), 1, "{one}");
+    let both = ward_check(&project, &["--max-findings", "all", "--rule", "ward:csharp/sql-injection", "--rule", "ward:csharp/field-not-private"]);
+    assert_eq!(both["findingsTotal"], 10, "{both}");
+}

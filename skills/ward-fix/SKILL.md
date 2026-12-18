@@ -68,7 +68,9 @@ ward check --profile <profile> --format json
 
 stdout is only JSON. Exit `2` means Ward could not run; show the `error` and stop. For each check,
 read `name`, `status`, `findings` (`rule`, `file`, `line`, `message`), `findingsTotal`,
-`findingsTruncated`, and `output` for gates without structured findings.
+`findingsTruncated`, `ruleSummary` (findings per rule, most first; use it to start with the rules that
+cause the volume, and `--rule <id> --max-findings all` to list one rule), and `output` for gates
+without structured findings.
 
 Sort the checks:
 

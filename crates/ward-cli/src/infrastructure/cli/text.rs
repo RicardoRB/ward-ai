@@ -88,6 +88,7 @@ pub fn summary(report: &CheckReport, threshold: SeverityThreshold, show_low: boo
         }
     }
     text.push_str(&scope_counts(report));
+    report.results.iter().for_each(|result| text.push_str(&rule_summary(result)));
     if let Some(prompts) = learning.map(|outcome| &outcome.prompts).filter(|prompts| !prompts.is_empty()) {
         text.push_str("\nLearning\n");
         prompts.iter().for_each(|prompt| text.push_str(&format!("• {} ({} occurrences): {}\n", gate_definitions::display_name(&prompt.gate), prompt.occurrences, prompt.instruction())));
@@ -98,6 +99,24 @@ pub fn summary(report: &CheckReport, threshold: SeverityThreshold, show_low: boo
     report.results.iter().filter(|r| !r.suppressed.is_empty()).for_each(|result| text.push_str(&suppressed(result)));
     report.results.iter().filter(|r| !r.skipped_files.is_empty()).for_each(|result| text.push_str(&skipped(result)));
     text.push_str(&low_confidence(report, show_low));
+    text
+}
+
+/// Rules listed per gate in the text report; the JSON report lists them all.
+const RULES_LISTED: usize = 20;
+
+/// The rules of a gate with the most findings: `  120  ward:java/final-parameters (style)`.
+fn rule_summary(result: &GateResult) -> String {
+    if result.rules.is_empty() {
+        return String::new();
+    }
+    let mut text = format!("\n{}: findings by rule\n", gate_definitions::display_name(&result.name));
+    for rule in result.rules.iter().take(RULES_LISTED) {
+        text.push_str(&format!("{:>7}  {} ({})\n", rule.count, rule.rule, rule.category));
+    }
+    if result.rules.len() > RULES_LISTED {
+        text.push_str(&format!("        ... {} more rule(s); --format json lists them all\n", result.rules.len() - RULES_LISTED));
+    }
     text
 }
 
