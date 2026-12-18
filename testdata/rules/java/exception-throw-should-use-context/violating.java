@@ -5,7 +5,7 @@ class Violating {
     try {
       riskyOperation();
     } catch (IOException ex1) {
-      throw new IllegalStateException("unable to process ", ex1);
+      throw new IllegalStateException("unable to process ", ex1.getCause());
     } catch (Exception ex2) {
       String inside = "made in the catch block";
       throw new IllegalStateException(inside);

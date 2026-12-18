@@ -99,7 +99,14 @@ fn uses_context(arguments: &SyntaxNode, context: &BTreeSet<String>) -> bool {
     })
 }
 
-/// A `throw new X(...)` in a `catch` block whose arguments read no variable declared outside it.
+/// Whether the caught exception is a whole argument of the creation, as its cause. A throw built
+/// with `initCause(caught)` is not a `throw new` statement, so the check never sees it.
+fn passes_cause(arguments: &SyntaxNode, caught: &str) -> bool {
+    kid(arguments, "expressionList").is_some_and(|list| kids(list, "expression").into_iter().any(|e| text(e) == caught))
+}
+
+/// A `throw new X(...)` in a `catch` block whose arguments read no variable declared outside it
+/// and do not pass the caught exception on as the cause.
 pub fn exception_throw_without_context() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
@@ -108,11 +115,12 @@ pub fn exception_throw_without_context() -> FindBoxed {
             if throws.is_empty() {
                 continue;
             }
+            let caught = kid(visit.node, "identifier").map(text).unwrap_or_default();
             let context = outer_variables(&visit);
             hits.extend(
                 throws
                     .into_iter()
-                    .filter(|(_, _, arguments)| !uses_context(arguments, &context))
+                    .filter(|(_, _, arguments)| !passes_cause(arguments, &caught) && !uses_context(arguments, &context))
                     .map(|(statement, _, _)| Hit::at(statement.span)),
             );
         }
