@@ -25,7 +25,7 @@ pub(super) fn passed(own: &CheckReport, nested: &[CheckReport]) -> bool {
 /// `own` with each nested report's results appended, named by its project path.
 pub(super) fn merge(own: CheckReport, nested: Vec<CheckReport>) -> CheckReport {
     let root = own.project.root.clone();
-    let mut results = own.results.clone();
+    let mut results = own.results;
     for report in nested {
         let label = label(&root, &report.project.root);
         results.extend(report.results.into_iter().map(|result| named(result, &label)));

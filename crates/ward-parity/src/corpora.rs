@@ -160,7 +160,7 @@ fn one(
         parse_report(&fs::read_to_string(reports.join(file)).map_err(|e| format!("{file}: {e}"))?);
     let scratch = Scratch::new(key).map_err(|e| e.to_string())?;
     // Reports without a project name give only the archive hash: the manifest maps it to a name.
-    let mut names = report.projects.clone();
+    let mut names = report.projects;
     if let Some(manifest) = reports
         .parent()
         .and_then(|resources| fs::read_to_string(resources.join("corpus/archives.txt")).ok())

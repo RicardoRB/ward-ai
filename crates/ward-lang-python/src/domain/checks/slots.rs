@@ -289,7 +289,7 @@ fn class_facts(class: &SyntaxNode) -> ClassFacts<'_> {
     let mut facts = ClassFacts {
         name: super::shapes::class_name_of(&source),
         bases: super::class_index::bases_of(&source),
-        names: found_layout.class_level.clone(),
+        names: found_layout.class_level,
         defining_text: String::new(),
         assignments: Vec::new(),
     };

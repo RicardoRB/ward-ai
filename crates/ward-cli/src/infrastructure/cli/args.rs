@@ -887,7 +887,7 @@ fn rules_edit(rest: &[String], base: usize, enable: bool) -> Action {
         Ok(found) if found.positionals.is_empty() => Action::Error { message: "Missing required parameter: '<id>'".to_owned(), topic },
         Ok(found) => {
             let directory = found.last("--directory").map(PathBuf::from);
-            let ids = found.positionals.clone();
+            let ids = found.positionals;
             Action::Rules(if enable { RulesArgs::Enable { directory, ids } } else { RulesArgs::Disable { directory, ids } })
         }
     }
