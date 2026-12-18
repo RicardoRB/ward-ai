@@ -214,3 +214,30 @@ fn an_edit_summarizes_only_the_edited_file_and_every_run_equals_a_cold_run() {
     assert_eq!(summaries, Some((1, files - 1)));
     assert_eq!(again, project.cold().check().0);
 }
+
+/// A Python project with two modules that import each other, beside a Java `src/` directory.
+fn python_beside_java(folder: &str) -> Project {
+    let project = Project::new();
+    let import = if folder.is_empty() { "import" } else { "from pkg import" };
+    let at = |name: &str| if folder.is_empty() { name.to_owned() } else { format!("{folder}/{name}") };
+    if !folder.is_empty() {
+        project.write(&at("__init__.py"), "");
+    }
+    project.write(&at("cyc_a.py"), &format!("{import} peer_b\n\n\ndef used_nowhere():\n    return peer_b.value\n"));
+    project.write(&at("peer_b.py"), &format!("{import} cyc_a\n\nvalue = cyc_a\n"));
+    project.write("ward-rules.toml", "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"python.unused-function\", \"python.cyclic-import\"]\n");
+    project
+}
+
+/// The Java `src/` directory is not the source root of Python modules at the project root or in
+/// their own folder: the cycle and the unused function are found as they are without Java.
+#[test]
+fn a_java_src_directory_does_not_hide_the_python_findings() {
+    for folder in ["", "pkg"] {
+        let project = python_beside_java(folder);
+        let (found, _) = project.check();
+        for rule in ["ward:python/cyclic-import", "ward:python/unused-function"] {
+            assert!(found.iter().any(|finding| finding.contains(rule)), "{rule} with python in {folder:?}: {found:?}");
+        }
+    }
+}
