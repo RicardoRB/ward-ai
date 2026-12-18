@@ -1,0 +1,3 @@
+parents = ["methodDeclaration"]
+limited = ["'return'"]
+maximum-number = 1

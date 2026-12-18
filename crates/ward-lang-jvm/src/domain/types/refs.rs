@@ -1,7 +1,7 @@
 //! Converts the typer's types and members into the references and targets rules read.
 use super::jtype::{Bindings, JType, OBJECT};
 use super::model::{ABSTRACT, FINAL, JvmClass, JvmField, JvmMethod, Kind, PRIVATE, PROTECTED, PUBLIC, TypeParam};
-use ward_analysis_api::domain::types::{CallTarget, FieldRef, TypeKind, TypeRef, TypeShape};
+use ward_analysis_api::domain::types::{Accessibility, CallTarget, FieldRef, TypeKind, TypeRef, TypeShape};
 
 const CONTINUATION: &str = "kotlin.coroutines.Continuation";
 
@@ -79,6 +79,7 @@ pub(super) fn target(owner: &JvmClass, method: &JvmMethod) -> Option<CallTarget>
         annotation_values: method.annotation_values.clone(),
         declaring_annotation_values: owner.annotation_values.clone(),
         is_abstract: Some(method.access & ABSTRACT != 0),
+        accessibility: Some(accessibility(method.access)),
         ..CallTarget::default()
     })
 }
@@ -93,6 +94,31 @@ pub(super) fn field_ref(field: &JvmField) -> FieldRef {
     }
 }
 
+/// Who can see a member with these access flags; a member with none of the three modifiers is
+/// package-private, which is `Internal` here.
+fn accessibility(access: u16) -> Accessibility {
+    if access & PUBLIC != 0 {
+        Accessibility::Public
+    } else if access & PROTECTED != 0 {
+        Accessibility::Protected
+    } else if access & PRIVATE != 0 {
+        Accessibility::Private
+    } else {
+        Accessibility::Internal
+    }
+}
+
+/// What kind of declaration a class is.
+pub(super) fn kind_of(class: &JvmClass) -> TypeKind {
+    match class.kind {
+        Kind::Interface => TypeKind::Interface,
+        Kind::Enum => TypeKind::Enum,
+        Kind::Record => TypeKind::Record,
+        Kind::Annotation => TypeKind::Annotation,
+        Kind::Class => TypeKind::Class,
+    }
+}
+
 /// The shape of a declared class.
 pub(super) fn shape(class: &JvmClass) -> TypeShape {
     let bounds: Bindings = first_bound(&class.type_params).collect();
@@ -102,13 +128,7 @@ pub(super) fn shape(class: &JvmClass) -> TypeShape {
     }
     supertypes.extend(class.supertypes().into_iter().filter_map(|supertype| reference(supertype, &bounds)));
     TypeShape {
-        kind: match class.kind {
-            Kind::Interface => TypeKind::Interface,
-            Kind::Enum => TypeKind::Enum,
-            Kind::Record => TypeKind::Record,
-            Kind::Annotation => TypeKind::Annotation,
-            Kind::Class => TypeKind::Class,
-        },
+        kind: kind_of(class),
         is_abstract: class.is_abstract(),
         is_final: class.is_final(),
         is_sealed: class.sealed,

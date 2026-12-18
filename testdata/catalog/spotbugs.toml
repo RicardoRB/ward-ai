@@ -1430,18 +1430,6 @@ name = "ns-non-short-circuit"
 spotbugs = ["NS_NON_SHORT_CIRCUIT"]
 
 [[rule]]
-name = "obl-unsatisfied-obligation"
-presets = ["strict"]
-category = "experimental"
-spotbugs = ["OBL_UNSATISFIED_OBLIGATION"]
-
-[[rule]]
-name = "obl-unsatisfied-obligation-exception-edge"
-presets = ["strict"]
-category = "experimental"
-spotbugs = ["OBL_UNSATISFIED_OBLIGATION_EXCEPTION_EDGE"]
-
-[[rule]]
 name = "odr-open-database-resource"
 spotbugs = ["ODR_OPEN_DATABASE_RESOURCE"]
 

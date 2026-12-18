@@ -2,10 +2,10 @@
 
 array-type-style = "implemented"
 avoid-escaped-unicode-characters = "implemented"
-descendant-token = { status = "planned", issue = "#292" }
+descendant-token = "implemented"
 final-parameters = "implemented"
 hex-literal-case = "implemented"
-line-ending = { status = "planned", issue = "#292" }
+line-ending = "implemented"
 multiline-comment-leading-asterisk-presence = "implemented"
 newline-at-end-of-file = "implemented"
 no-code-in-file = "implemented"

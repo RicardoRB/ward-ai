@@ -2,13 +2,13 @@
 use super::classes::Classes;
 use super::jtype::{Bindings, JType, OBJECT};
 use super::model::{JvmClass, JvmMethod, PRIVATE, STATIC};
-use super::refs::{class_ref, display_all, field_ref, reference, shape, target, visible};
+use super::refs::{class_ref, display_all, field_ref, kind_of, reference, shape, target, visible};
 use super::typer::{DeclInfo, Key, Typed, Typer, key};
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::Span;
-use ward_analysis_api::domain::types::{CallTarget, FactKind, Nullness, SpanFacts, TypeComponent, TypeMembers, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, FactKind, Nullness, SpanFacts, TypeComponent, TypeKind, TypeMembers, TypeRef, UnitTypeFacts};
 
 const KOTLIN_NON_NULL: &str = "dev.ward.kotlin.NonNull";
 const KOTLIN_NULLABLE: &str = "dev.ward.kotlin.Nullable";
@@ -165,6 +165,8 @@ impl FactTable<'_> {
             unresolved_methods: class.unresolved_methods,
             fields: class.fields.iter().map(field_ref).collect(),
             ancestors: names.iter().map(|name| class_ref(name)).collect(),
+            // a supertype the typer cannot read is listed as a class, so no rule takes it for an interface
+            ancestor_kinds: names.iter().map(|name| self.classes().find(name).map_or(TypeKind::Class, |found| kind_of(&found))).collect(),
             annotations: display_all(&class.annotations),
             annotation_values: class.annotation_values.clone(),
             inherited_methods,

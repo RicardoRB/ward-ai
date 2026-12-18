@@ -1,0 +1,2 @@
+format = "foo\\(\\s*\\n\\s*bar"
+match-across-lines = true
