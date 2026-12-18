@@ -18,7 +18,7 @@ pub struct CachedRun {
 }
 
 /// Joins `parts` so that no two lists of parts give the same text: each is preceded by its length.
-fn digest(parts: &[&str]) -> String {
+pub(super) fn digest(parts: &[&str]) -> String {
     let joined: String = parts
         .iter()
         .map(|part| format!("{}:{part};", part.chars().count()))
