@@ -1,0 +1,30 @@
+# HTML text of Rust programs, written for Ward from the axum, askama, html-escape and ammonia documentation on
+# docs.rs: axum::response::Html(text) sends its text as a page and askama::filters::Safe(text) tells the template
+# engine to leave its text unescaped, so a value from the command line or the environment that is part of the text can
+# add markup and script. html_escape::encode_text and ammonia::clean make text safe for HTML, and a number parsed from
+# text holds no markup.
+
+[[sinks]]
+kind = "call"
+name = "Html"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Safe"
+qualifier = "*filters"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "encode_text"
+qualifier = "*html_escape"
+
+[[sanitizers]]
+kind = "call"
+name = "clean"
+qualifier = "*ammonia"
+
+[[sanitizers]]
+kind = "member"
+name = "parse"

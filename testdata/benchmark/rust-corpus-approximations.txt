@@ -1,1 +1,2 @@
 # rule | file:line | reason | open issue. A finding labelled fp fails RustCorpusSmokeTest unless it is listed here.
+ward:rust/log-forging | ripgrep/crates/core/flags/hiargs.rs:1408 | the rule does not read the format specifier, so a value written with {:?} (line breaks escaped) is reported; the rule is opt-in for this reason | #1031

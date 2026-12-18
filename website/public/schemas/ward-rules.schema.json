@@ -83496,6 +83496,25 @@
         }
       }
     },
+    "ward:rust/cookie-broad-scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/cookie-missing-http-only": {
       "type": "object",
       "additionalProperties": false,
@@ -85946,6 +85965,32 @@
         }
       }
     },
+    "ward:rust/html-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:rust/identity-op": {
       "type": "object",
       "additionalProperties": false,
@@ -87831,6 +87876,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:rust/log-forging": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -91662,6 +91733,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:rust/nosql-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -98495,6 +98592,51 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:rust/xml-external-entities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/xml-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -129127,6 +129269,7 @@
               "rust.confusing-method-to-numeric-cast",
               "rust.const-is-empty",
               "rust.constant-gcm-nonce",
+              "rust.cookie-broad-scope",
               "rust.cookie-missing-http-only",
               "rust.cookie-missing-same-site",
               "rust.cookie-missing-secure",
@@ -129255,6 +129398,7 @@
               "rust.hard-coded-password",
               "rust.hard-coded-secret",
               "rust.host-endian-bytes",
+              "rust.html-injection",
               "rust.identity-op",
               "rust.if-let-mutex",
               "rust.if-not-else",
@@ -129354,6 +129498,7 @@
               "rust.linkedlist",
               "rust.literal-string-with-formatting-args",
               "rust.little-endian-bytes",
+              "rust.log-forging",
               "rust.lossy-float-literal",
               "rust.macro-metavars-in-unsafe",
               "rust.macro-use-extern-crate",
@@ -129555,6 +129700,7 @@
               "rust.nonnull-unchecked-on-box-ptr",
               "rust.nonsensical-open-options",
               "rust.nonstandard-macro-braces",
+              "rust.nosql-injection",
               "rust.not-unsafe-ptr-arg-deref",
               "rust.obfuscated-if-else",
               "rust.octal-escapes",
@@ -129912,6 +130058,8 @@
               "rust.writeln-empty-string",
               "rust.wrong-self-convention",
               "rust.wrong-transmute",
+              "rust.xml-external-entities",
+              "rust.xml-injection",
               "rust.xpath-injection",
               "rust.zero-divided-by-zero",
               "rust.zero-prefixed-literal",
@@ -135467,6 +135615,7 @@
               "rust.confusing-method-to-numeric-cast",
               "rust.const-is-empty",
               "rust.constant-gcm-nonce",
+              "rust.cookie-broad-scope",
               "rust.cookie-missing-http-only",
               "rust.cookie-missing-same-site",
               "rust.cookie-missing-secure",
@@ -135595,6 +135744,7 @@
               "rust.hard-coded-password",
               "rust.hard-coded-secret",
               "rust.host-endian-bytes",
+              "rust.html-injection",
               "rust.identity-op",
               "rust.if-let-mutex",
               "rust.if-not-else",
@@ -135694,6 +135844,7 @@
               "rust.linkedlist",
               "rust.literal-string-with-formatting-args",
               "rust.little-endian-bytes",
+              "rust.log-forging",
               "rust.lossy-float-literal",
               "rust.macro-metavars-in-unsafe",
               "rust.macro-use-extern-crate",
@@ -135895,6 +136046,7 @@
               "rust.nonnull-unchecked-on-box-ptr",
               "rust.nonsensical-open-options",
               "rust.nonstandard-macro-braces",
+              "rust.nosql-injection",
               "rust.not-unsafe-ptr-arg-deref",
               "rust.obfuscated-if-else",
               "rust.octal-escapes",
@@ -136252,6 +136404,8 @@
               "rust.writeln-empty-string",
               "rust.wrong-self-convention",
               "rust.wrong-transmute",
+              "rust.xml-external-entities",
+              "rust.xml-injection",
               "rust.xpath-injection",
               "rust.zero-divided-by-zero",
               "rust.zero-prefixed-literal",
@@ -150427,6 +150581,9 @@
             "constant-gcm-nonce": {
               "$ref": "#/$defs/ward:rust~1constant-gcm-nonce"
             },
+            "cookie-broad-scope": {
+              "$ref": "#/$defs/ward:rust~1cookie-broad-scope"
+            },
             "cookie-missing-http-only": {
               "$ref": "#/$defs/ward:rust~1cookie-missing-http-only"
             },
@@ -150811,6 +150968,9 @@
             "host-endian-bytes": {
               "$ref": "#/$defs/ward:rust~1host-endian-bytes"
             },
+            "html-injection": {
+              "$ref": "#/$defs/ward:rust~1html-injection"
+            },
             "identity-op": {
               "$ref": "#/$defs/ward:rust~1identity-op"
             },
@@ -151107,6 +151267,9 @@
             },
             "little-endian-bytes": {
               "$ref": "#/$defs/ward:rust~1little-endian-bytes"
+            },
+            "log-forging": {
+              "$ref": "#/$defs/ward:rust~1log-forging"
             },
             "lossy-float-literal": {
               "$ref": "#/$defs/ward:rust~1lossy-float-literal"
@@ -151710,6 +151873,9 @@
             },
             "nonstandard-macro-braces": {
               "$ref": "#/$defs/ward:rust~1nonstandard-macro-braces"
+            },
+            "nosql-injection": {
+              "$ref": "#/$defs/ward:rust~1nosql-injection"
             },
             "not-unsafe-ptr-arg-deref": {
               "$ref": "#/$defs/ward:rust~1not-unsafe-ptr-arg-deref"
@@ -152781,6 +152947,12 @@
             },
             "wrong-transmute": {
               "$ref": "#/$defs/ward:rust~1wrong-transmute"
+            },
+            "xml-external-entities": {
+              "$ref": "#/$defs/ward:rust~1xml-external-entities"
+            },
+            "xml-injection": {
+              "$ref": "#/$defs/ward:rust~1xml-injection"
             },
             "xpath-injection": {
               "$ref": "#/$defs/ward:rust~1xpath-injection"

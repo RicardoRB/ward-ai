@@ -995,6 +995,9 @@ ward:rust/iter-on-single-items | tokio/tokio-stream/tests/stream_stream_map.rs:5
 ward:rust/iter-on-single-items | tokio/tokio/src/net/addr.rs:57 | tp | `Some(*self).into_iter()` is std::iter::once(*self)
 ward:rust/iter-on-single-items | tokio/tokio/src/net/addr.rs:97 | tp | `Some(SocketAddr::from(*self)).into_iter()` is std::iter::once(..)
 ward:rust/iter-on-single-items | tokio/tokio/src/runtime/scheduler/multi_thread/worker/taskdump.rs:69 | tp | `[task].into_iter()` single-item array passed to push_back, once(task) states it
+ward:rust/log-forging | ripgrep/crates/core/flags/hiargs.rs:1408 | fp | the variable is written with {:?}, which prints a string with its line breaks escaped
+ward:rust/log-forging | ripgrep/crates/core/flags/hiargs.rs:954 | un | the current directory is written with display(); a directory name with a line break is possible but the input is local
+ward:rust/log-forging | tokio/examples/chat.rs:82 | tp | the address from the first command line argument is written into the log line by the format capture
 ward:rust/macro-metavars-in-unsafe | tokio/tokio-util/src/either.rs:73 | fp | all metavariables are idents ($self, $method, $args) naming the receiver, a method and arguments; no caller expression is spliced into the unsafe block
 ward:rust/macro-metavars-in-unsafe | tokio/tokio/src/macros/addr_of.rs:18 | fp | flagged line is an unsafe fn header; the only metavariables inside the unsafe block are ident field names in addr_of_mut
 ward:rust/macro-metavars-in-unsafe | tokio/tokio/src/macros/pin.rs:126 | fp | pin! rebinds ident `$x` first and only takes `&mut $x` in the unsafe block, an ident cannot carry caller code

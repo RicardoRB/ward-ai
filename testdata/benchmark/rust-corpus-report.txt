@@ -10,7 +10,7 @@ ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
 fd | files 25 | not analysed 0
 zoxide | files 25 | not analysed 0
-rules 728 | not run (need type facts) 0 | findings 5496
+rules 734 | not run (need type facts) 0 | findings 5499
 ward:rust/absurd-extreme-comparisons | findings 0
 ward:rust/allow-attributes | findings 174
 ward:rust/allow-attributes-without-reason | findings 213
@@ -81,6 +81,7 @@ ward:rust/comparison-to-empty | findings 0
 ward:rust/confusing-method-to-numeric-cast | findings 0
 ward:rust/const-is-empty | findings 0
 ward:rust/constant-gcm-nonce | findings 0
+ward:rust/cookie-broad-scope | findings 0
 ward:rust/cookie-missing-http-only | findings 0
 ward:rust/cookie-missing-same-site | findings 0
 ward:rust/cookie-missing-secure | findings 0
@@ -182,6 +183,7 @@ ward:rust/get-unwrap | findings 18
 ward:rust/hard-coded-credential | findings 0
 ward:rust/hard-coded-password | findings 0
 ward:rust/hard-coded-secret | findings 0
+ward:rust/html-injection | findings 0
 ward:rust/identity-op | findings 4
 ward:rust/if-let-mutex | findings 0
 ward:rust/if-not-else | findings 28
@@ -259,6 +261,7 @@ ward:rust/let-underscore-lock | findings 0
 ward:rust/let-unit-value | findings 0
 ward:rust/let-with-type-underscore | findings 0
 ward:rust/lines-filter-map-ok | findings 0
+ward:rust/log-forging | findings 3
 ward:rust/macro-metavars-in-unsafe | findings 3
 ward:rust/macro-use-extern-crate | findings 1
 ward:rust/macro-use-imports | findings 0
@@ -437,6 +440,7 @@ ward:rust/nonminimal-bool | findings 0
 ward:rust/nonnull-unchecked-on-box-ptr | findings 1
 ward:rust/nonsensical-open-options | findings 0
 ward:rust/nonstandard-macro-braces | findings 0
+ward:rust/nosql-injection | findings 0
 ward:rust/not-unsafe-ptr-arg-deref | findings 0
 ward:rust/obfuscated-if-else | findings 0
 ward:rust/octal-escapes | findings 0
@@ -731,6 +735,8 @@ ward:rust/write-with-newline | findings 4
 ward:rust/writeln-empty-string | findings 1
 ward:rust/wrong-self-convention | findings 34
 ward:rust/wrong-transmute | findings 0
+ward:rust/xml-external-entities | findings 0
+ward:rust/xml-injection | findings 0
 ward:rust/xpath-injection | findings 0
 ward:rust/zero-divided-by-zero | findings 0
 ward:rust/zero-prefixed-literal | findings 0
