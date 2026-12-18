@@ -170,7 +170,7 @@ body = '''
 check = "text-pattern"
 target = "strings"
 kinds = ["DECIMAL_LITERAL", "OCT_LITERAL", "HEX_LITERAL", "BINARY_LITERAL", "FLOAT_LITERAL", "HEX_FLOAT_LITERAL"]
-pattern = "^0[XB]|^(?!0[xX])[0-9][0-9_.]*E|^(?!0[xX])[0-9._eE+\\-]+[LFD]$|^0[xX][0-9a-fA-F_]*L$|^0[bB][01_]*L$|^0[xX][0-9a-fA-F_.]*P"
+pattern = "^0[XB]|^(?!0[xX])[0-9][0-9_.]*E|^(?!0[xX])[0-9._eE+\\-]+[FD]$|^0[xX][0-9a-fA-F_.]*P"
 message = "number literal {value} has an uppercase prefix, exponent or suffix; write them in lowercase"
 '''
 
