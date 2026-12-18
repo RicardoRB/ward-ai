@@ -171,6 +171,25 @@ fn answers_shapes_overrides_throws_and_constants() {
     assert_eq!(shape.kind, TypeKind::Class);
 }
 
+#[test]
+fn tells_a_lambda_result_a_method_reference_result_and_a_complete_throws_list() {
+    let text = "package app;\nimport java.io.IOException;\nimport java.util.function.Function;\npublic class App {\n  void read() throws IOException {}\n  void gone() throws Missing {}\n  void run(Function<String, Integer> f) {\n    run((String s) -> s.length());\n    run(String::length);\n    run(String::trim);\n  }\n}\n";
+    let probe = Probe::of(text);
+    let result = |code: &str| {
+        let span = probe.span(code);
+        probe.at(&span).function_result(&span).map(|t| t.name.clone())
+    };
+    assert_eq!(result("(String s) -> s.length()").as_deref(), Some("int"));
+    assert_eq!(result("String::length").as_deref(), Some("int"));
+    assert_eq!(result("String::trim").as_deref(), Some("java.lang.String"));
+    let complete = |code: &str| {
+        let span = probe.span(code);
+        probe.at(&span).thrown_complete(&span)
+    };
+    assert!(complete("void read() throws IOException {}"));
+    assert!(!complete("void gone() throws Missing {}"));
+}
+
 const HELPERS: &str = "package app;\npublic interface Shape { double area(); default String label() { return \"s\"; } }\n";
 const KINDS: &str = "package app;\npublic enum Kind { A, B; static Kind first() { return A; } }\n";
 const POINT: &str = "package app;\npublic record Point(int x, int y) implements Shape { public double area() { return 0; } }\n";

@@ -107,6 +107,7 @@ pub mod literal_bugs;
 pub mod lock_exposure;
 pub mod unsafe_class;
 pub mod lock_scope;
+pub mod function_checks;
 pub mod generated_types;
 pub mod instance_checks;
 pub mod long_conversion;

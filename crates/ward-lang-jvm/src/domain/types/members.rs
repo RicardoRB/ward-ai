@@ -185,9 +185,10 @@ impl MemberReader<'_> {
             .map(|list| children(list, "qualifiedName"))
             .unwrap_or_default()
             .into_iter()
-            .filter_map(|name| {
+            .map(|name| {
                 let written = text(name);
-                inner.resolve(self.exists, &written.split('.').collect::<Vec<_>>()).map(|n| JType::class(&n))
+                // A name that does not resolve stays as a type variable, so `thrown` shows the list is incomplete.
+                inner.resolve(self.exists, &written.split('.').collect::<Vec<_>>()).map_or_else(|| JType::Var(written), |n| JType::class(&n))
             })
             .collect();
         let name = if constructor { CONSTRUCTOR.to_owned() } else { name_of(core) };

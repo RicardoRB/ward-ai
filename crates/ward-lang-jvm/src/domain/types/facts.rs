@@ -47,6 +47,7 @@ impl FactTable<'_> {
         let wants = |kind| kinds.contains(&kind);
         let mut facts = SpanFacts::default();
         if wants(FactKind::Type) {
+            facts.function_result = typed.result.as_ref().and_then(|ty| reference(ty, &Bindings::new()));
             facts.ty = typed
                 .ty
                 .as_ref()
@@ -69,6 +70,7 @@ impl FactTable<'_> {
         }
         if wants(FactKind::Throws) {
             facts.thrown = self.thrown(&typed, declaration);
+            facts.thrown_complete = self.thrown_complete(&typed, declaration);
         }
         if wants(FactKind::Constant) {
             facts.constant = typed.constant.clone();
@@ -219,6 +221,13 @@ impl FactTable<'_> {
         let declared = declaration.and_then(|info| info.method.as_ref());
         let thrown = declared.map(|method| method.thrown.clone()).or_else(|| typed.call.as_ref().map(|found| found.member.thrown.clone()));
         thrown.unwrap_or_default().iter().filter_map(|ty| self.checked(ty)).collect()
+    }
+
+    /// Whether every exception the method declares is a class the typer knows.
+    fn thrown_complete(&self, typed: &Typed, declaration: Option<&DeclInfo>) -> bool {
+        let declared = declaration.and_then(|info| info.method.as_ref());
+        let thrown = declared.map(|method| &method.thrown).or_else(|| typed.call.as_ref().map(|found| &found.member.thrown));
+        thrown.is_some_and(|all| all.iter().all(|ty| matches!(ty, JType::Class { name, .. } if self.classes().find(name).is_some())))
     }
 
     fn checked(&self, ty: &JType) -> Option<TypeRef> {

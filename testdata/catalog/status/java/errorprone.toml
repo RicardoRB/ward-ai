@@ -56,7 +56,7 @@ boolean-literal = "implemented"
 boolean-parameter = { status = "planned", issue = "#1231" }
 boxed-primitive-constructor = "implemented"
 boxed-primitive-equality = "implemented"
-boxing-comparator = { status = "planned", issue = "#1230" }
+boxing-comparator = "implemented"
 builder-return-this = "implemented"
 bundle-deserialization-cast = "implemented"
 byte-buffer-backing-array = "implemented"
@@ -324,7 +324,7 @@ misused-week-year = "implemented"
 mixed-array-dimensions = "implemented"
 mixed-descriptors = "implemented"
 mixed-mutability-return-type = "implemented"
-mock-illegal-throws = { status = "planned", issue = "#1230" }
+mock-illegal-throws = "implemented"
 mock-not-used-in-production = { status = "planned", issue = "#1231" }
 mockito-do-setup = "implemented"
 mockito-usage = "implemented"
@@ -387,7 +387,7 @@ overrides-javax-injectable-method = "implemented"
 overriding-method-inconsistent-argument-names-checker = "implemented"
 package-info = "implemented"
 package-location = "implemented"
-parameter-comment = { status = "planned", issue = "#1230" }
+parameter-comment = "implemented"
 parameter-missing-nullable = "implemented"
 parameters-but-not-parameterized = "implemented"
 parcelable-creator = "implemented"
@@ -402,7 +402,6 @@ prefer-instanceof-over-get-kind = "implemented"
 prefer-java-time-overload = { status = "planned", issue = "#1233" }
 prefer-preconditions = "implemented"
 prefer-throws-tag = "implemented"
-preferred-interface-type = { status = "planned", issue = "#1230" }
 primitive-array-passed-to-varargs-method = "implemented"
 primitive-atomic-reference = "implemented"
 private-constructor-for-noninstantiable-module = "implemented"
@@ -426,7 +425,6 @@ record-component-accessor-annotation-conflict = { status = "planned", issue = "#
 record-component-override = "implemented"
 rect-intersect-return-value-ignored = "implemented"
 redundant-control-flow = "implemented"
-redundant-null-check = { status = "planned", issue = "#1230" }
 redundant-override = "implemented"
 redundant-setter-call = "implemented"
 redundant-throws = "implemented"
@@ -529,7 +527,6 @@ unnecessary-assignment = "implemented"
 unnecessary-boxed-assignment = "implemented"
 unnecessary-break-in-switch = "implemented"
 unnecessary-check-not-null = "implemented"
-unnecessary-copy = { status = "planned", issue = "#1230" }
 unnecessary-default-in-enum-switch = { status = "planned", issue = "#1232" }
 unnecessary-final = "implemented"
 unnecessary-lambda = "implemented"

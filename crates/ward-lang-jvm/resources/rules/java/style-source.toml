@@ -325,6 +325,18 @@ message = "the comment follows code on its line; put it on its own line"
 '''
 
 [[rules]]
+id = "ward:java/parameter-comment"
+language = "java"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "argument-trailing-comment"
+message = "a comment after an argument can be read as the name or as the opposite of the parameter; write it before the argument as /* name= */ so the name is clear"
+'''
+
+[[rules]]
 id = "ward:java/almost-javadoc"
 language = "java"
 capability = "SYNTAX"

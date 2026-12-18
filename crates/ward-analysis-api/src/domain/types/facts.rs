@@ -271,6 +271,11 @@ pub struct SpanFacts {
     pub members: Option<std::sync::Arc<TypeMembers>>,
     /// What the whole project shows of the type declared here, for a type the project declares.
     pub reach: Option<TypeReach>,
+    /// For a lambda or a method reference: the type its function returns, when the typer found it.
+    pub function_result: Option<TypeRef>,
+    /// Whether `thrown` lists every exception the method declares: false when a declared type is
+    /// not resolved, so a rule cannot tell "declares nothing" from "declares something unknown".
+    pub thrown_complete: bool,
     /// For a cast: whether it converts through a user-defined explicit conversion to a base of
     /// the target type and then casts down, a second cast that the source does not write.
     pub hidden_cast: bool,

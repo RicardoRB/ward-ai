@@ -3,6 +3,7 @@ use super::typed::plain;
 use crate::domain::checks::call_match;
 use crate::domain::checks::compact_accessor::compact_constructor_accessor;
 use crate::domain::checks::assert_types;
+use crate::domain::checks::function_checks as functions;
 use crate::domain::checks::generated_types as generated;
 use crate::domain::checks::instance_checks as instances;
 use crate::domain::checks::long_conversion;
@@ -110,6 +111,14 @@ fn base_checks() -> BTreeMap<String, CheckFactory> {
 
 fn typed_value_checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
+        (
+            "boxing-comparator".to_owned(),
+            spans(functions::need, functions::boxing_comparator),
+        ),
+        (
+            "mock-illegal-throws".to_owned(),
+            spans(functions::need, functions::mock_illegal_throws),
+        ),
         (
             "bad-instanceof".to_owned(),
             spans(instances::need, instances::bad_instanceof),

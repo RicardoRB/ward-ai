@@ -2,7 +2,7 @@
 use super::{Typed, Typer};
 use crate::domain::types::jtype::JType;
 use crate::domain::types::literals;
-use crate::domain::types::syntax::{child, token};
+use crate::domain::types::syntax::{child, text, token};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const ASSIGNMENTS: [&str; 12] = ["=", "+=", "-=", "*=", "/=", "&=", "|=", "^=", ">>=", ">>>=", "<<=", "%="];
@@ -62,8 +62,9 @@ impl Typer {
             return self.index(parts);
         }
         if operator == "::" {
-            self.expression(&parts[0], None);
-            return Typed::maybe(target.cloned());
+            let qualifier = self.expression(&parts[0], None);
+            let result = parts.get(2).and_then(|name| self.reference_result(&qualifier, &text(name)));
+            return Typed { result, ..Typed::maybe(target.cloned()) };
         }
         if parts.len() == 2 {
             return self.expression(&parts[0], None);

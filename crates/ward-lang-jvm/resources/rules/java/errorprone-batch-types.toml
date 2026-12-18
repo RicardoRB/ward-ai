@@ -1,6 +1,30 @@
 # Java rules that read the type of an expression: an instanceof that only tests for null, nested tests of disjoint classes, a cast that cannot match its test, a bit mask that is always zero, an int widened to a float, a remove that reads as a value, explicit boxing, enum if chains, a method reference that restates its interface and the default toString. Each one reports nothing when the facts it reads are missing.
 
 [[rules]]
+id = "ward:java/boxing-comparator"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "boxing-comparator"
+message = "this key function returns a primitive number that comparing boxes for every comparison; use comparingInt, comparingLong or comparingDouble"
+'''
+
+[[rules]]
+id = "ward:java/mock-illegal-throws"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "mock-illegal-throws"
+message = "the stubbed method does not declare this checked exception, so the mock rejects it when the test runs; declare it or throw an unchecked one"
+'''
+
+[[rules]]
 id = "ward:java/bad-instanceof"
 language = "java"
 capability = "TYPES"
