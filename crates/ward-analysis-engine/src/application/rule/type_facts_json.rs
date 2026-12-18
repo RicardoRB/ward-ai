@@ -231,6 +231,7 @@ fn call(value: &Value) -> Parsed<CallTarget> {
         is_sealed: call.get("sealed").map(|item| flag(Some(item))),
         parameter_modifiers: many(call.get("paramModifiers"), parameter_modifier)?,
         parameter_names: strings(call.get("paramNames"))?,
+        overloads: many(call.get("overloads"), |item| many(Some(item), type_ref))?,
     })
 }
 

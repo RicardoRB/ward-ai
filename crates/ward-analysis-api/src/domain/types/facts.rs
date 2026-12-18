@@ -166,6 +166,10 @@ pub struct CallTarget {
     pub parameter_modifiers: Vec<Option<ParameterModifier>>,
     /// The name of each parameter, in the order of `parameters`; empty when the names are not known.
     pub parameter_names: Vec<String>,
+    /// The parameter lists of the other methods that the declaring type itself declares with this
+    /// name and this number of parameters, so a rule can see which overloads the call could have
+    /// chosen; empty when there is none or the language does not give them.
+    pub overloads: Vec<Vec<TypeRef>>,
 }
 
 /// The members of a type and what it inherits.

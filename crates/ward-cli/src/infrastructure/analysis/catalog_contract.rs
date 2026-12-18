@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 351] = [
+const OPT_IN_ONLY: [&str; 355] = [
     // ordering taste of Javadoc tags and links, with no defect behind it (#1222)
     "ward:java/javadoc-link-first-occurrence",
     "ward:java/javadoc-see-tag-order",
@@ -475,6 +475,11 @@ const OPT_IN_ONLY: [&str; 351] = [
     "ward:typescript/illegal-import",
     "ward:javascript/illegal-import",
     "ward:typescript/use-consistent-member-accessibility",
+    // style and taste rules on types, with no defect behind them, and a rule that needs the project's own list of types (#1230)
+    "ward:java/list-remove-ambiguous",
+    "ward:java/unnecessary-boxed-assignment",
+    "ward:java/use-enum-switch",
+    "ward:java/discouraged-hash-key",
 ];
 
 const SECURITY_PAGE: &str = "security";
