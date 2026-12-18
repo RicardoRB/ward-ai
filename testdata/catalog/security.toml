@@ -76,8 +76,8 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "cookie-missing-http-only"
 cwe = ["CWE-1004"]
-sources = ["https://expressjs.com/en/5x/api.html#res.cookie", "https://cwe.mitre.org/data/definitions/1004.html", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions", "https://docs.vapor.codes/", "https://docs.djangoproject.com/en/stable/ref/request-response/", "https://www.starlette.dev/responses/", "https://werkzeug.palletsprojects.com/en/stable/wrappers/", "https://docs.rs/cookie/latest/cookie/struct.CookieBuilder.html"]
-not-applicable = { java = "the insecure-cookie rule covers setHttpOnly(false) and the ResponseCookie httpOnly(false) form", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+sources = ["https://expressjs.com/en/5x/api.html#res.cookie", "https://cwe.mitre.org/data/definitions/1004.html", "https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/cookie", "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/ResponseCookie.html", "https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html", "https://angular.dev/best-practices/security", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions", "https://docs.vapor.codes/", "https://docs.djangoproject.com/en/stable/ref/request-response/", "https://www.starlette.dev/responses/", "https://werkzeug.palletsprojects.com/en/stable/wrappers/", "https://docs.rs/cookie/latest/cookie/struct.CookieBuilder.html"]
+not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
 name = "cookie-missing-same-site"

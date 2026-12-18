@@ -14498,6 +14498,25 @@
         }
       }
     },
+    "ward:java/cookie-missing-http-only": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/cookie-missing-same-site": {
       "type": "object",
       "additionalProperties": false,
@@ -126319,6 +126338,7 @@
               "java.control-flow-in-test",
               "java.control-statement-braces",
               "java.cookie-broad-scope",
+              "java.cookie-missing-http-only",
               "java.cookie-missing-same-site",
               "java.cookie-missing-secure",
               "java.coupling-between-objects",
@@ -132693,6 +132713,7 @@
               "java.control-flow-in-test",
               "java.control-statement-braces",
               "java.cookie-broad-scope",
+              "java.cookie-missing-http-only",
               "java.cookie-missing-same-site",
               "java.cookie-missing-secure",
               "java.coupling-between-objects",
@@ -140636,6 +140657,9 @@
             },
             "cookie-broad-scope": {
               "$ref": "#/$defs/ward:java~1cookie-broad-scope"
+            },
+            "cookie-missing-http-only": {
+              "$ref": "#/$defs/ward:java~1cookie-missing-http-only"
             },
             "cookie-missing-same-site": {
               "$ref": "#/$defs/ward:java~1cookie-missing-same-site"

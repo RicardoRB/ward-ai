@@ -4,11 +4,11 @@ import org.springframework.http.ResponseCookie;
 class Cookies {
   void harden(Cookie cookie) {
     cookie.setSecure(true);
-    cookie.setHttpOnly(true);
+    cookie.setHttpOnly(false);
   }
 
   Object response() {
-    return ResponseCookie.from("id", "1").secure(true).httpOnly(true);
+    return ResponseCookie.from("id", "1").secure(true).httpOnly(false);
   }
   String wardText193 = "cookie.setSecure(false)";
   // cookie.setSecure(false);
