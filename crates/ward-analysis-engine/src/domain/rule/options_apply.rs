@@ -112,6 +112,10 @@ fn toml(value: &OptionValue) -> String {
                 items.iter().map(toml).collect::<Vec<_>>().join(", ")
             )
         }
+        OptionValue::Table(entries) => format!(
+            "{{ {} }}",
+            entries.iter().map(|(key, value)| format!("{key} = {}", toml(value))).collect::<Vec<_>>().join(", ")
+        ),
         OptionValue::Text(text) => format!(
             "\"{}\"",
             text.replace('\\', "\\\\")

@@ -20,10 +20,12 @@ pub enum RuleOptionType {
     StringList,
     /// One of the texts in `values`.
     Enum,
+    /// A list of tables whose values are texts or lists of texts.
+    TableList,
 }
 
 impl RuleOptionType {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 8] = [
         Self::Integer,
         Self::Number,
         Self::Boolean,
@@ -31,6 +33,7 @@ impl RuleOptionType {
         Self::Regex,
         Self::StringList,
         Self::Enum,
+        Self::TableList,
     ];
 
     /// The type written as `key`, such as `string-list`.
@@ -50,6 +53,7 @@ impl RuleOptionType {
             Self::Regex => "regex",
             Self::StringList => "string-list",
             Self::Enum => "enum",
+            Self::TableList => "table-list",
         }
     }
 }
@@ -67,6 +71,8 @@ pub enum OptionValue {
     Text(String),
     /// A list.
     List(Vec<OptionValue>),
+    /// A table, its keys in file order.
+    Table(Vec<(String, OptionValue)>),
 }
 
 impl fmt::Display for OptionValue {
@@ -80,6 +86,10 @@ impl fmt::Display for OptionValue {
             Self::List(values) => {
                 let items: Vec<String> = values.iter().map(ToString::to_string).collect();
                 write!(f, "[{}]", items.join(", "))
+            }
+            Self::Table(entries) => {
+                let items: Vec<String> = entries.iter().map(|(key, value)| format!("{key} = {value}")).collect();
+                write!(f, "{{ {} }}", items.join(", "))
             }
         }
     }
@@ -209,6 +219,7 @@ impl RuleOption {
             RuleOptionType::Regex => regex_problem(value),
             RuleOptionType::StringList => list_problem(value),
             RuleOptionType::Enum => self.enum_problem(value),
+            RuleOptionType::TableList => table_list_problem(value),
             RuleOptionType::Boolean => simple_problem(value, true),
             RuleOptionType::String => simple_problem(value, false),
         }
@@ -271,6 +282,18 @@ fn list_problem(value: &OptionValue) -> Option<String> {
     let fits = matches!(value, OptionValue::List(items)
         if items.iter().all(|item| matches!(item, OptionValue::Text(_))));
     (!fits).then(|| wrong("a list of strings", value))
+}
+
+fn table_list_problem(value: &OptionValue) -> Option<String> {
+    let text_or_texts = |item: &OptionValue| match item {
+        OptionValue::Text(_) => true,
+        OptionValue::List(items) => items.iter().all(|item| matches!(item, OptionValue::Text(_))),
+        _ => false,
+    };
+    let fits = matches!(value, OptionValue::List(items)
+        if items.iter().all(|item| matches!(item, OptionValue::Table(entries)
+            if entries.iter().all(|(_, entry)| text_or_texts(entry)))));
+    (!fits).then(|| wrong("a list of tables of strings or lists of strings", value))
 }
 
 fn wrong(expected: &str, value: &OptionValue) -> String {

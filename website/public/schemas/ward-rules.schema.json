@@ -26085,6 +26085,25 @@
         }
       }
     },
+    "ward:java/ncr-not-properly-checked-read": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/need-braces": {
       "type": "object",
       "additionalProperties": false,
@@ -44953,6 +44972,44 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/no-restricted-globals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "globals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
           }
         }
       }
@@ -115194,6 +115251,44 @@
         }
       }
     },
+    "ward:typescript/no-restricted-globals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "globals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
     "ward:typescript/no-return-assign": {
       "type": "object",
       "additionalProperties": false,
@@ -122796,6 +122891,7 @@
               "java.named-like-contextual-keyword",
               "java.narrow-calculation",
               "java.narrowing-compound-assignment",
+              "java.ncr-not-properly-checked-read",
               "java.need-braces",
               "java.negative-boolean",
               "java.negative-char-literal",
@@ -123762,6 +123858,7 @@
               "javascript.no-redundant-roles",
               "javascript.no-regex-spaces",
               "javascript.no-render-return-value",
+              "javascript.no-restricted-globals",
               "javascript.no-return-assign",
               "javascript.no-return-in-finally",
               "javascript.no-script-url",
@@ -127338,6 +127435,7 @@
               "typescript.no-regex-spaces",
               "typescript.no-render-return-value",
               "typescript.no-require-imports",
+              "typescript.no-restricted-globals",
               "typescript.no-return-assign",
               "typescript.no-return-in-finally",
               "typescript.no-script-url",
@@ -128982,6 +129080,7 @@
               "java.named-like-contextual-keyword",
               "java.narrow-calculation",
               "java.narrowing-compound-assignment",
+              "java.ncr-not-properly-checked-read",
               "java.need-braces",
               "java.negative-boolean",
               "java.negative-char-literal",
@@ -129948,6 +130047,7 @@
               "javascript.no-redundant-roles",
               "javascript.no-regex-spaces",
               "javascript.no-render-return-value",
+              "javascript.no-restricted-globals",
               "javascript.no-return-assign",
               "javascript.no-return-in-finally",
               "javascript.no-script-url",
@@ -133524,6 +133624,7 @@
               "typescript.no-regex-spaces",
               "typescript.no-render-return-value",
               "typescript.no-require-imports",
+              "typescript.no-restricted-globals",
               "typescript.no-return-assign",
               "typescript.no-return-in-finally",
               "typescript.no-script-url",
@@ -137843,6 +137944,9 @@
             "narrowing-compound-assignment": {
               "$ref": "#/$defs/ward:java~1narrowing-compound-assignment"
             },
+            "ncr-not-properly-checked-read": {
+              "$ref": "#/$defs/ward:java~1ncr-not-properly-checked-read"
+            },
             "need-braces": {
               "$ref": "#/$defs/ward:java~1need-braces"
             },
@@ -140746,6 +140850,9 @@
             },
             "no-render-return-value": {
               "$ref": "#/$defs/ward:javascript~1no-render-return-value"
+            },
+            "no-restricted-globals": {
+              "$ref": "#/$defs/ward:javascript~1no-restricted-globals"
             },
             "no-return-assign": {
               "$ref": "#/$defs/ward:javascript~1no-return-assign"
@@ -151516,6 +151623,9 @@
             },
             "no-require-imports": {
               "$ref": "#/$defs/ward:typescript~1no-require-imports"
+            },
+            "no-restricted-globals": {
+              "$ref": "#/$defs/ward:typescript~1no-restricted-globals"
             },
             "no-return-assign": {
               "$ref": "#/$defs/ward:typescript~1no-return-assign"

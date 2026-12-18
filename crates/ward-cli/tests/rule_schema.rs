@@ -37,6 +37,7 @@ fn option(option: &RuleOption) -> Value {
         }
         RuleOptionType::Boolean => json!({"type": "boolean"}),
         RuleOptionType::StringList => string_array(json!({"type": "string"})),
+        RuleOptionType::TableList => json!({"type": "array", "items": {"type": "object", "additionalProperties": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}}),
         RuleOptionType::Enum => enumeration(option.values().to_vec()),
         RuleOptionType::Regex => json!({"type": "string", "description": "A regular expression."}),
         // 0.12.x wrote a number option as a string too.

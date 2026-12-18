@@ -124,6 +124,7 @@ fn option_value(value: &Value) -> OptionValue {
         Value::Float(f) => OptionValue::Float(*f),
         Value::Boolean(b) => OptionValue::Boolean(*b),
         Value::Array(items) => OptionValue::List(items.iter().map(option_value).collect()),
+        Value::Table(table) => OptionValue::Table(table.iter().map(|(k, v)| (k.clone(), option_value(v))).collect()),
         other => OptionValue::Text(other.as_str().unwrap_or_default().to_owned()),
     }
 }

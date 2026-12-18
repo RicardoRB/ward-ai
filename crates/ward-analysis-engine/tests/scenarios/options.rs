@@ -27,6 +27,7 @@ options.label = { type = "string", parameter = "name" }
 options.pattern = { type = "regex" }
 options.names = { type = "string-list" }
 options.mode = { type = "enum", values = ["a", "b"] }
+options.entries = { type = "table-list" }
 options.java-release = { type = "integer", min = 1 }
 body = '''
 check = "forbidden-node"
@@ -309,4 +310,23 @@ fn a_modifier_table_lists_kinds_and_the_texts_of_each_modifier() {
         assert!(parse_modifier_table("m.toml", bad).is_err(), "{bad}");
     }
     assert!(NoModifierTables.for_language(Java).kinds().is_empty());
+}
+
+#[test]
+fn a_table_list_option_keeps_its_tables_and_rejects_other_shapes() {
+    let set = resolve(
+        "version = 1\n[rules.java.typed]\nentries = [{ name = \"a\", message = \"m\", paths = [\"x/**\"] }, { name = \"b\" }]\n",
+        21,
+    );
+    assert!(set.problems().is_empty(), "{:?}", set.problems());
+    let body = set.rules()[0].body().to_owned();
+    assert!(
+        body.contains("entries = [{ name = \"a\", message = \"m\", paths = [\"x/**\"] }, { name = \"b\" }]"),
+        "{body}"
+    );
+    assert_eq!(
+        problems_of("entries = [\"a\"]"),
+        ["ward-rules.toml: [rules.java.typed] entries: expected a list of tables of strings or lists of strings, got [a]"]
+    );
+    assert_eq!(problems_of("entries = [{ name = 1 }]").len(), 1);
 }

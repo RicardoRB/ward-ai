@@ -132,10 +132,42 @@ limit it uses without the file:
 | `file-length`, `*-length`, `parameter-count`, `*-complexity`, `complexity`, `nesting-depth` (every language) | `max` | integer | the limit in the [gates reference](/configuration/gates/) |
 | `type-name`, `method-name`, `member-name`, `parameter-name`, `local-variable-name` (Java); `type-name`, `function-name`, `property-name` (Kotlin) | `pattern` | regular expression | the default pattern |
 | every taint rule (`check = "taint"`, such as `sql-injection`) | `min-confidence` | `proven` or `possible` | `proven`: only flows whose every step was resolved; `possible` also reports flows that cross an assumed step (see [taint confidence](/reference/taint-specs/#confidence)) |
+| `no-restricted-globals` (TypeScript, JavaScript) | `globals` | list of tables | none: the rule is off until it lists globals (see below) |
 | `law-of-demeter` (Java) | `trusted-types` | list of regular expressions | none; each must match the whole qualified name of the type of a call's receiver, which the rule then trusts (`com\.acme\.dsl\..*`) |
 
-Option types are `integer` (with an allowed range), `boolean`, `string`, `regex`, `string-list` and
-`enum`. A `regex` is compiled when the file is read.
+Option types are `integer` (with an allowed range), `boolean`, `string`, `regex`, `string-list`,
+`table-list` (a list of inline tables whose values are strings or lists of strings) and `enum`. A
+`regex` is compiled when the file is read.
+
+### Restricted globals
+
+`ward:typescript/no-restricted-globals` and `ward:javascript/no-restricted-globals` report a read or
+write of a global the project forbids, such as `fetch` in UI code. They are in no preset and need
+`globals`, a list of tables:
+
+| Key | Meaning |
+|---|---|
+| `name` | The global, required. |
+| `message` | The text of the finding. Without it the finding says the name is a restricted global. |
+| `paths` | Globs of the files where the global is forbidden. Without it, every file. |
+| `exclude-paths` | Globs of the files where the global is allowed even when `paths` match. |
+
+```toml
+[select]
+include = ["typescript.no-restricted-globals"]
+
+[rules.typescript.no-restricted-globals]
+globals = [
+  { name = "fetch", message = "Use apiClient instead of fetch", paths = ["app/**"], exclude-paths = ["app/api/**"] },
+  { name = "event" },
+]
+```
+
+The finding is at the identifier. A name that a declaration of the file resolves is not the global:
+a parameter, a local variable, an import or a `declare` of the same name, a property such as
+`client.fetch`, and an object key are left alone. Each global has its own paths, so one table can
+forbid different globals in different folders; the rule-level `exclude-paths` leaves a folder out for
+every global.
 
 `law-of-demeter` also trusts, without an option, a call that returns the type of its receiver (builders), a receiver, or a call result, whose type is in `java.` or `javax.`, a record receiver, and a getter without arguments (`getX()`, `isX()`).
 
