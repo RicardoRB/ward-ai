@@ -1,0 +1,3 @@
+parents = ["methodDeclaration"]
+limited = ["'return'"]
+minimum-number = 1

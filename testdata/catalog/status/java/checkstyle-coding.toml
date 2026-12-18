@@ -46,7 +46,7 @@ package-declaration = "implemented"
 parameter-assignment = "implemented"
 pattern-variable-assignment = "implemented"
 redundant-this = "implemented"
-require-this = { status = "planned", issue = "#289" }
+require-this = "implemented"
 return-count = "implemented"
 simplify-boolean-expression = "implemented"
 simplify-boolean-return = "implemented"

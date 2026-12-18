@@ -1,0 +1,3 @@
+class Violating {
+  void m() {}
+}
