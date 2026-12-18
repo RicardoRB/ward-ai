@@ -5,7 +5,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
-    ControlFlowLowering, FileWork, FindingSuppression, LanguageFrontend, ParseResult, ProjectContext,
+    AnalysisCache, ControlFlowLowering, FileWork, FindingSuppression, LanguageFrontend, ParseResult, ProjectContext,
     ScopeAnalysis, SuppressionDeclared, TypeFacts, UntimedFileWork, WorkLimit,
 };
 
@@ -22,6 +22,7 @@ pub struct FrontendSupport {
     manifests: BTreeSet<String>,
     project_languages: BTreeSet<AnalysisLanguage>,
     work: Arc<dyn FileWork>,
+    cache: Option<Arc<dyn AnalysisCache>>,
 }
 
 /// A suppression that hides nothing.
@@ -56,6 +57,7 @@ impl FrontendSupport {
             manifests: BTreeSet::new(),
             project_languages: BTreeSet::new(),
             work: Arc::new(UntimedFileWork),
+            cache: None,
         }
     }
 
@@ -64,6 +66,13 @@ impl FrontendSupport {
     #[must_use]
     pub fn with_work(mut self, work: Arc<dyn FileWork>) -> Self {
         self.work = work;
+        self
+    }
+
+    /// The same frontend whose project facts may be kept in `cache` between runs.
+    #[must_use]
+    pub fn with_cache(mut self, cache: Arc<dyn AnalysisCache>) -> Self {
+        self.cache = Some(cache);
         self
     }
 
@@ -146,7 +155,11 @@ impl FrontendSupport {
     /// per-file project work runs on the threads of `limit`.
     #[must_use]
     pub fn for_units(&self, units: &[SourceUnit], files: &BTreeMap<String, String>, limit: &Arc<WorkLimit>) -> Self {
-        self.for_project(&ProjectContext::new(units.to_vec(), files.clone(), Arc::clone(&self.frontend), Arc::clone(limit)).with_work(Arc::clone(&self.work)))
+        let project = ProjectContext::new(units.to_vec(), files.clone(), Arc::clone(&self.frontend), Arc::clone(limit)).with_work(Arc::clone(&self.work));
+        self.for_project(&match &self.cache {
+            Some(cache) => project.with_cache(Arc::clone(cache)),
+            None => project,
+        })
     }
 
     /// The same frontend whose project checks also read the files of `languages`, as TypeScript's

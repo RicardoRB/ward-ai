@@ -63,19 +63,28 @@ pub struct ProjectContext {
     pub limit: Arc<super::WorkLimit>,
     /// Where the project work that no file owns is timed, such as loading the compiler's facts.
     pub work: Arc<dyn super::FileWork>,
+    /// The cache of the run, where facts that cost work to compute may be kept between runs.
+    pub cache: Option<Arc<dyn AnalysisCache>>,
 }
 
 impl ProjectContext {
     /// A project whose shared work is not timed.
     #[must_use]
     pub fn new(units: Vec<SourceUnit>, files: BTreeMap<String, String>, frontend: Arc<dyn LanguageFrontend>, limit: Arc<super::WorkLimit>) -> Self {
-        Self { units, files, frontend, limit, work: Arc::new(super::UntimedFileWork) }
+        Self { units, files, frontend, limit, work: Arc::new(super::UntimedFileWork), cache: None }
     }
 
     /// The same project, timing its shared work in `work`.
     #[must_use]
     pub fn with_work(mut self, work: Arc<dyn super::FileWork>) -> Self {
         self.work = work;
+        self
+    }
+
+    /// The same project, keeping what costs work to compute in `cache`.
+    #[must_use]
+    pub fn with_cache(mut self, cache: Arc<dyn AnalysisCache>) -> Self {
+        self.cache = Some(cache);
         self
     }
 }
@@ -223,6 +232,12 @@ pub trait TypeFacts: Send + Sync {
     /// every file shares, for a run that knows some file is analysed. Nothing by default; the
     /// facts must give the same answers whether or not this was called.
     fn prefetch(&self) {}
+
+    /// [`Self::prefetch`] for a run whose units `missed` are analysed again: the facts that can
+    /// serve those units from the cache start nothing. Starts the shared work by default.
+    fn prefetch_missed(&self, _missed: &[&SourceUnit]) {
+        self.prefetch();
+    }
 
     /// A digest of what the project adds to the facts, empty when it adds nothing.
     fn project_digest(&self) -> String {
