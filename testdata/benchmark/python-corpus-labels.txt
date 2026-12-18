@@ -1321,3 +1321,4 @@ ward:python/verbose-log-message | hc/lib/s3.py:95 | tp | the message repeats the
 ward:python/write-whole-file | hc/front/management/commands/pygmentize.py:24 | tp | the file is opened only to write one string with write()
 ward:python/trailing-comment | hc/front/tests/test_update_timeout.py:123 | tp | plain explanatory comment after code; it can sit on its own line
 ward:python/trailing-comment | hc/integrations/prometheus/views.py:58 | tp | plain explanatory comment after code; it can sit on its own line
+ward:python/html-injection | hc/front/templatetags/hc_extras.py:322 | fp | the text is the percent-encoded query string of the request, which holds no markup

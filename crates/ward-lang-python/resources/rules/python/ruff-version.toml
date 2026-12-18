@@ -40,3 +40,76 @@ not-root-shape = [
 ]
 message = "the method annotates self or cls with a TypeVar of this file and returns it; annotate the return as Self (typing.Self since Python 3.11) and drop the TypeVar from the signature"
 '''
+
+[[rules]]
+id = "ward:python/future-required-type-annotation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+min-target-version = "3.7"
+max-target-version = "3.9"
+body = '''
+check = "forbidden-node"
+kinds = ["tfpdef", "annassign", "funcdef"]
+shape = [
+  "(tfpdef _ ':' (^ (expr .. '|' ..)) ..)",
+  "(annassign ':' (^ (expr .. '|' ..)) ..)",
+  "(funcdef .. '->' (^ (expr .. '|' ..)) ':' ..)",
+]
+not-root-shape = [
+  "(^ (import_from 'from' #__future__ 'import' (| #annotations (import_as_names .. (import_as_name #annotations ..) ..))))",
+]
+message = "the annotation joins types with |, which Python evaluates when the code runs and rejects before 3.10; add from __future__ import annotations at the top of the file"
+'''
+
+[[rules]]
+id = "ward:python/future-rewritable-type-annotation"
+language = "python"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+min-target-version = "3.7"
+max-target-version = "3.9"
+body = '''
+check = "forbidden-node"
+kinds = ["tfpdef", "annassign", "funcdef"]
+shape = [
+  "(tfpdef _ ':' (^ (atom_expr (| #Optional #Union (atom_expr #typing (trailer '.' #Optional|Union))) (trailer '[' ..))) ..)",
+  "(annassign ':' (^ (atom_expr (| #Optional #Union) (trailer '[' ..))) ..)",
+  "(funcdef .. '->' (^ (atom_expr (| #Optional #Union) (trailer '[' ..))) ':' ..)",
+]
+not-root-shape = [
+  "(^ (import_from 'from' #__future__ 'import' (| #annotations (import_as_names .. (import_as_name #annotations ..) ..))))",
+]
+message = "the annotation uses Optional or Union, which could be written with | if the file had from __future__ import annotations; add the import and write it with |"
+'''
+
+[[rules]]
+id = "ward:python/non-pep695-generic-function"
+language = "python"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+min-target-version = "3.12"
+body = '''
+check = "forbidden-node"
+kinds = ["funcdef"]
+shape = [
+  "(funcdef 'def' _ (parameters '(' (| (tfpdef _ ':' (| (atom_expr .. (trailer '[' $t:NAME/^_?[A-Z][A-Z0-9]?(_co|_contra)?$/ ']')) $t:NAME/^_?[A-Z][A-Z0-9]?(_co|_contra)?$/)) (typedargslist .. (tfpdef _ ':' (| (atom_expr .. (trailer '[' $t:NAME/^_?[A-Z][A-Z0-9]?(_co|_contra)?$/ ']')) $t:NAME/^_?[A-Z][A-Z0-9]?(_co|_contra)?$/)) ..)) ..) ..)",
+  "(funcdef 'def' _ (parameters ..) '->' (| (atom_expr .. (trailer '[' $t:NAME/^_?[A-Z][A-Z0-9]?(_co|_contra)?$/ ']')) $t:NAME/^_?[A-Z][A-Z0-9]?(_co|_contra)?$/) ..)",
+]
+every-ancestor-kinds = ["funcdef", "classdef"]
+every-ancestor-not-shape = [
+  "(funcdef ..)",
+  "(classdef ..)",
+]
+not-root-shape = [
+  "(^ (expr_stmt $t '=' (atom_expr (| #TypeVar (atom_expr #typing (trailer '.' #TypeVar))) (trailer '(' (^ (argument #default '=' ..)) ..))))",
+  "(! (^ (expr_stmt $t '=' (| (atom_expr #TypeVar (trailer '(' ..)) (atom_expr #typing (trailer '.' #TypeVar) (trailer '(' ..))))))",
+]
+message = "the function is generic through a TypeVar of this file; declare it with the type parameter syntax, def name[T](...), which Python 3.12 reads"
+'''

@@ -21,6 +21,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             scoped_unit(|| Box::new(c::runtime_import_in_type_checking_block)),
         ),
         (
+            "missing-f-string-syntax".to_owned(),
+            scoped_unit(|| Box::new(c::missing_f_string_syntax)),
+        ),
+        (
             "typing-only-standard-library-import".to_owned(),
             scoped_unit(|| Box::new(c::typing_only_standard_library_import)),
         ),

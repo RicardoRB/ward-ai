@@ -1,0 +1,66 @@
+# XML text of Python code that is parsed into a document, written for Ward from the xml.etree.ElementTree, xml.dom.minidom and
+# xml.sax documentation: fromstring(), XML() and parseString() read their string as markup, so a value from a request that is
+# part of the text adds elements and attributes of its own. saxutils.escape() and quoteattr() turn markup characters into
+# entities; a number holds no markup.
+
+[[sinks]]
+kind = "call"
+name = "fromstring"
+receiver = "xml.etree.ElementTree"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "fromstring"
+receiver = "lxml.etree"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "XML"
+receiver = "xml.etree.ElementTree"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "XML"
+receiver = "lxml.etree"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "parseString"
+receiver = "xml.dom.minidom"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "parseString"
+receiver = "xml.sax"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "parseString"
+receiver = "xml.dom.pulldom"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "escape"
+
+[[sanitizers]]
+kind = "call"
+name = "quoteattr"
+
+[[sanitizers]]
+kind = "call"
+name = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "bool"

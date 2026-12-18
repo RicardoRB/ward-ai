@@ -1,0 +1,98 @@
+# Python rules of the last ruff catalog rows: generator context managers, decorator order, strings that
+# lack the f prefix, pytest autouse fixtures, patched shared clocks and a compile that is used once.
+
+[[rules]]
+id = "ward:python/fallible-context-manager"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "fallible-context-manager"
+message = "code after this yield does not run when the with block raises; put the yield in try with finally"
+'''
+
+[[rules]]
+id = "ward:python/incorrect-decorator-order"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "incorrect-decorator-order"
+message = "decorators apply from the bottom up; abstractmethod goes below property, classmethod and staticmethod"
+'''
+
+[[rules]]
+id = "ward:python/missing-f-string-syntax"
+language = "python"
+capability = "SCOPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "missing-f-string-syntax"
+certainty = "low"
+message = "the braces of this string name variables in scope but the string has no f prefix, so they stay literal text"
+'''
+
+[[rules]]
+id = "ward:python/pytest-fixture-autouse"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = [
+  "(decorator '@' (atom_expr #pytest (trailer '.' #fixture) (trailer '(' (argument #autouse '=' 'True') ')')) NEWLINE)",
+  "(decorator '@' (atom_expr #pytest (trailer '.' #fixture) (trailer '(' (arglist .. (argument #autouse '=' 'True') ..) ')')) NEWLINE)",
+  "(decorator '@' (atom_expr #fixture (trailer '(' (argument #autouse '=' 'True') ')')) NEWLINE)",
+  "(decorator '@' (atom_expr #fixture (trailer '(' (arglist .. (argument #autouse '=' 'True') ..) ')')) NEWLINE)",
+]
+message = "an autouse fixture runs for tests that never ask for it; request the fixture as a parameter"
+'''
+
+[[rules]]
+id = "ward:python/shared-clock-mock"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr", "expr_stmt", "del_stmt"]
+shape = [
+  "(expr_stmt (atom_expr _ .. (trailer '.' #time) (trailer '.' #sleep|time|monotonic|perf_counter)) '=' ..)",
+  "(expr_stmt (atom_expr _ .. (trailer '.' #asyncio) (trailer '.' #sleep)) '=' ..)",
+  "(del_stmt 'del' (atom_expr _ .. (trailer '.' #time) (trailer '.' #sleep|time|monotonic|perf_counter)))",
+  "(del_stmt 'del' (atom_expr _ .. (trailer '.' #asyncio) (trailer '.' #sleep)))",
+  "(atom_expr .. (trailer '.' #object|setattr) (trailer '(' (arglist (atom_expr _ .. (trailer '.' #time)) ',' STRING/^[\"'](sleep|time|monotonic|perf_counter)[\"']$/ ..) ')'))",
+  "(atom_expr .. (trailer '.' #object|setattr) (trailer '(' (arglist (atom_expr _ .. (trailer '.' #asyncio)) ',' STRING/^[\"']sleep[\"']$/ ..) ')'))",
+  "(atom_expr .. (trailer '(' (arglist STRING/^[\"']\\w[\\w.]*\\.(time\\.(sleep|time|monotonic|perf_counter)|asyncio\\.sleep)[\"']$/ ..) ')'))",
+  "(atom_expr .. (trailer '(' STRING/^[\"']\\w[\\w.]*\\.(time\\.(sleep|time|monotonic|perf_counter)|asyncio\\.sleep)[\"']$/ ')'))",
+]
+message = "this patches the time or asyncio module that every module shares; give the module under test its own namespace and patch that"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-regular-expression-compile"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "experimental"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #re (trailer '.' #compile) (trailer '(' ..) (trailer '.' #match|search|fullmatch|sub|subn|split|findall|finditer) (trailer '(' ..) ..)",
+  "(atom_expr #re (trailer '.' #compile) (trailer '(' ..) (trailer '.' 'match') (trailer '(' ..) ..)",
+]
+message = "the compiled pattern is used once right away; call the function of the re module with the pattern instead"
+'''

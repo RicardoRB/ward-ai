@@ -1,0 +1,50 @@
+# HTML output of Python web code, written for Ward from the Django, MarkupSafe and Django utils documentation: Markup() and mark_safe() mark their text as safe so that no later step escapes it. escape(), conditional_escape(),
+# format_html() and strip_tags() turn markup into text, urlencode() and quote() percent-encode it, and a number holds no
+# markup. A bare HttpResponse is left out: its content type is often plain text or a download, which the specification
+# cannot tell.
+
+[[sinks]]
+kind = "call"
+name = "Markup"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "mark_safe"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "escape"
+
+[[sanitizers]]
+kind = "call"
+name = "conditional_escape"
+
+[[sanitizers]]
+kind = "call"
+name = "format_html"
+
+[[sanitizers]]
+kind = "call"
+name = "strip_tags"
+
+[[sanitizers]]
+kind = "call"
+name = "urlencode"
+
+[[sanitizers]]
+kind = "call"
+name = "quote"
+
+[[sanitizers]]
+kind = "call"
+name = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "bool"

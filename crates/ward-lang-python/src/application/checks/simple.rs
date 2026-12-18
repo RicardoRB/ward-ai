@@ -224,6 +224,8 @@ const CHECKS: &[(&str, Find)] = &[
     ("pytest-erroneous-use-fixtures-on-fixture", c::pytest_erroneous_use_fixtures_on_fixture),
     ("pytest-unnecessary-asyncio-mark-on-fixture", c::pytest_unnecessary_asyncio_mark_on_fixture),
     ("pytest-useless-yield-fixture", c::pytest_useless_yield_fixture),
+    ("fallible-context-manager", c::fallible_context_manager),
+    ("incorrect-decorator-order", c::incorrect_decorator_order),
     ("pytest-parameter-with-default-argument", c::pytest_parameter_with_default_argument),
     ("blank-line-before-function", c::blank_line_before_function),
     ("blank-line-before-class", c::blank_line_before_class),

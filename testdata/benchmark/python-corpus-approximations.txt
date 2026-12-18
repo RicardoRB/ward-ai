@@ -1,1 +1,2 @@
 # False positives of the Python corpus run that are known and open: rule | file:line | reason | #issue (#724).
+ward:python/html-injection | hc/front/templatetags/hc_extras.py:322 | the text is a percent-encoded query string, but the taint does not see that a method of the tainted object encodes it; the rule is in no preset | #1235
