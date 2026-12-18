@@ -1870,3 +1870,5 @@ ward:python/context-manager-iterator | httpx/httpx/_client.py:827 | tp | a gener
 ward:python/context-manager-iterator | httpx/httpx/_client.py:1542 | tp | a generator under asynccontextmanager annotated as an AsyncIterator
 ward:python/context-manager-iterator | httpx/httpx/_exceptions.py:364 | tp | a generator under contextmanager annotated as an Iterator
 ward:python/context-manager-iterator | httpx/httpx/_transports/default.py:95 | tp | a generator under contextmanager annotated as an Iterator
+ward:python/deprecated-import | httpx/httpx/_content.py:6 | tp | a deprecated typing alias imported from typing, which collections, collections.abc or the builtin type replaces from Python 3.9
+ward:python/deprecated-import | httpx/httpx/_types.py:6 | tp | a deprecated typing alias imported from typing, which collections, collections.abc or the builtin type replaces from Python 3.9

@@ -2,6 +2,7 @@
 //! joins them in 0.12.x: the core checks once, then each language's own providers, in a registry
 //! that rejects a check name registered twice.
 
+use crate::infrastructure::project::FileTargetVersions;
 use crate::application::analysis::RuleToolkit;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
@@ -195,6 +196,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
         ],
         type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters), Box::new(CSharpTypeFactsAdapters)],
         caches: Box::new(FileAnalysisCaches::new(None)),
+        targets: Box::new(FileTargetVersions),
         version: cache_version(option_env!("WARD_BUILD_ID"), std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok())),
     }
 }
@@ -274,7 +276,7 @@ mod tests {
         use ward_analysis_engine::application::selection::{RuleConfigFile, RuleSet};
         let toolkit = bundled_toolkit();
         let text = "version = 1\n[select]\npreset = \"standard\"\n[rules.secrets.generic-api-key]\nexclude-paths = [\"docs/**\"]\n";
-        let set = RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", text), &toolkit.catalog, 0, &[]);
+        let set = RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", text), &toolkit.catalog, &[]);
         assert!(set.problems().is_empty(), "{:?}", set.problems());
         assert!(set.rules().iter().any(|rule| rule.id() == "ward:secrets/generic-api-key"));
     }

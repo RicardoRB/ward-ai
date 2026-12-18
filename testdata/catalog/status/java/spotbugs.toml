@@ -204,7 +204,7 @@ il-infinite-recursive-loop = "implemented"
 im-average-computation-could-overflow = "implemented"
 im-bad-check-for-odd = "implemented"
 im-multiplying-result-of-irem = "implemented"
-ima-inefficient-member-access = { status = "planned", issue = "#1233" }
+ima-inefficient-member-access = "implemented"
 imse-dont-catch-imse = "implemented"
 int-bad-comparison-with-int-value = "implemented"
 int-bad-comparison-with-nonnegative-value = "implemented"

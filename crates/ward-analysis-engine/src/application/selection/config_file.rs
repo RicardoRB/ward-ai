@@ -1,14 +1,16 @@
 //! What `ward-rules.toml` says, before it is checked against the rules that exist. The reader checks
 //! the shape of the file; the resolver checks the rules, options and values.
 use super::problems::{Problems, list};
-use crate::domain::rule::OptionValue;
+use crate::domain::language;
+use crate::domain::rule::{OptionValue, target_version};
+use ward_analysis_api::domain::ir::AnalysisLanguage;
 use toml::{Table, Value};
 
 /// The file name at the project root, used when no path is configured.
 pub const DEFAULT_NAME: &str = "ward-rules.toml";
 
 const SUPPORTED_VERSION: i64 = 1;
-const TOP_LEVEL: [&str; 4] = ["version", "select", "exclude", "rules"];
+const TOP_LEVEL: [&str; 5] = ["version", "select", "exclude", "rules", "target-version"];
 const SELECT_KEYS: [&str; 5] = ["preset", "languages", "categories", "include", "exclude"];
 
 /// The `[select]` table.
@@ -37,6 +39,7 @@ pub struct RuleConfigFile {
     name: String,
     select: Select,
     exclude_paths: Vec<String>,
+    target_versions: Vec<(AnalysisLanguage, u32)>,
     rules: Vec<RuleTable>,
     problems: Vec<String>,
 }
@@ -52,6 +55,7 @@ impl RuleConfigFile {
                 ..Select::default()
             },
             exclude_paths: Vec::new(),
+            target_versions: Vec::new(),
             rules: Vec::new(),
             problems: vec![format!("{name}: {problem}")],
         }
@@ -83,10 +87,12 @@ impl RuleConfigFile {
         let rules = read_rules(&toml, &mut problems);
         let select = read_select(name, &toml, &mut problems);
         let exclude_paths = read_exclude(&toml, &mut problems);
+        let target_versions = read_target_versions(&toml, &mut problems);
         Self {
             name: name.to_owned(),
             select,
             exclude_paths,
+            target_versions,
             rules,
             problems: problems.messages().to_vec(),
         }
@@ -108,6 +114,13 @@ impl RuleConfigFile {
     #[must_use]
     pub fn exclude_paths(&self) -> &[String] {
         &self.exclude_paths
+    }
+
+    /// The `[target-version]` table: the language version the project targets, per language, which
+    /// replaces the one read from the build files.
+    #[must_use]
+    pub fn target_versions(&self) -> &[(AnalysisLanguage, u32)] {
+        &self.target_versions
     }
 
     /// The rule tables in file order.
@@ -135,6 +148,7 @@ impl RuleConfigFile {
                 ..self.select.clone()
             },
             exclude_paths: self.exclude_paths.clone(),
+            target_versions: self.target_versions.clone(),
             rules: self.rules.iter().filter(|(id, _)| rule(id)).cloned().collect(),
             problems: self.problems.clone(),
         }
@@ -219,6 +233,34 @@ fn read_exclude(toml: &Table, problems: &mut Problems) -> Vec<String> {
         problems.add("[exclude]", "paths", &format!("expected a list of glob strings, got {}", show(paths)));
         Vec::new()
     })
+}
+
+/// `[target-version]`: a language name and a version, written as a string (`python = "3.9"`) or an
+/// integer (`java = 17`).
+fn read_target_versions(toml: &Table, problems: &mut Problems) -> Vec<(AnalysisLanguage, u32)> {
+    let Some(value) = toml.get("target-version") else {
+        return Vec::new();
+    };
+    let Some(table) = value.as_table() else {
+        problems.add("", "target-version", "expected a table");
+        return Vec::new();
+    };
+    let known = target_version::languages();
+    let mut versions = Vec::new();
+    for (key, entry) in table {
+        let language = language::by_key(key).filter(|_| known.contains(&key.as_str()));
+        let text = match entry {
+            Value::String(text) => Some(text.clone()),
+            Value::Integer(number) => Some(number.to_string()),
+            _ => None,
+        };
+        match (language, text.as_deref().and_then(|text| target_version::parse(language?, text))) {
+            (Some(language), Some(version)) => versions.push((language, version)),
+            (None, _) => problems.add("[target-version]", key, &format!("unknown language; expected {}", list(&known))),
+            (Some(_), None) => problems.add("[target-version]", key, &format!("expected a version such as \"3.9\" or 17, got {}", show(entry))),
+        }
+    }
+    versions
 }
 
 fn text(table: &Table, key: &str, problems: &mut Problems) -> Option<String> {

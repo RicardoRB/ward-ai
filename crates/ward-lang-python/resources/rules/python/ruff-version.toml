@@ -1,0 +1,42 @@
+# Rules that apply only to code whose Python version reaches the one the row names (#1233).
+
+[[rules]]
+id = "ward:python/deprecated-import"
+language = "python"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+min-target-version = "3.9"
+body = '''
+check = "forbidden-node"
+kinds = ["import_from"]
+shape = [
+  "(import_from 'from' #typing 'import' (| #Dict|List|Set|FrozenSet|Tuple|Type|Deque|DefaultDict|OrderedDict|Counter|ChainMap|Awaitable|Coroutine|AsyncIterable|AsyncIterator|AsyncGenerator|Iterable|Iterator|Generator|Reversible|Container|Collection|Callable|AbstractSet|MutableSet|Mapping|MutableMapping|Sequence|MutableSequence|ByteString|MappingView|KeysView|ItemsView|ValuesView|ContextManager|AsyncContextManager|Pattern|Match (import_as_name #Dict|List|Set|FrozenSet|Tuple|Type|Deque|DefaultDict|OrderedDict|Counter|ChainMap|Awaitable|Coroutine|AsyncIterable|AsyncIterator|AsyncGenerator|Iterable|Iterator|Generator|Reversible|Container|Collection|Callable|AbstractSet|MutableSet|Mapping|MutableMapping|Sequence|MutableSequence|ByteString|MappingView|KeysView|ItemsView|ValuesView|ContextManager|AsyncContextManager|Pattern|Match 'as' _) (import_as_names .. (| #Dict|List|Set|FrozenSet|Tuple|Type|Deque|DefaultDict|OrderedDict|Counter|ChainMap|Awaitable|Coroutine|AsyncIterable|AsyncIterator|AsyncGenerator|Iterable|Iterator|Generator|Reversible|Container|Collection|Callable|AbstractSet|MutableSet|Mapping|MutableMapping|Sequence|MutableSequence|ByteString|MappingView|KeysView|ItemsView|ValuesView|ContextManager|AsyncContextManager|Pattern|Match (import_as_name #Dict|List|Set|FrozenSet|Tuple|Type|Deque|DefaultDict|OrderedDict|Counter|ChainMap|Awaitable|Coroutine|AsyncIterable|AsyncIterator|AsyncGenerator|Iterable|Iterator|Generator|Reversible|Container|Collection|Callable|AbstractSet|MutableSet|Mapping|MutableMapping|Sequence|MutableSequence|ByteString|MappingView|KeysView|ItemsView|ValuesView|ContextManager|AsyncContextManager|Pattern|Match 'as' _)) ..)))",
+  "(import_from 'from' #typing 'import' '(' (| #Dict|List|Set|FrozenSet|Tuple|Type|Deque|DefaultDict|OrderedDict|Counter|ChainMap|Awaitable|Coroutine|AsyncIterable|AsyncIterator|AsyncGenerator|Iterable|Iterator|Generator|Reversible|Container|Collection|Callable|AbstractSet|MutableSet|Mapping|MutableMapping|Sequence|MutableSequence|ByteString|MappingView|KeysView|ItemsView|ValuesView|ContextManager|AsyncContextManager|Pattern|Match (import_as_name #Dict|List|Set|FrozenSet|Tuple|Type|Deque|DefaultDict|OrderedDict|Counter|ChainMap|Awaitable|Coroutine|AsyncIterable|AsyncIterator|AsyncGenerator|Iterable|Iterator|Generator|Reversible|Container|Collection|Callable|AbstractSet|MutableSet|Mapping|MutableMapping|Sequence|MutableSequence|ByteString|MappingView|KeysView|ItemsView|ValuesView|ContextManager|AsyncContextManager|Pattern|Match 'as' _) (import_as_names .. (| #Dict|List|Set|FrozenSet|Tuple|Type|Deque|DefaultDict|OrderedDict|Counter|ChainMap|Awaitable|Coroutine|AsyncIterable|AsyncIterator|AsyncGenerator|Iterable|Iterator|Generator|Reversible|Container|Collection|Callable|AbstractSet|MutableSet|Mapping|MutableMapping|Sequence|MutableSequence|ByteString|MappingView|KeysView|ItemsView|ValuesView|ContextManager|AsyncContextManager|Pattern|Match (import_as_name #Dict|List|Set|FrozenSet|Tuple|Type|Deque|DefaultDict|OrderedDict|Counter|ChainMap|Awaitable|Coroutine|AsyncIterable|AsyncIterator|AsyncGenerator|Iterable|Iterator|Generator|Reversible|Container|Collection|Callable|AbstractSet|MutableSet|Mapping|MutableMapping|Sequence|MutableSequence|ByteString|MappingView|KeysView|ItemsView|ValuesView|ContextManager|AsyncContextManager|Pattern|Match 'as' _)) ..)) ')')",
+  "(import_from 'from' #typing_extensions 'import' (| #Annotated|Final|Literal|Protocol|TypedDict|SupportsIndex|get_args|get_origin|runtime_checkable|ClassVar|NewType|NoReturn|Text|TYPE_CHECKING (import_as_name #Annotated|Final|Literal|Protocol|TypedDict|SupportsIndex|get_args|get_origin|runtime_checkable|ClassVar|NewType|NoReturn|Text|TYPE_CHECKING 'as' _) (import_as_names .. (| #Annotated|Final|Literal|Protocol|TypedDict|SupportsIndex|get_args|get_origin|runtime_checkable|ClassVar|NewType|NoReturn|Text|TYPE_CHECKING (import_as_name #Annotated|Final|Literal|Protocol|TypedDict|SupportsIndex|get_args|get_origin|runtime_checkable|ClassVar|NewType|NoReturn|Text|TYPE_CHECKING 'as' _)) ..)))",
+  "(import_from 'from' #typing_extensions 'import' '(' (| #Annotated|Final|Literal|Protocol|TypedDict|SupportsIndex|get_args|get_origin|runtime_checkable|ClassVar|NewType|NoReturn|Text|TYPE_CHECKING (import_as_name #Annotated|Final|Literal|Protocol|TypedDict|SupportsIndex|get_args|get_origin|runtime_checkable|ClassVar|NewType|NoReturn|Text|TYPE_CHECKING 'as' _) (import_as_names .. (| #Annotated|Final|Literal|Protocol|TypedDict|SupportsIndex|get_args|get_origin|runtime_checkable|ClassVar|NewType|NoReturn|Text|TYPE_CHECKING (import_as_name #Annotated|Final|Literal|Protocol|TypedDict|SupportsIndex|get_args|get_origin|runtime_checkable|ClassVar|NewType|NoReturn|Text|TYPE_CHECKING 'as' _)) ..)) ')')",
+]
+message = "the name is deprecated in typing since Python 3.9, or typing_extensions only re-exports it now that typing has it; import it from collections, collections.abc, contextlib, re or typing, or use the builtin type"
+'''
+
+[[rules]]
+id = "ward:python/custom-type-var-for-self"
+language = "python"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+min-target-version = "3.11"
+body = '''
+check = "forbidden-node"
+kinds = ["funcdef"]
+shape = [
+  "(& (funcdef 'def' _ (parameters '(' (| (tfpdef #self ':' $t) (typedargslist (tfpdef #self ':' $t) ',' ..)) ..) '->' $t ..) (! (^ (tfpdef !#self ':' (^ $t)))))",
+  "(& (funcdef 'def' _ (parameters '(' (| (tfpdef #cls ':' (atom_expr (| #type|Type 'type') (trailer '[' $t ']'))) (typedargslist (tfpdef #cls ':' (atom_expr (| #type|Type 'type') (trailer '[' $t ']'))) ',' ..)) ..) '->' $t ..) (! (^ (tfpdef !#cls ':' (^ $t)))))",
+]
+not-root-shape = [
+  "(! (^ (expr_stmt $t '=' (| (atom_expr #TypeVar (trailer '(' ..)) (atom_expr #typing (trailer '.' #TypeVar) (trailer '(' ..))))))",
+]
+message = "the method annotates self or cls with a TypeVar of this file and returns it; annotate the return as Self (typing.Self since Python 3.11) and drop the TypeVar from the signature"
+'''

@@ -30,6 +30,6 @@ public class PriceTests
     [Fact]
     public void TotalRejectsANegativeQuantity()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => Price.Total(2m, -1));
+        Assert.Throws<ArgumentOutOfRangeException>(static () => Price.Total(2m, -1));
     }
 }

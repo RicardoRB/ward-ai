@@ -18,6 +18,8 @@
 
 #[path = "../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
+#[path = "../../ward-analysis-engine/tests/support/target_gate.rs"]
+mod target_gate;
 use precision::{changed, found_places, label_problems, limit, read_corpus, rule_line};
 #[path = "../../ward-analysis-engine/tests/support/report_rows.rs"]
 mod report_rows;
@@ -221,7 +223,8 @@ fn the_corpora_give_the_committed_report() {
         }
         return;
     }
-    let (found, low) = found_places(result.findings().iter().chain(&project));
+    let gated = target_gate::gated(result.findings().iter().chain(&project).cloned().collect(), &runnable, CORPORA.iter().map(|(name, folder)| (format!("{name}/"), repository().join("target/corpus/out/java").join(folder))).collect());
+    let (found, low) = found_places(gated.iter());
     let failed: BTreeSet<String> = result
         .execution_errors()
         .iter()

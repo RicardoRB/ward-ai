@@ -1,21 +1,35 @@
-//! The `category`, `presets`, `options` and `min-java-release` keys of a rule row. Every problem is
+//! The `category`, `presets`, `options` and `min-target-version` (or its Java alias `min-java-release`) keys of a rule row. Every problem is
 //! a message that the caller attaches to the rule file.
-use crate::domain::rule::{RuleOption, RuleOptionType, RulePreset};
+use crate::domain::rule::{RuleOption, RuleOptionType, RulePreset, target_version};
+use ward_analysis_api::domain::ir::AnalysisLanguage;
 use std::collections::BTreeSet;
 use toml::{Table, Value};
 
 const OPTION_KEYS: [&str; 5] = ["type", "min", "max", "values", "parameter"];
 
-/// The lowest Java release the row names, or 0 when it names none.
-pub fn min_java_release(row: &Table) -> Result<u32, String> {
-    let Some(value) = row.get("min-java-release") else {
-        return Ok(0);
+/// The lowest target language version the row names, as text (`"3.9"`) or integer, or 0 when it
+/// names none. The number depends on the language, so the caller passes the rule's language.
+pub fn min_target_version(row: &Table, language: AnalysisLanguage) -> Result<u32, String> {
+    let wrong = || "'min-target-version' must be a version such as \"3.9\" or 9".to_owned();
+    let text = match row.get("min-target-version").or_else(|| row.get("min-java-release")) {
+        None => return Ok(0),
+        Some(Value::Integer(version)) => version.to_string(),
+        Some(Value::String(version)) => version.clone(),
+        Some(_) => return Err(wrong()),
     };
-    match value {
-        Value::Integer(release) if *release >= 1 => u32::try_from(*release)
-            .map_err(|_| "'min-java-release' must be a positive integer".to_owned()),
-        _ => Err("'min-java-release' must be a positive integer".to_owned()),
-    }
+    target_version::parse(language, &text).filter(|version| *version > 0).ok_or_else(wrong)
+}
+
+/// The highest target language version (inclusive) the row names, or 0 when it names none.
+pub fn max_target_version(row: &Table, language: AnalysisLanguage) -> Result<u32, String> {
+    let wrong = || "'max-target-version' must be a version such as \"3.8\" or 10".to_owned();
+    let text = match row.get("max-target-version") {
+        None => return Ok(0),
+        Some(Value::Integer(version)) => version.to_string(),
+        Some(Value::String(version)) => version.clone(),
+        Some(_) => return Err(wrong()),
+    };
+    target_version::parse(language, &text).filter(|version| *version > 0).ok_or_else(wrong)
 }
 
 /// The category, or the empty text when the row has none.

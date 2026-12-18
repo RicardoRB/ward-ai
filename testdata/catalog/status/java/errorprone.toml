@@ -54,7 +54,6 @@ binder-identity-restored-dangerously = "implemented"
 binding-to-unqualified-common-type = "implemented"
 boolean-literal = "implemented"
 boolean-parameter = { status = "planned", issue = "#1231" }
-bootclasspath-shadowing = { status = "planned", issue = "#1233" }
 boxed-primitive-constructor = "implemented"
 boxed-primitive-equality = "implemented"
 boxing-comparator = { status = "planned", issue = "#1230" }

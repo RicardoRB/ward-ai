@@ -65,7 +65,7 @@ impl AnalysisGate {
         let catalog = &self.toolkit.catalog;
         let set = match self.configurations.read(root, self.settings.rules_file.as_deref()) {
             Some(file) if !self.settings.rules.is_empty() => return Err(vec![listed_with_file(&self.name, file.name())]),
-            Some(file) => RuleSet::resolve(&file, catalog, 0, bundled_conflicts()),
+            Some(file) => RuleSet::resolve(&file, catalog, bundled_conflicts()),
             None => RuleSet::of(self.listed(catalog)?),
         };
         if set.problems().is_empty() { Ok(set) } else { Err(set.problems().to_vec()) }
@@ -127,7 +127,7 @@ impl AnalysisGate {
         let mut findings = RuleEngine::without_declared(findings, units, &frontends);
         findings.sort_by(finding_order);
         findings.dedup();
-        let kept = self.in_scope(self.focused(excluded(findings, set)));
+        let kept = self.in_scope(self.focused(ward_native_gates::application::target_version::for_target(excluded(findings, set), set, root, self.toolkit.targets.as_ref())));
         let errors = run.execution_errors().iter().cloned().chain(architecture_errors).collect();
         (RuleRunResult::new(kept, errors, run.not_run().to_vec()), FileCounts { analysed: cached.analyzed, from_cache: cached.cached })
     }
@@ -441,6 +441,7 @@ fn known_verdict(entry: &str, max_nodes: u64) -> Option<bool> {
 mod tests {
     use super::*;
     use crate::application::analysis::{ProjectManifests, RuleConfigurationFiles, SourceUnits};
+    use ward_native_gates::domain::target_version::TargetVersions;
     use crate::domain::config::WardError;
     use std::cell::RefCell;
     use std::collections::BTreeMap;
@@ -512,6 +513,14 @@ mod tests {
         }
     }
 
+    struct NoTargets;
+
+    impl TargetVersions for NoTargets {
+        fn detect(&self, _: &Path, _: AnalysisLanguage, _: &str) -> Option<u32> {
+            None
+        }
+    }
+
     struct NoCaches;
 
     impl AnalysisCaches for NoCaches {
@@ -549,6 +558,7 @@ mod tests {
             type_facts: Vec::new(),
             caches: Box::new(NoCaches),
             version: "test".to_owned(),
+            targets: Box::new(NoTargets),
         })
     }
 
@@ -636,7 +646,7 @@ mod tests {
 
     /// As `skipped_of`, with the rule file `config` choosing the global `[exclude] paths` list.
     fn skipped_with(config: &str, focus: &[&str], units: &[(&str, AnalysisLanguage, String)]) -> (Vec<String>, Vec<SkippedFile>) {
-        let set = RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", &format!("version = 1\n{config}")), &[], 0, &[]);
+        let set = RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", &format!("version = 1\n{config}")), &[], &[]);
         assert_eq!(set.problems(), Vec::<String>::new());
         let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
         let focus: Vec<String> = focus.iter().map(|path| (*path).to_owned()).collect();
@@ -898,6 +908,7 @@ mod tests {
             type_facts: Vec::new(),
             caches: Box::new(NoCaches),
             version: "test".to_owned(),
+            targets: Box::new(NoTargets),
         });
         let units = Ok(vec![SourceUnit::new("a.py", AnalysisLanguage::Python, "x = 1\n").expect("unit")]);
         let files = (Rc::new(Sources(units)) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);

@@ -100,10 +100,19 @@ fn render(definitions: &[RuleDefinition]) -> String {
             "version": {"const": 1},
             "select": select(definitions),
             "exclude": {"type": "object", "additionalProperties": false, "properties": {"paths": string_array(json!({"type": "string"}))}},
+            "target-version": target_versions(),
             "rules": {"type": "object", "additionalProperties": false, "properties": rules},
         }
     });
     serde_json::to_string_pretty(&root).expect("json") + "\n"
+}
+
+/// `[target-version]`: the language version the project targets, per language.
+fn target_versions() -> Value {
+    let version = json!({"type": ["string", "integer"], "description": "A version such as \"3.9\" or 17."});
+    let languages = ["java", "kotlin", "typescript", "javascript", "python", "swift", "rust", "csharp"];
+    let properties: Map<String, Value> = languages.iter().map(|language| ((*language).to_owned(), version.clone())).collect();
+    json!({"type": "object", "additionalProperties": false, "description": "The language version the project targets, which replaces the one read from the build files.", "properties": properties})
 }
 
 fn shipped() -> Vec<RuleDefinition> {
@@ -142,13 +151,13 @@ fn sizes() -> RuleDefinition {
     ];
     RuleDefinition::new("ward:java/method-length", [AnalysisLanguage::Java], RuleCapability::Syntax, AnalysisSeverity::Warning, "")
         .expect("rule")
-        .with_metadata("sizes", [RulePreset::Standard], options, 0)
+        .with_metadata("sizes", [RulePreset::Standard], options)
 }
 
 fn naming() -> RuleDefinition {
     RuleDefinition::new("ward:typescript/function-name", [AnalysisLanguage::TypeScript], RuleCapability::Symbols, AnalysisSeverity::Error, "")
         .expect("rule")
-        .with_metadata("naming", [], [], 0)
+        .with_metadata("naming", [], [])
 }
 
 #[test]
@@ -171,6 +180,7 @@ fn a_rule_lists_its_options_with_their_declared_types_bounds_and_escaped_enum_va
         "\"additionalProperties\": false",
         "\"version\": {\n",
         "\"exclude\": {",
+        "\"target-version\": {",
         "\"const\": 1",
         "\"$ref\": \"#/$defs/ward:java~1method-length\"",
     ] {

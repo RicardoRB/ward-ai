@@ -2988,12 +2988,6 @@ name = "zone-id-of-z"
 errorprone = ["ZoneIdOfZ"]
 
 [[rule]]
-name = "bootclasspath-shadowing"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["BootclasspathShadowing"]
-
-[[rule]]
 name = "discouraged-hash-key"
 presets = ["strict"]
 category = "correctness"

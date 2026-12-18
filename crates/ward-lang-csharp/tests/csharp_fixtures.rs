@@ -5,6 +5,8 @@
 use std::fs;
 #[path = "../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
+#[path = "../../ward-analysis-engine/tests/support/target_gate.rs"]
+mod target_gate;
 use precision::{changed, found_places, label_problems, limit, read_corpus, rule_line};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -370,10 +372,10 @@ fn the_corpora_give_the_committed_counts() {
         assert!(result.not_run().is_empty(), "{name}: {:?}", result.not_run());
         let syntax = result.findings().iter().filter(|f| f.rule_id() == "syntax").count();
         lines.push(format!("{name} | files {} | not analysed {syntax}", units.len()));
-        findings.extend(result.findings().iter().cloned());
+        let gated = target_gate::gated(result.findings().to_vec(), &rules, vec![(format!("{name}/"), repository().join("target/corpus/out/csharp").join(folder))]);
+        findings.extend(gated.iter().cloned());
         // As `CorpusRun`: one finding per rule and line.
-        let places: std::collections::BTreeSet<(&str, &str, usize)> = result
-            .findings()
+        let places: std::collections::BTreeSet<(&str, &str, usize)> = gated
             .iter()
             .map(|f| (f.rule_id(), f.file().unwrap_or(""), f.line().unwrap_or(0)))
             .collect();

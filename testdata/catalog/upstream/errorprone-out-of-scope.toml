@@ -214,3 +214,9 @@ rules = [
   "ImmutableMemberCollection",
   "UnnecessaryBoxedVariable",
 ]
+
+[[group]]
+reason = "reports a top-level class whose name already exists in the platform classes of the compilation (the bootclasspath or the system modules); build files do not list those classes and Ward does not resolve the platform image of a project's compiler, so the condition cannot be decided from what Ward reads"
+rules = [
+  "BootclasspathShadowing",
+]
