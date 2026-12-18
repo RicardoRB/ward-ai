@@ -83,7 +83,7 @@ prepare_projects() {
   for w in crates corpus; do
     [ -d "$WORK/proj/$w" ] || continue
     for t in old new; do
-      f=$(cd "$WORK/proj/$w/$t" && grep -rl --include=*.rs '^    let ' . | LC_ALL=C sort | head -1)
+      f=$(cd "$WORK/proj/$w/$t" && grep -rl --include=*.rs '^    let ' . | LC_ALL=C sort | awk 'NR == 1')
       cp "$WORK/proj/$w/$t/$f" "$WORK/proj/$w/$t/$f.orig"
       echo "$WORK/proj/$w/$t/$f" > "$WORK/proj/$w/$t.edit"
     done
