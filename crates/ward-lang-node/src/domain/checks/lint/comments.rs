@@ -1,4 +1,5 @@
-//! The checks of directive comments: `@ts-<directive>` comments and triple-slash references.
+//! The checks of directive comments: `@ts-<directive>` comments, triple-slash references, and
+//! files whose only content is comments, where a triple-slash directive counts as content.
 
 use super::text::{COMMENT, first_code_line, java_length, java_trim, leaves, nodes_of, text_of};
 use std::collections::{BTreeMap, BTreeSet};
@@ -187,6 +188,54 @@ impl RuleCheck for TripleSlashReferenceCheck {
     }
 }
 
+/// A triple-slash directive: a `///` line comment that holds a `reference`, `amd-module` or
+/// `amd-dependency` tag, which the compiler reads although the parser keeps it as a comment.
+static DIRECTIVE: LazyLock<Builtin> = LazyLock::new(|| {
+    Builtin::new("^///\\s*<(reference|amd-module|amd-dependency)\\b")
+});
+
+/// Reports a file that holds no code, only comments or nothing. A triple-slash directive is the
+/// content of a declaration file that only loads ambient types (#1258), so a file with one is not
+/// empty.
+#[derive(Debug, Clone)]
+pub struct EmptySourceCheck {
+    message: String,
+}
+
+impl EmptySourceCheck {
+    /// The check with its message.
+    #[must_use]
+    pub const fn new(message: String) -> Self {
+        Self { message }
+    }
+
+    /// Whether the file has a child that is neither a comment nor the end of the file.
+    fn has_code(root: &SyntaxNode) -> bool {
+        root.children
+            .iter()
+            .any(|child| child.kind != COMMENT && child.kind != END_OF_FILE)
+    }
+
+    /// Whether a comment of the file is a triple-slash directive.
+    fn has_directive(root: &SyntaxNode) -> bool {
+        nodes_of(root, COMMENT)
+            .into_iter()
+            .any(|comment| DIRECTIVE.is_match(&text_of(comment)))
+    }
+}
+
+/// The kind of the token that ends a file.
+const END_OF_FILE: &str = "EOF";
+
+impl RuleCheck for EmptySourceCheck {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        if Self::has_code(root) || Self::has_directive(root) {
+            return Vec::new();
+        }
+        vec![RuleMatch::at(root.span, self.message.clone())]
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -213,5 +262,39 @@ mod tests {
         let text = "// @ts-nocheck";
         assert!(BanTsCommentCheck::directive_of(text, &comment(text), 0).is_none());
         assert!(BanTsCommentCheck::directive_of(text, &comment(text), usize::MAX).is_some());
+    }
+
+    fn file(comments: &[&str], code: bool) -> SyntaxNode {
+        let mut children: Vec<SyntaxNode> = comments.iter().map(|text| comment(text)).collect();
+        if code {
+            children.push(SyntaxNode::leaf("sourceElements", Span::NOWHERE));
+        }
+        children.push(SyntaxNode::leaf(END_OF_FILE, Span::NOWHERE));
+        let mut root = SyntaxNode::leaf("program", Span::NOWHERE);
+        root.children = children;
+        root
+    }
+
+    fn reported(root: &SyntaxNode) -> bool {
+        let unit = SourceUnit::new("a.ts", ward_analysis_api::domain::ir::AnalysisLanguage::TypeScript, "")
+            .expect("unit");
+        !EmptySourceCheck::new("empty".to_owned()).matches(root, &unit).is_empty()
+    }
+
+    #[test]
+    fn a_file_of_ordinary_comments_is_empty() {
+        assert!(reported(&file(&[], false)));
+        assert!(reported(&file(&["// a note", "/* a block */"], false)));
+        assert!(reported(&file(&["// <reference types=\"node\" />", "/// a note"], false)));
+        assert!(reported(&file(&["/* /// <reference lib=\"dom\" /> */"], false)));
+    }
+
+    #[test]
+    fn a_triple_slash_directive_or_code_is_content() {
+        assert!(!reported(&file(&["/// <reference types=\"node\" />"], false)));
+        assert!(!reported(&file(&["// header", "///<reference path=\"./a.d.ts\"/>"], false)));
+        assert!(!reported(&file(&["/// <amd-module name=\"shared\" />"], false)));
+        assert!(!reported(&file(&["/// <amd-dependency path=\"./legacy\" />"], false)));
+        assert!(!reported(&file(&["// a note"], true)));
     }
 }
