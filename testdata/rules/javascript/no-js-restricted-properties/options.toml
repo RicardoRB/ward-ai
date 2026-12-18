@@ -1,0 +1,1 @@
+properties = [{ object = "require", property = "ensure", message = "Use dynamic import() instead." }, { property = "legacy" }, { object = "math", property = "pow" }, { property = "event", allow-objects = ["window"] }]

@@ -7,13 +7,13 @@ consistent-component-styles = "implemented"
 contextual-decorator = "implemented"
 contextual-lifecycle = "implemented"
 directive-class-suffix = "implemented"
-inject-at-top = { status = "planned", issue = "#328" }
+inject-at-top = "implemented"
 no-async-lifecycle-method = "implemented"
 no-attribute-decorator = "implemented"
-no-developer-preview = { status = "planned", issue = "#328" }
+no-developer-preview = { status = "planned", issue = "#1231" }
 no-duplicates-in-metadata-arrays = "implemented"
 no-empty-lifecycle-method = "implemented"
-no-experimental = { status = "planned", issue = "#328" }
+no-experimental = { status = "planned", issue = "#1231" }
 no-forward-ref = "implemented"
 no-implicit-take-until-destroyed = "implemented"
 no-input-rename = "implemented"
@@ -35,12 +35,12 @@ prefer-service-decorator = "implemented"
 prefer-signal-model = "implemented"
 prefer-signals = "implemented"
 prefer-standalone = "implemented"
-reactive-context-must-read-signal = { status = "planned", issue = "#328" }
+reactive-context-must-read-signal = "implemented"
 relative-url-prefix = "implemented"
 require-lifecycle-on-prototype = "implemented"
 require-localize-metadata = "implemented"
 runtime-localize = "implemented"
-sort-keys-in-type-decorator = { status = "planned", issue = "#328" }
+sort-keys-in-type-decorator = "implemented"
 sort-lifecycle-methods = "implemented"
 use-component-selector = "implemented"
 use-component-view-encapsulation = "implemented"

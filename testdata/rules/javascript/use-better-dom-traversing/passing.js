@@ -1,0 +1,10 @@
+element.firstChild;
+element.firstElementChild;
+element.querySelector("li");
+element.closest("form");
+const child = props.children[0];
+const first = this.props.children[0];
+element.childNodes[1];
+element.querySelector(selector).querySelector("b");
+element.parentElement.parentNode;
+element.children[index];

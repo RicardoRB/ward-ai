@@ -131,3 +131,15 @@ reason = "the naming rules type-name, method-name, member-name, parameter-name, 
 rules = [
   "useNamingConvention",
 ]
+
+[[group]]
+reason = "The order of the classes is the one the project's Tailwind configuration gives, which the engine does not read"
+rules = [
+  "useSortedClasses",
+]
+
+[[group]]
+reason = "The row runs the React Compiler over the component, which is a transform of its own and not a check of the syntax tree"
+rules = [
+  "useReactCompiler",
+]

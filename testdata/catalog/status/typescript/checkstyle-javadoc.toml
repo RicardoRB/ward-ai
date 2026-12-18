@@ -20,7 +20,7 @@ javadoc-package = "not-applicable"
 javadoc-paragraph = "implemented"
 javadoc-param-order = "implemented"
 javadoc-regexp = "not-applicable"
-javadoc-see-tag-order = { status = "planned", issue = "#296" }
+javadoc-see-tag-order = "not-applicable"
 javadoc-tag-continuation-indentation = "implemented"
 javadoc-throws-order = "implemented"
 javadoc-type = "implemented"

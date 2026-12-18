@@ -1,0 +1,1 @@
+imports = [{ name = "lodash", message = "use lodash-es" }, { name = "legacy-lib" }, { pattern = "old/*" }]

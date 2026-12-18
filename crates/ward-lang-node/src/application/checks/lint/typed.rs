@@ -2,7 +2,7 @@
 
 use crate::domain::flags::Flags;
 use crate::domain::checks::lint::{
-    AwaitThenableCheck, BaseToStringCheck, EnumComparisonCheck, FloatingPromiseCheck,
+    AwaitThenableCheck, BaseToStringCheck, BooleanLiteralCompareCheck, EnumComparisonCheck, FloatingPromiseCheck,
     MisusedPromiseCheck, NoArrayDeleteCheck, NoForInArrayCheck, OnlyThrowErrorCheck, OperandPolicy,
     RestrictOperandsCheck, RestrictTemplateCheck, TemplatePolicy, Typed, TypedFind,
     UnaryMinusCheck, UnboundMethodCheck, UnnecessaryAssertionCheck, UnsafeAnyCheck, UnsafeSite,
@@ -172,6 +172,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-restrict-template-expressions".to_owned(),
             CheckFactory::new(restrict_template),
+        ),
+        (
+            "node-no-unnecessary-boolean-literal-compare".to_owned(),
+            message_only(BooleanLiteralCompareCheck::new),
         ),
         (
             "node-no-unnecessary-type-assertion".to_owned(),

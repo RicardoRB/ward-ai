@@ -1,0 +1,42 @@
+{
+  "2:5-2:8": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "boolean",
+      "primitive": true
+    }
+  },
+  "3:15-3:18": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "boolean",
+      "primitive": true
+    }
+  },
+  "4:14-4:17": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "boolean",
+      "primitive": true
+    }
+  },
+  "7:5-7:9": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "boolean | undefined",
+      "primitive": false
+    }
+  },
+  "8:5-8:9": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "number",
+      "primitive": true
+    }
+  }
+}

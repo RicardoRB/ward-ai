@@ -11,8 +11,8 @@ knip-enum-members = "implemented"
 knip-exports = "implemented"
 knip-files = "implemented"
 knip-namespace-members = "implemented"
-knip-ns-exports = { status = "planned", issue = "#331" }
-knip-ns-types = { status = "planned", issue = "#331" }
+knip-ns-exports = { status = "planned", issue = "#1231" }
+knip-ns-types = { status = "planned", issue = "#1231" }
 knip-optional-peer-dependencies = "implemented"
 knip-types = "implemented"
 knip-unlisted = "implemented"

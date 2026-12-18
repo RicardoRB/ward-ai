@@ -17,7 +17,7 @@ pub use declarations::{
     NoNamespaceCheck, ThisAliasCheck,
 };
 pub use typed::{
-    AwaitThenableCheck, BaseToStringCheck, EnumComparisonCheck, FloatingPromiseCheck,
+    AwaitThenableCheck, BaseToStringCheck, BooleanLiteralCompareCheck, EnumComparisonCheck, FloatingPromiseCheck,
     MisusedPromiseCheck, NoArrayDeleteCheck, NoForInArrayCheck, OnlyThrowErrorCheck, OperandPolicy,
     RestrictOperandsCheck, RestrictTemplateCheck, TemplatePolicy, Typed, TypedFind,
     UnaryMinusCheck, UnboundMethodCheck, UnnecessaryAssertionCheck, UnsafeAnyCheck, UnsafeSite,

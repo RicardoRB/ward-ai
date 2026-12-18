@@ -194,8 +194,6 @@ biome = ["noMagicNumbers"]
 
 [[rule]]
 name = "no-meaningless-void-operator"
-presets = ["strict"]
-category = "style"
 typescript-eslint = ["no-meaningless-void-operator"]
 biome = ["noMeaninglessVoidOperator"]
 
@@ -261,8 +259,6 @@ biome = ["noUselessThisAlias"]
 
 [[rule]]
 name = "no-unnecessary-boolean-literal-compare"
-presets = ["strict"]
-category = "style"
 typescript-eslint = ["no-unnecessary-boolean-literal-compare"]
 
 [[rule]]
@@ -506,8 +502,6 @@ typescript-eslint = ["promise-function-async"]
 
 [[rule]]
 name = "related-getter-setter-pairs"
-presets = ["strict"]
-category = "correctness"
 typescript-eslint = ["related-getter-setter-pairs"]
 
 [[rule]]

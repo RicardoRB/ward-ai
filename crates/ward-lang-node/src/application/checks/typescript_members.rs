@@ -6,9 +6,10 @@ use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
 
 /// The checks that report the spans a finder returns, by name.
-const FINDERS: [(&str, Finder); 2] = [
+const FINDERS: [(&str, Finder); 3] = [
     ("node-prefer-return-this-type", typescript_members::explicit_class_return),
     ("node-unified-signatures", typescript_members::unifiable_signatures),
+    ("node-related-getter-setter-pairs", typescript_members::unrelated_accessor_types),
 ];
 
 fn finder(find: Finder) -> CheckFactory {
