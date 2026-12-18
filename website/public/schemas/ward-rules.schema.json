@@ -24416,6 +24416,44 @@
         }
       }
     },
+    "ward:java/long-double-conversion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/long-float-conversion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/long-literal-ending-with-lowercase-l": {
       "type": "object",
       "additionalProperties": false,
@@ -25089,6 +25127,25 @@
       }
     },
     "ward:java/misplaced-scope-annotations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/missing-cases-in-enum-switch": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -28925,6 +28982,44 @@
         }
       }
     },
+    "ward:java/overrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/overrides-guice-injectable-method": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/overrides-javax-injectable-method": {
       "type": "object",
       "additionalProperties": false,
@@ -32026,6 +32121,25 @@
       }
     },
     "ward:java/rv-return-value-of-putifabsent-ignored": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/rx-return-value-ignored": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -35724,6 +35838,25 @@
       }
     },
     "ward:java/try-with-resources-variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/type-equals": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -123863,6 +123996,8 @@
               "java.log-forging",
               "java.logic-inversion",
               "java.logical-assignment",
+              "java.long-double-conversion",
+              "java.long-float-conversion",
               "java.long-literal-ending-with-lowercase-l",
               "java.long-literal-lower-case-suffix",
               "java.long-variable",
@@ -123896,6 +124031,7 @@
               "java.misleading-escaped-space",
               "java.misplaced-null-check",
               "java.misplaced-scope-annotations",
+              "java.missing-cases-in-enum-switch",
               "java.missing-ctor",
               "java.missing-default",
               "java.missing-deprecated",
@@ -124092,6 +124228,8 @@
               "java.overload-methods-declaration-order",
               "java.override-both-equals-and-hashcode",
               "java.override-throwable-to-string",
+              "java.overrides",
+              "java.overrides-guice-injectable-method",
               "java.overrides-javax-injectable-method",
               "java.overriding-methods-must-invoke-super",
               "java.overriding-thread-run",
@@ -124249,6 +124387,7 @@
               "java.rv-return-value-ignored-inferred",
               "java.rv-return-value-ignored-no-side-effect",
               "java.rv-return-value-of-putifabsent-ignored",
+              "java.rx-return-value-ignored",
               "java.sa-field-double-assignment",
               "java.sa-field-self-assignment",
               "java.sa-field-self-comparison",
@@ -124439,6 +124578,7 @@
               "java.truth-get-or-default",
               "java.try-fail-throwable",
               "java.try-with-resources-variable",
+              "java.type-equals",
               "java.type-name",
               "java.type-name-mismatch",
               "java.type-name-shadowing",
@@ -130095,6 +130235,8 @@
               "java.log-forging",
               "java.logic-inversion",
               "java.logical-assignment",
+              "java.long-double-conversion",
+              "java.long-float-conversion",
               "java.long-literal-ending-with-lowercase-l",
               "java.long-literal-lower-case-suffix",
               "java.long-variable",
@@ -130128,6 +130270,7 @@
               "java.misleading-escaped-space",
               "java.misplaced-null-check",
               "java.misplaced-scope-annotations",
+              "java.missing-cases-in-enum-switch",
               "java.missing-ctor",
               "java.missing-default",
               "java.missing-deprecated",
@@ -130324,6 +130467,8 @@
               "java.overload-methods-declaration-order",
               "java.override-both-equals-and-hashcode",
               "java.override-throwable-to-string",
+              "java.overrides",
+              "java.overrides-guice-injectable-method",
               "java.overrides-javax-injectable-method",
               "java.overriding-methods-must-invoke-super",
               "java.overriding-thread-run",
@@ -130481,6 +130626,7 @@
               "java.rv-return-value-ignored-inferred",
               "java.rv-return-value-ignored-no-side-effect",
               "java.rv-return-value-of-putifabsent-ignored",
+              "java.rx-return-value-ignored",
               "java.sa-field-double-assignment",
               "java.sa-field-self-assignment",
               "java.sa-field-self-comparison",
@@ -130671,6 +130817,7 @@
               "java.truth-get-or-default",
               "java.try-fail-throwable",
               "java.try-with-resources-variable",
+              "java.type-equals",
               "java.type-name",
               "java.type-name-mismatch",
               "java.type-name-shadowing",
@@ -138828,6 +138975,12 @@
             "logical-assignment": {
               "$ref": "#/$defs/ward:java~1logical-assignment"
             },
+            "long-double-conversion": {
+              "$ref": "#/$defs/ward:java~1long-double-conversion"
+            },
+            "long-float-conversion": {
+              "$ref": "#/$defs/ward:java~1long-float-conversion"
+            },
             "long-literal-ending-with-lowercase-l": {
               "$ref": "#/$defs/ward:java~1long-literal-ending-with-lowercase-l"
             },
@@ -138926,6 +139079,9 @@
             },
             "misplaced-scope-annotations": {
               "$ref": "#/$defs/ward:java~1misplaced-scope-annotations"
+            },
+            "missing-cases-in-enum-switch": {
+              "$ref": "#/$defs/ward:java~1missing-cases-in-enum-switch"
             },
             "missing-ctor": {
               "$ref": "#/$defs/ward:java~1missing-ctor"
@@ -139515,6 +139671,12 @@
             "override-throwable-to-string": {
               "$ref": "#/$defs/ward:java~1override-throwable-to-string"
             },
+            "overrides": {
+              "$ref": "#/$defs/ward:java~1overrides"
+            },
+            "overrides-guice-injectable-method": {
+              "$ref": "#/$defs/ward:java~1overrides-guice-injectable-method"
+            },
             "overrides-javax-injectable-method": {
               "$ref": "#/$defs/ward:java~1overrides-javax-injectable-method"
             },
@@ -139985,6 +140147,9 @@
             },
             "rv-return-value-of-putifabsent-ignored": {
               "$ref": "#/$defs/ward:java~1rv-return-value-of-putifabsent-ignored"
+            },
+            "rx-return-value-ignored": {
+              "$ref": "#/$defs/ward:java~1rx-return-value-ignored"
             },
             "sa-field-double-assignment": {
               "$ref": "#/$defs/ward:java~1sa-field-double-assignment"
@@ -140555,6 +140720,9 @@
             },
             "try-with-resources-variable": {
               "$ref": "#/$defs/ward:java~1try-with-resources-variable"
+            },
+            "type-equals": {
+              "$ref": "#/$defs/ward:java~1type-equals"
             },
             "type-name": {
               "$ref": "#/$defs/ward:java~1type-name"

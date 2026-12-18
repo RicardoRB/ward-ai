@@ -28,6 +28,7 @@ pub const JVM_RULE_FILES: &[(&str, &str)] = &[
     ("rules/java/declarations.toml", include_str!("../../resources/rules/java/declarations.toml")),
     ("rules/java/design.toml", include_str!("../../resources/rules/java/design.toml")),
     ("rules/java/errorprone-annotations.toml", include_str!("../../resources/rules/java/errorprone-annotations.toml")),
+    ("rules/java/errorprone-batch-b.toml", include_str!("../../resources/rules/java/errorprone-batch-b.toml")),
     ("rules/java/errorprone-batch10.toml", include_str!("../../resources/rules/java/errorprone-batch10.toml")),
     ("rules/java/errorprone-batch11.toml", include_str!("../../resources/rules/java/errorprone-batch11.toml")),
     ("rules/java/errorprone-batch12.toml", include_str!("../../resources/rules/java/errorprone-batch12.toml")),

@@ -105,6 +105,7 @@ pub mod literal_bugs;
 pub mod lock_exposure;
 pub mod unsafe_class;
 pub mod lock_scope;
+pub mod long_conversion;
 pub mod member_rules;
 pub mod members;
 pub mod members_misc;

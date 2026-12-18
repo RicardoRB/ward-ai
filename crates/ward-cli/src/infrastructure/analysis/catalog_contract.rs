@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 324] = [
+const OPT_IN_ONLY: [&str; 325] = [
     // ordering taste of Javadoc tags and links, with no defect behind it (#1222)
     "ward:java/javadoc-link-first-occurrence",
     "ward:java/javadoc-see-tag-order",
@@ -444,6 +444,8 @@ const OPT_IN_ONLY: [&str; 324] = [
     "ward:java/prefer-literal-javadoc-inline-tag",
     "ward:java/iaom-do-not-increase-method-accessibility",
     "ward:java/require-this",
+    // Error Prone rows that repeat the check of a preset rule under another category (#1222, errorprone B)
+    "ward:java/missing-cases-in-enum-switch",
 ];
 
 const SECURITY_PAGE: &str = "security";
