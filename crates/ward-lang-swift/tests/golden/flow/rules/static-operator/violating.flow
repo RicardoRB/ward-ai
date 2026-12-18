@@ -2,24 +2,32 @@
 graph +(2)
 B0 [expression@1] -> B1
   p:lhs p:rhs r:lhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
 B1 [exit]
 == ==(2)
 graph ==(2)
 B0 [expression@2] -> B1
   p:lhs p:rhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
 B1 [exit]
 == -(1)
 graph -(1)
 B0 [expression@3] -> B1
   p:value r:value
+  s:param value @#parameter(0)
 B1 [exit]
 == ++(1)
 graph ++(1)
 B0 [expression@4] -> B1
   p:value r:value
+  s:param value @#parameter(0)
 B1 [exit]
 == <(2)
 graph <(2)
 B0 [expression@5] -> B1
   p:lhs p:rhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
 B1 [exit]

@@ -19,6 +19,7 @@ B1 [exit]
 graph totals(1)
 B0 [declaration@20, declaration@21] -> B2
   p:sales w:sum
+  s:param sales @#parameter(0)
 B1 [exit]
 B2 [empty] -> B3:true B4:false
 B3 [for_header@22, condition@23] -> B7:true B6:false
@@ -39,6 +40,7 @@ B1 [exit]
 graph tracked(1)
 B0 [declaration@41, expression@47, expression@48] -> B1
   p:session r:session w:current w:current r:weakSession
+  s:param session @#parameter(0)
   s:call print(1)
 B1 [exit]
 == resetAll(0)

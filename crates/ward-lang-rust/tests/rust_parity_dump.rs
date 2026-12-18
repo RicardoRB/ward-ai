@@ -3,7 +3,8 @@
 //! repository root with `/` and `.` as `_`), so the two folders can be compared with `diff -r`.
 //! The dumps are written only when `WARD_RUST_DUMP` is set; every run compares the SHA-256 of each
 //! dump with `parity-digests.txt`, written from dumps that equal the Java ones, and
-//! `WARD_RUST_DUMP=write` rewrites that file after such a comparison.
+//! `WARD_RUST_DUMP=write` rewrites that file after such a comparison. Since 0.14.0 the flow dumps
+//! also hold the call site of each macro (`warn!@log`), which the Java dump has no site for.
 
 use std::fmt::Write as _;
 use std::fs;

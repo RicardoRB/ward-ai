@@ -2,10 +2,18 @@
 graph Client#init(3)
 B0 [expression@3] -> B1
   p:host p:port p:secure r:host
+  s:param host @#parameter(0)
+  s:param port @#parameter(0)
+  s:param secure @#parameter(0)
   s:write host@this(1)
 B1 [exit]
 == Client#process(5)
 graph Client#process(5)
 B0 [return_statement@7] -> B1
   p:first p:second p:third p:fourth p:fifth r:first
+  s:param first @#parameter(0)
+  s:param second @#parameter(0)
+  s:param third @#parameter(0)
+  s:param fourth @#parameter(0)
+  s:param fifth @#parameter(0)
 B1 [exit]

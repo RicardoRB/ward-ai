@@ -2,16 +2,20 @@
 graph Math#add(1)
 B0 [expression@2] -> B1
   p:a r:a
+  s:param a @#parameter(0)
 B1 [exit]
 == Math#sub(1)
 graph Math#sub(1)
 B0 [expression@3] -> B1
   p:a r:a
+  s:param a @#parameter(0)
 B1 [exit]
 == Math#add(2)
 graph Math#add(2)
 B0 [expression@4] -> B1
   p:a p:b r:a r:b
+  s:param a @#parameter(0)
+  s:param b @#parameter(0)
 B1 [exit]
 == Pipe#read(0)
 graph Pipe#read(0)
@@ -29,4 +33,5 @@ B1 [exit]
 graph Pipe#read(1)
 B0 [entry] -> B1
   p:a
+  s:param a @#parameter(0)
 B1 [exit]

@@ -6,9 +6,11 @@ B1 [exit]
 graph foo(1)
 B0 [entry] -> B1
   p:param
+  s:param param @#parameter(0)
 B1 [exit]
 == foo(1)
 graph foo(1)
 B0 [entry] -> B1
   p:e
+  s:param e @#parameter(0)
 B1 [exit]

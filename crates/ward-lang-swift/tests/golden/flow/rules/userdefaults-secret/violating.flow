@@ -2,6 +2,8 @@
 graph remember(2)
 B0 [expression@4, expression@5] -> B1
   p:password p:token r:password r:token
+  s:param password @#parameter(0)
+  s:param token @#parameter(0)
   s:member standard@UserDefaults:UserDefaults(1)
   s:call set@UserDefaults.standard:UserDefaults(2)
   s:member standard@UserDefaults:UserDefaults(1)

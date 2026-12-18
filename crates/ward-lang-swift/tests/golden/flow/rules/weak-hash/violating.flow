@@ -2,6 +2,7 @@
 graph digests(1)
 B0 [declaration@5, declaration@6, declaration@7, expression@8, expression@9] -> B1
   p:data r:data w:first r:data w:second w:out r:data r:data r:out r:first r:second
+  s:param data @#parameter(0)
   s:member MD5@Insecure:Insecure(1)
   s:call hash@Insecure.MD5(1)
   s:member SHA1@Insecure:Insecure(1)

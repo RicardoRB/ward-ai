@@ -2,6 +2,7 @@
 graph Point#init(1)
 B0 [entry] -> B1
   p:x
+  s:param x @#parameter(0)
 B1 [exit]
 == Point#init(0)
 graph Point#init(0)
@@ -19,10 +20,12 @@ B1 [exit]
 graph Headers#init(1)
 B0 [expression@15] -> B1
   p:items r:items
+  s:param items @#parameter(0)
   s:write items@this(1)
 B1 [exit]
 == Headers#init(1)
 graph Headers#init(1)
 B0 [expression@20] -> B1
   p:item r:item
+  s:param item @#parameter(0)
 B1 [exit]

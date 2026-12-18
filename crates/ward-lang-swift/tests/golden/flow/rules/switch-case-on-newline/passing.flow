@@ -2,6 +2,7 @@
 graph describe(1)
 B0 [expression@2] -> B2:true B3:true B4:true B5:true B6:true
   p:value r:value
+  s:param value @#parameter(0)
 B1 [exit]
 B2 [case_label@3, return_statement@4] -> B1
 B3 [case_label@5, return_statement@6] -> B1
@@ -13,6 +14,7 @@ B6 [default_label@12, return_statement@13] -> B1
 graph other(1)
 B0 [condition@23] -> B4:true B3:false
   p:values w:x r:values
+  s:param values @#parameter(0)
 B1 [exit]
 B2 [declaration@24] -> B5:exception B6
   w:keyed

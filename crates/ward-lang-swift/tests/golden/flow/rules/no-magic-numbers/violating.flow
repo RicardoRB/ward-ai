@@ -2,6 +2,9 @@
 graph scale(3)
 B0 [declaration@2, declaration@3, declaration@4, declaration@5] -> B2
   p:w p:items p:on r:w w:t r:items w:pick r:items w:both w:range
+  s:param w @#parameter(0)
+  s:param items @#parameter(0)
+  s:param on @#parameter(0)
 B1 [exit]
 B2 [empty] -> B3:true B4:false
 B3 [for_header@6] -> B2
@@ -30,6 +33,7 @@ B1 [exit]
 graph Gauge#read(1)
 B0 [return_statement@26] -> B1
   p:b r:b
+  s:param b @#parameter(0)
 B1 [exit]
 == Gauge#twice(0)
 graph Gauge#twice(0)

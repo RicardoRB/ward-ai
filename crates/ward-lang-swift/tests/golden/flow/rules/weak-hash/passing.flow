@@ -2,5 +2,6 @@
 graph digest(1)
 B0 [return_statement@4] -> B1
   p:data r:data
+  s:param data @#parameter(0)
   s:call hash@SHA256:SHA256(1)
 B1 [exit]

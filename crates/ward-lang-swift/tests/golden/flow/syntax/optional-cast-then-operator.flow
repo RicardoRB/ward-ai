@@ -2,17 +2,21 @@
 graph name(1)
 B0 [declaration@2, declaration@3, return_statement@4] -> B1
   p:info r:info w:bundle r:info w:failed r:failed r:bundle
+  s:param info @#parameter(0)
 B1 [exit]
 == open(1)
 graph open(1)
 B0 [expression@8] -> B1
   p:parameters r:parameters
+  s:param parameters @#parameter(0)
   s:call Socket(1)
 B1 [exit]
 == each(2)
 graph each(2)
 B0 [entry] -> B2
   p:any p:some
+  s:param any @#parameter(0)
+  s:param some @#parameter(0)
 B1 [exit]
 B2 [empty] -> B3:true B4:false
 B3 [for_header@12, return_statement@13] -> B1

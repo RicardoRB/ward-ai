@@ -2,6 +2,7 @@
 graph Sizes#total(1)
 B0 [return_statement@5] -> B1
   p:bound r:bound
+  s:param bound @#parameter(0)
 B1 [exit]
 == other(0)
 graph other(0)

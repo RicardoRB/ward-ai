@@ -2,6 +2,7 @@
 graph Runner#run(1)
 B0 [expression@8, expression@9, expression@10, declaration@11, declaration@12, expression@13] -> B1
   p:value r:value r:value r:value w:doubled r:value r:doubled r:value w:picked r:picked
+  s:param value @#parameter(0)
   s:call onFinish(0)
   s:call onValue(1)
   s:call configure(1)
