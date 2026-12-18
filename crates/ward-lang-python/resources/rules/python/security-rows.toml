@@ -1,0 +1,120 @@
+# Python security rows of the catalog (#1086): transport, expression, HTML, XML and session injection, RSA without padding
+# and authenticated ciphers that are never finished. Written for Ward from the Python, Flask, Django, SymPy, NumExpr, M2Crypto,
+# python-rsa, cryptography and PyCryptodome documentation and the MITRE CWE entries.
+
+[[rules]]
+id = "ward:python/cleartext-transport"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #http (trailer '.' #client) (trailer '.' #HTTPConnection) (trailer '(' (| STRING/^[rRuU]?[\"'](?!localhost|127\\.0\\.0\\.1|\\[::1\\])/ (arglist STRING/^[rRuU]?[\"'](?!localhost|127\\.0\\.0\\.1|\\[::1\\])/ ..)) ')'))",
+  "(atom_expr #client (trailer '.' #HTTPConnection) (trailer '(' (| STRING/^[rRuU]?[\"'](?!localhost|127\\.0\\.0\\.1|\\[::1\\])/ (arglist STRING/^[rRuU]?[\"'](?!localhost|127\\.0\\.0\\.1|\\[::1\\])/ ..)) ')'))",
+  "(atom_expr #HTTPConnection (trailer '(' (| STRING/^[rRuU]?[\"'](?!localhost|127\\.0\\.0\\.1|\\[::1\\])/ (arglist STRING/^[rRuU]?[\"'](?!localhost|127\\.0\\.0\\.1|\\[::1\\])/ ..)) ')'))",
+  "(atom_expr .. #websockets (trailer '.' #connect) (trailer '(' (| STRING/^[rRuU]?[\"']ws:.{2}(?!localhost|127\\.0\\.0\\.1|\\[::1\\])/ (arglist STRING/^[rRuU]?[\"']ws:.{2}(?!localhost|127\\.0\\.0\\.1|\\[::1\\])/ ..)) ')'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #http|websockets)) (import_from 'from' (| #websockets (dotted_name #http '.' #client)) 'import' ..))))",
+]
+message = "this connection is made over plain text with no TLS; use HTTPSConnection or a wss:// address"
+'''
+
+[[rules]]
+id = "ward:python/rsa-without-padding"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #RSA (trailer '.' #no_padding))",
+  "(atom_expr #M2Crypto (trailer '.' #RSA) (trailer '.' #no_padding))",
+  "(atom_expr #rsa (trailer '.' #core) (trailer '.' #encrypt_int|decrypt_int) (trailer '(' ..))",
+]
+message = "RSA without padding is deterministic and malleable; use OAEP padding for encryption"
+'''
+
+[[rules]]
+id = "ward:python/unfinished-aead"
+language = "python"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["funcdef"]
+shape = [
+  "(& (^ (trailer '.' #decryptor)) (^ (trailer '.' #GCM)) (^ (trailer '.' #update)) (! (^ (trailer '.' #finalize|finalize_with_tag))))",
+  "(& (^ (atom_expr #AES (trailer '.' #new) ..)) (^ (trailer '.' #MODE_GCM|MODE_CCM|MODE_EAX|MODE_OCB)) (^ (trailer '.' #decrypt)) (! (^ (trailer '.' #verify|decrypt_and_verify))))",
+]
+message = "this authenticated cipher decrypts without checking its tag: the tag is verified only by finalize() or verify(), so call it and handle its error"
+'''
+
+[[rules]]
+id = "ward:python/expression-injection"
+language = "python"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/python/sources.toml", "taint/python/ward-expression-injection.toml"]
+message = "untrusted data from {source} is part of the expression text that {sink} evaluates, so it can run code of the expression language; evaluate only expressions the application wrote"
+'''
+
+[[rules]]
+id = "ward:python/html-injection"
+language = "python"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = []
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/python/sources.toml", "taint/python/ward-html-injection.toml"]
+message = "untrusted data from {source} reaches {sink}, which sends it as HTML without escaping; escape it or render a template"
+'''
+
+[[rules]]
+id = "ward:python/xml-injection"
+language = "python"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/python/sources.toml", "taint/python/ward-xml-injection.toml"]
+message = "untrusted data from {source} is part of the XML text that {sink} parses, so it can add elements of its own; escape it with saxutils.escape or build the document with ElementTree elements"
+'''
+
+[[rules]]
+id = "ward:python/session-attribute-injection"
+language = "python"
+capability = "TAINT"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/python/sources.toml", "taint/python/ward-session-attribute-injection.toml"]
+message = "untrusted data from {source} is stored in the session by {sink}, where the application treats it as trusted"
+'''

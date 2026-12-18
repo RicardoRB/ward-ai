@@ -69,7 +69,7 @@ fn rule(resource: &str, row: &Value) -> Result<RuleDefinition, RuleConfiguration
             &metadata::category(table).map_err(metadata_problem)?,
             metadata::presets(table).map_err(metadata_problem)?,
             metadata::options(table).map_err(metadata_problem)?,
-            ))
+        ))
 }
 
 fn severity(key: &str) -> Option<AnalysisSeverity> {

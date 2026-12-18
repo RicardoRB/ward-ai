@@ -100,7 +100,7 @@ fn valid_values_are_written_into_the_body_and_a_missing_key_is_added() {
         "names = [\"a\", \"b\"]",
         "mode = \"b\"",
         "pattern = \"^a\"",
-            ] {
+    ] {
         assert!(rule.body().contains(line), "{line} in {}", rule.body());
     }
     let integer_for_number = resolve("version = 1\n[rules.java.typed]\nratio = 1\n");

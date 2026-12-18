@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 364] = [
+const OPT_IN_ONLY: [&str; 368] = [
     // ordering taste of Javadoc tags and links, with no defect behind it (#1222)
     "ward:java/javadoc-link-first-occurrence",
     "ward:java/javadoc-see-tag-order",
@@ -437,6 +437,12 @@ const OPT_IN_ONLY: [&str; 364] = [
     "ward:python/airflow3-removal",
     "ward:python/airflow3-suggested-to-move-to-provider",
     "ward:python/airflow3-suggested-update",
+    // taste: restricts a pattern that pytest allows, a mock target style, and a compile used once (#1222)
+    "ward:python/pytest-fixture-autouse",
+    // the taint cannot see that a query string method percent-encodes its text, so a preset would report an encoded value (#1235)
+    "ward:python/html-injection",
+    "ward:python/shared-clock-mock",
+    "ward:python/unnecessary-regular-expression-compile",
     // Error Prone suggestions and noisy style checks that report no defect by themselves (#1222)
     "ward:java/annotate-format-method",
     "ward:java/default-locale",

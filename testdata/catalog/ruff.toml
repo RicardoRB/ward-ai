@@ -1547,12 +1547,6 @@ category = "style"
 ruff = ["ICN003"]
 
 [[rule]]
-name = "implicit-namespace-package"
-presets = ["strict"]
-category = "correctness"
-ruff = ["INP001"]
-
-[[rule]]
 name = "f-string-in-get-text-func-call"
 presets = ["strict"]
 category = "correctness"
@@ -2320,12 +2314,6 @@ name = "binary-op-exception"
 presets = ["standard", "strict"]
 ruff = ["PLW0711"]
 pylint = ["binary-op-exception"]
-
-[[rule]]
-name = "too-many-statements-in-try-clause"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLW0717"]
 
 [[rule]]
 name = "bad-open-mode"
@@ -3135,12 +3123,6 @@ category = "correctness"
 ruff = ["RUF027"]
 
 [[rule]]
-name = "invalid-formatter-suppression-comment"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF028"]
-
-[[rule]]
 name = "unused-async"
 presets = ["strict"]
 category = "correctness"
@@ -3403,48 +3385,6 @@ name = "method-receiver-default"
 presets = ["strict"]
 category = "correctness"
 ruff = ["RUF077"]
-
-[[rule]]
-name = "unused-noqa"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF100"]
-
-[[rule]]
-name = "redirected-noqa"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF101"]
-
-[[rule]]
-name = "invalid-rule-code"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF102"]
-
-[[rule]]
-name = "invalid-suppression-comment"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF103"]
-
-[[rule]]
-name = "unmatched-suppression-comment"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF104"]
-
-[[rule]]
-name = "noqa-comments"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF105"]
-
-[[rule]]
-name = "rule-codes-in-suppression-comments"
-presets = ["strict"]
-category = "correctness"
-ruff = ["RUF106"]
 
 [[rule]]
 name = "assert"
@@ -4015,18 +3955,6 @@ name = "banned-module-level-imports"
 presets = ["strict"]
 category = "style"
 ruff = ["TID253"]
-
-[[rule]]
-name = "lazy-import-mismatch"
-presets = ["strict"]
-category = "style"
-ruff = ["TID254"]
-
-[[rule]]
-name = "lazy-import-immediately-resolved"
-presets = ["strict"]
-category = "style"
-ruff = ["TID255"]
 
 [[rule]]
 name = "raise-vanilla-args"

@@ -940,6 +940,7 @@ name = "too-many-try-statements"
 presets = ["strict"]
 category = "style"
 pylint = ["too-many-try-statements"]
+ruff = ["PLW0717"]
 
 [[rule]]
 name = "trailing-comma-tuple"
