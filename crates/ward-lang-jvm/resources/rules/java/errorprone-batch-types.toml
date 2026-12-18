@@ -1,0 +1,226 @@
+# Java rules that read the type of an expression: an instanceof that only tests for null, nested tests of disjoint classes, a cast that cannot match its test, a bit mask that is always zero, an int widened to a float, a remove that reads as a value, explicit boxing, enum if chains, a method reference that restates its interface and the default toString. Each one reports nothing when the facts it reads are missing.
+
+[[rules]]
+id = "ward:java/bad-instanceof"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "bad-instanceof"
+message = "this test is true for every value that is not null, because the type of the operand already is, or extends, the tested type; compare with null instead"
+'''
+
+[[rules]]
+id = "ward:java/nested-instance-of-conditions"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "nested-instance-of"
+message = "no value is an instance of both this class and the class tested by the enclosing condition, so this test is never true and the code under it never runs"
+'''
+
+[[rules]]
+id = "ward:java/instance-of-and-cast-match-wrong-type"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "instance-of-cast-wrong-type"
+message = "this cast is to a class that the value tested by the enclosing instanceof can never be, so it fails when it runs; cast to the tested type"
+'''
+
+[[rules]]
+id = "ward:java/erroneous-bitwise-expression"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "zero-bit-mask"
+message = "the two constants share no bit, so this & is always 0; write 0 if that is meant, or combine the flags with | if a union was meant"
+'''
+
+[[rules]]
+id = "ward:java/int-float-conversion"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "int-argument-to-float"
+message = "this int is converted to float to select the float overload, which rounds values above 16777216, while an overload for double exists; cast to double if that is wanted"
+'''
+
+[[rules]]
+id = "ward:java/list-remove-ambiguous"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = []
+body = '''
+check = "list-remove-ambiguous"
+message = "this removes the element at an index, although the list holds Integer values and the call reads as removing a value; write the conversion or the boxing so the choice shows"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-boxed-assignment"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "explicit-boxing"
+message = "the primitive is boxed implicitly on assignment, so the valueOf call adds nothing; assign the value directly"
+'''
+
+[[rules]]
+id = "ward:java/use-enum-switch"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "enum-if-chain"
+message = "this if chain compares one enum with its constants; a switch states it without choosing between equals and ==, and can warn about a constant left out"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-method-reference"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "redundant-method-reference"
+message = "this method reference only calls the functional method of a value that already has the type the parameter wants; pass the value itself"
+'''
+
+[[rules]]
+id = "ward:java/object-to-string"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "default-to-string"
+message = "this class does not override toString, so the call returns only the class name and an identity hash code; override toString or do not print the object"
+'''
+
+[[rules]]
+id = "ward:java/assert-same-incompatible"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "incompatible-assert-arguments"
+declaring-types = ["org.junit.Assert", "org.junit.jupiter.api.Assertions", "junit.framework.Assert", "junit.framework.TestCase", "org.testng.Assert"]
+names = ["assertSame", "assertNotSame"]
+message = "the two values have types that no object has both, so they are never the same object; the assertion cannot do what it says, whatever the values are"
+'''
+
+[[rules]]
+id = "ward:java/j-unit-incompatible-type"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "incompatible-assert-arguments"
+declaring-types = ["org.junit.Assert", "org.junit.jupiter.api.Assertions", "junit.framework.Assert", "junit.framework.TestCase"]
+names = ["assertEquals", "assertNotEquals"]
+message = "the two values have types that no object has both, so they are never equal; the assertion cannot do what it says, whatever the values are"
+'''
+
+[[rules]]
+id = "ward:java/truth-incompatible-type"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "truth-incompatible-type"
+declaring-types = ["com.google.common.truth.Subject", "com.google.common.truth.IterableSubject"]
+equality-names = ["isEqualTo", "isNotEqualTo"]
+element-names = ["contains", "doesNotContain"]
+message = "the subject and this argument have types that no object has both, so they are never equal; the assertion cannot do what it says, whatever the values are"
+'''
+
+[[rules]]
+id = "ward:java/ignored-pure-getter"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "ignored-pure-getter"
+message = "this getter of generated code has no side effect, so calling it and dropping the value does nothing; use the value or remove the call"
+'''
+
+[[rules]]
+id = "ward:java/lite-proto-to-string"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "lite-proto-to-string"
+message = "the text of a lite message is meaningless once the code is shrunk, so it must not reach a message or a log; write the fields that matter or an identifier"
+'''
+
+[[rules]]
+id = "ward:java/lite-enum-value-of"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "lite-enum-value-of"
+message = "the name of a lite enum constant is not stable once the code is shrunk, so valueOf may fail; convert from the number of the constant instead"
+'''
+
+[[rules]]
+id = "ward:java/functional-interface-clash"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "functional-interface-clash"
+message = "this overload and an earlier one differ only in a functional interface with the same number of parameters, so a lambda passed to either is ambiguous; rename one of the methods"
+'''
+
+[[rules]]
+id = "ward:java/discouraged-hash-key"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = []
+options.types = { type = "string-list" }
+body = '''
+check = "unsuitable-hash-key"
+types = []
+message = "this hash-based collection takes elements or keys of a type that the project lists as unsuitable for hashing; key it on a stable identifier or use a collection that does not hash"
+'''

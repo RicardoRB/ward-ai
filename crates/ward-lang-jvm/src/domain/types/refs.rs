@@ -62,7 +62,9 @@ pub(super) fn target(owner: &JvmClass, method: &JvmMethod) -> Option<CallTarget>
     if let Some(list) = params.as_mut().filter(|_| method.is_suspend()) {
         list.push(plain(CONTINUATION));
     }
+    let overloads = overloads(owner, method, &bounds, params.as_deref()?);
     Some(CallTarget {
+        overloads,
         declaring_type: Some(plain(&owner.name)),
         name: method.name.clone(),
         parameters: params?,
@@ -82,6 +84,17 @@ pub(super) fn target(owner: &JvmClass, method: &JvmMethod) -> Option<CallTarget>
         accessibility: Some(accessibility(method.access)),
         ..CallTarget::default()
     })
+}
+
+/// The parameter lists of the other methods of `owner` with the name and the arity of `method`.
+fn overloads(owner: &JvmClass, method: &JvmMethod, bounds: &Bindings, own: &[TypeRef]) -> Vec<Vec<TypeRef>> {
+    owner
+        .methods
+        .iter()
+        .filter(|other| other.name == method.name && other.params.len() == method.params.len())
+        .filter_map(|other| other.params.iter().map(|param| erased(param, bounds)).collect::<Option<Vec<_>>>())
+        .filter(|params| params != own)
+        .collect()
 }
 
 pub(super) fn field_ref(field: &JvmField) -> FieldRef {

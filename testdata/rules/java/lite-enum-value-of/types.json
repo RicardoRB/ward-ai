@@ -1,0 +1,195 @@
+{
+  "3:12-3:30": {
+    "type": {
+      "name": "example.Color"
+    },
+    "shape": {
+      "kind": "ENUM",
+      "final": true,
+      "supertypes": [
+        {
+          "name": "com.google.protobuf.Internal.EnumLite"
+        },
+        {
+          "name": "java.lang.Enum"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "com.google.protobuf.Internal.EnumLite"
+        },
+        {
+          "name": "java.lang.Enum"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "call": {
+      "declaring": {
+        "name": "example.Color"
+      },
+      "name": "valueOf",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ],
+      "returns": {
+        "name": "example.Color"
+      },
+      "static": true
+    }
+  },
+  "3:15-3:37": {
+    "type": {
+      "name": "example.Color"
+    },
+    "shape": {
+      "kind": "ENUM",
+      "final": true,
+      "supertypes": [
+        {
+          "name": "com.google.protobuf.Internal.EnumLite"
+        },
+        {
+          "name": "java.lang.Enum"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "com.google.protobuf.Internal.EnumLite"
+        },
+        {
+          "name": "java.lang.Enum"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "call": {
+      "declaring": {
+        "name": "example.Color"
+      },
+      "name": "forNumber",
+      "params": [
+        {
+          "name": "int",
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "example.Color"
+      },
+      "static": true
+    }
+  },
+  "4:14-4:31": {
+    "type": {
+      "name": "example.Full"
+    },
+    "shape": {
+      "kind": "ENUM",
+      "final": true,
+      "supertypes": [
+        {
+          "name": "com.google.protobuf.ProtocolMessageEnum"
+        },
+        {
+          "name": "com.google.protobuf.Internal.EnumLite"
+        },
+        {
+          "name": "java.lang.Enum"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "com.google.protobuf.ProtocolMessageEnum"
+        },
+        {
+          "name": "com.google.protobuf.Internal.EnumLite"
+        },
+        {
+          "name": "java.lang.Enum"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "call": {
+      "declaring": {
+        "name": "example.Full"
+      },
+      "name": "valueOf",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ],
+      "returns": {
+        "name": "example.Full"
+      },
+      "static": true
+    }
+  },
+  "5:15-5:33": {
+    "type": {
+      "name": "example.Other"
+    },
+    "shape": {
+      "kind": "ENUM",
+      "final": true,
+      "supertypes": [
+        {
+          "name": "java.lang.Enum"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Enum"
+        },
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    },
+    "call": {
+      "declaring": {
+        "name": "example.Other"
+      },
+      "name": "valueOf",
+      "params": [
+        {
+          "name": "java.lang.String"
+        }
+      ],
+      "returns": {
+        "name": "example.Other"
+      },
+      "static": true
+    }
+  }
+}

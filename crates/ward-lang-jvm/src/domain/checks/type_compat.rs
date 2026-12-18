@@ -361,3 +361,24 @@ fn looked_up_element(receiver: &SyntaxNode, method: &str, types: &UnitTypeFacts)
             ));
     held.filter(|_| applies)?.arguments.first().cloned()
 }
+
+/// The box of a primitive, as a final class with the ancestors every box has; none for a type that
+/// is no primitive.
+pub(super) fn boxed_component(primitive: &TypeRef) -> Option<TypeComponent> {
+    let (_, boxed) = BOXES.iter().find(|(name, _)| *name == primitive.name)?;
+    let named = |name: &str| TypeRef { name: name.to_owned(), arguments: Vec::new(), array_depth: 0, primitive: false };
+    Some(TypeComponent {
+        ty: Some(named(boxed)),
+        shape: Some(TypeShape {
+            kind: TypeKind::Class,
+            is_abstract: false,
+            is_final: true,
+            is_sealed: false,
+            supertypes: Vec::new(),
+        }),
+        members: Some(ward_analysis_api::domain::types::TypeMembers {
+            ancestors: BOX_ANCESTORS.iter().map(|name| named(name)).collect(),
+            ..ward_analysis_api::domain::types::TypeMembers::default()
+        }),
+    })
+}

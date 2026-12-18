@@ -66,3 +66,51 @@ fn is_long(argument: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     let literal = text(argument).starts_with(|c: char| c.is_ascii_digit());
     !literal && types.type_of(&argument.span).is_some_and(|ty| is_primitive(ty, LONG))
 }
+
+/// What `int-float-conversion` reads: the call target with the overloads it could have chosen, and
+/// the argument types.
+#[must_use]
+pub fn int_need() -> FactNeed {
+    need()
+}
+
+/// The finder for `int` arguments that a `float` parameter receives although the declaring type also
+/// has an overload that takes a `double` there: the narrower overload is easy to pick by accident.
+pub fn int_widened_to_float() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .iter()
+            .flat_map(|visit| int_to_float(visit.node, types))
+            .collect()
+    })
+}
+
+fn int_to_float(call: &SyntaxNode, types: &UnitTypeFacts) -> Vec<ward_analysis_api::domain::ir::Span> {
+    let Some(target) = types.call_target(&call.span).filter(|t| !t.is_varargs) else {
+        return Vec::new();
+    };
+    let arguments = arguments_of(call);
+    if arguments.len() != target.parameters.len() {
+        return Vec::new();
+    }
+    let has_double_overload = |at: usize| {
+        target.overloads.iter().any(|other| {
+            is_primitive(&other[at], "double")
+                && other.iter().zip(&target.parameters).enumerate().all(|(i, (a, b))| i == at || a == b)
+        })
+    };
+    arguments
+        .into_iter()
+        .zip(&target.parameters)
+        .enumerate()
+        .filter(|(at, (argument, parameter))| {
+            is_primitive(parameter, "float") && is_int(argument, types) && has_double_overload(*at)
+        })
+        .map(|(_, (argument, _))| argument.span)
+        .collect()
+}
+
+fn is_int(argument: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let literal = text(argument).starts_with(|c: char| c.is_ascii_digit());
+    !literal && types.type_of(&argument.span).is_some_and(|ty| is_primitive(ty, "int"))
+}
