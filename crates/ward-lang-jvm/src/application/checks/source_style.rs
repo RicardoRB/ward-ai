@@ -6,7 +6,7 @@ use crate::domain::checks::{comment_style, declaration_style, expression_style, 
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
 
-const PLAIN: [Plain; 21] = [
+const PLAIN: [Plain; 22] = [
     ("use-enhanced-switch", switch_style::use_enhanced_switch),
     ("traditional-switch-expression", switch_style::traditional_switch_expression),
     ("when-should-be-used", switch_style::when_should_be_used),
@@ -27,6 +27,7 @@ const PLAIN: [Plain; 21] = [
     ("self-set", expression_style::self_set),
     ("trailing-comment", comment_style::trailing_comment),
     ("almost-javadoc", comment_style::almost_javadoc),
+    ("argument-trailing-comment", comment_style::argument_trailing_comment),
     ("newline-at-end-of-file", comment_style::newline_at_end_of_file),
 ];
 

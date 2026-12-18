@@ -66,3 +66,42 @@ pub fn newline_at_end_of_file() -> FindBoxed {
         span.map(|s| vec![Hit::at(s)]).unwrap_or_default()
     })
 }
+
+/// The argument expressions of every call, as the ends of the expressions.
+fn argument_ends(root: &SyntaxNode) -> Vec<(usize, usize)> {
+    all_descendants(root)
+        .into_iter()
+        .filter(|n| n.kind == "arguments")
+        .flat_map(|arguments| arguments.children.iter().filter(|c| c.kind == "expressionList"))
+        .flat_map(|list| list.children.iter().filter(|c| c.kind == "expression"))
+        .map(|argument| (argument.span.end_line(), argument.span.end_column()))
+        .collect()
+}
+
+/// A block comment that follows an argument of a call, as in `f(false /* exclusive */)`; it does
+/// not say which parameter it names, and the compiler cannot check it.
+pub fn argument_trailing_comment() -> FindBoxed {
+    Box::new(|root, _| {
+        let tokens = leaves(root);
+        let ends = argument_ends(root);
+        comments(root)
+            .into_iter()
+            .filter(|c| comment_text(c).starts_with("/*"))
+            .filter(|c| {
+                let before = tokens.iter().rev().find(|t| precedes_or_at(t, c.span));
+                let after = tokens.iter().find(|t| follows(t, c.span));
+                before.is_some_and(|t| ends.contains(&(t.span.end_line(), t.span.end_column())))
+                    && after.is_some_and(|t| matches!(leaf_text(t), "," | ")"))
+            })
+            .map(|c| Hit::at(c.span))
+            .collect()
+    })
+}
+
+fn precedes_or_at(token: &SyntaxNode, comment: Span) -> bool {
+    (token.span.end_line(), token.span.end_column()) <= (comment.start_line(), comment.start_column())
+}
+
+fn follows(token: &SyntaxNode, comment: Span) -> bool {
+    (token.span.start_line(), token.span.start_column()) >= (comment.end_line(), comment.end_column())
+}

@@ -57,7 +57,7 @@ impl Typer {
         if let (Some(found), Some(result)) = (&shape, &body) {
             self.classes.unify(&found.returns, result, variables, bound);
         }
-        let typed = Typed::maybe(declared);
+        let typed = Typed { result: body, ..Typed::maybe(declared) };
         self.record(node, &typed);
         self.record(lambda, &typed);
     }
@@ -87,8 +87,8 @@ impl Typer {
     pub(super) fn lambda(&mut self, node: &SyntaxNode, target: Option<&JType>) -> Typed {
         let shape = target.and_then(|ty| self.classes.shape(ty));
         let params = self.parameter_types(node, shape.as_ref(), &HashSet::new());
-        self.lambda_body(node, &params);
-        let typed = Typed::maybe(target.cloned());
+        let result = self.lambda_body(node, &params);
+        let typed = Typed { result, ..Typed::maybe(target.cloned()) };
         self.record(node, &typed);
         typed
     }
@@ -115,5 +115,17 @@ impl Typer {
             merged = self.unify(merged.as_ref(), next.as_ref());
         }
         merged
+    }
+}
+
+impl Typer {
+    /// The type `Qualifier::name` returns: the return type every method of that name of the
+    /// qualifier shares, none when they differ, are generic, or the qualifier is unknown.
+    pub(super) fn reference_result(&self, qualifier: &Typed, name: &str) -> Option<JType> {
+        let site = qualifier.named.clone().or_else(|| qualifier.ty.as_ref().and_then(|ty| self.site_of(ty)))?;
+        let methods = self.classes.methods(&site, name);
+        let first = methods.first()?.member.returns.clone();
+        let same = methods.iter().all(|found| found.member.returns == first && found.member.type_params.is_empty());
+        (same && !matches!(first, JType::Var(_))).then_some(first)
     }
 }

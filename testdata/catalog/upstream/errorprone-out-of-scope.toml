@@ -220,3 +220,10 @@ reason = "reports a top-level class whose name already exists in the platform cl
 rules = [
   "BootclasspathShadowing",
 ]
+
+[[group]]
+reason = "a taste rule with no sound subset from the facts Ward has: whether a copy is unnecessary, or a declared collection type should be an immutable one, depends on how callers use the value, which a file does not show"
+rules = [
+  "UnnecessaryCopy",
+  "PreferredInterfaceType",
+]

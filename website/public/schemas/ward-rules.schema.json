@@ -12497,6 +12497,25 @@
         }
       }
     },
+    "ward:java/boxing-comparator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/broken-null-check": {
       "type": "object",
       "additionalProperties": false,
@@ -26500,6 +26519,25 @@
         }
       }
     },
+    "ward:java/mock-illegal-throws": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/mockito-do-setup": {
       "type": "object",
       "additionalProperties": false,
@@ -30171,6 +30209,25 @@
       }
     },
     "ward:java/parameter-assignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/parameter-comment": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -125383,6 +125440,7 @@
               "java.boolean-literal",
               "java.boxed-primitive-constructor",
               "java.boxed-primitive-equality",
+              "java.boxing-comparator",
               "java.broken-null-check",
               "java.bshift-wrong-add-priority",
               "java.builder-return-this",
@@ -126088,6 +126146,7 @@
               "java.mixed-mutability-return-type",
               "java.ml-sync-on-field-to-guard-changing-that-field",
               "java.ml-sync-on-updated-field",
+              "java.mock-illegal-throws",
               "java.mockito-do-setup",
               "java.mockito-usage",
               "java.modified-control-variable",
@@ -126277,6 +126336,7 @@
               "java.package-location",
               "java.package-name",
               "java.parameter-assignment",
+              "java.parameter-comment",
               "java.parameter-count",
               "java.parameter-missing-nullable",
               "java.parameter-name",
@@ -131717,6 +131777,7 @@
               "java.boolean-literal",
               "java.boxed-primitive-constructor",
               "java.boxed-primitive-equality",
+              "java.boxing-comparator",
               "java.broken-null-check",
               "java.bshift-wrong-add-priority",
               "java.builder-return-this",
@@ -132422,6 +132483,7 @@
               "java.mixed-mutability-return-type",
               "java.ml-sync-on-field-to-guard-changing-that-field",
               "java.ml-sync-on-updated-field",
+              "java.mock-illegal-throws",
               "java.mockito-do-setup",
               "java.mockito-usage",
               "java.modified-control-variable",
@@ -132611,6 +132673,7 @@
               "java.package-location",
               "java.package-name",
               "java.parameter-assignment",
+              "java.parameter-comment",
               "java.parameter-count",
               "java.parameter-missing-nullable",
               "java.parameter-name",
@@ -139417,6 +139480,9 @@
             "boxed-primitive-equality": {
               "$ref": "#/$defs/ward:java~1boxed-primitive-equality"
             },
+            "boxing-comparator": {
+              "$ref": "#/$defs/ward:java~1boxing-comparator"
+            },
             "broken-null-check": {
               "$ref": "#/$defs/ward:java~1broken-null-check"
             },
@@ -141532,6 +141598,9 @@
             "ml-sync-on-updated-field": {
               "$ref": "#/$defs/ward:java~1ml-sync-on-updated-field"
             },
+            "mock-illegal-throws": {
+              "$ref": "#/$defs/ward:java~1mock-illegal-throws"
+            },
             "mockito-do-setup": {
               "$ref": "#/$defs/ward:java~1mockito-do-setup"
             },
@@ -142098,6 +142167,9 @@
             },
             "parameter-assignment": {
               "$ref": "#/$defs/ward:java~1parameter-assignment"
+            },
+            "parameter-comment": {
+              "$ref": "#/$defs/ward:java~1parameter-comment"
             },
             "parameter-count": {
               "$ref": "#/$defs/ward:java~1parameter-count"

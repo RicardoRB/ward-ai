@@ -110,6 +110,8 @@ fn span_facts(fact: &Map<String, Value>) -> Parsed<SpanFacts> {
         constant: fact.get("constant").map(constant).transpose()?,
         members: optional(fact, "members", members)?.map(std::sync::Arc::new),
         reach: None,
+        function_result: optional(fact, "functionResult", type_ref)?,
+        thrown_complete: fact.get("thrownComplete").and_then(Value::as_bool).unwrap_or(false),
         hidden_cast: false,
     })
 }

@@ -2095,12 +2095,6 @@ category = "correctness"
 errorprone = ["PreferThrowsTag"]
 
 [[rule]]
-name = "preferred-interface-type"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["PreferredInterfaceType"]
-
-[[rule]]
 name = "primitive-array-passed-to-varargs-method"
 presets = ["strict"]
 category = "correctness"
@@ -2217,12 +2211,6 @@ name = "redundant-control-flow"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["RedundantControlFlow"]
-
-[[rule]]
-name = "redundant-null-check"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["RedundantNullCheck"]
 
 [[rule]]
 name = "redundant-override"
@@ -2765,12 +2753,6 @@ errorprone = ["UnnecessaryBreakInSwitch"]
 [[rule]]
 name = "unnecessary-check-not-null"
 errorprone = ["UnnecessaryCheckNotNull"]
-
-[[rule]]
-name = "unnecessary-copy"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnnecessaryCopy"]
 
 [[rule]]
 name = "unnecessary-default-in-enum-switch"

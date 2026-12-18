@@ -1539,6 +1539,7 @@ spotbugs = ["RCN_REDUNDANT_COMPARISON_TWO_NULL_VALUES"]
 [[rule]]
 name = "rcn-redundant-nullcheck-of-nonnull-value"
 spotbugs = ["RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"]
+errorprone = ["RedundantNullCheck"]
 
 [[rule]]
 name = "rcn-redundant-nullcheck-of-null-value"
