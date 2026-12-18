@@ -1,7 +1,7 @@
 //! Wires the object graph of the process, explicitly: Rust has no runtime container and the
 //! 0.12.x Dagger component is explicit too.
 
-use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemManifests, FileSystemRuleConfigurations, FileSystemSourceUnits, RuleFileFormatExclusions, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, RecordedWork, RunTimings, WatchedFiles, bundled_catalog, bundled_toolkit};
+use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileAnalysisCaches, FileRuleSelection, FileSystemManifests, FileSystemRuleConfigurations, FileSystemSourceUnits, RuleFileFormatExclusions, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, RecordedWork, RunTimings, WatchedFiles, bundled_catalog, bundled_toolkit};
 use super::cli::{self, AgentServices, DoctorServices, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::openapi::{GitRevisionFiles, OpenApiNativeGates};
@@ -86,6 +86,7 @@ pub fn run_process() -> i32 {
         .engine
         .with_work_limit(Arc::new(work_limit(&args, &environment)))
         .with_file_work(Arc::clone(&timing));
+    toolkit.caches = Box::new(FileAnalysisCaches::new(std::env::var("WARD_CACHE_DIR").ok()));
     let toolkit = Rc::new(toolkit);
     let core = CoreNativeGates::new(executor.clone(), Rc::clone(&configurations), Box::new(dependencies));
     let api_compat = ApiCompatNativeGates::new(Box::new(core));

@@ -224,6 +224,7 @@ mod tests {
         let configuration = WardConfiguration {
             checks: vec![bare("types", "tsc", None), bare("unit", "vitest", Some("apps/web")), bare("mutation", "stryker", Some("packages/ui")), explicit],
             max_findings: 50,
+            cache: Default::default(),
         };
         let node = Project::new(PathBuf::from("/p"), Language::TypeScript, BuildTool::Pnpm, Framework::None);
         for gate in factory.create(&configuration, &[]) {
@@ -274,7 +275,7 @@ mod tests {
     fn findings_of_a_check_with_a_directory_name_files_from_the_repository_root() {
         let factory = GateFactory::new(Rc::new(Recording(RefCell::new(Vec::new()))), Box::new(Reporting));
         let at = |directory: Option<&str>| GateConfiguration { directory: directory.map(str::to_owned), ..check("ward", "ward", true) };
-        let configuration = WardConfiguration { checks: vec![at(Some("apps/web")), at(None)], max_findings: 50 };
+        let configuration = WardConfiguration { checks: vec![at(Some("apps/web")), at(None)], max_findings: 50, cache: Default::default() };
         let results: Vec<GateResult> = factory.create(&configuration, &[]).iter().map(|gate| gate.execute(&project())).collect();
         let files = |result: &GateResult| result.findings.items().iter().map(|finding| finding.file.clone()).collect::<Vec<_>>();
         assert_eq!(files(&results[0]), [Some("apps/web/src/a.ts".to_owned()), None]);
@@ -288,6 +289,7 @@ mod tests {
         let configuration = WardConfiguration {
             checks: vec![check("run", "pytest", true), check("off", "pytest", false), check("fmt", "ward-format", true)],
             max_findings: 50,
+            cache: Default::default(),
         };
         let focus = vec![("fmt".to_owned(), vec!["a.py".to_owned()])];
         let results: Vec<GateResult> = factory.create(&configuration, &focus).iter().map(|g| g.execute(&project())).collect();

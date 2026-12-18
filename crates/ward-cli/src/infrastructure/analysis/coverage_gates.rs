@@ -406,7 +406,7 @@ mod tests {
     }
 
     fn ward_config(check: GateConfiguration) -> crate::domain::config::WardConfiguration {
-        crate::domain::config::WardConfiguration { checks: vec![check], max_findings: 50 }
+        crate::domain::config::WardConfiguration { checks: vec![check], max_findings: 50, cache: Default::default() }
     }
 
     fn strict_none() -> GateConfiguration {

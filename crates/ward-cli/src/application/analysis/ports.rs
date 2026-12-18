@@ -1,6 +1,6 @@
 //! What the `ward` gate needs from the project and from the engine.
 
-use crate::domain::config::WardError;
+use crate::domain::config::{CacheSettings, WardError};
 use crate::domain::oversize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -95,8 +95,9 @@ pub trait TypeFactsAdapters {
 
 /// Opens the analysis result cache of a project.
 pub trait AnalysisCaches {
-    /// The cache that keeps the outcomes of the analysis of the project at `root`.
-    fn open(&self, root: &Path) -> Arc<dyn AnalysisCache>;
+    /// The cache that keeps the outcomes of the analysis of the project at `root`, in the folder
+    /// `settings` (the `[cache]` table the run read) and the environment choose.
+    fn open(&self, root: &Path, settings: &CacheSettings) -> Arc<dyn AnalysisCache>;
 }
 
 /// The manifest files of a project that the project checks read, such as `package.json`.

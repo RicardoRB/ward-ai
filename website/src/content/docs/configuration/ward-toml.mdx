@@ -184,6 +184,30 @@ platform = "iOS Simulator"
 `platform` without `-destination`, or `platform` on another check, is a configuration error that
 names the key and the allowed values.
 
+## Analysis cache
+
+By default the analysis cache lives under `.ward/cache` of the project. An optional top-level `[cache]`
+table moves it, so that checkouts of one project (worktrees, fresh clones, CI runners with a restored
+folder) share it:
+
+```toml
+[cache]
+directory = "../.ward-shared"  # default: ".ward/cache"
+max-size-mib = 2048            # default: 2048; 0 keeps every entry
+```
+
+| Key | Meaning |
+|---|---|
+| `directory` | The cache folder, absolute or relative to the folder of the `ward.toml` that holds the table. The environment variable `WARD_CACHE_DIR` overrides it. The members of a Turborepo use the table of the repository's root `ward.toml`, so they share one folder. The entries are under `analysis/` in it. |
+| `max-size-mib` | At the end of a run Ward removes the least recently used entries (by modification time, which a cache hit refreshes) until the entries fit this size. `0` turns pruning off. |
+
+A cache key holds the Ward build, the rules, the project-relative path and the text of each file and of
+what it reads from other files, never where the checkout is, so two checkouts with the same files read
+each other's results and a file that differs is analysed again. Entries are written to a temporary file
+and renamed, so runs that write at the same time never leave a partial entry. A release binary is named by the commit it was built from, so every runner that installs it shares the entries; a binary you build from source is named by its size and modification time, so it shares only with itself. Only the analysis cache
+moves: the vulnerability databases, the dependency inventories, the type facts and the secret results stay
+under the project's `.ward/cache`.
+
 ## Prompt scanning
 
 An optional `[checks.<name>.prompts]` table turns on the scan of agent prompts for a check. It holds

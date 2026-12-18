@@ -354,7 +354,7 @@ mod tests {
         fs::write(package.join("reports").join("mutation").join("mutation.json"), json).expect("report");
         let check = GateConfiguration { gate_type: "stryker".to_owned(), minimum: Some(80), command: Vec::new(), directory: Some("apps/web".to_owned()), ..GateConfiguration::simple("mutation", true, &[]) };
         let factory = crate::application::gates::GateFactory::new(Rc::new(Exits(0)), Box::new(Scored));
-        let configuration = crate::domain::config::WardConfiguration { checks: vec![check], max_findings: 50 };
+        let configuration = crate::domain::config::WardConfiguration { checks: vec![check], max_findings: 50, cache: Default::default() };
         let result = factory.create(&configuration, &[])[0].execute(&project(&root, BuildTool::Npm));
         assert_eq!((result.status, result.summary.as_deref()), (GateStatus::Passed, Some("Mutation score 100% meets the minimum of 80%.")));
         let _ = fs::remove_dir_all(root);

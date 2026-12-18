@@ -1,7 +1,7 @@
 //! The keys of a `ward` check: the rules it runs, its architecture tables, and the keys it cannot
 //! run yet.
 
-use crate::domain::config::{AnalysisSettings, FailOn, LayerBoundary, WardError};
+use crate::domain::config::{AnalysisSettings, CacheSettings, FailOn, LayerBoundary, WardError};
 use toml::{Table, Value};
 
 const KEYS: [&str; 13] = [
@@ -51,6 +51,7 @@ pub fn parse(at: &str, gate_type: &str, gate: &Table) -> Result<AnalysisSettings
         production_only: false,
         honor_suppressions: honor_suppressions(at, gate)?,
         fail_on: fail_on(at, gate)?,
+        cache: CacheSettings::default(),
     })
 }
 

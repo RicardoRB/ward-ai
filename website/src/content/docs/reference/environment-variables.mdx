@@ -6,6 +6,7 @@ description: Environment variables that change Ward's behavior, including the up
 | Variable | Effect |
 |---|---|
 | `WARD_JOBS` | Default for `ward check --jobs`: a number of threads, or `auto`. The option wins. See [Parallel analysis](/commands/check/#parallel-analysis). |
+| `WARD_CACHE_DIR` | The folder of the analysis cache, absolute or relative to the folder of `ward.toml`, instead of `.ward/cache`. It wins over `[cache] directory` of `ward.toml`. See [Analysis cache](/configuration/ward-toml/#analysis-cache). |
 | `WARD_NO_UPDATE_CHECK` | Any non-empty value turns the update check off, including the `ward` finding in `doctor`. |
 | `CI` | Any non-empty value turns off the automatic update check. `doctor` still checks. |
 | `XDG_CACHE_HOME` | Base directory for the update-check cache. Defaults to `~/.cache`. |

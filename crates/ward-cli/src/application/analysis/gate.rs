@@ -96,7 +96,7 @@ impl AnalysisGate {
         let typed = &typed_by_rules(all_typed, rules);
         let toolkit = &self.toolkit;
         let names: BTreeSet<String> = toolkit.frontends.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
-        let cache = toolkit.caches.open(root);
+        let cache = toolkit.caches.open(root, &self.settings.cache);
         let (files, frontends, dependencies) = toolkit.engine.phase("project index", || {
             // Each language's analyses also know the classes and names the other files declare.
             let files = self.sources.manifests(root, &names);
@@ -123,6 +123,7 @@ impl AnalysisGate {
             findings.extend(engine.run_duplicates_cached(&inputs, rules));
             (findings, architecture_errors)
         });
+        cache.finish();
         let mut findings = RuleEngine::without_declared(findings, units, &frontends);
         findings.sort_by(finding_order);
         findings.dedup();
@@ -454,7 +455,7 @@ mod tests {
     struct NoCaches;
 
     impl AnalysisCaches for NoCaches {
-        fn open(&self, _: &Path) -> Arc<dyn AnalysisCache> {
+        fn open(&self, _: &Path, _: &crate::domain::config::CacheSettings) -> Arc<dyn AnalysisCache> {
             struct Nothing;
             impl AnalysisCache for Nothing {
                 fn read(&self, _: &str) -> Option<String> {

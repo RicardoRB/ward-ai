@@ -180,6 +180,7 @@ fn execute(check: &CheckArgs, env: &Environment, service: &CheckService, progres
         offline: check.offline,
         named: Vec::new(),
         production_only: check.scope == ScopeFilter::Production,
+        cache: None,
     };
     let start = check.directory.clone().unwrap_or_else(|| env.directory.clone());
     if check.paths.is_empty() {

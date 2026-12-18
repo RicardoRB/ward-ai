@@ -194,18 +194,22 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             Box::new(NodeDependencyAdapters),
         ],
         type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters), Box::new(CSharpTypeFactsAdapters)],
-        caches: Box::new(FileAnalysisCaches),
-        version: cache_version(std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok())),
+        caches: Box::new(FileAnalysisCaches::new(None)),
+        version: cache_version(option_env!("WARD_BUILD_ID"), std::env::current_exe().ok().and_then(|exe| std::fs::metadata(exe).ok())),
     }
 }
 
-/// The version the analysis cache is keyed by: the package version and the size and modification
-/// time of the running binary, so a rebuilt binary of the same version does not read findings an
-/// older engine wrote. Without the binary's metadata it is the package version alone.
-fn cache_version(binary: Option<std::fs::Metadata>) -> String {
-    let build = binary.map(|meta| {
-        let modified = meta.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok());
-        format!("+{}.{}", meta.len(), modified.map_or(0, |since| since.as_nanos()))
+/// The version the analysis cache is keyed by: the package version and what names the build. A
+/// release build is named by `WARD_BUILD_ID` (the commit it was built from), so every runner that
+/// installs it shares a cache; any other build by the size and modification time of the running
+/// binary, so a rebuild of the same version does not read findings an older engine wrote. Without
+/// either it is the package version alone.
+fn cache_version(build_id: Option<&str>, binary: Option<std::fs::Metadata>) -> String {
+    let build = build_id.filter(|id| !id.is_empty()).map(|id| format!("+{id}")).or_else(|| {
+        binary.map(|meta| {
+            let modified = meta.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok());
+            format!("+{}.{}", meta.len(), modified.map_or(0, |since| since.as_nanos()))
+        })
     });
     format!("{}{}", env!("CARGO_PKG_VERSION"), build.unwrap_or_default())
 }
@@ -217,9 +221,10 @@ mod tests {
     #[test]
     fn the_cache_version_names_the_binary_so_a_rebuild_of_the_same_version_misses_the_cache() {
         let exe = std::fs::metadata(std::env::current_exe().unwrap()).ok();
-        let version = cache_version(exe);
+        let version = cache_version(None, exe.clone());
         assert!(version.starts_with(concat!(env!("CARGO_PKG_VERSION"), "+")), "{version}");
-        assert_eq!(cache_version(None), env!("CARGO_PKG_VERSION"));
+        assert_eq!(cache_version(None, None), env!("CARGO_PKG_VERSION"));
+        assert_eq!(cache_version(Some("abc123"), exe), concat!(env!("CARGO_PKG_VERSION"), "+abc123"), "a release build is named by its commit, not by the file it was installed as");
     }
 
     #[test]
