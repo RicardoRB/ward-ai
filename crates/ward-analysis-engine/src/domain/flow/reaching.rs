@@ -38,9 +38,20 @@ pub struct ReachingDefinitions {
 }
 
 impl ReachingDefinitions {
-    /// The reaching definitions of `graph`.
+    /// The reaching definitions of `graph`; a clean write replaces the value it narrows.
     #[must_use]
     pub fn of(graph: &ControlFlowGraph) -> Self {
+        Self::build(graph, true)
+    }
+
+    /// The reaching definitions of `graph` as the code observes them: a clean write narrows a
+    /// value a guard proved, so the earlier writes still reach the reads that follow it.
+    #[must_use]
+    pub fn observed(graph: &ControlFlowGraph) -> Self {
+        Self::build(graph, false)
+    }
+
+    fn build(graph: &ControlFlowGraph, clean_replaces: bool) -> Self {
         let writes = Writes::of(graph);
         let entries = entry_states(graph, &writes);
         let mut uses = Vec::new();
@@ -64,7 +75,11 @@ impl ReachingDefinitions {
                         );
                     }
                     reaching.insert(site.key(), before);
-                    writes.apply(&mut current, &site);
+                    if clean_replaces || !narrows(&block_sites, position) {
+                        writes.apply(&mut current, &site);
+                    } else {
+                        writes.add(&mut current, &site);
+                    }
                 } else if is_read(&site.access) {
                     reaching.insert(site.key(), writes.reaching(&current, &site));
                     uses.push(site);
@@ -173,6 +188,10 @@ impl Writes {
         if let Some(same) = self.of_variable.get(&variable_of(&site.access)) {
             current.retain(|number| !same.contains(number));
         }
+        self.add(current, site);
+    }
+
+    fn add(&self, current: &mut BTreeSet<usize>, site: &AccessSite) {
         if let Some(number) = self.numbers.get(&site.key()) {
             current.insert(*number);
         }

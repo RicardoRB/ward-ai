@@ -44,7 +44,7 @@ impl UnusedAssignmentCheck {
     }
 
     fn unused(&self, graph: &ControlFlowGraph, finallies: &[Span]) -> Vec<RuleMatch> {
-        let reaching = ReachingDefinitions::of(graph);
+        let reaching = ReachingDefinitions::observed(graph);
         let captured = declarations_with(graph, AccessKind::Capture, |_| true);
         let read_in_finally = declarations_with(graph, AccessKind::Read, |span| {
             finallies.iter().any(|f| inside(*f, span))
