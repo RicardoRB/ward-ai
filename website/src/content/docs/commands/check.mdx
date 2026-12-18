@@ -247,9 +247,13 @@ ward: timings
       0.00  type facts
       0.08  discovery
       0.86  project index
+      0.31    Java
+      0.55    Rust
       1.39  taint preparation
      26.09  rules
       0.48    parse (summed over threads)
+      0.40    rust declarations
+      2.10    rust compiler facts
       0.10  project rules
       0.00  report
   files: 1156 analysed, 0 from the cache, on 4 threads
@@ -262,9 +266,9 @@ ward: timings
 ```
 
 A phase is wall time: `discovery` lists and reads the source files, `type facts` reads the
-project's classes, `project index` builds what each language knows of the other files,
+project's classes, `project index` builds what each language knows of the other files, with the time of each language listed under it,
 `taint preparation` reads the graphs of the files that taint rules follow calls into, `rules` runs
-the rules on every file over `--jobs` threads, `project rules` runs the rules over the whole project
+the rules on every file over `--jobs` threads (for Rust, `rust declarations` reads the declarations of the files, from the `.ward` cache for the files that did not change, and `rust compiler facts` loads the compiler's view of the project once a file needs it; both run inside `rules`), `project rules` runs the rules over the whole project
 (unused code, cycles, duplicates) and `report` writes the report. `parse` is the parse time of the
 files summed over the threads, and a rule's time is summed over the files it ran on. A file read
 from the `.ward` cache counts as `from the cache` and is marked `(cached)`, so a cold run and a
