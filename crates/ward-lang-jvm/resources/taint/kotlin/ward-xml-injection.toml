@@ -21,3 +21,8 @@ name = "escapeXml10"
 [[sanitizers]]
 kind = "call"
 name = "escapeXml11"
+
+[[sanitizers]]
+kind = "call"
+name = "parseInt"
+receiver = "java.lang.Integer"

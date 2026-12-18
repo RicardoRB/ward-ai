@@ -14,4 +14,9 @@ class Orders {
     fun fixed(builder: DocumentBuilder) {
         builder.parse(InputSource(StringReader("<order><note>none</note></order>")))
     }
+
+    fun number(request: HttpServletRequest) {
+        val count = Integer.parseInt(request.getParameter("count"))
+        DocumentHelper.parseText("<order><count>$count</count></order>")
+    }
 }
