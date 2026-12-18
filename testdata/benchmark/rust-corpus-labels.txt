@@ -64,7 +64,6 @@ ward:rust/collapsible-if | ripgrep/crates/printer/src/standard.rs:784 | tp | out
 ward:rust/collapsible-if | ripgrep/crates/printer/src/standard.rs:805 | tp | outer if has no else and its only statement is an inner if without else; join with &&
 ward:rust/collapsible-if | ripgrep/crates/regex/src/literal.rs:72 | tp | outer if has no else and its only statement is an inner if without else; join with &&
 ward:rust/collapsible-if | ripgrep/crates/searcher/src/searcher/core.rs:373 | tp | the last else-if branch holds only an inner if without else, so it can be joined with &&
-ward:rust/dead-code | tokio/tokio/src/sync/tests/loom_mpsc.rs:144 | tp | the const CYCLES is declared in the loom test and never used anywhere else in the file
 ward:rust/empty-enum-variants-with-brackets | tokio/tokio/tests/sync_mpsc_weak.rs:330 | tp | enum variant SelfMessage {} has empty braces; a unit variant would do
 ward:rust/empty-enum-variants-with-brackets | tokio/tokio/tests/sync_mpsc_weak.rs:69 | tp | enum variant with empty braces in a test actor message enum; a unit variant would do
 ward:rust/empty-enums | tokio/tokio/src/doc/mod.rs:21 | tp | an enum with no variants used as an uninhabited docs placeholder; the rule's claim holds literally, a private-field struct is a possible alternative (debatable)
@@ -685,27 +684,6 @@ ward:rust/unseparated-literal-suffix | tokio/tokio/tests/time_pause.rs:374 | tp 
 ward:rust/unseparated-literal-suffix | tokio/tokio/tests/udp.rs:337 | tp | [0u8; 32] has the suffix glued to the number
 ward:rust/unseparated-literal-suffix | tokio/tokio/tests/unix_shutdown.rs:18 | tp | [0u8; 1] has the suffix glued to the number
 ward:rust/unused-braces | tokio/tokio/src/runtime/task/core.rs:368 | tp | let res = { with_mut(...) }; the block holds one expression and the braces add nothing
-ward:rust/unused-imports | ripgrep/crates/globset/src/lib.rs:123 | fp | B is called as B("") in Candidate::from_cow in this same file, so the import is used
-ward:rust/unused-imports | ripgrep/crates/globset/src/pathutil.rs:83 | fp | B is used in the name!/ext! macros and ByteVec::from_slice is called through Vec::from_slice in normalize!, so both are used
-ward:rust/unused-imports | ripgrep/crates/ignore/examples/walk.rs:3 | fp | ByteVec is used via Vec::from_path_lossy on line 21
-ward:rust/unused-imports | ripgrep/crates/printer/src/jsont.rs:76 | fp | SerializeStruct is needed for the serialize_field calls on the struct state
-ward:rust/unused-imports | ripgrep/crates/searcher/src/searcher/core.rs:10 | fp | Sink is used as a bound (S: Sink) and for the begin/matched/finish calls on the sink
-ward:rust/unused-imports | ripgrep/crates/searcher/src/testutil.rs:4 | fp | ByteSlice is used for find_byte on a byte slice in the test sink
-ward:rust/unused-imports | ripgrep/tests/util.rs:12 | fp | ByteSlice is used on a &[u8] (lines_with_terminator, starts_with_str) in strip_jemalloc_nonsense
-ward:rust/unused-imports | tokio/tokio-stream/tests/mpsc_unbounded_stream.rs:2 | fp | FusedStream is needed for the is_terminated calls on the stream
-ward:rust/unused-imports | tokio/tokio-stream/tests/stream_fuse.rs:1 | fp | FusedStream is needed for the is_terminated calls on the fused stream
-ward:rust/unused-imports | tokio/tokio-stream/tests/stream_iter.rs:2 | fp | Stream is needed for the size_hint call on the iterator stream
-ward:rust/unused-imports | tokio/tokio-stream/tests/stream_pending.rs:1 | fp | Stream is needed for the size_hint call on the pending stream
-ward:rust/unused-imports | tokio/tokio-util/src/codec/any_delimiter_codec.rs:4 | fp | Buf and BufMut are needed for advance and put calls on BytesMut
-ward:rust/unused-imports | tokio/tokio-util/tests/io_reader_stream.rs:3 | fp | FusedStream is needed for the is_terminated calls on the reader stream
-ward:rust/unused-imports | tokio/tokio-util/tests/io_simplex.rs:5 | fp | AsyncRead and AsyncWrite are needed for the poll_read and poll_write calls
-ward:rust/unused-imports | tokio/tokio/src/io/util/mem.rs:6 | fp | Buf is needed for remaining/has_remaining on the BytesMut
-ward:rust/unused-imports | tokio/tokio/src/io/util/repeat.rs:1 | fp | BufMut is needed for put_bytes on the read buffer
-ward:rust/unused-imports | tokio/tokio/src/runtime/io/mod.rs:16 | fp | the private import is the only path that brings RegistrationSet into scope for driver.rs, which names it through crate::runtime::io
-ward:rust/unused-imports | tokio/tokio/src/runtime/time_alt/timer.rs:8 | fp | the constant is read in a format string capture {RUNTIME_SHUTTING_DOWN_ERROR} in the file
-ward:rust/unused-imports | tokio/tokio/src/sync/tests/loom_mpsc.rs:6 | tp | poll_fn is imported and never called anywhere in the loom test file
-ward:rust/unused-imports | tokio/tokio/tests/process_issue_8042.rs:10 | fp | AsyncRead is a bound on read_chunks and AsyncWrite provides poll_write on stdin
-ward:rust/unused-imports | tokio/tokio/tests/time_pause.rs:13 | fp | SeedableRng is needed for StdRng::seed_from_u64
 ward:rust/unwrap-used | ripgrep/crates/cli/src/process.rs:113 | tp | unwrap on stderr Option after take() in process spawning
 ward:rust/unwrap-used | ripgrep/crates/cli/src/process.rs:115 | tp | unwrap on stderr Option after take() in process spawning
 ward:rust/unwrap-used | ripgrep/crates/core/haystack.rs:110 | tp | unwrap on strip_prefix result; guarded by starts_with but still a panicking unwrap
@@ -935,6 +913,8 @@ ward:rust/duration-suboptimal-units | tokio/tokio/tests/time_sleep.rs:434 | tp |
 ward:rust/duration-suboptimal-units | tokio/tokio/tests/time_sleep.rs:442 | tp | from_secs(3600) is exactly one hour, written in seconds
 ward:rust/empty-line-after-doc-comments | ripgrep/crates/printer/src/json.rs:484 | tp | a blank line sits between the doc comment (ending in a code fence) and the struct it documents
 ward:rust/empty-line-after-doc-comments | tokio/tokio-stream/src/stream_map.rs:202 | tp | a blank line sits between the doc comment and the #[derive] item it documents
+ward:rust/enum-variant-names | tokio/tokio/src/runtime/blocking/pool.rs:187 | tp | the variant Mandatory repeats the name of its enum Mandatory
+ward:rust/enum-variant-names | tokio/tokio/src/signal/windows/sys.rs:16 | tp | every variant of SignalKind starts with Ctrl
 ward:rust/explicit-deref-methods | tokio/tokio/src/loom/std/atomic_u16.rs:45 | tp | self.deref().fmt(fmt) calls deref by name; (**self) or &** would say the same
 ward:rust/explicit-deref-methods | tokio/tokio/src/loom/std/atomic_u32.rs:45 | tp | self.deref().fmt(fmt) calls deref by name on the atomic wrapper
 ward:rust/explicit-deref-methods | tokio/tokio/src/loom/std/parking_lot.rs:123 | tp | self.1.deref() inside a Deref impl on a guard field; &*self.1 is the same
@@ -1096,6 +1076,7 @@ ward:rust/manual-is-multiple-of | tokio/tokio/src/runtime/tests/queue.rs:262 | t
 ward:rust/manual-is-multiple-of | tokio/tokio/src/task/local.rs:784 | tp | tick is a u8 and REMOTE_FIRST_INTERVAL a u8 constant, is_multiple_of applies
 ward:rust/manual-is-multiple-of | tokio/tokio/tests/task_join_set.rs:187 | fp | `i` defaults to i32 (only cast with `as u64`), no is_multiple_of
 ward:rust/manual-is-multiple-of | tokio/tokio/tests/time_interval.rs:413 | tp | `this.counter` is a u32 field, `% 4 == 0` is is_multiple_of(4)
+ward:rust/manual-noop-waker | tokio/tokio/src/future/maybe_done.rs:120 | tp | the Wake impl of DummyWaker is empty and nothing keeps its Arc, so Waker::noop() does the same
 ward:rust/manual-strip | ripgrep/crates/ignore/src/gitignore.rs:486 | tp | `if line.starts_with("!") { .. line = &line[1..]; }` is strip_prefix
 ward:rust/manual-strip | ripgrep/crates/ignore/src/gitignore.rs:490 | tp | `if line.starts_with("/") { line = &line[1..]; .. }` is strip_prefix
 ward:rust/map-or-identity | ripgrep/crates/ignore/src/dir.rs:1108 | tp | strip_prefix here is a local fn returning Option<&Path>, so `.map_or(path, |p| p)` is unwrap_or(path)

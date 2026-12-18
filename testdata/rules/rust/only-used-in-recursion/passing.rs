@@ -43,3 +43,71 @@ impl Tree {
         if depth == 0 { self.depth } else { self.height(depth - 1) }
     }
 }
+
+struct Listener;
+
+impl Listener {
+    fn poll_accept(&mut self, cx: &mut u32) -> u32 {
+        *cx
+    }
+}
+
+trait Accept {
+    fn poll_accept(&mut self, cx: &mut u32) -> u32;
+    fn local(&self, cx: u32) -> u32;
+}
+
+impl Accept for Listener {
+    fn poll_accept(&mut self, cx: &mut u32) -> u32 {
+        Self::poll_accept(self, cx)
+    }
+
+    fn local(&self, cx: u32) -> u32 {
+        self.local(cx)
+    }
+}
+
+struct Stream;
+
+impl Stream {
+    fn poll_recv(&mut self, cx: &mut u32) -> u32 {
+        *cx
+    }
+}
+
+trait Recv {
+    fn poll_recv(&mut self, cx: &mut u32) -> u32;
+}
+
+impl Recv for Stream {
+    fn poll_recv(&mut self, cx: &mut u32) -> u32 {
+        self.poll_recv(cx)
+    }
+}
+
+fn link(src: &str, dst: &str, n: u32) {
+    use std::os::unix::fs::symlink;
+    if n > 0 {
+        symlink(src, dst).unwrap();
+        link(src, dst, n - 1);
+    }
+}
+
+fn link_again(src: &str, n: u32) {
+    use std::fs::copy as link_again;
+    if n > 0 {
+        link_again(src, src).unwrap();
+    }
+}
+
+fn outer(flag: bool, n: u32) -> u32 {
+    fn outer(flag: bool, n: u32) -> u32 {
+        if n == 0 || flag { 0 } else { outer(flag, n - 1) + 1 }
+    }
+    outer(flag, n)
+}
+
+fn bound(marker: u32, n: u32) -> u32 {
+    let bound = |a: u32, b: u32| a + b;
+    bound(marker, n)
+}

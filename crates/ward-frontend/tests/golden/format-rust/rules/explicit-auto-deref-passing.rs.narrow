@@ -53,3 +53,32 @@ pub fn pointer_needed(shared: std::rc::Rc<String>, boxed: Box<String>, meter: Bo
   let text = (*boxed).to_string();
   copy.len() + text.len() + (**boxed).len() + meter.len()
 }
+
+pub fn through_trait_path(mut cursor: std::pin::Pin<&mut std::io::Cursor<Vec<u8>>>, data: &[u8]) -> std::io::Result<usize> {
+  std::io::Write::write(&mut *cursor, data)
+}
+
+pub trait Poll {
+  fn go(self: std::pin::Pin<&mut Self>, data: &[u8]) -> std::io::Result<usize>;
+  fn flush(self: std::pin::Pin<&mut Self>) -> std::io::Result<()>;
+}
+
+impl Poll for std::io::Cursor<Vec<u8>> {
+  fn go(mut self: std::pin::Pin<&mut Self>, data: &[u8]) -> std::io::Result<usize> {
+    std::io::Write::write(&mut *self, data)
+  }
+
+  fn flush(mut self: std::pin::Pin<&mut Self>) -> std::io::Result<()> {
+    std::io::Write::flush(&mut *self)
+  }
+}
+
+pub trait Sinkish {
+  fn put(self: std::pin::Pin<&mut Self>, data: &[u8]) -> std::io::Result<usize>;
+}
+
+impl Sinkish for std::io::Cursor<&mut [u8]> {
+  fn put(mut self: std::pin::Pin<&mut Self>, data: &[u8]) -> std::io::Result<usize> {
+    std::io::Write::write(&mut *self, data)
+  }
+}

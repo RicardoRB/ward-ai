@@ -53,3 +53,7 @@ pub fn pointers(shared: std::rc::Rc<String>, boxed: Box<String>, atomic: std::sy
 pub fn through_reference(shared: &std::rc::Rc<String>) -> usize {
   (**shared).len()
 }
+
+pub fn qualified(boxed: Box<String>) -> usize {
+  String::len(&*boxed)
+}

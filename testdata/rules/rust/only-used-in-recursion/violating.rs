@@ -35,7 +35,17 @@ struct Node;
 impl Visit for Node {
     fn visit(&self, depth: u32, label: &str) {
         if depth > 0 {
-            self.visit(depth - 1, label);
+            Visit::visit(self, depth - 1, label);
+        }
+    }
+}
+
+struct Leaf;
+
+impl Visit for Leaf {
+    fn visit(&self, depth: u32, label: &str) {
+        if depth > 0 {
+            <Self as Visit>::visit(self, depth - 1, label);
         }
     }
 }
