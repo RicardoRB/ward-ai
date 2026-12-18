@@ -253,7 +253,7 @@ mtia-suspect-servlet-instance-field = "implemented"
 mtia-suspect-struts-instance-field = "implemented"
 mwn-mismatched-notify = "implemented"
 mwn-mismatched-wait = "implemented"
-ncr-not-properly-checked-read = { status = "planned", issue = "#1232" }
+ncr-not-properly-checked-read = "implemented"
 nm-bad-equal = "implemented"
 nm-class-naming-convention = "implemented"
 nm-class-not-exception = "implemented"

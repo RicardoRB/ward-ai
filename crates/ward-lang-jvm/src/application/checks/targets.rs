@@ -1,5 +1,6 @@
 //! The factories of the checks that judge calls by their resolved targets and argument types.
 use super::typed::plain;
+use crate::domain::checks::call_match;
 use crate::domain::checks::compact_accessor::compact_constructor_accessor;
 use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck, TypedHitFind};
 use crate::domain::checks::equals_checks as equals;
@@ -92,6 +93,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             spans(expr::type_need, expr::ternary_coercion),
         ),
         ("casted-argument".to_owned(), CheckFactory::new(casted_argument)),
+        (
+            "narrowed-read".to_owned(),
+            spans(call_match::need, expr::narrowed_read),
+        ),
         (
             "pattern-variable-assignment".to_owned(),
             plain(expr::pattern_variable_assignment),
