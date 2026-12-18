@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 363] = [
+const OPT_IN_ONLY: [&str; 364] = [
     // ordering taste of Javadoc tags and links, with no defect behind it (#1222)
     "ward:java/javadoc-link-first-occurrence",
     "ward:java/javadoc-see-tag-order",
@@ -490,6 +490,8 @@ const OPT_IN_ONLY: [&str; 363] = [
     "ward:java/initialize-inline",
     "ward:java/method-can-be-static",
     "ward:java/parameter-comment",
+    // the rule does not read the {:?} format specifier, which escapes line breaks, so it is opt-in (#1235)
+    "ward:rust/log-forging",
 ];
 
 const SECURITY_PAGE: &str = "security";

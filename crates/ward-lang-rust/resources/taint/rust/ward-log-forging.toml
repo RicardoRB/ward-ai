@@ -1,0 +1,42 @@
+# Log lines of Rust programs, written for Ward from the log and tracing crate documentation on docs.rs and the
+# std::str documentation: the logging macros write their message as one line, so text from the command line or the
+# environment with a line break in it writes lines the sender made up. A macro is matched by its name whatever path
+# it is written with, because it is almost always imported with use. escape_debug and escape_default write a line
+# break as a backslash sequence, and a number parsed from text holds none.
+
+[[sinks]]
+kind = "call"
+name = "error!"
+arguments = [0, 1, 2, 3, 4, 5]
+
+[[sinks]]
+kind = "call"
+name = "warn!"
+arguments = [0, 1, 2, 3, 4, 5]
+
+[[sinks]]
+kind = "call"
+name = "info!"
+arguments = [0, 1, 2, 3, 4, 5]
+
+[[sinks]]
+kind = "call"
+name = "debug!"
+arguments = [0, 1, 2, 3, 4, 5]
+
+[[sinks]]
+kind = "call"
+name = "trace!"
+arguments = [0, 1, 2, 3, 4, 5]
+
+[[sanitizers]]
+kind = "member"
+name = "escape_debug"
+
+[[sanitizers]]
+kind = "member"
+name = "escape_default"
+
+[[sanitizers]]
+kind = "member"
+name = "parse"
