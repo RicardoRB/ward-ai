@@ -134,7 +134,7 @@ mod tests {
 
     fn guard(checks: Vec<GateConfiguration>, found: Result<Vec<PromptFinding>, String>) -> PromptGuard {
         let project = Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Pip, Framework::None);
-        PromptGuard::new(Box::new(Detected(Some(project))), Box::new(Configured(Ok(WardConfiguration { checks, max_findings: 50 }))), Box::new(Exists(true)), Box::new(Scans(found)))
+        PromptGuard::new(Box::new(Detected(Some(project))), Box::new(Configured(Ok(WardConfiguration { checks, max_findings: 50, cache: Default::default() }))), Box::new(Exists(true)), Box::new(Scans(found)))
     }
 
     fn hit(file: Option<&str>, line: u32) -> PromptFinding {

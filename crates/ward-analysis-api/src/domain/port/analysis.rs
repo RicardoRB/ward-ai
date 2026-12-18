@@ -21,6 +21,9 @@ pub trait AnalysisCache: Send + Sync {
     fn contains(&self, key: &str) -> bool {
         self.read(key).is_some()
     }
+
+    /// Called once when a run is done with the cache; a cache that grows keeps itself within its limit here.
+    fn finish(&self) {}
 }
 
 /// The builtin names of a language for each environment.

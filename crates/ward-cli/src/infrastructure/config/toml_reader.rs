@@ -33,7 +33,8 @@ fn parse(text: &str, file: &Path) -> Result<WardConfiguration, WardError> {
         .map_err(|e: toml::de::Error| WardError::new(format!("Invalid TOML in {}: {}", file.display(), ward_analysis_engine::application::toml_error::describe(text, &e))))?;
     check_version(&table)?;
     reject_unknown_keys(&table)?;
-    Ok(WardConfiguration { checks: parse_checks(&table)?, max_findings: max_findings(&table)? })
+    let cache = super::cache_parser::parse(&table, file.parent().unwrap_or_else(|| Path::new("")))?;
+    Ok(WardConfiguration { checks: parse_checks(&table)?, max_findings: max_findings(&table)?, cache })
 }
 
 fn max_findings(table: &Table) -> Result<usize, WardError> {
@@ -61,7 +62,7 @@ fn check_version(table: &Table) -> Result<(), WardError> {
 fn reject_unknown_keys(table: &Table) -> Result<(), WardError> {
     for key in table.keys() {
         match key.as_str() {
-            "version" | "checks" | "max-findings" => {}
+            "version" | "checks" | "max-findings" | "cache" => {}
             "profiles" => {
                 return Err(WardError::new(
                     "'[profiles]' is no longer supported; declare 'profiles = [...]' under [checks.<name>] instead.",
@@ -140,6 +141,17 @@ mod tests {
         assert!(error("version = 2\npreset = \"x\"").starts_with("'preset' is no longer supported in ward.toml."));
         assert!(error("version = 2\n[quality-gates]").starts_with("'quality-gates' is no longer supported"));
         assert_eq!(error("version = 2\nbogus = 1"), "Unknown top-level key 'bogus' in ward.toml.");
+    }
+
+    #[test]
+    fn the_cache_table_is_validated() {
+        assert!(parse("version = 2\n[cache]\ndirectory = \"shared\"\nmax-size-mib = 10", Path::new("ward.toml")).is_ok());
+        let read = parse("version = 2\n[cache]\ndirectory = \"shared\"\nmax-size-mib = 10\n[checks.a]\nuses = \"ward\"", Path::new("repo/ward.toml")).expect("parses");
+        let cache = &read.cache;
+        assert_eq!((cache.base.as_path(), cache.directory.as_deref(), cache.max_size_mib), (Path::new("repo"), Some("shared"), 10));
+        assert_eq!(error("version = 2\n[cache]\ndirectory = 1"), "'cache.directory' must be a non-blank string");
+        assert_eq!(error("version = 2\n[cache]\nmax-size-mib = -1"), "'cache.max-size-mib' must be 0 (no limit) or a positive number");
+        assert_eq!(error("version = 2\n[cache]\nbogus = 1"), "'cache.bogus' is not a key of this table. Supported keys: [directory, max-size-mib]");
     }
 
     #[test]
