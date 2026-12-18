@@ -134,7 +134,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "environment-injection"
 cwe = ["CWE-15", "CWE-454"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ProcessBuilder.html#environment()", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Runtime.html", "https://cwe.mitre.org/data/definitions/15.html", "https://cwe.mitre.org/data/definitions/454.html", "https://learn.microsoft.com/en-us/dotnet/api/system.environment.setenvironmentvariable", "https://developer.apple.com/documentation/foundation/process", "https://docs.python.org/3/library/os.html", "https://doc.rust-lang.org/std/env/fn.set_var.html"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ProcessBuilder.html#environment()", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Runtime.html", "https://cwe.mitre.org/data/definitions/15.html", "https://cwe.mitre.org/data/definitions/454.html", "https://learn.microsoft.com/en-us/dotnet/api/system.environment.setenvironmentvariable", "https://developer.apple.com/documentation/foundation/process", "https://docs.python.org/3/library/os.html", "https://doc.rust-lang.org/std/env/fn.set_var.html", "https://nodejs.org/docs/latest-v22.x/api/process.html#processenv"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -225,7 +225,7 @@ name = "html-injection"
 dotnet-analyzers = ["CA3002"]
 cwe = ["CWE-79"]
 sources = ["https://cwe.mitre.org/data/definitions/79.html", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca3002", "https://learn.microsoft.com/en-us/dotnet/api/system.web.httpresponse.write", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.html.htmlstring", "https://learn.microsoft.com/en-us/dotnet/api/system.net.webutility.htmlencode", "https://learn.microsoft.com/en-us/dotnet/api/system.web.httpserverutility.htmlencode"]
-not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", typescript = "server markup built from request data is reported by the xss rule and the browser DOM writes by the dom-xss rule, which share its weakness and its sinks", javascript = "server markup built from request data is reported by the xss rule and the browser DOM writes by the dom-xss rule, which share its weakness and its sinks" }
 
 [[rule]]
 name = "identity-cipher"
@@ -340,7 +340,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "session-attribute-injection"
 cwe = ["CWE-501"]
-sources = ["https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/httpsession", "https://cwe.mitre.org/data/definitions/501.html", "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/app-state"]
+sources = ["https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/httpsession", "https://cwe.mitre.org/data/definitions/501.html", "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/app-state", "https://expressjs.com/en/resources/middleware/session.html", "https://github.com/fastify/session"]
 not-applicable = { rust = "the language has no servlet session API that stores request values by name", swift = "Apple platforms and the Swift server frameworks have no servlet-style session object with named attributes that a request can write", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -352,7 +352,7 @@ not-applicable = { python = "subprocess calls with shell=True are reported by th
 [[rule]]
 name = "sql-built-from-parameter"
 cwe = ["CWE-89"]
-sources = ["https://peps.python.org/pep-0249/#paramstyle", "https://docs.python.org/3/library/sqlite3.html#sqlite3-placeholders", "https://cwe.mitre.org/data/definitions/89.html", "https://bandit.readthedocs.io/en/latest/plugins/b608_hardcoded_sql_expressions.html", "https://learn.microsoft.com/en-us/dotnet/api/system.data.sqlclient.sqlcommand.commandtext", "https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/Statement.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/Connection.html", "https://jakarta.ee/specifications/persistence/3.1/apidocs/jakarta.persistence/jakarta/persistence/EntityManager.html", "https://docs.rs/sqlx/latest/sqlx/fn.query.html", "https://docs.rs/rusqlite/latest/rusqlite/struct.Connection.html"]
+sources = ["https://peps.python.org/pep-0249/#paramstyle", "https://docs.python.org/3/library/sqlite3.html#sqlite3-placeholders", "https://cwe.mitre.org/data/definitions/89.html", "https://bandit.readthedocs.io/en/latest/plugins/b608_hardcoded_sql_expressions.html", "https://learn.microsoft.com/en-us/dotnet/api/system.data.sqlclient.sqlcommand.commandtext", "https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/Statement.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/Connection.html", "https://jakarta.ee/specifications/persistence/3.1/apidocs/jakarta.persistence/jakarta/persistence/EntityManager.html", "https://docs.rs/sqlx/latest/sqlx/fn.query.html", "https://docs.rs/rusqlite/latest/rusqlite/struct.Connection.html", "https://node-postgres.com/features/queries", "https://sidorares.github.io/node-mysql2/docs", "https://github.com/TryGhost/node-sqlite3/wiki/API"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -546,7 +546,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "xml-injection"
 dotnet-analyzers = ["CA3009"]
 cwe = ["CWE-91"]
-sources = ["https://cwe.mitre.org/data/definitions/91.html", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca3009", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlwriter.writeraw", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlelement.innerxml"]
+sources = ["https://cwe.mitre.org/data/definitions/91.html", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca3009", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlwriter.writeraw", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlelement.innerxml", "https://github.com/oozcitak/xmlbuilder-js/wiki"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]

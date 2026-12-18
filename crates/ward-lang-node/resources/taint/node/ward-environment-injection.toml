@@ -1,0 +1,31 @@
+# Writes to the process environment, written for Ward from the Node documentation of process.env: a
+# property of process.env is set by assigning to it, under a fixed name or under a name that an
+# expression gives. The value and the name of the write are both guarded.
+
+[[sinks]]
+kind = "member-write"
+name = "<dynamic>"
+qualifier = "=process.env"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "member-write"
+name = "*"
+qualifier = "=process.env"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Number"
+
+[[sanitizers]]
+kind = "call"
+name = "parseInt"
+
+[[sanitizers]]
+kind = "call"
+name = "parseFloat"
+
+[[sanitizers]]
+kind = "call"
+name = "Boolean"

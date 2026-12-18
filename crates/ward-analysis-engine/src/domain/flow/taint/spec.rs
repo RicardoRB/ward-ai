@@ -6,6 +6,9 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, OnceLock};
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind};
 
+/// The name of the source entry that marks every parameter of a function.
+const ANY_PARAMETER: &str = "#parameter";
+
 /// The entries of a taint specification.
 #[derive(Debug, Default)]
 pub struct TaintSpec {
@@ -71,6 +74,18 @@ impl TaintSpec {
             None => widened.sources.extend(sources),
         }
         widened
+    }
+
+    /// The specification without the sources that mark every parameter of a function, or `None` when it has none.
+    /// A parameter holds what the caller passes, so a method whose return derives from its own parameters
+    /// does not give back a source of its own: the argument of each call is followed instead.
+    pub(super) fn without_parameter_sources(&self) -> Option<Self> {
+        let marks = |entry: &TaintEntry| entry.kind == FlowSiteKind::Parameter && entry.name == ANY_PARAMETER;
+        self.sources.iter().any(marks).then(|| {
+            let mut own = self.clone();
+            own.sources.retain(|entry| !marks(entry));
+            own
+        })
     }
 
     #[cfg(test)]

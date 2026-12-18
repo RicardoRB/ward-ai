@@ -39917,6 +39917,32 @@
         }
       }
     },
+    "ward:javascript/environment-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:javascript/eqeqeq": {
       "type": "object",
       "additionalProperties": false,
@@ -47888,6 +47914,32 @@
         }
       }
     },
+    "ward:javascript/session-attribute-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:javascript/shell-option": {
       "type": "object",
       "additionalProperties": false,
@@ -47999,6 +48051,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:javascript/sql-built-from-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -50308,6 +50386,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:javascript/xml-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -109054,6 +109158,32 @@
         }
       }
     },
+    "ward:typescript/environment-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:typescript/eqeqeq": {
       "type": "object",
       "additionalProperties": false,
@@ -119093,6 +119223,32 @@
         }
       }
     },
+    "ward:typescript/session-attribute-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:typescript/shell-option": {
       "type": "object",
       "additionalProperties": false,
@@ -119223,6 +119379,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:typescript/sql-built-from-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -121753,6 +121935,32 @@
         }
       }
     },
+    "ward:typescript/xml-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:typescript/xpath-injection": {
       "type": "object",
       "additionalProperties": false,
@@ -123921,6 +124129,7 @@
               "javascript.empty-block",
               "javascript.empty-catch-block",
               "javascript.empty-statement",
+              "javascript.environment-injection",
               "javascript.eqeqeq",
               "javascript.executable-statement-count",
               "javascript.expression-injection",
@@ -124323,12 +124532,14 @@
               "javascript.rsa-without-padding",
               "javascript.script-injection",
               "javascript.server-side-request-forgery",
+              "javascript.session-attribute-injection",
               "javascript.shell-option",
               "javascript.simplify-boolean-expression",
               "javascript.simplify-boolean-return",
               "javascript.single-line-javadoc",
               "javascript.sort-keys",
               "javascript.sort-vars",
+              "javascript.sql-built-from-parameter",
               "javascript.sql-injection",
               "javascript.sql-string-formatting",
               "javascript.static-iv",
@@ -124448,6 +124659,7 @@
               "javascript.weak-tls-protocol",
               "javascript.wildcard-post-message",
               "javascript.xml-external-entities",
+              "javascript.xml-injection",
               "javascript.xpath-injection",
               "javascript.xss",
               "javascript.yoda",
@@ -127440,6 +127652,7 @@
               "typescript.empty-block",
               "typescript.empty-catch-block",
               "typescript.empty-statement",
+              "typescript.environment-injection",
               "typescript.eqeqeq",
               "typescript.executable-statement-count",
               "typescript.explicit-function-return-type",
@@ -127945,6 +128158,7 @@
               "typescript.runtime-localize",
               "typescript.script-injection",
               "typescript.server-side-request-forgery",
+              "typescript.session-attribute-injection",
               "typescript.shell-option",
               "typescript.simplify-boolean-expression",
               "typescript.simplify-boolean-return",
@@ -127952,6 +128166,7 @@
               "typescript.sort-keys",
               "typescript.sort-lifecycle-methods",
               "typescript.sort-vars",
+              "typescript.sql-built-from-parameter",
               "typescript.sql-injection",
               "typescript.sql-string-formatting",
               "typescript.static-iv",
@@ -128082,6 +128297,7 @@
               "typescript.weak-tls-protocol",
               "typescript.wildcard-post-message",
               "typescript.xml-external-entities",
+              "typescript.xml-injection",
               "typescript.xpath-injection",
               "typescript.xss",
               "typescript.yoda"
@@ -130123,6 +130339,7 @@
               "javascript.empty-block",
               "javascript.empty-catch-block",
               "javascript.empty-statement",
+              "javascript.environment-injection",
               "javascript.eqeqeq",
               "javascript.executable-statement-count",
               "javascript.expression-injection",
@@ -130525,12 +130742,14 @@
               "javascript.rsa-without-padding",
               "javascript.script-injection",
               "javascript.server-side-request-forgery",
+              "javascript.session-attribute-injection",
               "javascript.shell-option",
               "javascript.simplify-boolean-expression",
               "javascript.simplify-boolean-return",
               "javascript.single-line-javadoc",
               "javascript.sort-keys",
               "javascript.sort-vars",
+              "javascript.sql-built-from-parameter",
               "javascript.sql-injection",
               "javascript.sql-string-formatting",
               "javascript.static-iv",
@@ -130650,6 +130869,7 @@
               "javascript.weak-tls-protocol",
               "javascript.wildcard-post-message",
               "javascript.xml-external-entities",
+              "javascript.xml-injection",
               "javascript.xpath-injection",
               "javascript.xss",
               "javascript.yoda",
@@ -133642,6 +133862,7 @@
               "typescript.empty-block",
               "typescript.empty-catch-block",
               "typescript.empty-statement",
+              "typescript.environment-injection",
               "typescript.eqeqeq",
               "typescript.executable-statement-count",
               "typescript.explicit-function-return-type",
@@ -134147,6 +134368,7 @@
               "typescript.runtime-localize",
               "typescript.script-injection",
               "typescript.server-side-request-forgery",
+              "typescript.session-attribute-injection",
               "typescript.shell-option",
               "typescript.simplify-boolean-expression",
               "typescript.simplify-boolean-return",
@@ -134154,6 +134376,7 @@
               "typescript.sort-keys",
               "typescript.sort-lifecycle-methods",
               "typescript.sort-vars",
+              "typescript.sql-built-from-parameter",
               "typescript.sql-injection",
               "typescript.sql-string-formatting",
               "typescript.static-iv",
@@ -134284,6 +134507,7 @@
               "typescript.weak-tls-protocol",
               "typescript.wildcard-post-message",
               "typescript.xml-external-entities",
+              "typescript.xml-injection",
               "typescript.xpath-injection",
               "typescript.xss",
               "typescript.yoda"
@@ -140420,6 +140644,9 @@
             "empty-statement": {
               "$ref": "#/$defs/ward:javascript~1empty-statement"
             },
+            "environment-injection": {
+              "$ref": "#/$defs/ward:javascript~1environment-injection"
+            },
             "eqeqeq": {
               "$ref": "#/$defs/ward:javascript~1eqeqeq"
             },
@@ -141626,6 +141853,9 @@
             "server-side-request-forgery": {
               "$ref": "#/$defs/ward:javascript~1server-side-request-forgery"
             },
+            "session-attribute-injection": {
+              "$ref": "#/$defs/ward:javascript~1session-attribute-injection"
+            },
             "shell-option": {
               "$ref": "#/$defs/ward:javascript~1shell-option"
             },
@@ -141643,6 +141873,9 @@
             },
             "sort-vars": {
               "$ref": "#/$defs/ward:javascript~1sort-vars"
+            },
+            "sql-built-from-parameter": {
+              "$ref": "#/$defs/ward:javascript~1sql-built-from-parameter"
             },
             "sql-injection": {
               "$ref": "#/$defs/ward:javascript~1sql-injection"
@@ -142000,6 +142233,9 @@
             },
             "xml-external-entities": {
               "$ref": "#/$defs/ward:javascript~1xml-external-entities"
+            },
+            "xml-injection": {
+              "$ref": "#/$defs/ward:javascript~1xml-injection"
             },
             "xpath-injection": {
               "$ref": "#/$defs/ward:javascript~1xpath-injection"
@@ -151019,6 +151255,9 @@
             "empty-statement": {
               "$ref": "#/$defs/ward:typescript~1empty-statement"
             },
+            "environment-injection": {
+              "$ref": "#/$defs/ward:typescript~1environment-injection"
+            },
             "eqeqeq": {
               "$ref": "#/$defs/ward:typescript~1eqeqeq"
             },
@@ -152534,6 +152773,9 @@
             "server-side-request-forgery": {
               "$ref": "#/$defs/ward:typescript~1server-side-request-forgery"
             },
+            "session-attribute-injection": {
+              "$ref": "#/$defs/ward:typescript~1session-attribute-injection"
+            },
             "shell-option": {
               "$ref": "#/$defs/ward:typescript~1shell-option"
             },
@@ -152554,6 +152796,9 @@
             },
             "sort-vars": {
               "$ref": "#/$defs/ward:typescript~1sort-vars"
+            },
+            "sql-built-from-parameter": {
+              "$ref": "#/$defs/ward:typescript~1sql-built-from-parameter"
             },
             "sql-injection": {
               "$ref": "#/$defs/ward:typescript~1sql-injection"
@@ -152944,6 +153189,9 @@
             },
             "xml-external-entities": {
               "$ref": "#/$defs/ward:typescript~1xml-external-entities"
+            },
+            "xml-injection": {
+              "$ref": "#/$defs/ward:typescript~1xml-injection"
             },
             "xpath-injection": {
               "$ref": "#/$defs/ward:typescript~1xpath-injection"

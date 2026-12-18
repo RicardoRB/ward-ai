@@ -1,0 +1,31 @@
+# Raw XML output of Node code, written for Ward from the xmlbuilder and xmlbuilder2 documentation: raw() adds text to
+# the document without escaping it, so a value that holds markup adds nodes of its own. The builder is found by the
+# module that the chain starts from.
+
+[[sinks]]
+kind = "call"
+name = "raw"
+receiver = "xmlbuilder"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "raw"
+receiver = "xmlbuilder2"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Number"
+
+[[sanitizers]]
+kind = "call"
+name = "parseInt"
+
+[[sanitizers]]
+kind = "call"
+name = "parseFloat"
+
+[[sanitizers]]
+kind = "call"
+name = "Boolean"

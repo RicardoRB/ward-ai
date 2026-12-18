@@ -552,7 +552,8 @@ fn of(
     validated: Validated,
     reaching: &OnceCell<ReachingDefinitions>,
 ) -> Option<MethodSummary> {
-    let returned = analysis::returned_reusing(&method.graph, spec, reaching);
+    let own = spec.without_parameter_sources();
+    let returned = analysis::returned_reusing(&method.graph, own.as_ref().unwrap_or(spec), reaching);
     let flows = sink_flows(method, seeded, reaching);
     let clean = returned.is_none() && flows.is_empty() && clean_result(method, seeded, reaching);
     if returned.is_none() && !clean && flows.is_empty() && validated.is_empty() {

@@ -1,0 +1,70 @@
+# SQL statement text that code builds by concatenation or in a template, written for Ward from the documentation named in
+# the catalog row of the rule (node-postgres, mysql2, node-sqlite3 and Prisma take values as bound parameters, never inside
+# the statement text). A string that is built from literal text and values is SQL text when its literal part has the
+# shape of a statement: select ... from, insert into, update ... set or delete from, with the verb written in upper case or
+# in lower case, so that a sentence such as 'Delete x from the list' is not SQL. Every value part of it is guarded.
+# A string that has no value part, a statement that holds only literals and a value that is passed on as the whole
+# statement are not built here and are not reported.
+
+[[sinks]]
+kind = "string"
+pattern = "^\\s*(?:(?:SELECT|select)\\b[^;]*\\b(?:FROM|from)\\b|(?:INSERT|insert)\\s+(?:INTO|into)\\b|(?:UPDATE|update)\\b[^;]*\\b(?:SET|set)\\b|(?:DELETE|delete)\\s+(?:FROM|from)\\b)"
+
+# Conversions that leave only a number.
+[[sanitizers]]
+kind = "call"
+name = "Number"
+
+[[sanitizers]]
+kind = "call"
+name = "parseInt"
+
+[[sanitizers]]
+kind = "call"
+name = "parseFloat"
+
+# Escaping functions of the common drivers.
+[[sanitizers]]
+kind = "call"
+name = "escape"
+qualifier = "mysql"
+
+[[sanitizers]]
+kind = "call"
+name = "escape"
+qualifier = "connection"
+
+[[sanitizers]]
+kind = "call"
+name = "escape"
+qualifier = "pool"
+
+[[sanitizers]]
+kind = "call"
+name = "escape"
+qualifier = "sqlstring"
+
+[[sanitizers]]
+kind = "call"
+name = "escapeId"
+qualifier = "mysql"
+
+[[sanitizers]]
+kind = "call"
+name = "escapeId"
+qualifier = "connection"
+
+[[sanitizers]]
+kind = "call"
+name = "escapeId"
+qualifier = "pool"
+
+[[sanitizers]]
+kind = "call"
+name = "escapeIdentifier"
+qualifier = "client"
+
+[[sanitizers]]
+kind = "call"
+name = "escapeLiteral"
+qualifier = "client"

@@ -1,0 +1,13 @@
+# Any parameter of a function as the input of a rule that has no request to start from, such as a
+# helper that builds SQL text from its arguments. Every parameter but a framework request, response
+# or next carries the annotation below (see the parameter sites of the lowering).
+
+[[sources]]
+kind = "parameter"
+name = "#parameter"
+
+# The condition of a ternary and a comparison decide a branch or a boolean: no operand is part of
+# the value (the lowering names such a span <test>).
+[[sanitizers]]
+kind = "call"
+name = "<test>"

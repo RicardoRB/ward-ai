@@ -177,8 +177,17 @@ impl<'a> SiteWalk<'a> {
             self.found.push(site);
         }
         if let Some(site) = self.write_of(node, inner) {
+            if site.name == DYNAMIC {
+                self.drop_key_read(inner[0]);
+            }
             self.found.push(site);
         }
+    }
+
+    /// The key of a dynamic write is not a lookup: the `<test>` or `<key>` site that the target `a[key]` gave it
+    /// would drop the key's taint before the write sink reads it.
+    fn drop_key_read(&mut self, target: &SyntaxNode) {
+        self.found.retain(|site| !(site.kind == FlowSiteKind::Call && (site.name == TEST || site.name == KEY) && site.span == target.span));
     }
 
     /// The key of `a[key]`: a `<test>` when `a` is not a parameter, else a `<key>`, which only

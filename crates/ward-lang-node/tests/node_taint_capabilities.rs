@@ -91,3 +91,18 @@ fn a_framework_object_and_an_unused_parameter_are_not_sources() {
     assert_eq!(findings("a.js", "function handler(req, res, next) { sink(req); sink(res); sink(next); }", &spec), 0);
     assert_eq!(findings("a.js", "function run(sql) { sink('fixed'); }", &spec), 0);
 }
+
+#[test]
+fn a_helper_that_returns_its_own_parameter_is_not_a_source_for_its_callers() {
+    let spec = parameter_spec();
+    let helper = "function id(x) { return x.trim(); }\n";
+    assert_eq!(findings("a.js", &format!("{helper}function f() {{ sink(id('fixed')); }}"), &spec), 0);
+    assert_eq!(findings("a.js", &format!("{helper}function f(v) {{ sink(id(v)); }}"), &spec), 1);
+}
+
+#[test]
+fn the_key_of_a_dynamic_write_stays_tainted_when_the_lookup_of_a_key_is_a_sanitizer() {
+    let mut spec = write_spec();
+    spec.sanitizers.push(entry(FlowSiteKind::Call, "<test>", None, vec![]));
+    assert_eq!(findings("a.js", "function f() { const key = src(); process.env[key] = 'x'; }", &spec), 1);
+}
