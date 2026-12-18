@@ -4,7 +4,9 @@ public struct Cart {
     public private(set) var items: [String] = []
 
     /// Creates an empty instance.
-    public init() {}
+    public init() {
+        items = []
+    }
 
     /// Appends the item to the cart.
     ///

@@ -16,10 +16,10 @@ export const config = [
     languageOptions: {
       parser: babelParser,
       parserOptions: {
-        requireConfigFile: false,
         babelOptions: {
           presets: ["@babel/preset-typescript"],
         },
+        requireConfigFile: false,
       },
     },
     plugins: {

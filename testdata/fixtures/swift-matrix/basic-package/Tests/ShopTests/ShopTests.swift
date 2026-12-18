@@ -1,16 +1,26 @@
 @testable import Shop
 import XCTest
 
-class ShopTests: XCTestCase {
+final class ShopTests: XCTestCase {
+    private let book = "Book"
+
     func testAddsAnItem() {
         var cart = Cart()
-        cart.add("Book")
-        XCTAssertEqual(cart.items, ["Book"])
+        cart.add(book)
+        XCTAssertEqual(cart.items, [book])
     }
 
     func testServiceSavesTheAddedItem() {
-        let repository = InMemoryCartRepository()
-        CartService(cartRepository: repository).addItem("Book")
-        XCTAssertEqual(repository.load().items, ["Book"])
+        let repository: CartRepository = InMemoryCartRepository()
+        CartService(cartRepository: repository).addItem(book)
+        XCTAssertEqual(repository.load().items, [book])
+    }
+
+    func testRepositoryReplacesTheStoredCart() {
+        let repository: CartRepository = InMemoryCartRepository()
+        var cart = Cart()
+        cart.add(book)
+        repository.save(cart)
+        XCTAssertEqual(repository.load().items, [book])
     }
 }
