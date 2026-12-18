@@ -197,6 +197,14 @@ impl Project {
         }
     }
 
+    /// The project with its root moved into `directory`, a `/` path below it; `self` when none.
+    pub fn within(&self, directory: Option<&str>) -> Project {
+        match directory {
+            Some(path) => Project { root: path.split('/').fold(self.root.clone(), |root, part| root.join(part)), ..self.clone() },
+            None => self.clone(),
+        }
+    }
+
     /// The wrapper when the project has one, else the build tool's executable on PATH.
     pub fn build_executable(&self) -> &'static str {
         match self.build_tool {

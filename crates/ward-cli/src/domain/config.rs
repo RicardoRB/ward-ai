@@ -206,6 +206,8 @@ pub struct GateConfiguration {
     pub api_compat: ApiCompatOptions,
     /// The `platform` of an `xcodebuild-test` check: `iOS Simulator` or `macOS`.
     pub platform: Option<String>,
+    /// The `directory` of a `tsc`, `vitest`, `stryker` or `coverage` check: a project-relative `/` path of the package it runs in.
+    pub directory: Option<String>,
 }
 
 impl GateConfiguration {
@@ -227,6 +229,7 @@ impl GateConfiguration {
             openapi: None,
             api_compat: ApiCompatOptions::default(),
             platform: None,
+            directory: None,
         }
     }
 

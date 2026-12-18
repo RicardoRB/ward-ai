@@ -225,6 +225,11 @@ enum Ran {
 }
 
 impl ReportGate {
+    /// A check with a `directory` reads the report of a Node package, whatever builds the root.
+    fn manager(&self, project: &Project) -> BuildTool {
+        if self.check.directory.is_some() { BuildTool::Npm } else { project.build_tool }
+    }
+
     fn ran(&self, project: &Project) -> Ran {
         if self.check.command.is_empty() {
             return Ran::NoCommand;
@@ -253,11 +258,11 @@ impl QualityGate for ReportGate {
         let files = FileSystemCoverage;
         let settings = &self.check.coverage;
         let outcome = if self.check.gate_type == "crap" {
-            let crap = CrapSettings { max: settings.crap_max.unwrap_or(30), reports: settings.reports.clone(), conventional: conventional(project.build_tool) };
+            let crap = CrapSettings { max: settings.crap_max.unwrap_or(30), reports: settings.reports.clone(), conventional: conventional(self.manager(project)) };
             CrapGate { name: self.check.name.clone(), settings: crap, files: &files, sources: &*self.sources, measures: &*self.sources }.execute(&project.root)
         } else {
             let minimum = u64::try_from(self.check.minimum.unwrap_or(0)).unwrap_or(0);
-            let cover = CoverageSettings { minimum, minimum_branches: settings.minimum_branches.map(u64::from), reports: settings.reports.clone(), conventional: conventional(project.build_tool) };
+            let cover = CoverageSettings { minimum, minimum_branches: settings.minimum_branches.map(u64::from), reports: settings.reports.clone(), conventional: conventional(self.manager(project)) };
             CoverageGate { name: self.check.name.clone(), settings: cover, files: &files, sources: &*self.sources }.execute(&project.root, started)
         };
         let mut result = into_result(outcome);
@@ -382,6 +387,26 @@ mod tests {
         assert_eq!(gates().create(&strict_none(), &[]).execute(&empty).status, GateStatus::ExecutionError);
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&empty_dir);
+    }
+
+    #[test]
+    fn a_coverage_check_with_a_directory_reads_the_vitest_report_of_that_package() {
+        let (project, dir) = project("package");
+        let package = dir.join("apps").join("web");
+        assert!(std::fs::create_dir_all(package.join("coverage")).is_ok());
+        assert!(std::fs::write(package.join("a.py"), SOURCE).is_ok());
+        std::thread::sleep(Duration::from_millis(1100));
+        assert!(std::fs::write(package.join("coverage").join("lcov.info"), "SF:a.py\nDA:2,1\nDA:3,1\nDA:4,0\nDA:7,0\nend_of_record\n").is_ok());
+        let coverage = GateConfiguration { gate_type: "coverage".to_owned(), minimum: Some(50), directory: Some("apps/web".to_owned()), ..GateConfiguration::simple("coverage", true, &[]) };
+        let gate = crate::application::gates::GateFactory::new(Rc::new(ProcessCommandExecutor), Box::new(gates()));
+        let configuration = ward_config(coverage);
+        let results: Vec<GateResult> = gate.create(&configuration, &[]).iter().map(|gate| gate.execute(&project)).collect();
+        assert_eq!((results[0].status, results[0].summary.as_deref()), (GateStatus::Passed, Some("Line coverage 50% meets the minimum of 50%.")));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn ward_config(check: GateConfiguration) -> crate::domain::config::WardConfiguration {
+        crate::domain::config::WardConfiguration { checks: vec![check], max_findings: 50 }
     }
 
     fn strict_none() -> GateConfiguration {

@@ -61,7 +61,9 @@ the file with `ward init --overwrite`, or edit it by hand using this page.
 Each check has a tool type. The type decides its behavior: how its findings are read, its
 prerequisites, and its learning keys. The name does not.
 
-- `uses` sets the type explicitly. It must be a supported type, or the file is rejected.
+- `uses` sets the type explicitly. It must be a supported type, or the file is rejected. `tsc`,
+  `vitest` and `stryker` may leave out `command`: Ward runs the tool through the project's package
+  manager, in the package named by `directory` when set (see [TypeScript and JavaScript gates](/configuration/gates/#typescript-and-javascript-gates)).
 - Without `uses`, Ward infers the type from `command`. A command that matches no type, or more than
   one, is a plain `command` check: its verdict comes from the exit code, and it has no findings.
 

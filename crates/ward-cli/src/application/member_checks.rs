@@ -38,7 +38,7 @@ fn named(result: GateResult, label: &str) -> GateResult {
     GateResult { name: format!("{label}: {}", result.name), findings, ..result }
 }
 
-fn rebased(finding: &Finding, label: &str) -> Finding {
+pub(super) fn rebased(finding: &Finding, label: &str) -> Finding {
     match &finding.file {
         Some(file) if !Path::new(file).is_absolute() => Finding {
             file: Some(format!("{label}/{file}")),

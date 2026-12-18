@@ -176,8 +176,18 @@ scan.
 `tsc`, `vitest`, `jest`, `bun-test`, and `stryker`
 run their `command` from the project root, exactly as written, and pass when it exits with code 0.
 
-- Ward does not add flags and does not choose a package manager. Put the runner in the command,
-  such as `pnpm exec`, `npx`, `yarn` or `bunx`, so the project's locally installed tool runs.
+- A command you write runs exactly as written: Ward does not add flags to it. Put the runner in the
+  command, such as `pnpm exec`, `npx`, `yarn` or `bunx`, so the project's locally installed tool runs.
+- `uses = "tsc"`, `uses = "vitest"` and `uses = "stryker"` need no `command`. Ward then runs the
+  tool through the package manager of the project (`pnpm exec`, `yarn`, `bunx`, otherwise `npx`):
+  `tsc --noEmit --pretty false`, `vitest run --coverage --coverage.reporter=text --coverage.reporter=lcov`
+  and `stryker run`. A `command` always wins over the default. With `minimum`, `stryker` still reads
+  `reports/mutation/mutation.json`, so enable Stryker's json reporter in its configuration.
+- `directory` (for `tsc`, `vitest`, `stryker` and `coverage`) runs the check in a package below the
+  project root, for example `directory = "apps/web"` in a monorepo, so the default command runs there
+  and a `coverage` check with the same `directory` reads that package's `coverage/lcov.info`
+  (`report` still overrides the path, relative to the directory). The directory is a `/` path below
+  the root; `..` and absolute paths are rejected.
 - For a TypeScript project, `ward init` offers `tsc`, the project's test runner, and `stryker` with
   `strict`, and writes their commands with the package manager's runner. Ward's TypeScript rules run
   in the `ward` check, selected in `ward-rules.toml`; see [Node projects](/commands/init/#node-projects).
@@ -201,6 +211,19 @@ profiles = ["pre-push"]
 [checks.tsc]
 command = ["npx", "tsc", "--noEmit", "--pretty", "false"]
 profiles = ["pre-push"]
+```
+
+Without a command, in a package of a monorepo:
+
+```toml
+[checks.web-tests]
+uses = "vitest"
+directory = "apps/web"
+
+[checks.web-coverage]
+uses = "coverage"
+directory = "apps/web"
+minimum = 80
 ```
 
 ## Turborepo workspaces
