@@ -5,16 +5,18 @@
 //! methods it calls, and is given as a note on the place the rule reports. A value that is named
 //! anywhere the walk does not read (a macro call, a closure that moves it, a path of another shape)
 //! leaves the place without a note, so the rules stay silent there.
+use super::constants;
+use super::writers;
 use ra_ap_hir::{self as hir, AsAssocItem, AssocItemContainer, Semantics};
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::ast::{HasArgList, HasAttrs, HasName, HasVisibility, LiteralKind};
+use ra_ap_syntax::ast::{HasArgList, HasAttrs, HasName, HasVisibility};
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, SyntaxToken, TextRange, ast};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::Span;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// The methods that only change a collection.
-const WRITES: [&str; 17] = [
+pub(super) const WRITES: [&str; 17] = [
     "push", "push_back", "push_front", "insert", "extend", "clear", "sort", "sort_by", "sort_by_key", "sort_unstable", "sort_unstable_by",
     "sort_unstable_by_key", "reverse", "dedup", "truncate", "reserve", "shrink_to_fit",
 ];
@@ -143,6 +145,33 @@ pub(super) fn is_library(db: &RootDatabase, krate: hir::Crate) -> bool {
     krate.display_name(db).is_some_and(|name| matches!(name.to_string().as_str(), "core" | "alloc" | "std"))
 }
 
+/// Whether `call` is `Clone::clone` of a value that is not a reference or `Copy`, giving a value of
+/// the same type.
+pub(super) fn owned_clone(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, call: &ast::MethodCallExpr) -> bool {
+    let Some(receiver) = call.receiver().and_then(|receiver| sema.type_of_expr(&receiver)) else { return false };
+    let ty = receiver.original;
+    let Some(function) = sema.resolve_method_call(call) else { return false };
+    let from_clone = function.as_assoc_item(db).and_then(|item| item.container_or_implemented_trait(db)).is_some_and(|owner| owner.name(db).as_str() == "Clone" && is_library(db, owner.module(db).krate(db)));
+    let same = sema.type_of_expr(&ast::Expr::from(call.clone())).is_some_and(|result| result.original == ty);
+    from_clone && same && !ty.contains_unknown() && !ty.is_reference() && ty.as_raw_ptr().is_none() && !ty.is_copy(db)
+}
+
+/// Whether the value of `call` is borrowed mutably right away, as `value.clone().find(..)` does:
+/// moving a binding that is not `mut` in its place would not compile.
+pub(super) fn used_mutably(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, call: &ast::MethodCallExpr) -> bool {
+    let Some(parent) = call.syntax().parent() else { return false };
+    if let Some(borrow) = ast::RefExpr::cast(parent.clone()) {
+        return borrow.mut_token().is_some();
+    }
+    let outer = ast::MethodCallExpr::cast(parent);
+    outer.is_some_and(|outer| outer.receiver().is_some_and(|receiver| receiver.syntax() == call.syntax()) && !takes_shared_self(sema, db, &outer))
+}
+
+fn takes_shared_self(sema: &Semantics<'_, RootDatabase>, db: &RootDatabase, call: &ast::MethodCallExpr) -> bool {
+    let function = sema.resolve_method_call(call);
+    function.and_then(|function| function.self_param(db)).is_some_and(|parameter| parameter.access(db) == hir::Access::Shared)
+}
+
 /// Whether `node` is inside code that runs more than once or later than the code around it.
 pub(super) fn repeated_between(node: &SyntaxNode, limit: &SyntaxNode) -> bool {
     node.ancestors().take_while(|ancestor| ancestor != limit).any(|ancestor| {
@@ -234,26 +263,14 @@ impl Usage<'_> {
         }
     }
 
-    /// Whether the value of `call` is borrowed mutably right away, as `value.clone().find(..)` does:
-    /// moving a binding that is not `mut` in its place would not compile.
     fn used_mutably(&self, call: &ast::MethodCallExpr) -> bool {
-        let Some(parent) = call.syntax().parent() else { return false };
-        if let Some(borrow) = ast::RefExpr::cast(parent.clone()) {
-            return borrow.mut_token().is_some();
-        }
-        let outer = ast::MethodCallExpr::cast(parent);
-        outer.is_some_and(|outer| outer.receiver().is_some_and(|receiver| receiver.syntax() == call.syntax()) && !self.takes_shared_self(&outer))
+        used_mutably(self.sema, self.db, call)
     }
 
     /// Whether `call` is `Clone::clone` of a value that is not a reference or `Copy`, giving a
     /// value of the same type.
     fn clones_owned_value(&self, call: &ast::MethodCallExpr) -> bool {
-        let Some(receiver) = call.receiver().and_then(|receiver| self.sema.type_of_expr(&receiver)) else { return false };
-        let ty = receiver.original;
-        let Some(function) = self.sema.resolve_method_call(call) else { return false };
-        let from_clone = function.as_assoc_item(self.db).and_then(|item| item.container_or_implemented_trait(self.db)).is_some_and(|owner| owner.name(self.db).as_str() == "Clone" && is_library(self.db, owner.module(self.db).krate(self.db)));
-        let same = self.sema.type_of_expr(&ast::Expr::from(call.clone())).is_some_and(|result| result.original == ty);
-        from_clone && same && !ty.contains_unknown() && !ty.is_reference() && ty.as_raw_ptr().is_none() && !ty.is_copy(self.db)
+        owned_clone(self.sema, self.db, call)
     }
 
     // --- collection-is-never-read
@@ -269,7 +286,7 @@ impl Usage<'_> {
         let uses = uses_of(function.syntax(), &name, pattern);
         let only_writes = uses.iter().all(|token| {
             let call = local_path(token).and_then(|path| receiver_of(&path));
-            call.is_some_and(|call| (WRITES.contains(&method_name(&call).as_str()) && is_statement(call.syntax())) || entry_write(&call))
+            call.is_some_and(|call| (WRITES.contains(&method_name(&call).as_str()) && is_statement(call.syntax())) || entry_write(&call)) || writers::handed_to_a_writer(self.sema, self.db, token)
         });
         if only_writes && !uses.is_empty() && let Some(binding) = pattern.name() {
             self.note(binding.syntax().text_range(), COLLECTION_NEVER_READ);
@@ -307,14 +324,16 @@ impl Usage<'_> {
         self.file.descendants().filter_map(ast::Module::cast).any(|module| module.item_list().is_none())
     }
 
-    /// A binding of an integer type, set from a literal or its negation, whose every mention casts it
-    /// to one other number type that holds the literal.
+    /// A binding of a number type, set from a constant expression, whose every mention casts it to
+    /// one other number type that holds its value.
     fn needless_cast(&mut self, scope: &SyntaxNode, name: Option<ast::Name>, declared: Option<ast::Type>, value: Option<ast::Expr>, label: &str, own: Option<&ast::IdentPat>) {
-        let Some((negative, literal)) = signed_literal(value) else { return };
-        let LiteralKind::IntNumber(number) = literal.kind() else { return };
-        let (Some(name), Ok(amount)) = (name, number.value()) else { return };
-        let written = declared.and_then(|ty| primitive(&ty.syntax().text().to_string())).or_else(|| number.suffix().and_then(primitive));
+        let (Some(name), Some(value)) = (name, value) else { return };
+        let Some(constant) = constants::evaluate(&value) else { return };
+        let written = declared.map(|ty| number_type(&ty.syntax().text().to_string())).unwrap_or(constant.written);
         let Some(from) = written else { return };
+        if matches!(constant.number, constants::Number::Integer(_)) == matches!(from, "f32" | "f64") {
+            return;
+        }
         let own_range = name.syntax().text_range();
         if captured_in_text(scope, label) {
             return;
@@ -325,7 +344,7 @@ impl Usage<'_> {
             let Some(cast) = local_path(&token).and_then(|path| ast::CastExpr::cast(path.syntax().parent()?)) else { return };
             let to = cast.ty().and_then(|ty| number_type(&ty.syntax().text().to_string()));
             match (to, target) {
-                (Some(to), None) if to != from && holds(to, amount, negative) => target = Some(to),
+                (Some(to), None) if to != from && holds(to, &constant.number, from) => target = Some(to),
                 (Some(to), Some(known)) if to == known => {}
                 _ => return,
             }
@@ -368,8 +387,7 @@ impl Usage<'_> {
     }
 
     fn takes_shared_self(&self, call: &ast::MethodCallExpr) -> bool {
-        let function = self.sema.resolve_method_call(call);
-        function.and_then(|function| function.self_param(self.db)).is_some_and(|parameter| parameter.access(self.db) == hir::Access::Shared)
+        takes_shared_self(self.sema, self.db, call)
     }
 
     // --- redundant-iter-cloned
@@ -503,7 +521,7 @@ const INTEGERS: [(&str, u32, bool); 12] = [
 ];
 
 /// The integer type a written name is, as a static name; none for any other type.
-fn primitive(written: &str) -> Option<&'static str> {
+pub(super) fn primitive(written: &str) -> Option<&'static str> {
     INTEGERS.iter().find(|(known, _, _)| *known == written.trim()).map(|(known, _, _)| *known)
 }
 
@@ -516,32 +534,35 @@ fn number_type(written: &str) -> Option<&'static str> {
     }
 }
 
-/// The literal of `-5` or `5`, and whether it is negated.
-fn signed_literal(value: Option<ast::Expr>) -> Option<(bool, ast::Literal)> {
-    match value? {
-        ast::Expr::Literal(literal) => Some((false, literal)),
-        ast::Expr::PrefixExpr(prefix) if prefix.op_kind() == Some(ast::UnaryOp::Neg) => match prefix.expr()? {
-            ast::Expr::Literal(literal) => Some((true, literal)),
-            _ => None,
-        },
-        _ => None,
+/// Whether the number type `to` holds the number exactly: an integer within its range (the
+/// pointer-sized types as the least they can be) or, for a float, up to the width of its
+/// significand; a float literal that is the same value in `to` as in the type it is written in.
+fn holds(to: &str, number: &constants::Number, from: &str) -> bool {
+    match number {
+        constants::Number::Integer(value) => integer_fits(to, *value),
+        constants::Number::Float(digits) => matches!((from, to), ("f32", "f64") | ("f64", "f32")) && float_is_exact(digits),
     }
 }
 
-/// Whether the number type `ty` holds the integer literal exactly, negated or not, taking the
-/// pointer-sized integer types as the least they can be and a float as holding the integers up to
-/// the width of its significand.
-fn holds(ty: &str, value: u128, negative: bool) -> bool {
+/// A float literal that is one value whether it is read as `f32` or as `f64`, so changing the
+/// type it is written in changes nothing a cast of it would give.
+fn float_is_exact(digits: &str) -> bool {
+    match (digits.parse::<f32>(), digits.parse::<f64>()) {
+        (Ok(narrow), Ok(wide)) => narrow.is_finite() && wide.is_finite() && f64::from(narrow) == wide,
+        _ => false,
+    }
+}
+
+fn integer_fits(ty: &str, value: i128) -> bool {
     match ty {
-        "f32" => value <= 1 << 24,
-        "f64" => value <= 1 << 53,
+        "f32" => value.unsigned_abs() <= 1 << 24,
+        "f64" => value.unsigned_abs() <= 1 << 53,
         _ => {
             let Some((_, bits, signed)) = INTEGERS.iter().find(|(known, _, _)| *known == ty) else { return false };
-            let usable = if *signed { bits - 1 } else { *bits };
-            if negative {
-                *signed && value <= 1_u128 << usable
+            if *signed {
+                *bits >= 128 || (-(1_i128 << (bits - 1))..(1_i128 << (bits - 1))).contains(&value)
             } else {
-                usable >= 128 || value < (1_u128 << usable)
+                value >= 0 && (*bits >= 127 || value < (1_i128 << bits))
             }
         }
     }

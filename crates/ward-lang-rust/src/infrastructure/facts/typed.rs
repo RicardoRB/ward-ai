@@ -42,6 +42,9 @@ pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: 
         for (key, notes) in super::usage::read(&sema, db, text, tree.syntax(), iterator, spelled_elsewhere) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }
+        for (key, notes) in super::liveness::read(&sema, db, text, tree.syntax()) {
+            reader.facts.entry(key).or_default().annotations.extend(notes);
+        }
         for (key, notes) in super::gate::read(&sema, db, text, tree.syntax(), minimum) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
         }

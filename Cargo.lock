@@ -2282,6 +2282,8 @@ version = "0.13.1"
 dependencies = [
  "log",
  "ra_ap_hir",
+ "ra_ap_hir_def",
+ "ra_ap_hir_ty",
  "ra_ap_ide_db",
  "ra_ap_paths",
  "ra_ap_project_model",

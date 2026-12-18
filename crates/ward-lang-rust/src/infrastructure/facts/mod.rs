@@ -6,10 +6,13 @@
 mod asm;
 mod borrows;
 mod code;
+mod constants;
 mod expression_types;
+mod exports;
 mod gate;
 mod imports;
 mod layout;
+mod liveness;
 mod queries;
 mod stored;
 mod surface;
@@ -18,6 +21,7 @@ mod uninhabited;
 mod unsafe_ops;
 mod usage;
 mod workspace;
+mod writers;
 
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_vfs::FileId;

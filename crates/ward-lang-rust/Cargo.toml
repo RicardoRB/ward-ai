@@ -13,6 +13,8 @@ ward-analysis-engine = { path = "../ward-analysis-engine" }
 regex = "1"
 # The compiler's own facts (#1248): names, types and `Copy`, from the rust-analyzer library crates.
 ra_ap_hir = "=0.0.370"
+ra_ap_hir_def = "=0.0.370"
+ra_ap_hir_ty = "=0.0.370"
 ra_ap_ide_db = "=0.0.370"
 ra_ap_paths = "=0.0.370"
 ra_ap_project_model = "=0.0.370"

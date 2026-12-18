@@ -3,11 +3,13 @@
 //! version, so a stored fact never outlives the code that made it, and no number is bumped by hand.
 use ward_analysis_api::application::sha256;
 
-const SOURCES: [&str; 25] = [
+const SOURCES: [&str; 29] = [
     include_str!("asm.rs"),
     include_str!("borrows.rs"),
     include_str!("code.rs"),
+    include_str!("constants.rs"),
     include_str!("expression_types.rs"),
+    include_str!("exports.rs"),
     include_str!("gate/borrows.rs"),
     include_str!("gate/boxed.rs"),
     include_str!("gate/deref.rs"),
@@ -17,6 +19,7 @@ const SOURCES: [&str; 25] = [
     include_str!("gate/owned.rs"),
     include_str!("imports.rs"),
     include_str!("layout.rs"),
+    include_str!("liveness.rs"),
     include_str!("mod.rs"),
     include_str!("queries.rs"),
     include_str!("stored.rs"),
@@ -29,6 +32,7 @@ const SOURCES: [&str; 25] = [
     include_str!("unsafe_ops.rs"),
     include_str!("usage.rs"),
     include_str!("workspace.rs"),
+    include_str!("writers.rs"),
 ];
 
 /// The digest of the sources of the facts.
