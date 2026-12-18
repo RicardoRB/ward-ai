@@ -1,4 +1,5 @@
 //! Reports each call whose resolved target meets every given criterion.
+use super::buffer_fill::array_of_filled_allocation;
 use super::support::{TypedFind, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -46,6 +47,17 @@ pub struct Criteria {
     /// Names of methods that are not reported when their receiver is a call of a method that
     /// another type declares: a value a library returns and the code converts at once.
     pub not_on_library_result: BTreeSet<String>,
+    /// A shape of call that is left out although it meets the other criteria.
+    pub exempt: Exempt,
+}
+
+/// A shape of call that a criteria set leaves out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Exempt {
+    /// No call is left out.
+    Nothing,
+    /// `array()` on `ByteBuffer.allocate(n)` whose chain writes exactly `n` bytes.
+    FilledAllocation,
 }
 
 /// Where a call must, and must not, sit; a selector is a node kind or `parent>child`.
@@ -93,6 +105,7 @@ fn meets(c: &Criteria, ctx: &CallContext, visit: &Visit, types: &UnitTypeFacts) 
             && argument_meets(c, call, types)
             && any_argument_meets(c, call, types)
             && !converts_library_result(c, call, target, types)
+            && !(c.exempt == Exempt::FilledAllocation && array_of_filled_allocation(call, types))
             && c.text.is_match(&text(call))
             && c.spaced_text.is_match(&spaced_text(call))
             && (!c.ignored || (is_statement(call, visit) && !returns_void(target)))

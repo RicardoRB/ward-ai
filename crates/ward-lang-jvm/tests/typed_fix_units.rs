@@ -16,7 +16,7 @@ use ward_lang_jvm::domain::checks::format_constants;
 use ward_lang_jvm::domain::checks::format_string::format_string;
 use ward_lang_jvm::domain::checks::operands::{BinaryRule, Range, Skips, binary_operand_type};
 use ward_lang_jvm::domain::checks::null_flow::{NullDataflowCheck, Pattern};
-use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, finder};
+use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, Exempt, finder};
 use ward_lang_jvm::domain::checks::result_checks::vararg_primitive_array;
 
 /// What `find` reports on the passing fixture of `rule` with its facts.
@@ -54,6 +54,7 @@ fn ignored_result_call_match_skips_void_methods() {
                 any_argument_types: BTreeSet::new(),
                 argument_primitive_array: false,
                 not_on_library_result: BTreeSet::new(),
+                exempt: Exempt::Nothing,
             },
             CallContext::default(),
         )
@@ -187,6 +188,7 @@ fn an_ignored_try_lock_is_reported_like_an_ignored_file_call() {
                 any_argument_types: BTreeSet::new(),
                 argument_primitive_array: false,
                 not_on_library_result: BTreeSet::new(),
+                exempt: Exempt::Nothing,
             },
             CallContext::default(),
         )
