@@ -1,0 +1,33 @@
+# The swift rules that belong to no preset on purpose: a project turns one on by naming it in ward-rules.toml.
+# One rule id per line; a comment line says why the rules under it are opt-in. Checked by catalog_contract.rs.
+ward:swift/explicit-acl
+ward:swift/explicit-type-interface
+ward:swift/no-array-trailing-comma
+ward:swift/no-code-in-file
+ward:swift/prefer-nimble
+ward:swift/required-deinit
+ward:swift/annotation-on-same-line
+# each of these asks for the opposite of a rule the strict preset of Swift enables, or in part of it (rule-conflicts.txt)
+ward:swift/attributes
+ward:swift/contrasted-opening-brace
+ward:swift/extension-access-modifier
+ward:swift/object-literal
+# the opposite of no-array-trailing-comma, which the strict preset of Swift enables
+ward:swift/array-trailing-comma
+# below the precision of its preset on the pinned corpora, and no root-cause fix yet (#1031)
+# below the precision of its preset on the pinned Swift corpora, and no sound syntax-only fix (#1218)
+# a bare `do` block is the only scope Swift has, and the rule reports every one
+ward:swift/avoid-nested-blocks
+# these need the type of an operand, a protocol requirement or an API signature that the syntax does not show
+ward:swift/array-init
+ward:swift/async-without-await
+ward:swift/empty-count
+ward:swift/legacy-objc-type
+ward:swift/simplify-boolean-expression
+ward:swift/unavailable-function
+ward:swift/unused-parameter
+ward:swift/unused-setter-value
+# a Task returned from a closure is not dropped, which only the type of the closure shows
+ward:swift/unhandled-throwing-task
+# whether an image is decorative depends on how another view uses it (a Label icon, a label style), which the file of the image does not show (#1031)
+ward:swift/accessibility-label-for-image

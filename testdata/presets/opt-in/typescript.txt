@@ -1,0 +1,58 @@
+# The typescript rules that belong to no preset on purpose: a project turns one on by naming it in ward-rules.toml.
+# One rule id per line; a comment line says why the rules under it are opt-in. Checked by catalog_contract.rs.
+ward:typescript/no-restricted-globals
+ward:typescript/no-array-trailing-comma
+ward:typescript/knip-dev-dependencies
+ward:typescript/func-name-matching
+ward:typescript/knip-enum-members
+ward:typescript/no-await-in-loop
+ward:typescript/no-extend-native
+ward:typescript/no-proto
+ward:typescript/no-template-curly-in-string
+ward:typescript/parameter-count
+ward:typescript/use-expect
+ward:typescript/use-unique-element-ids
+# use-tailwind-shorthand-classes suggests the size- class, which needs Tailwind 3.4 or later
+ward:typescript/use-tailwind-shorthand-classes
+# use-simplified-logic-expression reports literal operands that simplify-boolean-expression, in the strict preset, already reports
+ward:typescript/use-simplified-logic-expression
+# no-implicit-globals reports the var declarations that no-var, in the strict preset, already reports
+ward:typescript/no-implicit-globals
+# no-import-cycles reports the import cycles that knip-cycles, in the strict preset, reports
+ward:typescript/no-import-cycles
+# import-order sorts the imports by module name; custom-import-order, in the strict preset, puts packages before relative paths
+ward:typescript/import-order
+# annotation-on-same-line asks for the opposite layout of annotation-location, in the strict preset
+ward:typescript/annotation-on-same-line
+# avoid-nested-blocks reports the blocks that no-useless-lone-block-statements, in the standard and strict presets, reports when they declare nothing
+ward:typescript/avoid-nested-blocks
+# array-trailing-comma requires the comma that no-array-trailing-comma, in the strict preset, forbids
+ward:typescript/array-trailing-comma
+# inner-assignment reports the conditions that no-assign-in-expressions, in the standard and strict presets, already reports
+ward:typescript/inner-assignment
+# no-static-only-class, in the standard and strict presets, already reports a class with only static members
+ward:typescript/no-extraneous-class
+# explicit-function-return-type, in the strict preset, already reports an exported function without a return type
+ward:typescript/explicit-module-boundary-types
+ward:typescript/no-code-in-file
+# asks for one declaration statement per kind, which multiple-variable-declarations reports
+ward:typescript/one-var
+# a CommonJS project, which its package.json declares, cannot satisfy it; the rule cannot read the module system
+ward:typescript/no-common-js
+# the corpus labels a false positive for each: a name the type checker does not know is a runtime global, and a file or binary is reached through a document or a process call the import graph does not read
+ward:typescript/no-undef
+ward:typescript/knip-files
+# configured lists, framework taste and rules of one library of the TypeScript and JavaScript catalog (#1222)
+ward:typescript/sort-keys-in-type-decorator
+ward:typescript/no-js-restricted-properties
+ward:typescript/no-restricted-elements
+ward:typescript/use-better-dom-traversing
+ward:typescript/use-react-function-component-definition
+ward:typescript/use-react-naming-convention
+ward:typescript/use-react-native-platform-components
+ward:typescript/use-svelte-kit-rune-imports
+ward:typescript/use-vue-base-import
+ward:typescript/illegal-import
+ward:typescript/use-consistent-member-accessibility
+# Fast Refresh taste of one library, with a configured list of names (#1222)
+ward:typescript/use-component-export-only-modules

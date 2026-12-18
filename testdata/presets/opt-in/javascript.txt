@@ -1,0 +1,37 @@
+# The javascript rules that belong to no preset on purpose: a project turns one on by naming it in ward-rules.toml.
+# One rule id per line; a comment line says why the rules under it are opt-in. Checked by catalog_contract.rs.
+# rules that report only the names the project lists in its own configuration, so no preset can enable them (#1220)
+ward:javascript/no-restricted-globals
+# the clean matrix fixtures report them (#1259; the static lambda rule returned to strict with a C# 9 condition in #1233): a trailing comma is what a formatter writes after the last element of a multi-line array, a deinit is wanted on every class and no empty one is allowed, Nimble is a library a project may not use, an access level and a type on every declaration cannot be written in the SwiftPM manifest or an empty entry file of an app
+ward:javascript/no-array-trailing-comma
+# rules of the TypeScript and JavaScript corpora (#1218) that report code the language requires or that no syntax can tell: a method that is installed or called on an object, a loop whose passes depend on each other, an own key named __proto__, the type of a function given by its context, a test whose assertion is a type, a dependency or file that a tool, a bundler or a computed name reaches
+ward:javascript/knip-dev-dependencies
+ward:javascript/knip-files
+ward:javascript/knip-dependencies
+ward:javascript/no-underscore-dangle
+ward:javascript/no-invalid-this
+ward:javascript/prefer-regex-literals
+ward:javascript/use-expect
+ward:javascript/use-tailwind-shorthand-classes
+ward:javascript/use-simplified-logic-expression
+ward:javascript/no-implicit-globals
+ward:javascript/no-import-cycles
+ward:javascript/import-order
+ward:javascript/annotation-on-same-line
+ward:javascript/avoid-nested-blocks
+ward:javascript/array-trailing-comma
+ward:javascript/inner-assignment
+# the same file shape as no-empty-source, which the strict preset enables
+ward:javascript/no-code-in-file
+ward:javascript/one-var
+ward:javascript/no-common-js
+ward:javascript/no-js-restricted-properties
+ward:javascript/no-restricted-elements
+ward:javascript/use-better-dom-traversing
+ward:javascript/use-react-function-component-definition
+ward:javascript/use-react-naming-convention
+ward:javascript/use-react-native-platform-components
+ward:javascript/use-svelte-kit-rune-imports
+ward:javascript/use-vue-base-import
+ward:javascript/illegal-import
+ward:javascript/use-component-export-only-modules
