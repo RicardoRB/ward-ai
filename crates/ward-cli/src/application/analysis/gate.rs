@@ -16,7 +16,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, AnalysisSeverity, SourceUnit, finding_order};
-use ward_analysis_api::domain::port::DependencySupport;
+use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport};
 use ward_analysis_engine::application::rule::{architecture, FrontendSupport, RuleEngine, StageInputs, CYCLES, INDEPENDENCE, LAYERS};
 use ward_analysis_engine::application::selection::{bundled_conflicts, RuleSet};
 use ward_analysis_engine::domain::check::Sources;
@@ -225,6 +225,46 @@ impl AnalysisGate {
         (kept, listed.iter().map(|file| SkippedFile::too_large(&file.path, file.bytes)).collect(), errors)
     }
 
+    /// The units without the files whose syntax tree is over the work limit (#1250), which are not
+    /// analysed either: those nobody named are listed as skipped, and those `--path` names or an
+    /// agent edited become analysis errors, as for the size limit.
+    fn without_complex(&self, units: Vec<SourceUnit>, budget: oversize::SyntaxBudget, cache: &dyn AnalysisCache) -> (Vec<SourceUnit>, Vec<SkippedFile>, Vec<RuleExecutionError>) {
+        let (mut kept, mut complex) = (Vec::new(), Vec::new());
+        for unit in units {
+            match self.nodes_over(&unit, budget, cache) {
+                Some(nodes) => complex.push((unit.path().to_owned(), nodes)),
+                None => kept.push(unit),
+            }
+        }
+        if !complex.is_empty() {
+            log::info!("event=source-skipped reason={} files={} limit={}", oversize::TOO_COMPLEX, complex.len(), budget.max_nodes);
+        }
+        let (named, listed): (Vec<_>, Vec<_>) = complex.into_iter().partition(|(path, _)| self.named(path));
+        let errors = named.into_iter().map(|(path, nodes)| RuleExecutionError { rule_id: None, path: Some(path), reason: format!("not analysed: {}", oversize::describe_nodes(nodes, budget.max_nodes)) }).collect();
+        (kept, listed.iter().map(|(path, nodes)| SkippedFile::too_complex(path, *nodes)).collect(), errors)
+    }
+
+    /// The node count of `unit` when it is over the budget. A file the frontend cannot parse is
+    /// left to the analysis, which reports it.
+    /// The count is kept in `cache` under the text of the file, so a warm run parses nothing here.
+    fn nodes_over(&self, unit: &SourceUnit, budget: oversize::SyntaxBudget, cache: &dyn AnalysisCache) -> Option<u64> {
+        if (unit.text().len() as u64) < budget.measured_from_bytes {
+            return None;
+        }
+        let key = format!("work-{}", sha256(&format!("{}\u{0}{:?}\u{0}{}", self.toolkit.version, unit.language(), unit.text())));
+        let nodes = match cache.read(&key).and_then(|text| text.parse::<u64>().ok()) {
+            Some(nodes) => nodes,
+            None => {
+                let support = self.toolkit.frontends.iter().find(|support| support.language() == unit.language())?;
+                let nodes = support.parse(unit)?.tree.node_count();
+                log::debug!("event=work-measured language={:?} bytes={} nodes={nodes}", unit.language(), unit.text().len());
+                cache.write(&key, &nodes.to_string());
+                nodes
+            }
+        };
+        (nodes > budget.max_nodes).then_some(nodes)
+    }
+
     fn named(&self, path: &str) -> bool {
         self.focus.iter().chain(&self.settings.named).any(|named| named == path)
     }
@@ -291,6 +331,10 @@ impl QualityGate for AnalysisGate {
                 let (units, mut skipped) = self.without_skipped(found.units, &set);
                 let (units, oversized, unanalysed) = self.without_oversized(units, found.too_large);
                 skipped.extend(oversized);
+                let cache = self.toolkit.caches.open(&project.root, &self.settings.cache);
+                let (units, complex, too_complex) = self.without_complex(units, oversize::SYNTAX_BUDGET, cache.as_ref());
+                skipped.extend(complex);
+                let unanalysed = unanalysed.into_iter().chain(too_complex).collect::<Vec<_>>();
                 let (run, counts) = self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed));
                 let (run, suppressed) = self.honoring(results::with_errors(run, unanalysed), &units);
                 let result = results::with_fail_on(results::result(&self.name, &run, &rules), self.settings.fail_on);
@@ -394,7 +438,7 @@ mod tests {
     use ward_analysis_api::domain::ir::Span;
     use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
     use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine};
-    use ward_analysis_api::domain::port::{AnalysisCache, TypeFacts};
+    use ward_analysis_api::domain::port::TypeFacts;
     use ward_analysis_engine::application::selection::RuleConfigFile;
     use ward_analysis_engine::domain::check::ProjectCheck;
     use ward_analysis_engine::domain::rule::ProjectMatch;
@@ -731,6 +775,88 @@ mod tests {
         let (kept, skipped, _) = gate_with_focus(&[]).without_oversized(units, Vec::new());
         assert_eq!((kept.iter().map(|unit| unit.path()).collect::<Vec<_>>(), skipped.len()), (vec!["small.py"], 1));
         assert_eq!(skipped[0].path, "big.py");
+    }
+
+    /// A cache that keeps its entries in memory.
+    #[derive(Default)]
+    struct Memory(std::sync::Mutex<BTreeMap<String, String>>);
+
+    impl AnalysisCache for Memory {
+        fn read(&self, key: &str) -> Option<String> {
+            self.0.lock().expect("lock").get(key).cloned()
+        }
+        fn write(&self, key: &str, value: &str) {
+            self.0.lock().expect("lock").insert(key.to_owned(), value.to_owned());
+        }
+    }
+
+    /// Parses a file into as many leaves as it has bytes, and counts the parses.
+    struct OnePerByte(Arc<std::sync::atomic::AtomicUsize>);
+
+    impl LanguageFrontend for OnePerByte {
+        fn parse(&self, unit: &SourceUnit) -> ParseResult {
+            self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let leaf = SyntaxNode::leaf("x", Span::new(1, 1, 1, 1, 0, 0).expect("span"));
+            ParseResult { tree: SyntaxNode { children: vec![leaf.clone(); unit.text().len()], ..leaf }, diagnostics: Vec::new() }
+        }
+    }
+
+    fn dense_gate(focus: &[&str]) -> AnalysisGate {
+        dense_gate_counting(focus, Arc::default())
+    }
+
+    fn dense_gate_counting(focus: &[&str], parses: Arc<std::sync::atomic::AtomicUsize>) -> AnalysisGate {
+        let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+        let focus: Vec<String> = focus.iter().map(|path| (*path).to_owned()).collect();
+        let mut toolkit = Rc::try_unwrap(toolkit(&[])).ok().expect("one owner");
+        toolkit.frontends = vec![FrontendSupport::new(AnalysisLanguage::Python, Arc::new(OnePerByte(parses)))];
+        AnalysisGate::new("ward", settings(&[], &[]), &focus, Rc::new(toolkit), files)
+    }
+
+    fn two_files() -> Vec<SourceUnit> {
+        let dense = "x".repeat(100);
+        vec![SourceUnit::new("dense.py", AnalysisLanguage::Python, dense.as_str()).expect("unit"), SourceUnit::new("small.py", AnalysisLanguage::Python, "x = 1\n").expect("unit")]
+    }
+
+    const SMALL: oversize::SyntaxBudget = oversize::SyntaxBudget { measured_from_bytes: 10, max_nodes: 50 };
+
+    #[test]
+    fn a_file_whose_tree_is_over_the_work_limit_is_listed_as_not_analysed() {
+        let (kept, skipped, errors) = dense_gate(&[]).without_complex(two_files(), SMALL, &Memory::default());
+        assert_eq!(kept.iter().map(|unit| unit.path()).collect::<Vec<_>>(), ["small.py"]);
+        assert_eq!(skipped, [SkippedFile::too_complex("dense.py", 101)]);
+        assert!(errors.is_empty());
+    }
+
+    #[test]
+    fn a_second_run_over_the_same_files_measures_without_parsing_again() {
+        let parses = Arc::new(std::sync::atomic::AtomicUsize::default());
+        let gate = dense_gate_counting(&[], Arc::clone(&parses));
+        let cache = Memory::default();
+        let first = gate.without_complex(two_files(), SMALL, &cache);
+        let after_first = parses.load(std::sync::atomic::Ordering::SeqCst);
+        let second = gate.without_complex(two_files(), SMALL, &cache);
+        assert_eq!(after_first, 1, "only the file over the measuring size is parsed");
+        assert_eq!(parses.load(std::sync::atomic::Ordering::SeqCst), 1, "the warm run reads the count from the cache");
+        assert_eq!((first.1, second.1.len()), (vec![SkippedFile::too_complex("dense.py", 101)], 1));
+    }
+
+    #[test]
+    fn a_file_under_the_measuring_size_is_kept_without_a_parse() {
+        let budget = oversize::SyntaxBudget { measured_from_bytes: 1_000, max_nodes: 0 };
+        let (kept, skipped, _) = dense_gate(&[]).without_complex(two_files(), budget, &Memory::default());
+        assert_eq!((kept.len(), skipped.len()), (2, 0));
+    }
+
+    #[test]
+    fn a_file_over_the_work_limit_that_path_names_is_an_analysis_error_never_a_pass() {
+        let (kept, skipped, errors) = dense_gate(&["dense.py"]).without_complex(two_files(), SMALL, &Memory::default());
+        assert_eq!((kept.len(), skipped.len()), (1, 0));
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].path.as_deref(), Some("dense.py"));
+        assert_eq!(errors[0].reason, "not analysed: 101 syntax nodes, over the limit of 50 nodes");
+        let status = results::result("ward", &results::with_errors(RuleRunResult::default(), errors), &[]);
+        assert_eq!(status.status, GateStatus::ExecutionError);
     }
 
     fn manifest_gate(manifests: Rc<Manifests>) -> GateResult {

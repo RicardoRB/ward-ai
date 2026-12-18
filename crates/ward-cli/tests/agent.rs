@@ -255,6 +255,43 @@ fn a_hook_event_that_edits_a_file_over_the_size_limit_is_blocked_not_passed() {
     assert!(feedback.contains("analysis error"), "{feedback}");
 }
 
+/// A Python project with one file under the size limit and over the work limit
+/// (`ward_cli::domain::oversize::SYNTAX_BUDGET`: 240 KB of lists, about 1.5 million syntax nodes),
+/// and one small file.
+fn dense_project() -> Repository {
+    let repository = oversized_project();
+    fs::remove_file(repository.0.join("generated.py")).expect("remove");
+    fs::write(repository.0.join("dense.py"), "x=[1,2]\n".repeat(30_000)).expect("dense.py");
+    repository
+}
+
+#[test]
+fn a_source_file_over_the_work_limit_is_listed_with_its_nodes_and_the_rest_is_analysed() {
+    let repository = dense_project();
+    let json = String::from_utf8_lossy(&repository.ward(&["check", "--format", "json"], "").stdout).into_owned();
+    assert!(json.contains("\"skippedFiles\":[{\"file\":\"dense.py\",\"reason\":\"too-complex\",\"nodes\":1500002,\"limit\":1000000}]"), "{json}");
+    assert!(json.contains("\"skippedByReason\":{\"too-complex\":1}") && json.contains("\"file\":\"small.py\""), "{json}");
+    let text = String::from_utf8_lossy(&repository.ward(&["check"], "").stdout).into_owned();
+    assert!(text.contains("dense.py (too-complex: 1500002 syntax nodes, over the limit of 1000000 nodes)"), "{text}");
+}
+
+#[test]
+fn a_warm_run_does_not_parse_a_large_file_again_to_measure_it() {
+    let repository = dense_project();
+    let measured = |out: &std::process::Output| String::from_utf8_lossy(&out.stderr).matches("event=work-measured").count();
+    assert_eq!(measured(&repository.ward(&["check", "--verbose"], "")), 1);
+    assert_eq!(measured(&repository.ward(&["check", "--verbose"], "")), 0);
+}
+
+#[test]
+fn a_source_file_over_the_work_limit_that_path_names_fails_the_gate() {
+    let repository = dense_project();
+    let out = repository.ward(&["check", "--gate", "ward", "--path", "dense.py", "--format", "json"], "");
+    let json = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert_ne!(out.status.code(), Some(0), "{json}");
+    assert!(json.contains("EXECUTION_ERROR") && json.contains("dense.py: not analysed: 1500002 syntax nodes, over the limit of 1000000 nodes"), "{json}");
+}
+
 /// A JavaScript project with one script that ends in a source map comment, one hand-written script
 /// with a single long string, and one plain script.
 fn build_output_project() -> Repository {
