@@ -297,9 +297,9 @@ profiles = ["pre-push", "ci"]
 
 `cargo-mutants` runs [cargo-mutants](https://mutants.rs) and accepts the same `minimum` as the other
 mutation gates. `cargo mutants` itself exits with 2 when some mutants survive and 3 when some time
-out; with a `minimum` Ward counts both as a finished run, reads `caught.txt`, `timeout.txt` and
-`missed.txt` under `mutants.out/`, and fails below the minimum with every surviving mutant named as
-`file:line: replace ... with ...`. Mutants that do not compile (`unviable.txt`) are not counted.
+out; with a `minimum` Ward counts both as a finished run, reads `mutants.out/outcomes.json`, and fails
+below the minimum with the surviving mutants named as `file:line:column: replace ... with ...`.
+Mutants that do not compile are not counted.
 Without a `minimum` the gate passes or fails on the exit code of cargo-mutants alone. Install it with
 `cargo install --locked cargo-mutants`.
 
@@ -308,7 +308,23 @@ Without a `minimum` the gate passes or fails on the exit code of cargo-mutants a
 command = ["cargo", "mutants", "--workspace"]
 minimum = 60
 profiles = ["ci"]
+
+# A package that must score more than the rest. A value below `minimum` is a configuration error.
+[checks.cargo-mutants.minimums]
+my-engine = 75
 ```
+
+The `minimums` table gives a package its own minimum, read from the package of each mutant in
+`outcomes.json`. A package that is not listed counts only in the total against `minimum`. The summary
+names every listed package below its minimum with its score; a package the run did not mutate (a run of
+a diff) has no score and is skipped.
+
+A mutant that no test can tell from the original code (an equivalent mutant) is recorded in
+`mutants-equivalent.txt` at the project root, one per line as cargo-mutants names it (the line of
+`missed.txt`), then ` -- ` and the reason. Blank lines and lines that start with `#` are ignored. A
+listed mutant that survives counts as caught. The gate fails on a line without a reason, and on a line
+that names a mutant the run does not have, so the list cannot go stale unnoticed; the position in the
+name (`line:column`) changes when the file above it does, and the line then has to follow it.
 
 The layer and cycle rules of the `ward` check run on Rust: Ward resolves `use` paths and `mod x;`
 declarations to files, with `crate`, `self` and `super` paths, the module a `use` names in the file

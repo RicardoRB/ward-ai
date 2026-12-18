@@ -11,6 +11,7 @@ use crate::domain::command_type;
 use crate::domain::config::{GateConfiguration, PartialGateConfiguration, WardError, DEFAULT_PROFILE};
 use crate::domain::gate_definitions;
 use crate::domain::node_tools;
+use std::collections::BTreeMap;
 use toml::{Table, Value};
 
 /// Types whose `command` may be left out because Ward runs them itself.
@@ -37,6 +38,7 @@ pub fn parse(name: &str, gate: &Table) -> Result<GateConfiguration, WardError> {
         profiles: profiles(&at, gate)?,
         partial: partial(&at, gate)?,
         minimum: minimum(&at, &gate_type, gate)?,
+        package_minimums: package_minimums(&at, &gate_type, gate)?,
         analysis: analysis_parser::parse(&at, &gate_type, gate)?,
         exclude_paths: exclude_paths(&at, &gate_type, gate)?,
         secrets: secrets_parser::parse(&at, &gate_type, gate)?,
@@ -223,6 +225,28 @@ fn minimum(at: &str, gate_type: &str, gate: &Table) -> Result<Option<i64>, WardE
     }
 }
 
+/// The `minimums` table of a `cargo-mutants` check: package name to score. A package's minimum is never
+/// below the check's own `minimum`, so no package is held to less than the rest.
+fn package_minimums(at: &str, gate_type: &str, gate: &Table) -> Result<BTreeMap<String, i64>, WardError> {
+    let key = format!("{at}.minimums");
+    let Some(value) = gate.get("minimums") else { return Ok(BTreeMap::new()) };
+    if gate_type != "cargo-mutants" {
+        return Err(WardError::new(format!("'{key}' is only supported for the cargo-mutants check")));
+    }
+    let Value::Table(table) = value else { return Err(WardError::new(format!("'{key}' must be a table of package names and scores"))) };
+    let floor = gate.get("minimum").and_then(Value::as_integer).unwrap_or(0);
+    let mut minimums = BTreeMap::new();
+    for (package, score) in table {
+        match score.as_integer().filter(|score| (0..=100).contains(score)) {
+            Some(score) if score >= floor => minimums.insert(package.clone(), score),
+            Some(score) => return Err(WardError::new(format!("'{key}.{package}' is {score}, below the check's minimum of {floor}; a package minimum may only raise it"))),
+            None => return Err(WardError::new(format!("'{key}.{package}' must be an integer from 0 to 100"))),
+        };
+    }
+    log::debug!("event=package-minimums check={at} packages={}", minimums.len());
+    Ok(minimums)
+}
+
 fn partial(at: &str, gate: &Table) -> Result<Option<PartialGateConfiguration>, WardError> {
     let Some(value) = gate.get("paths") else {
         return Ok(None);
@@ -368,6 +392,16 @@ mod tests {
         assert_eq!(error("command = []"), "'checks.g.command' must not be empty");
         assert_eq!(error("command = [\" \"]"), "'checks.g.command' must not be empty");
         assert_eq!(error("command = \"echo 'a\""), "Unterminated quote in command: echo 'a");
+    }
+
+    #[test]
+    fn a_cargo_mutants_check_takes_a_score_for_each_package_that_never_lowers_its_minimum() {
+        let base = "uses = \"cargo-mutants\"\ncommand = \"cargo mutants\"\nminimum = 60\n[minimums]\n";
+        let own = gate(&format!("{base}ward-analysis-engine = 75\nward-lang-jvm = 60")).unwrap().package_minimums;
+        assert_eq!(own.into_iter().collect::<Vec<_>>(), vec![("ward-analysis-engine".to_owned(), 75), ("ward-lang-jvm".to_owned(), 60)]);
+        assert_eq!(error(&format!("{base}a = 59")), "'checks.g.minimums.a' is 59, below the check's minimum of 60; a package minimum may only raise it");
+        assert_eq!(error(&format!("{base}a = \"x\"")), "'checks.g.minimums.a' must be an integer from 0 to 100");
+        assert_eq!(error("uses = \"mutmut\"\ncommand = \"x\"\n[minimums]\na = 80"), "'checks.g.minimums' is only supported for the cargo-mutants check");
     }
 
     #[test]

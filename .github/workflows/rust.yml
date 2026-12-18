@@ -128,17 +128,17 @@ jobs:
           if [ "$FULL" != true ]; then
             if [ ! -s change.diff ]; then
               echo "no Rust change"
-              for kind in caught missed timeout; do echo 0 > "counts/$kind"; done
+              echo '{"outcomes":[]}' > counts/outcomes.json
               exit 0
             fi
             scope=(--in-diff change.diff)
           fi
-          # Exit 2 means missed mutants and 3 timeouts; the summary job applies the threshold.
+          # Exit 2 means missed mutants and 3 timeouts; the summary job applies the thresholds.
           cargo mutants --workspace --jobs 2 --shard ${{ matrix.shard }}/$SHARDS "${scope[@]}" \
             --cargo-arg=--locked || test $? -eq 2 -o $? -eq 3
-          for kind in caught missed timeout; do
-            cat "mutants.out/$kind.txt" 2>/dev/null | wc -l > "counts/$kind"
-          done
+          # Only what the gate reads: each mutant's name, package and result.
+          jq '{outcomes: [.outcomes[] | select(.scenario | type == "object") | {scenario: {Mutant: {name: .scenario.Mutant.name, package: .scenario.Mutant.package}}, summary}]}' \
+            mutants.out/outcomes.json > counts/outcomes.json
       - uses: actions/upload-artifact@v6
         with:
           name: mutants-shard-${{ matrix.shard }}
@@ -149,19 +149,26 @@ jobs:
     needs: mutants-shard
     runs-on: ubuntu-24.04
     env:
+      FULL: ${{ github.event_name == 'workflow_dispatch' }}
       SHARDS: ${{ github.event_name == 'workflow_dispatch' && 48 || 8 }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v7
         with:
           pattern: mutants-shard-*
-      - name: Require a 60 % score over all shards
+      - run: rustup show active-toolchain || rustup toolchain install
+      # The cargo-mutants gate of ward.toml scores the merged outcomes: the total against `minimum` and
+      # each package against its own `minimums`, with mutants-equivalent.txt applied. Only its command
+      # changes here, from running cargo mutants to merging what the shards did.
+      - name: Require the minimums of ward.toml over all shards
         run: |
           test "$(ls -d mutants-shard-* | wc -l)" -eq "$SHARDS"
-          sum() { cat mutants-shard-*/"$1" | awk '{n+=$1} END{print n+0}'; }
-          caught=$(sum caught); missed=$(sum missed); timeout=$(sum timeout)
-          total=$((caught + missed + timeout))
-          echo "caught $caught of $total"
-          test $((caught + timeout)) -ge $(( (total * 60 + 99) / 100 ))
+          total=$(jq -s '[.[].outcomes[]] | length' mutants-shard-*/outcomes.json)
+          echo "mutants run: $total"
+          test "$total" -eq 0 && exit 0
+          sed -i 's|^command = \["cargo", "mutants", "--workspace"\]|command = ["sh", ".github/scripts/merge-mutants.sh"]|' ward.toml
+          grep -q 'merge-mutants.sh' ward.toml
+          cargo run --locked -q -p ward-cli -- check --gate cargo-mutants
 
   # The rules over the pinned corpora (the sources are only unpacked, never committed), compared with the
   # committed per-rule counts of testdata/benchmark. One job per language: each fetches only its own archive
