@@ -153,12 +153,12 @@ fn skipped(result: &GateResult) -> String {
     format!("\n{}: not analysed\n{}{route}", gate_definitions::display_name(&result.name), lines.concat())
 }
 
-/// The reason of a skipped file, with its size or node count and the limit when it was left out for
-/// its size or its work.
+/// The reason of a skipped file, with its size and the limit when it was left out for its size, or
+/// the node limit it went over when it was left out for its work.
 fn why(file: &SkippedFile) -> String {
-    match (file.bytes, file.nodes) {
+    match (file.bytes, file.nodes_limit) {
         (Some(bytes), _) => format!("{}: {}", file.reason, oversize::describe(bytes)),
-        (None, Some(nodes)) => format!("{}: {}", file.reason, oversize::describe_nodes(nodes, oversize::SYNTAX_BUDGET.max_nodes)),
+        (None, Some(limit)) => format!("{}: {}", file.reason, oversize::describe_nodes(limit)),
         (None, None) => file.reason.to_owned(),
     }
 }
@@ -279,11 +279,11 @@ mod tests {
     }
 
     #[test]
-    fn a_file_over_the_work_limit_is_listed_with_its_node_count_and_the_limit() {
-        let skipped = vec![SkippedFile::too_complex("gen/Dense.py", 2_000_000)];
+    fn a_file_over_the_work_limit_is_listed_with_the_limit() {
+        let skipped = vec![SkippedFile::too_complex("gen/Dense.py", 1_000_000)];
         let passed = GateResult { skipped_files: skipped, ..GateResult::new("ward", GateStatus::Passed) };
         let text = summary(&report(vec![passed]), SeverityThreshold::Warning, false, None);
-        assert!(text.contains("• gen/Dense.py (too-complex: 2000000 syntax nodes, over the limit of 1000000 nodes)\n"), "{text}");
+        assert!(text.contains("• gen/Dense.py (too-complex: over the limit of 1000000 syntax nodes)\n"), "{text}");
     }
 
     #[test]

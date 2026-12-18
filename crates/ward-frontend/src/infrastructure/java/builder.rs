@@ -51,8 +51,8 @@ pub(super) fn ch(n: Node) -> Vec<Node> {
 
 /// The node that stands for a required child a tree without parse errors always has; a tree with
 /// errors is refused before the shape pass, so it is never built.
-pub(super) fn absent() -> J {
-    r("absent", Vec::new())
+pub(super) fn absent(src: &Src) -> J {
+    r(src, "absent", Vec::new())
 }
 
 pub(super) fn is_annotation(n: Node) -> bool {
@@ -174,6 +174,6 @@ impl B<'_, '_> {
     }
 
     pub(super) fn ident(&self, n: Node) -> J {
-        r("identifier", vec![self.t(n)])
+        r(self.src, "identifier", vec![self.t(n)])
     }
 }
