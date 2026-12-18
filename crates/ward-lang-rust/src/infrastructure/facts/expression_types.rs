@@ -188,7 +188,11 @@ fn expected_reference<'db>(sema: &Semantics<'db, RootDatabase>, db: &'db RootDat
         sema.resolve_method_call(&method).map(|function| function.params_without_self(db))
     } else {
         let callee = ast::CallExpr::cast(call).and_then(|call| call.expr());
-        match callee.and_then(|callee| match callee { ast::Expr::PathExpr(path) => sema.resolve_path(&path.path()?), _ => None }) {
+        let path = callee.and_then(|callee| match callee { ast::Expr::PathExpr(path) => path.path(), _ => None })?;
+        // `Trait::f(&mut *x)` leaves the type of `x` to the argument: nothing converts it, and the analyzer
+        // resolves the path to the one impl the argument picks, so that impl's parameter would look concrete.
+        let through_trait = path.qualifier().is_some_and(|qualifier| matches!(sema.resolve_path(&qualifier), Some(PathResolution::Def(ModuleDef::Trait(_)))));
+        match sema.resolve_path(&path).filter(|_| !through_trait) {
             Some(PathResolution::Def(ModuleDef::Function(function))) => Some(function.assoc_fn_params(db)),
             _ => None,
         }

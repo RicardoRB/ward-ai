@@ -27,3 +27,9 @@ fn kept_on_purpose() {}
 pub fn run() -> u8 {
 	child::go()
 }
+#[cfg_attr(not(feature = "full"), allow(dead_code))]
+fn kept_in_some_builds() {}
+mod other_builds {
+	#![cfg_attr(all(unix, not(loom)), expect(dead_code, reason = "used by other builds"))]
+	fn helper() {}
+}

@@ -44,3 +44,36 @@ struct Tuple(u8);
 impl Wake for Tuple {
   fn wake(self: Arc<Self>) {}
 }
+
+struct Counted;
+
+impl Wake for Counted {
+  fn wake(self: Arc<Self>) {}
+}
+
+fn counts_the_waker() -> usize {
+  let shared = Arc::new(Counted);
+  let waker = std::task::Waker::from(shared.clone());
+  drop(waker);
+  Arc::strong_count(&shared)
+}
+
+struct Stored;
+
+impl Wake for Stored {
+  fn wake(self: Arc<Self>) {}
+}
+
+struct Holder {
+  waker: Arc<Stored>,
+}
+
+struct Passed;
+
+impl Wake for Passed {
+  fn wake(self: Arc<Self>) {}
+}
+
+fn passes(take: impl Fn(Passed)) {
+  take(Passed);
+}
