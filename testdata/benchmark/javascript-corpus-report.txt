@@ -3,7 +3,7 @@
 # fastify v5.12.8, archive sha-256 08b47512fe93ce19e3530e129abd35f65f027426689a1f7e5edca1e27c97efb2.
 express | files 141 | not analysed 0
 fastify | files 265 | not analysed 0
-rules 554 | findings 30754
+rules 555 | findings 30754
 ward:javascript/abbreviation-as-word-in-name | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:javascript/accessor-pairs | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:javascript/annotation-location | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -336,6 +336,7 @@ ward:javascript/no-this-in-static | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:javascript/no-this-outside-of-class | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:javascript/no-throw-literal | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:javascript/no-unassigned-vars | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:javascript/no-undeclared-env-vars | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:javascript/no-undef | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:javascript/no-undef-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:javascript/no-undefined | findings 323 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

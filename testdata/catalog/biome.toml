@@ -785,12 +785,6 @@ category = "experimental"
 biome = ["noUndeclaredCustomProperties"]
 
 [[rule]]
-name = "no-undeclared-dependencies"
-presets = ["strict"]
-category = "correctness"
-biome = ["noUndeclaredDependencies"]
-
-[[rule]]
 name = "no-undeclared-env-vars"
 presets = ["strict"]
 category = "correctness"

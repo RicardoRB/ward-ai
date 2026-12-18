@@ -3,7 +3,7 @@
 # zod v4.6.7, archive sha-256 61ab877cbc2a76a568011a13847e2c0a81b029d54c84bcbbc8c1c4ad58181752.
 hono | files 415 | not analysed 0
 zod | files 515 | not analysed 0
-rules 684 | findings 66685
+rules 685 | findings 66685
 ward:typescript/abbreviation-as-word-in-name | findings 105 | labelled 20 | tp 19 | fp 1 | un 0 | precision 95 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/abstract-class-name | findings 7 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/accessor-pairs | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -411,6 +411,7 @@ ward:typescript/no-this-outside-of-class | findings 0 | labelled 0 | tp 0 | fp 0
 ward:typescript/no-throw-literal | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-unassigned-vars | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-uncalled-signals | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:typescript/no-undeclared-env-vars | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-undef-init | findings 22 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-undefined | findings 1351 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:typescript/no-underscore-dangle | findings 3208 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

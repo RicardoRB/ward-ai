@@ -41,3 +41,7 @@ ward:python/pytest-fixture-autouse
 ward:python/html-injection
 ward:python/shared-clock-mock
 ward:python/unnecessary-regular-expression-compile
+# #1233: these need the project's own module index and report where a project's import style or its annotation handling is a convention, so a project turns them on by naming them
+ward:python/custom-import-order
+ward:python/typing-only-first-party-import
+ward:python/typing-only-third-party-import

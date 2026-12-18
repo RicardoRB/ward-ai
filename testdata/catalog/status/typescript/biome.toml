@@ -141,8 +141,7 @@ no-this-in-static = "implemented"
 no-this-outside-of-class = "implemented"
 no-undeclared-classes = { status = "planned", issue = "#1234" }
 no-undeclared-custom-properties = { status = "planned", issue = "#1234" }
-no-undeclared-dependencies = { status = "planned", issue = "#1233" }
-no-undeclared-env-vars = { status = "planned", issue = "#1233" }
+no-undeclared-env-vars = "implemented"
 no-unknown-attribute = "implemented"
 no-unnecessary-conditions = { status = "planned", issue = "#1230" }
 no-unreachable-super = "implemented"

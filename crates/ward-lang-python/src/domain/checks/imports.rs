@@ -86,7 +86,7 @@ impl ImportOrderCheck {
 
 /// The module names each directory offers: the stems of the `.py` files in it and the names of its
 /// subdirectories that are packages (hold an `__init__.py`).
-fn modules_by_directory(paths: &[&String]) -> BTreeMap<String, BTreeSet<String>> {
+pub fn modules_by_directory<'p>(paths: impl IntoIterator<Item = &'p str>) -> BTreeMap<String, BTreeSet<String>> {
     let mut index: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for path in paths {
         let (directory, file) = path.rsplit_once('/').unwrap_or(("", path));
@@ -107,7 +107,7 @@ fn modules_by_directory(paths: &[&String]) -> BTreeMap<String, BTreeSet<String>>
 /// The first-party top-level modules of the file at `path`: what the directory of the file and
 /// each directory above it offers, since any of them may be where the interpreter starts. A
 /// directory such as the folder a project was scanned in offers no name of its own.
-fn first_party(path: &str, index: &BTreeMap<String, BTreeSet<String>>) -> BTreeSet<String> {
+pub fn first_party(path: &str, index: &BTreeMap<String, BTreeSet<String>>) -> BTreeSet<String> {
     let mut parties = BTreeSet::new();
     let mut directory = Some(path.rsplit_once('/').map_or("", |(directory, _)| directory));
     while let Some(current) = directory {
@@ -118,6 +118,21 @@ fn first_party(path: &str, index: &BTreeMap<String, BTreeSet<String>>) -> BTreeS
         };
     }
     parties
+}
+
+/// The first-party top-level modules of the file at `path` that no nearer folder can have shadowed:
+/// what the highest folder at or above the file that offers any module offers, the project's own
+/// top level. A sibling file that shares a library's name is no first-party module.
+pub fn project_modules(path: &str, index: &BTreeMap<String, BTreeSet<String>>) -> BTreeSet<String> {
+    let mut directories = vec![path.rsplit_once('/').map_or("", |(directory, _)| directory)];
+    while let Some(current) = directories.last().copied() {
+        match current.rsplit_once('/') {
+            Some((parent, _)) => directories.push(parent),
+            None if !current.is_empty() => directories.push(""),
+            None => break,
+        }
+    }
+    directories.iter().rev().find_map(|directory| index.get(*directory).filter(|names| !names.is_empty()).cloned()).unwrap_or_default()
 }
 
 fn group_of_module(module: &str, first_party: &BTreeSet<String>) -> usize {
@@ -170,7 +185,7 @@ impl ImportOrderCheck {
 
 impl ProjectCheck for ImportOrderCheck {
     fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        let index = modules_by_directory(&trees.keys().collect::<Vec<_>>());
+        let index = modules_by_directory(trees.keys().map(String::as_str));
         trees
             .iter()
             .flat_map(|(path, root)| {
@@ -181,6 +196,84 @@ impl ProjectCheck for ImportOrderCheck {
                         span: found.span,
                         message: found.message,
                     })
+            })
+            .collect()
+    }
+}
+
+// ---- python-import-sections ----
+
+/// Reports, among imports on consecutive lines, an import of a later section that no blank line
+/// separates from the section before it, and an import that sorts before its predecessor of the
+/// same section: plain `import` lines come first, then `from` lines, each by module name without
+/// regard to case. Relative imports are not ordered, and a pair with any line between is not
+/// examined, since the line may be a comment or a statement that ends the block.
+pub struct ImportSectionsCheck {
+    separator_message: String,
+    order_message: String,
+}
+
+impl ImportSectionsCheck {
+    /// A check with the message for a missing blank line and the one for a misplaced import.
+    #[must_use]
+    pub const fn new(separator_message: String, order_message: String) -> Self {
+        Self { separator_message, order_message }
+    }
+}
+
+/// One import of the top level: where it is, its section, and its sort key (none for a statement
+/// that names several modules or is relative).
+struct Placed {
+    start_line: usize,
+    end_line: usize,
+    group: usize,
+    key: Option<(bool, String)>,
+}
+
+fn placed(visit_node: &SyntaxNode, ancestors: &[&SyntaxNode], parties: &BTreeSet<String>) -> Option<Placed> {
+    let group = group_of(visit_node, ancestors, parties)?;
+    let words = leaves(visit_node);
+    let from = text(words[0]) == "from";
+    let single = from || !words.iter().any(|word| text(word) == ",");
+    let key = (group != RELATIVE && single).then(|| (from, text(words[1]).to_lowercase()));
+    Some(Placed { start_line: visit_node.span.start_line(), end_line: visit_node.span.end_line(), group, key })
+}
+
+impl ImportSectionsCheck {
+    fn problem(&self, before: &Placed, after: &Placed) -> Option<&str> {
+        if after.start_line != before.end_line + 1 {
+            return None;
+        }
+        if after.group > before.group {
+            return Some(&self.separator_message);
+        }
+        match (&before.key, &after.key) {
+            (Some(earlier), Some(later)) if after.group == before.group && later < earlier => Some(&self.order_message),
+            _ => None,
+        }
+    }
+
+    fn unsorted(&self, root: &SyntaxNode, parties: &BTreeSet<String>) -> Vec<RuleMatch> {
+        let imports: Vec<(Placed, &SyntaxNode)> = of_kinds(root, IMPORTS)
+            .into_iter()
+            .filter_map(|visit| Some((placed(visit.node, &visit.ancestors, parties)?, visit.node)))
+            .collect();
+        imports
+            .windows(2)
+            .filter_map(|pair| Some(RuleMatch::at(pair[1].1.span, self.problem(&pair[0].0, &pair[1].0)?.to_owned())))
+            .collect()
+    }
+}
+
+impl ProjectCheck for ImportSectionsCheck {
+    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+        let index = modules_by_directory(trees.keys().map(String::as_str));
+        trees
+            .iter()
+            .flat_map(|(path, root)| {
+                self.unsorted(root, &project_modules(path, &index))
+                    .into_iter()
+                    .map(|found| ProjectMatch { path: path.clone(), span: found.span, message: found.message })
             })
             .collect()
     }

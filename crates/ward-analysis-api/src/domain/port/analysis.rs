@@ -131,6 +131,12 @@ pub trait ScopeAnalysis: Send + Sync {
     fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
         BTreeMap::new()
     }
+
+    /// The module names each directory of the project offers, by directory; empty when the
+    /// analysis does not know the project.
+    fn project_modules(&self) -> BTreeMap<String, BTreeSet<String>> {
+        BTreeMap::new()
+    }
 }
 
 /// A [`ScopeAnalysis`] for a language without scopes: every unit is empty.

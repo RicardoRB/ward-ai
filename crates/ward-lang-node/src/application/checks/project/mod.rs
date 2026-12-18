@@ -6,6 +6,7 @@ use crate::domain::checks::project::catalog::CatalogCheck;
 use crate::domain::checks::project::cycles::ImportCycleCheck;
 use crate::domain::checks::project::dependencies::UnusedDependencyCheck;
 use crate::domain::checks::project::duplicates::DuplicateExportCheck;
+use crate::domain::checks::project::env_vars::UndeclaredEnvVarCheck;
 use crate::domain::checks::project::members::UnusedMemberCheck;
 use crate::domain::checks::project::peers::OptionalPeerCheck;
 use crate::domain::checks::project::unlisted::UnlistedImportCheck;
@@ -65,6 +66,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-unlisted-import".to_owned(),
             from_message(UnlistedImportCheck::new),
+        ),
+        (
+            "node-undeclared-env-var".to_owned(),
+            from_message(UndeclaredEnvVarCheck::new),
         ),
         (
             "node-unused-dependency".to_owned(),

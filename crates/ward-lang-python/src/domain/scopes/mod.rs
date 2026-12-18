@@ -12,6 +12,7 @@ mod walk;
 use super::exports::declared_all;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
+use crate::domain::checks::modules_by_directory;
 use walk::Walk;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{BuiltinNames, ProjectContext, ScopeAnalysis};
@@ -22,6 +23,7 @@ use ward_analysis_api::domain::scope::{ClassScopes, ScopeBuilder, UnitScopes};
 pub struct PythonScopes {
     builtins: Arc<dyn BuiltinNames>,
     classes: Arc<project::ProjectClasses>,
+    modules: Arc<BTreeMap<String, BTreeSet<String>>>,
 }
 
 impl PythonScopes {
@@ -31,6 +33,7 @@ impl PythonScopes {
         Self {
             builtins,
             classes: Arc::default(),
+            modules: Arc::default(),
         }
     }
 }
@@ -53,11 +56,17 @@ impl ScopeAnalysis for PythonScopes {
         Some(Arc::new(Self {
             builtins: Arc::clone(&self.builtins),
             classes: Arc::new(project::exceptions(project)),
+            modules: Arc::new(modules_by_directory(project.units.iter().map(SourceUnit::path))),
         }))
     }
 
     fn project_digest(&self) -> String {
-        project::digest(&self.classes)
+        let modules: Vec<String> = self.modules.iter().map(|(directory, names)| format!("{directory}:{}", names.iter().cloned().collect::<Vec<_>>().join(","))).collect();
+        format!("{}\n{}", project::digest(&self.classes), modules.join(";"))
+    }
+
+    fn project_modules(&self) -> BTreeMap<String, BTreeSet<String>> {
+        (*self.modules).clone()
     }
 
     fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {

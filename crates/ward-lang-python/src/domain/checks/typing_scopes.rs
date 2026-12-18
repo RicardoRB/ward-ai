@@ -119,9 +119,39 @@ fn module_of(binding: &Binding) -> Option<&str> {
     binding.origin.as_ref().map(|origin| origin.specifier.split('.').next().unwrap_or_default())
 }
 
-/// A standard library import that the file reads only in annotations Python does not evaluate.
-pub fn typing_only_standard_library_import(root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
-    if !future_annotations(root) || text(root).contains("__all__") {
+/// Which kind of module a typing-only import names.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Origin {
+    Standard,
+    FirstParty,
+    ThirdParty,
+}
+
+/// Libraries that read the annotations of the code that uses them while it runs (validation,
+/// serialization, dependency injection), so an import that only an annotation names is still used.
+const ANNOTATION_READERS: &[&str] = &[
+    "pydantic", "pydantic_settings", "sqlmodel", "fastapi", "typer", "msgspec", "attr", "attrs", "cattrs", "sqlalchemy",
+    "marshmallow", "beartype", "typeguard", "litestar", "strawberry", "injector", "click", "django", "flask_smorest", "apiflask",
+];
+
+fn origin_of(top: &str, path: &str, modules: &std::collections::BTreeMap<String, BTreeSet<String>>) -> Option<Origin> {
+    if top.is_empty() || matches!(top, "typing" | "typing_extensions" | "__future__") {
+        None
+    } else if is_standard(top) {
+        Some(Origin::Standard)
+    } else if super::project_modules(path, modules).contains(top) {
+        Some(Origin::FirstParty)
+    } else {
+        Some(Origin::ThirdParty)
+    }
+}
+
+/// The imports of `wanted` origin that the file reads only in annotations Python does not
+/// evaluate. The file must defer its annotations, read none of the libraries that evaluate them,
+/// and, for a project module, be part of a project whose modules are known.
+fn typing_only(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView, wanted: Origin) -> Vec<Hit> {
+    let modules = view.project_modules();
+    if !future_annotations(root) || text(root).contains("__all__") || (wanted != Origin::Standard && modules.is_empty()) {
         return Vec::new();
     }
     let scopes = no_builtins(view);
@@ -133,17 +163,36 @@ pub fn typing_only_standard_library_import(root: &SyntaxNode, _unit: &SourceUnit
         .into_iter()
         .filter(|b| b.kind == BindingKind::Import && !within(&b.declaration, &blocks))
         .collect();
+    if imports.iter().any(|b| module_of(b).is_some_and(|top| ANNOTATION_READERS.contains(&top))) {
+        return Vec::new();
+    }
     let runs = |binding: &Binding| reads(&scopes, binding).iter().any(|span| !within(span, &quiet));
+    let origin = |binding: &Binding| origin_of(module_of(binding)?, unit.path(), &modules);
     let mut found: Vec<Hit> = imports
         .iter()
         .filter(|b| b.scope == scopes.module().id)
-        .filter(|b| module_of(b).is_some_and(|m| is_standard(m) && !matches!(m, "typing" | "typing_extensions" | "__future__")))
+        .filter(|b| origin(b) == Some(wanted))
         .filter(|b| !reads(&scopes, b).is_empty() && !runs(b))
         .filter(|b| !imports.iter().any(|other| module_of(other) == module_of(b) && runs(other)))
         .map(|b| Hit::with(b.declaration, b.name.clone()))
         .collect();
     found.sort_by_key(|hit| hit.span.start_offset());
     found
+}
+
+/// A standard library import that the file reads only in annotations Python does not evaluate.
+pub fn typing_only_standard_library_import(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
+    typing_only(root, unit, view, Origin::Standard)
+}
+
+/// An import of a module of the project that the file reads only in annotations Python does not evaluate.
+pub fn typing_only_first_party_import(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
+    typing_only(root, unit, view, Origin::FirstParty)
+}
+
+/// An import of a library that the file reads only in annotations Python does not evaluate.
+pub fn typing_only_third_party_import(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
+    typing_only(root, unit, view, Origin::ThirdParty)
 }
 
 // ---- type aliases ----
