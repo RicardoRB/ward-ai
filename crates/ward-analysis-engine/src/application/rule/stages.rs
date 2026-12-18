@@ -3,7 +3,7 @@
 //! to a file of one language reads the cached results of the groups that do not read it.
 use super::engine::RuleEngine;
 use super::frontend::FrontendSupport;
-use super::symbols;
+use super::symbols::{self, summary_cache};
 use crate::domain::rule::{ProjectFiles, RuleDefinition, RuleExecutionError};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
@@ -43,7 +43,8 @@ impl RuleEngine {
     /// The findings and architecture errors of the symbols rules among `rules`. They read the
     /// summaries of every unit of every language, as a run without the cache does (an
     /// unused-definition rule counts a name spelled in any file), so one entry holds them all and
-    /// an edit to any unit runs the stage again.
+    /// an edit to any unit runs the join again; each file's summary is cached by its content, so
+    /// that run summarizes only the edited files.
     #[must_use]
     pub fn run_symbols_cached(&self, inputs: &StageInputs, dependencies: &[DependencySupport], rules: &[RuleDefinition], files: &BTreeMap<String, String>) -> Outcome {
         let own: Vec<RuleDefinition> = rules.iter().filter(|rule| symbols::is_chosen(rule)).cloned().collect();
@@ -51,7 +52,11 @@ impl RuleEngine {
             return Outcome::default();
         }
         let everything: Languages = inputs.units.iter().map(SourceUnit::language).collect();
-        self.group(inputs, "symbols", &everything, &own, || self.run_symbols_checked(inputs.units, inputs.frontends, dependencies, &own, files))
+        self.group(inputs, "symbols", &everything, &own, || {
+            // A miss summarizes only the files whose content changed; the join below is the rest.
+            let (summaries, _) = summary_cache::summaries(inputs.cache, (inputs.version, inputs.extra), inputs.units, inputs.frontends, dependencies);
+            symbols::run_over(inputs.units, dependencies, &own, files, &summaries)
+        })
     }
 
     /// The findings of the duplicate-code rules among `rules`; each language is compared and cached
