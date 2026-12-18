@@ -2,10 +2,15 @@
 graph price(3)
 B0 [return_statement@6] -> B1
   p:isNil p:x p:y r:isNil r:x r:y
+  s:param isNil @#parameter(0)
+  s:param x @#parameter(0)
+  s:param y @#parameter(0)
   s:member cost@x:Item(1)
 B1 [exit]
 == label(2)
 graph label(2)
 B0 [expression@12] -> B1
   p:flag p:name r:flag r:name
+  s:param flag @#parameter(0)
+  s:param name @#parameter(0)
 B1 [exit]

@@ -2,6 +2,7 @@
 graph parse(1)
 B0 [throw_statement@6] -> B1:exception
   p:text
+  s:param text @#parameter(0)
   s:member empty@ParseError:ParseError(1)
 B1 [exit]
 == anyFailure(0)

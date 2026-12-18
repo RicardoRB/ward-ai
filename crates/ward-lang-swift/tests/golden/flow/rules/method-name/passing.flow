@@ -6,10 +6,13 @@ B1 [exit]
 graph Sales#==(2)
 B0 [expression@3] -> B1
   p:lhs p:rhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
 B1 [exit]
 == Options#`protocol`(1)
 graph Options#`protocol`(1)
 B0 [expression@6] -> B1
   p:name
+  s:param name @#parameter(0)
   s:call Options(0)
 B1 [exit]

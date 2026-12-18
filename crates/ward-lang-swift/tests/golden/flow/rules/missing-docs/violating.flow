@@ -10,6 +10,7 @@ B1 [exit]
 graph C#init(1)
 B0 [entry] -> B1
   p:argument
+  s:param argument @#parameter(0)
 B1 [exit]
 == P#g(0)
 graph P#g(0)

@@ -2,17 +2,24 @@
 graph bind(2)
 B0 [expression@4] -> B1
   p:owner p:setter r:setter
+  s:param owner @#parameter(0)
+  s:param setter @#parameter(0)
   s:call setter(1)
 B1 [exit]
 == access(4)
 graph access(4)
 B0 [expression@8] -> B1
   p:get p:set p:willSet p:didSet r:get r:set r:willSet r:didSet
+  s:param get @#parameter(0)
+  s:param set @#parameter(0)
+  s:param willSet @#parameter(0)
+  s:param didSet @#parameter(0)
 B1 [exit]
 == start(1)
 graph start(1)
 B0 [expression@12, expression@15] -> B1
   p:owner r:owner r:owner r:owner r:value
+  s:param owner @#parameter(0)
   s:call print(2)
   s:call bind(2)
   s:call access(4)

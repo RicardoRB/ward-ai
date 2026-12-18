@@ -18,6 +18,8 @@ use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
 
 const TEST: &str = "<test>";
 const KEY: &str = "<key>";
+/// The name of a write whose key is an expression: `a[key] = value`.
+const DYNAMIC: &str = "<dynamic>";
 /// The name of the site of an argument that is an object or array literal, which no markup is.
 const STRUCTURED: &str = "<structured>";
 /// The name of the site of an argument that is an object literal with a `root` option.
@@ -194,15 +196,20 @@ impl<'a> SiteWalk<'a> {
             return None;
         }
         let target = parts(inner[0]);
-        let name = written_name(&target)?;
         let qualifier = text(target[0]);
+        // The value comes first, as for every write; the key of a dynamic write is the second.
+        let (name, arguments) = match written_name(&target) {
+            Some(name) => (name, spans(&[inner[2]])),
+            None if is_index(&target) => (DYNAMIC.to_owned(), spans(&[inner[2], target[2]])),
+            None => return None,
+        };
         Some(FlowSite {
             kind: FlowSiteKind::MemberWrite,
             name,
             receiver_type: self.types.receiver_type(&qualifier),
             qualifier,
             annotations: Vec::new(),
-            arguments: spans(&[inner[2]]),
+            arguments,
             span: node.span,
         })
     }
@@ -354,4 +361,9 @@ fn is_runtime_slot(inner: &[&SyntaxNode]) -> bool {
         && text(inner[3]) == "]"
         && text(inner[0]) == "process.argv"
         && matches!(text(inner[2]).as_str(), "0" | "1")
+}
+
+/// Whether the parts are `a[key]`.
+fn is_index(target: &[&SyntaxNode]) -> bool {
+    target.len() == 4 && text(target[1]) == "[" && text(target[3]) == "]"
 }

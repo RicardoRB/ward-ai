@@ -6,4 +6,5 @@ B1 [exit]
 graph S#init(1)
 B0 [entry] -> B1
   p:value
+  s:param value @#parameter(0)
 B1 [exit]

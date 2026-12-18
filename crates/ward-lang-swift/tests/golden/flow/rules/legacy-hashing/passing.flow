@@ -2,4 +2,5 @@
 graph Key#hash(1)
 B0 [entry] -> B1
   p:hasher
+  s:param hasher @#parameter(0)
 B1 [exit]

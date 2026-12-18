@@ -17,6 +17,8 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
 
 const HANDLE: &str = "database-handle";
+/// The name of a write whose key is an expression: `a[key] = value`.
+const DYNAMIC: &str = "<dynamic>";
 const OTHER_BODIES: [&str; 6] = [
     "funcdef",
     "classdef",
@@ -25,6 +27,9 @@ const OTHER_BODIES: [&str; 6] = [
     "lambdef",
     "lambdef_nocond",
 ];
+
+static LITERAL_KEY: LazyLock<Option<Regex>> =
+    LazyLock::new(|| Regex::new(r#"^(['"])([\w$.-]+)['"]$"#).ok());
 
 static HANDLE_SOURCE: LazyLock<Option<Regex>> = LazyLock::new(|| {
     Regex::new(r"(?s)^(?:[A-Za-z_][A-Za-z0-9_.]*\.)?(?:connect|cursor)\(.*\)$").ok()
@@ -64,6 +69,47 @@ impl Sites {
         } else {
             handles.remove(&target);
         }
+    }
+
+    /// The write `target[key] = value`: a member write named after the key when it is a string
+    /// literal, else `<dynamic>`; argument 0 is the value and argument 1 the key, so the write
+    /// stores nothing into the target and a sink reads both.
+    fn subscript_write(&self, node: &SyntaxNode) -> Option<FlowSite> {
+        let parts = &node.children;
+        if node.kind != "expr_stmt" || parts.len() != 3 || !is_token(&parts[1], "=") {
+            return None;
+        }
+        let mut atom = &parts[0];
+        while atom.kind != "atom_expr" && atom.children.len() == 1 {
+            atom = &atom.children[0];
+        }
+        let (last, head) = atom.children.split_last()?;
+        if atom.kind != "atom_expr" || head.is_empty() || !opens(last, "[") || last.children.len() != 3 {
+            return None;
+        }
+        let key = &last.children[1];
+        let mut chain = Chain::new(&head[0]);
+        for trailer in &head[1..] {
+            if opens(trailer, "(") || opens(trailer, "[") {
+                chain.after_call(trailer);
+            } else {
+                chain.member(trailer);
+            }
+        }
+        let written = joined_text(key);
+        let name = LITERAL_KEY
+            .as_ref()
+            .and_then(|pattern| pattern.captures(&written))
+            .map_or_else(|| DYNAMIC.to_owned(), |found| found[2].to_owned());
+        Some(FlowSite {
+            kind: FlowSiteKind::MemberWrite,
+            name,
+            receiver_type: self.validated.receiver_of(&chain.path),
+            qualifier: chain.path,
+            annotations: Vec::new(),
+            arguments: vec![parts[2].span, key.span],
+            span: node.span,
+        })
     }
 
     fn walk(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
@@ -243,6 +289,7 @@ impl FlowSites for Sites {
         let mut found = Vec::new();
         self.walk(node, &mut found);
         self.validated.add(node, &mut found);
+        found.extend(self.subscript_write(node));
         self.learn(node);
         found
     }

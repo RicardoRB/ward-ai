@@ -20,7 +20,7 @@ const FIXED_PATH: &str = "<fixed-path>";
 pub struct TaintEntry {
     /// The kind of site the entry matches.
     pub kind: FlowSiteKind,
-    /// The name of the site; a trailing `*` matches a prefix of a member read.
+    /// The name of the site; a trailing `*` matches a prefix of a member read or of a member write.
     pub name: String,
     /// The type of the receiver.
     pub receiver: Option<String>,
@@ -146,7 +146,10 @@ impl TaintEntry {
         let Some(prefix) = self.name.strip_suffix(ANY_PREFIX) else {
             return self.name == site.name;
         };
-        site.arguments.is_empty() && site.name.starts_with(prefix) && site.name.len() > prefix.len()
+        // A prefix names the members read, and any member written: a write has its value as argument.
+        (site.arguments.is_empty() || site.kind == FlowSiteKind::MemberWrite)
+            && site.name.starts_with(prefix)
+            && site.name.len() > prefix.len()
     }
 
     fn receiver_matches(&self, site: &FlowSite) -> bool {

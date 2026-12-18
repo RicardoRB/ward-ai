@@ -15,4 +15,5 @@ B1 [exit]
 graph T#testProps(1)
 B0 [entry] -> B1
   p:project
+  s:param project @#parameter(0)
 B1 [exit]

@@ -6,6 +6,8 @@ B1 [exit]
 graph Sales#<(2)
 B0 [expression@3] -> B1
   p:lhs p:rhs
+  s:param lhs @#parameter(0)
+  s:param rhs @#parameter(0)
 B1 [exit]
 == asURLRequest(0)
 graph asURLRequest(0)

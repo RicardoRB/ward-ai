@@ -2,6 +2,7 @@
 graph openLink(1)
 B0 [declaration@4, declaration@5, declaration@6, expression@7, expression@8, expression@9] -> B1
   p:url r:url w:components r:components w:target w:process r:process r:process r:target r:process
+  s:param url @#parameter(0)
   s:call URLComponents(url:)(2)
   s:member queryItems@components:URLComponents(1)
   s:member first@components.queryItems(1)
@@ -16,6 +17,7 @@ B1 [exit]
 graph runFromLink(1)
 B0 [declaration@13, expression@14] -> B1
   p:url r:url w:command r:command
+  s:param url @#parameter(0)
   s:member query@url:URL(1)
   s:call system(1)
 B1 [exit]
@@ -32,6 +34,7 @@ B1 [exit]
 graph runWithOption(1)
 B0 [declaration@23, condition@24] -> B4:true B3:false
   p:url w:option r:url w:given
+  s:param url @#parameter(0)
   s:call URLComponents(url:)(2)
   s:member query@URLComponents():URLComponents(1)
 B1 [exit]

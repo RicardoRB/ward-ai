@@ -2,21 +2,28 @@
 graph Point#move(2)
 B0 [return_statement@3] -> B1
   p:x p:y r:x r:y
+  s:param x @#parameter(0)
+  s:param y @#parameter(0)
 B1 [exit]
 == Point#ignored(1)
 graph Point#ignored(1)
 B0 [return_statement@6] -> B1
   p:_value
+  s:param _value @#parameter(0)
 B1 [exit]
 == Shape#draw(1)
 graph Shape#draw(1)
 B0 [entry] -> B1
   p:size
+  s:param size @#parameter(0)
 B1 [exit]
 == Form#headers(3)
 graph Form#headers(3)
 B0 [declaration@16, condition@17] -> B4:true B3:false
   p:name p:fileName p:flag r:name w:text r:fileName r:fileName w:fileName
+  s:param name @#parameter(0)
+  s:param fileName @#parameter(0)
+  s:param flag @#parameter(0)
 B1 [exit]
 B2 [return_statement@18] -> B1
   r:text r:flag
@@ -27,6 +34,7 @@ B4 [expression@17] -> B2
 graph Handler#handle(1)
 B0 [condition@24] -> B3:true B2:false
   p:transaction r:transaction r:transaction w:transaction r:transaction
+  s:param transaction @#parameter(0)
 B1 [exit]
 B2 [expression@25, return_statement@26] -> B1
   r:transaction

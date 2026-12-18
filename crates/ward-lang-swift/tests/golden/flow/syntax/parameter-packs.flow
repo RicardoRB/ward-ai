@@ -2,10 +2,12 @@
 graph count(1)
 B0 [return_statement@2] -> B1
   p:values
+  s:param values @#parameter(0)
 B1 [exit]
 == forward(1)
 graph forward(1)
 B0 [expression@6] -> B1
   p:values r:values
+  s:param values @#parameter(0)
   s:call print(1)
 B1 [exit]

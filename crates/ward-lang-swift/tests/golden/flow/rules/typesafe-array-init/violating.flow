@@ -2,12 +2,14 @@
 graph f(1)
 B0 [expression@2] -> B1
   p:s r:s
+  s:param s @#parameter(0)
   s:call map@s:Seq(1)
 B1 [exit]
 == g(1)
 graph g(1)
 B0 [expression@5] -> B1
   p:array r:array
+  s:param array @#parameter(0)
   s:call map@array:Int(1)
 B1 [exit]
 == Generator#next(0)

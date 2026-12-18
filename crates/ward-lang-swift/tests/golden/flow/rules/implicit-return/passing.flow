@@ -29,6 +29,7 @@ B2 [declaration@35] -> B1
 graph Box#init(1)
 B0 [condition@38] -> B4:true B3:false
   p:count r:count
+  s:param count @#parameter(0)
 B1 [exit]
 B2 [expression@42] -> B1
   s:write count@this(1)
@@ -44,6 +45,7 @@ B1 [exit]
 graph Failable#init(1)
 B0 [return_statement@58] -> B1
   p:string
+  s:param string @#parameter(0)
 B1 [exit]
 == Initializers#init(0)
 graph Initializers#init(0)

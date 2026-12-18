@@ -2,5 +2,6 @@
 graph IntArray#map(1)
 B0 [expression@7] -> B1
   p:transformer r:transformer
+  s:param transformer @#parameter(0)
   s:call map@elements(1)
 B1 [exit]

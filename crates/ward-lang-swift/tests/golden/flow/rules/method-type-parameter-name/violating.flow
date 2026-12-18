@@ -2,4 +2,5 @@
 graph pick(1)
 B0 [expression@1] -> B1
   p:value r:value
+  s:param value @#parameter(0)
 B1 [exit]

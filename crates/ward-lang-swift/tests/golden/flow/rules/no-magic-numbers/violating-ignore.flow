@@ -2,6 +2,7 @@
 graph f(1)
 B0 [declaration@2, declaration@3, return_statement@4] -> B1
   p:b r:b w:a r:b w:c r:a r:c
+  s:param b @#parameter(0)
 B1 [exit]
 == SpecTests#g(0)
 graph SpecTests#g(0)

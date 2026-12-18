@@ -288,4 +288,18 @@ mod tests {
         assert_eq!(read(&untyped), 51, "a site of no known receiver reads every entry of the name");
         assert_eq!(spec.matching(Entries::Sinks, &untyped).count(), 1, "only the entry without a receiver matches");
     }
+
+    #[test]
+    fn a_name_that_ends_in_a_star_matches_any_member_written_but_only_a_member_read_without_arguments() {
+        let wild = |kind| TaintEntry::new(kind, "*", None, Some("=process.env".to_owned()), vec![0]);
+        let spec = TaintSpec::new(Vec::new(), vec![wild(FlowSiteKind::MemberWrite)], Vec::new(), vec![wild(FlowSiteKind::MemberRead)]);
+        let written = FlowSite { qualifier: "process.env".to_owned(), ..site(FlowSiteKind::MemberWrite, "HOME", 1) };
+        assert!(spec.first(Entries::Sinks, &written).is_some());
+        let elsewhere = FlowSite { qualifier: "other".to_owned(), ..written.clone() };
+        assert!(spec.first(Entries::Sinks, &elsewhere).is_none());
+        let read_with_arguments = FlowSite { qualifier: "process.env".to_owned(), ..site(FlowSiteKind::MemberRead, "HOME", 1) };
+        assert!(spec.first(Entries::Propagators, &read_with_arguments).is_none());
+        let read = FlowSite { qualifier: "process.env".to_owned(), ..site(FlowSiteKind::MemberRead, "HOME", 0) };
+        assert!(spec.first(Entries::Propagators, &read).is_some());
+    }
 }

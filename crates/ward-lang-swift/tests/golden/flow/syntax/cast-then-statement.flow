@@ -2,6 +2,7 @@
 graph configure(1)
 B0 [declaration@2, expression@3, expression@4] -> B1
   p:window r:window w:root r:root r:window r:window
+  s:param window @#parameter(0)
   s:member rootController@window:Window(1)
   s:member topController@root(1)
   s:member item@root.topController(1)
