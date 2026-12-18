@@ -65,7 +65,8 @@ jobs:
       - name: Toolchains (branch coverage needs nightly)
         run: |
           rustup show active-toolchain || rustup toolchain install
-          rustup toolchain install nightly --profile minimal --component llvm-tools-preview
+          # rust-src: the Rust compiler facts load the standard library sources of the toolchain the tests run on.
+          rustup toolchain install nightly --profile minimal --component llvm-tools-preview --component rust-src
       - run: cargo install --locked cargo-llvm-cov
       - run: mkdir -p .ward/reports
       - run: >
