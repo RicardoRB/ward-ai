@@ -909,9 +909,6 @@ ward:swift/trailing-closure | alamofire/Tests/ConcurrencyTests.swift:223 | tp | 
 ward:swift/trailing-closure | alamofire/Tests/ConcurrencyTests.swift:248 | tp | group.first(where:) takes only a closure, which can be trailing
 ward:swift/trailing-closure | alamofire/Tests/ConcurrencyTests.swift:422 | tp | group.first(where:) takes only a closure, which can be trailing
 ward:swift/trailing-closure | alamofire/Tests/ConcurrencyTests.swift:447 | tp | group.first(where:) takes only a closure, which can be trailing
-ward:swift/trailing-closure | alamofire/Tests/DownloadTests.swift:333 | fp | the to: closure follows the defaulted requestModifier: closure parameter, so an unlabeled trailing closure would match requestModifier first and only matches to: through the deprecated backward scan, which the compiler warns about
-ward:swift/trailing-closure | alamofire/Tests/DownloadTests.swift:363 | fp | the to: closure follows the defaulted requestModifier: closure parameter, so an unlabeled trailing closure would match requestModifier first and only matches to: through the deprecated backward scan, which the compiler warns about
-ward:swift/trailing-closure | alamofire/Tests/DownloadTests.swift:395 | fp | the to: closure follows the defaulted requestModifier: closure parameter, so an unlabeled trailing closure would match requestModifier first and only matches to: through the deprecated backward scan, which the compiler warns about
 ward:swift/trailing-closure | alamofire/Tests/NetworkReachabilityManagerTests.swift:143 | tp | startListening(onUpdatePerforming:) takes a single closure, which can be trailing
 ward:swift/trailing-closure | alamofire/Tests/NetworkReachabilityManagerTests.swift:163 | tp | startListening(onUpdatePerforming:) takes a single closure, which can be trailing
 ward:swift/trailing-closure | alamofire/Tests/RequestModifierTests.swift:128 | tp | requestModifier: is the first closure parameter, so a trailing closure binds to it and compiles
@@ -920,7 +917,6 @@ ward:swift/trailing-closure | alamofire/Tests/RequestTests.swift:1335 | tp | cou
 ward:swift/trailing-closure | sample-food-truck/App/City/CityView.swift:131 | tp | contains(where:) takes only a closure, which can be trailing
 ward:swift/trailing-closure | sample-food-truck/App/Orders/OrdersTable.swift:20 | tp | contains(where:) takes only a closure, which can be trailing
 ward:swift/trailing-closure | sample-food-truck/App/Orders/OrdersView.swift:34 | tp | contains(where:) takes only a closure, which can be trailing
-ward:swift/trailing-closure | sample-food-truck/App/Store/SubscriptionStoreView.swift:19 | tp | location: the finding sits on the start of the view chain (Group {) while the claim concerns the .alert call at its end, whose last argument actions: {} can be a trailing closure
 ward:swift/trailing-closure | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:203 | tp | first(where:) takes only a multi-line closure, which can be trailing
 ward:swift/trailing-closure | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:206 | tp | first(where:) takes only a multi-line closure, which can be trailing
 ward:swift/trailing-closure | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:213 | tp | first(where:) takes only a closure, which can be trailing
@@ -2254,7 +2250,6 @@ ward:swift/todo-comment | swift-argument-parser/Tools/generate-manual/MDoc/MDocM
 ward:swift/todo-comment | swift-argument-parser/Tools/generate-manual/MDoc/MDocMacro.swift:955 | tp | a TODO: comment for an unimplemented macro is left in the source
 ward:swift/todo-comment | swift-argument-parser/Tools/generate-manual/MDoc/String+Escaping.swift:19 | tp | a TODO: comment about the ASCII clause is left in the source
 ward:swift/trailing-closure | nuke/Tests/Helpers/FlipbookFixtures.swift:180 | tp | the AnimatedImageSource initializer ends with the makeFrameDecoder: closure inside the parentheses
-ward:swift/trailing-closure | nuke/Tests/NukeExtensionsTests/NukeExtensionsTestsHelpers.swift:63 | tp | loadImage ends with the completion: closure inside the parentheses
 ward:swift/trailing-closure | nuke/Tests/NukeTests/DataCacheTests.swift:873 | tp | the DataCache initializer's filenameGenerator: is its last parameter, so the closure can be trailing
 ward:swift/trailing-closure | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineDelegateDataLoaderTests.swift:55 | tp | ImageRequest(id:data:) takes the closure as its first closure parameter, so it can be trailing; the return type picks the overload
 ward:swift/trailing-closure | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineDiagnosticsTests.swift:343 | tp | ImageRequest(id:image:) takes the closure as its first closure parameter, so it can be trailing
@@ -2564,13 +2559,11 @@ ward:swift/trailing-closure | swift-argument-parser/Sources/ArgumentParser/Parsi
 ward:swift/trailing-closure | swift-argument-parser/Sources/ArgumentParser/Parsing/ArgumentSet.swift:92 | tp | the closure is the only argument of the enum case, written inside the parentheses
 ward:swift/trailing-closure | swift-argument-parser/Tests/ArgumentParserUnitTests/NameSpecificationTests.swift:137 | tp | `contains(where:)` takes a closure as its only argument; a trailing closure fits
 ward:swift/trailing-closure | swift-argument-parser/Tools/changelog-authors/ChangelogAuthors.swift:83 | tp | `map({ ... })` passes its only argument inside the parentheses
-ward:swift/trailing-closure | nuke/Tests/NukeExtensionsTests/ImageViewExtensionsTests.swift:131 | un | the labelled closure follows other arguments, and the library has an overload whose earlier closure parameter is defaulted, so whether a trailing closure binds to completion depends on overload resolution
 ward:swift/trailing-closure | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineDataFetchSchedulingTests.swift:172 | un | the initializer has a sibling overload that takes a closure under another label, so an unlabelled trailing closure may be ambiguous
 ward:swift/trailing-closure | nuke/Tests/NukeTests/ImagePipelineTests/ImagePipelineLoadImageTaskTests.swift:437 | un | the initializer has a sibling overload that takes a closure under another label, and the closure body has several statements, so an unlabelled trailing closure may be ambiguous
 ward:swift/trailing-closure | nuke/Tests/NukeTests/ImageRequestContractTests.swift:305 | un | the initializer has a sibling overload that takes a closure under another label, and the closure body has several statements, so an unlabelled trailing closure may be ambiguous
 ward:swift/trailing-closure | nuke/Tests/NukeThreadSafetyTests/CacheContentionTests.swift:153 | tp | the closure is the last parameter of the initializer, so a trailing closure fits
 ward:swift/trailing-closure | nuke/Tests/NukeUITests/LazyImageTests.swift:440 | tp | the labelled closure is the last parameter, so a trailing closure fits
-ward:swift/trailing-closure | swift-argument-parser/Sources/ArgumentParser/Utilities/Tree.swift:59 | tp | `sequence(first:next:)` takes the closure last; a trailing closure fits
 ward:swift/redundant-self | nuke/Sources/NukeExtensions/ImageViewExtensions.swift:102 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
 ward:swift/redundant-self | nuke/Sources/NukeUI/AnimatedImages/AnimatedImageView.swift:603 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it
 ward:swift/redundant-self | sample-food-truck/FoodTruckKit/Sources/General/Interpolation.swift:110 | tp | the explicit self. names a member that nothing else in the function shadows, so the member is found without it

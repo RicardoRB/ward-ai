@@ -9,6 +9,7 @@ use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, V
 use crate::domain::checks::types::{self, FinalTestCase};
 use crate::domain::checks::expressions::{self, WeakRandom};
 use crate::domain::checks::asynchrony::AsyncWithoutAwait;
+use crate::domain::checks::trailing_closures::TrailingClosure;
 use crate::domain::checks::magic::NoMagicNumbers;
 use crate::domain::checks::sequences::TypesafeArrayInit;
 use crate::domain::checks::scoped::{self, CaptureVariable, HiddenField, UnusedClosureParameter};
@@ -215,6 +216,13 @@ fn register_project_checks(checks: &mut BTreeMap<String, CheckFactory>) {
         CheckFactory::new(|body| {
             let message = body.required("message")?;
             Ok(BuiltCheck::Project(Box::new(AsyncWithoutAwait { message })))
+        }),
+    );
+    checks.insert(
+        "swift-trailing-closure".to_owned(),
+        CheckFactory::new(|body| {
+            let message = body.required("message")?;
+            Ok(BuiltCheck::Project(Box::new(TrailingClosure { message })))
         }),
     );
     checks.insert(

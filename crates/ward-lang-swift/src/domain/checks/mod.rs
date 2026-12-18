@@ -32,5 +32,6 @@ pub mod sequences;
 pub mod sources;
 pub mod xct_matchers;
 pub mod support;
+pub mod trailing_closures;
 pub mod trees;
 pub mod types;
