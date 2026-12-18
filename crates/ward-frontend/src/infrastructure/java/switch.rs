@@ -92,7 +92,7 @@ impl B<'_, '_> {
             }
             if !stmts.is_empty() {
                 gc.extend(self.block_statements(&stmts));
-                c.push(r("switchBlockStatementGroup", std::mem::take(&mut gc)));
+                c.push(r(self.src, "switchBlockStatementGroup", std::mem::take(&mut gc)));
             }
         }
         let Some(body) = s.child_by_field_name("body") else {
@@ -113,7 +113,7 @@ impl B<'_, '_> {
                 c.push(self.ex(x));
             }
         }
-        r("switchLabel", c)
+        r(self.src, "switchLabel", c)
     }
 
     pub(super) fn switch_expression(&self, s: Node) -> Vec<J> {
@@ -126,14 +126,14 @@ impl B<'_, '_> {
                 rc.push(self.t(gk[1]));
                 let out = gk[2];
                 rc.push(if out.kind() == "block" {
-                    r("switchRuleOutcome", vec![self.block(out)])
+                    r(self.src, "switchRuleOutcome", vec![self.block(out)])
                 } else {
-                    r(
+                    r(self.src,
                         "switchRuleOutcome",
-                        vec![r("blockStatement", vec![self.statement(out)])],
+                        vec![r(self.src, "blockStatement", vec![self.statement(out)])],
                     )
                 });
-                c.push(r("switchLabeledRule", rc));
+                c.push(r(self.src, "switchLabeledRule", rc));
                 continue;
             }
             // Colon labels: each label is a rule; the statements go to the last one.
@@ -157,12 +157,12 @@ impl B<'_, '_> {
                     rc.push(if stmts.is_empty() {
                         self.empty("switchRuleOutcome", gk[li + 1].end_byte())
                     } else if stmts.len() == 1 && stmts[0].kind() == "block" {
-                        r("switchRuleOutcome", vec![self.block(stmts[0])])
+                        r(self.src, "switchRuleOutcome", vec![self.block(stmts[0])])
                     } else {
-                        r("switchRuleOutcome", self.block_statements(stmts))
+                        r(self.src, "switchRuleOutcome", self.block_statements(stmts))
                     });
                 }
-                c.push(r("switchLabeledRule", rc));
+                c.push(r(self.src, "switchLabeledRule", rc));
             }
         }
         let Some(body) = s.child_by_field_name("body") else {
@@ -183,7 +183,7 @@ impl B<'_, '_> {
                 if x.kind() == "," {
                     self.t(x)
                 } else {
-                    r("casePattern", vec![self.pattern(ch(x)[0])])
+                    r(self.src, "casePattern", vec![self.pattern(ch(x)[0])])
                 }
             }));
         } else {
@@ -198,11 +198,11 @@ impl B<'_, '_> {
                     }
                 })
                 .collect();
-            c.push(r("expressionList", list));
+            c.push(r(self.src, "expressionList", list));
         }
         if let Some(&g) = k.iter().find(|x| x.kind() == "guard") {
             let gk = ch(g);
-            c.push(r("guard", vec![self.t(gk[0]), self.ex(gk[1])]));
+            c.push(r(self.src, "guard", vec![self.t(gk[0]), self.ex(gk[1])]));
         }
         c
     }
@@ -221,21 +221,21 @@ impl B<'_, '_> {
                         .iter()
                         .map(|&x| match x.kind() {
                             "," => self.t(x),
-                            "record_pattern" => r("componentPattern", vec![self.pattern(x)]),
-                            _ => r("componentPattern", vec![self.pattern(x)]),
+                            "record_pattern" => r(self.src, "componentPattern", vec![self.pattern(x)]),
+                            _ => r(self.src, "componentPattern", vec![self.pattern(x)]),
                         })
                         .collect();
-                    c.push(r("componentPatternList", comps));
+                    c.push(r(self.src, "componentPatternList", comps));
                 }
                 c.push(self.t(body[body.len() - 1]));
-                r("pattern", c)
+                r(self.src, "pattern", c)
             }
-            "underscore_pattern" => r("pattern", vec![self.raw(p)]),
+            "underscore_pattern" => r(self.src, "pattern", vec![self.raw(p)]),
             _ => {
                 // type_pattern or record_pattern_component: a type and a name.
                 let k = ch(p);
                 if k.len() == 1 {
-                    return r("pattern", vec![self.raw(k[0])]);
+                    return r(self.src, "pattern", vec![self.raw(k[0])]);
                 }
                 self.type_pattern(None, k[0], k[1])
             }
@@ -253,11 +253,11 @@ impl B<'_, '_> {
         } else {
             c.push(self.type_type(ty));
         }
-        let id = r("variableDeclaratorId", vec![self.ident(name)]);
-        c.push(r(
+        let id = r(self.src, "variableDeclaratorId", vec![self.ident(name)]);
+        c.push(r(self.src,
             "variableDeclarators",
-            vec![r("variableDeclarator", vec![id])],
+            vec![r(self.src, "variableDeclarator", vec![id])],
         ));
-        r("pattern", c)
+        r(self.src, "pattern", c)
     }
 }

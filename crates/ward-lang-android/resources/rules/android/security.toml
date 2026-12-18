@@ -1,0 +1,52 @@
+# Android rules on literal values of resources and the manifest: credentials written in the file and
+# addresses that use http://.
+
+[[rules]]
+id = "ward:android/cleartext-url"
+language = "android"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "android-cleartext-url"
+'''
+
+[[rules]]
+id = "ward:android/hard-coded-password"
+language = "android"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "android-hardcoded-value"
+names = "(^|[_.])(password|passwd|pwd)([_.]|$)"
+message = "this resource holds a password in the app, where anyone who unpacks it can read it; fetch it at run time instead"
+'''
+
+[[rules]]
+id = "ward:android/hard-coded-secret"
+language = "android"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "android-hardcoded-value"
+names = "(^|[_.])(secret|api_?key|private_?key|client_?secret|(access|auth|api|bearer)_?token)([_.]|$)"
+message = "this resource holds a secret key or token in the app, where anyone who unpacks it can read it; keep it on a server or fetch it at run time"
+'''
+
+[[rules]]
+id = "ward:android/hard-coded-credential"
+language = "android"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "android-hardcoded-value"
+names = "(^|[_.])(credentials?|basic_?auth|auth_?header)([_.]|$)"
+message = "this resource holds login credentials in the app, where anyone who unpacks it can read them; fetch them at run time instead"
+'''

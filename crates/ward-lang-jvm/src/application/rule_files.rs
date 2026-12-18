@@ -124,6 +124,7 @@ pub const JVM_RULE_FILES: &[(&str, &str)] = &[
     ("rules/kotlin/kdoc.toml", include_str!("../../resources/rules/kotlin/kdoc.toml")),
     ("rules/kotlin/linter.toml", include_str!("../../resources/rules/kotlin/linter.toml")),
     ("rules/kotlin/naming.toml", include_str!("../../resources/rules/kotlin/naming.toml")),
+    ("rules/kotlin/nullable-uses.toml", include_str!("../../resources/rules/kotlin/nullable-uses.toml")),
     ("rules/kotlin/performance.toml", include_str!("../../resources/rules/kotlin/performance.toml")),
     ("rules/kotlin/potential-bugs.toml", include_str!("../../resources/rules/kotlin/potential-bugs.toml")),
     ("rules/kotlin/security-config.toml", include_str!("../../resources/rules/kotlin/security-config.toml")),

@@ -323,3 +323,15 @@ body = '''
 check = "swift-incompatible-concurrency-annotation"
 message = "a public declaration with a main-actor or sendable annotation needs @preconcurrency to stay usable from code that does not check concurrency"
 '''
+
+[[rules]]
+id = "ward:swift/redundant-self"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-redundant-self"
+message = "the explicit self is not needed here; write the member without it"
+'''

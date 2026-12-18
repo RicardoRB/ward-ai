@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="credentials_title">Credentials</string>
+    <string name="credentials_hint">Enter your credentials, please</string>
+    <string name="basic_auth_ref">@string/credentials_title</string>
+    <string name="credential_label">Sign in</string>
+</resources>

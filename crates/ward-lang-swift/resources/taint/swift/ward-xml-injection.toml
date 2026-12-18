@@ -1,0 +1,35 @@
+# XML text of Swift code that is parsed into a document, written for Ward from the Apple Foundation XMLDocument and
+# XMLElement documentation: the initializers named by their first label, XMLDocument(xmlString:) and XMLElement(xmlString:), read their string as markup, so a value from a request or a
+# link that is part of the text adds elements and attributes of its own. XMLElement(name:stringValue:) escapes its
+# value and is no sink. A number holds no markup, so a numeric conversion is the clean part.
+
+[[sinks]]
+kind = "call"
+name = "XMLDocument(xmlString:)"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "XMLElement(xmlString:)"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Int"
+
+[[sanitizers]]
+kind = "call"
+name = "Int64"
+
+[[sanitizers]]
+kind = "call"
+name = "Double"
+
+[[sanitizers]]
+kind = "call"
+name = "Bool"
+
+[[sanitizers]]
+kind = "call"
+name = "UUID(uuidString:)"
+

@@ -23,15 +23,15 @@ impl B<'_, '_> {
                         .into_iter()
                         .map(|x| match x.kind() {
                             "{" | "}" => self.t(x),
-                            ";" => r("interfaceBodyDeclaration", vec![self.t(x)]),
+                            ";" => r(self.src, "interfaceBodyDeclaration", vec![self.t(x)]),
                             _ => self.interface_member(x),
                         })
                         .collect();
-                    c.push(r("interfaceBody", body));
+                    c.push(r(self.src, "interfaceBody", body));
                 }
             }
         }
-        r("interfaceDeclaration", c)
+        r(self.src, "interfaceDeclaration", c)
     }
 
     pub(super) fn interface_member(&self, x: Node) -> J {
@@ -48,8 +48,8 @@ impl B<'_, '_> {
                 self.decl(x)
             }
         };
-        c.push(r("interfaceMemberDeclaration", vec![inner]));
-        r("interfaceBodyDeclaration", c)
+        c.push(r(self.src, "interfaceMemberDeclaration", vec![inner]));
+        r(self.src, "interfaceBodyDeclaration", c)
     }
 
     fn interface_method(&self, x: Node, mods: &[Node], c: &mut Vec<J>) -> J {
@@ -61,7 +61,7 @@ impl B<'_, '_> {
         let mut own: Vec<J> = mods[split..]
             .iter()
             .map(|&m| {
-                r(
+                r(self.src,
                     "interfaceMethodModifier",
                     vec![if is_annotation(m) {
                         self.annotation(m)
@@ -72,16 +72,16 @@ impl B<'_, '_> {
             })
             .collect();
         let (tparams, rest) = self.method_header(x, true);
-        let common = r("interfaceCommonBodyDeclaration", rest);
+        let common = r(self.src, "interfaceCommonBodyDeclaration", rest);
         match tparams {
             Some(tp) => {
                 own.push(tp);
                 own.push(common);
-                r("genericInterfaceMethodDeclaration", own)
+                r(self.src, "genericInterfaceMethodDeclaration", own)
             }
             None => {
                 own.push(common);
-                r("interfaceMethodDeclaration", own)
+                r(self.src, "interfaceMethodDeclaration", own)
             }
         }
     }
@@ -96,7 +96,7 @@ impl B<'_, '_> {
                 _ => d.push(self.type_type(k)),
             }
         }
-        r("constDeclaration", d)
+        r(self.src, "constDeclaration", d)
     }
 
     fn constant_declarator(&self, k: Node) -> J {
@@ -109,7 +109,7 @@ impl B<'_, '_> {
                 _ => cd.push(self.var_init(v)),
             }
         }
-        r("constantDeclarator", cd)
+        r(self.src, "constantDeclarator", cd)
     }
 
     pub(super) fn enum_decl(&self, n: Node) -> J {
@@ -127,7 +127,7 @@ impl B<'_, '_> {
                 _ => self.enum_body(k, &mut c),
             }
         }
-        r("enumDeclaration", c)
+        r(self.src, "enumDeclaration", c)
     }
 
     fn enum_body(&self, k: Node, c: &mut Vec<J>) {
@@ -140,7 +140,7 @@ impl B<'_, '_> {
                 "," if last_const.is_some_and(|l| i < l) => consts.push(self.t(b)),
                 "enum_body_declarations" | "," | "}" => {
                     if !consts.is_empty() {
-                        c.push(r("enumConstants", std::mem::take(&mut consts)));
+                        c.push(r(self.src, "enumConstants", std::mem::take(&mut consts)));
                     }
                     c.push(if b.kind() == "enum_body_declarations" {
                         self.enum_body_declarations(b)
@@ -164,7 +164,7 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r("enumBodyDeclarations", d)
+        r(self.src, "enumBodyDeclarations", d)
     }
 
     pub(super) fn enum_constant(&self, n: Node) -> J {
@@ -177,7 +177,7 @@ impl B<'_, '_> {
                 _ => c.push(self.class_body(k)),
             }
         }
-        r("enumConstant", c)
+        r(self.src, "enumConstant", c)
     }
 
     pub(super) fn record_decl(&self, n: Node) -> J {
@@ -209,16 +209,16 @@ impl B<'_, '_> {
                                         _ => cc.push(self.block(y)),
                                     }
                                 }
-                                r("compactConstructorDeclaration", cc)
+                                r(self.src, "compactConstructorDeclaration", cc)
                             }
                             _ => self.class_body_decl(x),
                         })
                         .collect();
-                    c.push(r("recordBody", body));
+                    c.push(r(self.src, "recordBody", body));
                 }
             }
         }
-        r("recordDeclaration", c)
+        r(self.src, "recordDeclaration", c)
     }
 
     pub(super) fn record_header(&self, n: Node) -> J {
@@ -256,13 +256,13 @@ impl B<'_, '_> {
                             _ => rc.push(self.type_type(y)),
                         }
                     }
-                    r("recordComponent", rc)
+                    r(self.src, "recordComponent", rc)
                 })
                 .collect();
-            c.push(r("recordComponentList", comps));
+            c.push(r(self.src, "recordComponentList", comps));
         }
         c.push(self.t(k[k.len() - 1]));
-        r("recordHeader", c)
+        r(self.src, "recordHeader", c)
     }
 
     pub(super) fn annotation_type_decl(&self, n: Node) -> J {
@@ -277,15 +277,15 @@ impl B<'_, '_> {
                         .into_iter()
                         .map(|x| match x.kind() {
                             "{" | "}" => self.t(x),
-                            ";" => r("annotationTypeElementDeclaration", vec![self.t(x)]),
+                            ";" => r(self.src, "annotationTypeElementDeclaration", vec![self.t(x)]),
                             _ => self.annotation_element(x),
                         })
                         .collect();
-                    c.push(r("annotationTypeBody", body));
+                    c.push(r(self.src, "annotationTypeBody", body));
                 }
             }
         }
-        r("annotationTypeDeclaration", c)
+        r(self.src, "annotationTypeDeclaration", c)
     }
 
     pub(super) fn annotation_element(&self, x: Node) -> J {
@@ -305,7 +305,7 @@ impl B<'_, '_> {
                         ";" => semi = Some(self.t(y)),
                         "dimensions" => self.dims(y, &mut m),
                         "default" => {
-                            m.push(r(
+                            m.push(r(self.src,
                                 "defaultValue",
                                 vec![self.t(y), self.element_value(k[i + 1])],
                             ));
@@ -317,32 +317,32 @@ impl B<'_, '_> {
                     i += 1;
                 }
                 let Some(ty) = ty else {
-                    return absent();
+                    return absent(self.src);
                 };
                 let mut rest = vec![ty];
-                rest.push(r(
+                rest.push(r(self.src,
                     "annotationMethodOrConstantRest",
-                    vec![r("annotationMethodRest", m)],
+                    vec![r(self.src, "annotationMethodRest", m)],
                 ));
                 rest.extend(semi);
                 rest
             }
             "constant_declaration" => {
                 let Some(ty) = x.child_by_field_name("type") else {
-                    return absent();
+                    return absent(self.src);
                 };
                 vec![
                     self.type_type(ty),
-                    r(
+                    r(self.src,
                         "annotationMethodOrConstantRest",
-                        vec![r("annotationConstantRest", vec![self.declarators(&k)])],
+                        vec![r(self.src, "annotationConstantRest", vec![self.declarators(&k)])],
                     ),
                     self.t(k[k.len() - 1]),
                 ]
             }
             _ => vec![self.decl(x)],
         };
-        c.push(r("annotationTypeElementRest", rest));
-        r("annotationTypeElementDeclaration", c)
+        c.push(r(self.src, "annotationTypeElementRest", rest));
+        r(self.src, "annotationTypeElementDeclaration", c)
     }
 }

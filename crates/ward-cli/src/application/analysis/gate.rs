@@ -16,7 +16,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, AnalysisSeverity, SourceUnit, finding_order};
-use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport};
+use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport, NodeCount};
 use ward_analysis_engine::application::rule::{architecture, FrontendSupport, RuleEngine, StageInputs, CYCLES, INDEPENDENCE, LAYERS};
 use ward_analysis_engine::application::selection::{bundled_conflicts, RuleSet};
 use ward_analysis_engine::domain::check::Sources;
@@ -231,38 +231,45 @@ impl AnalysisGate {
     fn without_complex(&self, units: Vec<SourceUnit>, budget: oversize::SyntaxBudget, cache: &dyn AnalysisCache) -> (Vec<SourceUnit>, Vec<SkippedFile>, Vec<RuleExecutionError>) {
         let (mut kept, mut complex) = (Vec::new(), Vec::new());
         for unit in units {
-            match self.nodes_over(&unit, budget, cache) {
-                Some(nodes) => complex.push((unit.path().to_owned(), nodes)),
-                None => kept.push(unit),
+            if self.over_budget(&unit, budget, cache) {
+                complex.push(unit.path().to_owned());
+            } else {
+                kept.push(unit);
             }
         }
         if !complex.is_empty() {
             log::info!("event=source-skipped reason={} files={} limit={}", oversize::TOO_COMPLEX, complex.len(), budget.max_nodes);
         }
-        let (named, listed): (Vec<_>, Vec<_>) = complex.into_iter().partition(|(path, _)| self.named(path));
-        let errors = named.into_iter().map(|(path, nodes)| RuleExecutionError { rule_id: None, path: Some(path), reason: format!("not analysed: {}", oversize::describe_nodes(nodes, budget.max_nodes)) }).collect();
-        (kept, listed.iter().map(|(path, nodes)| SkippedFile::too_complex(path, *nodes)).collect(), errors)
+        let (named, listed): (Vec<_>, Vec<_>) = complex.into_iter().partition(|path| self.named(path));
+        let errors = named.into_iter().map(|path| RuleExecutionError { rule_id: None, path: Some(path), reason: format!("not analysed: {}", oversize::describe_nodes(budget.max_nodes)) }).collect();
+        (kept, listed.iter().map(|path| SkippedFile::too_complex(path, budget.max_nodes)).collect(), errors)
     }
 
-    /// The node count of `unit` when it is over the budget. A file the frontend cannot parse is
-    /// left to the analysis, which reports it.
-    /// The count is kept in `cache` under the text of the file, so a warm run parses nothing here.
-    fn nodes_over(&self, unit: &SourceUnit, budget: oversize::SyntaxBudget, cache: &dyn AnalysisCache) -> Option<u64> {
+    /// Whether the syntax tree of `unit` is over the budget. A file the frontend cannot parse is
+    /// left to the analysis, which reports it. The frontend stops building at the limit, so a file
+    /// over it is never held whole. The verdict is kept in `cache` under the text of the file: the
+    /// node count of a file within the limit, or `>` and the limit it went over, so a warm run
+    /// parses nothing here.
+    fn over_budget(&self, unit: &SourceUnit, budget: oversize::SyntaxBudget, cache: &dyn AnalysisCache) -> bool {
         if (unit.text().len() as u64) < budget.measured_from_bytes {
-            return None;
+            return false;
         }
         let key = format!("work-{}", sha256(&format!("{}\u{0}{:?}\u{0}{}", self.toolkit.version, unit.language(), unit.text())));
-        let nodes = match cache.read(&key).and_then(|text| text.parse::<u64>().ok()) {
-            Some(nodes) => nodes,
-            None => {
-                let support = self.toolkit.frontends.iter().find(|support| support.language() == unit.language())?;
-                let nodes = support.parse(unit)?.tree.node_count();
-                log::debug!("event=work-measured language={:?} bytes={} nodes={nodes}", unit.language(), unit.text().len());
-                cache.write(&key, &nodes.to_string());
-                nodes
-            }
+        if let Some(over) = cache.read(&key).and_then(|text| known_verdict(&text, budget.max_nodes)) {
+            return over;
+        }
+        let Some(support) = self.toolkit.frontends.iter().find(|support| support.language() == unit.language()) else {
+            return false;
         };
-        (nodes > budget.max_nodes).then_some(nodes)
+        let Some(count) = support.count_nodes(unit, budget.max_nodes) else {
+            return false;
+        };
+        log::debug!("event=work-measured language={:?} bytes={} count={count:?}", unit.language(), unit.text().len());
+        cache.write(&key, &match count {
+            NodeCount::Within(nodes) => nodes.to_string(),
+            NodeCount::Over => format!(">{}", budget.max_nodes),
+        });
+        count == NodeCount::Over
     }
 
     fn named(&self, path: &str) -> bool {
@@ -419,6 +426,15 @@ fn unknown(check: &str, id: &str, catalog: &[RuleDefinition]) -> String {
 fn unavailable(name: &str, keys: &[String]) -> GateResult {
     let message = format!("Gate '{name}' (ward) sets {} which the Rust build does not support yet; the 0.12.x jar runs it.", keys.join(", "));
     GateResult { stderr: message.clone(), summary: Some(message), ..GateResult::new(name, GateStatus::Unavailable) }
+}
+
+/// The verdict a cache entry holds for the limit `max_nodes`: whether the file is over it, or none
+/// when the entry does not tell (it went over a lower limit, or it is not an entry).
+fn known_verdict(entry: &str, max_nodes: u64) -> Option<bool> {
+    match entry.strip_prefix('>') {
+        Some(went_over) => went_over.parse::<u64>().ok().filter(|limit| max_nodes <= *limit).map(|_| true),
+        None => entry.parse::<u64>().ok().map(|nodes| nodes > max_nodes),
+    }
 }
 
 #[cfg(test)]
@@ -824,7 +840,7 @@ mod tests {
     fn a_file_whose_tree_is_over_the_work_limit_is_listed_as_not_analysed() {
         let (kept, skipped, errors) = dense_gate(&[]).without_complex(two_files(), SMALL, &Memory::default());
         assert_eq!(kept.iter().map(|unit| unit.path()).collect::<Vec<_>>(), ["small.py"]);
-        assert_eq!(skipped, [SkippedFile::too_complex("dense.py", 101)]);
+        assert_eq!(skipped, [SkippedFile::too_complex("dense.py", 50)]);
         assert!(errors.is_empty());
     }
 
@@ -838,7 +854,17 @@ mod tests {
         let second = gate.without_complex(two_files(), SMALL, &cache);
         assert_eq!(after_first, 1, "only the file over the measuring size is parsed");
         assert_eq!(parses.load(std::sync::atomic::Ordering::SeqCst), 1, "the warm run reads the count from the cache");
-        assert_eq!((first.1, second.1.len()), (vec![SkippedFile::too_complex("dense.py", 101)], 1));
+        assert_eq!((first.1, second.1.len()), (vec![SkippedFile::too_complex("dense.py", 50)], 1));
+    }
+
+    #[test]
+    fn a_cache_entry_tells_the_verdict_for_the_limits_it_covers() {
+        assert_eq!(known_verdict("40", 50), Some(false));
+        assert_eq!(known_verdict("60", 50), Some(true));
+        assert_eq!(known_verdict(">50", 50), Some(true), "a file over a limit is over the same limit");
+        assert_eq!(known_verdict(">50", 20), Some(true), "and over a lower one");
+        assert_eq!(known_verdict(">50", 80), None, "but a higher limit has to be measured again");
+        assert_eq!(known_verdict("garbage", 50), None);
     }
 
     #[test]
@@ -854,7 +880,7 @@ mod tests {
         assert_eq!((kept.len(), skipped.len()), (1, 0));
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].path.as_deref(), Some("dense.py"));
-        assert_eq!(errors[0].reason, "not analysed: 101 syntax nodes, over the limit of 50 nodes");
+        assert_eq!(errors[0].reason, "not analysed: over the limit of 50 syntax nodes");
         let status = results::result("ward", &results::with_errors(RuleRunResult::default(), errors), &[]);
         assert_eq!(status.status, GateStatus::ExecutionError);
     }

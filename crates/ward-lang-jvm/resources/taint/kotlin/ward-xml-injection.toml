@@ -1,0 +1,28 @@
+# XML text of Kotlin code that is parsed into a document, written for Ward from the dom4j DocumentHelper and the JAXP
+# DocumentBuilder documentation: a value from a request that is part of the text reaches the parser as markup, so the
+# sender adds elements and attributes of their own. Escaping the value for XML makes it character data.
+
+[[sinks]]
+kind = "call"
+name = "parseText"
+receiver = "org.dom4j.DocumentHelper"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "parse"
+receiver = "javax.xml.parsers.DocumentBuilder"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "escapeXml10"
+
+[[sanitizers]]
+kind = "call"
+name = "escapeXml11"
+
+[[sanitizers]]
+kind = "call"
+name = "parseInt"
+receiver = "java.lang.Integer"

@@ -1,0 +1,99 @@
+# Kotlin rules on how nullable values are used and on null checks, from detekt's potential-bugs,
+# style and performance sets. The rules that read the nullness of a name need the type facts and
+# report nothing for a name whose nullness is unknown.
+
+[[rules]]
+id = "ward:kotlin/cast-nullable-to-non-nullable-type"
+language = "kotlin"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "kotlin-cast-nullable-to-non-null"
+message = "this cast of a nullable value to a non-null type throws when the value is null; check it first or cast with as?"
+'''
+
+[[rules]]
+id = "ward:kotlin/nullable-to-string-call"
+language = "kotlin"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "kotlin-nullable-to-string"
+message = "the value may be null, so this gives the text \"null\"; handle the null case first"
+'''
+
+[[rules]]
+id = "ward:kotlin/unnecessary-not-null-check"
+language = "kotlin"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "kotlin-unnecessary-not-null-check"
+message = "the value is never null, so this check does nothing; remove it"
+'''
+
+[[rules]]
+id = "ward:kotlin/null-check-on-mutable-property"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "kotlin-null-check-on-mutable-property"
+message = "the mutable property {value} can become null after this check, so the !! below can still throw; copy it to a local first"
+'''
+
+[[rules]]
+id = "ward:kotlin/use-let"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "kotlin-use-let"
+message = "this null check that gives null otherwise is a safe call with let; write it with ?.let"
+'''
+
+[[rules]]
+id = "ward:kotlin/unnecessary-part-of-binary-expression"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "kotlin-repeated-operand"
+message = "this operand repeats an earlier operand of the same || or && chain; remove it"
+'''
+
+[[rules]]
+id = "ward:kotlin/else-case-instead-of-exhaustive-when"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "kotlin-redundant-else-in-when"
+message = "every case is already listed, so this else never runs and hides the case that a later change adds; remove it"
+'''
+
+[[rules]]
+id = "ward:kotlin/multiline-raw-string-indentation"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "kotlin-raw-string-indentation"
+message = "the indentation of this raw string contradicts itself; indent its lines the same way and keep the closing quotes no further right than the text"
+'''

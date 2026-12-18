@@ -1,0 +1,40 @@
+# Template text of Swift code, written for Ward from the Stencil API and the swift-mustache Template source: a template
+# built from a string is compiled and run, so a value from a request or a link that is part of the text can use the
+# template language itself. Loading a template by name from a loader and passing the data as context is the clean way.
+
+[[sinks]]
+kind = "call"
+name = "Template(templateString:)"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "renderTemplate"
+receiver = "Environment"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "MustacheTemplate(string:)"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Int"
+
+[[sanitizers]]
+kind = "call"
+name = "Int64"
+
+[[sanitizers]]
+kind = "call"
+name = "Double"
+
+[[sanitizers]]
+kind = "call"
+name = "Bool"
+
+[[sanitizers]]
+kind = "call"
+name = "UUID(uuidString:)"
+

@@ -2222,3 +2222,4 @@ ward:kotlin/no-consecutive-comments | kotlinx-serialization/formats/cbor/commonT
 ward:kotlin/no-consecutive-comments | okio/okio-fakefilesystem/src/commonMain/kotlin/okio/fakefilesystem/FakeFileSystem.kt:94 | tp | a comment that directly follows a comment of another type
 ward:kotlin/no-consecutive-comments | okio/okio/src/commonMain/kotlin/okio/Utf8.kt:310 | tp | a comment that directly follows a comment of another type
 ward:kotlin/no-consecutive-comments | okio/okio/src/jvmTest/kotlin/okio/TestUtil.kt:174 | tp | a comment that directly follows a comment of another type
+ward:kotlin/null-check-on-mutable-property | kotlinx-serialization/formats/json/jsMain/src/kotlinx/serialization/json/internal/DynamicEncoders.kt:217 | tp | the mutable property is checked for null and then read with !! inside the branch, where another thread or call could have reset it

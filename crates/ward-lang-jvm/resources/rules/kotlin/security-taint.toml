@@ -301,3 +301,18 @@ min-confidence = "proven"
 specs = ["taint/java/sources.toml", "taint/kotlin/sources.toml", "taint/kotlin/sanitizers.toml", "taint/kotlin/ward-template-injection.toml"]
 message = "untrusted data from {source} is compiled as a template by {sink}; load a fixed template and pass the data as a model value"
 '''
+
+[[rules]]
+id = "ward:kotlin/xml-injection"
+language = "kotlin"
+capability = "TAINT"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/java/sources.toml", "taint/kotlin/sources.toml", "taint/kotlin/sanitizers.toml", "taint/kotlin/ward-xml-injection.toml"]
+message = "untrusted data from {source} is part of the XML text that {sink} parses, so it can add elements of its own; escape it as XML text first"
+'''

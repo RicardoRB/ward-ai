@@ -8,9 +8,9 @@ impl B<'_, '_> {
     /// `jsxElement`.
     pub(super) fn jsx(&self, n: Node) -> J {
         match n.kind() {
-            "jsx_self_closing_element" => r("jsxElement", vec![self.jsx_self_closing(n)]),
+            "jsx_self_closing_element" => r(self.src, "jsxElement", vec![self.jsx_self_closing(n)]),
             "jsx_element" => self.jsx_full_element(n),
-            _ => r("jsxElement", vec![self.t(n)]),
+            _ => r(self.src, "jsxElement", vec![self.t(n)]),
         }
     }
 
@@ -34,9 +34,9 @@ impl B<'_, '_> {
             }
         }
         if fragment {
-            r("jsxElement", vec![r("jsxFragment", children)])
+            r(self.src, "jsxElement", vec![r(self.src, "jsxFragment", children)])
         } else {
-            r("jsxElement", children)
+            r(self.src, "jsxElement", children)
         }
     }
 
@@ -60,7 +60,7 @@ impl B<'_, '_> {
             return;
         };
         if to > from {
-            out.push(r("jsxText", vec![self.tk("JsxText", from, to)]));
+            out.push(r(self.src, "jsxText", vec![self.tk("JsxText", from, to)]));
         }
     }
 
@@ -81,15 +81,15 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("jsxExpressionContainer", children)
+        r(self.src, "jsxExpressionContainer", children)
     }
 
     fn jsx_opening(&self, n: Node) -> J {
-        r("jsxOpeningElement", self.jsx_tag(n, "JsxTagEnd"))
+        r(self.src, "jsxOpeningElement", self.jsx_tag(n, "JsxTagEnd"))
     }
 
     fn jsx_self_closing(&self, n: Node) -> J {
-        r("jsxSelfClosingElement", self.jsx_tag(n, "'/>'"))
+        r(self.src, "jsxSelfClosingElement", self.jsx_tag(n, "'/>'"))
     }
 
     fn jsx_tag(&self, n: Node, end: &str) -> Vec<J> {
@@ -123,14 +123,14 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("jsxClosingElement", children)
+        r(self.src, "jsxClosingElement", children)
     }
 
     /// `jsxElementName`: `JsxIdentifier ((Dot | Colon) JsxIdentifier)*`.
     fn jsx_name(&self, n: Node) -> J {
         let mut tokens = Vec::new();
         self.jsx_name_tokens(n, &mut tokens);
-        r("jsxElementName", tokens)
+        r(self.src, "jsxElementName", tokens)
     }
 
     fn jsx_name_tokens(&self, n: Node, out: &mut Vec<J>) {
@@ -162,15 +162,15 @@ impl B<'_, '_> {
                         }
                     }
                 }
-                "string" => children.push(r(
+                "string" => children.push(r(self.src,
                     "jsxAttributeValue",
                     vec![self.tk("JsxStringLiteral", c.start_byte(), c.end_byte())],
                 )),
                 "jsx_expression" => {
-                    children.push(r("jsxAttributeValue", vec![self.jsx_container(c)]));
+                    children.push(r(self.src, "jsxAttributeValue", vec![self.jsx_container(c)]));
                 }
                 "jsx_element" | "jsx_self_closing_element" => {
-                    children.push(r("jsxAttributeValue", vec![self.jsx(c)]));
+                    children.push(r(self.src, "jsxAttributeValue", vec![self.jsx(c)]));
                 }
                 _ if c.is_named() => {
                     children.push(self.tk("JsxIdentifier", c.start_byte(), c.end_byte()));
@@ -178,7 +178,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("jsxAttribute", children)
+        r(self.src, "jsxAttribute", children)
     }
 
     /// `{...props}` as `jsxAttribute` over `jsxSpreadAttribute`.
@@ -198,7 +198,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("jsxAttribute", vec![r("jsxSpreadAttribute", children)])
+        r(self.src, "jsxAttribute", vec![r(self.src, "jsxSpreadAttribute", children)])
     }
 }
 

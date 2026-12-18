@@ -265,12 +265,6 @@ category = "style"
 swiftlint = ["enum_case_associated_values_count"]
 
 [[rule]]
-name = "expiring-todo"
-presets = ["strict"]
-category = "correctness"
-swiftlint = ["expiring_todo"]
-
-[[rule]]
 name = "explicit-acl"
 presets = ["strict"]
 category = "style"

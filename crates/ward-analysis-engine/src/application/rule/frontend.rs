@@ -5,7 +5,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
-    AnalysisCache, ControlFlowLowering, FileWork, FindingSuppression, LanguageFrontend, ParseResult, ProjectContext,
+    AnalysisCache, ControlFlowLowering, FileWork, FindingSuppression, LanguageFrontend, NodeCount, ParseResult, ProjectContext,
     ScopeAnalysis, SuppressionDeclared, TypeFacts, UntimedFileWork, WorkLimit,
 };
 
@@ -191,6 +191,17 @@ impl FrontendSupport {
             log::warn!("event=frontend-panic language={:?}", self.language);
         }
         parsed.ok()
+    }
+
+    /// The syntax nodes of `unit` up to `max_nodes` (#1250), or none when the frontend panicked on
+    /// it: the frontend stops building at the limit, so a file over it is never held whole.
+    #[must_use]
+    pub fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> Option<NodeCount> {
+        let counted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.frontend.count_nodes(unit, max_nodes)));
+        if counted.is_err() {
+            log::warn!("event=frontend-panic language={:?}", self.language);
+        }
+        counted.ok()
     }
 
     /// The control-flow lowering of the language, when the frontend has one.
