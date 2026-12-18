@@ -26,6 +26,11 @@ fn bundled(path: &str) -> Option<String> {
         "taint/node/ward-untrusted-redirect.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-untrusted-redirect.toml")),
         "taint/node/ward-markup-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-markup-injection.toml")),
         "taint/node/ward-log-sources.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-log-sources.toml")),
+        "taint/node/ward-environment-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-environment-injection.toml")),
+        "taint/node/ward-session-attribute-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-session-attribute-injection.toml")),
+        "taint/node/ward-xml-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-xml-injection.toml")),
+        "taint/node/ward-parameters.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-parameters.toml")),
+        "taint/node/ward-sql-text.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-node/resources/taint/node/ward-sql-text.toml")),
         _ => return None,
     };
     Some(text.to_owned())

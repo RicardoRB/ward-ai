@@ -53,6 +53,7 @@ pub const NODE_RULE_FILES: &[(&str, &str)] = &[
     ("rules/node/security-node-apis.toml", include_str!("../../resources/rules/node/security-node-apis.toml")),
     ("rules/node/security-node-literals.toml", include_str!("../../resources/rules/node/security-node-literals.toml")),
     ("rules/node/security-node-settings.toml", include_str!("../../resources/rules/node/security-node-settings.toml")),
+    ("rules/node/security-row-taint.toml", include_str!("../../resources/rules/node/security-row-taint.toml")),
     ("rules/node/shapes-batch13.toml", include_str!("../../resources/rules/node/shapes-batch13.toml")),
     ("rules/node/shapes-batch14.toml", include_str!("../../resources/rules/node/shapes-batch14.toml")),
     ("rules/node/shapes-batch15.toml", include_str!("../../resources/rules/node/shapes-batch15.toml")),

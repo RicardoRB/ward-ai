@@ -1,0 +1,121 @@
+# Security rows that follow the taint specifications taint/node/ward-<weakness>.toml.
+
+[[rules]]
+id = "ward:javascript/environment-injection"
+language = "JAVASCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-environment-injection.toml"]
+message = "untrusted data from {source} sets an environment variable through {sink}; allow only known names and values"
+'''
+
+[[rules]]
+id = "ward:typescript/environment-injection"
+language = "TYPESCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-environment-injection.toml"]
+message = "untrusted data from {source} sets an environment variable through {sink}; allow only known names and values"
+'''
+
+[[rules]]
+id = "ward:javascript/session-attribute-injection"
+language = "JAVASCRIPT"
+capability = "TAINT"
+severity = "WARNING"
+category = "security"
+presets = ["strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-session-attribute-injection.toml"]
+message = "untrusted data from {source} is stored in the session by {sink}, where the application treats it as trusted"
+'''
+
+[[rules]]
+id = "ward:typescript/session-attribute-injection"
+language = "TYPESCRIPT"
+capability = "TAINT"
+severity = "WARNING"
+category = "security"
+presets = ["strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-session-attribute-injection.toml"]
+message = "untrusted data from {source} is stored in the session by {sink}, where the application treats it as trusted"
+'''
+
+[[rules]]
+id = "ward:javascript/xml-injection"
+language = "JAVASCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-xml-injection.toml"]
+message = "untrusted data from {source} is added by {sink} as raw XML, so it can add nodes to the document; add it as text instead"
+'''
+
+[[rules]]
+id = "ward:typescript/xml-injection"
+language = "TYPESCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/sources.toml", "taint/node/ward-xml-injection.toml"]
+message = "untrusted data from {source} is added by {sink} as raw XML, so it can add nodes to the document; add it as text instead"
+'''
+
+[[rules]]
+id = "ward:javascript/sql-built-from-parameter"
+language = "JAVASCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/ward-parameters.toml", "taint/node/ward-sql-text.toml"]
+message = "a function parameter becomes part of the SQL text built here; pass it as a bound parameter instead"
+'''
+
+[[rules]]
+id = "ward:typescript/sql-built-from-parameter"
+language = "TYPESCRIPT"
+capability = "TAINT"
+severity = "ERROR"
+category = "security"
+presets = ["strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/node/ward-parameters.toml", "taint/node/ward-sql-text.toml"]
+message = "a function parameter becomes part of the SQL text built here; pass it as a bound parameter instead"
+'''
