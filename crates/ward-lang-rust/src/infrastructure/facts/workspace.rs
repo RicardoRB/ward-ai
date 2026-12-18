@@ -13,8 +13,12 @@ use ra_ap_vfs::{FileId, Vfs, VfsPath, file_set::FileSetConfig};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// Where the project lives in the in-memory file system.
+/// Where the project lives in the in-memory file system. It must be an absolute path of the host:
+/// on Windows that needs a drive, or the path types of the analysis libraries panic.
+#[cfg(not(windows))]
 const ROOT: &str = "/ward-project";
+#[cfg(windows)]
+const ROOT: &str = "C:/ward-project";
 
 /// A loaded project: the database and the file of every unit by its path.
 pub(super) struct Loaded {
