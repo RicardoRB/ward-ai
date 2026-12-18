@@ -53,6 +53,7 @@ fn ignored_result_call_match_skips_void_methods() {
                 argument_types: BTreeSet::new(),
                 any_argument_types: BTreeSet::new(),
                 argument_primitive_array: false,
+                not_on_library_result: BTreeSet::new(),
             },
             CallContext::default(),
         )
@@ -185,6 +186,7 @@ fn an_ignored_try_lock_is_reported_like_an_ignored_file_call() {
                 argument_types: BTreeSet::new(),
                 any_argument_types: BTreeSet::new(),
                 argument_primitive_array: false,
+                not_on_library_result: BTreeSet::new(),
             },
             CallContext::default(),
         )

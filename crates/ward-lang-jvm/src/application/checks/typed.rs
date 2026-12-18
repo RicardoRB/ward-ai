@@ -49,6 +49,7 @@ pub(super) fn call_finder(body: &RuleBody) -> Result<TypedFind, BodyError> {
         argument_types: body.optional_strings("argument-types")?,
         any_argument_types: body.optional_strings("any-argument-types")?,
         argument_primitive_array: body.boolean_or("argument-primitive-array", false)?,
+        not_on_library_result: body.optional_strings("not-on-library-result")?,
     };
     let context = CallContext {
         inside: body.optional_strings("inside")?,

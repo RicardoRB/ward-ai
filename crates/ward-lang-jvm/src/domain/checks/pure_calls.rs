@@ -34,6 +34,7 @@ fn conversion(type_name: &str, method: &str) -> Criteria {
         argument_types: BTreeSet::new(),
         any_argument_types: BTreeSet::new(),
         argument_primitive_array: false,
+        not_on_library_result: BTreeSet::new(),
     }
 }
 

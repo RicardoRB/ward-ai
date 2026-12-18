@@ -87,6 +87,7 @@ fn ignored_list_calls() -> TypedFind {
             argument_types: BTreeSet::new(),
             any_argument_types: BTreeSet::new(),
             argument_primitive_array: false,
+            not_on_library_result: BTreeSet::new(),
         },
         CallContext::default(),
     )

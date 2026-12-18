@@ -372,6 +372,7 @@ presets = ["strict"]
 body = '''
 check = "call-match"
 declaring-types = ["java.util.Date"]
+not-on-library-result = ["toInstant", "getTime"]
 message = "java.util.Date is mutable and its calendar methods are error prone; use java.time"
 '''
 
