@@ -1107,6 +1107,7 @@ errorprone = ["ImmutableEnumChecker"]
 name = "mf-class-masks-field"
 category = "correctness"
 spotbugs = ["MF_CLASS_MASKS_FIELD"]
+errorprone = ["HidingField"]
 
 [[rule]]
 name = "mf-method-masks-field"

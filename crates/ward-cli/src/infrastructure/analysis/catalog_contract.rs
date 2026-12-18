@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 355] = [
+const OPT_IN_ONLY: [&str; 361] = [
     // ordering taste of Javadoc tags and links, with no defect behind it (#1222)
     "ward:java/javadoc-link-first-occurrence",
     "ward:java/javadoc-see-tag-order",
@@ -480,6 +480,13 @@ const OPT_IN_ONLY: [&str; 355] = [
     "ward:java/unnecessary-boxed-assignment",
     "ward:java/use-enum-switch",
     "ward:java/discouraged-hash-key",
+    // Java suggestions about one class that report no defect by themselves, and a signature rule with no preset (#1231)
+    "ward:java/exposed-private-type",
+    "ward:java/field-can-be-local",
+    "ward:java/immutable-set-for-contains",
+    "ward:java/inconsistent-overloads",
+    "ward:java/initialize-inline",
+    "ward:java/method-can-be-static",
 ];
 
 const SECURITY_PAGE: &str = "security";

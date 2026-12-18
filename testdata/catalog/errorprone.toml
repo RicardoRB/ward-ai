@@ -626,12 +626,6 @@ errorprone = ["DoubleBraceInitialization"]
 checkstyle = ["AvoidDoubleBraceInitialization"]
 
 [[rule]]
-name = "duplicate-assertion"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["DuplicateAssertion"]
-
-[[rule]]
 name = "duplicate-date-format-field"
 presets = ["strict"]
 category = "correctness"
@@ -1016,12 +1010,6 @@ name = "hashtable-contains"
 errorprone = ["HashtableContains"]
 
 [[rule]]
-name = "hiding-field"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["HidingField"]
-
-[[rule]]
 name = "icc-profile-get-instance"
 presets = ["strict"]
 category = "correctness"
@@ -1067,12 +1055,6 @@ name = "immutable-annotation-checker"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["ImmutableAnnotationChecker"]
-
-[[rule]]
-name = "immutable-member-collection"
-presets = ["strict"]
-category = "style"
-errorprone = ["ImmutableMemberCollection"]
 
 [[rule]]
 name = "immutable-set-for-contains"
@@ -2773,12 +2755,6 @@ name = "unnecessary-boxed-assignment"
 presets = ["strict"]
 category = "style"
 errorprone = ["UnnecessaryBoxedAssignment"]
-
-[[rule]]
-name = "unnecessary-boxed-variable"
-presets = ["strict"]
-category = "style"
-errorprone = ["UnnecessaryBoxedVariable"]
 
 [[rule]]
 name = "unnecessary-break-in-switch"

@@ -9860,6 +9860,25 @@
         }
       }
     },
+    "ward:java/ambiguous-method-reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/android-injection-before-super": {
       "type": "object",
       "additionalProperties": false,
@@ -12919,6 +12938,25 @@
         }
       }
     },
+    "ward:java/catching-unchecked": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/cdk-open-security-group": {
       "type": "object",
       "additionalProperties": false,
@@ -13091,6 +13129,25 @@
       }
     },
     "ward:java/check-return-value": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/checked-exception-not-thrown": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -18208,6 +18265,25 @@
         }
       }
     },
+    "ward:java/exposed-private-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/expression-injection": {
       "type": "object",
       "additionalProperties": false,
@@ -18504,6 +18580,25 @@
       }
     },
     "ward:java/fi-useless": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/field-can-be-local": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -21370,6 +21465,25 @@
         }
       }
     },
+    "ward:java/immutable-set-for-contains": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/implicit-functional-interface": {
       "type": "object",
       "additionalProperties": false,
@@ -21623,6 +21737,44 @@
         }
       }
     },
+    "ward:java/inconsistent-hash-code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/inconsistent-overloads": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/incorrect-main-method": {
       "type": "object",
       "additionalProperties": false,
@@ -21757,6 +21909,25 @@
       }
     },
     "ward:java/inherit-doc": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/initialize-inline": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -23064,6 +23235,25 @@
       }
     },
     "ward:java/j-unit-jupiter-test-should-be-package-private": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/j-unit-method-invoked": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -25459,6 +25649,25 @@
       }
     },
     "ward:java/memory-segment-reference-equality": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/method-can-be-static": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -29710,6 +29919,25 @@
         }
       }
     },
+    "ward:java/overriding-method-inconsistent-argument-names-checker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/overriding-methods-must-invoke-super": {
       "type": "object",
       "additionalProperties": false,
@@ -31648,6 +31876,25 @@
         },
         "allow-adjacent-to-required-this": {
           "type": "boolean"
+        }
+      }
+    },
+    "ward:java/redundant-throws": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -38166,6 +38413,25 @@
       }
     },
     "ward:java/unsupported-jdk-api-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/unsynchronized-overrides-synchronized": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -124927,6 +125193,7 @@
               "java.always-throws",
               "java.am-creates-empty-jar-file-entry",
               "java.am-creates-empty-zip-file-entry",
+              "java.ambiguous-method-reference",
               "java.android-injection-before-super",
               "java.annotate-format-method",
               "java.annotated-declaration-visibility",
@@ -125082,6 +125349,7 @@
               "java.catch-and-print-stack-trace",
               "java.catch-fail",
               "java.catch-parameter-name",
+              "java.catching-unchecked",
               "java.cdk-open-security-group",
               "java.cdk-public-bucket",
               "java.cdk-unencrypted-storage",
@@ -125092,6 +125360,7 @@
               "java.check-not-null-multiple-times",
               "java.check-result-set",
               "java.check-return-value",
+              "java.checked-exception-not-thrown",
               "java.ci-confused-inheritance",
               "java.class-cast-exception-with-to-array",
               "java.class-data-abstraction-coupling",
@@ -125349,6 +125618,7 @@
               "java.expensive-lenient-format-string",
               "java.explicit-array-for-varargs",
               "java.explicit-initialization",
+              "java.exposed-private-type",
               "java.expression-injection",
               "java.expression-over-block-lambda",
               "java.extending-j-unit-assert",
@@ -125365,6 +125635,7 @@
               "java.fi-nullify-super",
               "java.fi-public-should-be-protected",
               "java.fi-useless",
+              "java.field-can-be-local",
               "java.field-declarations-should-be-at-start-of-class",
               "java.field-missing-nullable",
               "java.field-no-init",
@@ -125508,6 +125779,7 @@
               "java.im-multiplying-result-of-irem",
               "java.immutable",
               "java.immutable-field",
+              "java.immutable-set-for-contains",
               "java.implicit-functional-interface",
               "java.import-control",
               "java.import-order",
@@ -125520,6 +125792,8 @@
               "java.incompatible-argument-type",
               "java.incompatible-modifiers",
               "java.inconsistent-capitalization",
+              "java.inconsistent-hash-code",
+              "java.inconsistent-overloads",
               "java.incorrect-main-method",
               "java.increment-in-for-loop-and-header",
               "java.index-of-char",
@@ -125528,6 +125802,7 @@
               "java.inexact-varargs-conditional",
               "java.infinite-recursion",
               "java.inherit-doc",
+              "java.initialize-inline",
               "java.inject-invalid-targeting-on-scoping-annotation",
               "java.inject-more-than-one-scope-annotation-on-class",
               "java.inject-on-constructor-of-abstract-class",
@@ -125595,6 +125870,7 @@
               "java.j-unit-incompatible-type",
               "java.j-unit-jupiter-test-no-private-modifier",
               "java.j-unit-jupiter-test-should-be-package-private",
+              "java.j-unit-method-invoked",
               "java.j-unit-parameter-method-not-found",
               "java.j-unit-spelling",
               "java.j-unit-static-suite",
@@ -125713,6 +125989,7 @@
               "java.me-mutable-enum-field",
               "java.member-name",
               "java.memory-segment-reference-equality",
+              "java.method-can-be-static",
               "java.method-count",
               "java.method-length",
               "java.method-name",
@@ -125929,6 +126206,7 @@
               "java.overrides",
               "java.overrides-guice-injectable-method",
               "java.overrides-javax-injectable-method",
+              "java.overriding-method-inconsistent-argument-names-checker",
               "java.overriding-methods-must-invoke-super",
               "java.overriding-thread-run",
               "java.pa-public-array-attribute",
@@ -126029,6 +126307,7 @@
               "java.redundant-override",
               "java.redundant-setter-call",
               "java.redundant-this",
+              "java.redundant-throws",
               "java.refers-to-dagger-codegen",
               "java.reflc-reflection-may-increase-accessibility-of-class",
               "java.reflf-reflection-may-increase-accessibility-of-field",
@@ -126362,6 +126641,7 @@
               "java.unsafe-reflective-construction-cast",
               "java.unsafe-wildcard",
               "java.unsupported-jdk-api-usage",
+              "java.unsynchronized-overrides-synchronized",
               "java.unsynchronized-static-formatter",
               "java.untrusted-deserialization",
               "java.untrusted-redirect",
@@ -131244,6 +131524,7 @@
               "java.always-throws",
               "java.am-creates-empty-jar-file-entry",
               "java.am-creates-empty-zip-file-entry",
+              "java.ambiguous-method-reference",
               "java.android-injection-before-super",
               "java.annotate-format-method",
               "java.annotated-declaration-visibility",
@@ -131399,6 +131680,7 @@
               "java.catch-and-print-stack-trace",
               "java.catch-fail",
               "java.catch-parameter-name",
+              "java.catching-unchecked",
               "java.cdk-open-security-group",
               "java.cdk-public-bucket",
               "java.cdk-unencrypted-storage",
@@ -131409,6 +131691,7 @@
               "java.check-not-null-multiple-times",
               "java.check-result-set",
               "java.check-return-value",
+              "java.checked-exception-not-thrown",
               "java.ci-confused-inheritance",
               "java.class-cast-exception-with-to-array",
               "java.class-data-abstraction-coupling",
@@ -131666,6 +131949,7 @@
               "java.expensive-lenient-format-string",
               "java.explicit-array-for-varargs",
               "java.explicit-initialization",
+              "java.exposed-private-type",
               "java.expression-injection",
               "java.expression-over-block-lambda",
               "java.extending-j-unit-assert",
@@ -131682,6 +131966,7 @@
               "java.fi-nullify-super",
               "java.fi-public-should-be-protected",
               "java.fi-useless",
+              "java.field-can-be-local",
               "java.field-declarations-should-be-at-start-of-class",
               "java.field-missing-nullable",
               "java.field-no-init",
@@ -131825,6 +132110,7 @@
               "java.im-multiplying-result-of-irem",
               "java.immutable",
               "java.immutable-field",
+              "java.immutable-set-for-contains",
               "java.implicit-functional-interface",
               "java.import-control",
               "java.import-order",
@@ -131837,6 +132123,8 @@
               "java.incompatible-argument-type",
               "java.incompatible-modifiers",
               "java.inconsistent-capitalization",
+              "java.inconsistent-hash-code",
+              "java.inconsistent-overloads",
               "java.incorrect-main-method",
               "java.increment-in-for-loop-and-header",
               "java.index-of-char",
@@ -131845,6 +132133,7 @@
               "java.inexact-varargs-conditional",
               "java.infinite-recursion",
               "java.inherit-doc",
+              "java.initialize-inline",
               "java.inject-invalid-targeting-on-scoping-annotation",
               "java.inject-more-than-one-scope-annotation-on-class",
               "java.inject-on-constructor-of-abstract-class",
@@ -131912,6 +132201,7 @@
               "java.j-unit-incompatible-type",
               "java.j-unit-jupiter-test-no-private-modifier",
               "java.j-unit-jupiter-test-should-be-package-private",
+              "java.j-unit-method-invoked",
               "java.j-unit-parameter-method-not-found",
               "java.j-unit-spelling",
               "java.j-unit-static-suite",
@@ -132030,6 +132320,7 @@
               "java.me-mutable-enum-field",
               "java.member-name",
               "java.memory-segment-reference-equality",
+              "java.method-can-be-static",
               "java.method-count",
               "java.method-length",
               "java.method-name",
@@ -132246,6 +132537,7 @@
               "java.overrides",
               "java.overrides-guice-injectable-method",
               "java.overrides-javax-injectable-method",
+              "java.overriding-method-inconsistent-argument-names-checker",
               "java.overriding-methods-must-invoke-super",
               "java.overriding-thread-run",
               "java.pa-public-array-attribute",
@@ -132346,6 +132638,7 @@
               "java.redundant-override",
               "java.redundant-setter-call",
               "java.redundant-this",
+              "java.redundant-throws",
               "java.refers-to-dagger-codegen",
               "java.reflc-reflection-may-increase-accessibility-of-class",
               "java.reflf-reflection-may-increase-accessibility-of-field",
@@ -132679,6 +132972,7 @@
               "java.unsafe-reflective-construction-cast",
               "java.unsafe-wildcard",
               "java.unsupported-jdk-api-usage",
+              "java.unsynchronized-overrides-synchronized",
               "java.unsynchronized-static-formatter",
               "java.untrusted-deserialization",
               "java.untrusted-redirect",
@@ -138598,6 +138892,9 @@
             "am-creates-empty-zip-file-entry": {
               "$ref": "#/$defs/ward:java~1am-creates-empty-zip-file-entry"
             },
+            "ambiguous-method-reference": {
+              "$ref": "#/$defs/ward:java~1ambiguous-method-reference"
+            },
             "android-injection-before-super": {
               "$ref": "#/$defs/ward:java~1android-injection-before-super"
             },
@@ -139063,6 +139360,9 @@
             "catch-parameter-name": {
               "$ref": "#/$defs/ward:java~1catch-parameter-name"
             },
+            "catching-unchecked": {
+              "$ref": "#/$defs/ward:java~1catching-unchecked"
+            },
             "cdk-open-security-group": {
               "$ref": "#/$defs/ward:java~1cdk-open-security-group"
             },
@@ -139092,6 +139392,9 @@
             },
             "check-return-value": {
               "$ref": "#/$defs/ward:java~1check-return-value"
+            },
+            "checked-exception-not-thrown": {
+              "$ref": "#/$defs/ward:java~1checked-exception-not-thrown"
             },
             "ci-confused-inheritance": {
               "$ref": "#/$defs/ward:java~1ci-confused-inheritance"
@@ -139864,6 +140167,9 @@
             "explicit-initialization": {
               "$ref": "#/$defs/ward:java~1explicit-initialization"
             },
+            "exposed-private-type": {
+              "$ref": "#/$defs/ward:java~1exposed-private-type"
+            },
             "expression-injection": {
               "$ref": "#/$defs/ward:java~1expression-injection"
             },
@@ -139911,6 +140217,9 @@
             },
             "fi-useless": {
               "$ref": "#/$defs/ward:java~1fi-useless"
+            },
+            "field-can-be-local": {
+              "$ref": "#/$defs/ward:java~1field-can-be-local"
             },
             "field-declarations-should-be-at-start-of-class": {
               "$ref": "#/$defs/ward:java~1field-declarations-should-be-at-start-of-class"
@@ -140341,6 +140650,9 @@
             "immutable-field": {
               "$ref": "#/$defs/ward:java~1immutable-field"
             },
+            "immutable-set-for-contains": {
+              "$ref": "#/$defs/ward:java~1immutable-set-for-contains"
+            },
             "implicit-functional-interface": {
               "$ref": "#/$defs/ward:java~1implicit-functional-interface"
             },
@@ -140377,6 +140689,12 @@
             "inconsistent-capitalization": {
               "$ref": "#/$defs/ward:java~1inconsistent-capitalization"
             },
+            "inconsistent-hash-code": {
+              "$ref": "#/$defs/ward:java~1inconsistent-hash-code"
+            },
+            "inconsistent-overloads": {
+              "$ref": "#/$defs/ward:java~1inconsistent-overloads"
+            },
             "incorrect-main-method": {
               "$ref": "#/$defs/ward:java~1incorrect-main-method"
             },
@@ -140400,6 +140718,9 @@
             },
             "inherit-doc": {
               "$ref": "#/$defs/ward:java~1inherit-doc"
+            },
+            "initialize-inline": {
+              "$ref": "#/$defs/ward:java~1initialize-inline"
             },
             "inject-invalid-targeting-on-scoping-annotation": {
               "$ref": "#/$defs/ward:java~1inject-invalid-targeting-on-scoping-annotation"
@@ -140601,6 +140922,9 @@
             },
             "j-unit-jupiter-test-should-be-package-private": {
               "$ref": "#/$defs/ward:java~1j-unit-jupiter-test-should-be-package-private"
+            },
+            "j-unit-method-invoked": {
+              "$ref": "#/$defs/ward:java~1j-unit-method-invoked"
             },
             "j-unit-parameter-method-not-found": {
               "$ref": "#/$defs/ward:java~1j-unit-parameter-method-not-found"
@@ -140955,6 +141279,9 @@
             },
             "memory-segment-reference-equality": {
               "$ref": "#/$defs/ward:java~1memory-segment-reference-equality"
+            },
+            "method-can-be-static": {
+              "$ref": "#/$defs/ward:java~1method-can-be-static"
             },
             "method-count": {
               "$ref": "#/$defs/ward:java~1method-count"
@@ -141604,6 +141931,9 @@
             "overrides-javax-injectable-method": {
               "$ref": "#/$defs/ward:java~1overrides-javax-injectable-method"
             },
+            "overriding-method-inconsistent-argument-names-checker": {
+              "$ref": "#/$defs/ward:java~1overriding-method-inconsistent-argument-names-checker"
+            },
             "overriding-methods-must-invoke-super": {
               "$ref": "#/$defs/ward:java~1overriding-methods-must-invoke-super"
             },
@@ -141903,6 +142233,9 @@
             },
             "redundant-this": {
               "$ref": "#/$defs/ward:java~1redundant-this"
+            },
+            "redundant-throws": {
+              "$ref": "#/$defs/ward:java~1redundant-throws"
             },
             "refers-to-dagger-codegen": {
               "$ref": "#/$defs/ward:java~1refers-to-dagger-codegen"
@@ -142902,6 +143235,9 @@
             },
             "unsupported-jdk-api-usage": {
               "$ref": "#/$defs/ward:java~1unsupported-jdk-api-usage"
+            },
+            "unsynchronized-overrides-synchronized": {
+              "$ref": "#/$defs/ward:java~1unsynchronized-overrides-synchronized"
             },
             "unsynchronized-static-formatter": {
               "$ref": "#/$defs/ward:java~1unsynchronized-static-formatter"

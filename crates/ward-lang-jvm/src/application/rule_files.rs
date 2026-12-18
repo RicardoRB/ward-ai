@@ -115,6 +115,7 @@ pub const JVM_RULE_FILES: &[(&str, &str)] = &[
     ("rules/java/spotbugs-unsafe.toml", include_str!("../../resources/rules/java/spotbugs-unsafe.toml")),
     ("rules/java/strict-declarations.toml", include_str!("../../resources/rules/java/strict-declarations.toml")),
     ("rules/java/style-source.toml", include_str!("../../resources/rules/java/style-source.toml")),
+    ("rules/java/symbol-rules.toml", include_str!("../../resources/rules/java/symbol-rules.toml")),
     ("rules/kotlin/checkstyle-syntax.toml", include_str!("../../resources/rules/kotlin/checkstyle-syntax.toml")),
     ("rules/kotlin/complexity.toml", include_str!("../../resources/rules/kotlin/complexity.toml")),
     ("rules/kotlin/coroutines.toml", include_str!("../../resources/rules/kotlin/coroutines.toml")),

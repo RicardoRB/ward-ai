@@ -206,3 +206,11 @@ rules = [
   "ImplementAssertionWithChaining",
   "InvalidSnippet",
 ]
+
+[[group]]
+reason = "the public description of each gives no condition that can be checked: it says only that a collection should be immutable, that an assertion is duplicated, or that a primitive type would do, with no threshold or example of a finding to write a rule or its fixtures from"
+rules = [
+  "DuplicateAssertion",
+  "ImmutableMemberCollection",
+  "UnnecessaryBoxedVariable",
+]
