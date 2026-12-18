@@ -120,3 +120,34 @@ fn a_forbidden_rule_helper_builds_a_valid_definition() {
     let rule = forbidden("ward:java/x", AnalysisLanguage::Java, &["a", "b"], "");
     assert!(rule.body().contains("kinds = [\"a\", \"b\"]"));
 }
+
+#[test]
+fn the_global_exclude_list_matches_unix_and_windows_paths_and_leaves_rule_excludes_alone() {
+    let set = resolve(
+        "version = 1\n[exclude]\npaths = [\"**/*.test.ts\", \"tests/**\", \"components/ui/**\"]\n\
+         [select]\ninclude = [\"java.method-length\"]\n[rules.java.method-length]\nexclude-paths = [\"gen/**\"]\n",
+    );
+    assert_eq!(set.problems(), Vec::<String>::new());
+    let global = set.global_excludes();
+    for path in ["a.test.ts", "src/a.test.ts", "tests/x/y.ts", "components/ui/button.tsx", "src\\a.test.ts", "tests\\x\\y.ts"] {
+        assert!(global.excludes(path), "{path}");
+    }
+    for path in ["src/a.ts", "test/x.ts", "gen/A.java"] {
+        assert!(!global.excludes(path), "{path}");
+    }
+    assert_eq!(set.exclude_paths().len(), 1);
+}
+
+#[test]
+fn a_global_exclude_list_with_a_bad_shape_or_glob_names_file_table_and_key() {
+    let set = resolve("version = 1\n[exclude]\npaths = [\"{a\"]\nother = 1\n");
+    assert_eq!(
+        set.problems(),
+        [
+            "ward-rules.toml: [exclude] other: unknown key; expected \"paths\"",
+            "ward-rules.toml: [exclude] paths: invalid glob \"{a\"",
+        ]
+    );
+    let set = resolve("version = 1\n[exclude]\npaths = \"tests/**\"\n");
+    assert_eq!(set.problems(), ["ward-rules.toml: [exclude] paths: expected a list of glob strings, got \"tests/**\""]);
+}

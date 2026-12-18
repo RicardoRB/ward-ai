@@ -133842,6 +133842,18 @@
         }
       }
     },
+    "exclude": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "rules": {
       "type": "object",
       "additionalProperties": false,

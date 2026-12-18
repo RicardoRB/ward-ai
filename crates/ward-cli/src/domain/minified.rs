@@ -37,6 +37,9 @@ pub const MINIFIED: &str = "minified";
 /// The reason a file under a vendored folder gets in the reports (#973).
 pub const VENDORED: &str = "vendored";
 
+/// The reason a file in the project's `[exclude] paths` list gets in the reports (#1219).
+pub const EXCLUDED: &str = "excluded";
+
 /// The folders that hold code copied from elsewhere, which nobody in the project maintains.
 const VENDORED_FOLDERS: [&str; 2] = ["vendor", "third_party"];
 

@@ -2,6 +2,7 @@
 //! is collected, so one run reports them all; with any problem no rule is returned.
 use super::config_file::show_option;
 use super::config_file::{RuleConfigFile, RuleTable};
+use super::global_exclude::GlobalExcludes;
 use super::problems::Problems;
 use super::selector::selected;
 use super::{RuleConflict, RuleSet};
@@ -56,12 +57,14 @@ impl Resolver<'_> {
         for table in file.rules() {
             self.tune(table, &ids);
         }
+        let global = GlobalExcludes::compile(file.exclude_paths(), &mut self.problems);
         if self.problems.is_empty() {
             return RuleSet::new(
                 std::mem::take(&mut self.configured),
                 std::mem::take(&mut self.excludes),
                 Vec::new(),
-            );
+            )
+            .with_global_excludes(global);
         }
         log::debug!(
             "event=rule-config problems={}",

@@ -88,6 +88,27 @@ preceded by a check of that field (an early return or throw, `requireNonNull`, o
 call, inside the same lambda or method); a helper that is not private, is overloaded or referenced
 as a method reference, or has one call without the check keeps the finding.
 
+## Excluded paths
+
+A top-level `[exclude]` table lists globs, relative to the project root, of files that no rule looks at
+and that `ward format` and the `ward-format` gate leave alone:
+
+```toml
+version = 1
+
+[exclude]
+paths = ["**/*.test.ts", "tests/**", "components/ui/**"]
+```
+
+The files are left out before they are parsed. `ward check` counts them with the reason `excluded`
+in the summary of the `ward` gate and in `skippedFiles` of the JSON report, as it does vendored files. A
+file that `--path` names is still analysed. `ward format` reads the same rules file as the `ward` gate (the `rules-file` of the `ward` check, else `ward-rules.toml`).
+
+Precedence: the global list is applied first, so a file in it reaches no rule, and a rule cannot
+bring it back. A rule's own `exclude-paths` is applied on top, for that rule only. A glob that does not
+compile, or a list that is not a list of strings, is a configuration problem that names the key.
+Patterns match `/` and `\` separators alike, so the same list works on Windows.
+
 ## Rule tables
 
 A rule table is named `[rules.<language>.<rule-name>]`, such as `[rules.java.method-length]`, which

@@ -171,15 +171,15 @@ impl AnalysisGate {
     /// unanalysed code is never a pass, even outside the edited files.
     /// The units without the minified scripts and the vendored files, which are left out before
     /// parsing; a file that `--path` names, or that an agent edited, is analysed all the same.
-    fn without_skipped(&self, units: Vec<SourceUnit>) -> (Vec<SourceUnit>, Vec<SkippedFile>) {
+    fn without_skipped(&self, units: Vec<SourceUnit>, set: &RuleSet) -> (Vec<SourceUnit>, Vec<SkippedFile>) {
         let (mut kept, mut skipped) = (Vec::new(), Vec::new());
         for unit in units {
-            match self.skip_reason(&unit) {
+            match self.skip_reason(&unit, set) {
                 Some(reason) => skipped.push(SkippedFile::new(unit.path(), reason)),
                 None => kept.push(unit),
             }
         }
-        for reason in [minified::MINIFIED, minified::VENDORED] {
+        for reason in [minified::MINIFIED, minified::VENDORED, minified::EXCLUDED] {
             let files = skipped.iter().filter(|file| file.reason == reason).count();
             if files > 0 {
                 log::info!("event=source-skipped reason={reason} files={files}");
@@ -188,9 +188,12 @@ impl AnalysisGate {
         (kept, skipped)
     }
 
-    fn skip_reason(&self, unit: &SourceUnit) -> Option<&'static str> {
+    fn skip_reason(&self, unit: &SourceUnit, set: &RuleSet) -> Option<&'static str> {
         if self.named(unit.path()) {
             return None;
+        }
+        if set.global_excludes().excludes(unit.path()) {
+            return Some(minified::EXCLUDED);
         }
         let name = unit.path().rsplit('/').next().unwrap_or_default();
         if is_script(unit.language()) && (minified::minified_name(name) || minified::minified_text(unit.text())) {
@@ -284,7 +287,7 @@ impl QualityGate for AnalysisGate {
         });
         match files {
             Ok((found, manifests)) => {
-                let (units, mut skipped) = self.without_skipped(found.units);
+                let (units, mut skipped) = self.without_skipped(found.units, &set);
                 let (units, oversized, unanalysed) = self.without_oversized(units, found.too_large);
                 skipped.extend(oversized);
                 let (run, counts) = self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed));
@@ -567,11 +570,18 @@ mod tests {
     }
 
     fn skipped_of(focus: &[&str], units: &[(&str, AnalysisLanguage, String)]) -> (Vec<String>, Vec<SkippedFile>) {
+        skipped_with("", focus, units)
+    }
+
+    /// As `skipped_of`, with the rule file `config` choosing the global `[exclude] paths` list.
+    fn skipped_with(config: &str, focus: &[&str], units: &[(&str, AnalysisLanguage, String)]) -> (Vec<String>, Vec<SkippedFile>) {
+        let set = RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", &format!("version = 1\n{config}")), &[], 0, &[]);
+        assert_eq!(set.problems(), Vec::<String>::new());
         let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
         let focus: Vec<String> = focus.iter().map(|path| (*path).to_owned()).collect();
         let gate = AnalysisGate::new("ward", settings(&[], &[]), &focus, toolkit(&[]), files);
         let units = units.iter().map(|(path, language, text)| SourceUnit::new(*path, *language, text.as_str()).expect("unit")).collect();
-        let (kept, skipped) = gate.without_skipped(units);
+        let (kept, skipped) = gate.without_skipped(units, &set);
         (kept.iter().map(|unit| unit.path().to_owned()).collect(), skipped)
     }
 
@@ -652,6 +662,20 @@ mod tests {
         assert_eq!(skipped, [SkippedFile::new("vendor/lib.py", "vendored"), SkippedFile::new("a/third_party/b.ts", "vendored")]);
         let (kept, skipped) = skipped_of(&["vendor/lib.py"], &units[..1]);
         assert_eq!((kept, skipped), (vec!["vendor/lib.py".to_owned()], Vec::new()));
+    }
+
+    #[test]
+    fn files_of_the_global_exclude_list_are_left_out_before_analysis_and_counted_as_excluded() {
+        let source = |path: &'static str| (path, AnalysisLanguage::TypeScript, "export const a = 1;\n".to_owned());
+        let units = [source("src/a.test.ts"), source("tests/deep/b.ts"), source("src/a.ts")];
+        let config = "[exclude]\npaths = [\"**/*.test.ts\", \"tests/**\"]\n";
+        let (kept, skipped) = skipped_with(config, &[], &units);
+        assert_eq!(kept, ["src/a.ts"]);
+        let excluded = |path: &str| SkippedFile::new(path, "excluded");
+        assert_eq!(skipped, [excluded("src/a.test.ts"), excluded("tests/deep/b.ts")]);
+        let counts = FileCounts { analysed: 1, from_cache: 0 };
+        assert_eq!(counts.describe(&skipped), "1 file(s) analysed, 0 read from the cache, 2 skipped (2 excluded)");
+        assert_eq!(skipped_with(config, &["src/a.test.ts"], &units[..1]).1, Vec::new());
     }
 
     #[test]

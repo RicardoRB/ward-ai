@@ -102,6 +102,7 @@ fn why_skipped(skipped: &[SkippedFile]) -> String {
     let reasons = [
         (count(crate::domain::minified::MINIFIED), "minified"),
         (count(crate::domain::minified::VENDORED), "vendored"),
+        (count(crate::domain::minified::EXCLUDED), "excluded"),
         (count(crate::domain::oversize::TOO_LARGE), "over the size limit"),
     ];
     reasons.iter().filter(|(count, _)| *count > 0).map(|(count, what)| format!("{count} {what}")).collect::<Vec<_>>().join(", ")

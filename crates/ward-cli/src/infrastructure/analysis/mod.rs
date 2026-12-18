@@ -64,7 +64,7 @@ pub use rust_dependencies::RustDependencyAdapters;
 pub use prompt_scans::NativePromptScans;
 pub use bundled_languages::bundled_toolkit;
 pub use rule_catalog::bundled_catalog;
-pub use rule_files::FileSystemRuleConfigurations;
+pub use rule_files::{FileSystemRuleConfigurations, RuleFileFormatExclusions};
 pub use rule_selection_file::FileRuleSelection;
 pub use sources::FileSystemSourceUnits;
 pub use unavailable::UnavailableNativeGates;
