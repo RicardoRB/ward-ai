@@ -164,6 +164,8 @@ enabled = true
 uses = "vulnerabilities"
 profiles = ["ci"]
 minimum-severity = "high"
+# Ward's own code takes no project suppressions (AGENTS.md, #1216).
+honor-suppressions = false
 
 # Needs the registries from the network, so it stays out of pre-push. The age is the documented default (2 days).
 [checks.dependency-trust]
