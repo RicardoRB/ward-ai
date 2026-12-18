@@ -1051,12 +1051,6 @@ name = "immutable"
 errorprone = ["Immutable"]
 
 [[rule]]
-name = "immutable-annotation-checker"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ImmutableAnnotationChecker"]
-
-[[rule]]
 name = "immutable-set-for-contains"
 presets = ["strict"]
 category = "style"
@@ -1685,12 +1679,6 @@ name = "mock-illegal-throws"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["MockIllegalThrows"]
-
-[[rule]]
-name = "mock-not-used-in-production"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["MockNotUsedInProduction"]
 
 [[rule]]
 name = "mockito-do-setup"

@@ -80,3 +80,9 @@ rules = [
   "OBL_UNSATISFIED_OBLIGATION",
   "OBL_UNSATISFIED_OBLIGATION_EXCEPTION_EDGE",
 ]
+
+[[group]]
+reason = "CD_CIRCULAR_DEPENDENCY reports two classes that refer to each other, which ordinary Java does constantly; the page names no threshold, and the cycles worth reporting are the ones between packages or slices, which ward:architecture/cycles already reports where the project configures its slices"
+rules = [
+  "CD_CIRCULAR_DEPENDENCY",
+]

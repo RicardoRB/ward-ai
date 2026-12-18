@@ -154,6 +154,7 @@ pub mod result_checks;
 pub mod serialization;
 pub mod shape;
 pub mod shared_variable;
+pub mod symbol_calls;
 pub mod symbol_facts;
 pub mod symbol_members;
 pub mod symbol_throws;

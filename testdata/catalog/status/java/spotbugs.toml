@@ -39,7 +39,6 @@ caa-covariant-array-element-store = "implemented"
 caa-covariant-array-field = "implemented"
 caa-covariant-array-local = "implemented"
 caa-covariant-array-return = "implemented"
-cd-circular-dependency = { status = "planned", issue = "#1231" }
 ci-confused-inheritance = "implemented"
 cn-idiom = "implemented"
 cn-idiom-no-super-call = "implemented"
