@@ -5,11 +5,13 @@
 //! the facts empty, so the rules that need them report nothing, and the run says why.
 mod asm;
 mod borrows;
+mod code;
 mod expression_types;
 mod gate;
 mod imports;
 mod layout;
 mod queries;
+mod stored;
 mod surface;
 mod typed;
 mod uninhabited;
@@ -23,8 +25,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use surface::Surfaces;
+use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
-use ward_analysis_api::domain::port::{FileWork, ProjectContext, TypeFacts, WorkLimit, phase};
+use ward_analysis_api::domain::port::{AnalysisCache, FileWork, ProjectContext, TypeFacts, WorkLimit, phase};
 use ward_analysis_api::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
 
 /// The version of the analyzer crates that work the facts out, which is part of the key of a result.
@@ -52,6 +55,8 @@ struct Project {
     answers: Mutex<Recent>,
     hidden: Mutex<BTreeMap<String, Arc<BTreeSet<String>>>>,
     surfaces: OnceLock<Surfaces>,
+    cache: Option<Arc<dyn AnalysisCache>>,
+    code: OnceLock<String>,
 }
 
 /// The facts of one part of a file, by span key.
@@ -92,6 +97,15 @@ impl Recent {
 enum Part {
     Resolution,
     Typed,
+}
+
+impl Part {
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Resolution => "resolution",
+            Self::Typed => "typed",
+        }
+    }
 }
 
 /// The loaded database. Each thread asks its questions of a handle of its own, taken under the
@@ -151,27 +165,67 @@ impl Project {
             .as_ref()
     }
 
-    /// The facts of one part of the file at `path`, worked out the first time they are asked.
+    /// The facts of one part of the file at `path`: those of this run, else those the cache keeps
+    /// for the same inputs, else worked out (which loads the analyzer) and kept for the next run.
     fn answers(&self, path: &str, part: Part) -> Option<Answer> {
-        let session = self.session()?;
         let key = (path.to_owned(), part);
         if let Some(answer) = self.answers.lock().unwrap_or_else(PoisonError::into_inner).get(&key) {
             return Some(answer);
         }
         let unit = &self.units[*self.positions.get(path)?];
+        let stored = self.cache.as_ref().map(|cache| (cache, self.stored_key(unit, part)));
+        let answer = match stored.as_ref().and_then(|(cache, stored_key)| stored::decode(&cache.read(stored_key)?)) {
+            Some(answer) => {
+                log::debug!("event=rust_facts_cache outcome=hit path={path} part={}", part.name());
+                Arc::new(answer)
+            }
+            None => {
+                log::debug!("event=rust_facts_cache outcome=miss path={path} part={}", part.name());
+                let answer = Arc::new(self.worked_out(unit, part)?);
+                if let Some((cache, stored_key)) = &stored
+                    && let Some(text) = stored::encode(&answer)
+                {
+                    cache.write(stored_key, &text);
+                }
+                answer
+            }
+        };
+        self.answers.lock().unwrap_or_else(PoisonError::into_inner).insert(key, Arc::clone(&answer));
+        Some(answer)
+    }
+
+    /// The facts of one part of `unit` from the analyzer.
+    fn worked_out(&self, unit: &SourceUnit, part: Part) -> Option<BTreeMap<String, SpanFacts>> {
+        let path = unit.path();
+        let session = self.session()?;
         let started = std::time::Instant::now();
         let db = session.db.lock().unwrap_or_else(PoisonError::into_inner).clone();
         let answer = match part {
             Part::Resolution => {
                 let context = queries::Context { db: &db, files: &session.files, surfaces: self.surfaces(), hidden: &self.hidden };
-                queries::answer(&context, path, unit.text())?
+                queries::answer(&context, path, unit.text())
             }
-            Part::Typed => typed::answer(&db, &session.files, path, unit.text(), &|name| self.surfaces().spelling(name).any(|other| other != path), gate::msrv::of_file(&self.manifests, path))?,
+            Part::Typed => typed::answer(&db, &session.files, path, unit.text(), &|name| self.surfaces().spelling(name).any(|other| other != path), gate::msrv::of_file(&self.manifests, path)),
         };
-        let answer = Arc::new(answer);
-        log::debug!("event=rust_facts_answered path={path} part={} elapsed_ms={}", if part == Part::Typed { "typed" } else { "resolution" }, started.elapsed().as_millis());
-        self.answers.lock().unwrap_or_else(PoisonError::into_inner).insert(key, Arc::clone(&answer));
-        Some(answer)
+        log::debug!("event=rust_facts_answered path={path} part={} elapsed_ms={}", part.name(), started.elapsed().as_millis());
+        // A file outside every crate of the loaded project has no facts, and that is kept too.
+        Some(answer.unwrap_or_default())
+    }
+
+    /// The key the facts of one part of `unit` are kept under: the facts' code, the toolchain, the
+    /// file, and what it reads of the other files. The rules of the run are not in it.
+    fn stored_key(&self, unit: &SourceUnit, part: Part) -> String {
+        let code = self.code.get_or_init(code::version);
+        let surfaces = self.surfaces();
+        let parts = ["rust-facts", code, &self.toolchain_key(), unit.path(), unit.text(), &surfaces.of(unit.path()), surfaces.global(), part.name()];
+        let mut framed = String::new();
+        for part in parts {
+            framed.push_str(&part.chars().count().to_string());
+            framed.push(':');
+            framed.push_str(part);
+            framed.push(';');
+        }
+        sha256(&framed)
     }
 
     /// What the facts of the standard library depend on: the sysroot, the size and time of the
@@ -255,6 +309,8 @@ impl TypeFacts for CompilerFacts {
             answers: Mutex::new(Recent::default()),
             hidden: Mutex::new(BTreeMap::new()),
             surfaces: OnceLock::new(),
+            cache: project.cache.clone(),
+            code: OnceLock::new(),
         };
         Some(Arc::new(Self { project: Some(Arc::new(project)), library: self.library }))
     }
@@ -271,6 +327,19 @@ impl TypeFacts for CompilerFacts {
             log::debug!("event=rust_facts_prefetch_session_done loaded={loaded}");
         });
         drop(session);
+    }
+
+    /// Loads the analyzer beside the run only when a missed unit has no facts of its own in the
+    /// cache: a run whose rules changed but whose files did not reads the facts it kept.
+    fn prefetch_missed(&self, missed: &[&SourceUnit]) {
+        let Some(project) = &self.project else { return };
+        let Some(cache) = &project.cache else { return self.prefetch() };
+        let kept = |unit: &&SourceUnit| [Part::Resolution, Part::Typed].iter().any(|part| cache.contains(&project.stored_key(unit, *part)));
+        let lacking = missed.iter().filter(|unit| !kept(unit)).count();
+        log::debug!("event=rust_facts_prefetch_decided missed={} lacking_facts={lacking}", missed.len());
+        if lacking > 0 {
+            self.prefetch();
+        }
     }
 
     /// What every file reads of the declarations of the others: a digest of all of them, which a

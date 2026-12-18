@@ -352,12 +352,16 @@ fn facts_digest(unit: &SourceUnit, support: &Support, rules: &[RuleDefinition]) 
 /// them to start the work every file shares, so it runs beside the rest of the run and not in the
 /// worker of the first file that needs it. A run that is all cache hits starts nothing.
 fn prefetch_facts(keys: &BTreeMap<&str, String>, cache: &dyn AnalysisCache, support: &Support, rules: &[RuleDefinition], units: &[SourceUnit]) {
-    let Some(missed) = units.iter().find(|unit| !cache.contains(&keys[unit.path()])) else { return };
+    let missed: Vec<&SourceUnit> = units.iter().filter(|unit| !cache.contains(&keys[unit.path()])).collect();
+    let Some(first) = missed.first() else { return };
     let typed = |language| rules.iter().any(|rule| rule.capability() == RuleCapability::Types && rule.languages().contains(&language));
     let languages: std::collections::BTreeSet<_> = units.iter().map(SourceUnit::language).filter(|language| typed(*language)).collect();
-    log::debug!("event=facts_prefetch first_miss_language={:?} languages={}", missed.language(), languages.len());
-    for facts in languages.iter().filter_map(|language| support.get(language).and_then(FrontendSupport::type_facts)) {
-        facts.prefetch();
+    log::debug!("event=facts_prefetch first_miss_language={:?} missed={} languages={}", first.language(), missed.len(), languages.len());
+    for (language, facts) in languages.iter().filter_map(|language| support.get(language).and_then(FrontendSupport::type_facts).map(|facts| (*language, facts))) {
+        let own: Vec<&SourceUnit> = missed.iter().copied().filter(|unit| unit.language() == language).collect();
+        if !own.is_empty() {
+            facts.prefetch_missed(&own);
+        }
     }
 }
 

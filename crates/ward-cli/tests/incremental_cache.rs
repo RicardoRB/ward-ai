@@ -66,6 +66,12 @@ impl Project {
     /// The findings of `ward check`, with the project directory replaced, and how many files it
     /// analysed.
     fn check(&self) -> (Vec<String>, usize) {
+        let (findings, analysed, _) = self.run();
+        (findings, analysed)
+    }
+
+    /// [`Self::check`], and what the run logged (`--verbose`).
+    fn run(&self) -> (Vec<String>, usize, String) {
         let out: Output = Command::new(env!("CARGO_BIN_EXE_ward"))
             .args(["--verbose", "check", "--format", "json", "--max-findings", "0"])
             .current_dir(&self.0)
@@ -82,7 +88,7 @@ impl Project {
             .and_then(|rest| rest.split_whitespace().next())
             .and_then(|count| count.parse().ok())
             .unwrap_or_else(|| panic!("no cache-run event: {stderr}"));
-        (findings, analysed)
+        (findings, analysed, stderr)
     }
 }
 
@@ -613,6 +619,42 @@ fn rust_minimum_version_in_the_manifest_is_part_of_the_cache_key() {
         assert_eq!(found, cold, "{name}: warm and cold differ");
         assert_eq!(found.len(), count, "{name}: {found:?}");
     }
+}
+
+/// #1286: the compiler's facts of a file are kept apart from the rule results. A change of the
+/// rules reads them and does not load the analyzer; an edit of a file, of a declaration it reads
+/// or of the manifest computes the facts of the files it changes again.
+#[test]
+fn rust_rule_change_reuses_the_facts_and_a_fact_input_change_computes_them_again() {
+    let files = [("Cargo.toml", RUST_MANIFEST), ("src/main.rs", RUST_NAMES_MAIN), ("src/util.rs", RUST_NAMES_UTIL), ("src/user.rs", RUST_NAMES_USER)];
+    let warm = Project::new(&files);
+    let select = |rules: &str| configuration("**/*.rs", rules).iter().for_each(|(path, text)| warm.write(path, text));
+    select("rust.unused-imports\", \"rust.unnecessary-mut-passed");
+    let (_, _, first) = warm.run();
+    if first.contains("event=rust_facts_unavailable") {
+        return;
+    }
+    assert!(first.contains("event=rust_facts_loaded"), "a first run loads the analyzer: {first}");
+    select("rust.unused-imports\", \"rust.unnecessary-mut-passed\", \"rust.dead-code");
+    let (found, analysed, log) = warm.run();
+    assert!(analysed > 0, "the rules changed, so the results are computed again");
+    assert!(log.contains("event=rust_facts_cache outcome=hit"), "{log}");
+    for event in ["event=rust_facts_cache outcome=miss", "event=rust_facts_loaded", "event=rust_facts_prefetch_started"] {
+        assert!(!log.contains(event), "a rule change must not compute the facts again ({event}): {log}");
+    }
+    assert_eq!(found, warm.cold().check().0, "the rules on cached facts give the findings of a cold run");
+    let signature = RUST_NAMES_UTIL.replace("-> u8", "-> u16");
+    let edits = [("src/user.rs", RUST_NAMES_USER.replace("usize::from(*shared)", "usize::from(*shared) + 0")), ("src/util.rs", signature)];
+    for (path, text) in edits {
+        warm.write(path, &text);
+        let (found, _, log) = warm.run();
+        assert!(log.contains("event=rust_facts_cache outcome=miss") && log.contains("event=rust_facts_loaded"), "{path}: the facts of a changed file are computed again: {log}");
+        assert_eq!(found, warm.cold().check().0, "{path}: cached and fresh facts give the same findings");
+    }
+    warm.write("Cargo.toml", &format!("{RUST_MANIFEST}rust-version = \"1.70\"\n"));
+    let (found, _, log) = warm.run();
+    assert!(log.contains("event=rust_facts_cache outcome=miss"), "a manifest edit computes the facts again: {log}");
+    assert_eq!(found, warm.cold().check().0);
 }
 
 /// A file that another file includes with `include!` is part of the including file: what the
