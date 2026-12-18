@@ -20,5 +20,11 @@ class Counter {
     if (count < max == true) {
       count = 7;
     }
+    if (count == 1) {
+      count = 8;
+    }
+    if (count != 1L) {
+      count = 9;
+    }
   }
 }

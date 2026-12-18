@@ -185,6 +185,7 @@ pub fn if_literal(ignored: BTreeSet<String>) -> FindBoxed {
                 let written = text(literal);
                 !matches!(written.as_str(), "null" | "true" | "false")
                     && !ignored.contains(&written)
+                    && !ignored.contains(written.trim_end_matches(['l', 'L']))
             })
             .map(|literal| Hit::with(literal.span, text(literal)))
             .collect()
