@@ -2,6 +2,8 @@
 use super::typed::plain;
 use crate::domain::checks::call_match;
 use crate::domain::checks::compact_accessor::compact_constructor_accessor;
+use crate::domain::checks::long_conversion;
+use crate::domain::checks::method_override;
 use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck, TypedHitFind};
 use crate::domain::checks::equals_checks as equals;
 use crate::domain::checks::expression_checks as expr;
@@ -59,6 +61,14 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "parameter-string-comparison".to_owned(),
             spans(facts::string_comparison_need, facts::parameter_string_comparison),
+        ),
+        (
+            "varargs-override-mismatch".to_owned(),
+            spans(method_override::need, method_override::varargs_mismatch),
+        ),
+        (
+            "long-argument-conversion".to_owned(),
+            CheckFactory::new(long_argument_conversion),
         ),
         (
             "ignored-result".to_owned(),
@@ -131,5 +141,13 @@ fn casted_argument(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         body.required("message")?,
         expr::type_need(),
         expr::casted_argument(rule),
+    ))))
+}
+
+fn long_argument_conversion(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(
+        body.required("message")?,
+        long_conversion::long_need(),
+        long_conversion::long_widened_to(body.required("to")?),
     ))))
 }

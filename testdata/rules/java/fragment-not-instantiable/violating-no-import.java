@@ -1,0 +1,1 @@
+class HiddenFragment extends Fragment {}
