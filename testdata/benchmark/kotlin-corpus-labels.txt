@@ -948,24 +948,6 @@ ward:kotlin/new-line-at-end-of-file | ktor-samples/mongodb/src/main/kotlin/com/e
 ward:kotlin/new-line-at-end-of-file | ktor-samples/mvc-web/src/main/kotlin/com/example/exceptions/DbElementInsertException.kt:1 | tp | location: the file ends without a trailing newline; reported at line 1
 ward:kotlin/new-line-at-end-of-file | ktor-samples/opentelemetry/shared/src/main/kotlin/opentelemetry/ktor/example/utils.kt:1 | tp | location: the file ends without a trailing newline; reported at line 1
 ward:kotlin/new-line-at-end-of-file | ktor-samples/postgres/src/main/kotlin/com/example/service/ArticleService.kt:1 | tp | location: the file ends without a trailing newline; reported at line 1
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonMain/kotlin/okio/internal/Buffer.kt:488 | tp | the longArrayOf table of digit-count limits ends its last element with a comma before the closing paren
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:100 | tp | byteArrayOf(...) in the readInt test closes its element list with a trailing comma
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:119 | tp | byteArrayOf(...) for the readIntLe input ends with a trailing comma before the paren
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:165 | tp | byteArrayOf(...) for the readLong test data has a trailing comma after the last element
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:192 | tp | byteArrayOf(...) for the readLongLe input ends in a trailing comma
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:220 | tp | byteArrayOf(...) of the readShort test data closes with a trailing comma
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:338 | tp | byteArrayOf(...) holding the test bytes ends with a trailing comma after the last 0
-ward:kotlin/no-array-trailing-comma | okio/okio/src/commonTest/kotlin/okio/CommonBufferedSourceTest.kt:569 | tp | intArrayOf(...) of boundary points ends with `size - 1,` and a closing paren on the next line
-ward:kotlin/no-array-trailing-comma | okio/okio/src/hashFunctions/kotlin/okio/internal/Md5.kt:188 | tp | the Md5 shift table intArrayOf(...) has a trailing comma after its last row of numbers
-ward:kotlin/no-array-trailing-comma | okio/okio/src/hashFunctions/kotlin/okio/internal/Md5.kt:194 | tp | the Md5 constant table intArrayOf(...) ends with `485551,` and then the paren
-ward:kotlin/no-array-trailing-comma | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha256.kt:241 | tp | the Sha256 round-constant intArrayOf(...) ends with `641998,` before the paren
-ward:kotlin/no-array-trailing-comma | okio/okio/src/hashFunctions/kotlin/okio/internal/Sha512.kt:268 | tp | the Sha512 round-constant longArrayOf(...) ends with a trailing comma after the last 64-bit constant
-ward:kotlin/no-array-trailing-comma | okio/okio/src/jvmTest/kotlin/okio/BufferedSourceTest.kt:697 | tp | the JVM copy of the points table, intArrayOf(...) ends with `size - 1,` before the closing paren
-ward:kotlin/no-array-trailing-comma | okio/okio/src/jvmTest/kotlin/okio/internal/ResourceFileSystemTest.kt:141 | tp | arrayOf(...) of URLs passed to URLClassLoader ends with a trailing comma
-ward:kotlin/no-array-trailing-comma | okio/okio/src/jvmTest/kotlin/okio/internal/ResourceFileSystemTest.kt:188 | tp | arrayOf(...) of URLs for the second class loader closes with a trailing comma
-ward:kotlin/no-array-trailing-comma | okio/okio/src/jvmTest/kotlin/okio/internal/ResourceFileSystemTest.kt:235 | tp | arrayOf(...) of URLs in this resource-file-system test ends with a trailing comma
-ward:kotlin/no-array-trailing-comma | okio/okio/src/jvmTest/kotlin/okio/internal/ResourceFileSystemTest.kt:430 | tp | arrayOf(...) of URLs in this test has a trailing comma after the last URL
-ward:kotlin/no-array-trailing-comma | okio/okio/src/jvmTest/kotlin/okio/internal/ResourceFileSystemTest.kt:489 | tp | arrayOf(...) of URLs in this test has a trailing comma after the last URL
 ward:kotlin/no-clone | okio/okio/src/jvmMain/kotlin/okio/Buffer.kt:659 | tp | Buffer overrides clone() to expose copy() through Cloneable; the class does declare clone, which is what the rule reports
 ward:kotlin/no-consecutive-comments | kotlinx-serialization/core/commonMain/src/kotlinx/serialization/internal/PrimitiveArraysSerializers.kt:68 | tp | an EOL comment sits directly above a KDoc with no blank line between them
 ward:kotlin/no-consecutive-comments | ktor-samples/chat/src/backendMain/kotlin/ChatApplication.kt:58 | tp | an EOL comment starts right after the closing line of a KDoc without a blank line

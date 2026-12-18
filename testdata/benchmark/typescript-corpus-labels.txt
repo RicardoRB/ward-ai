@@ -1085,26 +1085,6 @@ ward:typescript/new-cap | zod/packages/zod/src/v4/classic/tests/cyclic-data.test
 ward:typescript/new-cap | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:764 | tp | Node is a test-local factory called without new
 ward:typescript/new-cap | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:950 | tp | Node is a test-local factory called inside z.lazy
 ward:typescript/no-array-index-key | zod/packages/docs/components/inline-code-title.tsx:8 | tp | the map index i is used as key of <code> and <Fragment>; the parts alternate by position, but the rule claim holds
-ward:typescript/no-array-trailing-comma | hono/adapters/lambda-edge/test/index.test.ts:155 | tp | nested header array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/adapters/lambda-edge/test/index.test.ts:359 | tp | nested via array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/compose.test.ts:277 | tp | middleware array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/jsx/dom/render.ts:914 | tp | updateMap tuple ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/jsx/streaming.test.tsx:405 | tp | expected chunks array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/router/common.case.test.ts:1315 | tp | routes tuple array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/utils/cookie.test.ts:186 | tp | secret byte array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | hono/src/utils/url.test.ts:129 | tp | it.each case array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v3/helpers/parseUtil.ts:78 | tp | errorMaps array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v3/tests/discriminated-unions.test.ts:18 | tp | discriminatedUnion options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v3/tests/discriminated-unions.test.ts:9 | tp | discriminatedUnion options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v3/tests/string.test.ts:42 | tp | validEmails array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/cyclic-data.test.ts:83 | tp | tuple case entry array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/discriminated-unions.test.ts:478 | tp | discriminatedUnion options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/discriminated-unions.test.ts:918 | tp | discriminatedUnion options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/error-utils.test.ts:624 | tp | nested errors array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/from-json-schema.test.ts:1414 | tp | nested array in safeParse ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/lazy.test.ts:114 | tp | union options array ends with a trailing comma (confirmed on the syntax tree)
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/classic/tests/tuple.test.ts:256 | tp | the toEqual([...]) array on this line ends with a trailing comma; the other two arrays on the line have none
-ward:typescript/no-array-trailing-comma | zod/packages/zod/src/v4/core/tests/locales/tg.test.ts:67 | tp | locale test array ends with a trailing comma (confirmed on the syntax tree)
 ward:typescript/no-async-promise-executor | hono/src/helper/ssg/ssg.ts:224 | tp | Promise executor is async; a throw before the first await would not reject the promise, and the eslint-disable comment shows it is known
 ward:typescript/no-async-promise-executor | hono/src/helper/ssg/ssg.ts:254 | tp | Promise executor is async, same shape with an eslint-disable comment above it
 ward:typescript/no-banned-types | hono/src/compose.test.ts:574 | tp | the cast annotates the then property as Function just to test it is present; the bare Function type accepts any callable, so a call signature states more.
