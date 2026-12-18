@@ -182,13 +182,13 @@ use-array-some = "implemented"
 use-at-index = "implemented"
 use-better-dom-traversing = "implemented"
 use-button-type = "implemented"
-use-component-export-only-modules = { status = "planned", issue = "#1231" }
+use-component-export-only-modules = "implemented"
 use-consistent-array-type = "implemented"
 use-consistent-builtin-instantiation = "implemented"
 use-consistent-curly-braces = "implemented"
 use-consistent-member-accessibility = "implemented"
 use-consistent-test-it = "implemented"
-use-control-label = { status = "planned", issue = "#1231" }
+use-control-label = "implemented"
 use-date-now = "implemented"
 use-disposables = { status = "planned", issue = "#1230" }
 use-dom-node-text-content = "implemented"

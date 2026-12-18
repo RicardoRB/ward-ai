@@ -444,8 +444,6 @@ biome = ["useCollapsedIf", "useCollapsedElseIf"]
 
 [[rule]]
 name = "no-loop-func"
-presets = ["strict"]
-category = "style"
 eslint = ["no-loop-func"]
 biome = ["noLoopFunc"]
 

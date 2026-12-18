@@ -1,6 +1,7 @@
 //! The checks of TypeScript and JavaScript rules, one module per family.
 pub mod angular;
 pub mod angular_order;
+pub mod component_exports;
 pub mod aria;
 pub mod braces;
 pub mod classes;

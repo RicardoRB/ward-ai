@@ -1898,3 +1898,5 @@ ward:javascript/vars-on-top | express/examples/web-service/index.js:59 | tp | a 
 ward:javascript/vars-on-top | express/lib/response.js:757 | tp | a var declared after an executable statement of its scope
 ward:javascript/vars-on-top | express/lib/utils.js:231 | tp | a var declared after an executable statement of its scope
 ward:javascript/vars-on-top | express/test/res.sendFile.js:295 | tp | a var declared after an executable statement of its scope
+ward:javascript/no-loop-func | fastify/lib/reply.js:932 | tp | a function declared in a loop reads handled, which the loop decrements
+ward:javascript/no-loop-func | fastify/lib/server.js:176 | tp | a callback in a loop increments bound, a counter shared with the loop

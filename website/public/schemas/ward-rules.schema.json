@@ -45780,6 +45780,25 @@
         }
       }
     },
+    "ward:javascript/no-loop-func": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/no-loss-of-precision": {
       "type": "object",
       "additionalProperties": false,
@@ -50501,6 +50520,34 @@
         }
       }
     },
+    "ward:javascript/use-component-export-only-modules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allow-constant-export": {
+          "type": "boolean"
+        },
+        "allow-export-names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/use-consistent-builtin-instantiation": {
       "type": "object",
       "additionalProperties": false,
@@ -50540,6 +50587,25 @@
       }
     },
     "ward:javascript/use-consistent-test-it": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/use-control-label": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -116514,6 +116580,25 @@
         }
       }
     },
+    "ward:typescript/no-loop-func": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-loss-of-precision": {
       "type": "object",
       "additionalProperties": false,
@@ -122678,6 +122763,34 @@
         }
       }
     },
+    "ward:typescript/use-component-export-only-modules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allow-constant-export": {
+          "type": "boolean"
+        },
+        "allow-export-names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/use-component-selector": {
       "type": "object",
       "additionalProperties": false,
@@ -122793,6 +122906,25 @@
       }
     },
     "ward:typescript/use-consistent-test-it": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/use-control-label": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -127066,6 +127198,7 @@
               "javascript.no-labels",
               "javascript.no-leaked-render",
               "javascript.no-lonely-if",
+              "javascript.no-loop-func",
               "javascript.no-loss-of-precision",
               "javascript.no-meaningless-void-operator",
               "javascript.no-misleading-character-class",
@@ -127303,9 +127436,11 @@
               "javascript.use-at-index",
               "javascript.use-better-dom-traversing",
               "javascript.use-button-type",
+              "javascript.use-component-export-only-modules",
               "javascript.use-consistent-builtin-instantiation",
               "javascript.use-consistent-curly-braces",
               "javascript.use-consistent-test-it",
+              "javascript.use-control-label",
               "javascript.use-date-now",
               "javascript.use-default-switch-clause-last",
               "javascript.use-dom-node-text-content",
@@ -130662,6 +130797,7 @@
               "typescript.no-leaked-render",
               "typescript.no-lifecycle-call",
               "typescript.no-lonely-if",
+              "typescript.no-loop-func",
               "typescript.no-loss-of-precision",
               "typescript.no-meaningless-void-operator",
               "typescript.no-misleading-character-class",
@@ -130968,6 +131104,7 @@
               "typescript.use-at-index",
               "typescript.use-better-dom-traversing",
               "typescript.use-button-type",
+              "typescript.use-component-export-only-modules",
               "typescript.use-component-selector",
               "typescript.use-component-view-encapsulation",
               "typescript.use-consistent-array-type",
@@ -130975,6 +131112,7 @@
               "typescript.use-consistent-curly-braces",
               "typescript.use-consistent-member-accessibility",
               "typescript.use-consistent-test-it",
+              "typescript.use-control-label",
               "typescript.use-date-now",
               "typescript.use-default-switch-clause-last",
               "typescript.use-dom-node-text-content",
@@ -133400,6 +133538,7 @@
               "javascript.no-labels",
               "javascript.no-leaked-render",
               "javascript.no-lonely-if",
+              "javascript.no-loop-func",
               "javascript.no-loss-of-precision",
               "javascript.no-meaningless-void-operator",
               "javascript.no-misleading-character-class",
@@ -133637,9 +133776,11 @@
               "javascript.use-at-index",
               "javascript.use-better-dom-traversing",
               "javascript.use-button-type",
+              "javascript.use-component-export-only-modules",
               "javascript.use-consistent-builtin-instantiation",
               "javascript.use-consistent-curly-braces",
               "javascript.use-consistent-test-it",
+              "javascript.use-control-label",
               "javascript.use-date-now",
               "javascript.use-default-switch-clause-last",
               "javascript.use-dom-node-text-content",
@@ -136996,6 +137137,7 @@
               "typescript.no-leaked-render",
               "typescript.no-lifecycle-call",
               "typescript.no-lonely-if",
+              "typescript.no-loop-func",
               "typescript.no-loss-of-precision",
               "typescript.no-meaningless-void-operator",
               "typescript.no-misleading-character-class",
@@ -137302,6 +137444,7 @@
               "typescript.use-at-index",
               "typescript.use-better-dom-traversing",
               "typescript.use-button-type",
+              "typescript.use-component-export-only-modules",
               "typescript.use-component-selector",
               "typescript.use-component-view-encapsulation",
               "typescript.use-consistent-array-type",
@@ -137309,6 +137452,7 @@
               "typescript.use-consistent-curly-braces",
               "typescript.use-consistent-member-accessibility",
               "typescript.use-consistent-test-it",
+              "typescript.use-control-label",
               "typescript.use-date-now",
               "typescript.use-default-switch-clause-last",
               "typescript.use-dom-node-text-content",
@@ -144472,6 +144616,9 @@
             "no-lonely-if": {
               "$ref": "#/$defs/ward:javascript~1no-lonely-if"
             },
+            "no-loop-func": {
+              "$ref": "#/$defs/ward:javascript~1no-loop-func"
+            },
             "no-loss-of-precision": {
               "$ref": "#/$defs/ward:javascript~1no-loss-of-precision"
             },
@@ -145183,6 +145330,9 @@
             "use-button-type": {
               "$ref": "#/$defs/ward:javascript~1use-button-type"
             },
+            "use-component-export-only-modules": {
+              "$ref": "#/$defs/ward:javascript~1use-component-export-only-modules"
+            },
             "use-consistent-builtin-instantiation": {
               "$ref": "#/$defs/ward:javascript~1use-consistent-builtin-instantiation"
             },
@@ -145191,6 +145341,9 @@
             },
             "use-consistent-test-it": {
               "$ref": "#/$defs/ward:javascript~1use-consistent-test-it"
+            },
+            "use-control-label": {
+              "$ref": "#/$defs/ward:javascript~1use-control-label"
             },
             "use-date-now": {
               "$ref": "#/$defs/ward:javascript~1use-date-now"
@@ -155302,6 +155455,9 @@
             "no-lonely-if": {
               "$ref": "#/$defs/ward:typescript~1no-lonely-if"
             },
+            "no-loop-func": {
+              "$ref": "#/$defs/ward:typescript~1no-loop-func"
+            },
             "no-loss-of-precision": {
               "$ref": "#/$defs/ward:typescript~1no-loss-of-precision"
             },
@@ -156220,6 +156376,9 @@
             "use-button-type": {
               "$ref": "#/$defs/ward:typescript~1use-button-type"
             },
+            "use-component-export-only-modules": {
+              "$ref": "#/$defs/ward:typescript~1use-component-export-only-modules"
+            },
             "use-component-selector": {
               "$ref": "#/$defs/ward:typescript~1use-component-selector"
             },
@@ -156240,6 +156399,9 @@
             },
             "use-consistent-test-it": {
               "$ref": "#/$defs/ward:typescript~1use-consistent-test-it"
+            },
+            "use-control-label": {
+              "$ref": "#/$defs/ward:typescript~1use-control-label"
             },
             "use-date-now": {
               "$ref": "#/$defs/ward:typescript~1use-date-now"

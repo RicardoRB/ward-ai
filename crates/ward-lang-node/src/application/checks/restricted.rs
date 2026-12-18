@@ -1,5 +1,6 @@
 //! The factories of the checks of what a project lists in its own configuration.
 
+use crate::domain::checks::component_exports::ComponentExportsCheck;
 use crate::domain::checks::layout::SpanCheck;
 use crate::domain::checks::react_native;
 use crate::domain::checks::restricted::{
@@ -83,12 +84,23 @@ fn restricted_properties(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(RestrictedPropertiesCheck::new(properties, body.required("message")?))))
 }
 
+fn component_exports(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(ComponentExportsCheck {
+        allow_constant_export: body.boolean_or("allow-constant-export", false)?,
+        allow_export_names: body.optional_strings("allow-export-names")?,
+        mixed_message: body.required("message")?,
+        local_message: body.required("local-message")?,
+        unexported_message: body.required("unexported-message")?,
+    })))
+}
+
 /// The checks of this family by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("node-restricted-imports".to_owned(), CheckFactory::new(restricted_imports)),
         ("node-restricted-elements".to_owned(), CheckFactory::new(restricted_elements)),
         ("node-restricted-properties".to_owned(), CheckFactory::new(restricted_properties)),
+        ("node-component-exports".to_owned(), CheckFactory::new(component_exports)),
         (
             "node-react-native-platform-components".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
