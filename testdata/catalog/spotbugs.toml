@@ -599,6 +599,7 @@ spotbugs = ["EC_UNRELATED_INTERFACES"]
 name = "ec-unrelated-types"
 ids = { java = "ward:java/equals-on-unrelated-types" }
 spotbugs = ["EC_UNRELATED_TYPES"]
+errorprone = ["EqualsIncompatibleType"]
 
 [[rule]]
 name = "ec-unrelated-types-using-pointer-equality"
@@ -852,6 +853,7 @@ spotbugs = ["ICAST_IDIV_CAST_TO_DOUBLE"]
 name = "icast-integer-multiply-cast-to-long"
 category = "style"
 spotbugs = ["ICAST_INTEGER_MULTIPLY_CAST_TO_LONG"]
+errorprone = ["IntLongMath"]
 
 [[rule]]
 name = "icast-int-2-long-as-instant"

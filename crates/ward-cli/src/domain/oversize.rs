@@ -44,10 +44,11 @@ pub const SYNTAX_BUDGET: SyntaxBudget = SyntaxBudget { measured_from_bytes: 64 *
 /// The reason a file over [`SYNTAX_BUDGET`] gets in the reports.
 pub const TOO_COMPLEX: &str = "too-complex";
 
-/// What the report says of a file over the work limit: its node count and the limit, no source text.
+/// What the report says of a file over the work limit: the limit it went over, no source text. The
+/// parse that measures stops at the limit (#1250), so the file's own node count is not known.
 #[must_use]
-pub fn describe_nodes(nodes: u64, limit: u64) -> String {
-    format!("{nodes} syntax nodes, over the limit of {limit} nodes")
+pub fn describe_nodes(limit: u64) -> String {
+    format!("over the limit of {limit} syntax nodes")
 }
 
 /// The reason a file over [`MAX_FILE_BYTES`] gets in the reports.
@@ -65,7 +66,7 @@ mod tests {
 
     #[test]
     fn the_work_description_names_the_nodes_and_the_limit() {
-        assert_eq!(describe_nodes(2_500_000, 1_000_000), "2500000 syntax nodes, over the limit of 1000000 nodes");
+        assert_eq!(describe_nodes(1_000_000), "over the limit of 1000000 syntax nodes");
     }
 
     #[test]

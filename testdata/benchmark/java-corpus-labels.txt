@@ -576,6 +576,10 @@ ward:java/class-fan-out-complexity | commons-lang/src/test/java/org/apache/commo
 ward:java/class-fan-out-complexity | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableTest.java:49 | tp | the class depends on more types than the limit
 ward:java/class-fan-out-complexity | commons-lang/src/test/java/org/apache/commons/lang3/reflect/MethodUtilsTest.java:71 | tp | the class depends on more types than the limit
 ward:java/class-fan-out-complexity | commons-lang/src/test/java/org/apache/commons/lang3/reflect/TypeUtilsTest.java:223 | tp | the class depends on more types than the limit
+ward:java/class-initialization-deadlock | commons-lang/src/main/java/org/apache/commons/lang3/Strings.java:32 | tp | a public static constant of the class is an instance of a private nested subclass, the circular initialization the rule names
+ward:java/class-initialization-deadlock | commons-lang/src/main/java/org/apache/commons/lang3/builder/ToStringStyle.java:76 | tp | a public static constant of the class is an instance of a private nested subclass, the circular initialization the rule names
+ward:java/class-initialization-deadlock | commons-lang/src/main/java/org/apache/commons/lang3/text/StrLookup.java:47 | tp | a public static constant of the class is an instance of a private nested subclass, the circular initialization the rule names
+ward:java/class-initialization-deadlock | commons-lang/src/main/java/org/apache/commons/lang3/text/StrMatcher.java:39 | tp | a public static constant of the class is an instance of a private nested subclass, the circular initialization the rule names
 ward:java/clone-method-return-type-must-match-class-name | commons-lang/src/main/java/org/apache/commons/lang3/text/StrTokenizer.java:457 | tp | clone is declared to return Object
 ward:java/clone-method-return-type-must-match-class-name | commons-lang/src/main/java/org/apache/commons/lang3/time/ImmutableTimeZone.java:39 | tp | clone is declared to return Object
 ward:java/clone-method-return-type-must-match-class-name | commons-lang/src/main/java/org/apache/commons/lang3/util/FluentBitSet.java:199 | tp | clone is declared to return Object
@@ -953,6 +957,11 @@ ward:java/ec-null-arg | commons-lang/src/test/java/org/apache/commons/lang3/refl
 ward:java/ec-null-arg | commons-lang/src/test/java/org/apache/commons/lang3/reflect/TypeUtilsTest.java:2283 | tp | equals(null) inside an assertion of the equals contract
 ward:java/ec-null-arg | commons-lang/src/test/java/org/apache/commons/lang3/time/ImmutableTimeZoneTest.java:74 | tp | equals is called with null as its argument
 ward:java/ec-null-arg | commons-lang/src/test/java/org/apache/commons/lang3/util/FluentBitSetTest.java:531 | tp | equals is called with null as its argument
+ward:java/effectively-private | commons-lang/src/main/java/org/apache/commons/lang3/stream/Streams.java:143 | tp | a public or protected constructor of a private nested class, which no code outside the file can call
+ward:java/effectively-private | commons-lang/src/test/java/org/apache/commons/lang3/builder/DiffTest.java:33 | tp | a public or protected constructor of a private nested class, which no code outside the file can call
+ward:java/effectively-private | jsoup/src/main/java/org/jsoup/nodes/Element.java:1566 | tp | a public or protected constructor of a private nested class, which no code outside the file can call
+ward:java/effectively-private | jsoup/src/test/java/org/jsoup/integration/SafelistExtensionTest.java:31 | tp | a public or protected constructor of a private nested class, which no code outside the file can call
+ward:java/effectively-private | ruoyi/ruoyi-framework/src/main/java/com/ruoyi/framework/shiro/web/CustomShiroFilterFactoryBean.java:69 | tp | a public or protected constructor of a private nested class, which no code outside the file can call
 ward:java/empty-catch-block | spring-data-examples/couchbase/transactions/src/main/java/com/example/demo/CmdRunner.java:42 | tp | the line is a real instance of what the rule names
 ward:java/empty-catch-block | spring-data-examples/couchbase/transactions/src/main/java/com/example/demo/CmdRunner.java:45 | tp | the catch block is empty
 ward:java/empty-method-in-abstract-class-should-be-abstract | commons-lang/src/test/java/org/apache/commons/lang3/RangeTest.java:42 | tp | a method of an abstract class is empty or returns a default value

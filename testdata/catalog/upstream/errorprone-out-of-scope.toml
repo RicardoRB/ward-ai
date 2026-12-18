@@ -197,3 +197,12 @@ reason = "the public description does not list the types with built-in defaults,
 rules = [
   "UnnecessarySetDefault",
 ]
+
+[[group]]
+reason = "the public description of each gives no rule that can be checked: no condition, threshold or example of a finding to write a rule or its fixtures from"
+rules = [
+  "CollectorShouldNotUseState",
+  "DeeplyNested",
+  "ImplementAssertionWithChaining",
+  "InvalidSnippet",
+]

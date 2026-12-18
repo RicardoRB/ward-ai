@@ -3,12 +3,12 @@
 use super::builder::B;
 use super::lexer::{Lexeme, PUNCTUATION, lex};
 use crate::infrastructure::java::node::{Comment, comment, convert, place};
-use crate::infrastructure::source::Src;
+use crate::infrastructure::source::{Budget, Shaped, Src, counted};
 use tree_sitter::{Node, Parser, Tree};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
 };
-use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
+use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
 /// The rule id of every syntax finding.
 pub const SYNTAX_RULE_ID: &str = "syntax";
@@ -28,12 +28,19 @@ impl RustFrontend {
     /// # Errors
     /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
     pub fn shape_text(text: &str) -> Result<SyntaxNode, (usize, usize)> {
+        let shaped = Self::shape_within(text, u64::MAX)?;
+        Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("crate", Span::NOWHERE)))
+    }
+
+    /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the builder
+    /// stops there and drops what it built.
+    fn shape_within(text: &str, max_nodes: u64) -> Result<Shaped, (usize, usize)> {
         let tree = parse(text).ok_or((1, 1))?;
         let root = tree.root_node();
         if root.has_error() {
             return Err(first_error(root).map_or((1, 1), |n| position(n, text)));
         }
-        let src = Src::new(text);
+        let src = Src::within(text, Budget::up_to(max_nodes));
         let lexed = lex(text);
         if let Some(at) = split_token(root, &lexed.tokens) {
             return Err(byte_position(text, at));
@@ -49,7 +56,11 @@ impl RustFrontend {
             .map(|&(s, e)| comment(&src, s, e))
             .collect();
         let placed = place(shaped, &mut comments.into_iter(), &mut None);
-        Ok(convert(&placed, &src))
+        drop(tree);
+        if src.budget.exceeded() {
+            return Ok((None, src.budget.made()));
+        }
+        Ok((Some(convert(&placed, &src)), src.budget.made()))
     }
 }
 
@@ -184,6 +195,10 @@ fn position(node: Node, text: &str) -> (usize, usize) {
 }
 
 impl LanguageFrontend for RustFrontend {
+    fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
+        counted(Self::shape_within(unit.text(), max_nodes))
+    }
+
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
         match Self::shape_text(unit.text()) {
             Ok(tree) => ParseResult {
@@ -207,4 +222,38 @@ fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFind
         message: SYNTAX_MESSAGE.to_string(),
     };
     AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::AnalysisLanguage;
+
+    const LIMIT: u64 = 100;
+
+    fn dense() -> String {
+        format!("fn main() {{ {} }}", "let x = [1, 2];".repeat(300))
+    }
+
+    fn unit(text: &str) -> SourceUnit {
+        SourceUnit::new("dense.rs", AnalysisLanguage::Rust, text).expect("unit")
+    }
+
+    #[test]
+    fn the_builder_stops_making_nodes_at_the_limit_of_a_dense_file() {
+        let text = dense();
+        let all = RustFrontend::shape_text(&text).expect("shapes").node_count();
+        let (tree, built) = RustFrontend::shape_within(&text, LIMIT).expect("shapes");
+        assert!(all > 10 * LIMIT, "the file is dense: {all} nodes");
+        assert!(tree.is_none());
+        assert!(built > LIMIT && built <= LIMIT + 20, "the count stopped at {built}");
+    }
+
+    #[test]
+    fn a_file_within_the_limit_is_counted_exactly_and_one_over_it_is_over() {
+        let text = dense();
+        let all = RustFrontend::shape_text(&text).expect("shapes").node_count();
+        assert_eq!(RustFrontend.count_nodes(&unit(&text), all), NodeCount::Within(all));
+        assert_eq!(RustFrontend.count_nodes(&unit(&text), all - 1), NodeCount::Over);
+    }
 }

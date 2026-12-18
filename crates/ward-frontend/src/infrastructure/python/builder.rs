@@ -23,8 +23,15 @@ pub(super) const SIMPLE: &[&str] = &[
     "exec_statement",
 ];
 
-pub(super) fn r(kind: &str, children: Vec<N>) -> N {
-    N::Rule(kind.to_string(), children)
+/// A rule node. It counts itself and the tokens it holds against the budget of `src`; once that is
+/// spent the node is empty and drops its children, so a measuring parse frees what it built.
+pub(super) fn r(src: &Src, kind: &str, children: Vec<N>) -> N {
+    let tokens = children.iter().filter(|c| matches!(c, N::Tok(_))).count() as u64;
+    if src.budget.spend(1 + tokens) {
+        N::Rule(kind.to_string(), children)
+    } else {
+        N::Rule(String::new(), Vec::new())
+    }
 }
 
 /// Named children and tokens, without comments.
@@ -123,7 +130,7 @@ impl B<'_, '_> {
     }
 
     pub(super) fn name(&self, node: Node) -> N {
-        r("name", vec![self.t(node)])
+        r(self.src, "name", vec![self.t(node)])
     }
 
     // ----- statements

@@ -3,7 +3,7 @@
 
 use crate::domain::finding::{Certainty, Finding, FindingStep, SuppressedFinding};
 use crate::domain::gate::{CheckReport, FileCounts, GateResult, OutputVisibility, SkippedFile};
-use crate::domain::oversize::{MAX_FILE_BYTES, SYNTAX_BUDGET};
+use crate::domain::oversize::MAX_FILE_BYTES;
 use crate::domain::finding::SeverityThreshold;
 use crate::domain::learning::LearningOutcome;
 use serde_json::{json, Map, Value};
@@ -121,11 +121,11 @@ fn files_json(files: FileCounts, skipped: &[SkippedFile]) -> Value {
 }
 
 /// A file the gate did not analyse: its path and reason, and for a file over the size or work limit
-/// its size or node count and the limit.
+/// its size (for the size limit) and the limit.
 fn skipped_json(file: &SkippedFile) -> Value {
-    match (file.bytes, file.nodes) {
+    match (file.bytes, file.nodes_limit) {
         (Some(bytes), _) => json!({ "file": file.path, "reason": file.reason, "bytes": bytes, "limit": MAX_FILE_BYTES }),
-        (None, Some(nodes)) => json!({ "file": file.path, "reason": file.reason, "nodes": nodes, "limit": SYNTAX_BUDGET.max_nodes }),
+        (None, Some(limit)) => json!({ "file": file.path, "reason": file.reason, "limit": limit }),
         (None, None) => json!({ "file": file.path, "reason": file.reason }),
     }
 }
@@ -215,11 +215,11 @@ mod tests {
     }
 
     #[test]
-    fn a_file_over_the_work_limit_is_listed_with_its_nodes_and_the_limit() {
-        let skipped = vec![crate::domain::gate::SkippedFile::too_complex("Dense.py", 2_000_000)];
+    fn a_file_over_the_work_limit_is_listed_with_the_limit() {
+        let skipped = vec![crate::domain::gate::SkippedFile::too_complex("Dense.py", 1_000_000)];
         let passed = GateResult { skipped_files: skipped, files: Some(FileCounts { analysed: 1, from_cache: 0 }), ..GateResult::new("ward", GateStatus::Passed) };
         let json = render(&report(vec![passed]), false, false, SeverityThreshold::Warning, None);
-        assert!(json.contains("\"skippedByReason\":{\"too-complex\":1}},\"skippedFiles\":[{\"file\":\"Dense.py\",\"reason\":\"too-complex\",\"nodes\":2000000,\"limit\":1000000}]"), "{json}");
+        assert!(json.contains("\"skippedByReason\":{\"too-complex\":1}},\"skippedFiles\":[{\"file\":\"Dense.py\",\"reason\":\"too-complex\",\"limit\":1000000}]"), "{json}");
     }
 
     #[test]

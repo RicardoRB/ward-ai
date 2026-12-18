@@ -36,11 +36,18 @@ pub(super) struct P {
     memo: HashMap<MemoKey, Memo>,
     /// The furthest token a term failed on: where a syntax error is reported.
     pub(super) furthest: usize,
+    /// The most nodes the file may have, and the nodes of the top-level declarations read so far
+    /// (#1250). They are in the tree if the file parses, so once they pass the limit the file is
+    /// over it and the parse stops.
+    max_nodes: u64,
+    read_nodes: u64,
 }
 
 impl P {
-    pub(super) fn new(ts: Vec<T>, toks: Vec<Tok>) -> Self {
+    pub(super) fn new(ts: Vec<T>, toks: Vec<Tok>, max_nodes: u64) -> Self {
         P {
+            max_nodes,
+            read_nodes: 0,
             ts,
             toks,
             pos: 0,
@@ -217,6 +224,38 @@ impl P {
         (token.line, token.col + 1)
     }
 
+    /// The nodes of the top-level declarations read so far.
+    pub(super) const fn read_nodes(&self) -> u64 {
+        self.read_nodes
+    }
+
+    /// Whether the top-level declarations read so far have more nodes than the limit.
+    pub(super) fn over(&self) -> bool {
+        self.read_nodes > self.max_nodes
+    }
+
+    /// Counts the nodes of a top-level declaration just read.
+    fn read(&mut self, node: Option<&J>) {
+        let (mut count, mut pending) = (0_u64, node.into_iter().collect::<Vec<_>>());
+        while let Some(next) = pending.pop() {
+            count += 1;
+            if let J::R(_, children) = next {
+                pending.extend(children);
+            }
+        }
+        self.read_nodes = self.read_nodes.saturating_add(count);
+    }
+
+    /// `topLevelObject`, stopping the parse once the declarations read are over the limit.
+    fn top_level_read(&mut self, c: &mut C) -> M {
+        if self.over() {
+            return None;
+        }
+        let next = self.top_level_object();
+        self.read(next.as_ref());
+        self.sub(c, next)
+    }
+
     /// `kotlinFile`.
     pub(super) fn kotlin_file(&mut self) -> Option<J> {
         self.rule("kotlinFile", |p, c| {
@@ -225,14 +264,10 @@ impl P {
             p.sub(c, preamble)?;
             p.star(c, |p, c| p.anysemi(c));
             p.opt(c, |p, c| {
-                let first = p.top_level_object();
-                p.sub(c, first)?;
+                p.top_level_read(c)?;
                 p.star(c, |p, c| {
                     p.plus(c, |p, c| p.anysemi(c))?;
-                    p.opt(c, |p, c| {
-                        let next = p.top_level_object();
-                        p.sub(c, next)
-                    });
+                    p.opt(c, |p, c| p.top_level_read(c));
                     Some(())
                 });
                 Some(())

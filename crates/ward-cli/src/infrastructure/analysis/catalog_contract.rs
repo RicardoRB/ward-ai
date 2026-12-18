@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 327] = [
+const OPT_IN_ONLY: [&str; 331] = [
     // ordering taste of Javadoc tags and links, with no defect behind it (#1222)
     "ward:java/javadoc-link-first-occurrence",
     "ward:java/javadoc-see-tag-order",
@@ -438,6 +438,11 @@ const OPT_IN_ONLY: [&str; 327] = [
     "ward:python/airflow3-removal",
     "ward:python/airflow3-suggested-to-move-to-provider",
     "ward:python/airflow3-suggested-update",
+    // Error Prone suggestions and noisy style checks that report no defect by themselves (#1222)
+    "ward:java/annotate-format-method",
+    "ward:java/default-locale",
+    "ward:java/do-not-call-suggester",
+    "ward:java/if-chain-to-switch",
     // Java rules on taste of style and documentation, or on an override that is common and legal, with no defect behind them (#1222)
     "ward:java/line-ending",
     "ward:java/javadoc-package",

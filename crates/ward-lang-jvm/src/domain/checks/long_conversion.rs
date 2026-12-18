@@ -24,7 +24,7 @@ pub fn long_widened_to(to: String) -> TypedFind {
     Box::new(move |root, types| {
         visits(root, &|kind| kind == EXPRESSION)
             .iter()
-                        .flat_map(|visit| widened(visit.node, types, &to))
+            .flat_map(|visit| widened(visit.node, types, &to))
             .collect()
     })
 }

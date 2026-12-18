@@ -2,6 +2,7 @@
 //! postfix `[]` are parsed again with the precedence of `TypeScriptParser.g4`, where `|` binds
 //! tighter than `&` and `keyof T[]` is `(keyof T)[]`.
 
+use crate::infrastructure::source::Src;
 use super::builder::{B, ch, field, named};
 use super::node::{J, SPLICE, r};
 use std::collections::VecDeque;
@@ -26,8 +27,8 @@ const ARRAY_PREC: u32 = 87;
 const UNION_PREC: u32 = 99;
 const INTERSECTION_PREC: u32 = 98;
 
-fn primary(children: Vec<J>) -> J {
-    r("primaryType", children)
+fn primary(src: &Src, children: Vec<J>) -> J {
+    r(src, "primaryType", children)
 }
 
 impl B<'_, '_> {
@@ -46,22 +47,22 @@ impl B<'_, '_> {
                     let mut items = VecDeque::new();
                     let atom = self.asserts(*c, &mut items);
                     items.push_front(T::Atom(atom));
-                    children.push(r("type_", vec![self.climb_union(&mut items, 0)]));
+                    children.push(r(self.src, "type_", vec![self.climb_union(&mut items, 0)]));
                 }
                 "type_predicate" => children.push(self.predicate_type(*c)),
                 _ if c.is_named() => children.push(self.type_(*c)),
                 _ => {}
             }
         }
-        r("typeAnnotation", children)
+        r(self.src, "typeAnnotation", children)
     }
 
     /// `type_`.
     pub(super) fn type_(&self, n: Node) -> J {
         match n.kind() {
-            "conditional_type" => r("type_", vec![self.conditional_type(n)]),
-            "function_type" => r("type_", vec![self.function_type(n)]),
-            "constructor_type" => r("type_", vec![self.constructor_type(n)]),
+            "conditional_type" => r(self.src, "type_", vec![self.conditional_type(n)]),
+            "function_type" => r(self.src, "type_", vec![self.function_type(n)]),
+            "constructor_type" => r(self.src, "type_", vec![self.constructor_type(n)]),
             "type_predicate" => self.predicate_type(n),
             _ => {
                 let mut children = Vec::new();
@@ -79,7 +80,7 @@ impl B<'_, '_> {
                     }
                 }
                 children.push(self.uoip(n));
-                r("type_", children)
+                r(self.src, "type_", children)
             }
         }
     }
@@ -89,7 +90,7 @@ impl B<'_, '_> {
         let atom = self.predicate(n, &mut items);
         items.push_front(T::Atom(atom));
         let inner = self.climb_union(&mut items, 0);
-        r("type_", vec![inner])
+        r(self.src, "type_", vec![inner])
     }
 
     /// `x is T` as `RedefinitionOfType`; what follows its `primaryType` goes to `rest`.
@@ -104,9 +105,9 @@ impl B<'_, '_> {
                     if name == "this" || name == "module" {
                         children.push(self.t(c));
                     } else {
-                        children.push(r(
+                        children.push(r(self.src,
                             "typeReference",
-                            vec![r("typeName", vec![self.identifier(c)])],
+                            vec![r(self.src, "typeName", vec![self.identifier(c)])],
                         ));
                     }
                 }
@@ -169,9 +170,9 @@ impl B<'_, '_> {
         if self.src.text(n) == "this" {
             self.tk("'this'", n.start_byte(), n.end_byte())
         } else {
-            r(
+            r(self.src,
                 "typeReference",
-                vec![r("typeName", vec![self.identifier(n)])],
+                vec![r(self.src, "typeName", vec![self.identifier(n)])],
             )
         }
     }
@@ -191,7 +192,7 @@ impl B<'_, '_> {
     }
 
     fn climb_union(&self, items: &mut VecDeque<T>, min: u32) -> J {
-        let mut left = r(
+        let mut left = r(self.src,
             "unionOrIntersectionOrPrimaryType",
             vec![self.climb_primary(items, 0)],
         );
@@ -209,26 +210,26 @@ impl B<'_, '_> {
                 _ => break,
             };
             let right = self.climb_union(items, prec + 1);
-            left = r("unionOrIntersectionOrPrimaryType", vec![left, op, right]);
+            left = r(self.src, "unionOrIntersectionOrPrimaryType", vec![left, op, right]);
         }
         left
     }
 
     fn climb_primary(&self, items: &mut VecDeque<T>, min: u32) -> J {
         let mut left = match items.pop_front() {
-            Some(T::Atom(children)) => primary(children),
-            Some(T::KeyOf(tok)) => primary(vec![tok, self.climb_primary(items, KEYOF_PREC)]),
-            Some(T::Readonly(tok)) => primary(vec![r(
+            Some(T::Atom(children)) => primary(self.src, children),
+            Some(T::KeyOf(tok)) => primary(self.src, vec![tok, self.climb_primary(items, KEYOF_PREC)]),
+            Some(T::Readonly(tok)) => primary(self.src, vec![r(self.src,
                 "readonlyType",
                 vec![tok, self.climb_primary(items, 0)],
             )]),
-            _ => primary(Vec::new()),
+            _ => primary(self.src, Vec::new()),
         };
         while matches!(items.front(), Some(T::Array(_))) && ARRAY_PREC >= min {
             if let Some(T::Array(tokens)) = items.pop_front() {
                 let mut children = vec![left];
                 children.extend(tokens);
-                left = primary(children);
+                left = primary(self.src, children);
             }
         }
         left
@@ -330,7 +331,7 @@ impl B<'_, '_> {
             // `unique symbol`: two tokens.
             let s = n.start_byte();
             let sym = s + text.rfind("symbol").unwrap_or(0);
-            return vec![r(
+            return vec![r(self.src,
                 "predefinedType",
                 vec![
                     self.tk("'unique'", s, s + 6),
@@ -341,18 +342,18 @@ impl B<'_, '_> {
         let kind = self.word_kind(text);
         if kind == "Identifier" || matches!(text, "unknown" | "bigint") {
             // Not a token of its own: a type reference.
-            return vec![r(
+            return vec![r(self.src,
                 "typeReference",
-                vec![r(
+                vec![r(self.src,
                     "typeName",
-                    vec![r(
+                    vec![r(self.src,
                         "identifier",
                         vec![self.tk(&kind, n.start_byte(), n.end_byte())],
                     )],
                 )],
             )];
         }
-        vec![r(
+        vec![r(self.src,
             "predefinedType",
             vec![self.tk(&kind, n.start_byte(), n.end_byte())],
         )]
@@ -360,7 +361,7 @@ impl B<'_, '_> {
 
     fn literal_type(&self, n: Node) -> Vec<J> {
         let Some(inner) = named(n).into_iter().next() else {
-            return vec![r("predefinedType", vec![self.t(n)])];
+            return vec![r(self.src, "predefinedType", vec![self.t(n)])];
         };
         let tokens = match inner.kind() {
             "unary_expression" => {
@@ -371,7 +372,7 @@ impl B<'_, '_> {
             "null" => vec![self.tk("'null'", inner.start_byte(), inner.end_byte())],
             _ => vec![self.t(inner)],
         };
-        vec![r("predefinedType", tokens)]
+        vec![r(self.src, "predefinedType", tokens)]
     }
 
     /// `typeReference`: `typeName typeGeneric?`.
@@ -385,15 +386,15 @@ impl B<'_, '_> {
         if let Some(a) = args {
             children.push(self.type_generic(a));
         }
-        r("typeReference", children)
+        r(self.src, "typeReference", children)
     }
 
     /// `typeName`: an identifier, or a `namespaceName` when dotted.
     fn type_name(&self, n: Node) -> J {
         if n.kind() == "nested_type_identifier" || n.kind() == "member_expression" {
-            r("typeName", vec![self.namespace_name(n)])
+            r(self.src, "typeName", vec![self.namespace_name(n)])
         } else {
-            r("typeName", vec![self.identifier(n)])
+            r(self.src, "typeName", vec![self.identifier(n)])
         }
     }
 
@@ -401,7 +402,7 @@ impl B<'_, '_> {
     pub(super) fn namespace_name(&self, n: Node) -> J {
         let mut children = Vec::new();
         self.dotted(n, &mut children);
-        r("namespaceName", children)
+        r(self.src, "namespaceName", children)
     }
 
     fn dotted(&self, n: Node, out: &mut Vec<J>) {
@@ -428,14 +429,14 @@ impl B<'_, '_> {
             match c.kind() {
                 "<" => children.push(self.lit(*c)),
                 ">" => {
-                    children.push(r("typeArgumentList", std::mem::take(&mut list)));
+                    children.push(r(self.src, "typeArgumentList", std::mem::take(&mut list)));
                     children.push(self.lit(*c));
                 }
                 "," => list.push(self.lit(*c)),
-                _ => list.push(r("typeArgument", vec![self.type_(*c)])),
+                _ => list.push(r(self.src, "typeArgument", vec![self.type_(*c)])),
             }
         }
-        r("typeGeneric", children)
+        r(self.src, "typeGeneric", children)
     }
 
     /// `typeArguments`: `'<' typeArgumentList? '>'`.
@@ -448,15 +449,15 @@ impl B<'_, '_> {
                 "<" => children.push(self.lit(*c)),
                 ">" => {
                     if !list.is_empty() {
-                        children.push(r("typeArgumentList", std::mem::take(&mut list)));
+                        children.push(r(self.src, "typeArgumentList", std::mem::take(&mut list)));
                     }
                     children.push(self.lit(*c));
                 }
                 "," => list.push(self.lit(*c)),
-                _ => list.push(r("typeArgument", vec![self.type_(*c)])),
+                _ => list.push(r(self.src, "typeArgument", vec![self.type_(*c)])),
             }
         }
-        r("typeArguments", children)
+        r(self.src, "typeArguments", children)
     }
 
     /// `typeParameters`: `'<' typeParameterList? '>'`.
@@ -469,7 +470,7 @@ impl B<'_, '_> {
                 "<" => children.push(self.lit(*c)),
                 ">" => {
                     if !list.is_empty() {
-                        children.push(r("typeParameterList", std::mem::take(&mut list)));
+                        children.push(r(self.src, "typeParameterList", std::mem::take(&mut list)));
                     }
                     children.push(self.lit(*c));
                 }
@@ -479,34 +480,34 @@ impl B<'_, '_> {
                 _ => list.push(self.type_parameter(*c)),
             }
         }
-        r("typeParameters", children)
+        r(self.src, "typeParameters", children)
     }
 
     fn type_parameter(&self, n: Node) -> J {
         let mut children = self.masked_variance(n);
         for c in ch(n) {
             match c.kind() {
-                "const" => children.push(r(
+                "const" => children.push(r(self.src,
                     "typeParameterModifier",
-                    vec![r("constModifier", vec![self.lit(c)])],
+                    vec![r(self.src, "constModifier", vec![self.lit(c)])],
                 )),
-                "in" | "out" => children.push(r(
+                "in" | "out" => children.push(r(self.src,
                     "typeParameterModifier",
-                    vec![r("varianceModifier", vec![self.lit(c)])],
+                    vec![r(self.src, "varianceModifier", vec![self.lit(c)])],
                 )),
                 "constraint" => children.push(self.constraint(c)),
                 "default_type" => {
                     let parts = ch(c);
                     children.push(self.lit(parts[0]));
                     if let Some(t) = parts.get(1) {
-                        children.push(r("typeArgument", vec![self.type_(*t)]));
+                        children.push(r(self.src, "typeArgument", vec![self.type_(*t)]));
                     }
                 }
                 _ if field(n, "name") == Some(c) => children.push(self.identifier(c)),
                 _ => {}
             }
         }
-        r("typeParameter", children)
+        r(self.src, "typeParameter", children)
     }
 
     /// The `varianceModifier`s of `n` that the parser read as spaces (see `mask_variance_modifiers`):
@@ -531,7 +532,7 @@ impl B<'_, '_> {
             let name = &rest[..len];
             if matches!(name, "in" | "out") {
                 let token = self.tk(&format!("'{name}'"), from + at, from + at + len);
-                found.push(r("typeParameterModifier", vec![r("varianceModifier", vec![token])]));
+                found.push(r(self.src, "typeParameterModifier", vec![r(self.src, "varianceModifier", vec![token])]));
             }
             at += len.max(rest.chars().next().map_or(1, char::len_utf8));
         }
@@ -545,7 +546,7 @@ impl B<'_, '_> {
         if let Some(t) = parts.get(1) {
             children.push(self.type_(*t));
         }
-        r("constraint", children)
+        r(self.src, "constraint", children)
     }
 
     fn conditional_type(&self, n: Node) -> J {
@@ -563,7 +564,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("conditionalType", children)
+        r(self.src, "conditionalType", children)
     }
 
     /// `functionType`: `typeParameters? '(' parameterList? ')' '=>' type_`.
@@ -579,13 +580,13 @@ impl B<'_, '_> {
                     let mut items = VecDeque::new();
                     let atom = self.asserts(c, &mut items);
                     items.push_front(T::Atom(atom));
-                    children.push(r("type_", vec![self.climb_union(&mut items, 0)]));
+                    children.push(r(self.src, "type_", vec![self.climb_union(&mut items, 0)]));
                 }
                 _ if c.is_named() => children.push(self.type_(c)),
                 _ => {}
             }
         }
-        r("functionType", children)
+        r(self.src, "functionType", children)
     }
 
     fn constructor_type(&self, n: Node) -> J {
@@ -599,7 +600,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("constructorType", children)
+        r(self.src, "constructorType", children)
     }
 
     /// `'[' tupleElementTypes? ']'` as the children of `TuplePrimType`.
@@ -615,7 +616,7 @@ impl B<'_, '_> {
             }
         }
         if !list.is_empty() {
-            children.push(r("tupleElementTypes", list));
+            children.push(r(self.src, "tupleElementTypes", list));
         }
         children.push(self.lit(parts[parts.len() - 1]));
         children
@@ -665,7 +666,7 @@ impl B<'_, '_> {
             }
             _ => children.push(self.type_(n)),
         }
-        r("tupleElementType", children)
+        r(self.src, "tupleElementType", children)
     }
 
     fn lit_colon(&self, annotation: Node) -> J {
@@ -679,7 +680,7 @@ impl B<'_, '_> {
         let mut children = vec![self.lit(parts[0])];
         if let Some(e) = parts.get(1) {
             if e.kind() == "identifier" || e.kind() == "this" {
-                children.push(r("typeQueryExpression", vec![self.identifier(*e)]));
+                children.push(r(self.src, "typeQueryExpression", vec![self.identifier(*e)]));
             } else if e.kind() == "call_expression" || self.src.text(*e).starts_with("import") {
                 children.push(self.import_type(*e));
             } else if e.kind() == "instantiation_expression" {
@@ -687,17 +688,17 @@ impl B<'_, '_> {
                 let inner = ch(*e);
                 let mut names = Vec::new();
                 self.query_names(inner[0], &mut names);
-                children.push(r("typeQueryExpression", names));
+                children.push(r(self.src, "typeQueryExpression", names));
                 if let Some(args) = field(*e, "type_arguments").or_else(|| inner.get(1).copied()) {
                     children.push(self.type_generic(args));
                 }
             } else {
                 let mut names = Vec::new();
                 self.query_names(*e, &mut names);
-                children.push(r("typeQueryExpression", names));
+                children.push(r(self.src, "typeQueryExpression", names));
             }
         }
-        r("typeQuery", children)
+        r(self.src, "typeQuery", children)
     }
 
     fn query_names(&self, n: Node, out: &mut Vec<J>) {
@@ -720,7 +721,7 @@ impl B<'_, '_> {
     fn import_type(&self, n: Node) -> J {
         let mut children = Vec::new();
         self.import_type_parts(n, &mut children);
-        r("importType", children)
+        r(self.src, "importType", children)
     }
 
     fn import_type_parts(&self, n: Node, out: &mut Vec<J>) {
@@ -819,12 +820,12 @@ impl B<'_, '_> {
                     atom.push(self.type_(*t));
                 }
                 atom.push(self.tk("TemplateCloseBrace", c.end_byte() - 1, c.end_byte()));
-                children.push(r("templateStringTypeAtom", atom));
+                children.push(r(self.src, "templateStringTypeAtom", atom));
                 pos = c.end_byte();
             }
         }
         self.template_type_text(pos, n.end_byte(), &mut children);
-        r("templateStringType", children)
+        r(self.src, "templateStringType", children)
     }
 
     fn template_type_text(&self, s: usize, e: usize, out: &mut Vec<J>) {
@@ -836,12 +837,12 @@ impl B<'_, '_> {
                 out.push(self.tk("BackTick", at, at + 1));
             } else if c == '\\' {
                 let next = chars.next().map_or(at + 1, |(j, d)| s + j + d.len_utf8());
-                out.push(r(
+                out.push(r(self.src,
                     "templateStringTypeAtom",
                     vec![self.tk("TemplateStringEscapeAtom", at, next)],
                 ));
             } else {
-                out.push(r(
+                out.push(r(self.src,
                     "templateStringTypeAtom",
                     vec![self.tk("TemplateStringAtom", at, at + c.len_utf8())],
                 ));
@@ -863,14 +864,14 @@ impl B<'_, '_> {
                         constraint.push(self.type_(*t));
                         i += 1;
                     }
-                    children.push(r("constraint", constraint));
+                    children.push(r(self.src, "constraint", constraint));
                 }
                 _ if c.is_named() => children.push(self.identifier(c)),
                 _ => {}
             }
             i += 1;
         }
-        r("inferType", children)
+        r(self.src, "inferType", children)
     }
 
     /// `objectType` or `mappedType`.
@@ -902,12 +903,12 @@ impl B<'_, '_> {
                     list.push(self.type_member(*c));
                 }
             }
-            let mut body = vec![r("typeMemberList", list)];
+            let mut body = vec![r(self.src, "typeMemberList", list)];
             body.extend(trailing);
-            children.push(r("typeBody", body));
+            children.push(r(self.src, "typeBody", body));
         }
         children.push(self.lit(parts[parts.len() - 1]));
-        r("objectType", children)
+        r(self.src, "objectType", children)
     }
 
     fn mapped_type(&self, n: Node, sig: Node) -> J {
@@ -919,7 +920,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("mappedType", children)
+        r(self.src, "mappedType", children)
     }
 
     fn mapped_parts(&self, sig: Node) -> Vec<J> {
@@ -933,7 +934,7 @@ impl B<'_, '_> {
                 }
                 "[" => {
                     if !modifier.is_empty() {
-                        out.push(r("mappedTypeModifier", std::mem::take(&mut modifier)));
+                        out.push(r(self.src, "mappedTypeModifier", std::mem::take(&mut modifier)));
                     }
                     out.push(self.lit(*c));
                 }
@@ -943,7 +944,7 @@ impl B<'_, '_> {
                     self.mapped_optional(*c, &mut out);
                 }
                 "type_annotation" => out.push(self.type_annotation(*c)),
-                "?" => out.push(r("mappedTypeOptional", vec![self.lit(*c)])),
+                "?" => out.push(r(self.src, "mappedTypeOptional", vec![self.lit(*c)])),
                 _ => {}
             }
         }
@@ -971,10 +972,10 @@ impl B<'_, '_> {
             opt.push(self.tk(&format!("'{}'", &text[..1]), s, s + 1));
         }
         opt.push(self.tk("'?'", s + q, s + q + 1));
-        out.push(r("mappedTypeOptional", opt));
+        out.push(r(self.src, "mappedTypeOptional", opt));
         let mut ann = vec![self.tk("':'", s + q + 1, s + q + 2)];
         ann.extend(named(c).first().map(|t| self.type_(*t)));
-        out.push(r("typeAnnotation", ann));
+        out.push(r(self.src, "typeAnnotation", ann));
     }
 
     fn type_member(&self, n: Node) -> J {
@@ -986,7 +987,7 @@ impl B<'_, '_> {
             "index_signature" => self.index_signature(n),
             _ => self.t(n),
         };
-        r("typeMember", vec![inner])
+        r(self.src, "typeMember", vec![inner])
     }
 
     fn property_signature(&self, n: Node) -> J {
@@ -999,7 +1000,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("propertySignatur", children)
+        r(self.src, "propertySignatur", children)
     }
 
     fn method_signature(&self, n: Node) -> J {
@@ -1011,7 +1012,7 @@ impl B<'_, '_> {
             if let Some(name) = field(n, "name") {
                 head.push(self.class_element_name(name));
             }
-            children.push(r(
+            children.push(r(self.src,
                 if acc.kind() == "get" {
                     "getter"
                 } else {
@@ -1042,8 +1043,8 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        children.push(r("callSignature", sig));
-        r("methodSignature", children)
+        children.push(r(self.src, "callSignature", sig));
+        r(self.src, "methodSignature", children)
     }
 
     /// `callSignature`.
@@ -1059,7 +1060,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("callSignature", sig)
+        r(self.src, "callSignature", sig)
     }
 
     fn construct_signature(&self, n: Node) -> J {
@@ -1073,7 +1074,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("constructSignature", children)
+        r(self.src, "constructSignature", children)
     }
 
     /// `indexSignature`: `ReadOnly? '[' identifier ':' type_ ']' typeAnnotation`.
@@ -1088,6 +1089,6 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("indexSignature", children)
+        r(self.src, "indexSignature", children)
     }
 }

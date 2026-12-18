@@ -116,31 +116,31 @@ pub struct SkippedFile {
     pub reason: &'static str,
     /// The size of a file left out for its size, in bytes.
     pub bytes: Option<u64>,
-    /// The syntax nodes of a file left out for its work (`too-complex`).
-    pub nodes: Option<u64>,
+    /// The limit of syntax nodes a file went over when it was left out for its work (`too-complex`).
+    pub nodes_limit: Option<u64>,
 }
 
 impl SkippedFile {
     /// A file left out for a reason other than its size.
     pub fn new(path: &str, reason: &'static str) -> SkippedFile {
-        SkippedFile { path: path.to_owned(), reason, bytes: None, nodes: None }
+        SkippedFile { path: path.to_owned(), reason, bytes: None, nodes_limit: None }
     }
 
     /// A minified script.
     pub fn minified(path: &str) -> SkippedFile {
-        SkippedFile { path: path.to_owned(), reason: crate::domain::minified::MINIFIED, bytes: None, nodes: None }
+        SkippedFile { path: path.to_owned(), reason: crate::domain::minified::MINIFIED, bytes: None, nodes_limit: None }
     }
 
     /// A file of `bytes` bytes, over the size limit.
     pub fn too_large(path: &str, bytes: u64) -> SkippedFile {
-        SkippedFile { path: path.to_owned(), reason: crate::domain::oversize::TOO_LARGE, bytes: Some(bytes), nodes: None }
+        SkippedFile { path: path.to_owned(), reason: crate::domain::oversize::TOO_LARGE, bytes: Some(bytes), nodes_limit: None }
     }
 }
 
 impl SkippedFile {
-    /// A file whose syntax tree has `nodes` nodes, over the work limit.
-    pub fn too_complex(path: &str, nodes: u64) -> SkippedFile {
-        SkippedFile { path: path.to_owned(), reason: crate::domain::oversize::TOO_COMPLEX, bytes: None, nodes: Some(nodes) }
+    /// A file whose syntax tree has more than `limit` nodes.
+    pub fn too_complex(path: &str, limit: u64) -> SkippedFile {
+        SkippedFile { path: path.to_owned(), reason: crate::domain::oversize::TOO_COMPLEX, bytes: None, nodes_limit: Some(limit) }
     }
 }
 
