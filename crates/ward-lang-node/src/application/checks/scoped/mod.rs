@@ -6,6 +6,7 @@ use crate::domain::checks::scoped::hidden_field::HiddenFieldCheck;
 use crate::domain::checks::scoped::imports_shadows::{ShadowCheck, UnusedImportsCheck};
 use crate::domain::checks::scoped::localize::LocalizeMetadataCheck;
 use crate::domain::checks::scoped::loop_condition::UnmodifiedLoopConditionCheck;
+use crate::domain::checks::scoped::loop_function::LoopFunctionCheck;
 use crate::domain::checks::scoped::names::{
     LabelVarCheck, NamespaceAccessCheck, UnassignedVarsCheck, UnusedParameterCheck,
 };
@@ -137,6 +138,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-no-unmodified-loop-condition".to_owned(),
             message_only(UnmodifiedLoopConditionCheck::new),
+        ),
+        (
+            "node-no-loop-func".to_owned(),
+            message_only(LoopFunctionCheck::new),
         ),
         (
             "node-require-localize-metadata".to_owned(),

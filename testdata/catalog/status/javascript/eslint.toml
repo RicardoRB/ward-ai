@@ -75,7 +75,7 @@ no-iterator = "implemented"
 no-label-var = "implemented"
 no-labels = "implemented"
 no-lonely-if = "implemented"
-no-loop-func = { status = "planned", issue = "#1231" }
+no-loop-func = "implemented"
 no-loss-of-precision = "implemented"
 no-misleading-character-class = "implemented"
 no-multi-assign = "implemented"

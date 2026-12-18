@@ -3555,3 +3555,12 @@ ward:typescript/no-multiline-string | zod/packages/docs/loaders/stars.ts:54 | tp
 ward:typescript/no-unnecessary-boolean-literal-compare | zod/packages/zod/src/v4/core/api.ts:1838 | tp | a parameter typed boolean compared with true
 ward:typescript/no-unnecessary-boolean-literal-compare | zod/packages/zod/src/v4/core/util.ts:538 | tp | the result of a type guard compared with false
 ward:typescript/no-unnecessary-boolean-literal-compare | zod/packages/zod/src/v4/core/util.ts:548 | tp | the result of a type guard compared with false
+ward:typescript/no-loop-func | hono/benchmarks/fetch/bench.mts:90 | tp | a callback in a loop assigns sink, which the loop also assigns
+ward:typescript/no-loop-func | hono/benchmarks/fetch/bench.mts:101 | tp | a callback in a loop assigns sink, which the loop also assigns
+ward:typescript/no-loop-func | hono/src/router/common.case.test.ts:149 | tp | a test callback in a loop reads a router the suite reassigns
+ward:typescript/no-loop-func | zod/packages/bench/compile-matrix.ts:364 | tp | a function in a loop assigns the outer sink and escaped
+ward:typescript/no-loop-func | zod/packages/bench/compile-matrix.ts:400 | tp | a function in a loop assigns the outer sink and escaped
+ward:typescript/no-loop-func | zod/packages/bench/compile-matrix.ts:411 | tp | a function in a loop assigns the outer sink and escaped
+ward:typescript/no-loop-func | zod/packages/bench/moltar-libs.ts:291 | tp | a function in a loop assigns the outer sink and escaped
+ward:typescript/no-loop-func | zod/packages/zod/src/v4/core/schemas.ts:258 | tp | a callback in a loop assigns the outer isAborted and asyncResult
+ward:typescript/no-loop-func | zod/packages/zod/src/v4/core/schemas.ts:3116 | tp | a callback in a loop reads the counter i, which the loop increments

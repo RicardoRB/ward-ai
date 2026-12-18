@@ -6,6 +6,7 @@ pub mod hidden_field;
 pub mod imports_shadows;
 pub mod localize;
 pub mod loop_condition;
+pub mod loop_function;
 pub mod names;
 pub mod prefer_const;
 pub mod redeclare;

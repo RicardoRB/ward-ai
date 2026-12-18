@@ -1010,8 +1010,6 @@ biome = ["useButtonType"]
 
 [[rule]]
 name = "use-component-export-only-modules"
-presets = ["strict"]
-category = "style"
 biome = ["useComponentExportOnlyModules"]
 
 [[rule]]
@@ -1046,8 +1044,6 @@ biome = ["useConsistentTestIt"]
 
 [[rule]]
 name = "use-control-label"
-presets = ["strict"]
-category = "experimental"
 biome = ["useControlLabel"]
 
 [[rule]]
