@@ -1,5 +1,6 @@
 //! Patterns.
 
+use crate::infrastructure::source::Src;
 use super::builder::{B, ch, field, named, parts};
 use crate::infrastructure::java::node::{J, r};
 use tree_sitter::Node;
@@ -19,7 +20,7 @@ impl B<'_, '_> {
     pub(super) fn pattern(&self, n: Node) -> J {
         let mut out = Vec::new();
         self.alternatives(n, &mut out);
-        r("pattern", out)
+        r(self.src, "pattern", out)
     }
 
     fn alternatives(&self, n: Node, out: &mut Vec<J>) {
@@ -48,7 +49,7 @@ impl B<'_, '_> {
         } else {
             self.pwr_with_mut(n, mutable)
         };
-        r("patternNoTopAlt", vec![inner])
+        r(self.src, "patternNoTopAlt", vec![inner])
     }
 
     /// `pattern` of a parameter whose `mut` is outside the pattern node.
@@ -56,7 +57,7 @@ impl B<'_, '_> {
         if mutable.is_none() {
             return self.pattern(n);
         }
-        r("pattern", vec![self.pnta_with_mut(n, mutable)])
+        r(self.src, "pattern", vec![self.pnta_with_mut(n, mutable)])
     }
 
     fn pwr(&self, n: Node) -> J {
@@ -67,7 +68,7 @@ impl B<'_, '_> {
     fn pwr_with_mut(&self, n: Node, mutable: Option<Node>) -> J {
         let k = n.kind();
         let inner = if LITERALS.contains(&k) {
-            r("literalPattern", self.all(n))
+            r(self.src, "literalPattern", self.all(n))
         } else {
             match k {
                 "identifier" | "mut_pattern" | "ref_pattern" | "captured_pattern" => {
@@ -76,20 +77,20 @@ impl B<'_, '_> {
                         .into_iter()
                         .collect();
                     out.extend(self.identifier_pattern(n));
-                    r("identifierPattern", out)
+                    r(self.src, "identifierPattern", out)
                 }
-                "_" => r("wildcardPattern", self.all(n)),
-                "remaining_field_pattern" => r("restPattern", self.all(n)),
+                "_" => r(self.src, "wildcardPattern", self.all(n)),
+                "remaining_field_pattern" => r(self.src, "restPattern", self.all(n)),
                 "reference_pattern" => self.reference_pattern(n),
                 "struct_pattern" => self.struct_pattern(n),
                 "tuple_struct_pattern" => self.tuple_struct_pattern(n),
                 "tuple_pattern" => self.tuple_pattern(n),
                 "slice_pattern" => self.slice_pattern(n),
                 "macro_invocation" => self.macro_invocation(n),
-                _ => r("pathPattern", vec![self.path_expr(n)]),
+                _ => r(self.src, "pathPattern", vec![self.path_expr(n)]),
             }
         };
-        r("patternWithoutRange", vec![inner])
+        r(self.src, "patternWithoutRange", vec![inner])
     }
 
     /// The children of `identifierPattern`.
@@ -137,7 +138,7 @@ impl B<'_, '_> {
                 out.push(self.pwr(c));
             }
         }
-        r("referencePattern", out)
+        r(self.src, "referencePattern", out)
     }
 
     fn range_pattern(&self, n: Node) -> J {
@@ -155,16 +156,16 @@ impl B<'_, '_> {
             }
             None => out.extend(self.toks(at, n.end_byte())),
         }
-        r("rangePattern", out)
+        r(self.src, "rangePattern", out)
     }
 
     fn range_bound(&self, b: Node) -> J {
         let inner = if LITERALS.contains(&b.kind()) {
             self.all(b)
         } else {
-            vec![r("pathPattern", vec![self.path_expr(b)])]
+            vec![r(self.src, "pathPattern", vec![self.path_expr(b)])]
         };
-        r("rangePatternBound", inner)
+        r(self.src, "rangePatternBound", inner)
     }
 
     fn struct_pattern(&self, n: Node) -> J {
@@ -188,35 +189,35 @@ impl B<'_, '_> {
                 "remaining_field_pattern" => {
                     if let Some(J::T(_)) = fields.last() {
                         let comma = fields.pop();
-                        Self::flush(&mut fields, &mut elements);
+                        Self::flush(self.src, &mut fields, &mut elements);
                         elements.extend(comma);
                     }
                     let mut etc = std::mem::take(&mut attrs);
                     etc.extend(self.all(c));
-                    elements.push(r("structPatternEtCetera", etc));
+                    elements.push(r(self.src, "structPatternEtCetera", etc));
                 }
                 _ => {
                     let mut f = std::mem::take(&mut attrs);
                     f.extend(self.field_pattern(c));
-                    fields.push(r("structPatternField", f));
+                    fields.push(r(self.src, "structPatternField", f));
                 }
             }
         }
         if !fields.is_empty() {
             let trailing = matches!(fields.last(), Some(J::T(_))).then(|| fields.pop());
-            Self::flush(&mut fields, &mut elements);
+            Self::flush(self.src, &mut fields, &mut elements);
             elements.extend(trailing.flatten());
         }
         if !elements.is_empty() {
-            out.push(r("structPatternElements", elements));
+            out.push(r(self.src, "structPatternElements", elements));
         }
         out.push(self.tok(self.idx(n.end_byte()) - 1));
-        r("structPattern", out)
+        r(self.src, "structPattern", out)
     }
 
-    fn flush(fields: &mut Vec<J>, elements: &mut Vec<J>) {
+    fn flush(src: &Src, fields: &mut Vec<J>, elements: &mut Vec<J>) {
         if !fields.is_empty() {
-            elements.push(r("structPatternFields", std::mem::take(fields)));
+            elements.push(r(src, "structPatternFields", std::mem::take(fields)));
         }
     }
 
@@ -227,7 +228,7 @@ impl B<'_, '_> {
         if let (Some(name), Some(p)) = (name, pattern) {
             let i = self.idx(name.start_byte());
             out.push(if self.kind(i) == "INTEGER_LITERAL" {
-                r("tupleIndex", vec![self.tok(i)])
+                r(self.src, "tupleIndex", vec![self.tok(i)])
             } else {
                 self.ident(i)
             });
@@ -255,10 +256,10 @@ impl B<'_, '_> {
             .collect();
         out.push(self.tok_at(at));
         if !items.is_empty() {
-            out.push(r("tupleStructItems", self.pattern_list(n, &items)));
+            out.push(r(self.src, "tupleStructItems", self.pattern_list(n, &items)));
         }
         out.push(self.tok(self.idx(n.end_byte()) - 1));
-        r("tupleStructPattern", out)
+        r(self.src, "tupleStructPattern", out)
     }
 
     /// Patterns with the commas between and after them.
@@ -282,27 +283,27 @@ impl B<'_, '_> {
         let open = self.tok_at(n.start_byte());
         let close = self.tok(self.idx(n.end_byte()) - 1);
         if items.is_empty() {
-            return r("tuplePattern", vec![open, close]);
+            return r(self.src, "tuplePattern", vec![open, close]);
         }
         let trailing = self.kind_at(items[items.len() - 1].end_byte()) == "','";
         if items.len() == 1 && !trailing {
             if items[0].kind() == "remaining_field_pattern" {
-                let rest = r("restPattern", self.all(items[0]));
-                return r("tuplePattern", vec![open, r("tuplePatternItems", vec![rest]), close]);
+                let rest = r(self.src, "restPattern", self.all(items[0]));
+                return r(self.src, "tuplePattern", vec![open, r(self.src, "tuplePatternItems", vec![rest]), close]);
             }
-            return r("groupedPattern", vec![open, self.pattern(items[0]), close]);
+            return r(self.src, "groupedPattern", vec![open, self.pattern(items[0]), close]);
         }
         let list = self.pattern_list(n, &items);
-        r("tuplePattern", vec![open, r("tuplePatternItems", list), close])
+        r(self.src, "tuplePattern", vec![open, r(self.src, "tuplePatternItems", list), close])
     }
 
     fn slice_pattern(&self, n: Node) -> J {
         let items = parts(n);
         let mut out = vec![self.tok_at(n.start_byte())];
         if !items.is_empty() {
-            out.push(r("slicePatternItems", self.pattern_list(n, &items)));
+            out.push(r(self.src, "slicePatternItems", self.pattern_list(n, &items)));
         }
         out.push(self.tok(self.idx(n.end_byte()) - 1));
-        r("slicePattern", out)
+        r(self.src, "slicePattern", out)
     }
 }

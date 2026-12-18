@@ -11,25 +11,25 @@ impl B<'_, '_> {
         let inner = match n.kind() {
             "labeled_statement" => {
                 let parts = ch(n);
-                r(
+                r(self.src,
                     "labeled_statement",
                     vec![self.ident(parts[0]), self.t(parts[1]), self.statement(parts[2])],
                 )
             }
             "local_declaration_statement" => match self.var_deconstruction(n) {
                 Some(statement) => statement,
-                None => r("declaration_statement", self.local_declaration(n)),
+                None => r(self.src, "declaration_statement", self.local_declaration(n)),
             },
             "expression_statement" if self.await_declaration(n).is_some() => {
                 self.await_declaration(n).unwrap_or_else(|| self.embedded(n))
             }
-            "local_function_statement" => r(
+            "local_function_statement" => r(self.src,
                 "declaration_statement",
                 vec![self.local_function(n)],
             ),
             _ => self.embedded(n),
         };
-        r("statement", vec![inner])
+        r(self.src, "statement", vec![inner])
     }
 
     /// `await t;` and `await F();`: the grammar tries a declaration first and reads a local
@@ -39,28 +39,28 @@ impl B<'_, '_> {
         let awaited = parts.first().filter(|p| p.kind() == "await_expression")?;
         let inner = ch(*awaited);
         let (keyword, operand) = (inner[0], *inner.get(1)?);
-        let await_type = r(
+        let await_type = r(self.src,
             "type_",
-            vec![r(
+            vec![r(self.src,
                 "non_array_type",
-                vec![r("type_name", vec![r("namespace_or_type_name", vec![self.ident(keyword)])])],
+                vec![r(self.src, "type_name", vec![r(self.src, "namespace_or_type_name", vec![self.ident(keyword)])])],
             )],
         );
         let semicolon = self.t(*parts.get(1)?);
         if operand.kind() == "identifier" {
-            let declarator = r("local_variable_declarator", vec![self.ident(operand)]);
-            let declaration = r(
+            let declarator = r(self.src, "local_variable_declarator", vec![self.ident(operand)]);
+            let declaration = r(self.src,
                 "local_variable_declaration",
-                vec![r("local_variable_type", vec![await_type]), declarator],
+                vec![r(self.src, "local_variable_type", vec![await_type]), declarator],
             );
-            return Some(r("declaration_statement", vec![declaration, semicolon]));
+            return Some(r(self.src, "declaration_statement", vec![declaration, semicolon]));
         }
         let function = field(operand, "function").filter(|f| f.kind() == "identifier")?;
         let arguments = field(operand, "arguments").filter(|a| named(*a).is_empty())?;
-        let mut out = vec![r("return_type", vec![await_type]), self.ident(function)];
+        let mut out = vec![r(self.src, "return_type", vec![await_type]), self.ident(function)];
         out.extend(ch(arguments).into_iter().map(|c| self.t(c)));
-        out.push(r("method_body", vec![semicolon]));
-        Some(r("declaration_statement", vec![r("local_function_declaration", out)]))
+        out.push(r(self.src, "method_body", vec![semicolon]));
+        Some(r(self.src, "declaration_statement", vec![r(self.src, "local_function_declaration", out)]))
     }
 
     /// `var (a, b) = e;`: the grammar has no deconstructing declaration and reads an assignment
@@ -73,22 +73,22 @@ impl B<'_, '_> {
             .find(|c| c.kind() == "variable_declarator")?;
         let parts = ch(declarator);
         let tuple = parts.first().filter(|p| p.kind() == "tuple_pattern")?;
-        let callee = r("primary_expression", vec![r("simple_name", vec![self.ident(ch(ty)[0])])]);
+        let callee = r(self.src, "primary_expression", vec![r(self.src, "simple_name", vec![self.ident(ch(ty)[0])])]);
         let mut call = vec![callee];
         call.extend(self.tuple_pattern_arguments(*tuple));
-        let target = wrap(r("primary_expression", call), Lv::Primary, Lv::NonAssign);
-        let assignment = r(
+        let target = wrap(self.src, r(self.src, "primary_expression", call), Lv::Primary, Lv::NonAssign);
+        let assignment = r(self.src,
             "expression",
             vec![
                 target,
-                r("assignment_operator", vec![self.t(parts[1])]),
+                r(self.src, "assignment_operator", vec![self.t(parts[1])]),
                 self.expr_at(parts[2], Lv::Expr),
             ],
         );
         let semicolon = ch(n).into_iter().find(|c| c.kind() == ";").map(|c| self.t(c));
-        let mut statement = vec![r("statement_expression", vec![assignment])];
+        let mut statement = vec![r(self.src, "statement_expression", vec![assignment])];
         statement.extend(semicolon);
-        Some(r("embedded_statement", vec![r("expression_statement", statement)]))
+        Some(r(self.src, "embedded_statement", vec![r(self.src, "expression_statement", statement)]))
     }
 
     /// `'(' argument_list ')'` of the names of a tuple pattern.
@@ -99,18 +99,18 @@ impl B<'_, '_> {
             match c.kind() {
                 "(" => out.push(self.t(c)),
                 ")" => {
-                    out.push(r("argument_list", std::mem::take(&mut list)));
+                    out.push(r(self.src, "argument_list", std::mem::take(&mut list)));
                     out.push(self.t(c));
                 }
                 "," => list.push(self.t(c)),
                 _ => {
                     let value = if c.kind() == "tuple_pattern" {
-                        let tuple = r("primary_expression", vec![r("tuple_expression", self.tuple_pattern_arguments(c))]);
-                        wrap(tuple, Lv::Primary, Lv::Expr)
+                        let tuple = r(self.src, "primary_expression", vec![r(self.src, "tuple_expression", self.tuple_pattern_arguments(c))]);
+                        wrap(self.src, tuple, Lv::Primary, Lv::Expr)
                     } else {
                         self.expr_at(c, Lv::Expr)
                     };
-                    list.push(r("argument", vec![r("argument_value", vec![value])]));
+                    list.push(r(self.src, "argument", vec![r(self.src, "argument_value", vec![value])]));
                 }
             }
         }
@@ -120,33 +120,33 @@ impl B<'_, '_> {
     pub(super) fn embedded(&self, n: Node) -> J {
         let inner = match n.kind() {
             "block" => self.block(n),
-            "empty_statement" => r("empty_statement", vec![self.t(ch(n)[0])]),
+            "empty_statement" => r(self.src, "empty_statement", vec![self.t(ch(n)[0])]),
             "expression_statement" => {
                 let parts = ch(n);
                 let mut out = vec![self.statement_expression(parts[0])];
                 out.extend(parts.get(1).map(|&s| self.t(s)));
-                r("expression_statement", out)
+                r(self.src, "expression_statement", out)
             }
             // `throw e;` matches `expression_statement` with a throw expression first.
             "throw_statement" if named(n).len() == 1 => {
                 let parts = ch(n);
-                let throw = r(
+                let throw = r(self.src,
                     "operator_expression",
                     vec![self.t(parts[0]), self.expr_at(parts[1], Lv::Operator)],
                 );
-                let expression = wrap(throw, Lv::Operator, Lv::Expr);
-                r(
+                let expression = wrap(self.src, throw, Lv::Operator, Lv::Expr);
+                r(self.src,
                     "expression_statement",
-                    vec![r("statement_expression", vec![expression]), self.t(parts[2])],
+                    vec![r(self.src, "statement_expression", vec![expression]), self.t(parts[2])],
                 )
             }
-            "if_statement" => r("selection_statement", vec![self.if_statement(n)]),
-            "switch_statement" => r("selection_statement", vec![self.switch_statement(n)]),
+            "if_statement" => r(self.src, "selection_statement", vec![self.if_statement(n)]),
+            "switch_statement" => r(self.src, "selection_statement", vec![self.switch_statement(n)]),
             "while_statement" | "do_statement" | "for_statement" | "foreach_statement" => {
-                r("iteration_statement", vec![self.iteration(n)])
+                r(self.src, "iteration_statement", vec![self.iteration(n)])
             }
             "break_statement" | "continue_statement" | "goto_statement" | "return_statement"
-            | "throw_statement" => r("jump_statement", vec![self.jump(n)]),
+            | "throw_statement" => r(self.src, "jump_statement", vec![self.jump(n)]),
             "try_statement" => self.try_statement(n),
             "checked_statement" => {
                 let parts = ch(n);
@@ -155,35 +155,35 @@ impl B<'_, '_> {
                 } else {
                     "unchecked_statement"
                 };
-                r(kind, vec![self.t(parts[0]), self.block(parts[1])])
+                r(self.src, kind, vec![self.t(parts[0]), self.block(parts[1])])
             }
             "lock_statement" => self.lock_statement(n),
             "using_statement" => self.using_statement(n),
-            "yield_statement" => r(
+            "yield_statement" => r(self.src,
                 "yield_statement",
                 ch(n)
-                    .into_iter()
-                    .map(|c| {
-                        if is_value(c) {
-                            self.expr_at(c, Lv::Expr)
-                        } else {
-                            self.t(c)
-                        }
-                    })
-                    .collect(),
+                .into_iter()
+                .map(|c| {
+                    if is_value(c) {
+                        self.expr_at(c, Lv::Expr)
+                    } else {
+                        self.t(c)
+                    }
+                })
+                .collect(),
             ),
             "unsafe_statement" => {
                 let parts = ch(n);
-                r("unsafe_statement", vec![self.t(parts[0]), self.block(parts[1])])
+                r(self.src, "unsafe_statement", vec![self.t(parts[0]), self.block(parts[1])])
             }
             "fixed_statement" => self.fixed_statement(n),
-            _ => r("empty_statement", Vec::new()),
+            _ => r(self.src, "empty_statement", Vec::new()),
         };
-        r("embedded_statement", vec![inner])
+        r(self.src, "embedded_statement", vec![inner])
     }
 
     pub(super) fn statement_expression(&self, n: Node) -> J {
-        r("statement_expression", vec![self.expr_at(n, Lv::Expr)])
+        r(self.src, "statement_expression", vec![self.expr_at(n, Lv::Expr)])
     }
 
     pub(super) fn block(&self, n: Node) -> J {
@@ -194,10 +194,10 @@ impl B<'_, '_> {
             .map(|&c| self.statement(c))
             .collect();
         if !statements.is_empty() {
-            out.push(r("statement_list", statements));
+            out.push(r(self.src, "statement_list", statements));
         }
         out.push(self.t(parts[parts.len() - 1]));
-        r("block", out)
+        r(self.src, "block", out)
     }
 
     /// `declaration_statement` children of a local declaration: variables, constants or a using
@@ -214,7 +214,7 @@ impl B<'_, '_> {
             let mut out: Vec<J> = konst.map(|c| self.t(leaf(c))).into_iter().collect();
             out.push(self.ty(named(declaration)[0]));
             out.push(self.constant_declarators(declaration));
-            let mut statement = vec![r("local_constant_declaration", out)];
+            let mut statement = vec![r(self.src, "local_constant_declaration", out)];
             statement.extend(semi.map(|s| self.t(s)));
             return statement;
         }
@@ -226,7 +226,7 @@ impl B<'_, '_> {
             out.push(self.t(using));
             out.push(self.local_variables(declaration, "non_ref_local_variable_declaration", &[]));
             out.extend(semi.map(|s| self.t(s)));
-            return vec![r("using_declaration", out)];
+            return vec![r(self.src, "using_declaration", out)];
         }
         let prefix: Vec<Node> = parts
             .iter()
@@ -268,7 +268,7 @@ impl B<'_, '_> {
             }
         }
         if !kinds.is_empty() {
-            out.push(r("ref_kind", kinds));
+            out.push(r(self.src, "ref_kind", kinds));
         }
         out.push(self.local_variable_type(ty));
         for c in ch(declaration).into_iter().skip(1) {
@@ -278,14 +278,14 @@ impl B<'_, '_> {
                 out.push(self.local_declarator(c));
             }
         }
-        r(kind, out)
+        r(self.src, kind, out)
     }
 
     pub(super) fn local_variable_type(&self, n: Node) -> J {
         if n.kind() == "implicit_type" {
-            r("local_variable_type", vec![self.t(n)])
+            r(self.src, "local_variable_type", vec![self.t(n)])
         } else {
-            r("local_variable_type", vec![self.ty(n)])
+            r(self.src, "local_variable_type", vec![self.ty(n)])
         }
     }
 
@@ -298,12 +298,12 @@ impl B<'_, '_> {
                 "ref_expression" => {
                     let parts = ch(c);
                     out.push(self.t(parts[0]));
-                    out.push(r("local_variable_initializer", vec![self.initializer(parts[1])]));
+                    out.push(r(self.src, "local_variable_initializer", vec![self.initializer(parts[1])]));
                 }
-                _ => out.push(r("local_variable_initializer", vec![self.initializer(c)])),
+                _ => out.push(r(self.src, "local_variable_initializer", vec![self.initializer(c)])),
             }
         }
-        r("local_variable_declarator", out)
+        r(self.src, "local_variable_declarator", out)
     }
 
     fn local_function(&self, n: Node) -> J {
@@ -312,7 +312,7 @@ impl B<'_, '_> {
         let ty = field(n, "type");
         for c in ch(n) {
             match c.kind() {
-                "modifier" => out.push(r("local_function_modifier", vec![self.t(ch(c)[0])])),
+                "modifier" => out.push(r(self.src, "local_function_modifier", vec![self.t(ch(c)[0])])),
                 "identifier" if ty.is_none_or(|t| t.id() != c.id()) => out.push(self.ident(c)),
                 "type_parameter_list" => out.push(self.type_parameter_list(c)),
                 "parameter_list" => out.extend(self.parameters(c)),
@@ -322,11 +322,11 @@ impl B<'_, '_> {
             }
         }
         out.push(self.method_body(n));
-        r("local_function_declaration", out)
+        r(self.src, "local_function_declaration", out)
     }
 
     fn boolean(&self, n: Node) -> J {
-        r("boolean_expression", vec![self.expr_at(n, Lv::Expr)])
+        r(self.src, "boolean_expression", vec![self.expr_at(n, Lv::Expr)])
     }
 
     fn if_statement(&self, n: Node) -> J {
@@ -339,7 +339,7 @@ impl B<'_, '_> {
                 _ => out.push(self.embedded(c)),
             }
         }
-        r("if_statement", out)
+        r(self.src, "if_statement", out)
     }
 
     fn switch_statement(&self, n: Node) -> J {
@@ -347,13 +347,13 @@ impl B<'_, '_> {
         let mut out = vec![self.t(parts[0])];
         let mut i = 1;
         if parts[i].kind() == "(" {
-            out.push(r(
+            out.push(r(self.src,
                 "selector_expression",
                 vec![self.t(parts[i]), self.expr_at(parts[i + 1], Lv::Expr), self.t(parts[i + 2])],
             ));
             i += 3;
         } else {
-            out.push(r("selector_expression", vec![self.tuple_expression(parts[i])]));
+            out.push(r(self.src, "selector_expression", vec![self.tuple_expression(parts[i])]));
             i += 1;
         }
         let body = parts[i];
@@ -374,8 +374,8 @@ impl B<'_, '_> {
         if !pending.is_empty() {
             block.insert(block.len() - 1, self.switch_section(&pending));
         }
-        out.push(r("switch_block", block));
-        r("switch_statement", out)
+        out.push(r(self.src, "switch_block", block));
+        r(self.src, "switch_statement", out)
     }
 
     fn switch_section(&self, sections: &[Node]) -> J {
@@ -387,7 +387,7 @@ impl B<'_, '_> {
                 "case" | "default" => label.push(self.t(c)),
                 ":" => {
                     label.push(self.t(c));
-                    out.push(r("switch_label", std::mem::take(&mut label)));
+                    out.push(r(self.src, "switch_label", std::mem::take(&mut label)));
                 }
                 "when_clause" => label.push(self.case_guard(c)),
                 _ if !label.is_empty() => label.push(self.pattern(c)),
@@ -395,14 +395,14 @@ impl B<'_, '_> {
             }
         }
         if !statements.is_empty() {
-            out.push(r("statement_list", statements));
+            out.push(r(self.src, "statement_list", statements));
         }
-        r("switch_section", out)
+        r(self.src, "switch_section", out)
     }
 
     pub(super) fn case_guard(&self, n: Node) -> J {
         let parts = ch(n);
-        r(
+        r(self.src,
             "case_guard",
             vec![self.t(parts[0]), self.expr_at(parts[1], Lv::Operator)],
         )
@@ -425,7 +425,7 @@ impl B<'_, '_> {
                     })
                     .collect();
                 let kind = if n.kind() == "do_statement" { "do_statement" } else { "while_statement" };
-                r(kind, out)
+                r(self.src, kind, out)
             }
             "for_statement" => self.for_statement(n),
             _ => self.foreach_statement(n),
@@ -453,34 +453,34 @@ impl B<'_, '_> {
                 _ => pending.push(c),
             }
         }
-        r("for_statement", out)
+        r(self.src, "for_statement", out)
     }
 
     fn for_section(&self, section: usize, parts: &[Node]) -> J {
         match section {
-            0 if parts[0].kind() == "variable_declaration" => r(
+            0 if parts[0].kind() == "variable_declaration" => r(self.src,
                 "for_initializer",
                 vec![self.local_variables(parts[0], "local_variable_declaration", &[])],
             ),
-            0 => r("for_initializer", vec![self.statement_expressions(parts)]),
-            1 => r("for_condition", vec![self.boolean(parts[0])]),
-            _ => r("for_iterator", vec![self.statement_expressions(parts)]),
+            0 => r(self.src, "for_initializer", vec![self.statement_expressions(parts)]),
+            1 => r(self.src, "for_condition", vec![self.boolean(parts[0])]),
+            _ => r(self.src, "for_iterator", vec![self.statement_expressions(parts)]),
         }
     }
 
     fn statement_expressions(&self, parts: &[Node]) -> J {
-        r(
+        r(self.src,
             "statement_expression_list",
             parts
-                .iter()
-                .map(|&c| {
-                    if c.kind() == "," {
-                        self.t(c)
-                    } else {
-                        self.statement_expression(c)
-                    }
-                })
-                .collect(),
+            .iter()
+            .map(|&c| {
+                if c.kind() == "," {
+                    self.t(c)
+                } else {
+                    self.statement_expression(c)
+                }
+            })
+            .collect(),
         )
     }
 
@@ -509,7 +509,7 @@ impl B<'_, '_> {
                 out.push(self.t(c));
             }
         }
-        r("foreach_statement", out)
+        r(self.src, "foreach_statement", out)
     }
 
     /// `ref_kind? local_variable_type` of a foreach variable.
@@ -517,7 +517,7 @@ impl B<'_, '_> {
         if n.kind() == "ref_type" {
             let parts = ch(n);
             let kinds = parts[..parts.len() - 1].iter().map(|&c| self.t(c)).collect();
-            vec![r("ref_kind", kinds), self.local_variable_type(parts[parts.len() - 1])]
+            vec![r(self.src, "ref_kind", kinds), self.local_variable_type(parts[parts.len() - 1])]
         } else {
             vec![self.local_variable_type(n)]
         }
@@ -532,7 +532,7 @@ impl B<'_, '_> {
             .collect::<Vec<_>>();
         let mut out = var;
         out.push(self.deconstruction_inner(n));
-        r("deconstruction_expression", out)
+        r(self.src, "deconstruction_expression", out)
     }
 
     fn deconstruction_inner(&self, n: Node) -> J {
@@ -540,11 +540,11 @@ impl B<'_, '_> {
             .into_iter()
             .map(|c| match c.kind() {
                 "(" | ")" | "," => self.t(c),
-                "identifier" | "discard" => r("deconstruction_element", vec![self.ident(c)]),
-                _ => r("deconstruction_element", vec![self.deconstruction_inner(c)]),
+                "identifier" | "discard" => r(self.src, "deconstruction_element", vec![self.ident(c)]),
+                _ => r(self.src, "deconstruction_element", vec![self.deconstruction_inner(c)]),
             })
             .collect();
-        r("deconstruction_tuple", out)
+        r(self.src, "deconstruction_tuple", out)
     }
 
     fn jump(&self, n: Node) -> J {
@@ -559,11 +559,11 @@ impl B<'_, '_> {
             } else if goto {
                 out.push(self.ident(c));
             } else if i > 0 && is_tok(parts[i - 1], "ref") {
-                out.push(r("variable_reference", vec![self.expr_at(c, Lv::Expr)]));
+                out.push(r(self.src, "variable_reference", vec![self.expr_at(c, Lv::Expr)]));
             } else if c.kind() == "ref_expression" {
                 let inner = ch(c);
                 out.push(self.t(inner[0]));
-                out.push(r("variable_reference", vec![self.expr_at(inner[1], Lv::Expr)]));
+                out.push(r(self.src, "variable_reference", vec![self.expr_at(inner[1], Lv::Expr)]));
             } else {
                 out.push(self.expr_at(c, Lv::Expr));
             }
@@ -575,7 +575,7 @@ impl B<'_, '_> {
             "return_statement" => "return_statement",
             _ => "throw_statement",
         };
-        r(kind, out)
+        r(self.src, kind, out)
     }
 
     fn try_statement(&self, n: Node) -> J {
@@ -587,18 +587,18 @@ impl B<'_, '_> {
                 "catch_clause" => catches.push(self.catch_clause(c)),
                 "finally_clause" => {
                     if !catches.is_empty() {
-                        out.push(r("catch_clauses", std::mem::take(&mut catches)));
+                        out.push(r(self.src, "catch_clauses", std::mem::take(&mut catches)));
                     }
                     let f = ch(c);
-                    out.push(r("finally_clause", vec![self.t(f[0]), self.block(f[1])]));
+                    out.push(r(self.src, "finally_clause", vec![self.t(f[0]), self.block(f[1])]));
                 }
                 _ => {}
             }
         }
         if !catches.is_empty() {
-            out.push(r("catch_clauses", catches));
+            out.push(r(self.src, "catch_clauses", catches));
         }
-        r("try_statement", out)
+        r(self.src, "try_statement", out)
     }
 
     fn catch_clause(&self, n: Node) -> J {
@@ -619,12 +619,12 @@ impl B<'_, '_> {
                             _ => spec.push(self.ty(p)),
                         }
                     }
-                    out.push(r("exception_specifier", spec));
+                    out.push(r(self.src, "exception_specifier", spec));
                 }
                 "catch_filter_clause" => {
                     general = false;
                     let f = ch(c);
-                    out.push(r(
+                    out.push(r(self.src,
                         "exception_filter",
                         vec![self.t(f[0]), self.t(f[1]), self.boolean(f[2]), self.t(f[3])],
                     ));
@@ -632,7 +632,7 @@ impl B<'_, '_> {
                 _ => out.push(self.block(c)),
             }
         }
-        r(
+        r(self.src,
             if general { "general_catch_clause" } else { "specific_catch_clause" },
             out,
         )
@@ -640,7 +640,7 @@ impl B<'_, '_> {
 
     fn lock_statement(&self, n: Node) -> J {
         let parts = ch(n);
-        r(
+        r(self.src,
             "lock_statement",
             vec![
                 self.t(parts[0]),
@@ -659,14 +659,14 @@ impl B<'_, '_> {
             match c.kind() {
                 "await" | "using" | "(" | ")" => out.push(self.t(c)),
                 _ if body.is_some_and(|b| b.id() == c.id()) => out.push(self.embedded(c)),
-                "variable_declaration" => out.push(r(
+                "variable_declaration" => out.push(r(self.src,
                     "resource_acquisition",
                     vec![self.local_variables(c, "non_ref_local_variable_declaration", &[])],
                 )),
-                _ => out.push(r("resource_acquisition", vec![self.expr_at(c, Lv::Expr)])),
+                _ => out.push(r(self.src, "resource_acquisition", vec![self.expr_at(c, Lv::Expr)])),
             }
         }
-        r("using_statement", out)
+        r(self.src, "using_statement", out)
     }
 
     fn fixed_statement(&self, n: Node) -> J {
@@ -676,7 +676,7 @@ impl B<'_, '_> {
                 "fixed" | "(" | ")" => out.push(self.t(c)),
                 "variable_declaration" => {
                     let parts = ch(c);
-                    out.push(r("pointer_type", match self.ty(parts[0]) {
+                    out.push(r(self.src, "pointer_type", match self.ty(parts[0]) {
                         J::R("type_", mut inner) if inner.len() == 1 => match inner.remove(0) {
                             J::R("pointer_type", p) => p,
                             other => vec![other],
@@ -691,12 +691,12 @@ impl B<'_, '_> {
                             declarators.push(self.fixed_declarator(*d));
                         }
                     }
-                    out.push(r("fixed_pointer_declarators", declarators));
+                    out.push(r(self.src, "fixed_pointer_declarators", declarators));
                 }
                 _ => out.push(self.embedded(c)),
             }
         }
-        r("fixed_statement", out)
+        r(self.src, "fixed_statement", out)
     }
 
     fn fixed_declarator(&self, n: Node) -> J {
@@ -704,16 +704,16 @@ impl B<'_, '_> {
         let value = parts[2];
         let init = if value.kind() == "prefix_unary_expression" && self.text(ch(value)[0]) == "&" {
             let inner = ch(value);
-            vec![self.t(inner[0]), r("variable_reference", vec![self.expr_at(inner[1], Lv::Expr)])]
+            vec![self.t(inner[0]), r(self.src, "variable_reference", vec![self.expr_at(inner[1], Lv::Expr)])]
         } else {
             vec![self.expr_at(value, Lv::Expr)]
         };
-        r(
+        r(self.src,
             "fixed_pointer_declarator",
             vec![
                 self.ident(parts[0]),
                 self.t(parts[1]),
-                r("fixed_pointer_initializer", init),
+                r(self.src, "fixed_pointer_initializer", init),
             ],
         )
     }

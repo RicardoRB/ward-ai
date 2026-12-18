@@ -18,19 +18,19 @@ impl B<'_, '_> {
                 Item::Pattern(nots, p) => ands.push(self.negated(&nots, p)),
                 Item::Op(op) if op.kind() == "and" => ands.push(self.t(op)),
                 Item::Op(op) => {
-                    out.push(r("conjunctive_pattern", std::mem::take(&mut ands)));
+                    out.push(r(self.src, "conjunctive_pattern", std::mem::take(&mut ands)));
                     out.push(self.t(op));
                 }
             }
         }
-        out.push(r("conjunctive_pattern", ands));
-        r("pattern", vec![r("disjunctive_pattern", out)])
+        out.push(r(self.src, "conjunctive_pattern", ands));
+        r(self.src, "pattern", vec![r(self.src, "disjunctive_pattern", out)])
     }
 
     fn negated(&self, nots: &[Node], n: Node) -> J {
-        let mut j = r("negated_pattern", vec![r("primary_pattern", vec![self.primary_pattern(n)])]);
+        let mut j = r(self.src, "negated_pattern", vec![r(self.src, "primary_pattern", vec![self.primary_pattern(n)])]);
         for &not in nots.iter().rev() {
-            j = r("negated_pattern", vec![self.t(not), j]);
+            j = r(self.src, "negated_pattern", vec![self.t(not), j]);
         }
         j
     }
@@ -40,7 +40,7 @@ impl B<'_, '_> {
             "constant_pattern" => self.constant_pattern(self.constant_of(named(n)[0])),
             "relational_pattern" => {
                 let parts = ch(n);
-                r(
+                r(self.src,
                     "relational_pattern",
                     vec![self.t(parts[0]), self.expr_at(parts[1], Lv::Shift)],
                 )
@@ -49,20 +49,20 @@ impl B<'_, '_> {
             "declaration_pattern" => self.declaration_pattern(n),
             "var_pattern" => {
                 let parts = ch(n);
-                r("var_pattern", vec![self.t(parts[0]), self.designation(parts[1])])
+                r(self.src, "var_pattern", vec![self.t(parts[0]), self.designation(parts[1])])
             }
-            "discard" => r("discard_pattern", vec![self.t(n)]),
+            "discard" => r(self.src, "discard_pattern", vec![self.t(n)]),
             "recursive_pattern" => self.recursive_pattern(n),
             "list_pattern" => self.list_pattern(n),
             "parenthesized_pattern" => {
                 let parts = ch(n);
-                let subpattern = r("subpattern", vec![self.pattern(parts[1])]);
-                r(
+                let subpattern = r(self.src, "subpattern", vec![self.pattern(parts[1])]);
+                r(self.src,
                     "positional_pattern",
-                    vec![self.t(parts[0]), r("subpatterns", vec![subpattern]), self.t(parts[2])],
+                    vec![self.t(parts[0]), r(self.src, "subpatterns", vec![subpattern]), self.t(parts[2])],
                 )
             }
-            "identifier" if self.text(n) == "_" => r("discard_pattern", vec![self.t(n)]),
+            "identifier" if self.text(n) == "_" => r(self.src, "discard_pattern", vec![self.t(n)]),
             _ => self.constant_pattern(n),
         }
     }
@@ -75,9 +75,9 @@ impl B<'_, '_> {
             return positional;
         }
         if n.kind() == "identifier" && self.text(n) == "_" {
-            return r("discard_pattern", vec![self.t(n)]);
+            return r(self.src, "discard_pattern", vec![self.t(n)]);
         }
-        r("constant_pattern", vec![self.expr_at(n, Lv::Shift)])
+        r(self.src, "constant_pattern", vec![self.expr_at(n, Lv::Shift)])
     }
 
     /// `x is var (a, b)`: tree-sitter reads a call of `x is var`, the grammar a var pattern with a
@@ -103,24 +103,24 @@ impl B<'_, '_> {
             if name.kind() != "identifier" || field(c, "name").is_some() {
                 return None;
             }
-            list.push(r("designation", vec![self.simple_designation(name)]));
+            list.push(r(self.src, "designation", vec![self.simple_designation(name)]));
         }
-        let tuple = r(
+        let tuple = r(self.src,
             "tuple_designation",
-            vec![self.t(parts[0]), r("designations", list), self.t(parts[parts.len() - 1])],
+            vec![self.t(parts[0]), r(self.src, "designations", list), self.t(parts[parts.len() - 1])],
         );
-        let var_pattern = r("var_pattern", vec![self.t(var), r("designation", vec![tuple])]);
-        let pattern = r(
+        let var_pattern = r(self.src, "var_pattern", vec![self.t(var), r(self.src, "designation", vec![tuple])]);
+        let pattern = r(self.src,
             "pattern",
-            vec![r(
+            vec![r(self.src,
                 "disjunctive_pattern",
-                vec![r(
+                vec![r(self.src,
                     "conjunctive_pattern",
-                    vec![r("negated_pattern", vec![r("primary_pattern", vec![var_pattern])])],
+                    vec![r(self.src, "negated_pattern", vec![r(self.src, "primary_pattern", vec![var_pattern])])],
                 )],
             )],
         );
-        Some(r("operator_expression", vec![self.expr_at(left, Lv::Operator), self.t(is), pattern]))
+        Some(r(self.src, "operator_expression", vec![self.expr_at(left, Lv::Operator), self.t(is), pattern]))
     }
 
     /// `Type(a, b)` read as a positional pattern, which the grammar tries before a constant.
@@ -140,7 +140,7 @@ impl B<'_, '_> {
             return None;
         };
         out.insert(0, self.ty(function));
-        Some(r("positional_pattern", out))
+        Some(r(self.src, "positional_pattern", out))
     }
 
     /// A tuple read as a pattern: `positional_pattern` with one subpattern per element.
@@ -162,13 +162,13 @@ impl B<'_, '_> {
                 sub.push(self.t(inner[1]));
             }
             sub.push(self.expression_as_pattern(value));
-            list.push(r("subpattern", sub));
+            list.push(r(self.src, "subpattern", sub));
         }
         if !list.is_empty() {
-            out.push(r("subpatterns", list));
+            out.push(r(self.src, "subpatterns", list));
         }
         out.push(self.t(parts[parts.len() - 1]));
-        r("positional_pattern", out)
+        r(self.src, "positional_pattern", out)
     }
 
     /// An expression in a pattern position, as the pattern it reads as.
@@ -182,13 +182,13 @@ impl B<'_, '_> {
             "tuple_expression" => self.tuple_as_positional(n),
             _ => self.constant_pattern(n),
         };
-        r(
+        r(self.src,
             "pattern",
-            vec![r(
+            vec![r(self.src,
                 "disjunctive_pattern",
-                vec![r(
+                vec![r(self.src,
                     "conjunctive_pattern",
-                    vec![r("negated_pattern", vec![r("primary_pattern", vec![primary])])],
+                    vec![r(self.src, "negated_pattern", vec![r(self.src, "primary_pattern", vec![primary])])],
                 )],
             )],
         )
@@ -197,13 +197,13 @@ impl B<'_, '_> {
     /// A type after `is`: a constant pattern when the type reads as an expression.
     pub(super) fn type_as_pattern(&self, n: Node) -> J {
         let primary = self.type_as_pattern_inner(n);
-        r(
+        r(self.src,
             "pattern",
-            vec![r(
+            vec![r(self.src,
                 "disjunctive_pattern",
-                vec![r(
+                vec![r(self.src,
                     "conjunctive_pattern",
-                    vec![r("negated_pattern", vec![r("primary_pattern", vec![primary])])],
+                    vec![r(self.src, "negated_pattern", vec![r(self.src, "primary_pattern", vec![primary])])],
                 )],
             )],
         )
@@ -211,9 +211,9 @@ impl B<'_, '_> {
 
     fn type_as_pattern_inner(&self, n: Node) -> J {
         if matches!(n.kind(), "identifier" | "generic_name" | "qualified_name") {
-            r("constant_pattern", vec![self.expr_at(n, Lv::Shift)])
+            r(self.src, "constant_pattern", vec![self.expr_at(n, Lv::Shift)])
         } else {
-            r("type_pattern", vec![self.ty(n)])
+            r(self.src, "type_pattern", vec![self.ty(n)])
         }
     }
 
@@ -226,9 +226,9 @@ impl B<'_, '_> {
 
     fn declaration_like(&self, ty: Node, name: Node) -> J {
         if ty.kind() == "implicit_type" {
-            return r("var_pattern", vec![self.t(ty), self.designation(name)]);
+            return r(self.src, "var_pattern", vec![self.t(ty), self.designation(name)]);
         }
-        r("declaration_pattern", vec![self.ty(ty), self.simple_designation(name)])
+        r(self.src, "declaration_pattern", vec![self.ty(ty), self.simple_designation(name)])
     }
 
     fn designation(&self, n: Node) -> J {
@@ -244,21 +244,21 @@ impl B<'_, '_> {
                 }
             }
             if !list.is_empty() {
-                out.push(r("designations", list));
+                out.push(r(self.src, "designations", list));
             }
             out.push(self.t(parts[parts.len() - 1]));
-            return r("designation", vec![r("tuple_designation", out)]);
+            return r(self.src, "designation", vec![r(self.src, "tuple_designation", out)]);
         }
-        r("designation", vec![self.simple_designation(n)])
+        r(self.src, "designation", vec![self.simple_designation(n)])
     }
 
     fn simple_designation(&self, n: Node) -> J {
         if self.text(n) == "_" {
-            r("simple_designation", vec![r("discard_designation", vec![self.t(n)])])
+            r(self.src, "simple_designation", vec![r(self.src, "discard_designation", vec![self.t(n)])])
         } else {
-            r(
+            r(self.src,
                 "simple_designation",
-                vec![r("single_variable_designation", vec![self.ident(n)])],
+                vec![r(self.src, "single_variable_designation", vec![self.ident(n)])],
             )
         }
     }
@@ -287,7 +287,7 @@ impl B<'_, '_> {
                         sub.push(self.t(inner[inner.len() - 1]));
                     }
                     sub.push(self.t(parts[parts.len() - 1]));
-                    out.push(r("property_subpattern", sub));
+                    out.push(r(self.src, "property_subpattern", sub));
                 }
                 _ if field(n, "name").is_some_and(|f| f.id() == c.id()) => {
                     out.push(self.simple_designation(c));
@@ -297,7 +297,7 @@ impl B<'_, '_> {
                 _ => out.push(self.ty(c)),
             }
         }
-        r(if positional { "positional_pattern" } else { "property_pattern" }, out)
+        r(self.src, if positional { "positional_pattern" } else { "property_pattern" }, out)
     }
 
     /// `subpatterns` of the items between the delimiters, if there are any.
@@ -315,7 +315,7 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        Some(r("subpatterns", out))
+        Some(r(self.src, "subpatterns", out))
     }
 
     fn subpattern(&self, n: Node) -> J {
@@ -326,7 +326,7 @@ impl B<'_, '_> {
             out.push(self.t(parts[1]));
         }
         out.push(self.pattern(parts[parts.len() - 1]));
-        r("subpattern", out)
+        r(self.src, "subpattern", out)
     }
 
     fn subpattern_name(&self, n: Node, out: &mut Vec<J>) {
@@ -351,15 +351,15 @@ impl B<'_, '_> {
                     if let Some(&p) = parts.get(1) {
                         slice.push(self.pattern(p));
                     }
-                    r("list_pattern_element", vec![r("slice_pattern", slice)])
+                    r(self.src, "list_pattern_element", vec![r(self.src, "slice_pattern", slice)])
                 }
                 "identifier" | "discard" if field(n, "name").is_some_and(|f| f.id() == c.id()) => {
                     self.simple_designation(c)
                 }
-                _ => r("list_pattern_element", vec![self.pattern(c)]),
+                _ => r(self.src, "list_pattern_element", vec![self.pattern(c)]),
             })
             .collect();
-        r("list_pattern", out)
+        r(self.src, "list_pattern", out)
     }
 }
 

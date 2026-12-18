@@ -47,10 +47,27 @@ pub struct ParseResult {
     pub diagnostics: Vec<AnalysisFinding>,
 }
 
+/// The syntax nodes of a file, counted up to a limit (#1250).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NodeCount {
+    /// The file has this many nodes, no more than the limit.
+    Within(u64),
+    /// The file has more nodes than the limit.
+    Over,
+}
+
 /// Parses the files of one language.
 pub trait LanguageFrontend: Send + Sync {
     /// The tree and diagnostics of `unit`.
     fn parse(&self, unit: &SourceUnit) -> ParseResult;
+
+    /// The syntax nodes of `unit` when it has at most `max_nodes`, else [`NodeCount::Over`]. A
+    /// frontend whose builder counts nodes stops building at the limit and frees what it built;
+    /// this default parses the whole file.
+    fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
+        let nodes = self.parse(unit).tree.node_count();
+        if nodes > max_nodes { NodeCount::Over } else { NodeCount::Within(nodes) }
+    }
 }
 
 /// The files of a project and the frontend that parses them.

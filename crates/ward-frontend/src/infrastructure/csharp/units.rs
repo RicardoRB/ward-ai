@@ -1,5 +1,6 @@
 //! The compilation unit: using directives, namespaces, attributes and type declarations.
 
+use crate::infrastructure::source::Src;
 use super::builder::{B, ch, field, is_tok, named, is_value};
 use super::node::{J, r};
 use tree_sitter::Node;
@@ -24,7 +25,7 @@ impl B<'_, '_> {
         if out.is_empty() {
             return self.empty("compilation_unit", root.start_byte());
         }
-        r("compilation_unit", out)
+        r(self.src, "compilation_unit", out)
     }
 
     /// The members of a compilation unit or namespace body, each in `namespace_member_declaration`
@@ -34,17 +35,17 @@ impl B<'_, '_> {
             match c.kind() {
                 "extern_alias_directive" => out.push(self.extern_alias(c)),
                 "file_scoped_namespace_declaration" => {
-                    out.push(member(self.file_scoped_namespace(c)));
+                    out.push(member(self.src, self.file_scoped_namespace(c)));
                     self.namespace_members(c, out);
                 }
-                "using_directive" => out.push(member(self.using_directive(c))),
-                "global_attribute" => out.push(member(self.global_attribute(c))),
-                "namespace_declaration" => out.push(member(self.namespace(c))),
-                "global_statement" => out.push(member(r(
+                "using_directive" => out.push(member(self.src, self.using_directive(c))),
+                "global_attribute" => out.push(member(self.src, self.global_attribute(c))),
+                "namespace_declaration" => out.push(member(self.src, self.namespace(c))),
+                "global_statement" => out.push(member(self.src, r(self.src,
                     "global_statement",
                     vec![self.statement(named(c)[0])],
                 ))),
-                k if is_type_decl(k) => out.push(member(self.type_declaration(c))),
+                k if is_type_decl(k) => out.push(member(self.src, self.type_declaration(c))),
                 _ => {}
             }
         }
@@ -52,18 +53,18 @@ impl B<'_, '_> {
 
     fn extern_alias(&self, n: Node) -> J {
         let parts = ch(n);
-        r(
+        r(self.src,
             "extern_alias_directive",
             parts
-                .iter()
-                .map(|&p| {
-                    if p.kind() == "identifier" {
-                        self.ident(p)
-                    } else {
-                        self.t(p)
-                    }
-                })
-                .collect(),
+            .iter()
+            .map(|&p| {
+                if p.kind() == "identifier" {
+                    self.ident(p)
+                } else {
+                    self.t(p)
+                }
+            })
+            .collect(),
         )
     }
 
@@ -78,7 +79,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("file_scoped_namespace_declaration", out)
+        r(self.src, "file_scoped_namespace_declaration", out)
     }
 
     fn namespace(&self, n: Node) -> J {
@@ -93,7 +94,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("namespace_declaration", out)
+        r(self.src, "namespace_declaration", out)
     }
 
     fn namespace_body(&self, n: Node) -> J {
@@ -101,14 +102,14 @@ impl B<'_, '_> {
         let mut out = vec![self.t(parts[0])];
         self.namespace_members(n, &mut out);
         out.push(self.t(parts[parts.len() - 1]));
-        r("namespace_body", out)
+        r(self.src, "namespace_body", out)
     }
 
     /// `identifier ('.' identifier)*` of a namespace name.
     pub(super) fn qualified_identifier(&self, n: Node) -> J {
         let mut out = Vec::new();
         self.dotted(n, &mut out);
-        r("qualified_identifier", out)
+        r(self.src, "qualified_identifier", out)
     }
 
     fn dotted(&self, n: Node, out: &mut Vec<J>) {
@@ -136,7 +137,7 @@ impl B<'_, '_> {
                 _ => out.push(self.namespace_or_type_name(c)),
             }
         }
-        r("using_directive", out)
+        r(self.src, "using_directive", out)
     }
 
     fn global_attribute(&self, n: Node) -> J {
@@ -147,11 +148,11 @@ impl B<'_, '_> {
         while i < parts.len() {
             let c = parts[i];
             if c.kind() == "identifier" || is_tok(c, "assembly") || is_tok(c, "module") {
-                let target = r(
+                let target = r(self.src,
                     "global_attribute_target",
-                    vec![r("identifier", vec![self.tk("Simple_Identifier", c.start_byte(), c.end_byte())])],
+                    vec![r(self.src, "identifier", vec![self.tk("Simple_Identifier", c.start_byte(), c.end_byte())])],
                 );
-                out.push(r(
+                out.push(r(self.src,
                     "global_attribute_target_specifier",
                     vec![target, self.t(parts[i + 1])],
                 ));
@@ -162,14 +163,14 @@ impl B<'_, '_> {
                 "attribute" => list.push(self.attribute(c)),
                 "," => list.push(self.t(c)),
                 "]" => {
-                    out.push(r("attribute_list", std::mem::take(&mut list)));
+                    out.push(r(self.src, "attribute_list", std::mem::take(&mut list)));
                     out.push(self.t(c));
                 }
                 _ => {}
             }
             i += 1;
         }
-        r("global_attribute_section", out)
+        r(self.src, "global_attribute_section", out)
     }
 
     /// `attributes` over the leading `attribute_list` nodes of a declaration, if any.
@@ -179,7 +180,7 @@ impl B<'_, '_> {
             .take_while(|c| c.kind() == "attribute_list")
             .map(|c| self.attribute_section(c))
             .collect();
-        (!sections.is_empty()).then(|| r("attributes", sections))
+        (!sections.is_empty()).then(|| r(self.src, "attributes", sections))
     }
 
     pub(super) fn attribute_section(&self, n: Node) -> J {
@@ -192,13 +193,13 @@ impl B<'_, '_> {
                 "attribute" => list.push(self.attribute(c)),
                 "," => list.push(self.t(c)),
                 "]" => {
-                    out.push(r("attribute_list", std::mem::take(&mut list)));
+                    out.push(r(self.src, "attribute_list", std::mem::take(&mut list)));
                     out.push(self.t(c));
                 }
                 _ => {}
             }
         }
-        r("attribute_section", out)
+        r(self.src, "attribute_section", out)
     }
 
     fn attribute_target(&self, n: Node) -> J {
@@ -208,13 +209,13 @@ impl B<'_, '_> {
         let inner = if super::builder::CONTEXTUAL.contains(&text) || text == "_" {
             self.ident(target)
         } else if text.chars().next().is_some_and(char::is_alphabetic) && is_keyword(text) {
-            r("keyword", vec![self.t(target)])
+            r(self.src, "keyword", vec![self.t(target)])
         } else {
-            r("identifier", vec![self.tk("Simple_Identifier", target.start_byte(), target.end_byte())])
+            r(self.src, "identifier", vec![self.tk("Simple_Identifier", target.start_byte(), target.end_byte())])
         };
-        r(
+        r(self.src,
             "attribute_target_specifier",
-            vec![r("attribute_target", vec![inner]), self.t(parts[1])],
+            vec![r(self.src, "attribute_target", vec![inner]), self.t(parts[1])],
         )
     }
 
@@ -224,10 +225,10 @@ impl B<'_, '_> {
             if c.kind() == "attribute_argument_list" {
                 out.push(self.attribute_arguments(c));
             } else {
-                out.push(r("attribute_name", vec![self.type_name(c)]));
+                out.push(r(self.src, "attribute_name", vec![self.type_name(c)]));
             }
         }
-        r("attribute", out)
+        r(self.src, "attribute", out)
     }
 
     fn attribute_arguments(&self, n: Node) -> J {
@@ -241,7 +242,7 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r("attribute_arguments", out)
+        r(self.src, "attribute_arguments", out)
     }
 
     fn attribute_argument(&self, n: Node) -> J {
@@ -256,7 +257,7 @@ impl B<'_, '_> {
             }
         }
         out.push(self.expr_at(last, super::expressions::Lv::NonAssign));
-        r("attribute_argument", out)
+        r(self.src, "attribute_argument", out)
     }
 
     /// `type_declaration`: attributes, modifiers and the body.
@@ -264,8 +265,8 @@ impl B<'_, '_> {
         let mut out = Vec::new();
         out.extend(self.attributes(n));
         out.extend(self.modifiers(n));
-        out.push(r("type_declaration_body", vec![self.type_body(n)]));
-        r("type_declaration", out)
+        out.push(r(self.src, "type_declaration_body", vec![self.type_body(n)]));
+        r(self.src, "type_declaration", out)
     }
 
     /// The `modifier` nodes of a declaration; `const`, `event` and `fixed` are not modifiers.
@@ -274,13 +275,13 @@ impl B<'_, '_> {
             .into_iter()
             .filter(|c| c.kind() == "modifier" || (c.kind() == "ref" && n.kind() == "struct_declaration"))
             .filter(|c| !matches!(self.text(*c), "const" | "fixed"))
-            .map(|c| r("modifier", vec![self.t(ch(c).first().copied().unwrap_or(c))]))
+            .map(|c| r(self.src, "modifier", vec![self.t(ch(c).first().copied().unwrap_or(c))]))
             .chain(ref_type_of(n).into_iter().flat_map(|t| {
                 // `ref readonly T` of a member: the grammar reads `ref` and `readonly` as modifiers.
                 ch(t)
                     .into_iter()
                     .filter(|c| !is_value(*c))
-                    .map(|c| r("modifier", vec![self.t(c)]))
+                    .map(|c| r(self.src, "modifier", vec![self.t(c)]))
             }))
             .collect()
     }
@@ -306,7 +307,7 @@ impl B<'_, '_> {
                 "class" | "struct" | "record" | "interface" | ";" => out.push(self.t(c)),
                 "identifier" => out.push(self.ident(c)),
                 "type_parameter_list" => out.push(self.type_parameter_list(c)),
-                "parameter_list" => out.push(r("primary_parameters", self.parameters(c))),
+                "parameter_list" => out.push(r(self.src, "primary_parameters", self.parameters(c))),
                 "base_list" => out.push(self.class_base(c)),
                 "type_parameter_constraints_clause" => out.push(self.constraints_clause(c)),
                 "declaration_list" => out.push(self.class_body(c)),
@@ -316,7 +317,7 @@ impl B<'_, '_> {
         if ch(n).iter().any(|c| c.kind() == "declaration_list") {
             out.extend(self.dropped_semicolon(n));
         }
-        r(kind, out)
+        r(self.src, kind, out)
     }
 
     fn class_base(&self, n: Node) -> J {
@@ -333,12 +334,12 @@ impl B<'_, '_> {
                     let parts = named(c);
                     let mut base = vec![self.type_name(parts[0])];
                     base.extend(self.arguments(parts[1]));
-                    out.push(r("base_type", base));
+                    out.push(r(self.src, "base_type", base));
                 }
-                _ => out.push(r("base_type", vec![self.type_name(c)])),
+                _ => out.push(r(self.src, "base_type", vec![self.type_name(c)])),
             }
         }
-        r("class_base", out)
+        r(self.src, "class_base", out)
     }
 
     fn enum_declaration(&self, n: Node) -> J {
@@ -361,7 +362,7 @@ impl B<'_, '_> {
             }
         }
         out.extend(self.dropped_semicolon(n));
-        r("enum_declaration", out)
+        r(self.src, "enum_declaration", out)
     }
 
     /// The `;` after a type body, which tree-sitter leaves out of the tree.
@@ -388,7 +389,7 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r("enum_body", out)
+        r(self.src, "enum_body", out)
     }
 
     fn enum_member(&self, n: Node) -> J {
@@ -406,7 +407,7 @@ impl B<'_, '_> {
                 _ => out.push(self.ident(c)),
             }
         }
-        r("enum_member_declaration", out)
+        r(self.src, "enum_member_declaration", out)
     }
 
     fn delegate_declaration(&self, n: Node) -> J {
@@ -424,7 +425,7 @@ impl B<'_, '_> {
                 _ => {}
             }
         }
-        r("delegate_declaration", out)
+        r(self.src, "delegate_declaration", out)
     }
 
     pub(super) fn type_parameter_list(&self, n: Node) -> J {
@@ -438,7 +439,7 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r("type_parameter_list", out)
+        r(self.src, "type_parameter_list", out)
     }
 
     fn type_parameter_declaration(&self, n: Node) -> J {
@@ -446,12 +447,12 @@ impl B<'_, '_> {
         out.extend(self.attributes(n));
         for c in ch(n) {
             match c.kind() {
-                "in" | "out" => out.push(r("variance_annotation", vec![self.t(c)])),
-                "identifier" => out.push(r("type_parameter", vec![self.ident(c)])),
+                "in" | "out" => out.push(r(self.src, "variance_annotation", vec![self.t(c)])),
+                "identifier" => out.push(r(self.src, "type_parameter", vec![self.ident(c)])),
                 _ => {}
             }
         }
-        r("type_parameter_declaration", out)
+        r(self.src, "type_parameter_declaration", out)
     }
 
     pub(super) fn constraints_clause(&self, n: Node) -> J {
@@ -459,12 +460,12 @@ impl B<'_, '_> {
         for c in ch(n) {
             match c.kind() {
                 "where" | ":" | "," => out.push(self.t(c)),
-                "identifier" => out.push(r("type_parameter", vec![self.ident(c)])),
+                "identifier" => out.push(r(self.src, "type_parameter", vec![self.ident(c)])),
                 "type_parameter_constraint" => out.push(self.constraint(c)),
                 _ => {}
             }
         }
-        r("type_parameter_constraints_clause", out)
+        r(self.src, "type_parameter_constraints_clause", out)
     }
 
     /// The byte ranges of the words of `n`.
@@ -492,7 +493,7 @@ impl B<'_, '_> {
         for c in ch(n) {
             match c.kind() {
                 "constructor_constraint" => out.extend(ch(c).into_iter().map(|t| self.t(t))),
-                "?" => out.push(r("nullable_type_annotation", vec![self.t(c)])),
+                "?" => out.push(r(self.src, "nullable_type_annotation", vec![self.t(c)])),
                 "class" | "struct" | "notnull" | "unmanaged" | "default" | "allows" | "ref" => {
                     out.push(self.t(c));
                 }
@@ -512,12 +513,12 @@ impl B<'_, '_> {
                 _ => out.push(self.ty(c)),
             }
         }
-        r("type_parameter_constraint", out)
+        r(self.src, "type_parameter_constraint", out)
     }
 }
 
-fn member(j: J) -> J {
-    r("namespace_member_declaration", vec![j])
+fn member(src: &Src, j: J) -> J {
+    r(src, "namespace_member_declaration", vec![j])
 }
 
 /// The keywords of the `keyword` rule.

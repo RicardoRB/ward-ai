@@ -359,7 +359,7 @@ impl B<'_, '_> {
 
     /// `identifier`: a name, or a contextual keyword the rule lists.
     pub(super) fn identifier(&self, n: Node) -> J {
-        r("identifier", vec![self.t(n)])
+        r(self.src, "identifier", vec![self.t(n)])
     }
 
     /// `identifierName`: an `identifier` or a reserved word.
@@ -374,13 +374,13 @@ impl B<'_, '_> {
             self.dialect == Dialect::JavaScript && text == "static" && !self.strict_words.contains(&s);
         let tok = if sloppy_static { self.tk("Identifier", s, e) } else { self.word(s, e) };
         if text == "null" || text == "true" || text == "false" {
-            r("identifierName", vec![r("reservedWord", vec![tok])])
+            r(self.src, "identifierName", vec![r(self.src, "reservedWord", vec![tok])])
         } else if self.in_identifier(text) || self.sloppy_word(text, s) || sloppy_static {
-            r("identifierName", vec![r("identifier", vec![tok])])
+            r(self.src, "identifierName", vec![r(self.src, "identifier", vec![tok])])
         } else {
-            r(
+            r(self.src,
                 "identifierName",
-                vec![r("reservedWord", vec![r("keyword", vec![tok])])],
+                vec![r(self.src, "reservedWord", vec![r(self.src, "keyword", vec![tok])])],
             )
         }
     }

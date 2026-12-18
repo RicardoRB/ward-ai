@@ -22,16 +22,16 @@ impl B<'_, '_> {
             children.push(self.take("NEWLINE"));
         }
         children.push(self.take("EOF"));
-        r("file_input", children)
+        r(self.src, "file_input", children)
     }
 
     pub(super) fn stmt(&mut self, group: &[Node]) -> N {
         if SIMPLE.contains(&group[0].kind()) {
-            return r("stmt", vec![self.simple_stmts(group)]);
+            return r(self.src, "stmt", vec![self.simple_stmts(group)]);
         }
-        r(
+        r(self.src,
             "stmt",
-            vec![r("compound_stmt", vec![self.compound(group[0])])],
+            vec![r(self.src, "compound_stmt", vec![self.compound(group[0])])],
         )
     }
 
@@ -47,15 +47,15 @@ impl B<'_, '_> {
             })
             .collect();
         children.push(self.take("NEWLINE"));
-        r("simple_stmts", children)
+        r(self.src, "simple_stmts", children)
     }
 
     pub(super) fn simple_stmt(&mut self, n: Node) -> N {
         let k = kids(n);
         let inner = match n.kind() {
-            "expression_statement" if k.len() == 1 && k[0].kind() == "yield" => r(
+            "expression_statement" if k.len() == 1 && k[0].kind() == "yield" => r(self.src,
                 "flow_stmt",
-                vec![r("yield_stmt", vec![self.yield_expr(k[0])])],
+                vec![r(self.src, "yield_stmt", vec![self.yield_expr(k[0])])],
             ),
             "expression_statement" => self.expr_stmt(&k),
             "return_statement" => {
@@ -63,11 +63,11 @@ impl B<'_, '_> {
                 if k.len() > 1 {
                     c.push(self.tse(&k[1..]));
                 }
-                r("flow_stmt", vec![r("return_stmt", c)])
+                r(self.src, "flow_stmt", vec![r(self.src, "return_stmt", c)])
             }
-            "pass_statement" => r("pass_stmt", vec![self.t(k[0])]),
-            "break_statement" => r("flow_stmt", vec![r("break_stmt", vec![self.t(k[0])])]),
-            "continue_statement" => r("flow_stmt", vec![r("continue_stmt", vec![self.t(k[0])])]),
+            "pass_statement" => r(self.src, "pass_stmt", vec![self.t(k[0])]),
+            "break_statement" => r(self.src, "flow_stmt", vec![r(self.src, "break_stmt", vec![self.t(k[0])])]),
+            "continue_statement" => r(self.src, "flow_stmt", vec![r(self.src, "continue_stmt", vec![self.t(k[0])])]),
             "raise_statement" => {
                 let c = k
                     .iter()
@@ -79,14 +79,14 @@ impl B<'_, '_> {
                         }
                     })
                     .collect();
-                r("flow_stmt", vec![r("raise_stmt", c)])
+                r(self.src, "flow_stmt", vec![r(self.src, "raise_stmt", c)])
             }
-            "import_statement" => r("import_stmt", vec![self.import_name(&k)]),
+            "import_statement" => r(self.src, "import_stmt", vec![self.import_name(&k)]),
             "import_from_statement" | "future_import_statement" => {
-                r("import_stmt", vec![self.import_from(&k)])
+                r(self.src, "import_stmt", vec![self.import_from(&k)])
             }
-            "global_statement" => r("global_stmt", self.names(&k)),
-            "nonlocal_statement" => r("nonlocal_stmt", self.names(&k)),
+            "global_statement" => r(self.src, "global_stmt", self.names(&k)),
+            "nonlocal_statement" => r(self.src, "nonlocal_stmt", self.names(&k)),
             "assert_statement" => {
                 let c = k
                     .iter()
@@ -98,9 +98,9 @@ impl B<'_, '_> {
                         }
                     })
                     .collect();
-                r("assert_stmt", c)
+                r(self.src, "assert_stmt", c)
             }
-            "delete_statement" => r("del_stmt", vec![self.t(k[0]), self.exprlist(&k[1..])]),
+            "delete_statement" => r(self.src, "del_stmt", vec![self.t(k[0]), self.exprlist(&k[1..])]),
             "type_alias_statement" => self.type_stmt(&k),
             // tree-sitter keeps the Python 2 `print >> f, x`; Python3Parser.g4 reads it as a tuple
             // whose first item shifts the name `print`.
@@ -110,21 +110,21 @@ impl B<'_, '_> {
                     self.src
                         .tok("NAME".into(), k[0].start_byte(), k[0].end_byte()),
                 );
-                let print = r(
+                let print = r(self.src,
                     "expr",
-                    vec![r("atom_expr", vec![r("atom", vec![r("name", vec![word])])])],
+                    vec![r(self.src, "atom_expr", vec![r(self.src, "atom", vec![r(self.src, "name", vec![word])])])],
                 );
-                let first = r(
+                let first = r(self.src,
                     "expr",
                     vec![print, self.t(chevron[0]), self.expr(chevron[1])],
                 );
-                let first = r(
+                let first = r(self.src,
                     "test",
-                    vec![r(
+                    vec![r(self.src,
                         "or_test",
-                        vec![r(
+                        vec![r(self.src,
                             "and_test",
-                            vec![r("not_test", vec![r("comparison", vec![first])])],
+                            vec![r(self.src, "not_test", vec![r(self.src, "comparison", vec![first])])],
                         )],
                     )],
                 );
@@ -136,11 +136,11 @@ impl B<'_, '_> {
                         self.test(*x)
                     }
                 }));
-                r("expr_stmt", vec![r("testlist_star_expr", c)])
+                r(self.src, "expr_stmt", vec![r(self.src, "testlist_star_expr", c)])
             }
-            other => r(&format!("?{other}"), vec![]),
+            other => r(self.src, &format!("?{other}"), vec![]),
         };
-        r("simple_stmt", vec![inner])
+        r(self.src, "simple_stmt", vec![inner])
     }
 
     pub(super) fn names(&self, k: &[Node]) -> Vec<N> {
@@ -166,12 +166,12 @@ impl B<'_, '_> {
             } else {
                 self.testlist(&a[2..])
             };
-            return r(
+            return r(self.src,
                 "expr_stmt",
-                vec![self.tse(&a[..1]), r("augassign", vec![self.t(a[1])]), right],
+                vec![self.tse(&a[..1]), r(self.src, "augassign", vec![self.t(a[1])]), right],
             );
         }
-        r("expr_stmt", vec![self.tse(k)])
+        r(self.src, "expr_stmt", vec![self.tse(k)])
     }
 
     pub(super) fn assignment(&mut self, n: Node) -> N {
@@ -186,7 +186,7 @@ impl B<'_, '_> {
                     ann.push(self.t(a[colon + 2]));
                     ann.push(self.test(a[colon + 3]));
                 }
-                children.push(r("annassign", ann));
+                children.push(r(self.src, "annassign", ann));
                 break;
             }
             children.push(self.t(a[1]));
@@ -202,7 +202,7 @@ impl B<'_, '_> {
             });
             break;
         }
-        r("expr_stmt", children)
+        r(self.src, "expr_stmt", children)
     }
 
     pub(super) fn import_name(&self, k: &[Node]) -> N {
@@ -216,30 +216,30 @@ impl B<'_, '_> {
                 }
             })
             .collect();
-        r(
+        r(self.src,
             "import_name",
-            vec![self.t(k[0]), r("dotted_as_names", items)],
+            vec![self.t(k[0]), r(self.src, "dotted_as_names", items)],
         )
     }
 
     pub(super) fn dotted_as_name(&self, n: Node) -> N {
         if n.kind() == "aliased_import" {
             let a = kids(n);
-            return r(
+            return r(self.src,
                 "dotted_as_name",
                 vec![self.dotted_name(a[0]), self.t(a[1]), self.name(a[2])],
             );
         }
-        r("dotted_as_name", vec![self.dotted_name(n)])
+        r(self.src, "dotted_as_name", vec![self.dotted_name(n)])
     }
 
     pub(super) fn dotted_name(&self, n: Node) -> N {
         if n.child_count() == 0 {
             // `from __future__ import ...`: tree-sitter makes `__future__` a keyword token.
             let tok = self.src.tok("NAME".into(), n.start_byte(), n.end_byte());
-            return r("dotted_name", vec![r("name", vec![N::Tok(tok)])]);
+            return r(self.src, "dotted_name", vec![r(self.src, "name", vec![N::Tok(tok)])]);
         }
-        r("dotted_name", self.names(&kids(n)))
+        r(self.src, "dotted_name", self.names(&kids(n)))
     }
 
     pub(super) fn import_from(&self, k: &[Node]) -> N {
@@ -260,7 +260,7 @@ impl B<'_, '_> {
         let rest = &k[3..];
         if rest.len() == 1 && rest[0].kind() == "wildcard_import" {
             c.push(self.t(kids(rest[0])[0]));
-            return r("import_from", c);
+            return r(self.src, "import_from", c);
         }
         let (open, items, close) = match rest.first().map(|x| x.kind()) {
             Some("(") => (
@@ -276,18 +276,18 @@ impl B<'_, '_> {
                 "," => self.t(*x),
                 "aliased_import" => {
                     let a = kids(*x);
-                    r(
+                    r(self.src,
                         "import_as_name",
                         vec![self.name(kids(a[0])[0]), self.t(a[1]), self.name(a[2])],
                     )
                 }
-                _ => r("import_as_name", vec![self.name(kids(*x)[0])]),
+                _ => r(self.src, "import_as_name", vec![self.name(kids(*x)[0])]),
             })
             .collect();
         c.extend(open.map(|o| self.t(o)));
-        c.push(r("import_as_names", names));
+        c.push(r(self.src, "import_as_names", names));
         c.extend(close.map(|o| self.t(o)));
-        r("import_from", c)
+        r(self.src, "import_from", c)
     }
 
     /// Relative-import dots: ANTLR lexes three dots in a row as one '...' token.
@@ -326,7 +326,7 @@ impl B<'_, '_> {
         }
         c.push(self.t(k[2]));
         c.push(self.test(k[3]));
-        r("type_stmt", c)
+        r(self.src, "type_stmt", c)
     }
 
     pub(super) fn compound(&mut self, n: Node) -> N {
@@ -341,28 +341,28 @@ impl B<'_, '_> {
                     self.block(k[3], k[2]),
                 ];
                 c.extend(k[4..].iter().flat_map(|e| self.clause(*e)));
-                r("while_stmt", c)
+                r(self.src, "while_stmt", c)
             }
             "for_statement" if k[0].kind() == "async" => {
                 let f = self.for_stmt(&k[1..]);
-                r("async_stmt", vec![self.t(k[0]), f])
+                r(self.src, "async_stmt", vec![self.t(k[0]), f])
             }
             "for_statement" => self.for_stmt(&k),
             "try_statement" => self.try_stmt(&k),
             "with_statement" if k[0].kind() == "async" => {
                 let w = self.with_stmt(&k[1..]);
-                r("async_stmt", vec![self.t(k[0]), w])
+                r(self.src, "async_stmt", vec![self.t(k[0]), w])
             }
             "with_statement" => self.with_stmt(&k),
             "function_definition" if k[0].kind() == "async" => {
                 let f = self.funcdef(&k[1..]);
-                r("async_stmt", vec![self.t(k[0]), f])
+                r(self.src, "async_stmt", vec![self.t(k[0]), f])
             }
             "function_definition" => self.funcdef(&k),
             "class_definition" => self.classdef(&k),
             "decorated_definition" => self.decorated(&k),
             "match_statement" => self.match_stmt(&k),
-            other => r(&format!("?{other}"), vec![]),
+            other => r(self.src, &format!("?{other}"), vec![]),
         }
     }
 
@@ -402,12 +402,12 @@ impl B<'_, '_> {
                     }
                 }
                 vec![
-                    r("except_clause", head),
+                    r(self.src, "except_clause", head),
                     self.t(k[colon]),
                     self.block(k[colon + 1], k[colon]),
                 ]
             }
-            other => vec![r(&format!("?{other}"), vec![])],
+            other => vec![r(self.src, &format!("?{other}"), vec![])],
         }
     }
 
@@ -419,7 +419,7 @@ impl B<'_, '_> {
             self.block(k[3], k[2]),
         ];
         c.extend(k[4..].iter().flat_map(|e| self.clause(*e)));
-        r("if_stmt", c)
+        r(self.src, "if_stmt", c)
     }
 
     pub(super) fn for_stmt(&mut self, k: &[Node]) -> N {
@@ -433,13 +433,13 @@ impl B<'_, '_> {
         c.push(self.t(k[colon]));
         c.push(self.block(k[colon + 1], k[colon]));
         c.extend(k[colon + 2..].iter().flat_map(|e| self.clause(*e)));
-        r("for_stmt", c)
+        r(self.src, "for_stmt", c)
     }
 
     pub(super) fn try_stmt(&mut self, k: &[Node]) -> N {
         let mut c = vec![self.t(k[0]), self.t(k[1]), self.block(k[2], k[1])];
         c.extend(k[3..].iter().flat_map(|e| self.clause(*e)));
-        r("try_stmt", c)
+        r(self.src, "try_stmt", c)
     }
 
     pub(super) fn with_stmt(&mut self, k: &[Node]) -> N {
@@ -453,19 +453,19 @@ impl B<'_, '_> {
         }
         c.push(self.t(k[2]));
         c.push(self.block(k[3], k[2]));
-        r("with_stmt", c)
+        r(self.src, "with_stmt", c)
     }
 
     pub(super) fn with_item(&self, n: Node) -> N {
         let value = kids(n)[0];
         if value.kind() == "as_pattern" {
             let a = kids(value);
-            return r(
+            return r(self.src,
                 "with_item",
                 vec![self.test(a[0]), self.t(a[1]), self.expr(unwrap(a[2]))],
             );
         }
-        r("with_item", vec![self.test(value)])
+        r(self.src, "with_item", vec![self.test(value)])
     }
 
     pub(super) fn funcdef(&mut self, k: &[Node]) -> N {
@@ -484,7 +484,7 @@ impl B<'_, '_> {
         }
         c.push(self.t(k[i]));
         c.push(self.block(k[i + 1], k[i]));
-        r("funcdef", c)
+        r(self.src, "funcdef", c)
     }
 
     pub(super) fn classdef(&mut self, k: &[Node]) -> N {
@@ -505,7 +505,7 @@ impl B<'_, '_> {
         }
         c.push(self.t(k[i]));
         c.push(self.block(k[i + 1], k[i]));
-        r("classdef", c)
+        r(self.src, "classdef", c)
     }
 
     pub(super) fn decorated(&mut self, k: &[Node]) -> N {
@@ -514,7 +514,7 @@ impl B<'_, '_> {
             let a = kids(*d);
             let at = self.t(a[0]);
             let expr = self.namedexpr_test(a[1]);
-            decorators.push(r("decorator", vec![at, expr, self.take("NEWLINE")]));
+            decorators.push(r(self.src, "decorator", vec![at, expr, self.take("NEWLINE")]));
         }
         let def = k[k.len() - 1];
         let dk = kids(def);
@@ -522,11 +522,11 @@ impl B<'_, '_> {
             "class_definition" => self.classdef(&dk),
             _ if dk[0].kind() == "async" => {
                 let f = self.funcdef(&dk[1..]);
-                r("async_funcdef", vec![self.t(dk[0]), f])
+                r(self.src, "async_funcdef", vec![self.t(dk[0]), f])
             }
             _ => self.funcdef(&dk),
         };
-        r("decorated", vec![r("decorators", decorators), inner])
+        r(self.src, "decorated", vec![r(self.src, "decorators", decorators), inner])
     }
 
     /// A suite: simple statements on the colon's line, or NEWLINE INDENT stmt+ DEDENT.
@@ -537,13 +537,13 @@ impl B<'_, '_> {
             .first()
             .is_some_and(|s| s.start_position().row == colon.start_position().row)
         {
-            return r("block", vec![self.simple_stmts(&groups[0])]);
+            return r(self.src, "block", vec![self.simple_stmts(&groups[0])]);
         }
         let mut c = vec![self.take("NEWLINE"), self.take("INDENT")];
         for group in &groups {
             c.push(self.stmt(group));
         }
         c.push(self.take("DEDENT"));
-        r("block", c)
+        r(self.src, "block", c)
     }
 }

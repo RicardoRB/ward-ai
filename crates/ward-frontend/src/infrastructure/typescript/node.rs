@@ -21,13 +21,19 @@ pub(super) enum J {
 }
 
 /// A rule node; a child built as `__splice` gives its children to the new node instead.
-pub(super) fn r(kind: &'static str, children: Vec<J>) -> J {
+/// It counts itself and the tokens it holds against the budget of `src`; once that is spent the
+/// node is empty and drops its children, so a measuring parse frees what it built.
+pub(super) fn r(src: &Src, kind: &'static str, children: Vec<J>) -> J {
     let mut out = Vec::with_capacity(children.len());
     for child in children {
         match child {
             J::R(SPLICE, inner) => out.extend(inner),
             other => out.push(other),
         }
+    }
+    let held = out.iter().filter(|c| matches!(c, J::T(_) | J::E(..))).count() as u64;
+    if kind != SPLICE && !src.budget.spend(1 + held) {
+        return J::R(kind, Vec::new());
     }
     J::R(kind, out)
 }

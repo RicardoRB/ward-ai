@@ -10,7 +10,7 @@ impl B<'_, '_> {
     pub(super) fn query(&self, n: Node) -> J {
         let parts = ch(n);
         let from = self.query_from(parts[0]);
-        r("query_expression", vec![from, self.query_body(&parts[1..])])
+        r(self.src, "query_expression", vec![from, self.query_body(&parts[1..])])
     }
 
     fn query_body(&self, parts: &[Node]) -> J {
@@ -20,7 +20,7 @@ impl B<'_, '_> {
             let c = parts[i];
             match c.kind() {
                 "select_clause" | "group_clause" => {
-                    out.push(r("select_or_group_clause", vec![self.select_or_group(c)]));
+                    out.push(r(self.src, "select_or_group_clause", vec![self.select_or_group(c)]));
                 }
                 "into" => {
                     let mut continuation = vec![self.t(c)];
@@ -28,14 +28,14 @@ impl B<'_, '_> {
                         continuation.push(self.ident(name));
                     }
                     continuation.push(self.query_body(parts.get(i + 2..).unwrap_or(&[])));
-                    out.push(r("query_continuation", continuation));
+                    out.push(r(self.src, "query_continuation", continuation));
                     break;
                 }
-                _ => out.push(r("query_body_clause", vec![self.query_clause(c)])),
+                _ => out.push(r(self.src, "query_body_clause", vec![self.query_clause(c)])),
             }
             i += 1;
         }
-        r("query_body", out)
+        r(self.src, "query_body", out)
     }
 
     fn query_from(&self, n: Node) -> J {
@@ -53,7 +53,7 @@ impl B<'_, '_> {
                 out.push(self.expr_at(c, Lv::Expr));
             }
         }
-        r("from_clause", out)
+        r(self.src, "from_clause", out)
     }
 
     fn query_clause(&self, n: Node) -> J {
@@ -61,7 +61,7 @@ impl B<'_, '_> {
             "from_clause" => self.query_from(n),
             "let_clause" => {
                 let parts = ch(n);
-                r(
+                r(self.src,
                     "let_clause",
                     vec![
                         self.t(parts[0]),
@@ -73,11 +73,11 @@ impl B<'_, '_> {
             }
             "where_clause" => {
                 let parts = ch(n);
-                r(
+                r(self.src,
                     "where_clause",
                     vec![
                         self.t(parts[0]),
-                        r("boolean_expression", vec![self.expr_at(parts[1], Lv::Expr)]),
+                        r(self.src, "boolean_expression", vec![self.expr_at(parts[1], Lv::Expr)]),
                     ],
                 )
             }
@@ -115,7 +115,7 @@ impl B<'_, '_> {
                 out.push(self.expr_at(c, Lv::Expr));
             }
         }
-        r(if into { "join_into_clause" } else { "join_clause" }, out)
+        r(self.src, if into { "join_into_clause" } else { "join_clause" }, out)
     }
 
     fn orderby(&self, n: Node) -> J {
@@ -126,7 +126,7 @@ impl B<'_, '_> {
         for &c in &parts[1..] {
             match c.kind() {
                 "," => {
-                    orderings.push(r("ordering", std::mem::take(&mut current)));
+                    orderings.push(r(self.src, "ordering", std::mem::take(&mut current)));
                     orderings.push(self.t(c));
                 }
                 "ascending" | "descending" => {
@@ -135,7 +135,7 @@ impl B<'_, '_> {
                     if typed {
                         current = vec![self.direction_declaration(prev.unwrap_or(c), c)];
                     } else {
-                        current.push(r("ordering_direction", vec![self.t(c)]));
+                        current.push(r(self.src, "ordering_direction", vec![self.t(c)]));
                     }
                 }
                 _ => current.push(self.expr_at(c, Lv::Expr)),
@@ -143,15 +143,15 @@ impl B<'_, '_> {
             prev = Some(c);
         }
         if !current.is_empty() {
-            orderings.push(r("ordering", current));
+            orderings.push(r(self.src, "ordering", current));
         }
-        r("orderby_clause", vec![self.t(parts[0]), r("orderings", orderings)])
+        r(self.src, "orderby_clause", vec![self.t(parts[0]), r(self.src, "orderings", orderings)])
     }
 
     fn direction_declaration(&self, ty: Node, direction: Node) -> J {
-        let name = r("identifier", vec![r("contextual_keyword", vec![self.t(direction)])]);
-        let declaration = r("declaration_expression", vec![self.local_variable_type(ty), name]);
-        r("expression", vec![r("non_assignment_expression", vec![declaration])])
+        let name = r(self.src, "identifier", vec![r(self.src, "contextual_keyword", vec![self.t(direction)])]);
+        let declaration = r(self.src, "declaration_expression", vec![self.local_variable_type(ty), name]);
+        r(self.src, "expression", vec![r(self.src, "non_assignment_expression", vec![declaration])])
     }
 
     fn select_or_group(&self, n: Node) -> J {
@@ -166,6 +166,6 @@ impl B<'_, '_> {
             })
             .collect();
         let kind = if n.kind() == "group_clause" { "group_clause" } else { "select_clause" };
-        r(kind, out)
+        r(self.src, kind, out)
     }
 }

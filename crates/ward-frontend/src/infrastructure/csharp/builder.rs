@@ -196,11 +196,11 @@ impl B<'_, '_> {
         let text = self.src.text(n);
         let token = self.t(n);
         if text == "_" {
-            r("identifier", vec![r("discard_token", vec![token])])
+            r(self.src, "identifier", vec![r(self.src, "discard_token", vec![token])])
         } else if CONTEXTUAL.contains(&text) {
-            r("identifier", vec![r("contextual_keyword", vec![token])])
+            r(self.src, "identifier", vec![r(self.src, "contextual_keyword", vec![token])])
         } else {
-            r("identifier", vec![token])
+            r(self.src, "identifier", vec![token])
         }
     }
 

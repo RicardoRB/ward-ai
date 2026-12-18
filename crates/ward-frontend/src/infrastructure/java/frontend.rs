@@ -3,12 +3,12 @@
 use super::builder::B;
 use super::node::{Comment, convert, place};
 use super::varargs;
-use crate::infrastructure::source::Src;
+use crate::infrastructure::source::{Budget, Shaped, Src, counted};
 use tree_sitter::{Node, Parser};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
 };
-use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
+use ward_analysis_api::domain::port::{LanguageFrontend, NodeCount, ParseResult};
 
 /// The rule id of every syntax finding.
 pub const SYNTAX_RULE_ID: &str = "syntax";
@@ -29,22 +29,31 @@ impl JavaFrontend {
     /// # Errors
     /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
     pub fn shape_text(text: &str) -> Result<SyntaxNode, (usize, usize)> {
-        match shape_source(text) {
+        let shaped = Self::shape_within(text, u64::MAX)?;
+        Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("compilationunit", Span::NOWHERE)))
+    }
+
+    /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the builder
+    /// stops there and drops what it built.
+    fn shape_within(text: &str, max_nodes: u64) -> Result<Shaped, (usize, usize)> {
+        match shape_source(text, max_nodes) {
             Ok(tree) => Ok(tree),
             Err(error) => {
                 let Some(swapped) = varargs::swap(text) else {
                     return Err(error);
                 };
-                let mut tree = shape_source(&swapped.text).map_err(|_| error)?;
-                swapped.restore(&mut tree, text);
-                Ok(tree)
+                let mut shaped = shape_source(&swapped.text, max_nodes).map_err(|_| error)?;
+                if let Some(tree) = shaped.0.as_mut() {
+                    swapped.restore(tree, text);
+                }
+                Ok(shaped)
             }
         }
     }
 }
 
 /// The shaped tree of `text`.
-fn shape_source(text: &str) -> Result<SyntaxNode, (usize, usize)> {
+fn shape_source(text: &str, max_nodes: u64) -> Result<Shaped, (usize, usize)> {
     let mut parser = Parser::new();
     if parser
         .set_language(&tree_sitter_java::LANGUAGE.into())
@@ -61,8 +70,13 @@ fn shape_source(text: &str) -> Result<SyntaxNode, (usize, usize)> {
     if let Some(error) = first_error(root) {
         return Err(position(error, text));
     }
-    let src = Src::new(text);
-    Ok(convert(&shape(root, &src), &src))
+    let src = Src::within(text, Budget::up_to(max_nodes));
+    let shaped = shape(root, &src);
+    drop(tree);
+    if src.budget.exceeded() {
+        return Ok((None, src.budget.made()));
+    }
+    Ok((Some(convert(&shaped, &src)), src.budget.made()))
 }
 
 fn shape(root: Node, src: &Src) -> super::node::J {
@@ -154,6 +168,10 @@ fn position(node: Node, text: &str) -> (usize, usize) {
 }
 
 impl LanguageFrontend for JavaFrontend {
+    fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
+        counted(Self::shape_within(unit.text(), max_nodes))
+    }
+
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
         match Self::shape_text(unit.text()) {
             Ok(tree) => ParseResult {
@@ -177,4 +195,38 @@ fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFind
         message: SYNTAX_MESSAGE.to_string(),
     };
     AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::AnalysisLanguage;
+
+    const LIMIT: u64 = 100;
+
+    fn dense() -> String {
+        format!("class A {{ void m() {{ {} }} }}", "f(new int[] {{1, 2}});".repeat(300))
+    }
+
+    fn unit(text: &str) -> SourceUnit {
+        SourceUnit::new("Dense.java", AnalysisLanguage::Java, text).expect("unit")
+    }
+
+    #[test]
+    fn the_builder_stops_making_nodes_at_the_limit_of_a_dense_file() {
+        let text = dense();
+        let all = JavaFrontend::shape_text(&text).expect("shapes").node_count();
+        let (tree, built) = JavaFrontend::shape_within(&text, LIMIT).expect("shapes");
+        assert!(all > 10 * LIMIT, "the file is dense: {all} nodes");
+        assert!(tree.is_none());
+        assert!(built > LIMIT && built <= LIMIT + 20, "the count stopped at {built}");
+    }
+
+    #[test]
+    fn a_file_within_the_limit_is_counted_exactly_and_one_over_it_is_over() {
+        let text = dense();
+        let all = JavaFrontend::shape_text(&text).expect("shapes").node_count();
+        assert_eq!(JavaFrontend.count_nodes(&unit(&text), all), NodeCount::Within(all));
+        assert_eq!(JavaFrontend.count_nodes(&unit(&text), all - 1), NodeCount::Over);
+    }
 }

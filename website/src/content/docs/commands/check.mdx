@@ -144,9 +144,9 @@ A file over the limit is reported, never dropped quietly:
 
 A file can be under the size limit and still be dense: a generated file of nested expressions or
 long literal lists, under 1 MiB, can cost about 3 GB of memory and minutes. The `ward` gate also
-counts the syntax nodes of a file after parsing it, and does not analyse a file whose tree has more
-than 1,000,000 nodes. Only a file of 64 KiB or more is measured, because a smaller one cannot reach
-the limit, so most files cost nothing extra. The node count is kept in the analysis cache under the text of the file, so only the first run parses a large file to measure it.
+counts the syntax nodes of a file while it parses it, stops building the tree as soon as the count
+passes 1,000,000 and frees what it built, and does not analyse a file whose tree has more nodes. Only a file of 64 KiB or more is measured, because a smaller one cannot reach
+the limit, so most files cost nothing extra. The verdict is kept in the analysis cache under the text of the file, so only the first run parses a large file to measure it.
 
 The limit comes from measuring the corpora Ward is tested on (37 open-source projects of every
 language, no file skipped). The most nodes of one file were C# 176,501, Java 197,043, JavaScript
@@ -157,11 +157,11 @@ A file over the limit is reported like one over the size limit, never dropped qu
 
 - When nobody named it, it is listed with the other files that were left out: the gate summary
   counts it (`1 skipped (1 over the work limit)`), the text report lists it under `not analysed` as
-  `too-complex` with its node count and the limit, and the JSON report lists it in
-  `checks[].skippedFiles` with `nodes` and `limit`.
+  `too-complex` with the limit it went over, and the JSON report lists it in
+  `checks[].skippedFiles` with the `limit`.
 - When `--path` names it, or an agent edited it, the gate **fails** with the status
-  `EXECUTION_ERROR` and a line `<file>: not analysed: <nodes> syntax nodes, over the limit of
-  <limit> nodes`.
+  `EXECUTION_ERROR` and a line `<file>: not analysed: over the limit of
+  <limit> syntax nodes`.
 
 ### Skipped files in the summary
 
