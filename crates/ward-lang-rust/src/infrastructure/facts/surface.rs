@@ -10,7 +10,8 @@
 //! 2. the uses: whether another file spells a name that this file declares or imports. That is,
 //!    for each such name, the files that spell it ([`Surfaces::of`]); the file itself is among them,
 //!    which changes nothing, since an edit of its own text changes its key anyway. A spelling is any identifier
-//!    token, in a body or in a macro, so it includes every use the analyzer could find.
+//!    token, in a body or in a macro, so it includes every use the analyzer could find, and whether the file
+//!    mentions the name other than by calling it.
 //!
 //! A file's key is the declarations digest with its own uses, so an edit that adds or removes the
 //! last use of an item of this file in another file changes this file's key and no other.
@@ -27,6 +28,8 @@ pub(super) struct Read {
     declarations: u64,
     own: BTreeSet<String>,
     spelled: BTreeSet<String>,
+    /// The spelled names that some mention does not directly call: a function pointer, a path, a field.
+    named: BTreeSet<String>,
 }
 
 /// The keys of every file of a project.
@@ -57,7 +60,8 @@ impl Surfaces {
             hash.feed(path);
             hash.number(read.declarations);
             for name in &read.spelled {
-                spelling.entry(name.clone()).or_default().number(index as u64);
+                let how = if read.named.contains(name) { 1 << 32 } else { 0 };
+                spelling.entry(name.clone()).or_default().number(index as u64 | how);
                 spellers.entry(name.clone()).or_default().push(index as u32);
             }
         }
@@ -95,6 +99,7 @@ pub(super) fn read(text: &str) -> Read {
     let tree = SourceFile::parse(text, Edition::CURRENT).tree();
     let mut hash = Fnv::default();
     let mut spelled = BTreeSet::new();
+    let mut named = BTreeSet::new();
     let mut own = BTreeSet::new();
     let mut in_body = 0_usize;
     let mut in_leaking = 0_usize;
@@ -120,7 +125,7 @@ pub(super) fn read(text: &str) -> Read {
             WalkEvent::Enter(NodeOrToken::Token(token)) => {
                 let kind = token.kind();
                 if kind == SyntaxKind::IDENT {
-                    spelled.insert(token.text().to_owned());
+                    spell(&token, &mut spelled, &mut named);
                 }
                 if (in_body == 0 || in_leaking > 0) && !is_comment(kind) {
                     hash.feed(token.text());
@@ -129,7 +134,26 @@ pub(super) fn read(text: &str) -> Read {
             WalkEvent::Leave(NodeOrToken::Token(_)) => {}
         }
     }
-    Read { declarations: hash.value, own, spelled }
+    Read { declarations: hash.value, own, spelled, named }
+}
+
+/// Records a name a token spells, and whether the mention is not a call.
+fn spell(token: &ra_ap_syntax::SyntaxToken, spelled: &mut BTreeSet<String>, named: &mut BTreeSet<String>) {
+    spelled.insert(token.text().to_owned());
+    if !is_called(token) {
+        named.insert(token.text().to_owned());
+    }
+}
+
+/// Whether the next token after `token` that is not trivia is `(`: the name is called there. A
+/// function that is mentioned without a call, as a pointer, keeps its signature, which the notes
+/// of the functions read through the key.
+fn is_called(token: &ra_ap_syntax::SyntaxToken) -> bool {
+    let mut next = token.next_token();
+    while let Some(candidate) = next.clone().filter(|candidate| is_comment(candidate.kind())) {
+        next = candidate.next_token();
+    }
+    next.is_some_and(|candidate| candidate.kind() == SyntaxKind::L_PAREN)
 }
 
 /// Whitespace and every kind of comment; a doc comment says nothing the facts read.
@@ -169,7 +193,7 @@ fn declared_name(node: &ra_ap_syntax::SyntaxNode, own: &mut BTreeSet<String>) {
                     | SyntaxKind::RENAME
             )
         );
-        if declares && at_module_level(name.syntax()) {
+        if declares && (at_module_level(name.syntax()) || is_method(name.syntax())) {
             own.insert(name.text().to_string());
         }
     } else if let Some(tree) = ast::UseTree::cast(node.clone())
@@ -180,6 +204,14 @@ fn declared_name(node: &ra_ap_syntax::SyntaxNode, own: &mut BTreeSet<String>) {
     {
         own.insert(name.text().to_string());
     }
+}
+
+/// Whether `node` names a function of an `impl` block, which another file reaches as `Type::name`
+/// or `value.name()`, and whose parameters the notes of `needless-pass-by-*` read the uses of.
+fn is_method(node: &ra_ap_syntax::SyntaxNode) -> bool {
+    node.parent().is_some_and(|function| function.kind() == SyntaxKind::FN)
+        && node.ancestors().nth(2).is_some_and(|list| list.kind() == SyntaxKind::ASSOC_ITEM_LIST)
+        && node.ancestors().nth(3).is_some_and(|owner| owner.kind() == SyntaxKind::IMPL)
 }
 
 /// Whether the item that `node` names, or the `use` that holds it, is declared in a module: an item
@@ -239,6 +271,16 @@ mod tests {
         let after = keys(&[OWNER, ("src/b.rs", "fn go() {\n    let _ = 2;\n}\n")]);
         assert_eq!(before.of("src/a.rs"), after.of("src/a.rs"));
         assert_eq!(before.of("src/b.rs"), after.of("src/b.rs"));
+    }
+
+    #[test]
+    fn a_call_that_becomes_a_function_pointer_changes_only_the_key_of_the_declaring_file() {
+        let called = keys(&[OWNER, ("src/b.rs", "fn go() {\n    crate::a::helper();\n}\n")]);
+        let pointed = keys(&[OWNER, ("src/b.rs", "fn go() {\n    let _ = crate::a::helper;\n}\n")]);
+        let spaced = keys(&[OWNER, ("src/b.rs", "fn go() {\n    crate::a::helper /* x */ ();\n}\n")]);
+        assert_ne!(called.of("src/a.rs"), pointed.of("src/a.rs"));
+        assert_eq!(called.of("src/a.rs"), spaced.of("src/a.rs"));
+        assert_eq!(called.of("src/b.rs"), pointed.of("src/b.rs"));
     }
 
     #[test]

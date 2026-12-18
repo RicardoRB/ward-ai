@@ -37,5 +37,19 @@ pub fn annotated_needed(owned: String, raw: Box<str>) -> usize {
 pub fn receiver_needed(text: &String, shared: &std::rc::Rc<String>) -> usize {
   let copy: String = (*text).clone();
   let kept: String = (**shared).clone();
-  (**shared).len() + copy.len() + kept.len() + text.len()
+  shared.len() + copy.len() + kept.len() + text.len()
+}
+
+struct Meter;
+
+impl Meter {
+  fn len(&self) -> usize {
+    1
+  }
+}
+
+pub fn pointer_needed(shared: std::rc::Rc<String>, boxed: Box<String>, meter: Box<Meter>) -> usize {
+  let copy: String = (*shared).clone();
+  let text = (*boxed).to_string();
+  copy.len() + text.len() + (**boxed).len() + meter.len()
 }

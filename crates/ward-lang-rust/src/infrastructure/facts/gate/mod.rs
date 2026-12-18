@@ -6,7 +6,9 @@
 //! cannot settle leaves the place without a note, so the rules stay silent there.
 mod borrows;
 mod boxed;
+mod deref;
 mod methods;
+mod owned;
 pub(super) mod msrv;
 
 use ra_ap_hir::Semantics;
@@ -20,6 +22,8 @@ pub(super) const CHUNKS_EXACT: &str = "gate:chunks-exact";
 pub(super) const DISPLAY_SHADOW: &str = "gate:inherent-to-string-shadow-display";
 pub(super) const BOXED_LOCAL: &str = "gate:boxed-local";
 pub(super) const GENERIC_BORROW: &str = "gate:needless-borrow-for-generic-arg";
+pub(super) const GENERIC_TO_OWNED: &str = "gate:unnecessary-to-owned-for-generic-arg";
+pub(super) const AUTO_DEREF_RECEIVER: &str = "gate:explicit-auto-deref-receiver";
 
 /// What each reader needs: the semantic model, the text to place notes in, and the notes so far.
 pub(super) struct Notes<'a> {
@@ -45,6 +49,7 @@ pub(super) fn read<'a>(sema: &'a Semantics<'a, RootDatabase>, db: &'a RootDataba
         if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
             methods::chunks_exact(&mut notes, &call, minimum);
             borrows::method_call(&mut notes, &call);
+            deref::receiver(&mut notes, &call);
         } else if let Some(call) = ast::CallExpr::cast(node.clone()) {
             borrows::call(&mut notes, &call);
         } else if let Some(implementation) = ast::Impl::cast(node.clone()) {

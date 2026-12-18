@@ -45,3 +45,11 @@ pub fn receiver(text: &str, items: &mut Vec<u8>) -> usize {
   items.clear();
   (*text).len() + (*items).len()
 }
+
+pub fn pointers(shared: std::rc::Rc<String>, boxed: Box<String>, atomic: std::sync::Arc<Vec<u8>>) -> usize {
+  (*shared).len() + (*boxed).len() + (*atomic).len()
+}
+
+pub fn through_reference(shared: &std::rc::Rc<String>) -> usize {
+  (**shared).len()
+}

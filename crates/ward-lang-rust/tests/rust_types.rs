@@ -258,3 +258,33 @@ fn the_minimum_rust_version_of_the_package_decides_whether_chunks_exact_may_use_
     assert!(note("rust-version = \"1.87.0\"\n").is_empty(), "as_chunks is newer than the package supports");
     assert!(note("rust-version = \"latest\"\n").is_empty(), "a version that cannot be read decides nothing");
 }
+
+fn parameters<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
+    if node.kind == "functionParam" {
+        found.push(node);
+    }
+    node.children.iter().for_each(|child| parameters(child, found));
+}
+
+/// The `needless-pass` notes of the parameter `wanted` of `src/lib.rs`, in a project of `files`.
+fn pass_notes(files: &[(&str, &str)], wanted: &str) -> Vec<String> {
+    let (units, facts) = project(files);
+    let unit = units.iter().find(|unit| unit.path() == "src/lib.rs").expect("file");
+    let tree = RustFrontend.parse(unit).tree;
+    let mut all = Vec::new();
+    parameters(&tree, &mut all);
+    let spans: Vec<Span> = all.iter().map(|node| node.span).collect();
+    let known = facts.facts_of(unit, &spans, &BTreeSet::from([FactKind::Type]));
+    all.iter().filter(|node| text(node) == wanted).flat_map(|node| known.at(&node.span).annotations.clone()).filter(|note| note.starts_with("needless-pass:")).collect()
+}
+
+#[test]
+fn a_function_pointer_taken_in_another_file_keeps_the_signature_of_the_function() {
+    let owner = "mod other;\nfn count(names: Vec<String>) -> usize { names.len() }\npub fn run(names: Vec<String>) -> usize { count(names) }\n";
+    let calls = "pub fn go(names: Vec<String>) -> usize { super::count(names) }\n";
+    let pointer = "pub fn go() -> fn(Vec<String>) -> usize { super::count }\n";
+    let wanted = "names:Vec<String>";
+    assert_eq!(pass_notes(&[("src/lib.rs", "fn count(names: Vec<String>) -> usize { names.len() }\npub fn run(names: Vec<String>) -> usize { count(names) }\n")], wanted), ["needless-pass:by-value"], "alone");
+    assert_eq!(pass_notes(&[("src/lib.rs", owner), ("src/other.rs", calls)], wanted), ["needless-pass:by-value"], "a call elsewhere changes nothing");
+    assert!(pass_notes(&[("src/lib.rs", owner), ("src/other.rs", pointer)], wanted).is_empty(), "the pointer fixes the signature");
+}

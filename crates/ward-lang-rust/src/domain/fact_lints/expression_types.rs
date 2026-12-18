@@ -3,6 +3,7 @@
 //! the size of enums and parameters, and the provided methods of a trait. Each reads the notes the
 //! compiler's facts hold of a place and reports nothing where a note or a type is missing.
 use super::shapes::{cast, every, method_call};
+use super::usage::spans_noted;
 use super::{EXPRESSIONS, FactCheck};
 use crate::domain::trees::{child, text};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
@@ -211,6 +212,7 @@ pub fn explicit_auto_deref(message: String) -> Box<dyn RuleCheck> {
     FactCheck::boxed(message, &EXPRESSIONS, |root, types| {
         let mut found = call_with_note(root, types, "auto_deref_argument");
         found.extend(every(root, "expression").into_iter().filter_map(|node| explicit_deref_receiver(node, types)).map(|receiver| receiver.span));
+        found.extend(spans_noted(root, &["expression"], types, "gate:explicit-auto-deref-receiver"));
         found
     })
 }

@@ -59,3 +59,19 @@ pub fn walk(values: &[u32]) -> u32 {
     }
     total
 }
+
+fn measure<T: AsRef<str>>(text: T) -> usize {
+    text.as_ref().len()
+}
+
+fn total(values: impl AsRef<[u32]>) -> u32 {
+    values.as_ref().iter().sum()
+}
+
+pub fn generic(name: &str, values: &[u32]) -> usize {
+    measure(name.to_string()) + measure(name.to_owned()) + total(values.to_vec()) as usize
+}
+
+pub fn tail(name: &str) -> usize {
+    name.to_string().trim().len()
+}

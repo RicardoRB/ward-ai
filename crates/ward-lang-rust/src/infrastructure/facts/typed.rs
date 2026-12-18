@@ -35,7 +35,9 @@ pub(super) fn answer(db: &RootDatabase, files: &BTreeMap<String, FileId>, path: 
         let tree = sema.parse(editioned);
         let krate = sema.scope(tree.syntax())?.module().krate(db);
         let iterator = FamousDefs(&sema, krate).core_iter_Iterator();
-        let mut reader = Reader { sema: &sema, db, text, file: editioned, iterator, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new() };
+        let root = krate.root_file(db);
+        let binary = files.iter().any(|(name, id)| *id == root && name.ends_with("main.rs"));
+        let mut reader = Reader { sema: &sema, db, text, file: editioned, iterator, binary, imports: Imports::of(tree.syntax()), facts: BTreeMap::new(), owners: BTreeMap::new(), unsettled: BTreeSet::new(), tainted: BTreeSet::new(), narrow: BTreeMap::new() };
         reader.walk(tree.syntax(), 0, None);
         for (key, notes) in super::usage::read(&sema, db, text, tree.syntax(), iterator, spelled_elsewhere) {
             reader.facts.entry(key).or_default().annotations.extend(notes);
@@ -56,6 +58,8 @@ struct Reader<'a> {
     text: &'a str,
     file: EditionedFileId,
     iterator: Option<hir::Trait>,
+    /// Whether the crate is a binary, whose items nothing outside it can name.
+    binary: bool,
     imports: Imports,
     facts: BTreeMap<String, SpanFacts>,
     /// The body each fact was read in, by where the body starts and ends.
@@ -118,7 +122,7 @@ impl Reader<'_> {
         if let Some(function) = ast::Fn::cast(node.clone()) {
             self.returned_reference(&function);
         }
-        for placed in expression_types::item(self.sema, self.db, node) {
+        for placed in expression_types::item(self.sema, self.db, node, self.binary) {
             self.put_range(node, placed.range, placed.facts);
         }
     }

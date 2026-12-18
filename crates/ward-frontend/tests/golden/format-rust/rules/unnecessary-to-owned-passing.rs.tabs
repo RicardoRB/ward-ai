@@ -99,3 +99,22 @@ pub fn length_of_copy(name: &str) -> usize {
 	let size = name.to_string().len();
 	size
 }
+fn measure<T: AsRef<str>>(text: T) -> usize {
+	text.as_ref().len()
+}
+fn keep<T: AsRef<str> + 'static>(text: T) -> usize {
+	text.as_ref().len()
+}
+fn pair<T: AsRef<str>>(first: T, second: T) -> usize {
+	first.as_ref().len() + second.as_ref().len()
+}
+fn consume<T: Into<String>>(text: T) -> String {
+	text.into()
+}
+pub fn generic_needed(name: &str, owned: &String, number: i32) -> usize {
+	keep(name.to_string()) + pair(name.to_string(), String::new()) + measure(owned.to_string()) + measure(number.to_string()) + consume(name.to_string()).len()
+}
+pub fn tail_needed(name: &str) -> String {
+	let copy = name.to_string();
+	copy.trim().to_owned() + name
+}
