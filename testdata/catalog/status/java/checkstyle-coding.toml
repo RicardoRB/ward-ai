@@ -19,7 +19,7 @@ final-pattern-variable = "implemented"
 hidden-field = "implemented"
 illegal-catch = "implemented"
 illegal-instantiation = "implemented"
-illegal-symbol = { status = "planned", issue = "#289" }
+illegal-symbol = "implemented"
 illegal-throws = "implemented"
 illegal-token = "implemented"
 illegal-token-text = "implemented"

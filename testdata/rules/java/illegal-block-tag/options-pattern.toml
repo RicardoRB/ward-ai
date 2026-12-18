@@ -1,0 +1,2 @@
+tag = "since"
+tag-text-pattern = "^[0-9]+\\.[0-9]+$"

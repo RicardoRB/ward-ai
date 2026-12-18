@@ -14,6 +14,7 @@ pub const JVM_RULE_FILES: &[(&str, &str)] = &[
     ("rules/java/checkstyle-more.toml", include_str!("../../resources/rules/java/checkstyle-more.toml")),
     ("rules/java/checkstyle-regexp.toml", include_str!("../../resources/rules/java/checkstyle-regexp.toml")),
     ("rules/java/coding.toml", include_str!("../../resources/rules/java/coding.toml")),
+    ("rules/java/configured.toml", include_str!("../../resources/rules/java/configured.toml")),
     ("rules/java/correctness-conversions.toml", include_str!("../../resources/rules/java/correctness-conversions.toml")),
     ("rules/java/correctness-fields.toml", include_str!("../../resources/rules/java/correctness-fields.toml")),
     ("rules/java/correctness-final.toml", include_str!("../../resources/rules/java/correctness-final.toml")),

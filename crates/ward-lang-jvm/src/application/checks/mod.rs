@@ -4,6 +4,7 @@ mod bugs;
 mod bugs_declared;
 mod companions;
 mod compat;
+mod configured;
 mod contracts;
 mod declaration_rules;
 mod declared_state;
@@ -60,6 +61,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(member_rules::checks());
         all.extend(targets::checks());
         all.extend(compat::checks());
+        all.extend(configured::checks());
         all.extend(numeric::checks());
         all.extend(api::checks());
         all.extend(misc::checks());

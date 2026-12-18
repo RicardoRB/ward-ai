@@ -19579,6 +19579,31 @@
         }
       }
     },
+    "ward:java/header": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "header": {
+          "type": "string"
+        },
+        "ignore-lines": {
+          "type": "string"
+        }
+      }
+    },
     "ward:java/header-splitting": {
       "type": "object",
       "additionalProperties": false,
@@ -20400,6 +20425,32 @@
         }
       }
     },
+    "ward:java/illegal-block-tag": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tag": {
+          "type": "string"
+        },
+        "tag-text-pattern": {
+          "type": "string",
+          "description": "A regular expression."
+        }
+      }
+    },
     "ward:java/illegal-catch": {
       "type": "object",
       "additionalProperties": false,
@@ -20500,6 +20551,34 @@
           }
         },
         "classes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/illegal-symbol": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "symbol-codes": {
+          "type": "string"
+        },
+        "tokens": {
           "type": "array",
           "items": {
             "type": "string"
@@ -22891,6 +22970,25 @@
         }
       }
     },
+    "ward:java/javadoc-end-comment-delimiter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/javadoc-leading-asterisk-align": {
       "type": "object",
       "additionalProperties": false,
@@ -22903,6 +23001,56 @@
           ]
         },
         "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/javadoc-link-first-occurrence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/javadoc-link-well-known-api": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "well-known-qualified-packages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "well-known-simple-names": {
           "type": "array",
           "items": {
             "type": "string"
@@ -22967,6 +23115,25 @@
         }
       }
     },
+    "ward:java/javadoc-no-error-in-throws-tag": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/javadoc-paragraph": {
       "type": "object",
       "additionalProperties": false,
@@ -23005,6 +23172,54 @@
         }
       }
     },
+    "ward:java/javadoc-regexp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "format": {
+          "type": "string",
+          "description": "A regular expression."
+        },
+        "ignore-case": {
+          "type": "boolean"
+        },
+        "ignore-markup": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ward:java/javadoc-see-tag-order": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/javadoc-tag-continuation-indentation": {
       "type": "object",
       "additionalProperties": false,
@@ -23025,6 +23240,61 @@
         "offset": {
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "ward:java/javadoc-throws-order": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/javadoc-type": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allow-missing-param-tags": {
+          "type": "boolean"
+        },
+        "allowed-annotations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "author-format": {
+          "type": "string",
+          "description": "A regular expression."
+        },
+        "version-format": {
+          "type": "string",
+          "description": "A regular expression."
         }
       }
     },
@@ -25651,6 +25921,34 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:java/multi-file-regexp-header": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "headers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ignore-lines": {
+          "type": "string"
         }
       }
     },
@@ -30443,6 +30741,31 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:java/regexp-header": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "header": {
+          "type": "string"
+        },
+        "ignore-lines": {
+          "type": "string"
         }
       }
     },
@@ -122566,6 +122889,7 @@
               "java.he-inherits-equals-use-hashcode",
               "java.he-signature-declares-hashing-of-unhashable-class",
               "java.he-use-of-unhashable-class",
+              "java.header",
               "java.header-splitting",
               "java.hex-literal-case",
               "java.hidden-field",
@@ -122608,10 +122932,12 @@
               "java.il-container-added-to-itself",
               "java.il-infinite-loop",
               "java.il-infinite-recursive-loop",
+              "java.illegal-block-tag",
               "java.illegal-catch",
               "java.illegal-identifier-name",
               "java.illegal-import",
               "java.illegal-instantiation",
+              "java.illegal-symbol",
               "java.illegal-throws",
               "java.illegal-token",
               "java.illegal-token-text",
@@ -122732,13 +123058,21 @@
               "java.java8-api-checker",
               "java.javadoc-block-tag-location",
               "java.javadoc-content-location",
+              "java.javadoc-end-comment-delimiter",
               "java.javadoc-leading-asterisk-align",
+              "java.javadoc-link-first-occurrence",
+              "java.javadoc-link-well-known-api",
               "java.javadoc-method",
               "java.javadoc-missing-leading-asterisk",
               "java.javadoc-missing-whitespace-after-asterisk",
+              "java.javadoc-no-error-in-throws-tag",
               "java.javadoc-paragraph",
               "java.javadoc-param-order",
+              "java.javadoc-regexp",
+              "java.javadoc-see-tag-order",
               "java.javadoc-tag-continuation-indentation",
+              "java.javadoc-throws-order",
+              "java.javadoc-type",
               "java.javax-inject-on-abstract-method",
               "java.javax-inject-on-final-field",
               "java.jcip-field-isnt-final-in-immutable-class",
@@ -122870,6 +123204,7 @@
               "java.msf-mutable-servlet-field",
               "java.mtia-suspect-servlet-instance-field",
               "java.mtia-suspect-struts-instance-field",
+              "java.multi-file-regexp-header",
               "java.multi-variable-declaration",
               "java.multiline-comment-leading-asterisk-presence",
               "java.multimap-keys",
@@ -123116,6 +123451,7 @@
               "java.reflc-reflection-may-increase-accessibility-of-class",
               "java.reflf-reflection-may-increase-accessibility-of-field",
               "java.regex-injection",
+              "java.regexp-header",
               "java.regexp-singleline",
               "java.reliance-on-default-charset",
               "java.remote-interface-naming-convention",
@@ -128755,6 +129091,7 @@
               "java.he-inherits-equals-use-hashcode",
               "java.he-signature-declares-hashing-of-unhashable-class",
               "java.he-use-of-unhashable-class",
+              "java.header",
               "java.header-splitting",
               "java.hex-literal-case",
               "java.hidden-field",
@@ -128797,10 +129134,12 @@
               "java.il-container-added-to-itself",
               "java.il-infinite-loop",
               "java.il-infinite-recursive-loop",
+              "java.illegal-block-tag",
               "java.illegal-catch",
               "java.illegal-identifier-name",
               "java.illegal-import",
               "java.illegal-instantiation",
+              "java.illegal-symbol",
               "java.illegal-throws",
               "java.illegal-token",
               "java.illegal-token-text",
@@ -128921,13 +129260,21 @@
               "java.java8-api-checker",
               "java.javadoc-block-tag-location",
               "java.javadoc-content-location",
+              "java.javadoc-end-comment-delimiter",
               "java.javadoc-leading-asterisk-align",
+              "java.javadoc-link-first-occurrence",
+              "java.javadoc-link-well-known-api",
               "java.javadoc-method",
               "java.javadoc-missing-leading-asterisk",
               "java.javadoc-missing-whitespace-after-asterisk",
+              "java.javadoc-no-error-in-throws-tag",
               "java.javadoc-paragraph",
               "java.javadoc-param-order",
+              "java.javadoc-regexp",
+              "java.javadoc-see-tag-order",
               "java.javadoc-tag-continuation-indentation",
+              "java.javadoc-throws-order",
+              "java.javadoc-type",
               "java.javax-inject-on-abstract-method",
               "java.javax-inject-on-final-field",
               "java.jcip-field-isnt-final-in-immutable-class",
@@ -129059,6 +129406,7 @@
               "java.msf-mutable-servlet-field",
               "java.mtia-suspect-servlet-instance-field",
               "java.mtia-suspect-struts-instance-field",
+              "java.multi-file-regexp-header",
               "java.multi-variable-declaration",
               "java.multiline-comment-leading-asterisk-presence",
               "java.multimap-keys",
@@ -129305,6 +129653,7 @@
               "java.reflc-reflection-may-increase-accessibility-of-class",
               "java.reflf-reflection-may-increase-accessibility-of-field",
               "java.regex-injection",
+              "java.regexp-header",
               "java.regexp-singleline",
               "java.reliance-on-default-charset",
               "java.remote-interface-naming-convention",
@@ -136969,6 +137318,9 @@
             "he-use-of-unhashable-class": {
               "$ref": "#/$defs/ward:java~1he-use-of-unhashable-class"
             },
+            "header": {
+              "$ref": "#/$defs/ward:java~1header"
+            },
             "header-splitting": {
               "$ref": "#/$defs/ward:java~1header-splitting"
             },
@@ -137095,6 +137447,9 @@
             "il-infinite-recursive-loop": {
               "$ref": "#/$defs/ward:java~1il-infinite-recursive-loop"
             },
+            "illegal-block-tag": {
+              "$ref": "#/$defs/ward:java~1illegal-block-tag"
+            },
             "illegal-catch": {
               "$ref": "#/$defs/ward:java~1illegal-catch"
             },
@@ -137106,6 +137461,9 @@
             },
             "illegal-instantiation": {
               "$ref": "#/$defs/ward:java~1illegal-instantiation"
+            },
+            "illegal-symbol": {
+              "$ref": "#/$defs/ward:java~1illegal-symbol"
             },
             "illegal-throws": {
               "$ref": "#/$defs/ward:java~1illegal-throws"
@@ -137467,8 +137825,17 @@
             "javadoc-content-location": {
               "$ref": "#/$defs/ward:java~1javadoc-content-location"
             },
+            "javadoc-end-comment-delimiter": {
+              "$ref": "#/$defs/ward:java~1javadoc-end-comment-delimiter"
+            },
             "javadoc-leading-asterisk-align": {
               "$ref": "#/$defs/ward:java~1javadoc-leading-asterisk-align"
+            },
+            "javadoc-link-first-occurrence": {
+              "$ref": "#/$defs/ward:java~1javadoc-link-first-occurrence"
+            },
+            "javadoc-link-well-known-api": {
+              "$ref": "#/$defs/ward:java~1javadoc-link-well-known-api"
             },
             "javadoc-method": {
               "$ref": "#/$defs/ward:java~1javadoc-method"
@@ -137479,14 +137846,29 @@
             "javadoc-missing-whitespace-after-asterisk": {
               "$ref": "#/$defs/ward:java~1javadoc-missing-whitespace-after-asterisk"
             },
+            "javadoc-no-error-in-throws-tag": {
+              "$ref": "#/$defs/ward:java~1javadoc-no-error-in-throws-tag"
+            },
             "javadoc-paragraph": {
               "$ref": "#/$defs/ward:java~1javadoc-paragraph"
             },
             "javadoc-param-order": {
               "$ref": "#/$defs/ward:java~1javadoc-param-order"
             },
+            "javadoc-regexp": {
+              "$ref": "#/$defs/ward:java~1javadoc-regexp"
+            },
+            "javadoc-see-tag-order": {
+              "$ref": "#/$defs/ward:java~1javadoc-see-tag-order"
+            },
             "javadoc-tag-continuation-indentation": {
               "$ref": "#/$defs/ward:java~1javadoc-tag-continuation-indentation"
+            },
+            "javadoc-throws-order": {
+              "$ref": "#/$defs/ward:java~1javadoc-throws-order"
+            },
+            "javadoc-type": {
+              "$ref": "#/$defs/ward:java~1javadoc-type"
             },
             "javax-inject-on-abstract-method": {
               "$ref": "#/$defs/ward:java~1javax-inject-on-abstract-method"
@@ -137880,6 +138262,9 @@
             },
             "mtia-suspect-struts-instance-field": {
               "$ref": "#/$defs/ward:java~1mtia-suspect-struts-instance-field"
+            },
+            "multi-file-regexp-header": {
+              "$ref": "#/$defs/ward:java~1multi-file-regexp-header"
             },
             "multi-variable-declaration": {
               "$ref": "#/$defs/ward:java~1multi-variable-declaration"
@@ -138618,6 +139003,9 @@
             },
             "regex-injection": {
               "$ref": "#/$defs/ward:java~1regex-injection"
+            },
+            "regexp-header": {
+              "$ref": "#/$defs/ward:java~1regexp-header"
             },
             "regexp-singleline": {
               "$ref": "#/$defs/ward:java~1regexp-singleline"

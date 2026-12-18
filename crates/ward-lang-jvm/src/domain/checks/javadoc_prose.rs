@@ -156,7 +156,7 @@ pub fn unescaped_entity() -> FindBoxed {
     })
 }
 
-fn documented_exception(description: &str) -> &str {
+pub(super) fn documented_exception(description: &str) -> &str {
     let words = description.split_whitespace();
     let word = words.clone().find(|w| !w.starts_with("{@link")).unwrap_or_default();
     let name = word.trim_matches(|c: char| c == '}' || c == '#' || c == ',');

@@ -150,7 +150,7 @@ pub fn record_accessor_override() -> FindBoxed {
     })
 }
 
-fn component_names(record: &SyntaxNode) -> BTreeSet<String> {
+pub(super) fn component_names(record: &SyntaxNode) -> BTreeSet<String> {
     record
         .children
         .iter()
