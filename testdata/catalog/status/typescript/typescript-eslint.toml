@@ -18,8 +18,8 @@ method-signature-style = "implemented"
 no-array-delete = "implemented"
 no-base-to-string = "implemented"
 no-confusing-non-null-assertion = "implemented"
-no-confusing-void-expression = { status = "planned", issue = "#327" }
-no-deprecated = { status = "planned", issue = "#327" }
+no-confusing-void-expression = { status = "planned", issue = "#1230" }
+no-deprecated = { status = "planned", issue = "#1231" }
 no-duplicate-enum-values = "implemented"
 no-duplicate-type-constituents = "implemented"
 no-dynamic-delete = "implemented"
@@ -29,11 +29,11 @@ no-extra-non-null-assertion = "implemented"
 no-extraneous-class = "implemented"
 no-floating-promises = "implemented"
 no-for-in-array = "implemented"
-no-generated-empty-object-type = { status = "planned", issue = "#327" }
+no-generated-empty-object-type = { status = "planned", issue = "#1230" }
 no-import-type-side-effects = "implemented"
 no-inferrable-types = "implemented"
 no-magic-numbers = "not-applicable"
-no-meaningless-void-operator = { status = "planned", issue = "#327" }
+no-meaningless-void-operator = "implemented"
 no-misused-new = "implemented"
 no-misused-promises = "implemented"
 no-misused-spread = "implemented"
@@ -45,31 +45,31 @@ no-non-null-assertion = "implemented"
 no-redundant-type-constituents = "implemented"
 no-require-imports = "implemented"
 no-this-alias = "implemented"
-no-unnecessary-boolean-literal-compare = { status = "planned", issue = "#327" }
-no-unnecessary-condition = { status = "planned", issue = "#327" }
+no-unnecessary-boolean-literal-compare = "implemented"
+no-unnecessary-condition = { status = "planned", issue = "#1230" }
 no-unnecessary-parameter-property-assignment = "implemented"
-no-unnecessary-qualifier = { status = "planned", issue = "#327" }
+no-unnecessary-qualifier = { status = "planned", issue = "#1231" }
 no-unnecessary-template-expression = "implemented"
-no-unnecessary-type-arguments = { status = "planned", issue = "#327" }
+no-unnecessary-type-arguments = { status = "planned", issue = "#1230" }
 no-unnecessary-type-assertion = "implemented"
 no-unnecessary-type-constraint = "implemented"
 no-unnecessary-type-conversion = "implemented"
-no-unnecessary-type-parameters = { status = "planned", issue = "#327" }
+no-unnecessary-type-parameters = { status = "planned", issue = "#1230" }
 no-unsafe-argument = "implemented"
 no-unsafe-assignment = "implemented"
 no-unsafe-call = "implemented"
 no-unsafe-declaration-merging = "implemented"
-no-unsafe-enum-assignment = { status = "planned", issue = "#327" }
+no-unsafe-enum-assignment = { status = "planned", issue = "#1230" }
 no-unsafe-enum-comparison = "implemented"
 no-unsafe-function-type = "implemented"
 no-unsafe-member-access = "implemented"
 no-unsafe-return = "implemented"
-no-unsafe-type-assertion = { status = "planned", issue = "#327" }
+no-unsafe-type-assertion = { status = "planned", issue = "#1230" }
 no-unsafe-unary-minus = "implemented"
 no-useless-default-assignment = "implemented"
 no-useless-empty-export = "implemented"
 no-wrapper-object-types = "implemented"
-non-nullable-type-assertion-style = { status = "planned", issue = "#327" }
+non-nullable-type-assertion-style = { status = "planned", issue = "#1230" }
 only-throw-error = "implemented"
 parameter-properties = "implemented"
 prefer-as-const = "implemented"
@@ -82,20 +82,20 @@ prefer-namespace-keyword = "implemented"
 prefer-nullish-coalescing = "implemented"
 prefer-optional-chain = "implemented"
 prefer-readonly = "implemented"
-prefer-readonly-parameter-types = { status = "planned", issue = "#327" }
+prefer-readonly-parameter-types = { status = "planned", issue = "#1230" }
 prefer-reduce-type-parameter = "implemented"
 prefer-regexp-exec = "implemented"
 prefer-return-this-type = "implemented"
 prefer-string-starts-ends-with = "implemented"
-promise-function-async = { status = "planned", issue = "#327" }
-related-getter-setter-pairs = { status = "planned", issue = "#327" }
+promise-function-async = { status = "planned", issue = "#1230" }
+related-getter-setter-pairs = "implemented"
 require-array-sort-compare = "implemented"
 restrict-plus-operands = "implemented"
 restrict-template-expressions = "implemented"
-return-await = { status = "planned", issue = "#327" }
-strict-boolean-expressions = { status = "planned", issue = "#327" }
-strict-void-return = { status = "planned", issue = "#327" }
-switch-exhaustiveness-check = { status = "planned", issue = "#327" }
+return-await = { status = "planned", issue = "#1230" }
+strict-boolean-expressions = { status = "planned", issue = "#1230" }
+strict-void-return = { status = "planned", issue = "#1230" }
+switch-exhaustiveness-check = { status = "planned", issue = "#1230" }
 triple-slash-reference = "implemented"
 unbound-method = "implemented"
 unified-signatures = "implemented"

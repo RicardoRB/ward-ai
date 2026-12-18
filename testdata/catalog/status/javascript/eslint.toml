@@ -75,7 +75,7 @@ no-iterator = "implemented"
 no-label-var = "implemented"
 no-labels = "implemented"
 no-lonely-if = "implemented"
-no-loop-func = { status = "planned", issue = "#326" }
+no-loop-func = { status = "planned", issue = "#1231" }
 no-loss-of-precision = "implemented"
 no-misleading-character-class = "implemented"
 no-multi-assign = "implemented"
@@ -154,7 +154,7 @@ prefer-spread = "implemented"
 prefer-template = "implemented"
 preserve-caught-error = "implemented"
 radix = "implemented"
-require-atomic-updates = { status = "planned", issue = "#326" }
+require-atomic-updates = { status = "planned", issue = "#1231" }
 require-await = "implemented"
 require-unicode-regexp = "implemented"
 require-yield = "implemented"

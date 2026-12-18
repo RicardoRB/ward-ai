@@ -3552,3 +3552,6 @@ ward:typescript/no-shadow | hono/src/middleware/compress/index.test.ts:461 | tp 
 ward:typescript/no-multiline-string | hono/src/jsx/components.test.tsx:375 | tp | a template literal that spans several lines
 ward:typescript/no-multiline-string | hono/src/jsx/components.ts:233 | tp | a template literal that spans several lines
 ward:typescript/no-multiline-string | zod/packages/docs/loaders/stars.ts:54 | tp | a template literal that spans several lines
+ward:typescript/no-unnecessary-boolean-literal-compare | zod/packages/zod/src/v4/core/api.ts:1838 | tp | a parameter typed boolean compared with true
+ward:typescript/no-unnecessary-boolean-literal-compare | zod/packages/zod/src/v4/core/util.ts:538 | tp | the result of a type guard compared with false
+ward:typescript/no-unnecessary-boolean-literal-compare | zod/packages/zod/src/v4/core/util.ts:548 | tp | the result of a type guard compared with false

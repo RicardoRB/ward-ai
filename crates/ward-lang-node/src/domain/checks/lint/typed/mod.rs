@@ -1,11 +1,13 @@
 //! The lint checks that read the type facts of TypeScript expressions. A fact the resolver cannot
 //! answer is unknown, so a check reports nothing that depends on it.
 
+mod booleans;
 mod operands;
 mod promises;
 mod values;
 mod void_promises;
 
+pub use booleans::BooleanLiteralCompareCheck;
 pub use operands::{
     OperandPolicy, RestrictOperandsCheck, RestrictTemplateCheck, TemplatePolicy, UnsafeAnyCheck,
     UnsafeSite,

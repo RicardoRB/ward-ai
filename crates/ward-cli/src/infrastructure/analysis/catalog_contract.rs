@@ -37,7 +37,7 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 329] = [
+const OPT_IN_ONLY: [&str; 349] = [
     // ordering taste of Javadoc tags and links, with no defect behind it (#1222)
     "ward:java/javadoc-link-first-occurrence",
     "ward:java/javadoc-see-tag-order",
@@ -451,6 +451,27 @@ const OPT_IN_ONLY: [&str; 329] = [
     "ward:java/require-this",
     // Error Prone rows that repeat the check of a preset rule under another category (#1222, errorprone B)
     "ward:java/missing-cases-in-enum-switch",
+    // configured lists, framework taste and rules of one library of the TypeScript and JavaScript catalog (#1222)
+    "ward:typescript/sort-keys-in-type-decorator",
+    "ward:typescript/no-js-restricted-properties",
+    "ward:javascript/no-js-restricted-properties",
+    "ward:typescript/no-restricted-elements",
+    "ward:javascript/no-restricted-elements",
+    "ward:typescript/use-better-dom-traversing",
+    "ward:javascript/use-better-dom-traversing",
+    "ward:typescript/use-react-function-component-definition",
+    "ward:javascript/use-react-function-component-definition",
+    "ward:typescript/use-react-naming-convention",
+    "ward:javascript/use-react-naming-convention",
+    "ward:typescript/use-react-native-platform-components",
+    "ward:javascript/use-react-native-platform-components",
+    "ward:typescript/use-svelte-kit-rune-imports",
+    "ward:javascript/use-svelte-kit-rune-imports",
+    "ward:typescript/use-vue-base-import",
+    "ward:javascript/use-vue-base-import",
+    "ward:typescript/illegal-import",
+    "ward:javascript/illegal-import",
+    "ward:typescript/use-consistent-member-accessibility",
 ];
 
 const SECURITY_PAGE: &str = "security";

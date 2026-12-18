@@ -151,3 +151,66 @@ pub fn unifiable_signatures(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> 
     found.sort_by_key(Span::start_offset);
     found
 }
+
+/// The types a getter and a setter of one name may not differ by when both are written with one.
+const PRIMITIVE_KEYWORDS: [&str; 5] = ["string", "number", "boolean", "bigint", "symbol"];
+
+/// One accessor of a class or of an interface: its name, whether it reads, the keyword type it
+/// declares and the span of that annotation.
+struct Accessor {
+    name: String,
+    is_static: bool,
+    reads: bool,
+    keyword: Option<String>,
+    annotation: Option<Span>,
+}
+
+fn first_descendant<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
+    node.children.iter().find_map(|part| if part.kind == kind { Some(part) } else { first_descendant(part, kind) })
+}
+
+/// The accessor of a member of a class (`element`) or of an interface (`typeMember`), if it is one.
+fn accessor_of(member: &SyntaxNode) -> Option<Accessor> {
+    let (holder, is_static) = match member.kind.as_str() {
+        ELEMENT => {
+            let declaration = child(member, MEMBER)?;
+            let holder = child(declaration, "getAccessor").or_else(|| child(declaration, "setAccessor"))?;
+            (holder, is_static(declaration))
+        }
+        "typeMember" => (member, false),
+        _ => return None,
+    };
+    let reads = holder.kind == "getAccessor" || child(holder, "getter").is_some();
+    if !reads && child(holder, "setter").is_none() && holder.kind != "setAccessor" {
+        return None;
+    }
+    let name = text(first_descendant(holder, "classElementName")?);
+    let annotation = if reads { child(holder, "typeAnnotation") } else { first_descendant(holder, "typeAnnotation") };
+    let keyword = annotation
+        .map(|part| text(part).trim_start_matches(':').to_owned())
+        .filter(|written| PRIMITIVE_KEYWORDS.contains(&written.as_str()));
+    Some(Accessor { name, is_static, reads, keyword, annotation: annotation.map(|part| part.span) })
+}
+
+/// The return type of a getter that names another primitive type than the parameter of the setter
+/// of the same name: `box.value = box.value` would then not type-check.
+#[must_use]
+pub fn unrelated_accessor_types(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Span> {
+    visits(root, &|kind| matches!(kind, "classTail" | "typeMemberList"))
+        .into_iter()
+        .flat_map(|visit| {
+            let accessors: Vec<Accessor> = visit.node.children.iter().filter_map(accessor_of).collect();
+            accessors
+                .iter()
+                .filter(|getter| getter.reads)
+                .filter_map(|getter| {
+                    let setter = accessors.iter().find(|other| {
+                        !other.reads && other.name == getter.name && other.is_static == getter.is_static
+                    })?;
+                    let (read, written) = (getter.keyword.as_ref()?, setter.keyword.as_ref()?);
+                    (read != written).then_some(getter.annotation).flatten()
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
