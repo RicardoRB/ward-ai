@@ -193,12 +193,6 @@ category = "style"
 spotbugs = ["CAA_COVARIANT_ARRAY_RETURN"]
 
 [[rule]]
-name = "cd-circular-dependency"
-presets = ["strict"]
-category = "style"
-spotbugs = ["CD_CIRCULAR_DEPENDENCY"]
-
-[[rule]]
 name = "ci-confused-inheritance"
 spotbugs = ["CI_CONFUSED_INHERITANCE"]
 

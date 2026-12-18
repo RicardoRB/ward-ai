@@ -19,7 +19,7 @@ mall | files 526 | not analysed 0
 eladmin | files 277 | not analysed 0
 jsoup | files 216 | not analysed 0
 spring-petclinic-microservices | files 68 | not analysed 0
-rules 1452 | not run (need type facts) 0 | findings 216880
+rules 1459 | not run (need type facts) 0 | findings 216880
 ward:java/aa-assertion-of-arguments | findings 11 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/abbreviation-as-word-in-name | findings 502 | labelled 26 | tp 26 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/abstract-class-name | findings 114 | labelled 28 | tp 28 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -29,6 +29,7 @@ ward:java/accessor-class-generation | findings 0 | labelled 0 | tp 0 | fp 0 | un
 ward:java/accessor-method-generation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/add-empty-string | findings 23 | labelled 17 | tp 17 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/address-selection | findings 14 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 14 | low labelled 14 | low tp 14 | fp 0 | un 0 | precision 100 %
+ward:java/almost-exhaustive-test-parameter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/almost-javadoc | findings 63 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/always-throws | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/am-creates-empty-jar-file-entry | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -179,6 +180,7 @@ ward:java/cache-loader-null | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | pre
 ward:java/call-super-first | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/call-super-in-constructor | findings 199 | labelled 28 | tp 28 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/call-super-last | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:java/cannot-mock-final-class | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/canonical-duration | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/cast-to-nonnull-arg-nonnull | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/catch-and-print-stack-trace | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -290,6 +292,7 @@ ward:java/dereference-nullable | findings 40 | labelled 18 | tp 17 | fp 1 | un 0
 ward:java/dereference-with-null-branch | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/descendant-token | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/detached-test-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:java/direct-invocation-on-mock | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/discarded-postfix-expression | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/distinct-varargs-checker | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/dl-synchronization-on-boolean | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -349,6 +352,7 @@ ward:java/do-not-extend-java-lang-error | findings 0 | labelled 0 | tp 0 | fp 0 
 ward:java/do-not-extend-java-lang-throwable | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/do-not-hard-code-sd-card | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/do-not-mock | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:java/do-not-mock-auto-value | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/do-not-throw-exception-in-finally | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/do-not-use-threads | findings 128 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 128 | low labelled 20 | low tp 20 | fp 0 | un 0 | precision 100 %
 ward:java/dont-call-thread-run | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -1223,6 +1227,7 @@ ward:java/string-join | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision
 ward:java/string-literal-equality | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/string-splitter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/string-to-string | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:java/strongly-type-time | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/substring-of-zero | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/summary-javadoc | findings 4438 | labelled 28 | tp 28 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/super-call-to-object-method | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -1362,6 +1367,7 @@ ward:java/unrecognised-javadoc-tag | findings 311 | labelled 20 | tp 20 | fp 0 |
 ward:java/unrecognized-nullness-annotation-location | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:java/uns-unsafe-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:java/unsafe-deserialization-settings | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:java/unsafe-finalization | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/unsafe-locale-usage | findings 39 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 39 | low labelled 20 | low tp 20 | fp 0 | un 0 | precision 100 %
 security | ward:java/unsafe-reflection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/unsafe-reflective-construction-cast | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -1452,6 +1458,7 @@ security | ward:java/weak-hash | findings 3 | labelled 3 | tp 1 | fp 0 | un 2 | 
 security | ward:java/weak-key-size | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:java/weak-password-hash | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:java/weak-tls-protocol | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:java/wakelock-released-dangerously | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/when-should-be-used | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/while-loop-with-literal-boolean | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:java/wl-using-getclass-rather-than-class-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

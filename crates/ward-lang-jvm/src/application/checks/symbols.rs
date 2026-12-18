@@ -2,7 +2,7 @@
 //! names, and the checked exceptions of a block.
 use super::typed::plain;
 use crate::domain::checks::support::{TypedCheck, TypedFind};
-use crate::domain::checks::{symbol_members as members, symbol_throws as throws, symbol_usage as usage};
+use crate::domain::checks::{symbol_calls as calls, symbol_members as members, symbol_throws as throws, symbol_usage as usage};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
 
@@ -26,6 +26,15 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("initialize-inline".to_owned(), plain(usage::initialize_inline)),
         ("immutable-set-for-contains".to_owned(), plain(usage::immutable_set_for_contains)),
         ("j-unit-method-invoked".to_owned(), plain(usage::j_unit_method_invoked)),
+        ("almost-exhaustive-test-parameter".to_owned(), plain(calls::almost_exhaustive_test_parameter)),
+        ("boolean-parameter".to_owned(), plain(calls::boolean_parameter)),
+        ("can-ignore-return-value-suggester".to_owned(), plain(calls::can_ignore_return_value_suggester)),
+        ("do-not-mock-auto-value".to_owned(), plain(calls::do_not_mock_auto_value)),
+        ("cannot-mock-final-class".to_owned(), plain(calls::cannot_mock_final_class)),
+        ("direct-invocation-on-mock".to_owned(), plain(calls::direct_invocation_on_mock)),
+        ("wakelock-released-dangerously".to_owned(), plain(calls::wakelock_released_dangerously)),
+        ("strongly-type-time".to_owned(), plain(calls::strongly_type_time)),
+        ("unsafe-finalization".to_owned(), plain(calls::unsafe_finalization)),
         ("catching-unchecked".to_owned(), typed(throws::catching_unchecked)),
         ("checked-exception-not-thrown".to_owned(), typed(throws::checked_exception_not_thrown)),
     ])

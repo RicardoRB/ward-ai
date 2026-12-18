@@ -227,3 +227,10 @@ rules = [
   "UnnecessaryCopy",
   "PreferredInterfaceType",
 ]
+
+[[group]]
+reason = "ImmutableAnnotationChecker depends on Error Prone's own @Immutable annotation and its immutable-type model (Guava immutable collections), and MockNotUsedInProduction on telling production code from a test helper; the public page of neither gives a condition Ward can check on a source file"
+rules = [
+  "ImmutableAnnotationChecker",
+  "MockNotUsedInProduction",
+]

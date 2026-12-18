@@ -9784,6 +9784,25 @@
         }
       }
     },
+    "ward:java/almost-exhaustive-test-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/almost-javadoc": {
       "type": "object",
       "additionalProperties": false,
@@ -12459,6 +12478,25 @@
         }
       }
     },
+    "ward:java/boolean-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/boxed-primitive-constructor": {
       "type": "object",
       "additionalProperties": false,
@@ -12840,6 +12878,44 @@
       }
     },
     "ward:java/call-super-last": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/can-ignore-return-value-suggester": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/cannot-mock-final-class": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -15221,6 +15297,25 @@
         }
       }
     },
+    "ward:java/direct-invocation-on-mock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/discarded-postfix-expression": {
       "type": "object",
       "additionalProperties": false,
@@ -16524,6 +16619,25 @@
       }
     },
     "ward:java/do-not-mock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/do-not-mock-auto-value": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -35463,6 +35577,25 @@
         }
       }
     },
+    "ward:java/strongly-type-time": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/substring-of-zero": {
       "type": "object",
       "additionalProperties": false,
@@ -38405,6 +38538,25 @@
         }
       }
     },
+    "ward:java/unsafe-finalization": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/unsafe-locale-usage": {
       "type": "object",
       "additionalProperties": false,
@@ -40136,6 +40288,25 @@
       }
     },
     "ward:java/wait-not-in-loop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/wakelock-released-dangerously": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -125909,6 +126080,7 @@
               "java.accessor-method-generation",
               "java.add-empty-string",
               "java.address-selection",
+              "java.almost-exhaustive-test-parameter",
               "java.almost-javadoc",
               "java.always-throws",
               "java.am-creates-empty-jar-file-entry",
@@ -126044,6 +126216,7 @@
               "java.boolean-expression-complexity",
               "java.boolean-get-method-name",
               "java.boolean-literal",
+              "java.boolean-parameter",
               "java.boxed-primitive-constructor",
               "java.boxed-primitive-equality",
               "java.boxing-comparator",
@@ -126065,6 +126238,8 @@
               "java.call-super-first",
               "java.call-super-in-constructor",
               "java.call-super-last",
+              "java.can-ignore-return-value-suggester",
+              "java.cannot-mock-final-class",
               "java.canonical-duration",
               "java.cast-to-nonnull-arg-nonnull",
               "java.catch-and-print-stack-trace",
@@ -126182,6 +126357,7 @@
               "java.descendant-token",
               "java.design-for-extension",
               "java.detached-test-case",
+              "java.direct-invocation-on-mock",
               "java.discarded-postfix-expression",
               "java.discouraged-hash-key",
               "java.distinct-varargs-checker",
@@ -126251,6 +126427,7 @@
               "java.do-not-extend-java-lang-throwable",
               "java.do-not-hard-code-sd-card",
               "java.do-not-mock",
+              "java.do-not-mock-auto-value",
               "java.do-not-terminate-vm",
               "java.do-not-throw-exception-in-finally",
               "java.do-not-use-threads",
@@ -127208,6 +127385,7 @@
               "java.string-literal-equality",
               "java.string-splitter",
               "java.string-to-string",
+              "java.strongly-type-time",
               "java.substring-of-zero",
               "java.summary-javadoc",
               "java.super-call-to-object-method",
@@ -127360,6 +127538,7 @@
               "java.unrecognized-nullness-annotation-location",
               "java.uns-unsafe-call",
               "java.unsafe-deserialization-settings",
+              "java.unsafe-finalization",
               "java.unsafe-locale-usage",
               "java.unsafe-reflection",
               "java.unsafe-reflective-construction-cast",
@@ -127449,6 +127628,7 @@
               "java.wa-await-not-in-loop",
               "java.wa-not-in-loop",
               "java.wait-not-in-loop",
+              "java.wakelock-released-dangerously",
               "java.weak-argon2-parameters",
               "java.weak-cipher",
               "java.weak-gcm-tag-length",
@@ -132274,6 +132454,7 @@
               "java.accessor-method-generation",
               "java.add-empty-string",
               "java.address-selection",
+              "java.almost-exhaustive-test-parameter",
               "java.almost-javadoc",
               "java.always-throws",
               "java.am-creates-empty-jar-file-entry",
@@ -132409,6 +132590,7 @@
               "java.boolean-expression-complexity",
               "java.boolean-get-method-name",
               "java.boolean-literal",
+              "java.boolean-parameter",
               "java.boxed-primitive-constructor",
               "java.boxed-primitive-equality",
               "java.boxing-comparator",
@@ -132430,6 +132612,8 @@
               "java.call-super-first",
               "java.call-super-in-constructor",
               "java.call-super-last",
+              "java.can-ignore-return-value-suggester",
+              "java.cannot-mock-final-class",
               "java.canonical-duration",
               "java.cast-to-nonnull-arg-nonnull",
               "java.catch-and-print-stack-trace",
@@ -132547,6 +132731,7 @@
               "java.descendant-token",
               "java.design-for-extension",
               "java.detached-test-case",
+              "java.direct-invocation-on-mock",
               "java.discarded-postfix-expression",
               "java.discouraged-hash-key",
               "java.distinct-varargs-checker",
@@ -132616,6 +132801,7 @@
               "java.do-not-extend-java-lang-throwable",
               "java.do-not-hard-code-sd-card",
               "java.do-not-mock",
+              "java.do-not-mock-auto-value",
               "java.do-not-terminate-vm",
               "java.do-not-throw-exception-in-finally",
               "java.do-not-use-threads",
@@ -133573,6 +133759,7 @@
               "java.string-literal-equality",
               "java.string-splitter",
               "java.string-to-string",
+              "java.strongly-type-time",
               "java.substring-of-zero",
               "java.summary-javadoc",
               "java.super-call-to-object-method",
@@ -133725,6 +133912,7 @@
               "java.unrecognized-nullness-annotation-location",
               "java.uns-unsafe-call",
               "java.unsafe-deserialization-settings",
+              "java.unsafe-finalization",
               "java.unsafe-locale-usage",
               "java.unsafe-reflection",
               "java.unsafe-reflective-construction-cast",
@@ -133814,6 +134002,7 @@
               "java.wa-await-not-in-loop",
               "java.wa-not-in-loop",
               "java.wait-not-in-loop",
+              "java.wakelock-released-dangerously",
               "java.weak-argon2-parameters",
               "java.weak-cipher",
               "java.weak-gcm-tag-length",
@@ -139731,6 +139920,9 @@
             "address-selection": {
               "$ref": "#/$defs/ward:java~1address-selection"
             },
+            "almost-exhaustive-test-parameter": {
+              "$ref": "#/$defs/ward:java~1almost-exhaustive-test-parameter"
+            },
             "almost-javadoc": {
               "$ref": "#/$defs/ward:java~1almost-javadoc"
             },
@@ -140136,6 +140328,9 @@
             "boolean-literal": {
               "$ref": "#/$defs/ward:java~1boolean-literal"
             },
+            "boolean-parameter": {
+              "$ref": "#/$defs/ward:java~1boolean-parameter"
+            },
             "boxed-primitive-constructor": {
               "$ref": "#/$defs/ward:java~1boxed-primitive-constructor"
             },
@@ -140198,6 +140393,12 @@
             },
             "call-super-last": {
               "$ref": "#/$defs/ward:java~1call-super-last"
+            },
+            "can-ignore-return-value-suggester": {
+              "$ref": "#/$defs/ward:java~1can-ignore-return-value-suggester"
+            },
+            "cannot-mock-final-class": {
+              "$ref": "#/$defs/ward:java~1cannot-mock-final-class"
             },
             "canonical-duration": {
               "$ref": "#/$defs/ward:java~1canonical-duration"
@@ -140550,6 +140751,9 @@
             "detached-test-case": {
               "$ref": "#/$defs/ward:java~1detached-test-case"
             },
+            "direct-invocation-on-mock": {
+              "$ref": "#/$defs/ward:java~1direct-invocation-on-mock"
+            },
             "discarded-postfix-expression": {
               "$ref": "#/$defs/ward:java~1discarded-postfix-expression"
             },
@@ -140756,6 +140960,9 @@
             },
             "do-not-mock": {
               "$ref": "#/$defs/ward:java~1do-not-mock"
+            },
+            "do-not-mock-auto-value": {
+              "$ref": "#/$defs/ward:java~1do-not-mock-auto-value"
             },
             "do-not-terminate-vm": {
               "$ref": "#/$defs/ward:java~1do-not-terminate-vm"
@@ -143628,6 +143835,9 @@
             "string-to-string": {
               "$ref": "#/$defs/ward:java~1string-to-string"
             },
+            "strongly-type-time": {
+              "$ref": "#/$defs/ward:java~1strongly-type-time"
+            },
             "substring-of-zero": {
               "$ref": "#/$defs/ward:java~1substring-of-zero"
             },
@@ -144084,6 +144294,9 @@
             "unsafe-deserialization-settings": {
               "$ref": "#/$defs/ward:java~1unsafe-deserialization-settings"
             },
+            "unsafe-finalization": {
+              "$ref": "#/$defs/ward:java~1unsafe-finalization"
+            },
             "unsafe-locale-usage": {
               "$ref": "#/$defs/ward:java~1unsafe-locale-usage"
             },
@@ -144350,6 +144563,9 @@
             },
             "wait-not-in-loop": {
               "$ref": "#/$defs/ward:java~1wait-not-in-loop"
+            },
+            "wakelock-released-dangerously": {
+              "$ref": "#/$defs/ward:java~1wakelock-released-dangerously"
             },
             "weak-argon2-parameters": {
               "$ref": "#/$defs/ward:java~1weak-argon2-parameters"

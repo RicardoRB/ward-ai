@@ -37,7 +37,9 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 368] = [
+const OPT_IN_ONLY: [&str; 370] = [
+    "ward:java/boolean-parameter",
+    "ward:java/can-ignore-return-value-suggester",
     // ordering taste of Javadoc tags and links, with no defect behind it (#1222)
     "ward:java/javadoc-link-first-occurrence",
     "ward:java/javadoc-see-tag-order",
