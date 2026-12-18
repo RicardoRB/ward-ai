@@ -37,7 +37,18 @@ const ENGINE_ISSUES: [u32; 27] = [
 ];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 298] = [
+const OPT_IN_ONLY: [&str; 308] = [
+    // the clean matrix fixtures report them (#1259): a trailing comma is what a formatter writes after the last element of a multi-line array, a deinit is wanted on every class and no empty one is allowed, Nimble is a library a project may not use, and a static lambda needs C# 9, an access level and a type on every declaration cannot be written in the SwiftPM manifest or an empty entry file of an app
+    "ward:csharp/static-anonymous-function",
+    "ward:javascript/no-array-trailing-comma",
+    "ward:kotlin/no-array-trailing-comma",
+    "ward:swift/explicit-acl",
+    "ward:swift/explicit-type-interface",
+    "ward:swift/no-array-trailing-comma",
+    "ward:swift/no-code-in-file",
+    "ward:swift/prefer-nimble",
+    "ward:swift/required-deinit",
+    "ward:typescript/no-array-trailing-comma",
     // Kotlin rules left out of the presets because the corpus run shows them reporting idiomatic code (#1218)
     "ward:kotlin/class-data-abstraction-coupling",
     "ward:kotlin/double-mutability-for-collection",
