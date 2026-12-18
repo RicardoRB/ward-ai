@@ -166,6 +166,10 @@ impl TypeFacts for CachedTypeFacts {
         self.delegate.prefetch();
     }
 
+    fn prefetch_missed(&self, missed: &[&SourceUnit]) {
+        self.delegate.prefetch_missed(missed);
+    }
+
     fn unit_digest(&self, unit: &SourceUnit) -> String {
         self.delegate.unit_digest(unit)
     }
