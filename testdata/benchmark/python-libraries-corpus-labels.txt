@@ -1864,3 +1864,9 @@ ward:python/trailing-comment | httpx/tests/client/test_auth.py:593 | tp | plain 
 ward:python/trailing-comment | httpx/tests/client/test_auth.py:599 | tp | plain explanatory comment after code; it can sit on its own line
 ward:python/trailing-comment | httpx/tests/client/test_auth.py:600 | tp | plain explanatory comment after code; it can sit on its own line
 ward:python/trailing-comment | httpx/tests/models/test_url.py:463 | tp | plain explanatory comment after code; it can sit on its own line
+ward:python/context-manager-iterator | flask/src/flask/testing.py:135 | tp | a generator under contextmanager annotated as an Iterator
+ward:python/context-manager-iterator | httpx/httpx/_api.py:123 | tp | a generator under contextmanager annotated as an Iterator
+ward:python/context-manager-iterator | httpx/httpx/_client.py:827 | tp | a generator under contextmanager annotated as an Iterator
+ward:python/context-manager-iterator | httpx/httpx/_client.py:1542 | tp | a generator under asynccontextmanager annotated as an AsyncIterator
+ward:python/context-manager-iterator | httpx/httpx/_exceptions.py:364 | tp | a generator under contextmanager annotated as an Iterator
+ward:python/context-manager-iterator | httpx/httpx/_transports/default.py:95 | tp | a generator under contextmanager annotated as an Iterator

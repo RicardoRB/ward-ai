@@ -59290,6 +59290,63 @@
         }
       }
     },
+    "ward:python/airflow3-removal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/airflow3-suggested-to-move-to-provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/airflow3-suggested-update": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/ambiguous-class-name": {
       "type": "object",
       "additionalProperties": false,
@@ -61608,6 +61665,25 @@
         }
       }
     },
+    "ward:python/commented-out-code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/compare-to-empty-string": {
       "type": "object",
       "additionalProperties": false,
@@ -62183,6 +62259,25 @@
       }
     },
     "ward:python/constant-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/context-manager-iterator": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -125100,6 +125195,9 @@
               "python.airflow-dag-no-schedule-argument",
               "python.airflow-variable-get-outside-task",
               "python.airflow-variable-name-task-id-mismatch",
+              "python.airflow3-removal",
+              "python.airflow3-suggested-to-move-to-provider",
+              "python.airflow3-suggested-update",
               "python.ambiguous-class-name",
               "python.ambiguous-function-name",
               "python.ambiguous-unicode-character-comment",
@@ -125219,6 +125317,7 @@
               "python.collection-literal-concatenation",
               "python.collections-named-tuple",
               "python.command-injection",
+              "python.commented-out-code",
               "python.compare-to-empty-string",
               "python.comparison-of-constant",
               "python.comparison-of-constants",
@@ -125250,6 +125349,7 @@
               "python.constant-gcm-nonce",
               "python.constant-imported-as-non-constant",
               "python.constant-name",
+              "python.context-manager-iterator",
               "python.contextmanager-generator-missing-cleanup",
               "python.continue-outside-loop",
               "python.convert-named-tuple-functional-to-class",
@@ -131310,6 +131410,9 @@
               "python.airflow-dag-no-schedule-argument",
               "python.airflow-variable-get-outside-task",
               "python.airflow-variable-name-task-id-mismatch",
+              "python.airflow3-removal",
+              "python.airflow3-suggested-to-move-to-provider",
+              "python.airflow3-suggested-update",
               "python.ambiguous-class-name",
               "python.ambiguous-function-name",
               "python.ambiguous-unicode-character-comment",
@@ -131429,6 +131532,7 @@
               "python.collection-literal-concatenation",
               "python.collections-named-tuple",
               "python.command-injection",
+              "python.commented-out-code",
               "python.compare-to-empty-string",
               "python.comparison-of-constant",
               "python.comparison-of-constants",
@@ -131460,6 +131564,7 @@
               "python.constant-gcm-nonce",
               "python.constant-imported-as-non-constant",
               "python.constant-name",
+              "python.context-manager-iterator",
               "python.contextmanager-generator-missing-cleanup",
               "python.continue-outside-loop",
               "python.convert-named-tuple-functional-to-class",
@@ -143575,6 +143680,15 @@
             "airflow-variable-name-task-id-mismatch": {
               "$ref": "#/$defs/ward:python~1airflow-variable-name-task-id-mismatch"
             },
+            "airflow3-removal": {
+              "$ref": "#/$defs/ward:python~1airflow3-removal"
+            },
+            "airflow3-suggested-to-move-to-provider": {
+              "$ref": "#/$defs/ward:python~1airflow3-suggested-to-move-to-provider"
+            },
+            "airflow3-suggested-update": {
+              "$ref": "#/$defs/ward:python~1airflow3-suggested-update"
+            },
             "ambiguous-class-name": {
               "$ref": "#/$defs/ward:python~1ambiguous-class-name"
             },
@@ -143932,6 +144046,9 @@
             "command-injection": {
               "$ref": "#/$defs/ward:python~1command-injection"
             },
+            "commented-out-code": {
+              "$ref": "#/$defs/ward:python~1commented-out-code"
+            },
             "compare-to-empty-string": {
               "$ref": "#/$defs/ward:python~1compare-to-empty-string"
             },
@@ -144024,6 +144141,9 @@
             },
             "constant-name": {
               "$ref": "#/$defs/ward:python~1constant-name"
+            },
+            "context-manager-iterator": {
+              "$ref": "#/$defs/ward:python~1context-manager-iterator"
             },
             "contextmanager-generator-missing-cleanup": {
               "$ref": "#/$defs/ward:python~1contextmanager-generator-missing-cleanup"

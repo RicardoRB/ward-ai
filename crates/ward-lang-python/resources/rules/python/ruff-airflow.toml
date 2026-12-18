@@ -1,0 +1,81 @@
+# Python rules of the Airflow 3 upgrade: imports that moved to airflow.sdk or to the standard provider and the context variables Airflow 3 removed. A rule only reports in a file that imports airflow; the moves are the ones the Airflow 3 upgrade guide lists.
+
+[[rules]]
+id = "ward:python/airflow3-suggested-update"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["import_from"]
+shape = [
+  "(import_from 'from' (dotted_name #airflow '.' #decorators) 'import' (| #dag|task|task_group|setup|teardown (import_as_name #dag|task|task_group|setup|teardown 'as' _) (import_as_names .. (| #dag|task|task_group|setup|teardown (import_as_name #dag|task|task_group|setup|teardown 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #models '.' #dag) 'import' (| #DAG (import_as_name #DAG 'as' _) (import_as_names .. (| #DAG (import_as_name #DAG 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #models '.' #baseoperator) 'import' (| #BaseOperator (import_as_name #BaseOperator 'as' _) (import_as_names .. (| #BaseOperator (import_as_name #BaseOperator 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #models '.' #param) 'import' (| #Param|ParamsDict (import_as_name #Param|ParamsDict 'as' _) (import_as_names .. (| #Param|ParamsDict (import_as_name #Param|ParamsDict 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #models '.' #baseoperatorlink) 'import' (| #BaseOperatorLink (import_as_name #BaseOperatorLink 'as' _) (import_as_names .. (| #BaseOperatorLink (import_as_name #BaseOperatorLink 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #sensors '.' #base) 'import' (| #BaseSensorOperator (import_as_name #BaseSensorOperator 'as' _) (import_as_names .. (| #BaseSensorOperator (import_as_name #BaseSensorOperator 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #hooks '.' #base) 'import' (| #BaseHook (import_as_name #BaseHook 'as' _) (import_as_names .. (| #BaseHook (import_as_name #BaseHook 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #notifications '.' #basenotifier) 'import' (| #BaseNotifier (import_as_name #BaseNotifier 'as' _) (import_as_names .. (| #BaseNotifier (import_as_name #BaseNotifier 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #utils '.' #task_group) 'import' (| #TaskGroup (import_as_name #TaskGroup 'as' _) (import_as_names .. (| #TaskGroup (import_as_name #TaskGroup 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #utils '.' #context) 'import' (| #Context (import_as_name #Context 'as' _) (import_as_names .. (| #Context (import_as_name #Context 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #utils '.' #trigger_rule) 'import' (| #TriggerRule (import_as_name #TriggerRule 'as' _) (import_as_names .. (| #TriggerRule (import_as_name #TriggerRule 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #datasets) 'import' (| #Dataset|DatasetAlias|DatasetAll|DatasetAny (import_as_name #Dataset|DatasetAlias|DatasetAll|DatasetAny 'as' _) (import_as_names .. (| #Dataset|DatasetAlias|DatasetAll|DatasetAny (import_as_name #Dataset|DatasetAlias|DatasetAll|DatasetAny 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #models '.' #connection) 'import' (| #Connection (import_as_name #Connection 'as' _) (import_as_names .. (| #Connection (import_as_name #Connection 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #models '.' #variable) 'import' (| #Variable (import_as_name #Variable 'as' _) (import_as_names .. (| #Variable (import_as_name #Variable 'as' _)) ..)))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #airflow)) (import_from 'from' (| #airflow (dotted_name #airflow '.' ..)) 'import' ..))))",
+]
+message = "Airflow 3 moves this name to airflow.sdk; the old import path is deprecated, so import it from airflow.sdk"
+'''
+
+[[rules]]
+id = "ward:python/airflow3-suggested-to-move-to-provider"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["import_from"]
+shape = [
+  "(import_from 'from' (dotted_name #airflow '.' #operators '.' #bash) 'import' (| #BashOperator (import_as_name #BashOperator 'as' _) (import_as_names .. (| #BashOperator (import_as_name #BashOperator 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #operators '.' #python) 'import' (| #PythonOperator (import_as_name #PythonOperator 'as' _) (import_as_names .. (| #PythonOperator (import_as_name #PythonOperator 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #sensors '.' #external_task) 'import' (| #ExternalTaskSensor (import_as_name #ExternalTaskSensor 'as' _) (import_as_names .. (| #ExternalTaskSensor (import_as_name #ExternalTaskSensor 'as' _)) ..)))",
+  "(import_from 'from' (dotted_name #airflow '.' #sensors '.' #filesystem) 'import' (| #FileSensor (import_as_name #FileSensor 'as' _) (import_as_names .. (| #FileSensor (import_as_name #FileSensor 'as' _)) ..)))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #airflow)) (import_from 'from' (| #airflow (dotted_name #airflow '.' ..)) 'import' ..))))",
+]
+message = "Airflow 3 moves this operator or sensor to the standard provider (apache-airflow-providers-standard); import it from airflow.providers.standard"
+'''
+
+[[rules]]
+id = "ward:python/airflow3-removal"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #context|kwargs (trailer '[' STRING/^[\"'](execution_date|prev_ds|prev_ds_nodash|next_ds|next_ds_nodash|tomorrow_ds|tomorrow_ds_nodash|yesterday_ds|yesterday_ds_nodash|prev_execution_date|prev_execution_date_success|next_execution_date)[\"']$/ ']'))",
+  "(atom_expr #context|kwargs (trailer '.' #get) (trailer '(' STRING/^[\"'](execution_date|prev_ds|prev_ds_nodash|next_ds|next_ds_nodash|tomorrow_ds|tomorrow_ds_nodash|yesterday_ds|yesterday_ds_nodash|prev_execution_date|prev_execution_date_success|next_execution_date)[\"']$/ ')'))",
+  "(atom_expr #context|kwargs (trailer '.' #get) (trailer '(' (arglist STRING/^[\"'](execution_date|prev_ds|prev_ds_nodash|next_ds|next_ds_nodash|tomorrow_ds|tomorrow_ds_nodash|yesterday_ds|yesterday_ds_nodash|prev_execution_date|prev_execution_date_success|next_execution_date)[\"']$/ ..) ')'))",
+]
+ancestor-kinds = ["funcdef"]
+ancestor-shape = [
+  "(funcdef 'def' _ (parameters .. (^ #context|kwargs) ..) ..)",
+  "(funcdef 'def' .. (^ #get_current_context) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #airflow)) (import_from 'from' (| #airflow (dotted_name #airflow '.' ..)) 'import' ..))))",
+]
+message = "Airflow 3 removed this context variable; read logical_date, data_interval_start or data_interval_end instead"
+'''
