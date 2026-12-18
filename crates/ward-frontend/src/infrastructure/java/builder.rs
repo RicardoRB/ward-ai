@@ -94,6 +94,8 @@ pub(super) struct Seg<'t> {
 pub(super) struct B<'s, 'a> {
     pub(super) src: &'s Src<'a>,
     pub(super) leaves: Vec<(usize, usize)>,
+    /// The `final` modifiers of `case` patterns that were cleared before the parse.
+    pub(super) case_finals: Vec<(usize, usize)>,
 }
 
 impl B<'_, '_> {

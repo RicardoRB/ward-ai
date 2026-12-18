@@ -33,7 +33,54 @@ fn case_patterns<'t>(k: &[Node<'t>]) -> Option<Vec<Node<'t>>> {
     }
 }
 
+fn word_at(bytes: &[u8], at: usize, word: &str) -> bool {
+    let end = at + word.len();
+    let boundary = |i: usize| !bytes.get(i).is_some_and(|b| b.is_ascii_alphanumeric() || *b == b'_' || *b == b'$');
+    bytes.get(at..end) == Some(word.as_bytes()) && (at == 0 || boundary(at - 1)) && boundary(end)
+}
+
+/// `text` with each `final` that directly follows a `case` blanked to spaces, and the byte range of
+/// each. tree-sitter-java 0.23.5 has no `final` in a `case` pattern (javac accepts it, JLS 14.30.1)
+/// and recovers into a tree with no pattern, so the shape pass reads the cleared text and puts the
+/// modifier back on the pattern it precedes.
+pub(super) fn blank_case_finals(text: &str) -> (String, Vec<(usize, usize)>) {
+    let bytes = text.as_bytes();
+    let mut blanked = text.to_owned();
+    let mut finals = Vec::new();
+    for at in text.match_indices("case").map(|(at, _)| at).filter(|&at| word_at(bytes, at, "case")) {
+        let after = at + "case".len();
+        let start = after + bytes[after..].iter().take_while(|b| b.is_ascii_whitespace()).count();
+        if start > after && word_at(bytes, start, "final") {
+            let end = start + "final".len();
+            blanked.replace_range(start..end, "     ");
+            finals.push((start, end));
+        }
+    }
+    (blanked, finals)
+}
+
 impl B<'_, '_> {
+    /// The `final` that stands before the pattern at byte `start`, if one was cleared there.
+    fn case_final(&self, start: usize) -> Option<J> {
+        let (from, to) = *self
+            .case_finals
+            .iter()
+            .find(|(_, end)| self.src.text.get(*end..start).is_some_and(|gap| gap.trim().is_empty()))?;
+        Some(r(self.src, "variableModifier", vec![self.tk("'final'", from, to)]))
+    }
+
+    /// The pattern of a `case` label, with the `final` that was cleared before it.
+    fn case_pattern(&self, x: Node) -> J {
+        let pattern = self.pattern(ch(x)[0]);
+        let (J::R("pattern", mut parts), Some(modifier)) = (pattern.clone(), self.case_final(x.start_byte())) else {
+            return pattern;
+        };
+        if parts.iter().any(|part| matches!(part, J::R("variableDeclarators", _))) {
+            parts.insert(0, modifier);
+        }
+        J::R("pattern", parts)
+    }
+
     pub(super) fn switch_as_expression(&self, s: Node) -> bool {
         let Some(body) = s.child_by_field_name("body") else {
             return false;
@@ -107,6 +154,7 @@ impl B<'_, '_> {
         if let Some(&x) = k.get(1) {
             if x.kind() == "pattern" {
                 let tp = ch(ch(x)[0]);
+                c.extend(self.case_final(x.start_byte()));
                 c.push(self.type_type(tp[0]));
                 c.push(self.ident(tp[1]));
             } else {
@@ -183,7 +231,7 @@ impl B<'_, '_> {
                 if x.kind() == "," {
                     self.t(x)
                 } else {
-                    r(self.src, "casePattern", vec![self.pattern(ch(x)[0])])
+                    r(self.src, "casePattern", vec![self.case_pattern(x)])
                 }
             }));
         } else {

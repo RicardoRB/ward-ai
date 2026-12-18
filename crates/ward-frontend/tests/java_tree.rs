@@ -138,3 +138,31 @@ fn a_receiver_parameter_and_a_varargs_with_annotations_have_their_own_nodes() {
     dump(&parsed.tree, 0, &mut tree);
     assert!(tree.contains("receiverParameter") && tree.contains("variableDeclaratorId"), "{tree}");
 }
+
+/// The tokens of the first node of `kind` under `node`, joined by a space.
+fn tokens_of(node: &SyntaxNode, kind: &str) -> Option<String> {
+    if node.kind == kind {
+        let mut leaves = Vec::new();
+        collect(node, &mut leaves);
+        return Some(leaves.join(" "));
+    }
+    node.children.iter().find_map(|child| tokens_of(child, kind))
+}
+
+#[test]
+fn a_final_type_pattern_in_a_case_label_parses_and_keeps_its_modifier() {
+    for (label, tokens) in [
+        ("case final Integer n when n > 0 -> 1;", "final Integer n"),
+        ("case final java.util.List<String> l -> 2;", "final java . util . List < String > l"),
+        ("case Integer n -> 3;", "Integer n"),
+    ] {
+        let source = format!("class A {{ int f(Object o) {{ return switch (o) {{ {label} default -> 0; }}; }} }}\n");
+        let parsed = JavaFrontend.parse(&unit(&source));
+        assert!(parsed.diagnostics.is_empty(), "{label}");
+        assert_eq!(tokens_of(&parsed.tree, "pattern").as_deref(), Some(tokens), "{label}");
+    }
+    let colon = "class A { void f(Object o) { switch (o) { case final String s: break; default: break; } } }\n";
+    let parsed = JavaFrontend.parse(&unit(colon));
+    assert!(parsed.diagnostics.is_empty());
+    assert_eq!(tokens_of(&parsed.tree, "switchLabel").as_deref(), Some("case final String s"));
+}
