@@ -32,7 +32,7 @@ pub(super) fn r(src: &Src, kind: &'static str, children: Vec<J>) -> J {
         }
     }
     let held = out.iter().filter(|c| matches!(c, J::T(_) | J::E(..))).count() as u64;
-    if kind != SPLICE && !src.budget.spend(1 + held) {
+    if kind != SPLICE && !src.budget.hold(1 + held) {
         return J::R(kind, Vec::new());
     }
     J::R(kind, out)

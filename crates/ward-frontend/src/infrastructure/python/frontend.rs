@@ -29,13 +29,13 @@ impl PythonFrontend {
     /// # Errors
     /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
     pub fn shape_text(text: &str) -> Result<SyntaxNode, (usize, usize)> {
-        let shaped = Self::shape_within(text, u64::MAX)?;
+        let shaped = Self::shape_within(text, u64::MAX, false)?;
         Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("file_input", Span::NOWHERE)))
     }
 
     /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the
     /// builder stops there and drops what it built.
-    fn shape_within(text: &str, max_nodes: u64) -> Result<Shaped, (usize, usize)> {
+    fn shape_within(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
         let mut parser = Parser::new();
         if parser
             .set_language(&tree_sitter_python::LANGUAGE.into())
@@ -52,11 +52,11 @@ impl PythonFrontend {
         if root.has_error() {
             return Err(first_error(root, text));
         }
-        let src = Src::within(text, Budget::up_to(max_nodes));
+        let src = Src::within(text, Budget::of(max_nodes, counting));
         let layout = layout(&src, &leaves(root));
         let shaped = B { src: &src, layout }.file_input(root);
         drop(tree);
-        if src.budget.exceeded() {
+        if counting || src.budget.exceeded() {
             return Ok((None, src.budget.made()));
         }
         Ok((Some(convert(&shaped, &src)), src.budget.made()))
@@ -91,7 +91,7 @@ fn position(node: Node, text: &str) -> (usize, usize) {
 
 impl LanguageFrontend for PythonFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::shape_within(unit.text(), max_nodes))
+        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
@@ -127,7 +127,7 @@ mod tests {
     const LIMIT: u64 = 100;
 
     fn dense() -> String {
-        "x=[1,2]\n".repeat(300)
+        "x=[1,2]  # c\n".repeat(300)
     }
 
     fn unit(text: &str) -> SourceUnit {
@@ -138,7 +138,7 @@ mod tests {
     fn the_builder_stops_making_nodes_at_the_limit_of_a_dense_file() {
         let text = dense();
         let all = PythonFrontend::shape_text(&text).expect("shapes").node_count();
-        let (tree, built) = PythonFrontend::shape_within(&text, LIMIT).expect("shapes");
+        let (tree, built) = PythonFrontend::shape_within(&text, LIMIT, false).expect("shapes");
         assert!(all > 10 * LIMIT, "the file is dense: {all} nodes");
         assert!(tree.is_none());
         assert!(built > LIMIT && built <= LIMIT + 20, "the count stopped at {built}");

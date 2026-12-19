@@ -261,7 +261,7 @@ fn comment(token: &Token) -> SyntaxNode {
 
 impl LanguageFrontend for SwiftFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::tree_within(unit.text(), max_nodes).map_err(|(line, column, _)| (line, column)))
+        counted(Self::tree_within(unit.text(), max_nodes).map_err(|(line, column, _)| (line, column)), max_nodes)
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {

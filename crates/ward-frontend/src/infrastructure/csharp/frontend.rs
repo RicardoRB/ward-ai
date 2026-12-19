@@ -30,13 +30,13 @@ impl CSharpFrontend {
     /// # Errors
     /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
     pub fn shape_text(text: &str) -> Result<SyntaxNode, (usize, usize)> {
-        let shaped = Self::shape_within(text, u64::MAX)?;
+        let shaped = Self::shape_within(text, u64::MAX, false)?;
         Ok(shaped.0.unwrap_or_else(|| SyntaxNode::leaf("prog", Span::NOWHERE)))
     }
 
     /// The shaped tree of `text`, or none when it has more than `max_nodes` nodes: the builder
     /// stops there and drops what it built.
-    fn shape_within(text: &str, max_nodes: u64) -> Result<Shaped, (usize, usize)> {
+    fn shape_within(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (usize, usize)> {
         let prepared = prepare(text);
         let mut parser = Parser::new();
         if parser
@@ -60,7 +60,7 @@ impl CSharpFrontend {
         if let Some(error) = first_error(root) {
             return Err(position(error, text));
         }
-        let src = Src::within(text, Budget::up_to(max_nodes));
+        let src = Src::within(text, Budget::of(max_nodes, counting));
         let mut leaves = Vec::new();
         let mut comments = Vec::new();
         collect(root, &mut leaves, &mut comments);
@@ -79,9 +79,10 @@ impl CSharpFrontend {
         hidden.sort_by_key(|c| c.start);
         let unit = b.compilation_unit(root);
         let program = r(&src, "prog", vec![unit, J::T(b.eof())]);
+        src.budget.spend(hidden.len() as u64);
         let placed = place(program, &mut hidden.into_iter(), &mut None);
         drop(tree);
-        if src.budget.exceeded() {
+        if counting || src.budget.exceeded() {
             return Ok((None, src.budget.made()));
         }
         Ok((Some(convert(&placed, &src)), src.budget.made()))
@@ -167,7 +168,7 @@ fn position(node: Node, text: &str) -> (usize, usize) {
 
 impl LanguageFrontend for CSharpFrontend {
     fn count_nodes(&self, unit: &SourceUnit, max_nodes: u64) -> NodeCount {
-        counted(Self::shape_within(unit.text(), max_nodes))
+        counted(Self::shape_within(unit.text(), max_nodes, true), max_nodes)
     }
 
     fn parse(&self, unit: &SourceUnit) -> ParseResult {
@@ -203,7 +204,7 @@ mod tests {
     const LIMIT: u64 = 100;
 
     fn dense() -> String {
-        format!("class A {{ void M() {{ {} }} }}", "F(new[] {{1, 2}});".repeat(300))
+        format!("class A {{ void M() {{ {} }} }}", "F(new[] {{1, 2}}); /* c */ // d\n".repeat(300))
     }
 
     fn unit(text: &str) -> SourceUnit {
@@ -214,7 +215,7 @@ mod tests {
     fn the_builder_stops_making_nodes_at_the_limit_of_a_dense_file() {
         let text = dense();
         let all = CSharpFrontend::shape_text(&text).expect("shapes").node_count();
-        let (tree, built) = CSharpFrontend::shape_within(&text, LIMIT).expect("shapes");
+        let (tree, built) = CSharpFrontend::shape_within(&text, LIMIT, false).expect("shapes");
         assert!(all > 10 * LIMIT, "the file is dense: {all} nodes");
         assert!(tree.is_none());
         assert!(built > LIMIT && built <= LIMIT + 20, "the count stopped at {built}");

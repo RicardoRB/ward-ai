@@ -28,7 +28,7 @@ pub(super) enum J {
 /// is spent the node is empty and drops its children, so a measuring parse frees what it built.
 pub(super) fn r(src: &Src, kind: &'static str, children: Vec<J>) -> J {
     let held = children.iter().filter(|c| matches!(c, J::T(_) | J::W(..) | J::E(..))).count() as u64;
-    if src.budget.spend(1 + held) {
+    if src.budget.hold(1 + held) {
         J::R(kind, children)
     } else {
         J::R(kind, Vec::new())
