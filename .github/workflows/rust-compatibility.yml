@@ -327,7 +327,7 @@ jobs:
             target
           key: compat-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - name: Install the cell's toolchain
-        run: rustup toolchain install "${{ matrix.cell.toolchain }}" --profile minimal --component clippy --component llvm-tools-preview
+        run: rustup toolchain install "${{ matrix.cell.toolchain }}" --profile minimal --component llvm-tools-preview
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-llvm-cov,cargo-mutants

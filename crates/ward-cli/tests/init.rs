@@ -354,7 +354,7 @@ fn a_cargo_workspace_gets_the_gates_and_cycle_roots_of_0_12_4() {
         repository.executable(tool, SUCCEEDS);
     }
     let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
-    let expected = "Selected quality gate 'cargo-clippy': AVAILABLE\nSelected quality gate 'cargo-test': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'cargo-mutants': UNAVAILABLE - cargo-mutants is not on PATH; run `cargo install --locked cargo-mutants`.\nCreated ROOT/ward.toml\nWarning: The coverage tool of this project measures no branches (Bun), so the coverage check has a line minimum and no minimum-branches.\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    let expected = "Selected quality gate 'cargo-test': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'cargo-mutants': UNAVAILABLE - cargo-mutants is not on PATH; run `cargo install --locked cargo-mutants`.\nCreated ROOT/ward.toml\nWarning: The coverage tool of this project measures no branches (Bun), so the coverage check has a line minimum and no minimum-branches.\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
     assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
     assert_eq!(repository.read("ward.toml"), Some(golden("init-cargo-strict/ward.toml.txt").replace("roots = [\"src\"]", "roots = [\"src\", \"crates/core/src\"]")));
     assert_eq!(repository.read(".gitignore").as_deref(), Some("# ward-owned: gitignore v1 begin\n.ward/reports/\nmutants.out/\nmutants.out.old/\n.ward/cache/\n# ward-owned: gitignore v1 end\n"));

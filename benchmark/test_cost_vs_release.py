@@ -43,19 +43,13 @@ class CostTest(unittest.TestCase):
     new = [(10.0, 1.0, 100.0), (10.0, 1.0, 100.0), (99.0, 1.0, 100.0)]
     self.assertEqual(c.check(old, new), [])
 
-  def test_clippy_adds_cpu_and_keeps_the_larger_peak(self):
-    self.assertEqual(c.with_clippy([(1.0, 2.0, 300.0)], [(4.0, 5.0, 900.0)]), [(5.0, 7.0, 900.0)])
-
   def test_the_table_has_a_row_per_binary_and_names_a_failed_scenario(self):
     run = lambda u, r: [(u, u, r)] * 3
-    markdown, failures = c.report(
-      {"crates-cold": {"old": run(10, 100), "new": run(40, 100), "clippy": run(5, 500)}}
-    )
+    markdown, failures = c.report({"crates-cold": {"old": run(10, 100), "new": run(40, 100)}})
     self.assertEqual(
       sum(1 for line in markdown.splitlines() if line.startswith("| crates-cold")),
-      3
+      2
     )
-    self.assertIn("0.13.1 + clippy", markdown)
     self.assertEqual(len(failures), 1)
     self.assertIn("crates-cold: user CPU", markdown)
 

@@ -256,7 +256,7 @@ mod tests {
     #[test]
     fn a_gate_line_has_a_marker_the_tool_name_and_the_reason_when_there_is_one() {
         let skipped = GateResult { summary: Some("Disabled by configuration".to_owned()), ..GateResult::new("off", GateStatus::Skipped) };
-        assert_eq!(gate_line(&GateResult::new("cargo-clippy", GateStatus::Passed)), "✓ Clippy");
+        assert_eq!(gate_line(&GateResult::new("cargo-test", GateStatus::Passed)), "✓ Cargo tests");
         assert_eq!(gate_line(&GateResult::new("x", GateStatus::Failed)), "✗ x");
         assert_eq!(gate_line(&skipped), "– off — Disabled by configuration");
         assert_eq!(gate_line(&GateResult::new("off", GateStatus::Skipped)), "– off");

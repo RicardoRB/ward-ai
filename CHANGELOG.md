@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Ward is in alpha, so minor versions may
 still change behavior. Breaking changes are called out under **Changed**.
 
+## [Unreleased]
+
+### Changed
+
+- `ward init` no longer offers Clippy for Cargo projects: the `cargo-clippy` gate is gone, and Ward's
+  Rust rules (the `ward` gate) replace it (#1237, #1257). An existing check whose command runs
+  `cargo clippy` keeps running, as a plain command check.
+
 ## [0.13.1] - 2026-12-16
 
 Ward 0.13.1 covers the rule catalog of every language with native rules, adds type-aware rules for

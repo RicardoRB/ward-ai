@@ -3,7 +3,7 @@
 
     cost_vs_release.py <results-dir> <report.md>      exits 1 when a scenario is over the limit
 
-A result file is `<scenario>.<tag>.time` (tag: old, new or clippy), one `time` record per run, appended in
+A result file is `<scenario>.<tag>.time` (tag: old or new), one `time` record per run, appended in
 run order. GNU `time -v` (CI) and BSD `time -l` (macOS smoke runs) are read.
 """
 import re
@@ -49,10 +49,6 @@ def parse_time(text):
       cur["rss"] = int(bsd_rss.group(1)) / 1048576
   return [(r["user"], r["wall"], r["rss"]) for r in runs if {"user", "wall", "rss"} <= r.keys()]
 
-def with_clippy(old, clippy):
-  """The last release plus the lint process, run by run: the CPU and the time add up, the peak is the larger."""
-  return [(a[0] + b[0], a[1] + b[1], max(a[2], b[2])) for a, b in zip(old, clippy)]
-
 def stats(runs, column):
   values = [r[column] for r in runs]
   return statistics.median(values), min(values), max(values)
@@ -89,8 +85,6 @@ def report(series):
   for scenario in sorted(series):
     tags = series[scenario]
     rows = [("0.13.1", tags.get("old")), ("branch", tags.get("new"))]
-    if tags.get("old") and tags.get("clippy"):
-      rows.append(("0.13.1 + clippy", with_clippy(tags["old"], tags["clippy"])))
     for name, runs in rows:
       if runs:
         lines.append(

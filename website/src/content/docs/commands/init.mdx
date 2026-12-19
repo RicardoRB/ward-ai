@@ -624,12 +624,12 @@ Init sets up Cargo crates and workspaces with the `standard` or `strict` preset.
 - **Workspaces.** A workspace root is one project; the members listed in `workspace.members` are its
   modules. The gates run with `--workspace`, so every member is checked, and `strict` writes each
   member's `src` directory as a root of `[checks.ward.cycles]`.
-- **Gates.** `ward-format` runs in every profile, then `cargo-clippy`, `cargo-test` and `coverage` in
-  `pre-push` and `ci`; `strict` adds `cargo-mutants` in `ci`.
+- **Gates.** `ward-format` runs in every profile, then `cargo-test` and `coverage` in
+  `pre-push` and `ci`; `strict` adds `cargo-mutants` in `ci`. Linting is the `ward` gate, which runs Ward's Rust rules (init
+writes no Clippy gate).
 
   | Gate | `standard` command | `strict` |
   |---|---|---|
-  | `cargo-clippy` | `cargo clippy --workspace --all-targets -- -D warnings` | adds `--all-features` |
   | `cargo-test` | `cargo test --workspace` | adds `--all-features` |
   | `coverage` | `cargo llvm-cov --workspace --lcov --output-path .ward/reports/coverage.lcov`, minimum 80 | adds `--all-features`, minimum 85 |
   | `cargo-mutants` | `cargo mutants --workspace` | runs, minimum 60 |

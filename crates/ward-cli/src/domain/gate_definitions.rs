@@ -29,7 +29,6 @@ const ALL: &[(&str, &str)] = &[
     ("pytest", "pytest"),
     ("mutmut", "mutmut"),
     ("django-check", "Django system checks"),
-    ("cargo-clippy", "Clippy"),
     ("cargo-test", "Cargo tests"),
     ("cargo-mutants", "cargo-mutants"),
     ("swift-build", "Swift build"),
@@ -102,7 +101,7 @@ mod tests {
 
     #[test]
     fn known_ids_show_their_tool_name_and_others_keep_their_name() {
-        assert_eq!(display_name("cargo-clippy"), "Clippy");
+        assert_eq!(display_name("cargo-test"), "Cargo tests");
         assert_eq!(display_name("TSC"), "TypeScript compiler");
         assert_eq!(display_name("my gate"), "my gate");
     }
@@ -110,8 +109,8 @@ mod tests {
     #[test]
     fn the_ids_are_listed_in_configuration_order_and_supported() {
         let ids = ids();
-        assert_eq!(ids.len(), 44);
-        assert_eq!((ids[0], ids[43]), ("tests", "command"));
+        assert_eq!(ids.len(), 43);
+        assert_eq!((ids[0], ids[42]), ("tests", "command"));
         assert!(is_supported("ward-format") && is_supported("crap"));
         assert!(!is_supported("nope"));
     }

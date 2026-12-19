@@ -204,7 +204,7 @@ ward check --profile ci --format json > ward-report.json
 | TypeScript and JavaScript | `tsc`, Vitest / Jest / `bun test`, Stryker mutation testing, Ward's TypeScript and JavaScript rules (lint, selected in `ward-rules.toml`), framework checkers (`vue-tsc`, `svelte-check`, `astro check`, `ngc`) |
 | Python | Ward rules (lint, selected in `ward-rules.toml`), `ward-format` (format), mypy, pytest, coverage.py, mutmut mutation testing, `manage.py check` for Django |
 | Swift | Ward rules (lint, selected in `ward-rules.toml`), `swift build`, `swift test` or `xcodebuild test`, llvm-cov / xccov coverage |
-| Rust | Ward rules (lint, selected in `ward-rules.toml`), `ward format`, Clippy, `cargo test`, `cargo llvm-cov` coverage, `cargo-mutants` mutation testing |
+| Rust | Ward rules (lint, selected in `ward-rules.toml`), `ward format`, `cargo test`, `cargo llvm-cov` coverage, `cargo-mutants` mutation testing |
 | C# | Ward rules (lint, selected in `ward-rules.toml`), `ward format`, `dotnet build`, `dotnet test`, Cobertura coverage, Stryker.NET mutation testing |
 | Android | Android lint (`lintDebug`), Android unit tests (`testDebugUnitTest`), debug unit-test coverage |
 | Anything else | Any command you add to `ward.toml` |
@@ -256,7 +256,7 @@ Commands run without a shell, but that is **not a sandbox** (see below).
 ```bash
 cargo build --release -p ward-cli                     # build target/release/ward
 cargo test --workspace                                # run all tests
-cargo clippy --workspace --all-targets -- -D warnings # lint
+ward check --profile pre-commit                       # Ward rules (lint) and format
 ward check --profile pre-push                         # required before every pull request
 ```
 

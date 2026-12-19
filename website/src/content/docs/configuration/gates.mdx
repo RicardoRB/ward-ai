@@ -37,8 +37,7 @@ defines the actual tool invocation. Ward does not install gate tools during `che
 | | `pytest` | pytest | Run the project's automated tests. |
 | | `django-check` | Django system checks | Run `manage.py check` on a Django project. |
 | | `mutmut` | mutmut 3 | Run mutation testing, optionally with a `minimum` score. |
-| Rust | `cargo-clippy` | Clippy | Run `cargo clippy` over the workspace; any warning fails. |
-| | `cargo-test` | Cargo tests | Run `cargo test` over the workspace. |
+| Rust | `cargo-test` | Cargo tests | Run `cargo test` over the workspace. |
 | | `coverage` | cargo-llvm-cov | Run the tests under cargo-llvm-cov and check its lcov report against the `minimum`. |
 | | `cargo-mutants` | cargo-mutants | Run mutation testing, optionally with a `minimum` score. |
 | Swift | `swift-build` | Swift build | Compile the SwiftPM package. |
@@ -282,15 +281,12 @@ profiles = ["pre-push"]
 
 ## Rust gates
 
-`cargo-clippy` and `cargo-test` run their `command` from the project root, exactly as written, and
-pass when it exits with code 0. When `uses` is omitted, Ward infers the type from the command:
-`cargo clippy` is `cargo-clippy` and `cargo test` is `cargo-test`.
+`cargo-test` runs its `command` from the project root, exactly as written, and passes when it exits
+with code 0. When `uses` is omitted, Ward infers the type from the command: `cargo test` is
+`cargo-test`. Linting Rust is the `ward` gate (below), not a Clippy gate. A check whose command runs
+`cargo clippy` from an older configuration still runs, as a plain command check.
 
 ```toml
-[checks.cargo-clippy]
-command = ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
-profiles = ["pre-push", "ci"]
-
 [checks.cargo-test]
 command = ["cargo", "test", "--workspace"]
 profiles = ["pre-push", "ci"]
@@ -348,11 +344,11 @@ and the workspace crates by name. Not resolved: `#[path]` attributes, `[lib]` an
 overrides, renamed dependencies, and a `crate::a::b()` path written in code without a `use`.
 
 The `ward` gate also runs Ward's own Rust rules, `ward:rust/<name>`. Each one maps to a Clippy lint or a
-rustc lint (the rules reference lists the counterpart of every rule), so a project can keep the
-check without the tool. The `standard` preset selects the rules of Clippy's default groups and the
+rustc lint (the rules reference lists the counterpart of every rule), so a project needs
+no separate lint tool. The `standard` preset selects the rules of Clippy's default groups and the
 rustc lints on naming, unused code and unreachable code; `strict` adds the restriction and pedantic
-lints. Every lint of Clippy's default groups has a rule, so a project can drop the `cargo-clippy`
-gate and keep a `cargo check --all-targets` with warnings as errors for the compiler's own warnings.
+lints. Every lint of Clippy's default groups has a rule, so the `ward` gate replaces Clippy, and
+`cargo check --all-targets` with warnings as errors keeps the compiler's own warnings.
 
 The rules that need names resolved across the crate, types, `Copy`, borrows or macro expansions read
 them from the compiler's analysis of the project, which needs the toolchain's `rust-src` component

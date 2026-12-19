@@ -11,7 +11,6 @@
 #   WARD_NEW          the branch's binary (default target/release/ward, built here when missing)
 #   RUNS              rounds; every round runs each binary once per scenario, order swapped each round (default 5)
 #   SCENARIOS         default "crates-cold crates-warm corpus-cold corpus-warm"
-#   CLIPPY            1 adds the row "0.13.1 + clippy" to crates-cold (default 1)
 #   WARD_BENCH_DIR    work directory (default ~/.cache/ward-cost; keep its path free of spaces)
 # The limit and its allowance are in benchmark/cost_vs_release.py. Corpus sources are only unpacked and read.
 set -euo pipefail
@@ -22,7 +21,6 @@ VERSION=${WARD_OLD_VERSION:-0.13.1}
 WORK=${WARD_BENCH_DIR:-$HOME/.cache/ward-cost}
 RUNS=${RUNS:-5}
 SCENARIOS=${SCENARIOS:-"crates-cold crates-warm corpus-cold corpus-warm"}
-CLIPPY=${CLIPPY:-1}
 RESULTS=$WORK/results
 CORPUS=tokio   # the largest Rust project of testdata/corpus/archives.txt
 
@@ -92,11 +90,9 @@ prepare_projects() {
 
 # measure <scenario>: RUNS rounds of hyperfine with one run of every binary each, the order swapped every other round.
 measure() {
-  local scenario=$1 w=${1%-*} mode=${1#*-} args="" clippy=0
+  local scenario=$1 w=${1%-*} mode=${1#*-} args=""
   [ "$w" = corpus ] && args="--gate ward"
-  [ "$scenario" = crates-cold ] && [ "$CLIPPY" = 1 ] && clippy=1
-  local ct=$WORK/clippy-target
-  for t in old new clippy; do rm -f "$RESULTS/$scenario.$t.time"; done
+  for t in old new; do rm -f "$RESULTS/$scenario.$t.time"; done
   for round in $(seq 1 "$RUNS"); do
     local order="old new"; [ $((round % 2)) = 0 ] && order="new old"
     local hf=(-N -i --warmup 0 --runs 1) cmds=()
@@ -106,10 +102,6 @@ measure() {
       else hf+=(--prepare "$SELF warm-step $bin $d $(cat "$d.edit")"); fi
       cmds+=("${TIME[*]} -a -o $RESULTS/$scenario.$t.time $bin check $args -C $d")
     done
-    if [ "$clippy" = 1 ]; then
-      hf+=(--prepare "rm -rf $ct")
-      cmds+=("${TIME[*]} -a -o $RESULTS/$scenario.clippy.time env CARGO_TARGET_DIR=$ct cargo clippy --manifest-path $ROOT/Cargo.toml --workspace --all-targets -- -D warnings")
-    fi
     hyperfine "${hf[@]}" "${cmds[@]}" > /dev/null
     echo "$(date +%T) $scenario round $round done"
   done
@@ -117,7 +109,6 @@ measure() {
 
 mkdir -p "$WORK" "$RESULTS"
 prepare_old; prepare_new; prepare_projects
-[ "$CLIPPY" = 1 ] && (cd "$ROOT" && cargo fetch --locked)
 for s in $SCENARIOS; do measure "$s"; done
 { echo "old=$("$OLD" --version)"; echo "new=$("$NEW" --version) $(git -C "$ROOT" rev-parse --short HEAD)"; echo "runs=$RUNS"
   echo "os=$(uname -srm)"; echo "rustc=$(rustc --version)"; echo "hyperfine=$(hyperfine --version)"; } > "$RESULTS/machine.txt"

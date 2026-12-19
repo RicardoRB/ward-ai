@@ -259,6 +259,20 @@ fn a_command_that_runs_a_removed_tool_is_a_plain_command_check() {
     }
 }
 
+/// Clippy was an init gate before #1237; a configuration that still has `[checks.cargo-clippy]` keeps
+/// working: it is read as a plain command check, not a configuration error (#1257).
+#[test]
+fn an_existing_cargo_clippy_check_is_read_and_runs_as_a_plain_command() {
+    let dir = Directory::new("clippy");
+    dir.write("ward.toml", "version = 2\n[checks.cargo-clippy]\nenabled = true\nprofiles = [\"pre-push\", \"ci\"]\ncommand = \"cargo clippy --workspace --all-targets --all-features -- -D warnings\"\n");
+    let configuration = TomlConfigurationReader.read(&dir.0.join("ward.toml")).expect("a configuration with a cargo-clippy check is still valid");
+    let check = configuration.checks.into_iter().find(|check| check.name == "cargo-clippy").expect("the check is kept");
+    assert_eq!(check.gate_type, command_type::COMMAND);
+    assert!(check.enabled);
+    assert_eq!(check.command.first().map(String::as_str), Some("cargo"));
+    assert!(!gate_definitions::is_supported("cargo-clippy"));
+}
+
 #[test]
 fn a_leftover_root_key_on_a_check_is_rejected_with_the_key_name() {
     let error = Directory::new("root").configuration_error("command = \"mvn test\"\nroot = \"openspec\"\n");

@@ -30,7 +30,6 @@ const RULES: &[Rule] = &[
     Rule { gate_type: "pytest", matches: |t| run(t, &["pytest"]) },
     Rule { gate_type: "mutmut", matches: |t| run(t, &["mutmut", "run"]) },
     Rule { gate_type: "django-check", matches: |t| run(t, &["manage.py", "check"]) },
-    Rule { gate_type: "cargo-clippy", matches: |t| run(t, &["cargo", "clippy"]) },
     Rule { gate_type: "cargo-test", matches: |t| run(t, &["cargo", "test"]) },
     Rule { gate_type: "cargo-mutants", matches: |t| run(t, &["cargo", "mutants"]) },
     Rule { gate_type: "swift-build", matches: |t| run(t, &["swift", "build"]) },
@@ -117,7 +116,9 @@ mod tests {
     fn known_commands_get_their_tool_type() {
         assert_eq!(inferred("pytest -q"), "pytest");
         assert_eq!(inferred("uv run mypy src"), "mypy");
-        assert_eq!(inferred("cargo clippy --all"), "cargo-clippy");
+        assert_eq!(inferred("cargo fmt --all"), "command");
+        // A removed gate type: the command still runs, as a plain command.
+        assert_eq!(inferred("cargo clippy --all"), "command");
         assert_eq!(inferred("cargo llvm-cov --branch"), "coverage");
         assert_eq!(inferred("./mvnw test"), "tests");
         assert_eq!(inferred("mvn compile"), "compile");

@@ -2,7 +2,7 @@ name: Cost against the last release
 
 # #1288: the cost limits of #1218 measured where nothing else runs. The branch's `ward` against the last
 # release (0.13.1) on Ward's own crates and the largest Rust corpus project, cold and warm after a one-line
-# edit, plus the last release with `cargo clippy`. Fails when the branch is over the limit. Never runs on a push.
+# edit. Fails when the branch is over the limit. Never runs on a push.
 on:
   workflow_dispatch:
     inputs:
