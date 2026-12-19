@@ -181,3 +181,16 @@ fn the_formatter_declares_the_options_of_the_java_one() {
         ]
     );
 }
+
+#[test]
+fn a_final_record_pattern_component_is_kept_and_formatting_it_is_idempotent() {
+    let source = "class A {\n    int f(Object o) {\n        return switch (o) {\n            case Point(final int x,   final int y) -> x + y;\n            default -> 0;\n        };\n    }\n}\n";
+    let syntax = JavaFormatSyntax;
+    let safety = FormatSafety::new(&syntax);
+    let opts = options(&VARIANTS[0].1);
+    let FormatResult::Formatted(text) = safety.format_safely(&JavaFormatter, &opts, source) else {
+        panic!("the source was refused or unchanged");
+    };
+    assert!(text.contains("case Point(final int x, final int y) -> x + y;"), "{text}");
+    assert_eq!(safety.format_safely(&JavaFormatter, &opts, &text), FormatResult::Unchanged);
+}

@@ -235,6 +235,7 @@ category = "correctness"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
+sources = "main"
 kinds = ["expression"]
 certainty = "low"
 ancestor-kinds = ["compilationunit"]
