@@ -7,5 +7,6 @@ class StubsPassing {
     Mockito.doThrow(new IOException("v")).when(service).read();
     Mockito.doThrow(new Exception("u")).when(service).unknown();
     other.when(service.plain()).thenThrow(new Exception("t"));
+    Mockito.when(service.read()).thenThrow(IOException.class);
   }
 }

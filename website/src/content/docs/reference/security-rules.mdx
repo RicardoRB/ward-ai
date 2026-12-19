@@ -82,7 +82,8 @@ Express application with no frame protection.
 | `ward:java/unsafe-deserialization-settings` | CWE-502 | error | standard, strict | Default typing with no type restrictions lets the input choose the class to build; use a PolymorphicTypeValidator that lists the allowed types |
 | `ward:java/csrf-protection-disabled` | CWE-352 | warning | strict | CSRF protection is switched off; keep it on for browser clients, or, for an API that no browser calls with cookies, leave this file out with exclude-paths for this rule in ward-rules.toml |
 | `ward:java/permissive-cors` | CWE-942 | warning | strict | This setting lets every origin call the API from a browser; list the origins that need access |
-| `ward:java/insecure-cookie` | CWE-614, CWE-1004 | warning | strict | This cookie is allowed over plain http or from scripts; set Secure and HttpOnly |
+| `ward:java/insecure-cookie` | CWE-614 | warning | strict | This cookie is switched to not Secure, so a browser also sends it over plain http; set Secure to true |
+| `ward:java/cookie-missing-http-only` | CWE-1004 | warning | strict | This cookie is switched to not HttpOnly, so scripts on the page can read it; the anti-CSRF cookie named `XSRF-TOKEN` is left out |
 | `ward:java/identity-cipher` | CWE-327 | error | standard, strict | `NullCipher` returns its input unchanged, so nothing is encrypted |
 | `ward:java/static-iv` | CWE-329, CWE-1204 | error | standard, strict | An `IvParameterSpec` built from a string, a zero array or an array literal, so every message gets the same IV |
 | `ward:java/constant-gcm-nonce` | CWE-323 | error | standard, strict | A `GCMParameterSpec` built from a constant nonce; reusing a nonce under one key breaks GCM |

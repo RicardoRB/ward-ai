@@ -15,6 +15,7 @@ pub mod bug_shapes;
 pub mod bodies;
 pub mod branches;
 pub mod call_facts;
+pub mod buffer_fill;
 pub mod call_match;
 pub mod catch_throws;
 pub mod canonical_duration;

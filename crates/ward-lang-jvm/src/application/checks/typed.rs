@@ -2,7 +2,7 @@
 use crate::domain::checks::blocks;
 use crate::domain::checks::bodies;
 use crate::domain::checks::call_facts;
-use crate::domain::checks::call_match::{CallContext, Criteria, finder, need};
+use crate::domain::checks::call_match::{CallContext, Criteria, Exempt, finder, need};
 use crate::domain::checks::class_rules;
 use crate::domain::checks::classes;
 use crate::domain::checks::classes_more;
@@ -37,6 +37,14 @@ fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
     JavaRegex::new(&text).map_err(|error| BodyError::Invalid(format!("{key}: {}", error.reason())))
 }
 
+fn exempt(body: &RuleBody) -> Result<Exempt, BodyError> {
+    match body.string_or("exempt", "")?.as_str() {
+        "" => Ok(Exempt::Nothing),
+        "filled-allocation" => Ok(Exempt::FilledAllocation),
+        other => Err(BodyError::Invalid(format!("exempt: unknown shape '{other}'"))),
+    }
+}
+
 pub(super) fn call_finder(body: &RuleBody) -> Result<TypedFind, BodyError> {
     let criteria = Criteria {
         declaring_types: body.optional_strings("declaring-types")?,
@@ -49,6 +57,8 @@ pub(super) fn call_finder(body: &RuleBody) -> Result<TypedFind, BodyError> {
         argument_types: body.optional_strings("argument-types")?,
         any_argument_types: body.optional_strings("any-argument-types")?,
         argument_primitive_array: body.boolean_or("argument-primitive-array", false)?,
+        not_on_library_result: body.optional_strings("not-on-library-result")?,
+        exempt: exempt(body)?,
     };
     let context = CallContext {
         inside: body.optional_strings("inside")?,

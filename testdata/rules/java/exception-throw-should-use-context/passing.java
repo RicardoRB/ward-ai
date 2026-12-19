@@ -48,5 +48,43 @@ class Passing {
     throw new IllegalStateException();
   }
 
+  void method7() {
+    try {
+      riskyOperation();
+    } catch (IOException failure) {
+      throw new java.io.UncheckedIOException(failure);
+    }
+  }
+
+  void method8() {
+    try {
+      riskyOperation();
+    } catch (IOException failure) {
+      throw new IllegalStateException("could not create the checkout", failure);
+    }
+  }
+
+  void method9() {
+    try {
+      riskyOperation();
+    } catch (IOException failure) {
+      throw new Wrapper(failure, "first position");
+    }
+  }
+
+  void method10() {
+    try {
+      riskyOperation();
+    } catch (IOException failure) {
+      throw (IllegalStateException) new IllegalStateException("later").initCause(failure);
+    }
+  }
+
+  static class Wrapper extends RuntimeException {
+    Wrapper(Throwable cause, String why) {
+      super(why, cause);
+    }
+  }
+
   private void riskyOperation() throws IOException {}
 }

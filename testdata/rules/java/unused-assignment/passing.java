@@ -48,3 +48,118 @@ class NestedConditional {
     return ";".equals(term) && preamble.isEmpty() ? '&' + preamble : "&amp;" + preamble;
   }
 }
+
+class BranchAssigned {
+  String a() {
+    return "a";
+  }
+
+  String b() {
+    return "b";
+  }
+
+  int viaSwitch(boolean cond) {
+    final String value;
+    if (cond) {
+      value = a();
+    } else {
+      value = b();
+    }
+    switch (value) {
+      case "a":
+        return 1;
+      default:
+        return 2;
+    }
+  }
+
+  int viaSwitchExpression(boolean cond) {
+    final String value;
+    if (cond) {
+      value = a();
+    } else {
+      value = b();
+    }
+    return switch (value) {
+      case "a" -> 1;
+      default -> 2;
+    };
+  }
+
+  String viaRead(boolean cond) {
+    final String value;
+    if (cond) {
+      value = a();
+    } else {
+      value = b();
+    }
+    return value;
+  }
+
+  String nested(boolean first, boolean second) {
+    final String value;
+    if (first) {
+      if (second) {
+        value = a();
+      } else {
+        value = b();
+      }
+    } else {
+      value = "c";
+    }
+    return value;
+  }
+
+  String viaElseIf(int mode) {
+    final String value;
+    if (mode == 0) {
+      value = a();
+    } else if (mode == 1) {
+      value = b();
+    } else {
+      value = "c";
+    }
+    return value.trim();
+  }
+
+  String viaTry() {
+    final String value;
+    try {
+      value = a();
+    } catch (RuntimeException failure) {
+      return b();
+    }
+    return value;
+  }
+
+  String viaTryCatchBoth() {
+    String value;
+    try {
+      value = a();
+    } catch (RuntimeException failure) {
+      value = b();
+    }
+    return value;
+  }
+
+  String viaSwitchAssign(int mode) {
+    final String value;
+    switch (mode) {
+      case 0:
+        value = a();
+        break;
+      default:
+        value = b();
+        break;
+    }
+    return value;
+  }
+
+  String viaSwitchExpressionAssign(int mode) {
+    final String value = switch (mode) {
+      case 0 -> a();
+      default -> b();
+    };
+    return value;
+  }
+}

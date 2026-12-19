@@ -1,5 +1,5 @@
 //! Checks of calls whose result is the receiver itself or is dropped though the call is pure.
-use super::call_match::{CallContext, Criteria, finder};
+use super::call_match::{CallContext, Criteria, Exempt, finder};
 use super::jnodes::kids;
 use super::jsyntax::{class_members, method_of, name_of, parameter_count};
 use super::support::TypedFind;
@@ -34,6 +34,8 @@ fn conversion(type_name: &str, method: &str) -> Criteria {
         argument_types: BTreeSet::new(),
         any_argument_types: BTreeSet::new(),
         argument_primitive_array: false,
+        not_on_library_result: BTreeSet::new(),
+        exempt: Exempt::Nothing,
     }
 }
 

@@ -55,21 +55,37 @@ fn assigned_in(scope: &SyntaxNode, name: &str) -> bool {
     })
 }
 
+/// A `case Type name:` label that binds a variable which is not `final` and never assigned in the
+/// group of statements the label leads to.
+fn unfinal_colon_label(visit: &Visit<'_>, root: &SyntaxNode) -> Option<Hit> {
+    let label = visit.node;
+    let name = kid(label, "identifier").filter(|_| has(label, "typeType")).map(text)?;
+    if kids(label, "variableModifier").iter().any(|m| text(m) == "final") {
+        return None;
+    }
+    let scope = visit.ancestors.iter().rev().find(|a| a.kind == "switchBlockStatementGroup").copied().unwrap_or(root);
+    (!assigned_in(scope, &name)).then(|| Hit::at(label.span))
+}
+
 /// A type pattern, after `instanceof` or in a `case`, whose variable is not declared `final` and is
 /// never assigned in the block that holds it.
 pub fn unfinal_pattern_variable() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
-        for visit in visits(root, &|k| k == EXPRESSION || k == "pattern") {
+        for visit in visits(root, &|k| k == EXPRESSION || k == "pattern" || k == "switchLabel") {
             let node = visit.node;
+            if node.kind == "switchLabel" {
+                hits.extend(unfinal_colon_label(&visit, root));
+                continue;
+            }
             let (target, reported) = if node.kind == EXPRESSION {
                 match node.children.last().filter(|_| has(node, "'instanceof'")) {
                     Some(target) => (target, node),
                     None => continue,
                 }
             } else if visit.parent().is_some_and(|p| p.kind == EXPRESSION && has(p, "'instanceof'"))
-                // shortcut: Ward's parser rejects `case final T x`, so a case label could not comply; report it once the parser reads it.
-                || visit.ancestors.iter().any(|a| a.kind == "casePattern")
+                // shortcut: a record component `Foo(final int x)` is not read by the parser yet, so it could not comply.
+                || visit.parent().is_some_and(|p| p.kind == "componentPattern")
             {
                 continue;
             } else {
@@ -78,7 +94,8 @@ pub fn unfinal_pattern_variable() -> FindBoxed {
             let Some(name) = unfinal_pattern_name(target) else {
                 continue;
             };
-            let scope = visit.ancestors.iter().rev().find(|a| a.kind == "block").copied().unwrap_or(root);
+            let scope_kinds = ["block", "switchLabeledRule", "switchBlockStatementGroup"];
+            let scope = visit.ancestors.iter().rev().find(|a| scope_kinds.contains(&a.kind.as_str())).copied().unwrap_or(root);
             if !assigned_in(scope, &name) {
                 hits.push(Hit::at(reported.span));
             }

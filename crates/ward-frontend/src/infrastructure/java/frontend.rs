@@ -2,6 +2,7 @@
 
 use super::builder::B;
 use super::node::{Comment, convert, place};
+use super::switch::blank_case_finals;
 use super::varargs;
 use crate::infrastructure::source::{Budget, Shaped, Src, counted};
 use tree_sitter::{Node, Parser};
@@ -62,7 +63,7 @@ fn shape_source(text: &str, max_nodes: u64) -> Result<Shaped, (usize, usize)> {
         return Err((1, 1));
     }
     // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
-    let parsed = text.replace('\0', "\u{1}");
+    let (parsed, case_finals) = blank_case_finals(&text.replace('\0', "\u{1}"));
     let Some(tree) = parser.parse(&parsed, None) else {
         return Err((1, 1));
     };
@@ -71,7 +72,7 @@ fn shape_source(text: &str, max_nodes: u64) -> Result<Shaped, (usize, usize)> {
         return Err(position(error, text));
     }
     let src = Src::within(text, Budget::up_to(max_nodes));
-    let shaped = shape(root, &src);
+    let shaped = shape(root, &src, case_finals);
     drop(tree);
     if src.budget.exceeded() {
         return Ok((None, src.budget.made()));
@@ -79,11 +80,11 @@ fn shape_source(text: &str, max_nodes: u64) -> Result<Shaped, (usize, usize)> {
     Ok((Some(convert(&shaped, &src)), src.budget.made()))
 }
 
-fn shape(root: Node, src: &Src) -> super::node::J {
+fn shape(root: Node, src: &Src, case_finals: Vec<(usize, usize)>) -> super::node::J {
     let mut leaves = Vec::new();
     let mut comments = Vec::new();
     collect(root, &mut leaves, &mut comments);
-    let b = B { src, leaves };
+    let b = B { src, leaves, case_finals };
     let tree = b.program(root);
     let comments: Vec<Comment> = comments.iter().map(|&(s, e)| b.comment(s, e)).collect();
     place(tree, &mut comments.into_iter(), &mut None)

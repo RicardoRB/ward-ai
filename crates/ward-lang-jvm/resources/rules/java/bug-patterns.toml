@@ -372,6 +372,7 @@ presets = ["strict"]
 body = '''
 check = "call-match"
 declaring-types = ["java.util.Date"]
+not-on-library-result = ["toInstant", "getTime"]
 message = "java.util.Date is mutable and its calendar methods are error prone; use java.time"
 '''
 
@@ -429,6 +430,7 @@ body = '''
 check = "call-match"
 declaring-types = ["java.nio.ByteBuffer"]
 names = ["array"]
+exempt = "filled-allocation"
 message = "array() returns the whole backing array and ignores the position, limit and array offset; read through the buffer"
 '''
 
