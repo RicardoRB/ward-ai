@@ -1,0 +1,19 @@
+# Pairs `A | B | reason` (A < B): the passing fixture of each preset rule is reported by the other (#1257).
+# Fix the fixtures, list a real contradiction in rule-conflicts.txt, or give the reason the pair is compatible.
+capitalized-comments | no-unused-template-literal | unreviewed
+class-methods-use-this | method-signature-style | unreviewed
+class-methods-use-this | prefer-const | unreviewed
+component-class-suffix | directive-class-suffix | unreviewed
+custom-import-order | no-nodejs-modules | unreviewed
+custom-import-order | unused-imports | unreviewed
+func-names | require-await | unreviewed
+func-style | require-await | unreviewed
+init-declarations | no-inferrable-types | unreviewed
+javadoc-type | missing-javadoc-type | unreviewed
+javadoc-variable | prefer-readonly | unreviewed
+knip-unresolved | no-self-import | unreviewed
+no-mixed-enums | prefer-literal-enum-member | unreviewed
+no-multiline-string | no-unused-template-literal | unreviewed
+no-nodejs-modules | use-import-extensions | unreviewed
+no-unused-template-literal | use-exports-last | unreviewed
+parameter-properties | prefer-readonly | unreviewed

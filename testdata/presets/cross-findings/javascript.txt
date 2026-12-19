@@ -1,0 +1,11 @@
+# Pairs `A | B | reason` (A < B): the passing fixture of each preset rule is reported by the other (#1257).
+# Fix the fixtures, list a real contradiction in rule-conflicts.txt, or give the reason the pair is compatible.
+capitalized-comments | no-unused-template-literal | unreviewed
+class-methods-use-this | visibility-modifier | unreviewed
+custom-import-order | no-nodejs-modules | unreviewed
+func-name-matching | func-names | unreviewed
+func-names | require-await | unreviewed
+knip-unresolved | no-self-import | unreviewed
+no-nodejs-modules | use-import-extensions | unreviewed
+no-unused-template-literal | use-exports-last | unreviewed
+static-variable-name | visibility-modifier | unreviewed

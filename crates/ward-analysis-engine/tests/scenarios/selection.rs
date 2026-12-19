@@ -213,3 +213,16 @@ fn a_preset_version_that_is_no_supported_release_is_rejected() {
         assert!(problems[0].contains("preset-version") && problems[0].contains(wrong), "{problems:?}");
     }
 }
+
+/// #1257: a deprecated `[select]` key is read as its replacement, with no problem about the old key.
+#[test]
+fn a_deprecated_select_key_is_read_as_its_replacement() {
+    use ward_analysis_engine::application::deprecation::DeprecatedKey;
+    let row = DeprecatedKey { file: "ward-rules.toml", table: "select", key: "only", replacement: "include", since: "0.14.0" };
+    let text = "version = 1\n[select]\nonly = [\"java.a\"]\n";
+    let file = RuleConfigFile::parse_with("ward-rules.toml", text, &[row]);
+    assert_eq!(file.select().include, ["java.a"]);
+    assert!(file.problems().is_empty(), "{:?}", file.problems());
+    let without = RuleConfigFile::parse_with("ward-rules.toml", text, &[]);
+    assert!(without.problems().iter().any(|problem| problem.contains("only")), "{:?}", without.problems());
+}

@@ -1,0 +1,26 @@
+# Pairs `A | B | reason` (A < B): the passing fixture of each preset rule is reported by the other (#1257).
+# Fix the fixtures, list a real contradiction in rule-conflicts.txt, or give the reason the pair is compatible.
+assert-throws-block-to-expression | assert-throws-multiple-statements | unreviewed
+avoid-object-arrays | uncommented-main | unreviewed
+avoid-reassigning-loop-variables | final-local-variable | unreviewed
+close-resource | os-open-stream-exception-path | unreviewed
+co-abstract-self | co-self-no-object | unreviewed
+comment-default-access-modifier | multiple-top-level-classes | unreviewed
+comment-default-access-modifier | one-top-level-class | unreviewed
+cookie-missing-http-only | insecure-cookie | unreviewed
+cyclomatic-complexity | operator-precedence | unreviewed
+eq-other-no-object | eq-unusual | unreviewed
+final-local-variable | modified-control-variable | unreviewed
+final-local-variable | unused-assignment | unreviewed
+final-parameters | unused-assignment | unreviewed
+immutable-field | urf-unread-field | unreviewed
+immutable-field | uwf-unwritten-field | unreviewed
+implicit-functional-interface | interface-with-only-statics | unreviewed
+instantiable-utility-class | multiple-top-level-classes | unreviewed
+instantiable-utility-class | one-top-level-class | unreviewed
+int-literal-cast | unnecessary-cast | unreviewed
+ms-final-pkgprotect | mutable-public-array | unreviewed
+os-open-stream | os-open-stream-exception-path | unreviewed
+public-member-in-non-public-type | uncommented-main | unreviewed
+se-bad-field-inner-class | se-inner-class | unreviewed
+uncommented-main | use-varargs | unreviewed

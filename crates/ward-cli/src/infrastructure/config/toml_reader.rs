@@ -7,6 +7,7 @@ use crate::infrastructure::config::gate_parser;
 use std::fs;
 use std::path::Path;
 use toml::{Table, Value};
+use ward_analysis_engine::application::deprecation::{migrate_with, DeprecatedKey, DEPRECATED_KEYS};
 
 const MIGRATION: &str = " Ward configuration version 2 declares each check as [checks.<name>]; regenerate the file with 'ward init --overwrite'.";
 
@@ -23,14 +24,15 @@ impl ConfigurationReader for TomlConfigurationReader {
         }
         let text = fs::read_to_string(file)
             .map_err(|e| WardError::new(format!("Could not read {}: {e}", file.display())))?;
-        parse(&text, file)
+        parse(&text, file, DEPRECATED_KEYS)
     }
 }
 
-fn parse(text: &str, file: &Path) -> Result<WardConfiguration, WardError> {
-    let table: Table = text
+fn parse(text: &str, file: &Path, deprecated: &[DeprecatedKey]) -> Result<WardConfiguration, WardError> {
+    let mut table: Table = text
         .parse()
         .map_err(|e: toml::de::Error| WardError::new(format!("Invalid TOML in {}: {}", file.display(), ward_analysis_engine::application::toml_error::describe(text, &e))))?;
+    migrate_with(deprecated, FILE_NAME, &mut table);
     check_version(&table)?;
     reject_unknown_keys(&table)?;
     let cache = super::cache_parser::parse(&table, file.parent().unwrap_or_else(|| Path::new("")))?;
@@ -103,7 +105,7 @@ mod tests {
     use std::path::PathBuf;
 
     fn read(text: &str) -> Result<WardConfiguration, WardError> {
-        parse(text, &PathBuf::from("ward.toml"))
+        parse(text, &PathBuf::from("ward.toml"), &[])
     }
 
     fn error(text: &str) -> String {
@@ -145,13 +147,21 @@ mod tests {
 
     #[test]
     fn the_cache_table_is_validated() {
-        assert!(parse("version = 2\n[cache]\ndirectory = \"shared\"\nmax-size-mib = 10", Path::new("ward.toml")).is_ok());
-        let read = parse("version = 2\n[cache]\ndirectory = \"shared\"\nmax-size-mib = 10\n[checks.a]\nuses = \"ward\"", Path::new("repo/ward.toml")).expect("parses");
+        assert!(parse("version = 2\n[cache]\ndirectory = \"shared\"\nmax-size-mib = 10", Path::new("ward.toml"), &[]).is_ok());
+        let read = parse("version = 2\n[cache]\ndirectory = \"shared\"\nmax-size-mib = 10\n[checks.a]\nuses = \"ward\"", Path::new("repo/ward.toml"), &[]).expect("parses");
         let cache = &read.cache;
         assert_eq!((cache.base.as_path(), cache.directory.as_deref(), cache.max_size_mib), (Path::new("repo"), Some("shared"), 10));
         assert_eq!(error("version = 2\n[cache]\ndirectory = 1"), "'cache.directory' must be a non-blank string");
         assert_eq!(error("version = 2\n[cache]\nmax-size-mib = -1"), "'cache.max-size-mib' must be 0 (no limit) or a positive number");
         assert_eq!(error("version = 2\n[cache]\nbogus = 1"), "'cache.bogus' is not a key of this table. Supported keys: [directory, max-size-mib]");
+    }
+
+    #[test]
+    fn a_deprecated_key_is_read_as_its_replacement() {
+        let row = DeprecatedKey { file: "ward.toml", table: "", key: "max-results", replacement: "max-findings", since: "0.14.0" };
+        let configuration = parse("version = 2\nmax-results = 7\n", Path::new("ward.toml"), &[row]).expect("the old key still parses");
+        assert_eq!(configuration.max_findings, 7);
+        assert_eq!(error("version = 2\nmax-results = 7"), "Unknown top-level key 'max-results' in ward.toml.");
     }
 
     #[test]
