@@ -154,11 +154,18 @@ fn violations(files: &[PathBuf], names: &dyn Fn(&str) -> bool, allowed: &dyn Fn(
     found
 }
 
-/// Whether `file` is a module that its parent declares under `#[cfg(test)]`.
+/// Whether `file` is a module that its parent declares under `#[cfg(test)]`, or one inside a folder
+/// module that is.
 fn test_only(file: &Path) -> bool {
-    let (Some(stem), Some(directory)) = (file.file_stem().and_then(|stem| stem.to_str()), file.parent()) else { return false };
+    let Some(directory) = file.parent() else { return false };
+    declared_for_tests(file) || (file.extension().is_some_and(|extension| extension == "rs") && declared_for_tests(directory))
+}
+
+/// Whether the parent of `module` (a file or a folder) declares it under `#[cfg(test)]`.
+fn declared_for_tests(module: &Path) -> bool {
+    let (Some(stem), Some(directory)) = (module.file_stem().and_then(|stem| stem.to_str()), module.parent()) else { return false };
     let declaration = format!("#[cfg(test)]\nmod {stem};");
-    file.extension().is_some_and(|extension| extension == "rs")
+    (module.is_dir() || module.extension().is_some_and(|extension| extension == "rs"))
         && ["mod.rs", "lib.rs", "main.rs"].iter().any(|parent| fs::read_to_string(directory.join(parent)).is_ok_and(|text| text.replace("\r\n", "\n").contains(&declaration)))
 }
 
