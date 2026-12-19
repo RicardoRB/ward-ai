@@ -173,6 +173,9 @@ fn assert_clean(problems: Vec<String>) {
     assert!(problems.is_empty(), "a preset reports a clean fixture ({}):\n{}", problems.len(), problems.join("\n"));
 }
 
+/// The fixtures whose `ward init` starts a tool besides Ward.
+const NEEDS_A_TOOL_TO_INIT: [&str; 3] = ["basic-pip", "basic-poetry", "basic-app"];
+
 fn single_fixture_matrix(matrix: &str, install: bool) -> Vec<String> {
     fixture_names(matrix)
         .into_iter()
@@ -181,8 +184,10 @@ fn single_fixture_matrix(matrix: &str, install: bool) -> Vec<String> {
             if install {
                 project.install_node();
             }
-            // `ward init` runs `npm install` on a Node project and needs the `.venv` of a pip project.
-            problems(&name, &project, !install && name != "basic-pip")
+            // `ward init` runs `npm install` on a Node project, needs the `.venv` of a pip project, runs
+            // `poetry lock` on a Poetry project and `xcodebuild -list` on an Xcode project; a unit test
+            // has none of them.
+            problems(&name, &project, !install && !NEEDS_A_TOOL_TO_INIT.contains(&name.as_str()))
         })
         .collect()
 }
