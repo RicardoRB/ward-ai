@@ -11,7 +11,7 @@ mod type_syntax;
 mod typed;
 
 pub use assertions::{ExtraNonNullAssertionCheck, NonNullOptionalChainCheck, PreferAsConstCheck};
-pub use comments::{BanTsCommentCheck, TripleSlashReferenceCheck};
+pub use comments::{BanTsCommentCheck, EmptySourceCheck, TripleSlashReferenceCheck};
 pub use constituents::{DuplicateConstituentsCheck, RedundantConstituentsCheck};
 pub use declarations::{
     DeclarationMergingCheck, DuplicateEnumValuesCheck, MisusedNewCheck, NoExplicitAnyCheck,

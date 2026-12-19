@@ -2,7 +2,7 @@
 
 use super::message_only;
 use crate::domain::checks::lint::{
-    BanTsCommentCheck, DeclarationMergingCheck, DuplicateConstituentsCheck,
+    BanTsCommentCheck, DeclarationMergingCheck, EmptySourceCheck, DuplicateConstituentsCheck,
     DuplicateEnumValuesCheck, ExtraNonNullAssertionCheck, MisusedNewCheck, NoExplicitAnyCheck,
     NoNamespaceCheck, NonNullOptionalChainCheck, PreferAsConstCheck, RedundantConstituentsCheck,
     ThisAliasCheck, TripleSlashReferenceCheck, MisleadingReturnTypeCheck, PromiseFunctionAsyncCheck,
@@ -154,6 +154,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-ban-ts-comment".to_owned(),
             CheckFactory::new(ban_ts_comment),
+        ),
+        (
+            "node-empty-source".to_owned(),
+            message_only(EmptySourceCheck::new),
         ),
         (
             "node-triple-slash-reference".to_owned(),

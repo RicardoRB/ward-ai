@@ -419,9 +419,7 @@ severity = "WARNING"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["program"]
-shape = ["(program comment* EOF)"]
+check = "node-empty-source"
 message = "this file has no code; remove it or add the code it is for"
 '''
 
@@ -433,8 +431,6 @@ severity = "WARNING"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["program"]
-shape = ["(program comment* EOF)"]
+check = "node-empty-source"
 message = "this file has no code; remove it or add the code it is for"
 '''
