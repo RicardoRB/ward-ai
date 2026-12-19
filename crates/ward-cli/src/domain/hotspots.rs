@@ -86,7 +86,9 @@ pub fn rank(counts: &BTreeMap<String, u32>, complexities: &BTreeMap<String, Vec<
 }
 
 /// The value of Git's `--since` for `1y`, `6m`, `2w`, `90d` or a `YYYY-MM-DD` date. Anything else
-/// is refused, because Git reads an unknown word as "now" and would count no commit.
+/// is refused, because Git reads an unknown word as "now" and would count no commit. A date gets
+/// the time `00:00:00`, because Git gives a bare date the current time of day and would leave out
+/// the commits of that day made before it.
 ///
 /// # Errors
 /// Fails with the reason when `input` is neither a duration nor a date.
@@ -110,7 +112,7 @@ pub fn since_argument(input: &str) -> Result<String, String> {
     let parts: Vec<&str> = input.split('-').collect();
     let number = |text: &str, width: usize| if text.len() == width && text.bytes().all(|byte| byte.is_ascii_digit()) { text.parse::<u32>().ok() } else { None };
     match parts.as_slice() {
-        [year, month, day] if number(year, 4).is_some() && number(month, 2).is_some_and(|m| (1..=12).contains(&m)) && number(day, 2).is_some_and(|d| (1..=31).contains(&d)) => Ok(input.to_owned()),
+        [year, month, day] if number(year, 4).is_some() && number(month, 2).is_some_and(|m| (1..=12).contains(&m)) && number(day, 2).is_some_and(|d| (1..=31).contains(&d)) => Ok(format!("{input} 00:00:00")),
         _ => Err(refuse()),
     }
 }
@@ -167,7 +169,7 @@ mod tests {
         assert_eq!(since_argument("90d"), Ok("90 days ago".to_owned()));
         assert_eq!(since_argument("6m"), Ok("6 months ago".to_owned()));
         assert_eq!(since_argument("2w"), Ok("2 weeks ago".to_owned()));
-        assert_eq!(since_argument("2026-01-31"), Ok("2026-01-31".to_owned()));
+        assert_eq!(since_argument("2026-01-31"), Ok("2026-01-31 00:00:00".to_owned()));
         for bad in ["", "0d", "d", "yesterday", "2026-13-01", "26-01-01", "--all", "1.5y"] {
             assert!(since_argument(bad).is_err(), "{bad}");
         }

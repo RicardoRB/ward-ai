@@ -3,7 +3,7 @@
 #![forbid(unsafe_code)]
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -161,12 +161,20 @@ fn a_folder_that_is_not_a_repository_is_an_error_not_a_list_of_complexity() {
 fn a_shallow_clone_is_an_error() {
     let source = history();
     let clone = Repository::new(false);
-    let url = format!("file://{}", source.0.display());
+    let url = file_url(&source.0);
     let out = Command::new("git").args(["clone", "-q", "--depth", "1", &url, "."]).current_dir(&clone.0).output().expect("clone");
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let (_, stderr, code) = clone.ward(&["--since", "2026-11-01"]);
     assert_eq!(code, Some(2));
     assert!(stderr.contains("shallow clone"), "{stderr}");
+}
+
+/// A `file://` URL git accepts on every platform: a Windows path loses its `\\?\` prefix and its
+/// backslashes, so `C:\x` becomes `file:///C:/x`.
+fn file_url(path: &Path) -> String {
+    let text = path.display().to_string();
+    let text = text.strip_prefix(r"\\?\").unwrap_or(&text).replace('\\', "/");
+    if text.starts_with('/') { format!("file://{text}") } else { format!("file:///{text}") }
 }
 
 #[test]
