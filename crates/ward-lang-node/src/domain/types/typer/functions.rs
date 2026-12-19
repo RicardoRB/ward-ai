@@ -49,6 +49,10 @@ impl<'t> Typer<'t> {
     }
 
     fn infer(&self, function: &'t SyntaxNode) -> TsType {
+        // A generator returns a generator object, never the type its `return` statements give.
+        if has_token(function, "*") {
+            return TsType::Unknown;
+        }
         if let Some(body) = child(function, "arrowFunctionBody") {
             return match child(body, SINGLE) {
                 Some(expression) => widen(self.type_of(expression)),

@@ -27,7 +27,11 @@ declare function wrap<T>(v: T): T[];
 declare function pair<A, B>(a: A, b: B): [A, B];
 const later = async () => 1;
 function noop() {}
+function* numbers() { yield 1; }
+const letters = function* () { yield 1; };
 function pick(flag: boolean) { if (flag) { return 1; } return \"x\"; }
+const g1 = numbers();
+const g2 = letters();
 const a1 = box.value;
 const a2 = box.list[0];
 const a3 = box.get();
@@ -94,7 +98,7 @@ fn calls_pick_overloads_and_infer_type_arguments() {
 
 #[test]
 fn return_types_are_inferred_from_bodies() {
-    check(&[("later()", "Promise<number>"), ("noop()", "void"), ("pick(true)", "number | string")]);
+    check(&[("later()", "Promise<number>"), ("noop()", "void"), ("pick(true)", "number | string"), ("numbers()", UNKNOWN), ("letters()", UNKNOWN)]);
 }
 
 fn names(methods: &[CallTarget]) -> Vec<&str> {
