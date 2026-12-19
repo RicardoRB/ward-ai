@@ -10173,6 +10173,25 @@
         }
       }
     },
+    "ward:java/argument-selection-defect-checker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/array-equals": {
       "type": "object",
       "additionalProperties": false,
@@ -12916,6 +12935,25 @@
       }
     },
     "ward:java/cannot-mock-final-class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/cannot-mock-method": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -40772,6 +40810,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:java/xml-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -126692,6 +126756,7 @@
               "java.annotation-value-to-string",
               "java.anon-inner-length",
               "java.append-character-with-char",
+              "java.argument-selection-defect-checker",
               "java.array-equals",
               "java.array-fill-incompatible-type",
               "java.array-hash-code",
@@ -126834,6 +126899,7 @@
               "java.call-super-last",
               "java.can-ignore-return-value-suggester",
               "java.cannot-mock-final-class",
+              "java.cannot-mock-method",
               "java.canonical-duration",
               "java.cast-to-nonnull-arg-nonnull",
               "java.catch-and-print-stack-trace",
@@ -128246,6 +128312,7 @@
               "java.ws-writeobject-sync",
               "java.xfb-xml-factory-bypass",
               "java.xml-external-entities",
+              "java.xml-injection",
               "java.xor-power",
               "java.xpath-injection",
               "java.yoda-condition",
@@ -133097,6 +133164,7 @@
               "java.annotation-value-to-string",
               "java.anon-inner-length",
               "java.append-character-with-char",
+              "java.argument-selection-defect-checker",
               "java.array-equals",
               "java.array-fill-incompatible-type",
               "java.array-hash-code",
@@ -133239,6 +133307,7 @@
               "java.call-super-last",
               "java.can-ignore-return-value-suggester",
               "java.cannot-mock-final-class",
+              "java.cannot-mock-method",
               "java.canonical-duration",
               "java.cast-to-nonnull-arg-nonnull",
               "java.catch-and-print-stack-trace",
@@ -134651,6 +134720,7 @@
               "java.ws-writeobject-sync",
               "java.xfb-xml-factory-bypass",
               "java.xml-external-entities",
+              "java.xml-injection",
               "java.xor-power",
               "java.xpath-injection",
               "java.yoda-condition",
@@ -140630,6 +140700,9 @@
             "append-character-with-char": {
               "$ref": "#/$defs/ward:java~1append-character-with-char"
             },
+            "argument-selection-defect-checker": {
+              "$ref": "#/$defs/ward:java~1argument-selection-defect-checker"
+            },
             "array-equals": {
               "$ref": "#/$defs/ward:java~1array-equals"
             },
@@ -141055,6 +141128,9 @@
             },
             "cannot-mock-final-class": {
               "$ref": "#/$defs/ward:java~1cannot-mock-final-class"
+            },
+            "cannot-mock-method": {
+              "$ref": "#/$defs/ward:java~1cannot-mock-method"
             },
             "canonical-duration": {
               "$ref": "#/$defs/ward:java~1canonical-duration"
@@ -145291,6 +145367,9 @@
             },
             "xml-external-entities": {
               "$ref": "#/$defs/ward:java~1xml-external-entities"
+            },
+            "xml-injection": {
+              "$ref": "#/$defs/ward:java~1xml-injection"
             },
             "xor-power": {
               "$ref": "#/$defs/ward:java~1xor-power"

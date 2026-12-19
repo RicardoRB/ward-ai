@@ -62,6 +62,8 @@ pub(super) struct JvmMethod {
     /// The `@CompatibleWith` value of each parameter, empty text for none.
     pub compatible_with: Vec<String>,
     pub annotation_values: AnnotationValues,
+    /// The name of each parameter, in order of `params`; empty when the declaration does not give them.
+    pub param_names: Vec<String>,
 }
 
 impl JvmMethod {

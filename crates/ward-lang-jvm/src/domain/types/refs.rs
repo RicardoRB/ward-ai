@@ -82,6 +82,7 @@ pub(super) fn target(owner: &JvmClass, method: &JvmMethod) -> Option<CallTarget>
         declaring_annotation_values: owner.annotation_values.clone(),
         is_abstract: Some(method.access & ABSTRACT != 0),
         accessibility: Some(accessibility(method.access)),
+        parameter_names: method.param_names.clone(),
         ..CallTarget::default()
     })
 }

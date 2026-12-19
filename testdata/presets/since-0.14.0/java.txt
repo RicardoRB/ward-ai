@@ -25,6 +25,7 @@ ward:java/annotation-value-invalid
 ward:java/annotation-value-to-string
 ward:java/anon-inner-length
 ward:java/append-character-with-char
+ward:java/argument-selection-defect-checker
 ward:java/array-equals
 ward:java/array-fill-incompatible-type
 ward:java/array-hash-code
@@ -161,6 +162,7 @@ ward:java/call-super-first
 ward:java/call-super-in-constructor
 ward:java/call-super-last
 ward:java/cannot-mock-final-class
+ward:java/cannot-mock-method
 ward:java/canonical-duration
 ward:java/cast-to-nonnull-arg-nonnull
 ward:java/catch-and-print-stack-trace
@@ -1455,6 +1457,7 @@ ward:java/wrong-test-annotation
 ward:java/ws-writeobject-sync
 ward:java/xfb-xml-factory-bypass
 ward:java/xml-external-entities
+ward:java/xml-injection
 ward:java/xor-power
 ward:java/xpath-injection
 ward:java/yoda-condition

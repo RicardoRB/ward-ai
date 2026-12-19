@@ -97,6 +97,10 @@ fn bundled(path: &str) -> Option<String> {
             env!("CARGO_MANIFEST_DIR"),
             "/../../crates/ward-lang-jvm/resources/taint/java/ward-xpath-injection.toml"
         )),
+        "taint/java/ward-xml-injection.toml" => include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../crates/ward-lang-jvm/resources/taint/java/ward-xml-injection.toml"
+        )),
         _ => return None,
     };
     Some(text.to_owned())

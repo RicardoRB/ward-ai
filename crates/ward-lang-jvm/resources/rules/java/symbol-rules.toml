@@ -146,6 +146,30 @@ message = "this calls a test method as a plain method; only the test runner shou
 '''
 
 [[rules]]
+id = "ward:java/argument-selection-defect-checker"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "argument-selection-defect-checker"
+message = "these two arguments are named after each other's parameters, so they are probably in the wrong order"
+'''
+
+[[rules]]
+id = "ward:java/cannot-mock-method"
+language = "java"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "cannot-mock-method"
+message = "Mockito cannot intercept a final or static method, so this stubbing or verification does not reach it; mock a non-final method or use a static mock"
+'''
+
+[[rules]]
 id = "ward:java/catching-unchecked"
 language = "java"
 capability = "TYPES"

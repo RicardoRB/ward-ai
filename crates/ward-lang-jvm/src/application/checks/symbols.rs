@@ -1,6 +1,7 @@
 //! The factories of the symbol checks: members compared with each other, usage of a class's own
 //! names, and the checked exceptions of a block.
 use super::typed::plain;
+use crate::domain::checks::{argument_selection, cannot_mock_method};
 use crate::domain::checks::support::{TypedCheck, TypedFind};
 use crate::domain::checks::{symbol_calls as calls, symbol_members as members, symbol_throws as throws, symbol_usage as usage};
 use std::collections::BTreeMap;
@@ -35,6 +36,12 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("wakelock-released-dangerously".to_owned(), plain(calls::wakelock_released_dangerously)),
         ("strongly-type-time".to_owned(), plain(calls::strongly_type_time)),
         ("unsafe-finalization".to_owned(), plain(calls::unsafe_finalization)),
+        ("argument-selection-defect-checker".to_owned(), CheckFactory::new(|body: &RuleBody| {
+            Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(body.required("message")?, argument_selection::need(), argument_selection::swapped_arguments()))))
+        })),
+        ("cannot-mock-method".to_owned(), CheckFactory::new(|body: &RuleBody| {
+            Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(body.required("message")?, cannot_mock_method::need(), cannot_mock_method::mocked_final_or_static_method()))))
+        })),
         ("catching-unchecked".to_owned(), typed(throws::catching_unchecked)),
         ("checked-exception-not-thrown".to_owned(), typed(throws::checked_exception_not_thrown)),
     ])
