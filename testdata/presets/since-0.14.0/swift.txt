@@ -238,6 +238,7 @@ ward:swift/simplify-boolean-return
 ward:swift/single-test-class
 ward:swift/sorted-enum-cases
 ward:swift/sorted-first-last
+ward:swift/sql-built-from-parameter
 ward:swift/sql-injection
 ward:swift/sql-string-formatting
 ward:swift/static-iv

@@ -55,7 +55,7 @@ script-injection = "implemented"
 server-side-request-forgery = "implemented"
 session-attribute-injection = "not-applicable"
 shell-option = "implemented"
-sql-built-from-parameter = { status = "planned", issue = "#1235" }
+sql-built-from-parameter = "implemented"
 sql-string-formatting = "implemented"
 static-iv = "implemented"
 template-autoescape-disabled = "not-applicable"
