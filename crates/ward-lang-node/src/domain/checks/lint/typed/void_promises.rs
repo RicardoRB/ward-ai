@@ -84,7 +84,7 @@ fn void_arguments<'a>(
 }
 
 /// The expressions of the direct arguments of a call, without the spread arguments.
-fn plain_arguments(arguments: &SyntaxNode) -> Vec<&SyntaxNode> {
+pub(super) fn plain_arguments(arguments: &SyntaxNode) -> Vec<&SyntaxNode> {
     children(arguments, "argumentList")
         .flat_map(|list| children(list, "argument"))
         .filter(|argument| !has_token(argument, "..."))
@@ -96,7 +96,7 @@ fn is_promise_function(ty: &TypeRef) -> bool {
     PROMISE_RESULT.is_match(&ty.name)
 }
 
-fn returns_void(ty: &TypeRef) -> bool {
+pub(super) fn returns_void(ty: &TypeRef) -> bool {
     VOID_RESULT.is_match(&ty.name)
 }
 
@@ -122,7 +122,7 @@ fn is_void(node: &SyntaxNode) -> bool {
 }
 
 /// The return statements of a function body, not those of nested functions.
-fn return_statements(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+pub(super) fn return_statements(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut out = Vec::new();
     for child in &node.children {
         if child.kind == "returnStatement" {

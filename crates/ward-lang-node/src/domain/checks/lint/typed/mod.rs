@@ -1,13 +1,27 @@
 //! The lint checks that read the type facts of TypeScript expressions. A fact the resolver cannot
 //! answer is unknown, so a check reports nothing that depends on it.
 
+mod assertions;
 mod booleans;
+mod conditions;
+mod disposables;
+mod enum_assignment;
 mod operands;
 mod promises;
+mod returns;
+mod switches;
 mod values;
 mod void_promises;
+mod voids;
 
+pub use assertions::{NonNullableAssertionStyleCheck, UnsafeTypeAssertionCheck};
 pub use booleans::BooleanLiteralCompareCheck;
+pub use conditions::{StrictBooleanCheck, UnnecessaryConditionCheck};
+pub use disposables::UseDisposablesCheck;
+pub use enum_assignment::EnumAssignmentCheck;
+pub use returns::ReturnAwaitCheck;
+pub use switches::SwitchExhaustivenessCheck;
+pub use voids::{ConfusingVoidCheck, StrictVoidReturnCheck};
 pub use operands::{
     OperandPolicy, RestrictOperandsCheck, RestrictTemplateCheck, TemplatePolicy, UnsafeAnyCheck,
     UnsafeSite,
@@ -142,7 +156,7 @@ fn is_literal(name: &str) -> bool {
 const LINE_TERMINATORS: [char; 5] = ['\n', '\r', '\u{85}', '\u{2028}', '\u{2029}'];
 
 /// Whether `name` reads as a number, as Java's `-?[0-9].*` matches it.
-fn is_number_text(name: &str) -> bool {
+pub(super) fn is_number_text(name: &str) -> bool {
     let digits = name.strip_prefix('-').unwrap_or(name);
     let mut chars = digits.chars();
     chars.next().is_some_and(|c| c.is_ascii_digit()) && !chars.as_str().contains(LINE_TERMINATORS)
@@ -234,6 +248,37 @@ fn first_argument(arguments: &SyntaxNode) -> Option<&SyntaxNode> {
 /// The direct children of `node` of `kind`.
 fn children<'a>(node: &'a SyntaxNode, kind: &'a str) -> impl Iterator<Item = &'a SyntaxNode> {
     node.children.iter().filter(move |child| child.kind == kind)
+}
+
+/// Visits every node of `root` with its parent, in source order.
+fn walk<'a>(
+    node: &'a SyntaxNode,
+    parent: Option<&'a SyntaxNode>,
+    visit: &mut impl FnMut(&'a SyntaxNode, Option<&'a SyntaxNode>),
+) {
+    visit(node, parent);
+    for child in &node.children {
+        walk(child, Some(node), visit);
+    }
+}
+
+/// A printed type without its spaces and with double-quoted literals, to compare it with a type
+/// written in the source.
+fn compact(text: &str) -> String {
+    text.chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| if c == '\'' { '"' } else { c })
+        .collect()
+}
+
+/// The parts of a union, compacted; a type that is no union is its own only part.
+fn compact_parts(text: &str) -> Vec<String> {
+    promises::union_parts(&compact(text)).into_iter().map(str::to_owned).collect()
+}
+
+/// Whether a part of a union is `null`, `undefined` or `void`.
+fn is_nullish_part(part: &str) -> bool {
+    matches!(part, "null" | "undefined" | "void")
 }
 
 #[cfg(test)]
