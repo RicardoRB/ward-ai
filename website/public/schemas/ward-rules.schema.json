@@ -26177,25 +26177,6 @@
         }
       }
     },
-    "ward:java/missing-ctor": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "severity": {
-          "type": "string",
-          "enum": [
-            "error",
-            "warning"
-          ]
-        },
-        "exclude-paths": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      }
-    },
     "ward:java/missing-default": {
       "type": "object",
       "additionalProperties": false,
@@ -127304,7 +127285,6 @@
               "java.misplaced-null-check",
               "java.misplaced-scope-annotations",
               "java.missing-cases-in-enum-switch",
-              "java.missing-ctor",
               "java.missing-default",
               "java.missing-deprecated",
               "java.missing-fail",
@@ -133699,7 +133679,6 @@
               "java.misplaced-null-check",
               "java.misplaced-scope-annotations",
               "java.missing-cases-in-enum-switch",
-              "java.missing-ctor",
               "java.missing-default",
               "java.missing-deprecated",
               "java.missing-fail",
@@ -142835,9 +142814,6 @@
             },
             "missing-cases-in-enum-switch": {
               "$ref": "#/$defs/ward:java~1missing-cases-in-enum-switch"
-            },
-            "missing-ctor": {
-              "$ref": "#/$defs/ward:java~1missing-ctor"
             },
             "missing-default": {
               "$ref": "#/$defs/ward:java~1missing-default"

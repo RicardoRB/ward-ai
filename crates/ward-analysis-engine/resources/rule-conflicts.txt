@@ -32,7 +32,6 @@ ward:java/final-parameters | ward:java/unnecessary-final | one asks for final wh
 ward:java/final-local-variable | ward:java/unnecessary-final | one asks for final where the other calls it redundant
 ward:java/final-pattern-variable | ward:java/unnecessary-final | one asks for final where the other calls it redundant
 ward:java/at-least-one-constructor | ward:java/unnecessary-constructor | a class whose constructor would be the default one is reported with it and without it
-ward:java/missing-ctor | ward:java/unnecessary-constructor | a class whose constructor would be the default one is reported with it and without it
 ward:typescript/one-var | ward:typescript/multiple-variable-declarations | one asks for one declaration statement per kind, the other for one variable in each statement
 ward:javascript/one-var | ward:javascript/multiple-variable-declarations | one asks for one declaration statement per kind, the other for one variable in each statement
 ward:swift/required-deinit | ward:swift/no-empty-block | a class with nothing to release must have a deinit, and the deinit it gets is an empty block

@@ -340,21 +340,12 @@ ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org
 ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/RandomUtils.java:280 | tp | a field has the name of a method of the same class, ignoring case
 ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/RandomUtils.java:75 | tp | a field has the name of a method of the same class, ignoring case
 ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/Range.java:273 | tp | a field has the name of a method of the same class, ignoring case
-ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/Streams.java:82 | tp | a field has the name of a method of the same class, ignoring case
-ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/builder/EqualsBuilder.java:421 | tp | a field has the name of a method of the same class, ignoring case
-ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/concurrent/BasicThreadFactory.java:119 | tp | a field has the name of a method of the same class, ignoring case
-ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/stream/LangCollectors.java:54 | tp | a field has the name of a method of the same class, ignoring case
-ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/stream/LangCollectors.java:55 | tp | a field has the name of a method of the same class, ignoring case
 ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/text/translate/EntityArrays.java:332 | tp | a field has the name of a method of the same class, ignoring case
 ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/text/translate/EntityArrays.java:340 | tp | a field has the name of a method of the same class, ignoring case
 ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/text/translate/EntityArrays.java:346 | tp | a field has the name of a method of the same class, ignoring case
 ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/text/translate/EntityArrays.java:356 | tp | a field has the name of a method of the same class, ignoring case
 ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/text/translate/NumericEntityEscaper.java:75 | tp | a field has the name of a method of the same class, ignoring case
 ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/text/translate/UnicodeEscaper.java:79 | tp | a field has the name of a method of the same class, ignoring case
-ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/time/AbstractFormatCache.java:46 | tp | a field has the name of a method of the same class, ignoring case
-ward:java/avoid-field-name-matching-method-name | commons-lang/src/main/java/org/apache/commons/lang3/util/FluentBitSet.java:45 | tp | a field has the name of a method of the same class, ignoring case
-ward:java/avoid-field-name-matching-method-name | spring-data-examples/cassandra/example/src/main/java/example/springdata/cassandra/auditing/AuditedPerson.java:50 | tp | a field has the name of a method of the same class, ignoring case
-ward:java/avoid-field-name-matching-method-name | spring-data-examples/cassandra/reactive/src/main/java/example/springdata/cassandra/auditing/Order.java:42 | tp | a field has the name of a method of the same class, ignoring case
 ward:java/avoid-field-name-matching-type-name | spring-data-examples/jpa/multiple-datasources/src/main/java/example/springdata/jpa/multipleds/customer/Customer.java:61 | tp | the line is a real instance of what the rule names
 ward:java/avoid-field-name-matching-type-name | spring-data-examples/mongodb/example/src/main/java/example/springdata/mongodb/unwrapping/UserName.java:27 | tp | the line is a real instance of what the rule names
 ward:java/avoid-field-name-matching-type-name | spring-data-examples/neo4j/example/src/main/java/example/springdata/neo4j/Roles.java:41 | tp | the line is a real instance of what the rule names
@@ -388,28 +379,23 @@ ward:java/avoid-instanceof-checks-in-catch-clause | commons-lang/src/main/java/o
 ward:java/avoid-instanceof-checks-in-catch-clause | commons-lang/src/main/java/org/apache/commons/lang3/concurrent/MultiBackgroundInitializer.java:280 | tp | a caught exception is tested with instanceof inside the catch clause
 ward:java/avoid-instanceof-checks-in-catch-clause | spring-data-examples/couchbase/transactions/src/main/java/com/example/demo/CmdRunner.java:78 | tp | the line is a real instance of what the rule names
 ward:java/avoid-instanceof-checks-in-catch-clause | spring-data-examples/couchbase/transactions/src/main/java/com/example/demo/CmdRunner.java:99 | tp | an instanceof test sits inside a catch clause
-ward:java/avoid-literals-in-if-condition | commons-lang/src/main/java/org/apache/commons/lang3/ArrayUtils.java:7324 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/main/java/org/apache/commons/lang3/ArrayUtils.java:9164 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/main/java/org/apache/commons/lang3/JavaVersion.java:298 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/main/java/org/apache/commons/lang3/LocaleUtils.java:359 | tp | the if condition compares against a number literal
 ward:java/avoid-literals-in-if-condition | commons-lang/src/main/java/org/apache/commons/lang3/StringUtils.java:816 | tp | a literal is compared in an if condition
-ward:java/avoid-literals-in-if-condition | commons-lang/src/main/java/org/apache/commons/lang3/math/Fraction.java:895 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/main/java/org/apache/commons/lang3/text/translate/NumericEntityUnescaper.java:151 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/main/java/org/apache/commons/lang3/time/DateUtils.java:1330 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:1079 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:1548 | tp | a literal is compared in an if condition
-ward:java/avoid-literals-in-if-condition | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:1610 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:814 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/main/java/org/apache/commons/lang3/time/FastDatePrinter.java:892 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/test/java/org/apache/commons/lang3/StringUtilsTest.java:85 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/AbstractConcurrentInitializerCloseAndExceptionsTest.java:142 | tp | a literal is compared in an if condition
-ward:java/avoid-literals-in-if-condition | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/MemoizerCacheTest.java:158 | tp | the if condition compares against a number literal
 ward:java/avoid-literals-in-if-condition | commons-lang/src/test/java/org/apache/commons/lang3/concurrent/MemoizerCacheTest.java:207 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/test/java/org/apache/commons/lang3/text/StrBuilderTest.java:65 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/test/java/org/apache/commons/lang3/util/FluentBitSetTest.java:1421 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/test/java/org/apache/commons/lang3/util/FluentBitSetTest.java:1494 | tp | a literal is compared in an if condition
 ward:java/avoid-literals-in-if-condition | commons-lang/src/test/java/org/apache/commons/lang3/util/FluentBitSetTest.java:1544 | tp | a literal is compared in an if condition
-ward:java/avoid-literals-in-if-condition | spring-petclinic/src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:122 | tp | the if condition compares against a number literal
 ward:java/avoid-print-stack-trace | commons-lang/src/test/java/org/apache/commons/lang3/math/NumberUtilsTest.java:115 | tp | printStackTrace is called on a caught exception
 ward:java/avoid-print-stack-trace | commons-lang/src/test/java/org/apache/commons/lang3/time/FastDateFormatTest.java:97 | tp | printStackTrace is called on a caught exception
 ward:java/avoid-print-stack-trace | spring-data-examples/redis/util/src/main/java/example/springdata/redis/test/condition/ShutdownQueue.java:42 | tp | the line is a real instance of what the rule names
@@ -654,7 +640,6 @@ ward:java/comment-size | commons-lang/src/test/java/org/apache/commons/lang3/tim
 ward:java/comment-size | spring-data-examples/jpa/example/src/main/java/example/springdata/jpa/pagination/BookRepository.java:31 | tp | the comment is longer than six lines or has a line over eighty characters
 ward:java/comment-size | spring-data-examples/jpa/multiple-datasources/src/main/java/example/springdata/jpa/multipleds/customer/CustomerRepository.java:1 | tp | the comment is longer than six lines or has a line over eighty characters
 ward:java/comment-size | spring-data-examples/mongodb/example/src/main/java/example/springdata/mongodb/projections/CustomerSummary.java:1 | tp | the comment is longer than six lines or has a line over eighty characters
-ward:java/comment-size | spring-data-examples/redis/repositories/src/test/java/example/springdata/redis/repositories/PersonRepositoryTests.java:89 | tp | the comment is longer than six lines or has a line over eighty characters
 ward:java/comment-size | spring-petclinic/src/main/java/org/springframework/samples/petclinic/model/BaseEntity.java:1 | tp | the comment is longer than six lines or has a line over eighty characters
 ward:java/consecutive-appends-should-reuse | commons-lang/src/main/java/org/apache/commons/lang3/builder/ToStringStyle.java:1753 | tp | the statement appends to the same builder again as the one before it
 ward:java/consecutive-appends-should-reuse | commons-lang/src/main/java/org/apache/commons/lang3/builder/ToStringStyle.java:2052 | tp | the statement appends to the same builder again as the one before it
@@ -2363,26 +2348,26 @@ ward:java/null-assignment | commons-lang/src/test/java/org/apache/commons/lang3/
 ward:java/null-assignment | commons-lang/src/test/java/org/apache/commons/lang3/builder/ToStringBuilderTest.java:993 | tp | null is assigned outside a declaration
 ward:java/null-assignment | commons-lang/src/test/java/org/apache/commons/lang3/exception/ExceptionUtilsTest.java:225 | tp | null is assigned outside a declaration
 ward:java/null-assignment | commons-lang/src/test/java/org/apache/commons/lang3/reflect/testbed/StaticContainer.java:55 | tp | null is assigned outside a declaration
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/main/java/org/apache/commons/lang3/EnumUtils.java:203 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/main/java/org/apache/commons/lang3/exception/UncheckedIllegalAccessException.java:27 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/ArrayUtilsAddTest.java:608 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/ConversionTest.java:1420 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/ConversionTest.java:365 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/ConversionTest.java:367 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/EnumUtilsTest.java:520 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/EnumUtilsTest.java:74 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/LongRangeTest.java:218 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/ObjectUtilsTest.java:386 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/builder/CompareToBuilderTest.java:622 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/builder/CompareToBuilderTest.java:642 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/builder/SimpleToStringStyleTest.java:89 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableLongUnaryOperatorTest.java:79 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/function/FailableTest.java:1515 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/math/NumberUtilsTest.java:1403 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/math/NumberUtilsTest.java:609 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/time/DateUtilsTest.java:1851 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/time/InstantsTest.java:61 | tp | the number literal has an uppercase suffix or prefix
-ward:java/numerical-prefixes-infixes-suffixes-character-case | spring-data-examples/redis/streams/src/test/java/example/springdata/redis/reactive/ReactiveStreamApiTests.java:93 | tp | the number literal has an uppercase suffix or prefix
+ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/main/java/org/apache/commons/lang3/StringUtils.java:2319 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/main/java/org/apache/commons/lang3/StringUtils.java:2320 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/main/java/org/apache/commons/lang3/math/NumberUtils.java:459 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/builder/DiffBuilderTest.java:199 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/builder/DiffBuilderTest.java:217 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/builder/DiffBuilderTest.java:304 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/math/NumberUtilsBenchmark.java:203 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/math/NumberUtilsBenchmark.java:208 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/math/NumberUtilsTest.java:833 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/mutable/MutableLongTest.java:234 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | commons-lang/src/test/java/org/apache/commons/lang3/text/StrBuilderAppendInsertTest.java:1144 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | spring-data-examples/elasticsearch/example/src/main/java/example/springdata/elasticsearch/conference/ApplicationConfiguration.java:55 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | spring-data-examples/elasticsearch/example/src/main/java/example/springdata/elasticsearch/conference/ApplicationConfiguration.java:57 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | spring-data-examples/elasticsearch/example/src/main/java/example/springdata/elasticsearch/conference/ApplicationConfiguration.java:62 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | spring-data-examples/elasticsearch/example/src/test/java/example/springdata/elasticsearch/conference/ElasticsearchOperationsTest.java:98 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | spring-data-examples/elasticsearch/reactive/src/main/java/example/springdata/elasticsearch/conference/ApplicationConfiguration.java:51 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | spring-data-examples/elasticsearch/reactive/src/main/java/example/springdata/elasticsearch/conference/ApplicationConfiguration.java:55 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | spring-data-examples/elasticsearch/reactive/src/main/java/example/springdata/elasticsearch/conference/ApplicationConfiguration.java:58 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | spring-data-examples/mongodb/aggregation/src/test/java/example/springdata/mongodb/aggregation/OrderRepositoryIntegrationTests.java:80 | tp | an uppercase F or D suffix of a float or double literal
+ward:java/numerical-prefixes-infixes-suffixes-character-case | spring-data-examples/mongodb/aggregation/src/test/java/example/springdata/mongodb/aggregation/OrderRepositoryIntegrationTests.java:96 | tp | an uppercase F or D suffix of a float or double literal
 ward:java/one-top-level-class | commons-lang/src/test/java/org/apache/commons/lang3/ClassUtilsShortClassNameTest.java:158 | tp | the file declares more than one top-level type
 ward:java/one-top-level-class | commons-lang/src/test/java/org/apache/commons/lang3/ClassUtilsShortClassNameTest.java:33 | tp | the file declares more than one top-level type
 ward:java/one-top-level-class | commons-lang/src/test/java/org/apache/commons/lang3/EnumUtilsTest.java:49 | tp | the file declares more than one top-level type
@@ -3804,21 +3789,16 @@ ward:java/avoid-deeply-nested-if-stmts | jsoup/src/main/java/org/jsoup/parser/Tr
 ward:java/avoid-escaped-unicode-characters | jsoup/src/test/java/org/jsoup/helper/DataUtilTest.java:52 | tp | string literal begins with an escaped byte order mark in a Unicode escape
 ward:java/avoid-escaped-unicode-characters | jsoup/src/test/java/org/jsoup/nodes/EntitiesTest.java:229 | tp | string literal is a surrogate pair written as two Unicode escapes
 ward:java/avoid-escaped-unicode-characters | jsoup/src/test/java/org/jsoup/parser/TokenQueueTest.java:305 | tp | string literal ends with an escaped replacement character in a Unicode escape
-ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/helper/HttpConnection.java:627 | tp | field sslSocketFactory in Request and the same class declares method sslSocketFactory()
-ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/helper/HttpConnection.java:839 | tp | field statusMessage in Response and the same class declares method statusMessage()
 ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/helper/HttpConnection.java:841 | tp | field bodyStream in Response and the same class declares method bodyStream()
-ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/internal/SimpleBufferedInput.java:21 | tp | field capRemaining and the class has a method capRemaining(int)
-ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/nodes/Document.java:29 | tp | field parser and the class declares parser() and parser(Parser)
 ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/nodes/Document.java:342 | tp | field charset in OutputSettings and that class declares method charset()
-ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/nodes/Document.java:343 | tp | field prettyPrint in OutputSettings and that class declares method prettyPrint()
 ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/nodes/DocumentType.java:19 | tp | constant PublicId equals method publicId() ignoring case, which is what the message says
-ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/parser/HtmlTreeBuilder.java:54 | tp | field framesetOk and the class declares framesetOk() and framesetOk(boolean)
-ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/parser/Parser.java:32 | tp | field tagSet and the class declares tagSet() and tagSet(TagSet)
-ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/select/HasEvaluator.java:18 | tp | field wantsNodes and the class overrides method wantsNodes()
-ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/select/StructuralEvaluator.java:18 | tp | field wantsNodes and the class declares method wantsNodes()
 ward:java/avoid-field-name-matching-method-name | jsoup/src/test/java/org/jsoup/TextUtil.java:14 | tp | static field stripCRs and the class declares static method stripCRs(String)
-ward:java/avoid-field-name-matching-method-name | jsoup/src/test/java/org/jsoup/integration/netty/NettyProxyServer.java:38 | tp | field authedPort and the class declares static method authedPort()
-ward:java/avoid-field-name-matching-method-name | jsoup/src/test/java/org/jsoup/integration/netty/TestPart.java:12 | tp | field size and the class declares method size()
+ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/helper/HttpConnection.java:615 | tp | a field has the name of a method of the same class, ignoring case
+ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/helper/HttpConnection.java:619 | tp | a field has the name of a method of the same class, ignoring case
+ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/internal/StringUtil.java:21 | tp | a field has the name of a method of the same class, ignoring case
+ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/nodes/NodeIterator.java:19 | tp | a field has the name of a method of the same class, ignoring case
+ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/parser/StreamParser.java:329 | tp | a field has the name of a method of the same class, ignoring case
+ward:java/avoid-field-name-matching-method-name | jsoup/src/main/java/org/jsoup/parser/StreamParser.java:330 | tp | a field has the name of a method of the same class, ignoring case
 ward:java/avoid-field-name-matching-type-name | jsoup/src/main/java/org/jsoup/select/Evaluator.java:229 | tp | field id inside nested class Id has the name of its class ignoring case
 ward:java/avoid-file-stream | jsoup/src/test/java/org/jsoup/integration/ConnectTest.java:947 | tp | new FileInputStream(uploadFile) is a file stream creation
 ward:java/avoid-file-stream | jsoup/src/test/java/org/jsoup/integration/ParseTest.java:154 | tp | new FileInputStream(file) wrapped in a GZIPInputStream
@@ -3839,11 +3819,9 @@ ward:java/avoid-inline-conditionals | jsoup/src/test/java/org/jsoup/integration/
 ward:java/avoid-inline-conditionals | jsoup/src/test/java/org/jsoup/parser/HtmlTreeBuilderTest.java:140 | tp | initializer of original is a ternary on originalPresent
 ward:java/avoid-instanceof-checks-in-catch-clause | jsoup/src/test/java/org/jsoup/safety/CleanerTest.java:259 | tp | t instanceof InterruptedException inside the catch Throwable block
 ward:java/avoid-literals-in-if-condition | jsoup/src/main/java/org/jsoup/helper/UrlBuilder.java:102 | tp | literal 2 compared with charCount(c) in the if condition
-ward:java/avoid-literals-in-if-condition | jsoup/src/main/java/org/jsoup/internal/LegacyMatching.java:28 | tp | literal 1 in end < 1; only 0 and -1 are ignored
-ward:java/avoid-literals-in-if-condition | jsoup/src/main/java/org/jsoup/parser/TokenQueue.java:207 | tp | literal 1 in depth > 1
-ward:java/avoid-literals-in-if-condition | jsoup/src/main/java/org/jsoup/parser/Tokeniser.java:275 | tp | literal 1 in numChars == 1
 ward:java/avoid-literals-in-if-condition | jsoup/src/main/java/org/jsoup/select/QueryParser.java:460 | tp | character literal backslash compared with c in the if condition
 ward:java/avoid-literals-in-if-condition | jsoup/src/main/java/org/jsoup/select/QueryParser.java:602 | tp | string literal odd is the receiver of equals in the if condition; a literal operand though not a number
+ward:java/avoid-literals-in-if-condition | jsoup/src/test/java/org/jsoup/select/TraversorTest.java:216 | tp | a string literal is an operand of an if condition
 ward:java/avoid-print-stack-trace | jsoup/src/test/java/org/jsoup/integration/SessionIT.java:200 | tp | e.printStackTrace() call with no arguments
 ward:java/avoid-print-stack-trace | jsoup/src/test/java/org/jsoup/select/SelectorIT.java:56 | tp | e.printStackTrace() call inside uncaughtException
 ward:java/avoid-reassigning-loop-variables | jsoup/src/main/java/org/jsoup/nodes/Element.java:1811 | tp | loop variable i of the for loop is assigned end in the body since the update clause is empty
@@ -3943,8 +3921,7 @@ ward:java/comment-default-access-modifier | jsoup/src/test/java/org/jsoup/nodes/
 ward:java/comment-default-access-modifier | spring-data-examples/jdbc/singlequeryloading/src/main/java/example/springdata/jdbc/singlequeryloading/PetOwner.java:34 | tp | the member has package visibility with no modifier or marker comment
 ward:java/comment-default-access-modifier | spring-data-examples/mongodb/example/src/main/java/example/springdata/mongodb/unwrapping/User.java:54 | tp | the member has package visibility with no modifier or marker comment
 ward:java/comment-default-access-modifier | spring-data-examples/mongodb/query-by-example/src/test/java/example/springdata/mongodb/querybyexample/ContactRepositoryIntegrationTests.java:58 | tp | the member has package visibility with no modifier or marker comment
-ward:java/comment-size | jsoup/src/main/java/org/jsoup/nodes/Attribute.java:93 | tp | javadoc has a first text line of 81 characters, one over the limit of 80
-ward:java/comment-size | jsoup/src/main/java/org/jsoup/select/Elements.java:734 | tp | javadoc first text line is 87 characters, over the limit of 80
+ward:java/comment-size | commons-lang/src/main/java/org/apache/commons/lang3/ArrayUtils.java:5076 | tp | a comment longer than six lines
 ward:java/confusing-ternary | jsoup/src/main/java/org/jsoup/internal/ControllableInputStream.java:194 | tp | if (maxSize != 0) with a plain else branch; negated condition first
 ward:java/confusing-ternary | jsoup/src/main/java/org/jsoup/nodes/Attributes.java:292 | tp | if (i != NotFound) with a plain else branch calling addObject; negated condition first
 ward:java/confusing-ternary | jsoup/src/main/java/org/jsoup/parser/CharacterReader.java:345 | tp | if (offset != -1) with a plain else branch returning consumeToEnd; negated condition first
@@ -4946,7 +4923,6 @@ ward:java/unnecessary-fully-qualified-name | jsoup/src/main/java/org/jsoup/inter
 ward:java/unnecessary-fully-qualified-name | jsoup/src/test/java/org/jsoup/helper/W3CDomTest.java:668 | tp | org.w3c.dom.Document is imported on line 15, so the simple name Document is already in scope
 ward:java/use-standard-charsets | jsoup/src/main/java/org/jsoup/helper/DataUtil.java:48 | tp | Charset.forName is given the literal UTF-8, which StandardCharsets.UTF_8 replaces, even though the comment says the project avoids it on purpose
 ward:java/use-standard-charsets | jsoup/src/test/java/org/jsoup/select/QueryCompatTest.java:39 | tp | the PrintStream constructor is given the charset name UTF-8 as a string
-ward:java/address-selection | jsoup/src/test/java11/org/jsoup/helper/HttpClientExecutorTest.java:148 | tp | builds a socket address from the host name "localhost" and a port, which resolves to one address
 ward:java/address-selection | jsoup/src/test/java11/org/jsoup/helper/HttpClientExecutorTest.java:165 | tp | builds a socket address from a host name and a port, which resolves to one address
 ward:java/address-selection | jsoup/src/test/java11/org/jsoup/helper/HttpClientExecutorTest.java:193 | tp | builds a proxy socket address from a host name and a port, which resolves to one address
 ward:java/address-selection | jsoup/src/test/java11/org/jsoup/helper/HttpClientExecutorTest.java:195 | tp | builds a socket address from a host name and a port, which resolves to one address

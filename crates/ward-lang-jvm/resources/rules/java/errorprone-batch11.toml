@@ -246,6 +246,11 @@ shape = [
   "(expression 'new' (creator (createdName #Socket|InetSocketAddress) (classCreatorRest (arguments '(' (expressionList _ ',' _) ')'))))",
   "(expression (expression #InetAddress) '.' (methodCall #getByName (arguments '(' (expressionList _) ')')))",
 ]
+not-shape = [
+  "(expression 'new' (creator (createdName _) (classCreatorRest (arguments '(' (expressionList (expression (expression #InetAddress) '.' (methodCall #getLoopbackAddress (arguments '(' ')'))) ',' _) ')'))))",
+  "(expression 'new' (creator (createdName _) (classCreatorRest (arguments '(' (expressionList (expression (primary (literal STRING_LITERAL/^\"(localhost|127\\.0\\.0\\.1|::1)\"$/))) ',' _) ')'))))",
+  "(expression (expression #InetAddress) '.' (methodCall #getByName (arguments '(' (expressionList (expression (primary (literal STRING_LITERAL/^\"(localhost|127\\.0\\.0\\.1|::1)\"$/)))) ')')))",
+]
 message = "turning a host name into a single address picks IPv4 or IPv6 by a system property and can fail for a client with only one of them; resolve every address with InetAddress.getAllByName and try each"
 '''
 

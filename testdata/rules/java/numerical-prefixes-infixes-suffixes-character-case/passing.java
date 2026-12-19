@@ -8,4 +8,8 @@ class Passing {
   long seventh = 0xFFl;
   int eighth = 0xFD;
   int ninth = 0xEF;
+  long tenth = 10L;
+  long eleventh = 0xFFL;
+  long twelfth = 0b1L;
+  long serialVersionUID = 1L;
 }
