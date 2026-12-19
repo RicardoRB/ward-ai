@@ -110130,6 +110130,32 @@
         }
       }
     },
+    "ward:swift/sql-built-from-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:swift/sql-injection": {
       "type": "object",
       "additionalProperties": false,
@@ -132518,6 +132544,7 @@
               "swift.single-test-class",
               "swift.sorted-enum-cases",
               "swift.sorted-first-last",
+              "swift.sql-built-from-parameter",
               "swift.sql-injection",
               "swift.sql-string-formatting",
               "swift.static-iv",
@@ -138962,6 +138989,7 @@
               "swift.single-test-class",
               "swift.sorted-enum-cases",
               "swift.sorted-first-last",
+              "swift.sql-built-from-parameter",
               "swift.sql-injection",
               "swift.sql-string-formatting",
               "swift.static-iv",
@@ -156731,6 +156759,9 @@
             },
             "sorted-first-last": {
               "$ref": "#/$defs/ward:swift~1sorted-first-last"
+            },
+            "sql-built-from-parameter": {
+              "$ref": "#/$defs/ward:swift~1sql-built-from-parameter"
             },
             "sql-injection": {
               "$ref": "#/$defs/ward:swift~1sql-injection"
