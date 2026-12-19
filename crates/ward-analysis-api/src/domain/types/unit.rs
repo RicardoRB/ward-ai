@@ -69,8 +69,9 @@ impl UnitTypeFacts {
     #[must_use]
     pub fn key(span: &Span) -> String {
         format!(
-            "{}-{}:{}",
-            Self::start_key(span),
+            "{}:{}-{}:{}",
+            span.start_line(),
+            span.start_column(),
             span.end_line(),
             span.end_column()
         )
@@ -80,6 +81,18 @@ impl UnitTypeFacts {
     #[must_use]
     pub fn start_key(span: &Span) -> String {
         format!("{}:{}", span.start_line(), span.start_column())
+    }
+
+    /// The entry of `facts` at the exact key of `span`, found without allocating the key.
+    #[must_use]
+    pub fn exact_entry<'m, V>(facts: &'m BTreeMap<String, V>, span: &Span) -> Option<(&'m String, &'m V)> {
+        use std::fmt::Write;
+        let mut key = StackKey { bytes: [0; 64], len: 0 };
+        if write!(key, "{}:{}-{}:{}", span.start_line(), span.start_column(), span.end_line(), span.end_column()).is_ok() {
+            facts.get_key_value(key.text())
+        } else {
+            facts.get_key_value(&Self::key(span))
+        }
     }
 
     /// The facts of a span: those of its exact key, else those of its start, else none.
@@ -204,5 +217,15 @@ mod tests {
         assert_eq!(facts.at(&whole).annotations, ["whole"]);
         assert_eq!(facts.at(&start).annotations, ["start"]);
         assert!(facts.at(&Span::from_byte_range(text, 0..3).expect("span")).annotations.is_empty());
+    }
+
+    #[test]
+    fn the_exact_entry_of_a_span_is_found_by_its_key_and_not_by_its_start() {
+        let text = "int a = b + c;";
+        let whole = Span::from_byte_range(text, 8..13).expect("span");
+        let start = Span::from_byte_range(text, 8..9).expect("span");
+        let map = BTreeMap::from([(UnitTypeFacts::key(&whole), 1)]);
+        assert_eq!(UnitTypeFacts::exact_entry(&map, &whole).map(|(key, value)| (key.as_str(), *value)), Some(("1:9-1:13", 1)));
+        assert!(UnitTypeFacts::exact_entry(&map, &start).is_none());
     }
 }

@@ -56,6 +56,7 @@ struct Project {
     units: Vec<SourceUnit>,
     positions: BTreeMap<String, usize>,
     manifests: BTreeMap<String, String>,
+    parsed: OnceLock<gate::msrv::Parsed>,
     limit: Arc<WorkLimit>,
     work: Arc<dyn FileWork>,
     library: Library,
@@ -111,6 +112,7 @@ impl Project {
             positions: units.iter().enumerate().map(|(position, unit)| (unit.path().to_owned(), position)).collect(),
             units,
             manifests,
+            parsed: OnceLock::new(),
             limit: Arc::clone(&context.limit),
             work: Arc::clone(&context.work),
             library,
@@ -151,12 +153,17 @@ fn parts_asked(kinds: &BTreeSet<FactKind>) -> Vec<Part> {
     resolution.into_iter().chain(typed).collect()
 }
 
-/// The facts at the `wanted` places, the answers of each part merged.
-fn merged_facts(parts: &[(Part, cache::Answer)], wanted: &BTreeSet<String>, kinds: &BTreeSet<FactKind>) -> BTreeMap<String, SpanFacts> {
+/// The facts at the `spans`, the answers of each part merged: each span is looked up, so a call
+/// costs what it asks for and not the size of the file's answers.
+fn merged_facts(parts: &[(Part, cache::Answer)], spans: &[Span], kinds: &BTreeSet<FactKind>) -> BTreeMap<String, SpanFacts> {
     let mut merged: BTreeMap<String, SpanFacts> = BTreeMap::new();
-    for (part, answers) in parts {
-        for (key, facts) in answers.iter().filter(|(key, _)| wanted.contains(*key)) {
-            let known = merged.entry(key.clone()).or_default();
+    for span in spans {
+        for (part, answers) in parts {
+            let Some((key, facts)) = UnitTypeFacts::exact_entry(answers, span) else { continue };
+            if !merged.contains_key(key) {
+                merged.insert(key.clone(), SpanFacts::default());
+            }
+            let Some(known) = merged.get_mut(key) else { continue };
             match part {
                 Part::Resolution => known.resolved.clone_from(&facts.resolved),
                 Part::Typed => keep_asked(known, facts, kinds),
@@ -177,8 +184,7 @@ impl TypeFacts for CompilerFacts {
             };
             parts.push((part, answers));
         }
-        let wanted: BTreeSet<String> = spans.iter().map(UnitTypeFacts::key).collect();
-        Arc::new(UnitTypeFacts::new(merged_facts(&parts, &wanted, kinds)))
+        Arc::new(UnitTypeFacts::new(merged_facts(&parts, spans, kinds)))
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {

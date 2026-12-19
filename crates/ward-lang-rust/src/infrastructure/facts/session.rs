@@ -41,6 +41,11 @@ impl Project {
         }
     }
 
+    /// The manifests parsed once, not again for each file.
+    fn parsed_manifests(&self) -> &gate::msrv::Parsed {
+        self.parsed.get_or_init(|| gate::msrv::parse(&self.manifests))
+    }
+
     /// The facts of one part of `unit` from the analyzer.
     pub(super) fn worked_out(&self, unit: &SourceUnit, part: Part) -> Option<BTreeMap<String, SpanFacts>> {
         let path = unit.path();
@@ -64,6 +69,6 @@ impl Project {
     fn typed(&self, db: &RootDatabase, session: &Session, unit: &SourceUnit) -> Option<BTreeMap<String, SpanFacts>> {
         let path = unit.path();
         let spelled_elsewhere = |name: &str| self.surfaces().spelling(name).any(|other| other != path);
-        typed::answer(db, &session.files, path, unit.text(), &spelled_elsewhere, gate::msrv::of_file(&self.manifests, path))
+        typed::answer(db, &session.files, path, unit.text(), &spelled_elsewhere, gate::msrv::of_file(self.parsed_manifests(), path))
     }
 }

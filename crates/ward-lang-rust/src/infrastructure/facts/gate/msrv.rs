@@ -26,15 +26,22 @@ impl Minimum {
     }
 }
 
-/// The minimum version of the package whose directory is the deepest one above `path`.
-pub(in crate::infrastructure::facts) fn of_file(manifests: &BTreeMap<String, String>, path: &str) -> Minimum {
-    let parsed: Vec<(String, toml::Table)> = manifests
+/// The manifests, each with the directory it sits in, parsed once for every file of the project.
+pub(in crate::infrastructure::facts) type Parsed = Vec<(String, toml::Table)>;
+
+/// Parses the `Cargo.toml` files; one that does not parse is left out.
+pub(in crate::infrastructure::facts) fn parse(manifests: &BTreeMap<String, String>) -> Parsed {
+    manifests
         .iter()
         .filter_map(|(file, text)| {
             let directory = file.strip_suffix("Cargo.toml")?.trim_end_matches('/').to_owned();
             Some((directory, text.parse::<toml::Table>().ok()?))
         })
-        .collect();
+        .collect()
+}
+
+/// The minimum version of the package whose directory is the deepest one above `path`.
+pub(in crate::infrastructure::facts) fn of_file(parsed: &Parsed, path: &str) -> Minimum {
     let above = |directory: &str| directory.is_empty() || path.starts_with(&format!("{directory}/"));
     let Some((directory, package)) = parsed.iter().filter(|(directory, table)| above(directory) && table.contains_key("package")).max_by_key(|(directory, _)| directory.len()) else {
         return Minimum::Current;
@@ -42,7 +49,7 @@ pub(in crate::infrastructure::facts) fn of_file(manifests: &BTreeMap<String, Str
     match package.get("package").and_then(|package| package.get("rust-version")) {
         None => Minimum::Current,
         Some(toml::Value::String(version)) => read(version),
-        Some(inherited) if inherited.get("workspace").and_then(toml::Value::as_bool) == Some(true) => workspace(&parsed, directory),
+        Some(inherited) if inherited.get("workspace").and_then(toml::Value::as_bool) == Some(true) => workspace(parsed, directory),
         Some(_) => Minimum::Unknown,
     }
 }
@@ -77,8 +84,8 @@ mod tests {
     #[test]
     fn a_package_without_a_version_builds_on_the_current_toolchain() {
         let files = manifests(&[("Cargo.toml", "[package]\nname = \"a\"\n")]);
-        assert_eq!(of_file(&files, "src/lib.rs"), Minimum::Current);
-        assert_eq!(of_file(&BTreeMap::new(), "src/lib.rs"), Minimum::Current);
+        assert_eq!(of_file(&parse(&files), "src/lib.rs"), Minimum::Current);
+        assert_eq!(of_file(&parse(&BTreeMap::new()), "src/lib.rs"), Minimum::Current);
     }
 
     #[test]
@@ -87,8 +94,8 @@ mod tests {
             ("Cargo.toml", "[package]\nname = \"a\"\nrust-version = \"1.70\"\n"),
             ("member/Cargo.toml", "[package]\nname = \"b\"\nrust-version = \"1.88.0\"\n"),
         ]);
-        assert_eq!(of_file(&files, "src/lib.rs"), Minimum::AtLeast(1, 70));
-        assert_eq!(of_file(&files, "member/src/lib.rs"), Minimum::AtLeast(1, 88));
+        assert_eq!(of_file(&parse(&files), "src/lib.rs"), Minimum::AtLeast(1, 70));
+        assert_eq!(of_file(&parse(&files), "member/src/lib.rs"), Minimum::AtLeast(1, 88));
         assert!(Minimum::AtLeast(1, 88).allows(1, 88));
         assert!(!Minimum::AtLeast(1, 87).allows(1, 88));
         assert!(Minimum::AtLeast(2, 0).allows(1, 88));
@@ -101,16 +108,16 @@ mod tests {
             ("m/Cargo.toml", "[package]\nname = \"m\"\nrust-version.workspace = true\n"),
             ("n/Cargo.toml", "[package]\nname = \"n\"\nrust-version = { workspace = true }\n"),
         ]);
-        assert_eq!(of_file(&files, "m/src/lib.rs"), Minimum::AtLeast(1, 75));
-        assert_eq!(of_file(&files, "n/src/lib.rs"), Minimum::AtLeast(1, 75));
+        assert_eq!(of_file(&parse(&files), "m/src/lib.rs"), Minimum::AtLeast(1, 75));
+        assert_eq!(of_file(&parse(&files), "n/src/lib.rs"), Minimum::AtLeast(1, 75));
     }
 
     #[test]
     fn a_version_that_cannot_be_read_allows_nothing() {
         let files = manifests(&[("Cargo.toml", "[package]\nname = \"a\"\nrust-version = \"latest\"\n")]);
-        assert_eq!(of_file(&files, "src/lib.rs"), Minimum::Unknown);
+        assert_eq!(of_file(&parse(&files), "src/lib.rs"), Minimum::Unknown);
         assert!(!Minimum::Unknown.allows(1, 0));
         let lost = manifests(&[("Cargo.toml", "[package]\nname = \"a\"\nrust-version.workspace = true\n")]);
-        assert_eq!(of_file(&lost, "src/lib.rs"), Minimum::Unknown);
+        assert_eq!(of_file(&parse(&lost), "src/lib.rs"), Minimum::Unknown);
     }
 }
