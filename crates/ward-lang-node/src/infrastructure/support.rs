@@ -16,13 +16,15 @@ use ward_analysis_engine::domain::rule::RuleCapability;
 /// The configs read as text for what they declare (no-undef knows their globals), besides the
 /// config files of the implicit-use table, and the README files whose code blocks name the files a
 /// project runs.
-const MANIFESTS: [&str; 23] = [
+const MANIFESTS: [&str; 25] = [
     "package.json",
     "README.md",
     "deno.json",
     "deno.jsonc",
     "deno.*.json",
     "pnpm-workspace.yaml",
+    "turbo.json",
+    "turbo.jsonc",
     "index.html",
     "biome.json",
     "biome.jsonc",

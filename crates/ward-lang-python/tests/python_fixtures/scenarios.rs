@@ -123,3 +123,24 @@ fn a_definition_in_a_tests_folder_is_reported_with_low_certainty() {
         vec![("app/tests/support/factory.py:1".to_owned(), low), ("app/tools/plain.py:1".to_owned(), high)]
     );
 }
+
+#[test]
+fn a_typing_only_import_is_first_party_when_the_project_offers_the_module() {
+    let sources = [
+        ("app/__init__.py", ""),
+        ("app/models.py", "class User: ...\n"),
+        ("app/views.py", "from __future__ import annotations\n\nimport requests\nfrom app.models import User\n\n\ndef show(user: User, session: requests.Session) -> None:\n    return None\n"),
+    ];
+    assert_eq!(project_lines("typing-only-first-party-import", &sources), vec!["app/views.py:4"]);
+    assert_eq!(project_lines("typing-only-third-party-import", &sources), vec!["app/views.py:3"]);
+}
+
+#[test]
+fn a_file_of_a_library_that_reads_annotations_while_running_is_left_alone() {
+    let sources = [
+        ("app/models.py", "class User: ...\n"),
+        ("app/schema.py", "from __future__ import annotations\n\nimport requests\nfrom pydantic import BaseModel\n\n\nclass Reply(BaseModel):\n    session: requests.Session\n"),
+        ("app/plain.py", "import requests\n\n\ndef show(session: requests.Session) -> None:\n    return None\n"),
+    ];
+    assert_eq!(project_lines("typing-only-third-party-import", &sources), Vec::<String>::new());
+}

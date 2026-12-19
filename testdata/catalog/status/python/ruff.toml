@@ -645,9 +645,9 @@ type-check-without-type-error = "implemented"
 type-comparison = "implemented"
 type-none-comparison = "implemented"
 type-of-primitive = "implemented"
-typing-only-first-party-import = { status = "planned", issue = "#1233" }
+typing-only-first-party-import = "implemented"
 typing-only-standard-library-import = "implemented"
-typing-only-third-party-import = { status = "planned", issue = "#1233" }
+typing-only-third-party-import = "implemented"
 typing-text-str-alias = "implemented"
 unaliased-collections-abc-set-import = "implemented"
 unary-prefix-increment-decrement = "implemented"

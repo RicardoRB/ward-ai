@@ -5,6 +5,7 @@ pub mod catalog;
 pub mod cycles;
 pub mod dependencies;
 pub mod duplicates;
+pub mod env_vars;
 pub mod framework;
 pub mod members;
 pub mod peers;

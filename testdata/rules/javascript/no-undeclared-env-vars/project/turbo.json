@@ -1,0 +1,7 @@
+{
+  // the variables a build reads
+  "globalEnv": ["API_URL"],
+  "tasks": {
+    "build": { "env": ["DB_*"], "passThroughEnv": ["TOKEN"] }
+  }
+}

@@ -14,6 +14,7 @@ pub const NODE_RULE_FILES: &[(&str, &str)] = &[
     ("rules/node/biome-security.toml", include_str!("../../resources/rules/node/biome-security.toml")),
     ("rules/node/biome-suggestion.toml", include_str!("../../resources/rules/node/biome-suggestion.toml")),
     ("rules/node/biome-suspicious.toml", include_str!("../../resources/rules/node/biome-suspicious.toml")),
+    ("rules/node/biome-turborepo.toml", include_str!("../../resources/rules/node/biome-turborepo.toml")),
     ("rules/node/blocks.toml", include_str!("../../resources/rules/node/blocks.toml")),
     ("rules/node/checkstyle-shapes.toml", include_str!("../../resources/rules/node/checkstyle-shapes.toml")),
     ("rules/node/coding.toml", include_str!("../../resources/rules/node/coding.toml")),

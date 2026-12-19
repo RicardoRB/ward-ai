@@ -56,6 +56,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             with_body(modified_iteration),
         ),
         ("python-import-order".to_owned(), import_order_factory()),
+        ("python-import-sections".to_owned(), import_sections_factory()),
         (
             "too-many-locals".to_owned(),
             with_limit("max-locals", c::too_many_locals),
@@ -306,6 +307,13 @@ fn metaclass_argument(body: &RuleBody) -> Result<c::support::FindBoxed, BodyErro
 fn import_order_factory() -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         let check = c::ImportOrderCheck::new(body.required("message")?);
+        Ok(BuiltCheck::Project(Box::new(check)))
+    })
+}
+
+fn import_sections_factory() -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = c::ImportSectionsCheck::new(body.required("separator-message")?, body.required("message")?);
         Ok(BuiltCheck::Project(Box::new(check)))
     })
 }

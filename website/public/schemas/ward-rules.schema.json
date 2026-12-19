@@ -47930,6 +47930,25 @@
         }
       }
     },
+    "ward:javascript/no-undeclared-env-vars": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/no-undef": {
       "type": "object",
       "additionalProperties": false,
@@ -64822,6 +64841,25 @@
         }
       }
     },
+    "ward:python/custom-import-order": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/custom-type-var-for-self": {
       "type": "object",
       "additionalProperties": false,
@@ -78999,7 +79037,45 @@
         }
       }
     },
+    "ward:python/typing-only-first-party-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/typing-only-standard-library-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/typing-only-third-party-import": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -119570,6 +119646,25 @@
         }
       }
     },
+    "ward:typescript/no-undeclared-env-vars": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-undef": {
       "type": "object",
       "additionalProperties": false,
@@ -128011,6 +128106,7 @@
               "javascript.no-this-outside-of-class",
               "javascript.no-throw-literal",
               "javascript.no-unassigned-vars",
+              "javascript.no-undeclared-env-vars",
               "javascript.no-undef",
               "javascript.no-undef-init",
               "javascript.no-undefined",
@@ -128859,6 +128955,7 @@
               "python.cookie-missing-secure",
               "python.create-subprocess-in-async-function",
               "python.csrf-protection-disabled",
+              "python.custom-import-order",
               "python.custom-type-var-for-self",
               "python.cyclic-import",
               "python.dataclass-enum",
@@ -129594,7 +129691,9 @@
               "python.typevar-double-variance",
               "python.typevar-name-incorrect-variance",
               "python.typevar-name-mismatch",
+              "python.typing-only-first-party-import",
               "python.typing-only-standard-library-import",
+              "python.typing-only-third-party-import",
               "python.typing-text-str-alias",
               "python.unaliased-collections-abc-set-import",
               "python.unary-prefix-increment-decrement",
@@ -131650,6 +131749,7 @@
               "typescript.no-throw-literal",
               "typescript.no-unassigned-vars",
               "typescript.no-uncalled-signals",
+              "typescript.no-undeclared-env-vars",
               "typescript.no-undef",
               "typescript.no-undef-init",
               "typescript.no-undefined",
@@ -134385,6 +134485,7 @@
               "javascript.no-this-outside-of-class",
               "javascript.no-throw-literal",
               "javascript.no-unassigned-vars",
+              "javascript.no-undeclared-env-vars",
               "javascript.no-undef",
               "javascript.no-undef-init",
               "javascript.no-undefined",
@@ -135233,6 +135334,7 @@
               "python.cookie-missing-secure",
               "python.create-subprocess-in-async-function",
               "python.csrf-protection-disabled",
+              "python.custom-import-order",
               "python.custom-type-var-for-self",
               "python.cyclic-import",
               "python.dataclass-enum",
@@ -135968,7 +136070,9 @@
               "python.typevar-double-variance",
               "python.typevar-name-incorrect-variance",
               "python.typevar-name-mismatch",
+              "python.typing-only-first-party-import",
               "python.typing-only-standard-library-import",
+              "python.typing-only-third-party-import",
               "python.typing-text-str-alias",
               "python.unaliased-collections-abc-set-import",
               "python.unary-prefix-increment-decrement",
@@ -138024,6 +138128,7 @@
               "typescript.no-throw-literal",
               "typescript.no-unassigned-vars",
               "typescript.no-uncalled-signals",
+              "typescript.no-undeclared-env-vars",
               "typescript.no-undef",
               "typescript.no-undef-init",
               "typescript.no-undefined",
@@ -145719,6 +145824,9 @@
             "no-unassigned-vars": {
               "$ref": "#/$defs/ward:javascript~1no-unassigned-vars"
             },
+            "no-undeclared-env-vars": {
+              "$ref": "#/$defs/ward:javascript~1no-undeclared-env-vars"
+            },
             "no-undef": {
               "$ref": "#/$defs/ward:javascript~1no-undef"
             },
@@ -148281,6 +148389,9 @@
             "csrf-protection-disabled": {
               "$ref": "#/$defs/ward:python~1csrf-protection-disabled"
             },
+            "custom-import-order": {
+              "$ref": "#/$defs/ward:python~1custom-import-order"
+            },
             "custom-type-var-for-self": {
               "$ref": "#/$defs/ward:python~1custom-type-var-for-self"
             },
@@ -150486,8 +150597,14 @@
             "typevar-name-mismatch": {
               "$ref": "#/$defs/ward:python~1typevar-name-mismatch"
             },
+            "typing-only-first-party-import": {
+              "$ref": "#/$defs/ward:python~1typing-only-first-party-import"
+            },
             "typing-only-standard-library-import": {
               "$ref": "#/$defs/ward:python~1typing-only-standard-library-import"
+            },
+            "typing-only-third-party-import": {
+              "$ref": "#/$defs/ward:python~1typing-only-third-party-import"
             },
             "typing-text-str-alias": {
               "$ref": "#/$defs/ward:python~1typing-text-str-alias"
@@ -156677,6 +156794,9 @@
             },
             "no-uncalled-signals": {
               "$ref": "#/$defs/ward:typescript~1no-uncalled-signals"
+            },
+            "no-undeclared-env-vars": {
+              "$ref": "#/$defs/ward:typescript~1no-undeclared-env-vars"
             },
             "no-undef": {
               "$ref": "#/$defs/ward:typescript~1no-undef"

@@ -29,6 +29,14 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             scoped_unit(|| Box::new(c::typing_only_standard_library_import)),
         ),
         (
+            "typing-only-first-party-import".to_owned(),
+            scoped_unit(|| Box::new(c::typing_only_first_party_import)),
+        ),
+        (
+            "typing-only-third-party-import".to_owned(),
+            scoped_unit(|| Box::new(c::typing_only_third_party_import)),
+        ),
+        (
             "unquoted-type-alias".to_owned(),
             scoped_unit(|| Box::new(c::unquoted_type_alias)),
         ),

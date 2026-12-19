@@ -63,6 +63,10 @@ impl ScopeAnalysis for CachedScopes {
     fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
         self.delegate.project_class_bases()
     }
+
+    fn project_modules(&self) -> BTreeMap<String, BTreeSet<String>> {
+        self.delegate.project_modules()
+    }
 }
 
 /// A [`ScopeAnalysis`] that remembers the scopes it built last on each thread, so two analyses of
@@ -115,6 +119,10 @@ impl ScopeAnalysis for LastScopes {
 
     fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
         self.delegate.project_class_bases()
+    }
+
+    fn project_modules(&self) -> BTreeMap<String, BTreeSet<String>> {
+        self.delegate.project_modules()
     }
 }
 
