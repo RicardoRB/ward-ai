@@ -3,18 +3,27 @@
 //! fields of the struct a pattern names. They are answered as the [`SpanFacts`] of the place that
 //! Ward's own syntax tree gives the same range, and what the analyzer cannot settle (a type it
 //! only partly knows, a call it cannot resolve) is left out, so the rules that read it stay silent.
+//!
+//! This file walks the syntax tree and gives each node's facts (`Reader`); how a type is spelled is
+//! in `typed/spelling.rs`, the signature of a called function in `typed/call_target.rs`, and the
+//! notes of the other rules in the other files of `typed/` and of `facts/`.
 use super::asm;
 use super::borrows;
 use super::expression_types;
 mod batch14;
+mod call_target;
 mod dependent;
 mod expressions;
+mod spelling;
+
+use call_target::target;
+use spelling::{is_library, path_of, type_ref};
 
 use super::imports::Imports;
 use super::{uninhabited, unsafe_ops};
-use ra_ap_hir::{self as hir, AsAssocItem, AssocItemContainer, HasAttrs, HasSource, HasVisibility, ModuleDef, PathResolution, Semantics};
+use ra_ap_hir::{self as hir, HasAttrs, HasVisibility, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::{RootDatabase, base_db::EditionedFileId, famous_defs::FamousDefs};
-use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast, ast::HasAttrs as _};
+use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode, TextRange, ast};
 use ra_ap_vfs::FileId;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -177,14 +186,7 @@ impl Reader<'_> {
 
     fn expression(&mut self, expr: &ast::Expr, node: &SyntaxNode, body: Option<Body>) {
         let Some(key) = self.free_key(node) else { return };
-        let mut facts = SpanFacts::default();
-        if let Some(info) = self.sema.type_of_expr(expr) {
-            facts.ty = type_ref(self.db, &info.original);
-            facts.annotations = self.type_notes(&info.original);
-            if is_dereference(expr) && uninhabited::is_uninhabited(self.db, &info.original) {
-                facts.annotations.push(uninhabited::NOTE.to_owned());
-            }
-        }
+        let mut facts = self.type_facts(expr);
         facts.annotations.extend(expression_types::notes(self.sema, self.db, expr));
         facts.annotations.extend(batch14::expression_notes(self.sema, self.db, expr));
         facts.annotations.extend(borrows::notes(self.sema, expr));
@@ -197,15 +199,33 @@ impl Reader<'_> {
         if let Some(block) = unsafe_ops::is_unsafe_block(expr) {
             facts.annotations.push(format!("{}{}", unsafe_ops::NOTE, unsafe_ops::count(self.sema, self.db, block)));
         }
+        self.reached(expr, &mut facts);
+        facts.annotations.extend(self.lint_notes(expr));
+        if facts != SpanFacts::default() {
+            self.facts.insert(key, facts);
+        }
+    }
+
+    /// The type of `expr` and what the type says; empty for an expression the analyzer cannot type.
+    fn type_facts(&self, expr: &ast::Expr) -> SpanFacts {
+        let mut facts = SpanFacts::default();
+        if let Some(info) = self.sema.type_of_expr(expr) {
+            facts.ty = type_ref(self.db, &info.original);
+            facts.annotations = self.type_notes(&info.original);
+            if is_dereference(expr) && uninhabited::is_uninhabited(self.db, &info.original) {
+                facts.annotations.push(uninhabited::NOTE.to_owned());
+            }
+        }
+        facts
+    }
+
+    /// The function a call reaches, or the constructor a path names.
+    fn reached(&self, expr: &ast::Expr, facts: &mut SpanFacts) {
         match expr {
             ast::Expr::CallExpr(call) => facts.call = self.called(call),
             ast::Expr::MethodCallExpr(call) => facts.call = self.sema.resolve_method_call(call).map(|function| target(self.db, function, false)),
             ast::Expr::PathExpr(path) => facts.annotations.extend(self.tuple_variant(path)),
             _ => {}
-        }
-        facts.annotations.extend(self.lint_notes(expr));
-        if facts != SpanFacts::default() {
-            self.facts.insert(key, facts);
         }
     }
 
@@ -331,124 +351,4 @@ fn body_of(node: &SyntaxNode) -> Option<Body> {
     let owner = node.ancestors().skip(1).find(|ancestor| matches!(ancestor.kind(), SyntaxKind::FN | SyntaxKind::CONST | SyntaxKind::STATIC))?;
     let range = owner.text_range();
     Some((u32::from(range.start()), u32::from(range.end())))
-}
-
-/// The path of an item of `module`, from its crate: `regex::re::Regex`; the names of the standard
-/// library are given bare, as a Rust file writes them.
-fn path_of(db: &RootDatabase, module: hir::Module, name: &hir::Name) -> String {
-    let krate = module.krate(db);
-    let mut parts: Vec<String> = Vec::new();
-    if !is_library(db, krate) {
-        parts.extend(krate.display_name(db).map(|crate_name| crate_name.to_string().replace('-', "_")));
-        parts.extend(module.path_to_root(db).into_iter().rev().filter_map(|step| step.name(db)).map(|step| step.as_str().to_owned()));
-    }
-    parts.push(name.as_str().to_owned());
-    parts.join("::")
-}
-
-fn is_global_allocator(db: &RootDatabase, ty: &hir::Type<'_>) -> bool {
-    ty.as_adt().is_some_and(|adt| adt.name(db).as_str() == "Global" && is_library(db, adt.module(db).krate(db)))
-}
-
-fn is_library(db: &RootDatabase, krate: hir::Crate) -> bool {
-    krate.display_name(db).is_some_and(|name| matches!(name.to_string().as_str(), "core" | "alloc" | "std"))
-}
-
-/// The type as Ward spells a type fact: references are `&` and `&mut`, an array `[;N]`, a slice
-/// `[]`, a tuple `(,)`, the unit `()`, a raw pointer `*const` or `*mut`, each with what it holds as
-/// its argument; a type of the standard library is its bare name and any other the path of its
-/// crate. None for a type the analyzer knows only in part.
-fn type_ref(db: &RootDatabase, ty: &hir::Type<'_>) -> Option<TypeRef> {
-    if ty.contains_unknown() {
-        return None;
-    }
-    let one = |name: &str, held: &[&hir::Type<'_>]| -> Option<TypeRef> {
-        let arguments = held.iter().map(|inner| type_ref(db, inner)).collect::<Option<Vec<_>>>()?;
-        Some(TypeRef { name: name.to_owned(), arguments, array_depth: 0, primitive: false })
-    };
-    if let Some((inner, mutability)) = ty.as_reference() {
-        return one(if mutability == hir::Mutability::Mut { "&mut" } else { "&" }, &[&inner]);
-    }
-    if let Some((inner, mutability)) = ty.as_raw_ptr() {
-        return one(if mutability == hir::Mutability::Mut { "*mut" } else { "*const" }, &[&inner]);
-    }
-    if let Some((element, length)) = ty.as_array(db) {
-        return one(&format!("[;{length}]"), &[&element]);
-    }
-    if let Some(element) = ty.as_slice() {
-        return one("[]", &[&element]);
-    }
-    if ty.is_unit() {
-        return one("()", &[]);
-    }
-    let fields = ty.tuple_fields(db);
-    if !fields.is_empty() {
-        return one("(,)", &fields.iter().collect::<Vec<_>>());
-    }
-    if let Some(builtin) = ty.as_builtin() {
-        return Some(TypeRef { name: builtin.name().as_str().to_owned(), arguments: Vec::new(), array_depth: 0, primitive: true });
-    }
-    if let Some(adt) = ty.as_adt() {
-        // The allocator of a collection is the global one unless the code says otherwise, and is left out.
-        let arguments = ty.type_arguments().filter(|argument| !is_global_allocator(db, argument)).map(|argument| type_ref(db, &argument)).collect::<Option<Vec<_>>>()?;
-        return Some(TypeRef { name: path_of(db, adt.module(db), &adt.name(db)), arguments, array_depth: 0, primitive: false });
-    }
-    if let Some(dynamic) = ty.as_dyn_trait() {
-        return one(&format!("dyn {}", dynamic.name(db).as_str()), &[]);
-    }
-    if let Some(parameter) = ty.as_type_param(db) {
-        return one(parameter.name(db).as_str(), &[]);
-    }
-    one("_", &[])
-}
-
-/// The signature of `function` as it is declared, read by the arguments of a call: a path call
-/// counts the `self` parameter among them and a method call does not.
-fn target(db: &RootDatabase, function: hir::Function, path_call: bool) -> CallTarget {
-    let params = if path_call { function.assoc_fn_params(db) } else { function.params_without_self(db) };
-    let known = |ty: &hir::Type<'_>| type_ref(db, ty).unwrap_or_else(|| TypeRef { name: "_".to_owned(), arguments: Vec::new(), array_depth: 0, primitive: false });
-    let mut annotations = Vec::new();
-    if function.is_async(db) {
-        annotations.push("async".to_owned());
-    }
-    if must_use(db, function) {
-        annotations.push("must_use".to_owned());
-    }
-    annotations.extend(expressions::generic_notes(db, &params));
-    annotations.extend(expressions::trait_note(db, function));
-    let declaring_type = match function.as_assoc_item(db).map(|item| item.container(db)) {
-        Some(AssocItemContainer::Impl(block)) => type_ref(db, &block.self_ty(db)),
-        Some(AssocItemContainer::Trait(owner)) => TypeRef::of(path_of(db, owner.module(db), &owner.name(db))).ok(),
-        None => None,
-    };
-    CallTarget {
-        declaring_type,
-        name: function.name(db).as_str().to_owned(),
-        parameters: params.iter().map(|param| known(param.ty())).collect(),
-        return_type: type_ref(db, &function.ret_type(db)),
-        is_static: !function.has_self_param(db),
-        annotations,
-        ..CallTarget::default()
-    }
-}
-
-/// Whether a call of `function` gives a value that must be used: the function says so, or it
-/// returns a type marked `#[must_use]` (`Result` is one), read from the source, the standard
-/// library's included.
-fn must_use(db: &RootDatabase, function: hir::Function) -> bool {
-    let marked = function.source(db).is_some_and(|source| has_must_use(source.value.attrs()));
-    marked || returns_must_use(db, &function.ret_type(db))
-}
-
-fn returns_must_use(db: &RootDatabase, ty: &hir::Type<'_>) -> bool {
-    let Some(adt) = ty.as_adt() else { return false };
-    match adt {
-        hir::Adt::Struct(declared) => declared.source(db).is_some_and(|source| has_must_use(source.value.attrs())),
-        hir::Adt::Enum(declared) => declared.source(db).is_some_and(|source| has_must_use(source.value.attrs())),
-        hir::Adt::Union(declared) => declared.source(db).is_some_and(|source| has_must_use(source.value.attrs())),
-    }
-}
-
-fn has_must_use(mut attributes: impl Iterator<Item = ast::Attr>) -> bool {
-    attributes.any(|attribute| attribute.simple_name().is_some_and(|name| name == "must_use"))
 }
