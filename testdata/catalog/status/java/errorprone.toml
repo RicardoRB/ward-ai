@@ -109,7 +109,7 @@ default-package = "implemented"
 dep-ann = "implemented"
 deprecated-variable = "implemented"
 dereference-with-null-branch = "implemented"
-different-name-but-same = { status = "planned", issue = "#1231" }
+different-name-but-same = { status = "planned", issue = "#1297" }
 direct-invocation-on-mock = "implemented"
 discarded-postfix-expression = "implemented"
 discouraged-hash-key = "implemented"
@@ -351,7 +351,7 @@ new-file-system = "implemented"
 no-allocation = "implemented"
 no-can-ignore-return-value-on-classes = "implemented"
 non-canonical-static-import = "implemented"
-non-canonical-type = { status = "planned", issue = "#1231" }
+non-canonical-type = { status = "planned", issue = "#1297" }
 non-final-compile-time-constant = "implemented"
 non-final-static-field = "implemented"
 non-runtime-annotation = "implemented"
@@ -419,7 +419,7 @@ random-cast = "implemented"
 random-mod-integer = "implemented"
 reachability-fence-usage = "implemented"
 record-accessor-in-compact-constructor = "implemented"
-record-component-accessor-annotation-conflict = { status = "planned", issue = "#1231" }
+record-component-accessor-annotation-conflict = { status = "planned", issue = "#1297" }
 record-component-override = "implemented"
 rect-intersect-return-value-ignored = "implemented"
 redundant-control-flow = "implemented"
@@ -530,7 +530,7 @@ unnecessary-final = "implemented"
 unnecessary-lambda = "implemented"
 unnecessary-method-reference = "implemented"
 unnecessary-optional-get = "implemented"
-unnecessary-qualifier = { status = "planned", issue = "#1231" }
+unnecessary-qualifier = { status = "planned", issue = "#1297" }
 unnecessary-semicolon = "implemented"
 unnecessary-static-import = "implemented"
 unnecessary-string-builder = "implemented"

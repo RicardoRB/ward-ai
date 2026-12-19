@@ -32,8 +32,8 @@ const UPSTREAM_UPGRADE_ISSUE: u32 = 932;
 /// rules, and the Rust rules that story R4 left planned (#681 types, #682 syntax, #683 Cargo.toml).
 /// The issues of the security rows per language, #1084 to #1091 (epic #1092), and the rows that need
 /// facts the per-file analysis does not have yet, #1230 to #1236 and #1247 (#1222).
-const ENGINE_ISSUES: [u32; 28] = [
-    462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091, 1230, 1231, 1232, 1233, 1234, 1235, 1296, 1236, 1247, 1276, 1281,
+const ENGINE_ISSUES: [u32; 29] = [
+    462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091, 1230, 1231, 1232, 1233, 1234, 1235, 1296, 1236, 1247, 1276, 1281, 1297,
 ];
 
 const SECURITY_PAGE: &str = "security";

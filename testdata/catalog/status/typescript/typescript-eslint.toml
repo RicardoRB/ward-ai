@@ -29,7 +29,7 @@ no-extra-non-null-assertion = "implemented"
 no-extraneous-class = "implemented"
 no-floating-promises = "implemented"
 no-for-in-array = "implemented"
-no-generated-empty-object-type = { status = "planned", issue = "#1230" }
+no-generated-empty-object-type = { status = "planned", issue = "#1297" }
 no-import-type-side-effects = "implemented"
 no-inferrable-types = "implemented"
 no-magic-numbers = "not-applicable"
