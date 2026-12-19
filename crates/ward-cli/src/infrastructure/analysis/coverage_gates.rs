@@ -72,6 +72,12 @@ pub struct ProjectSources {
 /// The languages whose functions the `crap` gate measures.
 const MEASURED: [AnalysisLanguage; 8] = [AnalysisLanguage::Python, AnalysisLanguage::Java, AnalysisLanguage::Kotlin, AnalysisLanguage::Swift, AnalysisLanguage::Rust, AnalysisLanguage::CSharp, AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
 
+impl ProjectSources {
+    pub fn new(units: Rc<dyn SourceUnits>) -> ProjectSources {
+        ProjectSources { units }
+    }
+}
+
 impl SourceListing for ProjectSources {
     fn sources(&self, root: &Path) -> Vec<SourceFile> {
         let units = self.units.read(root, &MEASURED).unwrap_or_default();
@@ -176,7 +182,7 @@ pub struct CoverageNativeGates {
 
 impl CoverageNativeGates {
     pub fn new(executor: Rc<dyn CommandExecutor>, units: Rc<dyn SourceUnits>, others: Box<dyn NativeGates>) -> CoverageNativeGates {
-        CoverageNativeGates { executor, sources: Rc::new(ProjectSources { units }), others }
+        CoverageNativeGates { executor, sources: Rc::new(ProjectSources::new(units)), others }
     }
 }
 

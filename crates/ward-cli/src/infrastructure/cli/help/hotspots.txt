@@ -1,0 +1,14 @@
+Usage: ward hotspots [-hV] [--verbose] [-C=<dir>] [--format=<format>]
+                     [--since=<period>] [--top=<n>]
+Rank the files by commits that changed them times their cyclomatic complexity.
+  -C, --directory=<dir>   Run as if started in <dir> (default: current
+                            directory).
+      --format=<format>   Output format: text or json (default: text).
+  -h, --help              Show this help message and exit.
+      --since=<period>    Count the commits of a period: 1y, 6m, 2w, 90d or a
+                            date as YYYY-MM-DD (default: 1y).
+      --top=<n>           List at most n files (default: 10).
+  -V, --version           Print version information and exit.
+      --verbose           Enable diagnostic logs on stderr.
+
+Exit codes: 0 = listed, 2 = error (no Git history or bad usage)

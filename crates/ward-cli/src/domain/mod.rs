@@ -9,6 +9,7 @@ pub mod finding;
 pub mod format;
 pub mod gate;
 pub mod gate_definitions;
+pub mod hotspots;
 pub mod init;
 pub mod learning;
 pub mod minified;
