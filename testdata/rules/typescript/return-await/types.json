@@ -1,0 +1,18 @@
+{
+  "4:12-4:23": {"type":{"name":"Promise<number>","args":[],"array":0,"primitive":false},"shape":{"kind":"Interface"},"call":{"declaring":{"name":"x"},"name":"fetchValue","params":[],"returns":{"name":"Promise<number>","args":[],"array":0,"primitive":false}},"members":{"fields":[],"ancestors":[]}},
+  "4:12-4:21": {"type":{"name":"typeof fetchValue","args":[],"array":0,"primitive":false}},
+  "6:12-6:12": {"type":{"name":"0","args":[],"array":0,"primitive":false}},
+  "10:10-10:27": {"type":{"name":"number","args":[],"array":0,"primitive":true}},
+  "10:16-10:27": {"type":{"name":"Promise<number>","args":[],"array":0,"primitive":false},"shape":{"kind":"Interface"},"call":{"declaring":{"name":"x"},"name":"fetchValue","params":[],"returns":{"name":"Promise<number>","args":[],"array":0,"primitive":false}},"members":{"fields":[],"ancestors":[]}},
+  "10:16-10:25": {"type":{"name":"typeof fetchValue","args":[],"array":0,"primitive":false}},
+  "15:12-15:29": {"type":{"name":"number","args":[],"array":0,"primitive":true}},
+  "15:18-15:29": {"type":{"name":"Promise<number>","args":[],"array":0,"primitive":false},"shape":{"kind":"Interface"},"call":{"declaring":{"name":"x"},"name":"fetchValue","params":[],"returns":{"name":"Promise<number>","args":[],"array":0,"primitive":false}},"members":{"fields":[],"ancestors":[]}},
+  "15:18-15:27": {"type":{"name":"typeof fetchValue","args":[],"array":0,"primitive":false}},
+  "17:12-17:12": {"type":{"name":"0","args":[],"array":0,"primitive":false}},
+  "21:10-21:21": {"type":{"name":"Promise<number>","args":[],"array":0,"primitive":false},"shape":{"kind":"Interface"},"call":{"declaring":{"name":"x"},"name":"fetchValue","params":[],"returns":{"name":"Promise<number>","args":[],"array":0,"primitive":false}},"members":{"fields":[],"ancestors":[]}},
+  "21:10-21:19": {"type":{"name":"typeof fetchValue","args":[],"array":0,"primitive":false}},
+  "25:12-25:23": {"type":{"name":"Promise<number>","args":[],"array":0,"primitive":false},"shape":{"kind":"Interface"},"call":{"declaring":{"name":"x"},"name":"fetchValue","params":[],"returns":{"name":"Promise<number>","args":[],"array":0,"primitive":false}},"members":{"fields":[],"ancestors":[]}},
+  "25:12-25:21": {"type":{"name":"typeof fetchValue","args":[],"array":0,"primitive":false}},
+  "27:12-27:23": {"type":{"name":"Promise<number>","args":[],"array":0,"primitive":false},"shape":{"kind":"Interface"},"call":{"declaring":{"name":"x"},"name":"fetchValue","params":[],"returns":{"name":"Promise<number>","args":[],"array":0,"primitive":false}},"members":{"fields":[],"ancestors":[]}},
+  "27:12-27:21": {"type":{"name":"typeof fetchValue","args":[],"array":0,"primitive":false}}
+}

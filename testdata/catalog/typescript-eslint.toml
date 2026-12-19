@@ -67,7 +67,7 @@ name = "explicit-function-return-type"
 presets = ["strict"]
 category = "style"
 typescript-eslint = ["explicit-function-return-type"]
-biome = ["useExplicitReturnType"]
+biome = ["useExplicitReturnType", "useExplicitType"]
 
 [[rule]]
 name = "explicit-member-accessibility"
@@ -105,8 +105,6 @@ typescript-eslint = ["no-confusing-non-null-assertion"]
 
 [[rule]]
 name = "no-confusing-void-expression"
-presets = ["strict"]
-category = "correctness"
 typescript-eslint = ["no-confusing-void-expression"]
 
 [[rule]]
@@ -263,9 +261,8 @@ typescript-eslint = ["no-unnecessary-boolean-literal-compare"]
 
 [[rule]]
 name = "no-unnecessary-condition"
-presets = ["strict"]
-category = "style"
 typescript-eslint = ["no-unnecessary-condition"]
+biome = ["noUnnecessaryConditions"]
 
 [[rule]]
 name = "no-unnecessary-parameter-property-assignment"
@@ -288,8 +285,6 @@ biome = ["noUnnecessaryTemplateExpression"]
 
 [[rule]]
 name = "no-unnecessary-type-arguments"
-presets = ["strict"]
-category = "style"
 typescript-eslint = ["no-unnecessary-type-arguments"]
 
 [[rule]]
@@ -310,8 +305,6 @@ biome = ["noUselessTypeConversion"]
 
 [[rule]]
 name = "no-unnecessary-type-parameters"
-presets = ["strict"]
-category = "correctness"
 typescript-eslint = ["no-unnecessary-type-parameters"]
 
 [[rule]]
@@ -334,8 +327,6 @@ biome = ["noUnsafeDeclarationMerging"]
 
 [[rule]]
 name = "no-unsafe-enum-assignment"
-presets = ["strict"]
-category = "correctness"
 typescript-eslint = ["no-unsafe-enum-assignment"]
 
 [[rule]]
@@ -357,8 +348,6 @@ typescript-eslint = ["no-unsafe-return"]
 [[rule]]
 name = "no-unsafe-type-assertion"
 not-applicable = { javascript = "JavaScript has no type assertions" }
-presets = ["strict"]
-category = "correctness"
 typescript-eslint = ["no-unsafe-type-assertion"]
 biome = ["noUnsafeTypeAssertion"]
 
@@ -384,8 +373,6 @@ typescript-eslint = ["no-wrapper-object-types"]
 
 [[rule]]
 name = "non-nullable-type-assertion-style"
-presets = ["strict"]
-category = "style"
 typescript-eslint = ["non-nullable-type-assertion-style"]
 
 [[rule]]
@@ -463,8 +450,6 @@ biome = ["useReadonlyClassProperties"]
 
 [[rule]]
 name = "prefer-readonly-parameter-types"
-presets = ["strict"]
-category = "style"
 typescript-eslint = ["prefer-readonly-parameter-types"]
 
 [[rule]]
@@ -496,8 +481,6 @@ biome = ["useStringStartsEndsWith"]
 
 [[rule]]
 name = "promise-function-async"
-presets = ["strict"]
-category = "style"
 typescript-eslint = ["promise-function-async"]
 
 [[rule]]
@@ -522,28 +505,21 @@ typescript-eslint = ["restrict-template-expressions"]
 
 [[rule]]
 name = "return-await"
-presets = ["strict"]
-category = "correctness"
 typescript-eslint = ["return-await"]
 
 [[rule]]
 name = "strict-boolean-expressions"
-presets = ["strict"]
-category = "style"
 typescript-eslint = ["strict-boolean-expressions"]
 biome = ["useStrictBooleanExpressions"]
 
 [[rule]]
 name = "strict-void-return"
-presets = ["strict"]
-category = "correctness"
 typescript-eslint = ["strict-void-return"]
 
 [[rule]]
 name = "switch-exhaustiveness-check"
-presets = ["strict"]
-category = "style"
 typescript-eslint = ["switch-exhaustiveness-check"]
+biome = ["useExhaustiveSwitchCases"]
 
 [[rule]]
 name = "triple-slash-reference"

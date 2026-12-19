@@ -420,8 +420,7 @@ biome = ["noMisleadingInstantiator"]
 
 [[rule]]
 name = "no-misleading-return-type"
-presets = ["strict"]
-category = "experimental"
+not-applicable = { javascript = "JavaScript has no return type annotations to compare with the returned values" }
 biome = ["noMisleadingReturnType"]
 
 [[rule]]
@@ -803,12 +802,6 @@ category = "correctness"
 biome = ["noUnknownAttribute"]
 
 [[rule]]
-name = "no-unnecessary-conditions"
-presets = ["strict"]
-category = "correctness"
-biome = ["noUnnecessaryConditions"]
-
-[[rule]]
 name = "no-unreachable-super"
 biome = ["noUnreachableSuper"]
 
@@ -1052,8 +1045,7 @@ biome = ["useDateNow"]
 
 [[rule]]
 name = "use-disposables"
-presets = ["strict"]
-category = "experimental"
+not-applicable = { javascript = "the rule reads the declared Disposable type of a value, and JavaScript declares no types" }
 biome = ["useDisposables"]
 
 [[rule]]
@@ -1079,12 +1071,6 @@ category = "correctness"
 biome = ["useExhaustiveDependencies"]
 
 [[rule]]
-name = "use-exhaustive-switch-cases"
-presets = ["strict"]
-category = "experimental"
-biome = ["useExhaustiveSwitchCases"]
-
-[[rule]]
 name = "use-expect"
 presets = ["strict"]
 category = "experimental"
@@ -1095,13 +1081,6 @@ name = "use-explicit-length-check"
 presets = ["strict"]
 category = "style"
 biome = ["useExplicitLengthCheck"]
-
-[[rule]]
-name = "use-explicit-type"
-not-applicable = { javascript = "JavaScript has no type annotations to require" }
-presets = ["strict"]
-category = "experimental"
-biome = ["useExplicitType"]
 
 [[rule]]
 name = "use-exports-last"

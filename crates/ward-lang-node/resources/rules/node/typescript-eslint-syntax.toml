@@ -242,3 +242,63 @@ kinds = ["constructorDeclaration"]
 shape = ["(constructorDeclaration 'constructor' '(' (formalParameterList .. (formalParameterArg .. (| (accessibilityModifier ..) 'readonly') .. (assignable $x) ..) ..) ')' '{' (functionBody (^ (singleExpression (singleExpression (singleExpression 'this') '.' (identifierName $x)) '=' (singleExpression $x)))) '}')"]
 message = "a parameter property is assigned to its field already; remove this assignment"
 '''
+
+[[rules]]
+id = "ward:typescript/no-unnecessary-type-parameters"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-unnecessary-type-parameters"
+message = "this type parameter is used once, so it relates nothing; use the type itself"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unnecessary-type-arguments"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-no-unnecessary-type-arguments"
+message = "this type argument is the default of its type parameter"
+'''
+
+[[rules]]
+id = "ward:typescript/promise-function-async"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = []
+body = '''
+check = "node-promise-function-async"
+message = "this function returns a promise and is not async"
+'''
+
+[[rules]]
+id = "ward:typescript/no-misleading-return-type"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "experimental"
+presets = []
+body = '''
+check = "node-no-misleading-return-type"
+message = "the return type is wider than the literals the function returns; name the literals"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-readonly-parameter-types"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = []
+body = '''
+check = "node-prefer-readonly-parameter-types"
+message = "this parameter type can be changed by the function; make it readonly"
+'''

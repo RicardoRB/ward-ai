@@ -94,20 +94,6 @@ impl Surfaces {
     }
 }
 
-impl Read {
-    /// The text a read is kept as between runs: a read depends on the text of its file alone.
-    pub(super) fn encode(&self) -> String {
-        serde_json::json!({ "d": self.declarations.to_string(), "o": self.own, "s": self.spelled, "n": self.named }).to_string()
-    }
-
-    /// The read `text` holds, or none when it is not the text of [`Read::encode`].
-    pub(super) fn decode(text: &str) -> Option<Self> {
-        let value: serde_json::Value = serde_json::from_str(text).ok()?;
-        let names = |key: &str| -> Option<BTreeSet<String>> { value.get(key)?.as_array()?.iter().map(|name| name.as_str().map(str::to_owned)).collect() };
-        Some(Self { declarations: value.get("d")?.as_str()?.parse().ok()?, own: names("o")?, spelled: names("s")?, named: names("n")? })
-    }
-}
-
 /// Reads one file.
 pub(super) fn read(text: &str) -> Read {
     let tree = SourceFile::parse(text, Edition::CURRENT).tree();
@@ -275,16 +261,6 @@ mod tests {
 
     fn keys(files: &[(&str, &str)]) -> Surfaces {
         Surfaces::new(files.iter().map(|(path, text)| ((*path).to_owned(), read(text))).collect(), &BTreeMap::new(), "std")
-    }
-
-    #[test]
-    fn a_read_kept_as_text_gives_the_same_keys_and_garbage_gives_none() {
-        let text = "use std::rc::Rc;\n\npub fn helper(r: Rc<u8>) -> u8 {\n    crate::a::go;\n    *r\n}\n";
-        let kept = Read::decode(&read(text).encode()).expect("a kept read");
-        let (fresh, restored) = (Surfaces::new(vec![("a.rs".into(), read(text))], &BTreeMap::new(), "std"), Surfaces::new(vec![("a.rs".into(), kept)], &BTreeMap::new(), "std"));
-        assert_eq!((fresh.global(), fresh.of("a.rs")), (restored.global(), restored.of("a.rs")));
-        assert!(Read::decode("{\"d\":\"x\"}").is_none());
-        assert!(Read::decode("not json").is_none());
     }
 
     const OWNER: (&str, &str) = ("src/a.rs", "pub(crate) fn helper() -> u8 {\n    1\n}\n");

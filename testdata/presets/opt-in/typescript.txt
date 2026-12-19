@@ -56,3 +56,11 @@ ward:typescript/illegal-import
 ward:typescript/use-consistent-member-accessibility
 # Fast Refresh taste of one library, with a configured list of names (#1222)
 ward:typescript/use-component-export-only-modules
+# type-driven rules that state a taste, not a defect: explicit boolean conditions, readonly parameter types, async on promise-returning functions, assertions that name the narrowed type, return types wider than the literals, and Biome nursery rules (#1230)
+ward:typescript/non-nullable-type-assertion-style
+ward:typescript/no-misleading-return-type
+ward:typescript/no-unsafe-type-assertion
+ward:typescript/prefer-readonly-parameter-types
+ward:typescript/promise-function-async
+ward:typescript/strict-boolean-expressions
+ward:typescript/use-disposables

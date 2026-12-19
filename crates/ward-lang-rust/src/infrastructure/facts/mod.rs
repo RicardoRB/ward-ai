@@ -245,23 +245,10 @@ impl Project {
         format!("{}:{stamp:?}:{ANALYZER}", sysroot.display())
     }
 
-    /// The read of the declarations of `unit`: kept in the cache under the file's content and the
-    /// facts' code, so a warm run parses only the files that changed.
-    fn read_surface(&self, unit: &SourceUnit) -> surface::Read {
-        let Some(cache) = &self.cache else { return surface::read(unit.text()) };
-        let key = sha256(&format!("rust-surface;{};{}", self.code.get_or_init(code::version), unit.text()));
-        if let Some(read) = cache.read(&key).and_then(|text| surface::Read::decode(&text)) {
-            return read;
-        }
-        let read = surface::read(unit.text());
-        cache.write(&key, &read.encode());
-        read
-    }
-
     fn surfaces(&self) -> &Surfaces {
         self.surfaces.get_or_init(|| {
             let started = std::time::Instant::now();
-            let reads = self.limit.map(&self.units, |unit| (unit.path().to_owned(), self.read_surface(unit)));
+            let reads = self.limit.map(&self.units, |unit| (unit.path().to_owned(), surface::read(unit.text())));
             let toolchain = self.toolchain_key();
             log::debug!("event=rust_facts_surfaces files={} elapsed_ms={}", reads.len(), started.elapsed().as_millis());
             Surfaces::new(reads, &self.manifests, &toolchain)
@@ -492,38 +479,6 @@ mod tests {
         }
         assert_eq!(resolved(facts.as_ref(), &lib), 0);
         assert_eq!(work.0.lock().unwrap_or_else(PoisonError::into_inner).iter().filter(|name| *name == "rust compiler facts").count(), 1);
-    }
-
-    #[derive(Default)]
-    struct Kept(Mutex<BTreeMap<String, String>>);
-
-    impl AnalysisCache for Kept {
-        fn read(&self, key: &str) -> Option<String> {
-            self.0.lock().unwrap_or_else(PoisonError::into_inner).get(key).cloned()
-        }
-
-        fn write(&self, key: &str, value: &str) {
-            self.0.lock().unwrap_or_else(PoisonError::into_inner).insert(key.to_owned(), value.to_owned());
-        }
-    }
-
-    #[test]
-    fn a_warm_run_reads_the_declarations_of_unchanged_files_from_the_cache() {
-        let (lib, other) = (unit("src/lib.rs", "pub fn run() {}\n"), unit("src/other.rs", "pub fn size() -> u8 {\n    1\n}\n"));
-        let cache = Arc::new(Kept::default());
-        let digests = |units: &[SourceUnit]| {
-            let context = ProjectContext::new(units.to_vec(), BTreeMap::new(), Arc::new(NoFrontend), Arc::new(WorkLimit::serial())).with_cache(cache.clone());
-            let facts = CompilerFacts::with_library(|| None).for_project(&context).expect("facts of the project");
-            (facts.unit_digest(&units[0]), facts.project_digest())
-        };
-        let cold = digests(&[lib.clone(), other.clone()]);
-        let kept = cache.0.lock().unwrap_or_else(PoisonError::into_inner).len();
-        assert_eq!(kept, 2, "each file's declarations are kept once");
-        assert_eq!(digests(&[lib.clone(), other.clone()]), cold);
-        assert_eq!(cache.0.lock().unwrap_or_else(PoisonError::into_inner).len(), kept, "a warm run parses and writes nothing");
-        let edited = unit("src/other.rs", "pub fn size() -> u16 {\n    1\n}\n");
-        assert_ne!(digests(&[lib, edited]).1, cold.1);
-        assert_eq!(cache.0.lock().unwrap_or_else(PoisonError::into_inner).len(), kept + 1, "only the edited file is read again");
     }
 
     #[test]
