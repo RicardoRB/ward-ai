@@ -11,7 +11,7 @@ alamofire | files 101 | not analysed 0
 sample-food-truck | files 82 | not analysed 0
 nuke | files 353 | not analysed 0
 swift-argument-parser | files 171 | not analysed 0
-rules 304 | not run (need type facts) 0 | findings 30673
+rules 304 | not run (need type facts) 0 | findings 30656
 ward:swift/abbreviation-as-word-in-name | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/accessibility-trait-for-button | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:swift/annotation-location | findings 73 | labelled 22 | tp 22 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
