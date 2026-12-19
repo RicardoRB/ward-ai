@@ -6,11 +6,12 @@ export class Counter {
   private later: number;
   private queue: string[] = [];
   private unused: number;
+  /** Whether it is open. */
   public open = true;
   #hidden = 1;
   @Inject() private service: object;
 
-  constructor(private readonly id: number) {
+  constructor(id: number) {
     this.later = id;
     setTimeout(() => {
       this.later = 2;

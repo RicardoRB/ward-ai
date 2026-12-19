@@ -15,7 +15,9 @@ class Screen {
 
     static func make() -> Screen { Screen() }
 
-    override func viewDidLoad() {}
+    override func viewDidLoad() {
+        super.viewDidLoad()
+    }
 
     @IBAction func tapped() {}
 

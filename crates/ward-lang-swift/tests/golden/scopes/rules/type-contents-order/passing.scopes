@@ -1,8 +1,8 @@
 module
   class Screen @1:7
-  class Mode @29:6
-  class Source @36:10
-  class Plain @47:8
+  class Mode @31:6
+  class Source @38:10
+  class Plain @49:8
   class @1:1
     type Handler @2:15 [type_only]
     class Row @4:12
@@ -13,8 +13,8 @@ module
     variable label @12:27
     function make @16:17
     function viewDidLoad @18:19
-    function tapped @20:20
-    function refresh @22:10
+    function tapped @22:20
+    function refresh @24:10
     class @4:5
     function @14:5
       block @14:12
@@ -22,40 +22,40 @@ module
       block @16:34
     function @18:5
       block @18:33
-    function @20:5
-      block @20:29
     function @22:5
-      block @22:20
+      block @22:29
     function @24:5
-      parameter index @24:15
-      block @24:34
+      block @24:20
     function @26:5
-      block @26:12
-  class @29:1
-    constant fast @30:10
-    constant slow @31:10
-    function describe @33:10
-    function @33:5
-      block @33:31
-  class @36:1 open
-  class @42:1 open
-    variable subtitle @43:9
-    function reload @44:10
-    block @43:26
-    function @44:5
-      block @44:19
-  class @47:1
-    function first @48:10
-    function second @49:10
-    function @48:5
-      block @48:18
-    function @49:5
-      block @49:19
+      parameter index @26:15
+      block @26:34
+    function @28:5
+      block @28:12
+  class @31:1
+    constant fast @32:10
+    constant slow @33:10
+    function describe @35:10
+    function @35:5
+      block @35:31
+  class @38:1 open
+  class @44:1 open
+    variable subtitle @45:9
+    function reload @46:10
+    block @45:26
+    function @46:5
+      block @46:19
+  class @49:1
+    function first @50:10
+    function second @51:10
+    function @50:5
+      block @50:18
+    function @51:5
+      block @51:19
 references
   6:16 identifier write -> class constant identifier @6:16
   8:9 title write -> class variable title @8:9
   9:17 count write -> class constant count @9:17
   11:24 radius write -> class variable radius @11:24
   16:36 Screen read -> module class Screen @1:7
-  24:36 index read -> function parameter index @24:15
-  43:28 title read -> unresolved open
+  26:36 index read -> function parameter index @26:15
+  45:28 title read -> unresolved open

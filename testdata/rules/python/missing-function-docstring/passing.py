@@ -3,7 +3,7 @@ def run():
     return 1
 
 
-def _hidden():
+def _hidden() -> int:
     return 2
 
 

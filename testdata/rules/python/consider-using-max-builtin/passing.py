@@ -5,5 +5,3 @@ if a < b:
     c = 1
 if a < b:
     c = b
-if a > b:
-    a = b

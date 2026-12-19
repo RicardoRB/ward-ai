@@ -4,7 +4,7 @@ import { Component, Directive, Injectable, Pipe, Output, HostBinding, HostListen
 export class AComponent {}
 
 @Directive({ selector: '[b]' })
-export class BWidget {}
+export class BDirective {}
 
 class Plain {}
 const text = '@Component() class AWidget {}';

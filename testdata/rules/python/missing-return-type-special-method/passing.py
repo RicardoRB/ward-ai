@@ -6,7 +6,7 @@ class Shape:
         return 1
 
     def other(self):
-        return 1
+        return self.size
 
 
 note = "def __len__(self): ..."

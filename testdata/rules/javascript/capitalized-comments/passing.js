@@ -7,4 +7,4 @@
 // @ts-ignore
 // managed-by: ward
 const quoted1032 = "// lower case start";
-const templated1032 = `// lower case start`; // Ward #1032
+const templated1032 = `// lower case ${quoted1032}`; // Ward #1032

@@ -2,7 +2,7 @@ package fixture
 
 fun count() {
     val limit = 10
-    var Total = 1
+    var total = 1
     limit()
 }
 

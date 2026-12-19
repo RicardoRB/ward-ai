@@ -1,3 +1,6 @@
+from library import Base
+
+
 class Box:
     def label(self):
         return self.value
@@ -12,7 +15,8 @@ class Box:
     def test_value(self):
         return 1
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """Show the box."""
         return "box"
 
 

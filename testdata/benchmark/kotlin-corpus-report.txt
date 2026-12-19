@@ -12,7 +12,7 @@ spring-petclinic-kotlin | files 38 | not analysed 0
 ktor-samples | files 151 | not analysed 0
 kotlinx-serialization | files 554 | not analysed 0
 moshi | files 45 | not analysed 0
-rules 349 | not run (need type facts) 0 | findings 25222
+rules 348 | not run (need type facts) 0 | findings 24211
 ward:kotlin/abbreviation-as-word-in-name | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/abstract-class-name | findings 61 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/also-could-be-apply | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -157,7 +157,6 @@ ward:kotlin/javadoc-param-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 |
 ward:kotlin/javadoc-tag-continuation-indentation | findings 77 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/javadoc-throws-order | findings 46 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/javadoc-type | findings 22 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:kotlin/javadoc-variable | findings 1011 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:kotlin/jndi-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:kotlin/jwt-without-verification | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:kotlin/labeled-expression | findings 114 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

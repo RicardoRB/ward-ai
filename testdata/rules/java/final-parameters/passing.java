@@ -1,6 +1,7 @@
 abstract class Params {
-  void run(final int a, int b) {
-    b = a;
+  int run(final int a, int b) {
+    b += a;
+    return b;
   }
 
   abstract void later(int c);

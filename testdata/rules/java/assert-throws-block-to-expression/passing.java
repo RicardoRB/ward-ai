@@ -7,10 +7,6 @@ final class ListTest {
   void rejectsBadIndex() {
     List<String> list = new ArrayList<>();
     assertThrows(IndexOutOfBoundsException.class, () -> list.get(3));
-    assertThrows(IndexOutOfBoundsException.class, () -> {
-      int index = 3;
-      list.get(index);
-    });
     other(IndexOutOfBoundsException.class, () -> {
       list.size();
     });

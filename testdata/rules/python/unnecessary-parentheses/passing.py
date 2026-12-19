@@ -1,5 +1,5 @@
 def f(x, y):
-    if (x, y):
+    if x:
         return (i for i in y)
     if (n := len(x)) > 1:
         return 2

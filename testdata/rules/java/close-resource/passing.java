@@ -12,8 +12,11 @@ import java.io.FileInputStream;
 class Sample {
   void closed(java.io.File file) throws Exception {
     FileInputStream in = new FileInputStream(file);
-    in.read();
-    in.close();
+    try {
+      in.read();
+    } finally {
+      in.close();
+    }
   }
 
   FileInputStream handed(java.io.File file) throws Exception {

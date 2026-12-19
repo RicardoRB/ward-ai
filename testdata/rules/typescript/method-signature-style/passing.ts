@@ -4,5 +4,5 @@ interface Api {
   load: (id: string) => void;
 }
 class C {
-  load(id: string): void {}
+  static load(id: string): void {}
 }

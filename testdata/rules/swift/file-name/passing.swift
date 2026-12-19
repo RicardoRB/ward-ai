@@ -6,5 +6,5 @@ struct Other {}
 
 extension Panel {}
 
-let text = "struct Other {}"
+let kText = "struct Other {}"
 // struct Commented {}

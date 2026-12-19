@@ -11,6 +11,10 @@ public struct Point
     {
         return X;
     }
+
+    public static bool operator ==(Point left, Point right) => left.Equals(right);
+
+    public static bool operator !=(Point left, Point right) => !left.Equals(right);
 }
 
 internal struct Hidden
@@ -20,8 +24,8 @@ internal struct Hidden
 
 public class NotAStruct
 {
+    private const string Text = "public struct Point { }";
     // public struct Point { }
-    private string text = "public struct Point { }";
 }
 
 [ValueObject<int>]

@@ -11,7 +11,7 @@ def two():
 
 def three():
     value = other = compute()
-    return value
+    return value, other
 
 
 def four(self):

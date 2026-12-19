@@ -4,7 +4,7 @@ import { Component, Directive, Injectable, Pipe, Output, HostBinding, HostListen
 export class AHighlightDirective {}
 
 @Component({ selector: 'b-c', template: '' })
-export class BWidget {}
+export class BComponent {}
 
 const text = '@Directive() class AHighlight {}';
 // @Directive() class AHighlight {}

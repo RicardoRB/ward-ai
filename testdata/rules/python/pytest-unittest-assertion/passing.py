@@ -1,9 +1,10 @@
+import pytest
 import unittest
 
 
 class Cases(unittest.TestCase):
     def test_one(self):
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             pass
         assert 1 == 1
 

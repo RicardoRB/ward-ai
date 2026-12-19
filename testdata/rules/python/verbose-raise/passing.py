@@ -6,9 +6,9 @@ def a():
     except KeyError as error:
         raise error from None
     except TypeError as error:
-        raise RuntimeError(error)
+        raise RuntimeError(error) from error
     except OSError as error:
-        raise other
+        raise other from error
 
 # raise error
 text = "raise error"

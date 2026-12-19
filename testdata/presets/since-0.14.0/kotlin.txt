@@ -145,7 +145,6 @@ ward:kotlin/javadoc-param-order
 ward:kotlin/javadoc-tag-continuation-indentation
 ward:kotlin/javadoc-throws-order
 ward:kotlin/javadoc-type
-ward:kotlin/javadoc-variable
 ward:kotlin/jndi-injection
 ward:kotlin/jwt-without-verification
 ward:kotlin/labeled-expression

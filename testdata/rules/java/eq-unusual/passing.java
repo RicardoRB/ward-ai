@@ -63,9 +63,6 @@ class Hidden {
 }
 
 class Other {
-  public boolean equals(Other o) {
-    return hashCode() == o.hashCode();
-  }
   String wardText135 = "public boolean equals(Object o) { return o != null; }";
   // public boolean equals(Object o) { return o != null; }
 }

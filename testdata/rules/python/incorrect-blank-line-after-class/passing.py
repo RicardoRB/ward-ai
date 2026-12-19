@@ -9,6 +9,8 @@ class Crate:
 
 
 class Empty:
+    """An empty class."""
+
     value = 1
     """not a docstring"""
     other = 2

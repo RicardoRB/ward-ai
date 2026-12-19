@@ -28,29 +28,6 @@ ward:python/arguments-differ | CTFd/plugins/flags/__init__.py:31 | tp | the over
 ward:python/arguments-differ | CTFd/plugins/flags/__init__.py:56 | tp | the override takes other parameters than the method it overrides
 ward:python/arguments-renamed | CTFd/utils/uploads/uploaders.py:124 | tp | the override's first parameter after self is filename where the base class method has mode in that place
 ward:python/arguments-renamed | CTFd/utils/uploads/uploaders.py:263 | tp | the override's first parameter after self is filename where the base class method has mode in that place
-ward:python/avoid-inline-conditionals | CTFd/__init__.py:101 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | CTFd/admin/challenges.py:89 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | CTFd/admin/scoreboard.py:13 | tp | a conditional expression
-ward:python/avoid-inline-conditionals | CTFd/api/v1/challenges.py:670 | tp | status string chosen with a ternary on response[0]
-ward:python/avoid-inline-conditionals | CTFd/api/v1/teams.py:474 | tp | view picked by ternary on is_admin
-ward:python/avoid-inline-conditionals | CTFd/api/v1/teams.py:605 | tp | view picked by ternary on is_admin
-ward:python/avoid-inline-conditionals | CTFd/api/v1/teams.py:630 | tp | view picked by ternary on is_admin
-ward:python/avoid-inline-conditionals | CTFd/api/v1/users.py:381 | tp | view picked by negated is_admin ternary
-ward:python/avoid-inline-conditionals | CTFd/api/v1/users.py:398 | tp | view picked by negated is_admin ternary
-ward:python/avoid-inline-conditionals | CTFd/api/v1/users.py:499 | tp | view picked by negated is_admin ternary
-ward:python/avoid-inline-conditionals | CTFd/config.py:253 | tp | class attribute SWAGGER_UI_ENDPOINT set by ternary on SWAGGER_UI
-ward:python/avoid-inline-conditionals | CTFd/config.py:287 | tp | PRESET_ADMIN_NAME set by ternary on has_section
-ward:python/avoid-inline-conditionals | CTFd/config.py:291 | tp | PRESET_CONFIGS set by ternary on has_section
-ward:python/avoid-inline-conditionals | CTFd/plugins/challenges/__init__.py:116 | tp | decay dict value uses ternary on function
-ward:python/avoid-inline-conditionals | CTFd/plugins/challenges/__init__.py:117 | tp | minimum dict value uses ternary on function
-ward:python/avoid-inline-conditionals | CTFd/plugins/challenges/__init__.py:235 | tp | team_id keyword argument is a ternary on team
-ward:python/avoid-inline-conditionals | CTFd/plugins/challenges/__init__.py:258 | tp | team_id keyword argument is a ternary on team
-ward:python/avoid-inline-conditionals | CTFd/plugins/challenges/__init__.py:42 | tp | yields a True-if-else-False ternary on status
-ward:python/avoid-inline-conditionals | CTFd/utils/helpers/__init__.py:44 | tp | mode suffix chosen by ternary on env
-ward:python/avoid-inline-conditionals | CTFd/utils/modes/__init__.py:33 | tp | count set by ternary on plural
-ward:python/avoid-inline-conditionals | CTFd/utils/social/__init__.py:90 | tp | account_name set by ternary on teams mode
-ward:python/avoid-inline-conditionals | migrations/1_2_0_upgrade_2_0_0.py:78 | tp | team type set by ternary on admin flag
-ward:python/avoid-inline-conditionals | populate.py:51 | tp | TEAM_AMOUNT set by ternary on args.mode
 ward:python/bad-builtin | CTFd/utils/uploads/uploaders.py:176 | tp | map over an iterable that a comprehension or generator writes directly
 ward:python/bad-builtin | CTFd/utils/uploads/uploaders.py:182 | tp | map over an iterable that a comprehension or generator writes directly
 ward:python/bad-staticmethod-argument | CTFd/plugins/flags/__init__.py:18 | tp | a static method takes self as its first parameter

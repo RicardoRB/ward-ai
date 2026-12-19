@@ -9,7 +9,7 @@ def read(path):
 try:
     run()
 except ValueError:
-    pass
+    print("failed")
 note = "finally: pass"
 # finally:
 #     pass

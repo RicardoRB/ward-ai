@@ -1,8 +1,10 @@
 public class Person
 {
-    private string name;
-    int age;
-    private static int total;
+    private readonly string name = "a";
+    readonly int age = 1;
+    private static readonly int Total = 2;
+
+    public string Describe() => name + age + Total;
 }
 public sealed record Settings(string Name)
 {

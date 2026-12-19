@@ -28,15 +28,14 @@ class Concrete extends Handler {
   }
 }
 interface Named {
-  name(): string;
+  name: () => string;
 }
 class Plain implements Named {
   name(): string {
     return 'plain';
   }
 }
-let Loader: typeof Base;
-Loader = class Loader extends Base {
+const Loader: typeof Base = class Inner extends Base {
   fetch(url: string) {
     return url;
   }

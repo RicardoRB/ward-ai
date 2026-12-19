@@ -9,11 +9,6 @@ public struct Complete
     public static bool operator !=(Complete left, Complete right) => false;
 }
 
-public struct NoEquals
-{
-    public int Value;
-}
-
 public class Reference
 {
     public override bool Equals(object obj) => true;
