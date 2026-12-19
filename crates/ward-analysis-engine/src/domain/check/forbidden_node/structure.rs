@@ -1,0 +1,90 @@
+//! The conditions of a [`Condition`] on the node's shape, children, parent, ancestors and path.
+use super::super::shape::Shape;
+use super::super::walk::Visit;
+use super::condition::Condition;
+use ward_analysis_api::domain::ir::SyntaxNode;
+
+impl Condition {
+    pub(super) fn structure_ok(&self, visit: &Visit<'_>) -> bool {
+        self.shape_ok(visit)
+            && self.child_ok(visit.node)
+            && self.parent_ok(visit)
+            && (self.path.is_empty() || follows(&self.path, visit))
+            && (self.not_path.is_empty() || !follows(&self.not_path, visit))
+            && self.surrounding_shape_ok(visit)
+    }
+
+    pub(super) fn surrounding_shape_ok(&self, visit: &Visit<'_>) -> bool {
+        let any = |shapes: &[Shape], node: &SyntaxNode| shapes.iter().any(|s| s.matches(node));
+        let ancestor = visit
+            .ancestors
+            .iter()
+            .rev()
+            .find(|a| self.ancestor_kinds.contains(&a.kind));
+        (self.parent_shapes.is_empty()
+            || visit.parent().is_some_and(|p| any(&self.parent_shapes, p)))
+            && (self.ancestor_shapes.is_empty()
+                || ancestor.is_some_and(|a| any(&self.ancestor_shapes, a)))
+            && ancestor.is_none_or(|a| !any(&self.not_ancestor_shapes, a))
+            && self.root_shape_ok(visit)
+    }
+
+    /// No `not-root-shape` fits the file; a `$name` of the shape that matched the node keeps its value.
+    pub(super) fn root_shape_ok(&self, visit: &Visit<'_>) -> bool {
+        let Some(root) = visit.ancestors.first().filter(|_| !self.not_root_shapes.is_empty()) else {
+            return true;
+        };
+        let bound = self
+            .shapes
+            .iter()
+            .find_map(|shape| shape.bindings(visit.node))
+            .unwrap_or_default();
+        !self.not_root_shapes.iter().any(|shape| shape.matches_with(root, &bound))
+    }
+
+    pub(super) fn shape_ok(&self, visit: &Visit<'_>) -> bool {
+        (self.shapes.is_empty() || self.shapes.iter().any(|shape| shape.matches(visit.node)))
+            && !self.not_shapes.iter().any(|shape| shape.matches(visit.node))
+            && visit.parent().is_none_or(|parent| {
+                !self.not_parent_shapes.iter().any(|shape| shape.matches(parent))
+            })
+            && !self.has_forbidden_descendant(visit.node)
+    }
+
+    pub(super) fn has_forbidden_descendant(&self, node: &SyntaxNode) -> bool {
+        !self.not_descendant_shapes.is_empty()
+            && node.children.iter().any(|child| {
+                self.not_descendant_shapes.iter().any(|shape| shape.matches(child))
+                    || self.has_forbidden_descendant(child)
+            })
+    }
+
+    pub(super) fn child_ok(&self, node: &SyntaxNode) -> bool {
+        (self.with_child.is_empty()
+            || node
+            .children
+            .iter()
+            .any(|child| self.with_child.contains(&child.kind)))
+            && !node
+                .children
+                .iter()
+                .any(|child| self.without_child.contains(&child.kind))
+    }
+
+    pub(super) fn parent_ok(&self, visit: &Visit<'_>) -> bool {
+        self.parent.is_empty()
+            || visit
+                .parent()
+                .is_some_and(|p| self.parent.contains(&p.kind))
+    }
+}
+
+/// Whether `ancestors` of the visit follow the steps of `path`, nearest first; `a|b` alternatives.
+pub(super) fn follows(path: &str, visit: &Visit<'_>) -> bool {
+    let steps: Vec<&str> = path.split('>').collect();
+    steps.len() <= visit.ancestors.len()
+        && steps.iter().enumerate().all(|(step, kinds)| {
+            let kind = &visit.ancestors[visit.ancestors.len() - 1 - step].kind;
+            kinds.split('|').any(|k| k == kind)
+        })
+}
