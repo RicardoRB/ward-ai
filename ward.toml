@@ -62,7 +62,7 @@ full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 [checks.cargo-test]
 enabled = true
 uses = "cargo-test"
-profiles = ["pre-push", "ci"]
+profiles = ["ci"]
 command = ["cargo", "test", "--workspace"]
 
 [checks.cargo-test.paths]

@@ -108,7 +108,7 @@ Tests:
 Gates and profiles are in `ward.toml`; the Git hooks under `.githooks/` run the `pre-commit` and `pre-push` profiles on the staged or pushed files (`git config core.hooksPath .githooks`).
 
 - `pre-commit`: `format` (`ward format`), `secrets`, `ward-rust` and `rust-compile`. `default` runs `format`, `secrets` and `ward-rust`.
-- `pre-push` adds `build-policy`, `cargo-test` (`cargo test --workspace`), `rust-coverage`, `license`, `sbom`, `licenses-notice` and `license-drift`.
+- `pre-push` adds `build-policy`, `rust-coverage` (which runs `cargo test --workspace` under coverage, so `cargo-test` is left to `ci`), `license`, `sbom`, `licenses-notice` and `license-drift`.
 - `ci` adds `cargo-mutants`, `vulnerabilities` and `dependency-trust`.
 - `ward-rust` runs Ward's own rules on the crates (`ward check -C crates`): `crates/ward.toml` runs the `ward` gate with `crates/ward-rules.toml`, which selects the `strict` preset for Rust. It analyses the workspace crates only, because `testdata/` holds fixtures that violate rules on purpose. The root `ward-rules.toml` holds only the build policy rules.
 - `rust-compile`: `cargo check --workspace --all-targets --locked` with `build.rustflags = ['-D', 'warnings']`.
