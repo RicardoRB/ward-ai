@@ -181,6 +181,7 @@ impl MemberReader<'_> {
             flags |= VARARGS;
         }
         let types: Option<Vec<JType>> = variables.iter().map(|v| v.ty.clone()).collect();
+        let param_names = variables.iter().map(|v| v.name.clone()).collect();
         let thrown = child(core, "qualifiedNameList")
             .map(|list| children(list, "qualifiedName"))
             .unwrap_or_default()
@@ -203,6 +204,7 @@ impl MemberReader<'_> {
             param_annotations: Vec::new(),
             compatible_with,
             annotation_values: modifiers::annotation_values(&mods, &inner, self.exists),
+            param_names,
         });
         Some(Member { node: core, wrapper: (node.span != core.span).then_some(node), outer: entry.outer, scope: inner, method, fields: Vec::new(), params: variables, body })
     }
@@ -260,7 +262,7 @@ impl MemberReader<'_> {
 }
 
 fn implicit(name: &str, extra: u16, params: Vec<JType>, returns: JType) -> JvmMethod {
-    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default() }
+    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default(), param_names: Vec::new() }
 }
 
 fn add_record_members(members: &[Member<'_>], methods: &mut Vec<JvmMethod>) {

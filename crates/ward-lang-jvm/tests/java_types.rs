@@ -43,6 +43,14 @@ fn resolves_a_library_call_target() {
     assert_eq!(probe.type_of("Objects.equals(name, any)"), "boolean");
 }
 
+#[test]
+fn a_call_target_declared_in_source_carries_its_parameter_names_and_a_library_one_does_not() {
+    let probe = Probe::of(&body("    run(items, counts, any);\n    Objects.equals(name, any);"));
+
+    assert_eq!(probe.call("run(items, counts, any)").expect("a target").parameter_names, ["items", "counts", "any"]);
+    assert!(probe.call("Objects.equals(name, any)").expect("a target").parameter_names.is_empty(), "the JDK image keeps no names");
+}
+
 fn parameters(probe: &Probe, call: &str) -> Vec<String> {
     probe.call(call).expect("a target").parameters.iter().map(|p| p.name.clone()).collect()
 }
