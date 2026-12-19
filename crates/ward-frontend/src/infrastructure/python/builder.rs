@@ -27,7 +27,7 @@ pub(super) const SIMPLE: &[&str] = &[
 /// spent the node is empty and drops its children, so a measuring parse frees what it built.
 pub(super) fn r(src: &Src, kind: &str, children: Vec<N>) -> N {
     let tokens = children.iter().filter(|c| matches!(c, N::Tok(_))).count() as u64;
-    if src.budget.spend(1 + tokens) {
+    if src.budget.hold(1 + tokens) {
         N::Rule(kind.to_string(), children)
     } else {
         N::Rule(String::new(), Vec::new())

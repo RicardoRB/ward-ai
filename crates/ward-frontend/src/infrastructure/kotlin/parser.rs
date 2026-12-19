@@ -41,12 +41,16 @@ pub(super) struct P {
     /// over it and the parse stops.
     max_nodes: u64,
     read_nodes: u64,
+    /// A parse that only counts reads each top-level declaration, counts it and drops it, so its
+    /// memory does not grow with the file (#1294).
+    counting: bool,
 }
 
 impl P {
-    pub(super) fn new(ts: Vec<T>, toks: Vec<Tok>, max_nodes: u64) -> Self {
+    pub(super) fn new(ts: Vec<T>, toks: Vec<Tok>, max_nodes: u64, counting: bool) -> Self {
         P {
             max_nodes,
+            counting,
             read_nodes: 0,
             ts,
             toks,
@@ -253,6 +257,11 @@ impl P {
         }
         let next = self.top_level_object();
         self.read(next.as_ref());
+        if self.counting {
+            // The memo holds the nodes of the declaration; the parse never goes back before it.
+            self.memo.clear();
+            return next.map(|_| ());
+        }
         self.sub(c, next)
     }
 
