@@ -69,7 +69,7 @@ Tests:
 - Pass dependencies through constructors; do not reach for globals.
 - Keep each function's branching small: when a function gains a `match` or several `if`s, move each case into its own function, so the body only dispatches. The `strict` Rust rules flag a function over 100 lines and more than 7 parameters.
 - `ward format` formats every language of the repository (Java, Python, TypeScript, JavaScript, Kotlin, Swift, Rust) with the settings of `.editorconfig`; run `ward format` to format and `ward format --check` to verify. `.editorconfig` has no Rust section, so Rust files only get their spacing normalized. `.editorconfig` leaves out `testdata/`, the crates' test fixtures and goldens, and `website/` (its own Astro build).
-- `cargo clippy --workspace --all-targets -- -D warnings` is the Rust lint gate; every warning fails it.
+- Ward's own rules are the Rust lint gate (`ward-rust`, the `strict` preset of `crates/ward-rules.toml`), and `rust-compile` (`cargo check --workspace --all-targets` with warnings as errors) keeps every compiler warning failing; Clippy no longer runs (#1237).
 - Fix the underlying cause of compiler, clippy and Ward findings. Do not add `#[allow(...)]` or `#[expect(...)]`, suppressions, exclusions, disabled checks or lowered thresholds to make verification pass. Preserve behavior and test coverage when refactoring. If a finding appears to be a false positive or a language limitation, explain it with evidence and request explicit review before introducing a suppression or workaround.
 - Commands from `ward.toml` run from the project root as argument vectors, never through a shell.
 - When implementing or changing operational behavior, add diagnostics through the `log` crate (`log::debug!`, `log::info!`) at meaningful decision and execution boundaries, as `key=value` events. Diagnostics go to stderr only, shown with `--verbose`. Never log secrets, prompts, configuration or environment contents, raw argument vectors, or captured process output.
@@ -103,11 +103,11 @@ Tests:
 
 Gates and profiles are in `ward.toml`; the Git hooks under `.githooks/` run the `pre-commit` and `pre-push` profiles on the staged or pushed files (`git config core.hooksPath .githooks`).
 
-- `pre-commit`: `format` (`ward format`), `secrets`, `ward-rust` and `cargo-clippy`. `default` runs `format`, `secrets` and `ward-rust`.
+- `pre-commit`: `format` (`ward format`), `secrets`, `ward-rust` and `rust-compile`. `default` runs `format`, `secrets` and `ward-rust`.
 - `pre-push` adds `build-policy`, `cargo-test` (`cargo test --workspace`), `rust-coverage`, `license`, `sbom`, `licenses-notice` and `license-drift`.
 - `ci` adds `cargo-mutants`, `vulnerabilities` and `dependency-trust`.
 - `ward-rust` runs Ward's own rules on the crates (`ward check -C crates`): `crates/ward.toml` runs the `ward` gate with `crates/ward-rules.toml`, which selects the `strict` preset for Rust. It analyses the workspace crates only, because `testdata/` holds fixtures that violate rules on purpose. The root `ward-rules.toml` holds only the build policy rules.
-- `cargo-clippy`: `cargo clippy --workspace --all-targets -- -D warnings`.
+- `rust-compile`: `cargo check --workspace --all-targets --locked` with `build.rustflags = ['-D', 'warnings']`.
 - Coverage: `rust-coverage` runs `cargo +nightly llvm-cov --workspace --branch` (branch coverage needs nightly) and requires ≥85% line and ≥75% branch coverage; the minimum is in `ward.toml`. Mutation (`cargo-mutants`, `ci`): ≥60%; CI mutates the Rust lines each push or pull request changes, and the whole workspace only in a manual run of `rust.yml` (48 shards). New code needs tests that assert behavior.
 - `cargo-test`, `rust-coverage` and `cargo-mutants` share one list of paths that make them run; keep the three lists identical (`crates/ward-cli/tests/repository_scope.rs`).
 - Build policy (`build-policy`, rules in the root `ward-rules.toml`): pin every plugin version, no dynamic versions, a minimum build tool version, no duplicate dependency declarations, and converging dependency versions with upper bounds.
