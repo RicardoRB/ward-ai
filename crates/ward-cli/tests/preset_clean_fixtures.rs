@@ -173,10 +173,9 @@ fn assert_clean(problems: Vec<String>) {
     assert!(problems.is_empty(), "a preset reports a clean fixture ({}):\n{}", problems.len(), problems.join("\n"));
 }
 
-/// The fixtures whose `ward init` starts a tool besides Ward.
-const NEEDS_A_TOOL_TO_INIT: [&str; 3] = ["basic-pip", "basic-poetry", "basic-app"];
-
-fn single_fixture_matrix(matrix: &str, install: bool) -> Vec<String> {
+/// `init` runs `ward init` first; the Node, Python and Swift projects skip it, because their init starts
+/// `npm`, `uv`, `poetry`, `swift` or `xcodebuild`, which a unit test cannot count on.
+fn single_fixture_matrix(matrix: &str, install: bool, init: bool) -> Vec<String> {
     fixture_names(matrix)
         .into_iter()
         .flat_map(|name| {
@@ -184,10 +183,7 @@ fn single_fixture_matrix(matrix: &str, install: bool) -> Vec<String> {
             if install {
                 project.install_node();
             }
-            // `ward init` runs `npm install` on a Node project, needs the `.venv` of a pip project, runs
-            // `poetry lock` on a Poetry project and `xcodebuild -list` on an Xcode project; a unit test
-            // has none of them.
-            problems(&name, &project, !install && !NEEDS_A_TOOL_TO_INIT.contains(&name.as_str()))
+            problems(&name, &project, init)
         })
         .collect()
 }
@@ -208,25 +204,25 @@ fn the_presets_report_nothing_on_the_clean_java_and_kotlin_sources() {
 
 #[test]
 fn the_presets_report_nothing_on_the_clean_node_fixtures() {
-    assert_clean(single_fixture_matrix("node-matrix", true));
+    assert_clean(single_fixture_matrix("node-matrix", true, false));
 }
 
 #[test]
 fn the_presets_report_nothing_on_the_clean_python_fixtures() {
-    assert_clean(single_fixture_matrix("python-matrix", false));
+    assert_clean(single_fixture_matrix("python-matrix", false, false));
 }
 
 #[test]
 fn the_presets_report_nothing_on_the_clean_swift_fixtures() {
-    assert_clean(single_fixture_matrix("swift-matrix", false));
+    assert_clean(single_fixture_matrix("swift-matrix", false, false));
 }
 
 #[test]
 fn the_presets_report_nothing_on_the_clean_rust_fixture() {
-    assert_clean(single_fixture_matrix("rust-matrix", false));
+    assert_clean(single_fixture_matrix("rust-matrix", false, true));
 }
 
 #[test]
 fn the_presets_report_nothing_on_the_clean_csharp_fixture() {
-    assert_clean(single_fixture_matrix("csharp-matrix", false));
+    assert_clean(single_fixture_matrix("csharp-matrix", false, true));
 }
