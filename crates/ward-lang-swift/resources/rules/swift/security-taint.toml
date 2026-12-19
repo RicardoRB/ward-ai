@@ -196,3 +196,18 @@ min-confidence = "proven"
 specs = ["taint/swift/sources.toml", "taint/swift/ward-template-injection.toml"]
 message = "untrusted data from {source} is compiled as a template by {sink}; load a fixed template and pass the data as context"
 '''
+
+[[rules]]
+id = "ward:swift/sql-built-from-parameter"
+language = "swift"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/swift/ward-sql-text.toml"]
+message = "a function parameter becomes part of the SQL text built here; pass it as a bound parameter instead"
+'''
