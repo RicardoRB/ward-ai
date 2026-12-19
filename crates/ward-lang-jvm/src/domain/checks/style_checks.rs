@@ -83,10 +83,7 @@ pub fn unfinal_pattern_variable() -> FindBoxed {
                     Some(target) => (target, node),
                     None => continue,
                 }
-            } else if visit.parent().is_some_and(|p| p.kind == EXPRESSION && has(p, "'instanceof'"))
-                // shortcut: a record component `Foo(final int x)` is not read by the parser yet, so it could not comply.
-                || visit.parent().is_some_and(|p| p.kind == "componentPattern")
-            {
+            } else if visit.parent().is_some_and(|p| p.kind == EXPRESSION && has(p, "'instanceof'")) {
                 continue;
             } else {
                 (node, node)

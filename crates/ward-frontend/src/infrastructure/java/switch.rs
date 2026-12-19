@@ -59,6 +59,36 @@ pub(super) fn blank_case_finals(text: &str) -> (String, Vec<(usize, usize)>) {
     (blanked, finals)
 }
 
+/// `text` with each `final` that stands after a `(` or `,` where the grammar went wrong in a record
+/// pattern blanked, and the byte range of each. The grammar has no `final` on a record pattern
+/// component (`Point(final int x)`, JLS 14.30.1): the recovery leaves an `ERROR`, an error in the
+/// record pattern body, or reads the pattern as a lambda inside a `case` label.
+pub(super) fn blank_component_finals(text: &str, root: Node) -> (String, Vec<(usize, usize)>) {
+    let bytes = text.as_bytes();
+    let mut blanked = text.to_owned();
+    let mut finals = Vec::new();
+    for at in text.match_indices("final").map(|(at, _)| at).filter(|&at| word_at(bytes, at, "final")) {
+        let before = bytes[..at].iter().rposition(|b| !b.is_ascii_whitespace());
+        let after_open = before.is_some_and(|i| matches!(bytes[i], b'(' | b','));
+        if after_open && root.descendant_for_byte_range(at, at + 5).is_some_and(misread_component) {
+            blanked.replace_range(at..at + 5, "     ");
+            finals.push((at, at + 5));
+        }
+    }
+    (blanked, finals)
+}
+
+/// Whether `node` sits in a place where the grammar misread a record pattern component.
+fn misread_component(node: Node) -> bool {
+    let mut up = std::iter::successors(Some(node), |n| n.parent());
+    up.any(|n| {
+        n.is_error()
+            || (n.kind() == "record_pattern_body" && n.has_error())
+            || (n.kind() == "lambda_expression"
+                && std::iter::successors(n.parent(), |p| p.parent()).any(|p| p.kind() == "switch_label"))
+    })
+}
+
 impl B<'_, '_> {
     /// The `final` that stands before the pattern at byte `start`, if one was cleared there.
     fn case_final(&self, start: usize) -> Option<J> {
@@ -285,13 +315,14 @@ impl B<'_, '_> {
                 if k.len() == 1 {
                     return r(self.src, "pattern", vec![self.raw(k[0])]);
                 }
-                self.type_pattern(None, k[0], k[1])
+                let fin = (p.kind() == "record_pattern_component").then(|| self.case_final(p.start_byte())).flatten();
+                self.type_pattern(fin, k[0], k[1])
             }
         }
     }
 
-    pub(super) fn type_pattern(&self, fin: Option<Node>, ty: Node, name: Node) -> J {
-        let mut c: Vec<J> = fin.into_iter().map(|f| self.varmod(f)).collect();
+    pub(super) fn type_pattern(&self, fin: Option<J>, ty: Node, name: Node) -> J {
+        let mut c: Vec<J> = fin.into_iter().collect();
         if ty.kind() == "annotated_type" {
             let parts = ch(ty);
             c.extend(parts[..parts.len() - 1].iter().map(|&a| self.varmod(a)));

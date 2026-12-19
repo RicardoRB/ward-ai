@@ -2,7 +2,7 @@
 
 use super::builder::B;
 use super::node::{Comment, convert, place};
-use super::switch::blank_case_finals;
+use super::switch::{blank_case_finals, blank_component_finals};
 use super::varargs;
 use crate::infrastructure::source::{Budget, Shaped, Src, counted};
 use tree_sitter::{Node, Parser};
@@ -63,10 +63,21 @@ fn shape_source(text: &str, max_nodes: u64, counting: bool) -> Result<Shaped, (u
         return Err((1, 1));
     }
     // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
-    let (parsed, case_finals) = blank_case_finals(&text.replace('\0', "\u{1}"));
-    let Some(tree) = parser.parse(&parsed, None) else {
+    let (mut parsed, mut case_finals) = blank_case_finals(&text.replace('\0', "\u{1}"));
+    let Some(mut tree) = parser.parse(&parsed, None) else {
         return Err((1, 1));
     };
+    // `final` on a record pattern component is a syntax error to this grammar: clear it and parse
+    // again, until the errors name no more.
+    while tree.root_node().has_error() {
+        let (cleared, finals) = blank_component_finals(&parsed, tree.root_node());
+        if finals.is_empty() {
+            break;
+        }
+        parsed = cleared;
+        case_finals.extend(finals);
+        tree = parser.parse(&parsed, None).ok_or((1, 1))?;
+    }
     let root = tree.root_node();
     if let Some(error) = first_error(root) {
         return Err(position(error, text));

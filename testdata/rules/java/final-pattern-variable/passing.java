@@ -47,4 +47,26 @@ class Passing {
         return 0;
     }
   }
+
+  int records(Object value) {
+    return switch (value) {
+      case Point(final int x, final int y) -> x + y;
+      case Box(Point(final int x, final var y)) -> x + y;
+      case Pair<String>(final String first, final String second) -> first.length();
+      case Counter(int count) -> {
+        count++;
+        yield count;
+      }
+      default -> 0;
+    };
+  }
+
+  boolean inRecord(Object value) {
+    return value instanceof Point(final int x, final int y) && y > 0;
+  }
+
+  String formatted(Object value) {
+    String label = "case Point(int x) final";
+    return label;
+  }
 }

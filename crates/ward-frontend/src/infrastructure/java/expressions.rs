@@ -167,7 +167,7 @@ impl B<'_, '_> {
                     }
                     c.push(r(self.src, "typeType", tt));
                 }
-                Some(name) => c.push(self.type_pattern(fin, ty, name)),
+                Some(name) => c.push(self.type_pattern(fin.map(|f| self.varmod(f)), ty, name)),
                 None => c.push(self.type_type(ty)),
             }
         }

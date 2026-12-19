@@ -166,3 +166,35 @@ fn a_final_type_pattern_in_a_case_label_parses_and_keeps_its_modifier() {
     assert!(parsed.diagnostics.is_empty());
     assert_eq!(tokens_of(&parsed.tree, "switchLabel").as_deref(), Some("case final String s"));
 }
+
+#[test]
+fn a_final_record_pattern_component_parses_and_keeps_its_modifier() {
+    for (pattern, tokens) in [
+        ("case Point(final int x, final int y) -> 1;", "final int x"),
+        ("case Box(Point(int x, final var y)) -> 1;", "final var y"),
+        ("case Pair<String>(final String a, String b) -> 1;", "final String a"),
+        ("case Box(Point(final int x, var y)) -> 1; case Pair<String>(String a, final String b) -> 2;", "final String b"),
+    ] {
+        let source = format!("class A {{ int f(Object o) {{ return switch (o) {{ {pattern} default -> 0; }}; }} }}\n");
+        let parsed = JavaFrontend.parse(&unit(&source));
+        assert!(parsed.diagnostics.is_empty(), "{pattern}");
+        let mut found = Vec::new();
+        components(&parsed.tree, &mut found);
+        assert!(found.iter().any(|t| t == tokens), "{pattern}: {found:?}");
+    }
+    let instanceof = "class A { boolean f(Object o) { return o instanceof Point(final int x, int y); } }\n";
+    assert!(JavaFrontend.parse(&unit(instanceof)).diagnostics.is_empty());
+    let method = "class A { void f(final int x, Object o) { try (final var r = open()) { } } }\n";
+    assert!(JavaFrontend.parse(&unit(method)).diagnostics.is_empty());
+    let broken = "class A { void f(Object o) { int x = (final; } }\n";
+    assert!(!JavaFrontend.parse(&unit(broken)).diagnostics.is_empty());
+}
+
+fn components(node: &SyntaxNode, out: &mut Vec<String>) {
+    if node.kind == "componentPattern" {
+        let mut leaves = Vec::new();
+        collect(node, &mut leaves);
+        out.push(leaves.join(" "));
+    }
+    node.children.iter().for_each(|child| components(child, out));
+}
