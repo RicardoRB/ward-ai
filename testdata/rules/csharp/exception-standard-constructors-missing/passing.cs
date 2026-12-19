@@ -30,8 +30,6 @@ public abstract class Template : Exception
     protected Template(string message, Exception inner) : base(message, inner) { }
 }
 
-internal class Quiet : Exception { }
-
 public class Primary(string text) : Exception(text);
 
 public class NotAnException

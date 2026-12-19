@@ -3,9 +3,9 @@ public class Counter
     private int used;
     private int written;
     private int shown;
-    public int exposed;
-    protected int inherited;
-    internal int sameAssembly;
+    public const int Exposed = 1;
+    protected const int Inherited = 2;
+    internal const int SameAssembly = 3;
     private const int Limit = 3;
     [System.Obsolete]
     private int tagged;

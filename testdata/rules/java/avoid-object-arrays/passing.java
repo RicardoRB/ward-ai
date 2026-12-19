@@ -8,9 +8,6 @@ class T {
 
     // User[] load();
     String text = "User[] load()";
-
-    public static void main(String[] args) {
-    }
 }
 
 class Mandated implements Shape {

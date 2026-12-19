@@ -14,7 +14,7 @@ public class Checks
 
     public void Third(string value)
     {
-        throw new ArgumentNullException("value", "must not be null");
+        throw new ArgumentNullException(nameof(value), "must not be null");
     }
 
     // throw new ArgumentNullException("value must not be null");

@@ -1,6 +1,7 @@
 import io
+from pathlib import Path
 
-f = open('data.txt')
+f = Path('data.txt').open()
 buf = io.StringIO()
 
 # io.open('data.txt')

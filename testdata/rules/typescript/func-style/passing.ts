@@ -4,7 +4,7 @@ function declared() {
   return 1;
 }
 const arrow = () => 2;
-const asyncArrow = async () => 3;
+const asyncArrow = async () => await arrow();
 const value = compute(function () {
   return 4;
 });

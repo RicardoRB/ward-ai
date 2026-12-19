@@ -6,6 +6,6 @@ class Sample {
     boolean fourth = a && b && c;
     // a || b && c
     String text = "a || b && c";
-    return first && second && third && fourth;
+    return first ^ second ^ third ^ fourth;
   }
 }

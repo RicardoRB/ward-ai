@@ -2,12 +2,13 @@ def compute(value: int) -> int:
     return value
 
 
-def _private(value):
+def _private(value) -> int:
     return value
 
 
 class Shape:
     def __init__(self):
+        """Create."""
         self.size = 1
 
     @staticmethod
@@ -15,11 +16,12 @@ class Shape:
         return 1
 
     @classmethod
-    def build(cls):
+    def build(cls) -> "Shape":
+        """Build."""
         return cls()
 
 
-note = "def compute(value): ..."
+NOTE = "def compute(value): ..."
 # def compute(value): ...
 
 

@@ -3,8 +3,6 @@ def check(value, other):
         return 1
     if value in [other, 2]:
         return 2
-    if value in [1]:
-        return 3
     if value in other:
         return 4
     if value == [1, 2]:

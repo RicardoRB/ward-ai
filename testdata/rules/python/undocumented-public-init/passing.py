@@ -11,7 +11,7 @@ class _Hidden:
         self.items = []
 
 
-def helper():
+def helper() -> type:
     class Inner:
         def __init__(self):
             self.items = []
@@ -19,13 +19,10 @@ def helper():
     return Inner
 
 
-def __init__():
-    return 1
-
 NOTE = """this is a plain string, not a docstring."""
 # """this one sits in a comment"""
 
 
-def other():
+def other() -> str:
     value = """this too is a plain string"""
     return value

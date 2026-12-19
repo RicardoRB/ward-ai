@@ -1,11 +1,12 @@
 public class Outer
 {
-    private class Hidden
+    private sealed class Hidden
     {
     }
 
-    internal class Internal
+    internal sealed class Internal
     {
+    private const string Text = "public class Inner { }";
     }
 
     public enum Mode
@@ -14,12 +15,11 @@ public class Outer
     }
 
     // public class Inner { }
-    private string text = "public class Inner { }";
 }
 
-internal class Closed
+internal sealed class Closed
 {
-    public class Inner
+    public sealed class Inner
     {
     }
 }

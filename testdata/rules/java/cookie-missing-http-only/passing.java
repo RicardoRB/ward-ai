@@ -4,11 +4,11 @@ import org.springframework.http.ResponseCookie;
 class Cookies {
   void harden(Cookie cookie) {
     cookie.setHttpOnly(true);
-    cookie.setSecure(false);
+    cookie.setSecure(true);
   }
 
   Object response() {
-    return ResponseCookie.from("id", "1").httpOnly(true).secure(false);
+    return ResponseCookie.from("id", "1").httpOnly(true).secure(true);
   }
 
   Object antiCsrf(String token) {

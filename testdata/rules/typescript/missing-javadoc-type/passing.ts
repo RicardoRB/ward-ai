@@ -15,7 +15,7 @@ export type Alias = string;
 Documents the class below.
 */
 // a line comment between the documentation and the class
-export class Failure<T = unknown> extends Error {
+export class Failure extends Error {
   override name = 'Failure';
-  detail?: T;
+  detail?: unknown;
 }

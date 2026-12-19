@@ -18,3 +18,5 @@ ward:kotlin/annotation-on-same-line
 ward:kotlin/array-trailing-comma
 # asks for the opposite of custom-import-order, which the strict preset of Kotlin enables
 ward:kotlin/import-order
+# comment-over-private-property forbids the KDoc this rule asks for on a private property; undocumented-public-property covers the public ones
+ward:kotlin/javadoc-variable

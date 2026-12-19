@@ -20,5 +20,6 @@ class Plain {
     private fun hook() {}
 }
 
+/** The note. */
 val note = "text with if (a) { } and 0xab and Suppress"
 // a comment with if (a) { } and 0xab

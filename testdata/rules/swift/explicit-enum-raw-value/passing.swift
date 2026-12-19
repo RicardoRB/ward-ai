@@ -1,4 +1,4 @@
 enum Level: Int {
-    case low = 1
     case high = 2
+    case low = 1
 }

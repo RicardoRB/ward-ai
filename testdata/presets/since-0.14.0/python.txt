@@ -37,7 +37,6 @@ ward:python/async-function-with-timeout
 ward:python/async-zero-sleep
 ward:python/asyncio-dangling-task
 ward:python/attribute-defined-outside-init
-ward:python/avoid-inline-conditionals
 ward:python/avoid-star-import
 ward:python/await-outside-async
 ward:python/bad-builtin

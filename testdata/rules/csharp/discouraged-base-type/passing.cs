@@ -5,7 +5,9 @@ public class Failure : Exception { }
 
 public class Wrapper
 {
-    private XmlDocument document = new XmlDocument();
+    private readonly XmlDocument document = new XmlDocument();
+
+    public XmlDocument Document() => document;
 }
 
 internal class Hidden : ApplicationException { }

@@ -1,5 +1,6 @@
 public class Holder
 {
+    private const string Text = "~Holder() { }";
     private int handle;
 
     ~Holder()
@@ -8,5 +9,4 @@ public class Holder
     }
 
     // ~Holder() { }
-    private string text = "~Holder() { }";
 }

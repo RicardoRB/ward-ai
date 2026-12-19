@@ -92,26 +92,6 @@ ward:python/attribute-defined-outside-init | httpx/httpx/_multipart.py:199 | tp 
 ward:python/attribute-defined-outside-init | httpx/httpx/_multipart.py:93 | tp | _headers lazy cache created in render_headers of the data field, not in __init__
 ward:python/attribute-defined-outside-init | httpx/tests/conftest.py:236 | tp | TestServer(Server) has no __init__ and restart_requested is first assigned in serve; the uvicorn base does not define it
 ward:python/attribute-defined-outside-init | httpx/tests/conftest.py:251 | fp | started is initialised by the uvicorn Server base initializer, restart only resets it
-ward:python/avoid-inline-conditionals | flask/examples/celery/src/task_app/views.py:17 | tp | conditional expression result.get() if ready else result.result inside a dict literal
-ward:python/avoid-inline-conditionals | flask/src/flask/cli.py:1079 | tp | conditional expression rule.host if host_matching else rule.subdomain in an any() generator
-ward:python/avoid-inline-conditionals | flask/src/flask/cli.py:1098 | tp | conditional expression choosing the header label inside append
-ward:python/avoid-inline-conditionals | flask/src/flask/sansio/blueprints.py:307 | tp | conditional expression assigned to bp_desc
-ward:python/avoid-inline-conditionals | flask/src/flask/sansio/blueprints.py:385 | tp | conditional expression rebinding key
-ward:python/avoid-inline-conditionals | flask/tests/test_basic.py:1551 | tp | conditional expression used as the with context manager
-ward:python/avoid-inline-conditionals | httpx/httpx/_auth.py:247 | tp | conditional expression assigning qop
-ward:python/avoid-inline-conditionals | httpx/httpx/_client.py:204 | tp | conditional expression defaulting event_hooks
-ward:python/avoid-inline-conditionals | httpx/httpx/_client.py:373 | tp | multi-line conditional expression choosing self.timeout or Timeout(timeout)
-ward:python/avoid-inline-conditionals | httpx/httpx/_content.py:113 | tp | conditional expression choosing a Content-Length dict or empty dict
-ward:python/avoid-inline-conditionals | httpx/httpx/_main.py:137 | tp | multi-line conditional expression choosing the reason phrase
-ward:python/avoid-inline-conditionals | httpx/httpx/_models.py:401 | tp | conditional expression defaulting extensions
-ward:python/avoid-inline-conditionals | httpx/httpx/_models.py:541 | tp | conditional expression defaulting history
-ward:python/avoid-inline-conditionals | httpx/httpx/_urlparse.py:205 | tp | conditional expression in a list element for the authority prefix
-ward:python/avoid-inline-conditionals | httpx/httpx/_urlparse.py:207 | tp | conditional expression in a list element for the query part
-ward:python/avoid-inline-conditionals | httpx/httpx/_urls.py:387 | tp | conditional expression wrapping an IPv6 host in brackets
-ward:python/avoid-inline-conditionals | httpx/httpx/_urls.py:397 | tp | conditional expression inside a list element producing the fragment part or empty string
-ward:python/avoid-inline-conditionals | httpx/httpx/_utils.py:174 | tp | conditional expression mapping scheme all to empty string in an initializer
-ward:python/avoid-inline-conditionals | httpx/httpx/_utils.py:92 | tp | conditional expression in the return of unquote
-ward:python/avoid-inline-conditionals | httpx/tests/models/test_whatwg.py:37 | tp | conditional expression mapping a missing port to an empty string in a test helper
 ward:python/avoid-star-import | httpx/httpx/__init__.py:10 | tp | wildcard import of _transports in the package __init__, the rule reports every star import
 ward:python/avoid-star-import | httpx/httpx/__init__.py:11 | tp | wildcard import of _types in the package __init__, the rule reports every star import
 ward:python/avoid-star-import | httpx/httpx/__init__.py:12 | tp | wildcard import of _urls in the package __init__, the rule reports every star import

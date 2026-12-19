@@ -35,3 +35,5 @@ ward:java/at-least-one-constructor | ward:java/unnecessary-constructor | a class
 ward:typescript/one-var | ward:typescript/multiple-variable-declarations | one asks for one declaration statement per kind, the other for one variable in each statement
 ward:javascript/one-var | ward:javascript/multiple-variable-declarations | one asks for one declaration statement per kind, the other for one variable in each statement
 ward:swift/required-deinit | ward:swift/no-empty-block | a class with nothing to release must have a deinit, and the deinit it gets is an empty block
+ward:python/avoid-inline-conditionals | ward:python/consider-ternary-expression | one forbids the conditional expression, the other asks for it
+ward:kotlin/comment-over-private-property | ward:kotlin/javadoc-variable | one forbids the KDoc comment on a private property, the other asks for it

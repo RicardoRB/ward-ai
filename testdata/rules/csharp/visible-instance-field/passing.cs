@@ -1,8 +1,10 @@
 public class Person
 {
     public string Name { get; set; }
-    private int age;
-    public static int Count;
+    private readonly int age = 1;
+
+    public int Age() => age;
+    public static readonly int Count = 0;
 }
 
 public class Outer
@@ -14,7 +16,7 @@ public class Outer
     {
         private class Deep { public int V; }
     }
-    private protected int Narrow;
+    private protected int narrow;
 }
 
 internal class Hidden
@@ -29,7 +31,7 @@ class DefaultInternal
 }
 
 // public string Name;
-public class Ward1032
+public static class Ward1032
 {
     public const string InAString = "public string Name;";
 }

@@ -4,6 +4,7 @@ public partial class Box { }
 /// <content>Adds the second part.</content>
 public partial class Box { }
 
+/// <content>Adds the crate contents.</content>
 public partial class Crate { }
 
 /// <summary>Holds a crate.</summary>
@@ -14,12 +15,6 @@ public partial class Cell<T> { }
 
 /// <summary>Holds a cell.</summary>
 public partial class Cell { }
-
-// <summary>Holds a row.</summary>
-public partial class Row { }
-
-// <summary>Holds the same row.</summary>
-public partial class Row { }
 
 public class Holder
 {

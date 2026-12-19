@@ -1,7 +1,9 @@
 // class First {} class Second {}
 final class Only {
-  static final String TEXT = "class First {} class Second {}";
+  private Only() {}
 
-  static class Nested {
+  /* default */ static final String TEXT = "class First {} class Second {}";
+
+  /* default */ static class Nested {
   }
 }

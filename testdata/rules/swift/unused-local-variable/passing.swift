@@ -1,6 +1,6 @@
 func compute() -> Int {
     let used = 1
-    return used
+    return used + 1
 }
 
 func describe() -> String {

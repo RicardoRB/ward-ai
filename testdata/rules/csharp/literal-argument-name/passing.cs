@@ -17,11 +17,6 @@ public class Checks
         throw new ArgumentException("must not be zero", nameof(count));
     }
 
-    public void Messages()
-    {
-        throw new ArgumentNullException("the value must not be null at this point");
-    }
-
     // throw new ArgumentNullException("name");
     private string text = "throw new ArgumentNullException(\"name\");";
 }

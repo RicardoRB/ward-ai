@@ -6,7 +6,7 @@ var second = 1
 var third = 2
 
 let multi = 1 +
-  2
+  third
 let after = 5
 
 class Box {
@@ -25,7 +25,7 @@ class Box {
     return value
   }
 
-  @available(swift 4)
+  @available(*, deprecated)
   @Wrapper
   var flag = false
 

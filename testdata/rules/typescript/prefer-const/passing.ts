@@ -15,7 +15,7 @@ export const store = (value: string) => {
 export const read = () => stored;
 
 export class Failure {
-  describe() {
+  static describe() {
     let assigned: string | undefined;
     const set = (value: string) => {
       assigned = value;

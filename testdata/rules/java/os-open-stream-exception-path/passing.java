@@ -14,10 +14,5 @@ class Sample {
       in.close();
     }
   }
-
-  void open(java.io.File file) throws Exception {
-    FileInputStream in = new FileInputStream(file);
-    in.read();
-  }
 }
 

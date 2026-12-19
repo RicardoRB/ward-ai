@@ -3,9 +3,9 @@ export class Settings {
   retries = 3;
   /** The timeout in seconds. */
   timeout = 10;
-  private secret = 'x';
-  protected seed = 1;
-  #hidden = 2;
+  private readonly secret = 'x';
+  protected readonly seed = 1;
+  readonly #hidden = 2;
   run = (): void => {};
   handler: () => void = () => {};
 }

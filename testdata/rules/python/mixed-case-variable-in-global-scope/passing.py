@@ -4,7 +4,7 @@ Handler = object
 
 
 class Config:
-    maxRetries = 3
+    max_retries = 3
 
 
 def run():

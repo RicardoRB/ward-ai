@@ -1,5 +1,9 @@
 public class Box
 {
+    private const string Text = "/// <summary>Width.</summary>";
+    // <summary>Width.</summary>
+    public int Ordinary;
+
     /// <summary>The width of the box.</summary>
     public int Width;
 
@@ -7,11 +11,4 @@ public class Box
     /// <param name="a">The id.</param>
     public int Read(int a) { return a; }
 
-    /// <summary></summary>
-    public int Empty;
-
-    // <summary>Width.</summary>
-    public int Ordinary;
-
-    private string text = "/// <summary>Width.</summary>";
 }

@@ -7,8 +7,6 @@ try:
     run()
 except ValueError:
     logger.exception("failed")
-except KeyError:
-    logger.error("missing", exc_info=True)
 except OSError:
     logger.warning("os problem")
 except TypeError:

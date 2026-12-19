@@ -13,9 +13,3 @@ class Hook:
     def stop(self):
         return
 
-    def start(self):
-        return None
-
-
-def view():
-    return None

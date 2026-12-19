@@ -8,7 +8,7 @@ public enum Color
 }
 public class Holder
 {
+    private const string Text = "enum E { Open }";
     private enum Mode { A, B }
     // Open,
-    private string text = "enum E { Open }";
 }

@@ -1,26 +1,2 @@
 # Pairs `A | B | reason` (A < B): the passing fixture of each preset rule is reported by the other (#1257).
 # Fix the fixtures, list a real contradiction in rule-conflicts.txt, or give the reason the pair is compatible.
-accessible-field-name-pascal-case | field-could-be-readonly | unreviewed
-accessible-field-name-pascal-case | private-field-never-used | unreviewed
-accessible-field-name-pascal-case | readonly-field-name-pascal-case | unreviewed
-argument-exception-message-as-name | literal-argument-name | unreviewed
-discouraged-base-type | private-field-never-used | unreviewed
-documentation-summary-text-required | documentation-text-minimum-length | unreviewed
-element-documentation-required | partial-element-documentation-required | unreviewed
-empty-finalizer-body | member-kind-order | unreviewed
-enum-member-documentation-required | member-kind-order | unreviewed
-equality-operator-missing-on-value-type | struct-without-equals | unreviewed
-exception-standard-constructors-missing | exception-type-not-public | unreviewed
-field-could-be-readonly | member-access-order | unreviewed
-field-could-be-readonly | readonly-field-order | unreviewed
-field-could-be-readonly | static-member-order | unreviewed
-field-could-be-readonly | struct-without-equals | unreviewed
-field-name-camel-case | visible-instance-field | unreviewed
-field-not-private | private-field-never-used | unreviewed
-internal-type-not-sealed | visible-nested-type | unreviewed
-mutable-static-field-visible | visible-instance-field | unreviewed
-partial-element-documentation-required | partial-summary-single | unreviewed
-private-field-never-used | visible-instance-field | unreviewed
-property-summary-accessors | property-summary-restricted-accessor | unreviewed
-property-value-documentation-required | return-documentation-required | unreviewed
-static-holder-type-not-static | visible-instance-field | unreviewed

@@ -27,6 +27,7 @@ def handle(kind, perms):
 
 class Box[T]:
     def get(self, item: T) -> T:
+        self.last = item
         return item
 
 

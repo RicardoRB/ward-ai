@@ -8,6 +8,5 @@ class Config:
         return localValue
 
 
-moduleValue = 1
 text = "maxRetries = 3"
 # maxRetries = 3

@@ -9,7 +9,8 @@ class Shape:
     def __len__(self) -> int:
         return 1
 
-    def public(self):
+    def public(self) -> int:
+        """Public."""
         return 1
 
 

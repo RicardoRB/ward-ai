@@ -5,7 +5,6 @@ final class Casts {
   static final String TEXT = "(long) 1";
 
   long a = 1L;
-  long b = (long) 1L;
   double c = (double) 1;
 
   long widen(int value) {

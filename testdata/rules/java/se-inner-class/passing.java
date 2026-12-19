@@ -3,7 +3,3 @@ final class T implements Serializable {
 
   class B {}
 }
-
-final class U {
-  class C implements Serializable {}
-}

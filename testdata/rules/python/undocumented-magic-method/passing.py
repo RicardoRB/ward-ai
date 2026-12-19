@@ -12,7 +12,7 @@ class Box:
         self.items = []
 
     def size(self):
-        return 1
+        return len(self.items)
 
 
 class _Hidden:

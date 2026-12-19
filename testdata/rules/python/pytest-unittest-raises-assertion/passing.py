@@ -6,7 +6,7 @@ class Cases(unittest.TestCase):
     def test_one(self):
         with pytest.raises(ValueError):
             pass
-        self.assertEqual(1, 1)
+        assert 1 == 1
 
 
 class Helper:

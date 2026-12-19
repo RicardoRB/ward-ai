@@ -13,7 +13,7 @@ module
   class Cases @57:15
   class Checks @63:7
   class FooTests @69:7
-  class LaterTests @80:7
+  class LaterTests @81:7
   class @3:1
     constant bar @4:14
     variable count @5:7
@@ -61,14 +61,14 @@ module
         constant _ @65:9
   class @69:1 open
     constant bar @70:7
-    class Bar @71:9
-    class @71:3
-      constant inner @72:9
-  class @76:1 open
-    function a @77:8
-    function @77:3
-      block @77:19
-  class @80:1 open
+    class Bar @72:9
+    class @72:3
+      constant inner @73:9
+  class @77:1 open
+    function a @78:8
+    function @78:3
+      block @78:19
+  class @81:1 open
 references
   1:5 base write -> module constant base @1:5
   4:14 bar write -> class constant bar @4:14
@@ -111,6 +111,6 @@ references
   65:9 _ write -> block constant _ @65:9
   70:7 bar write -> class constant bar @70:7
   70:13 array read -> unresolved open
-  72:9 inner write -> class constant inner @72:9
-  72:17 array read -> unresolved open
-  77:28 Int read -> unresolved open
+  73:9 inner write -> class constant inner @73:9
+  73:17 array read -> unresolved open
+  78:28 Int read -> unresolved open

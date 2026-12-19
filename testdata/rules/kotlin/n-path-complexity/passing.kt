@@ -42,29 +42,5 @@ fun stream(flags: List<Boolean>): Reader {
             if (flags[4]) { step4() }
             return 0
         }
-        override fun third(): Int {
-            if (flags[0]) { step0() }
-            if (flags[1]) { step1() }
-            if (flags[2]) { step2() }
-            if (flags[3]) { step3() }
-            if (flags[4]) { step4() }
-            return 0
-        }
-        override fun fourth(): Int {
-            if (flags[0]) { step0() }
-            if (flags[1]) { step1() }
-            if (flags[2]) { step2() }
-            if (flags[3]) { step3() }
-            if (flags[4]) { step4() }
-            return 0
-        }
-        override fun fifth(): Int {
-            if (flags[0]) { step0() }
-            if (flags[1]) { step1() }
-            if (flags[2]) { step2() }
-            if (flags[3]) { step3() }
-            if (flags[4]) { step4() }
-            return 0
-        }
     }
 }

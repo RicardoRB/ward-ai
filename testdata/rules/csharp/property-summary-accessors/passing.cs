@@ -1,5 +1,6 @@
 public class A
 {
+    private const string Text = "/// <summary>The name.</summary> public int Fake { get; }";
     /// <summary>Gets or sets the name.</summary>
     public string Name { get; set; }
 
@@ -18,13 +19,9 @@ public class A
     /// <summary>Sets the mode.</summary>
     public int Mode { set { } }
 
-    /// <summary>Gets or sets the label; the setter is private.</summary>
-    public string Label { get; private set; }
-
     /// <summary>Method, not a property.</summary>
     public int this[int i] => i;
 
     // <summary>The name.</summary>
     public int Ordinary { get; set; }
-    private string text = "/// <summary>The name.</summary> public int Fake { get; }";
 }

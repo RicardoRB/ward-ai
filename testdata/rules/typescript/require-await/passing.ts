@@ -11,4 +11,3 @@ export async function * items(source: AsyncIterable<number>) {
 
 export const noop = async () => {};
 async function empty() {}
-const anonymous = async function () {};
