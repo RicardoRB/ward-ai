@@ -125911,6 +125911,11 @@
             "agent"
           ]
         },
+        "preset-version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "description": "The Ward release whose preset rules are kept, from 0.14.0 to the running release; rules that entered the preset later are not selected."
+        },
         "languages": {
           "type": "array",
           "items": {

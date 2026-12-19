@@ -31,6 +31,7 @@ version = 1
 
 [select]
 preset = "standard"                 # none | standard | strict | agent (default: standard)
+preset-version = "0.14.0"           # keep the rules the preset had in this Ward version (default: all)
 languages = ["java", "typescript"]  # default: every language
 categories = ["naming", "complexity"]  # default: every category
 include = ["java.missing-javadoc"]
@@ -61,6 +62,25 @@ ward-rules.toml: [select] exclude: "ward:java/star-import": name the rule <langu
 | `standard` (default) | The structural, naming, import, documentation and data-flow rules Ward ships today. |
 | `strict` | Every rule of `standard`, and the stricter ones as they are added. |
 | `none` | No rule; build the set from `include`. |
+
+### Pin a preset to a Ward version
+
+A preset gains rules with every release, so an upgrade can report findings in code that passed before.
+`preset-version` freezes the preset to the rules it had in that Ward version:
+
+```toml
+[select]
+preset = "strict"
+preset-version = "0.14.0"
+```
+
+Rules that entered the preset in a later release are not selected until you raise `preset-version`.
+A rule removed from the preset stays out, and `include` still adds any rule by name. Without the key
+the preset has every rule it has in the running release. The value is a Ward version written
+`major.minor.patch`, from `0.14.0` (the first release that reads the key) to the release you run; an
+older, newer or malformed value is a configuration error. `ward init` writes the version of the
+release that wrote the file. The pin applies to the rules of `ward-rules.toml`; the `build.*` rules
+of the build-policy gate are not versioned.
 
 A rule belongs to one category, named after what the rule checks and not after a tool:
 `accessibility`, `angular`, `architecture`, `complexity`, `concurrency`, `correctness`, `dead-code`,

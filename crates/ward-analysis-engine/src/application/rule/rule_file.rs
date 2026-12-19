@@ -65,6 +65,7 @@ fn rule(resource: &str, row: &Value) -> Result<RuleDefinition, RuleConfiguration
     Ok(definition
         .with_min_target_version(min_target)
         .with_max_target_version(max_target)
+        .with_preset_since(metadata::preset_since(table).map_err(metadata_problem)?)
         .with_metadata(
             &metadata::category(table).map_err(metadata_problem)?,
             metadata::presets(table).map_err(metadata_problem)?,

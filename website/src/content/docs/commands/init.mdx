@@ -137,8 +137,12 @@ version = 1
 
 [select]
 preset = "standard"
+preset-version = "0.14.0"
 languages = ["java"]
 ```
+
+`preset-version` is the Ward release that wrote the file: the preset keeps the rules it has in that
+release until you raise the value (see [Pin a preset to a Ward version](/configuration/ward-rules/#pin-a-preset-to-a-ward-version)).
 
 The file starts with an ownership marker, so a `ward-rules.toml` that you wrote is kept and
 reported as user-owned. With the `strict` preset the file also sets `ignore-constructor-parameter` and

@@ -1,6 +1,6 @@
 //! The `category`, `presets`, `options` and `min-target-version` (or its Java alias `min-java-release`) keys of a rule row. Every problem is
 //! a message that the caller attaches to the rule file.
-use crate::domain::rule::{RuleOption, RuleOptionType, RulePreset, target_version};
+use crate::domain::rule::{PresetVersion, RuleOption, RuleOptionType, RulePreset, target_version};
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use std::collections::BTreeSet;
 use toml::{Table, Value};
@@ -51,6 +51,19 @@ pub fn presets(row: &Table) -> Result<BTreeSet<RulePreset>, String> {
                 .ok_or_else(|| format!("'presets' value '{key}' is not standard or strict"))
         })
         .collect()
+}
+
+/// The release in which the row entered its presets, or none when it has no `preset-since`.
+pub fn preset_since(row: &Table) -> Result<Option<PresetVersion>, String> {
+    let wrong = || "'preset-since' must be a version such as \"0.15.0\", not before 0.14.0".to_owned();
+    match row.get("preset-since") {
+        None => Ok(None),
+        Some(Value::String(text)) => PresetVersion::parse(text)
+            .filter(|version| *version >= PresetVersion::FIRST)
+            .map(Some)
+            .ok_or_else(wrong),
+        Some(_) => Err(wrong()),
+    }
 }
 
 /// The options the row declares, in the order of its table.

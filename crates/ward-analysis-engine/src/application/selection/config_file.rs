@@ -11,7 +11,7 @@ pub const DEFAULT_NAME: &str = "ward-rules.toml";
 
 const SUPPORTED_VERSION: i64 = 1;
 const TOP_LEVEL: [&str; 5] = ["version", "select", "exclude", "rules", "target-version"];
-const SELECT_KEYS: [&str; 5] = ["preset", "languages", "categories", "include", "exclude"];
+const SELECT_KEYS: [&str; 6] = ["preset", "preset-version", "languages", "categories", "include", "exclude"];
 
 /// The `[select]` table.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -20,6 +20,8 @@ pub struct Select {
     pub file: String,
     /// `none`, `standard`, `strict` or `agent`; none for the default `standard`.
     pub preset: Option<String>,
+    /// The Ward release whose preset rules are kept, as `major.minor.patch`; none for all of them.
+    pub preset_version: Option<String>,
     /// The languages to keep, or none for every language.
     pub languages: Vec<String>,
     /// The categories to keep, or none for every category.
@@ -205,6 +207,7 @@ fn read_select(name: &str, toml: &Table, problems: &mut Problems) -> Select {
         );
     }
     select.preset = text(table, "preset", problems);
+    select.preset_version = text(table, "preset-version", problems);
     select.languages = strings(table, "languages", problems);
     select.categories = strings(table, "categories", problems);
     select.include = strings(table, "include", problems);
