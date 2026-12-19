@@ -135,6 +135,19 @@ profiles = ["ci"]
 command = ["cargo", "mutants", "--workspace"]
 minimum = 60
 
+# A surviving mutant in the engine or a rule check means wrong findings for users, so the mutants of the
+# lines a change touches there need 75% caught (#1261). Every other package keeps the 60% minimum.
+[checks.cargo-mutants.minimums]
+ward-analysis-engine = 75
+ward-lang-android = 75
+ward-lang-csharp = 75
+ward-lang-jvm = 75
+ward-lang-node = 75
+ward-lang-openapi = 75
+ward-lang-python = 75
+ward-lang-rust = 75
+ward-lang-swift = 75
+
 [checks.cargo-mutants.paths]
 # The tests also read the shared test data and the repository files listed here; keep the three
 # lists of cargo-test, rust-coverage and cargo-mutants identical.
