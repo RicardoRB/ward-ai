@@ -251,6 +251,10 @@ max-duplicated-percent = 5
 
 The rule keeps no history and has no dashboard.
 
+## Frozen format and deprecated keys
+
+From 0.14.0 the format of `ward-rules.toml` does not change under you. A key that changes name is deprecated first: the old key keeps working for at least one minor release, Ward reads it as its replacement, and prints a warning on stderr that names the replacement (`'<key>' is deprecated, use '<replacement>'`). Standard output, and so `--format json`, never carries the warning. Only a later minor release removes the old key. No key is deprecated yet; this page lists each one here, with the release that deprecated it, when there is one.
+
 ## Editor support
 
 A JSON Schema describes `ward-rules.toml` to TOML editors: every rule id, the options of each rule

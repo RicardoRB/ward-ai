@@ -1,6 +1,7 @@
 //! What `ward-rules.toml` says, before it is checked against the rules that exist. The reader checks
 //! the shape of the file; the resolver checks the rules, options and values.
 use super::problems::{Problems, list};
+use crate::application::deprecation::{DEPRECATED_KEYS, DeprecatedKey, migrate_with};
 use crate::domain::language;
 use crate::domain::rule::{OptionValue, target_version};
 use ward_analysis_api::domain::ir::AnalysisLanguage;
@@ -66,8 +67,14 @@ impl RuleConfigFile {
     /// Reads `text`, which is the file called `name`. Every shape problem is kept, not raised.
     #[must_use]
     pub fn parse(name: &str, text: &str) -> Self {
+        Self::parse_with(name, text, DEPRECATED_KEYS)
+    }
+
+    /// [`Self::parse`] with the given deprecated keys, which are moved to their replacements.
+    #[must_use]
+    pub fn parse_with(name: &str, text: &str, deprecated: &[DeprecatedKey]) -> Self {
         log::debug!("event=rule-config-read file={name}");
-        let toml: Table = match text.parse() {
+        let mut toml: Table = match text.parse() {
             Ok(table) => table,
             Err(error) => {
                 let detail = match crate::application::toml_error::parts(text, &error) {
@@ -77,6 +84,7 @@ impl RuleConfigFile {
                 return Self::unusable(name, &detail);
             }
         };
+        migrate_with(deprecated, DEFAULT_NAME, &mut toml);
         let mut problems = Problems::new(name, &[]);
         for key in toml.keys().filter(|key| !TOP_LEVEL.contains(&key.as_str())) {
             problems.add(
