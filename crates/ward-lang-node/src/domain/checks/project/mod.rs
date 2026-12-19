@@ -8,9 +8,14 @@ pub mod duplicates;
 pub mod env_vars;
 pub mod framework;
 pub mod members;
+pub mod ns_exports;
 pub mod peers;
+mod symbols;
+pub mod tagged_imports;
+pub mod tagged_uses;
 pub mod unlisted;
 pub mod unresolved;
+pub mod unresolved_names;
 pub mod unused_exports;
 pub mod unused_files;
 

@@ -66,3 +66,12 @@ ward:typescript/strict-boolean-expressions
 ward:typescript/use-disposables
 # A style choice between two valid ways to declare props, enforced one way; a project picks the way (#1234)
 ward:typescript/use-vue-consistent-define-props-declaration
+# the Qwik rules apply to one framework: a project that uses Qwik turns them on by naming them
+ward:typescript/use-qwik-loader-location
+ward:typescript/use-qwik-method-usage
+ward:typescript/use-qwik-valid-lexical-scope
+# no-experimental and no-developer-preview read the JSDoc tags of Angular's own APIs, which live in packages Ward does not read; they only see declarations of the project, so a project that tags its own code turns them on
+ward:typescript/no-experimental
+ward:typescript/no-developer-preview
+# a write after an await through an object or variable read before it is reported whatever the object is; the corpus shows most such writes go through a per-request object or restore a saved value, so the rule cannot tell a race from a sequential flow with the syntax alone
+ward:typescript/require-atomic-updates

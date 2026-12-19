@@ -43145,6 +43145,25 @@
         }
       }
     },
+    "ward:javascript/knip-ns-exports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/knip-optional-peer-dependencies": {
       "type": "object",
       "additionalProperties": false,
@@ -44758,6 +44777,25 @@
       }
     },
     "ward:javascript/no-delete-var": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/no-deprecated-imports": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -47098,6 +47136,25 @@
         }
       }
     },
+    "ward:javascript/no-private-imports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/no-process-env": {
       "type": "object",
       "additionalProperties": false,
@@ -48413,6 +48470,25 @@
       }
     },
     "ward:javascript/no-unreachable-super": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/no-unresolved-imports": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -50033,6 +50109,25 @@
         }
       }
     },
+    "ward:javascript/require-atomic-updates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/require-await": {
       "type": "object",
       "additionalProperties": false,
@@ -51277,6 +51372,25 @@
         }
       }
     },
+    "ward:javascript/use-exhaustive-dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/use-expect": {
       "type": "object",
       "additionalProperties": false,
@@ -51962,6 +52076,63 @@
       }
     },
     "ward:javascript/use-qwik-classlist": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/use-qwik-loader-location": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/use-qwik-method-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/use-qwik-valid-lexical-scope": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -113999,6 +114170,44 @@
         }
       }
     },
+    "ward:typescript/knip-ns-exports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/knip-ns-types": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/knip-optional-peer-dependencies": {
       "type": "object",
       "additionalProperties": false,
@@ -115839,6 +116048,63 @@
         }
       }
     },
+    "ward:typescript/no-deprecated": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-deprecated-imports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-developer-preview": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-distracting-elements": {
       "type": "object",
       "additionalProperties": false,
@@ -116575,6 +116841,25 @@
       }
     },
     "ward:typescript/no-excessive-nested-test-suites": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-experimental": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -118919,6 +119204,25 @@
         }
       }
     },
+    "ward:typescript/no-private-imports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-process-env": {
       "type": "object",
       "additionalProperties": false,
@@ -120299,6 +120603,25 @@
         }
       }
     },
+    "ward:typescript/no-unnecessary-qualifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-unnecessary-template-expression": {
       "type": "object",
       "additionalProperties": false,
@@ -120471,6 +120794,25 @@
       }
     },
     "ward:typescript/no-unreachable-super": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-unresolved-imports": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -122910,6 +123252,25 @@
         }
       }
     },
+    "ward:typescript/require-atomic-updates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/require-await": {
       "type": "object",
       "additionalProperties": false,
@@ -124602,6 +124963,25 @@
         }
       }
     },
+    "ward:typescript/use-exhaustive-dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/use-expect": {
       "type": "object",
       "additionalProperties": false,
@@ -125344,6 +125724,63 @@
       }
     },
     "ward:typescript/use-qwik-classlist": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/use-qwik-loader-location": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/use-qwik-method-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/use-qwik-valid-lexical-scope": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -128674,6 +129111,7 @@
               "javascript.knip-duplicates",
               "javascript.knip-exports",
               "javascript.knip-files",
+              "javascript.knip-ns-exports",
               "javascript.knip-optional-peer-dependencies",
               "javascript.knip-unlisted",
               "javascript.knip-unresolved",
@@ -128755,6 +129193,7 @@
               "javascript.no-default-export",
               "javascript.no-delete",
               "javascript.no-delete-var",
+              "javascript.no-deprecated-imports",
               "javascript.no-distracting-elements",
               "javascript.no-div-regex",
               "javascript.no-document-cookie",
@@ -128874,6 +129313,7 @@
               "javascript.no-playwright-wait-for-timeout",
               "javascript.no-plusplus",
               "javascript.no-positive-tabindex",
+              "javascript.no-private-imports",
               "javascript.no-process-env",
               "javascript.no-process-global",
               "javascript.no-promise-executor-return",
@@ -128942,6 +129382,7 @@
               "javascript.no-unreachable",
               "javascript.no-unreachable-loop",
               "javascript.no-unreachable-super",
+              "javascript.no-unresolved-imports",
               "javascript.no-unsafe-finally",
               "javascript.no-unsafe-iframe-sandbox",
               "javascript.no-unsafe-negation",
@@ -129021,6 +129462,7 @@
               "javascript.regex-injection",
               "javascript.regexp-singleline",
               "javascript.require-array-sort-compare",
+              "javascript.require-atomic-updates",
               "javascript.require-await",
               "javascript.require-empty-line-before-block-tag-group",
               "javascript.require-unicode-regexp",
@@ -129082,6 +129524,7 @@
               "javascript.use-dom-node-text-content",
               "javascript.use-dom-query-selector",
               "javascript.use-error-message",
+              "javascript.use-exhaustive-dependencies",
               "javascript.use-expect",
               "javascript.use-explicit-length-check",
               "javascript.use-exports-last",
@@ -129119,6 +129562,9 @@
               "javascript.use-numeric-separators",
               "javascript.use-playwright-valid-describe-callback",
               "javascript.use-qwik-classlist",
+              "javascript.use-qwik-loader-location",
+              "javascript.use-qwik-method-usage",
+              "javascript.use-qwik-valid-lexical-scope",
               "javascript.use-react-async-server-function",
               "javascript.use-react-function-component-definition",
               "javascript.use-react-function-components",
@@ -132274,6 +132720,8 @@
               "typescript.knip-exports",
               "typescript.knip-files",
               "typescript.knip-namespace-members",
+              "typescript.knip-ns-exports",
+              "typescript.knip-ns-types",
               "typescript.knip-optional-peer-dependencies",
               "typescript.knip-types",
               "typescript.knip-unlisted",
@@ -132366,6 +132814,9 @@
               "typescript.no-default-export",
               "typescript.no-delete",
               "typescript.no-delete-var",
+              "typescript.no-deprecated",
+              "typescript.no-deprecated-imports",
+              "typescript.no-developer-preview",
               "typescript.no-distracting-elements",
               "typescript.no-div-regex",
               "typescript.no-document-cookie",
@@ -132405,6 +132856,7 @@
               "typescript.no-ex-assign",
               "typescript.no-excessive-cognitive-complexity",
               "typescript.no-excessive-nested-test-suites",
+              "typescript.no-experimental",
               "typescript.no-explicit-any",
               "typescript.no-exported-imports",
               "typescript.no-exports-in-test",
@@ -132523,6 +132975,7 @@
               "typescript.no-playwright-wait-for-timeout",
               "typescript.no-plusplus",
               "typescript.no-positive-tabindex",
+              "typescript.no-private-imports",
               "typescript.no-process-env",
               "typescript.no-process-global",
               "typescript.no-promise-executor-return",
@@ -132593,6 +133046,7 @@
               "typescript.no-unnecessary-boolean-literal-compare",
               "typescript.no-unnecessary-condition",
               "typescript.no-unnecessary-parameter-property-assignment",
+              "typescript.no-unnecessary-qualifier",
               "typescript.no-unnecessary-template-expression",
               "typescript.no-unnecessary-type-arguments",
               "typescript.no-unnecessary-type-assertion",
@@ -132603,6 +133057,7 @@
               "typescript.no-unreachable",
               "typescript.no-unreachable-loop",
               "typescript.no-unreachable-super",
+              "typescript.no-unresolved-imports",
               "typescript.no-unsafe-argument",
               "typescript.no-unsafe-assignment",
               "typescript.no-unsafe-call",
@@ -132724,6 +133179,7 @@
               "typescript.related-getter-setter-pairs",
               "typescript.relative-url-prefix",
               "typescript.require-array-sort-compare",
+              "typescript.require-atomic-updates",
               "typescript.require-await",
               "typescript.require-empty-line-before-block-tag-group",
               "typescript.require-lifecycle-on-prototype",
@@ -132804,6 +133260,7 @@
               "typescript.use-dom-node-text-content",
               "typescript.use-dom-query-selector",
               "typescript.use-error-message",
+              "typescript.use-exhaustive-dependencies",
               "typescript.use-expect",
               "typescript.use-explicit-length-check",
               "typescript.use-exports-last",
@@ -132844,6 +133301,9 @@
               "typescript.use-pipe-transform-interface",
               "typescript.use-playwright-valid-describe-callback",
               "typescript.use-qwik-classlist",
+              "typescript.use-qwik-loader-location",
+              "typescript.use-qwik-method-usage",
+              "typescript.use-qwik-valid-lexical-scope",
               "typescript.use-react-async-server-function",
               "typescript.use-react-function-component-definition",
               "typescript.use-react-function-components",
@@ -135095,6 +135555,7 @@
               "javascript.knip-duplicates",
               "javascript.knip-exports",
               "javascript.knip-files",
+              "javascript.knip-ns-exports",
               "javascript.knip-optional-peer-dependencies",
               "javascript.knip-unlisted",
               "javascript.knip-unresolved",
@@ -135176,6 +135637,7 @@
               "javascript.no-default-export",
               "javascript.no-delete",
               "javascript.no-delete-var",
+              "javascript.no-deprecated-imports",
               "javascript.no-distracting-elements",
               "javascript.no-div-regex",
               "javascript.no-document-cookie",
@@ -135295,6 +135757,7 @@
               "javascript.no-playwright-wait-for-timeout",
               "javascript.no-plusplus",
               "javascript.no-positive-tabindex",
+              "javascript.no-private-imports",
               "javascript.no-process-env",
               "javascript.no-process-global",
               "javascript.no-promise-executor-return",
@@ -135363,6 +135826,7 @@
               "javascript.no-unreachable",
               "javascript.no-unreachable-loop",
               "javascript.no-unreachable-super",
+              "javascript.no-unresolved-imports",
               "javascript.no-unsafe-finally",
               "javascript.no-unsafe-iframe-sandbox",
               "javascript.no-unsafe-negation",
@@ -135442,6 +135906,7 @@
               "javascript.regex-injection",
               "javascript.regexp-singleline",
               "javascript.require-array-sort-compare",
+              "javascript.require-atomic-updates",
               "javascript.require-await",
               "javascript.require-empty-line-before-block-tag-group",
               "javascript.require-unicode-regexp",
@@ -135503,6 +135968,7 @@
               "javascript.use-dom-node-text-content",
               "javascript.use-dom-query-selector",
               "javascript.use-error-message",
+              "javascript.use-exhaustive-dependencies",
               "javascript.use-expect",
               "javascript.use-explicit-length-check",
               "javascript.use-exports-last",
@@ -135540,6 +136006,9 @@
               "javascript.use-numeric-separators",
               "javascript.use-playwright-valid-describe-callback",
               "javascript.use-qwik-classlist",
+              "javascript.use-qwik-loader-location",
+              "javascript.use-qwik-method-usage",
+              "javascript.use-qwik-valid-lexical-scope",
               "javascript.use-react-async-server-function",
               "javascript.use-react-function-component-definition",
               "javascript.use-react-function-components",
@@ -138695,6 +139164,8 @@
               "typescript.knip-exports",
               "typescript.knip-files",
               "typescript.knip-namespace-members",
+              "typescript.knip-ns-exports",
+              "typescript.knip-ns-types",
               "typescript.knip-optional-peer-dependencies",
               "typescript.knip-types",
               "typescript.knip-unlisted",
@@ -138787,6 +139258,9 @@
               "typescript.no-default-export",
               "typescript.no-delete",
               "typescript.no-delete-var",
+              "typescript.no-deprecated",
+              "typescript.no-deprecated-imports",
+              "typescript.no-developer-preview",
               "typescript.no-distracting-elements",
               "typescript.no-div-regex",
               "typescript.no-document-cookie",
@@ -138826,6 +139300,7 @@
               "typescript.no-ex-assign",
               "typescript.no-excessive-cognitive-complexity",
               "typescript.no-excessive-nested-test-suites",
+              "typescript.no-experimental",
               "typescript.no-explicit-any",
               "typescript.no-exported-imports",
               "typescript.no-exports-in-test",
@@ -138944,6 +139419,7 @@
               "typescript.no-playwright-wait-for-timeout",
               "typescript.no-plusplus",
               "typescript.no-positive-tabindex",
+              "typescript.no-private-imports",
               "typescript.no-process-env",
               "typescript.no-process-global",
               "typescript.no-promise-executor-return",
@@ -139014,6 +139490,7 @@
               "typescript.no-unnecessary-boolean-literal-compare",
               "typescript.no-unnecessary-condition",
               "typescript.no-unnecessary-parameter-property-assignment",
+              "typescript.no-unnecessary-qualifier",
               "typescript.no-unnecessary-template-expression",
               "typescript.no-unnecessary-type-arguments",
               "typescript.no-unnecessary-type-assertion",
@@ -139024,6 +139501,7 @@
               "typescript.no-unreachable",
               "typescript.no-unreachable-loop",
               "typescript.no-unreachable-super",
+              "typescript.no-unresolved-imports",
               "typescript.no-unsafe-argument",
               "typescript.no-unsafe-assignment",
               "typescript.no-unsafe-call",
@@ -139145,6 +139623,7 @@
               "typescript.related-getter-setter-pairs",
               "typescript.relative-url-prefix",
               "typescript.require-array-sort-compare",
+              "typescript.require-atomic-updates",
               "typescript.require-await",
               "typescript.require-empty-line-before-block-tag-group",
               "typescript.require-lifecycle-on-prototype",
@@ -139225,6 +139704,7 @@
               "typescript.use-dom-node-text-content",
               "typescript.use-dom-query-selector",
               "typescript.use-error-message",
+              "typescript.use-exhaustive-dependencies",
               "typescript.use-expect",
               "typescript.use-explicit-length-check",
               "typescript.use-exports-last",
@@ -139265,6 +139745,9 @@
               "typescript.use-pipe-transform-interface",
               "typescript.use-playwright-valid-describe-callback",
               "typescript.use-qwik-classlist",
+              "typescript.use-qwik-loader-location",
+              "typescript.use-qwik-method-usage",
+              "typescript.use-qwik-valid-lexical-scope",
               "typescript.use-react-async-server-function",
               "typescript.use-react-function-component-definition",
               "typescript.use-react-function-components",
@@ -145992,6 +146475,9 @@
             "knip-files": {
               "$ref": "#/$defs/ward:javascript~1knip-files"
             },
+            "knip-ns-exports": {
+              "$ref": "#/$defs/ward:javascript~1knip-ns-exports"
+            },
             "knip-optional-peer-dependencies": {
               "$ref": "#/$defs/ward:javascript~1knip-optional-peer-dependencies"
             },
@@ -146234,6 +146720,9 @@
             },
             "no-delete-var": {
               "$ref": "#/$defs/ward:javascript~1no-delete-var"
+            },
+            "no-deprecated-imports": {
+              "$ref": "#/$defs/ward:javascript~1no-deprecated-imports"
             },
             "no-distracting-elements": {
               "$ref": "#/$defs/ward:javascript~1no-distracting-elements"
@@ -146592,6 +147081,9 @@
             "no-positive-tabindex": {
               "$ref": "#/$defs/ward:javascript~1no-positive-tabindex"
             },
+            "no-private-imports": {
+              "$ref": "#/$defs/ward:javascript~1no-private-imports"
+            },
             "no-process-env": {
               "$ref": "#/$defs/ward:javascript~1no-process-env"
             },
@@ -146795,6 +147287,9 @@
             },
             "no-unreachable-super": {
               "$ref": "#/$defs/ward:javascript~1no-unreachable-super"
+            },
+            "no-unresolved-imports": {
+              "$ref": "#/$defs/ward:javascript~1no-unresolved-imports"
             },
             "no-unsafe-finally": {
               "$ref": "#/$defs/ward:javascript~1no-unsafe-finally"
@@ -147033,6 +147528,9 @@
             "require-array-sort-compare": {
               "$ref": "#/$defs/ward:javascript~1require-array-sort-compare"
             },
+            "require-atomic-updates": {
+              "$ref": "#/$defs/ward:javascript~1require-atomic-updates"
+            },
             "require-await": {
               "$ref": "#/$defs/ward:javascript~1require-await"
             },
@@ -147216,6 +147714,9 @@
             "use-error-message": {
               "$ref": "#/$defs/ward:javascript~1use-error-message"
             },
+            "use-exhaustive-dependencies": {
+              "$ref": "#/$defs/ward:javascript~1use-exhaustive-dependencies"
+            },
             "use-expect": {
               "$ref": "#/$defs/ward:javascript~1use-expect"
             },
@@ -147326,6 +147827,15 @@
             },
             "use-qwik-classlist": {
               "$ref": "#/$defs/ward:javascript~1use-qwik-classlist"
+            },
+            "use-qwik-loader-location": {
+              "$ref": "#/$defs/ward:javascript~1use-qwik-loader-location"
+            },
+            "use-qwik-method-usage": {
+              "$ref": "#/$defs/ward:javascript~1use-qwik-method-usage"
+            },
+            "use-qwik-valid-lexical-scope": {
+              "$ref": "#/$defs/ward:javascript~1use-qwik-valid-lexical-scope"
             },
             "use-react-async-server-function": {
               "$ref": "#/$defs/ward:javascript~1use-react-async-server-function"
@@ -156834,6 +157344,12 @@
             "knip-namespace-members": {
               "$ref": "#/$defs/ward:typescript~1knip-namespace-members"
             },
+            "knip-ns-exports": {
+              "$ref": "#/$defs/ward:typescript~1knip-ns-exports"
+            },
+            "knip-ns-types": {
+              "$ref": "#/$defs/ward:typescript~1knip-ns-types"
+            },
             "knip-optional-peer-dependencies": {
               "$ref": "#/$defs/ward:typescript~1knip-optional-peer-dependencies"
             },
@@ -157110,6 +157626,15 @@
             "no-delete-var": {
               "$ref": "#/$defs/ward:typescript~1no-delete-var"
             },
+            "no-deprecated": {
+              "$ref": "#/$defs/ward:typescript~1no-deprecated"
+            },
+            "no-deprecated-imports": {
+              "$ref": "#/$defs/ward:typescript~1no-deprecated-imports"
+            },
+            "no-developer-preview": {
+              "$ref": "#/$defs/ward:typescript~1no-developer-preview"
+            },
             "no-distracting-elements": {
               "$ref": "#/$defs/ward:typescript~1no-distracting-elements"
             },
@@ -157226,6 +157751,9 @@
             },
             "no-excessive-nested-test-suites": {
               "$ref": "#/$defs/ward:typescript~1no-excessive-nested-test-suites"
+            },
+            "no-experimental": {
+              "$ref": "#/$defs/ward:typescript~1no-experimental"
             },
             "no-explicit-any": {
               "$ref": "#/$defs/ward:typescript~1no-explicit-any"
@@ -157581,6 +158109,9 @@
             "no-positive-tabindex": {
               "$ref": "#/$defs/ward:typescript~1no-positive-tabindex"
             },
+            "no-private-imports": {
+              "$ref": "#/$defs/ward:typescript~1no-private-imports"
+            },
             "no-process-env": {
               "$ref": "#/$defs/ward:typescript~1no-process-env"
             },
@@ -157791,6 +158322,9 @@
             "no-unnecessary-parameter-property-assignment": {
               "$ref": "#/$defs/ward:typescript~1no-unnecessary-parameter-property-assignment"
             },
+            "no-unnecessary-qualifier": {
+              "$ref": "#/$defs/ward:typescript~1no-unnecessary-qualifier"
+            },
             "no-unnecessary-template-expression": {
               "$ref": "#/$defs/ward:typescript~1no-unnecessary-template-expression"
             },
@@ -157820,6 +158354,9 @@
             },
             "no-unreachable-super": {
               "$ref": "#/$defs/ward:typescript~1no-unreachable-super"
+            },
+            "no-unresolved-imports": {
+              "$ref": "#/$defs/ward:typescript~1no-unresolved-imports"
             },
             "no-unsafe-argument": {
               "$ref": "#/$defs/ward:typescript~1no-unsafe-argument"
@@ -158184,6 +158721,9 @@
             "require-array-sort-compare": {
               "$ref": "#/$defs/ward:typescript~1require-array-sort-compare"
             },
+            "require-atomic-updates": {
+              "$ref": "#/$defs/ward:typescript~1require-atomic-updates"
+            },
             "require-await": {
               "$ref": "#/$defs/ward:typescript~1require-await"
             },
@@ -158424,6 +158964,9 @@
             "use-error-message": {
               "$ref": "#/$defs/ward:typescript~1use-error-message"
             },
+            "use-exhaustive-dependencies": {
+              "$ref": "#/$defs/ward:typescript~1use-exhaustive-dependencies"
+            },
             "use-expect": {
               "$ref": "#/$defs/ward:typescript~1use-expect"
             },
@@ -158543,6 +159086,15 @@
             },
             "use-qwik-classlist": {
               "$ref": "#/$defs/ward:typescript~1use-qwik-classlist"
+            },
+            "use-qwik-loader-location": {
+              "$ref": "#/$defs/ward:typescript~1use-qwik-loader-location"
+            },
+            "use-qwik-method-usage": {
+              "$ref": "#/$defs/ward:typescript~1use-qwik-method-usage"
+            },
+            "use-qwik-valid-lexical-scope": {
+              "$ref": "#/$defs/ward:typescript~1use-qwik-valid-lexical-scope"
             },
             "use-react-async-server-function": {
               "$ref": "#/$defs/ward:typescript~1use-react-async-server-function"

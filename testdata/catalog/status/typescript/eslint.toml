@@ -154,7 +154,7 @@ prefer-spread = "implemented"
 prefer-template = "implemented"
 preserve-caught-error = "implemented"
 radix = "implemented"
-require-atomic-updates = { status = "planned", issue = "#1231" }
+require-atomic-updates = "implemented"
 require-await = "implemented"
 require-unicode-regexp = "implemented"
 require-yield = "implemented"

@@ -12,6 +12,7 @@ mod restricted;
 mod scoped;
 mod statements;
 mod style;
+mod symbols;
 mod typescript_members;
 mod vue;
 pub mod taint;
@@ -41,6 +42,7 @@ impl CheckProvider for NodeCheckProvider {
         all.extend(literals::checks());
         all.extend(scoped::checks());
         all.extend(style::checks());
+        all.extend(symbols::checks());
         all.extend(layout::checks());
         all.extend(typescript_members::checks());
         all.extend(vue::checks());

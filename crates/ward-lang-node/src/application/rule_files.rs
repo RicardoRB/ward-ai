@@ -73,6 +73,7 @@ pub const NODE_RULE_FILES: &[(&str, &str)] = &[
     ("rules/node/style-typescript.toml", include_str!("../../resources/rules/node/style-typescript.toml")),
     ("rules/node/suggestion-shapes.toml", include_str!("../../resources/rules/node/suggestion-shapes.toml")),
     ("rules/node/suggestion.toml", include_str!("../../resources/rules/node/suggestion.toml")),
+    ("rules/node/symbols.toml", include_str!("../../resources/rules/node/symbols.toml")),
     ("rules/node/test-hook-shapes.toml", include_str!("../../resources/rules/node/test-hook-shapes.toml")),
     ("rules/node/test-suites.toml", include_str!("../../resources/rules/node/test-suites.toml")),
     ("rules/node/test-title-shapes.toml", include_str!("../../resources/rules/node/test-title-shapes.toml")),
