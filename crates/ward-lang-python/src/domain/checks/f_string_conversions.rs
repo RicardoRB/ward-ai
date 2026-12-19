@@ -92,3 +92,31 @@ pub fn explicit_f_string_type_conversion(root: &SyntaxNode, _unit: &SourceUnit) 
         .map(|leaf| Hit::at(leaf.span))
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::fields;
+
+    fn of(token: &str) -> Vec<(String, bool)> {
+        fields(&token.chars().collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn a_conversion_or_a_format_spec_ends_the_expression_of_a_field() {
+        assert_eq!(of("f\"{x!r}\""), [("x".to_owned(), true)]);
+        assert_eq!(of("f\"{x:>10}\""), [("x".to_owned(), false)]);
+        assert_eq!(of("f\"{x!r:{w}}\""), [("x".to_owned(), true)]);
+    }
+
+    #[test]
+    fn a_colon_inside_brackets_and_a_not_equal_operator_stay_in_the_expression() {
+        assert_eq!(of("f\"{a[1:2]}\""), [("a[1:2]".to_owned(), false)]);
+        assert_eq!(of("f\"{x != y}\""), [("x != y".to_owned(), false)]);
+        assert_eq!(of("f\"{x!=y!s}\""), [("x!=y".to_owned(), true)]);
+    }
+
+    #[test]
+    fn doubled_braces_are_text_and_every_field_is_read() {
+        assert_eq!(of("f\"{{a}} {b} {c!a}\""), [("b".to_owned(), false), ("c".to_owned(), true)]);
+    }
+}
