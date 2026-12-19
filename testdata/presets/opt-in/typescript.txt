@@ -64,3 +64,5 @@ ward:typescript/prefer-readonly-parameter-types
 ward:typescript/promise-function-async
 ward:typescript/strict-boolean-expressions
 ward:typescript/use-disposables
+# A style choice between two valid ways to declare props, enforced one way; a project picks the way (#1234)
+ward:typescript/use-vue-consistent-define-props-declaration

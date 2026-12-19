@@ -1,4 +1,4 @@
-Lists of 228 third-party dependencies.
+Lists of 229 third-party dependencies.
 
 (MIT OR Apache-2.0) AND Unicode-3.0
     unicode-ident:1.0.27 [cargo]
@@ -78,6 +78,7 @@ MIT
     tracing-subscriber:0.3.24 [cargo]
     tracing:0.1.45 [cargo]
     tree-sitter-c-sharp:0.24.0 [cargo]
+    tree-sitter-html:0.23.2 [cargo]
     tree-sitter-java:0.23.5 [cargo]
     tree-sitter-javascript:0.25.0 [cargo]
     tree-sitter-language:0.1.9 [cargo]

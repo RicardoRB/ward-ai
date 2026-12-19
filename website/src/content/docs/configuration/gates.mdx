@@ -85,6 +85,22 @@ other syntax error. That includes `hook` declarations, Flow `enum`s, conditional
 a `this` parameter, and a file that uses Flow syntax without the `@flow` pragma. `ward format` does
 not read Flow either: it refuses such a file (`input has a syntax error`) and leaves it unchanged.
 
+### Vue single-file components
+
+The `ward` gate also reads a `.vue` file. It takes the code of its `<script>` blocks, as TypeScript
+when a block says `lang="ts"` or `lang="tsx"` and as JavaScript otherwise, and blanks everything
+else: the template and the styles are not analysed. Ward keeps every line and column, so a finding
+points at the same place in the original file. A component without a `<script>` block is left out.
+The TypeScript and JavaScript rules run on that code, and the Vue rules that read the options of a
+component (`no-vue-duplicate-keys`, `no-vue-reserved-keys`) or its compiler macros
+(`use-vue-define-macros-order`, `no-vue-setup-props-reactivity-loss`,
+`use-vue-consistent-define-props-declaration`) run on `.vue` files only. In a component that has a
+plain `<script>` block with a default export beside its `<script setup>`, the macro order is not
+checked, since the two blocks are read as one text. The template can read every name the script
+declares at the top level, so Ward treats those names as used: an unused import or variable of a
+component is not reported. `use-filenaming-convention` skips `.vue` files, as the Vue style guide
+allows PascalCase or kebab-case component file names.
+
 ## Choosing gates
 
 `ward init` offers every gate but selects none unless you choose a preset.

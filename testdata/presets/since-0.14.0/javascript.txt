@@ -380,9 +380,13 @@ ward:javascript/no-void-elements-with-children
 ward:javascript/no-vue-arrow-func-in-watch
 ward:javascript/no-vue-data-object-declaration
 ward:javascript/no-vue-deprecated-scoped-slots
+ward:javascript/no-vue-duplicate-keys
 ward:javascript/no-vue-import-compiler-macros
 ward:javascript/no-vue-options-api
+ward:javascript/no-vue-ref-as-operand
+ward:javascript/no-vue-reserved-keys
 ward:javascript/no-vue-reserved-props
+ward:javascript/no-vue-setup-props-reactivity-loss
 ward:javascript/no-with
 ward:javascript/no-xor-as-exponentiation
 ward:javascript/non-empty-atclause-description
@@ -535,6 +539,7 @@ ward:javascript/use-valid-aria-values
 ward:javascript/use-valid-autocomplete
 ward:javascript/use-valid-lang
 ward:javascript/use-valid-test-title
+ward:javascript/use-vue-define-macros-order
 ward:javascript/use-vue-multi-word-component-names
 ward:javascript/use-vue-next-tick-promise
 ward:javascript/use-while

@@ -139,8 +139,8 @@ no-tailwind-raw-colors = "implemented"
 no-then-property = "implemented"
 no-this-in-static = "implemented"
 no-this-outside-of-class = "implemented"
-no-undeclared-classes = { status = "planned", issue = "#1234" }
-no-undeclared-custom-properties = { status = "planned", issue = "#1234" }
+no-undeclared-classes = { status = "planned", issue = "#1296" }
+no-undeclared-custom-properties = { status = "planned", issue = "#1296" }
 no-undeclared-env-vars = "implemented"
 no-unknown-attribute = "implemented"
 no-unreachable-super = "implemented"
@@ -162,13 +162,13 @@ no-void-type-return = "not-applicable"
 no-vue-arrow-func-in-watch = "implemented"
 no-vue-data-object-declaration = "implemented"
 no-vue-deprecated-scoped-slots = "implemented"
-no-vue-duplicate-keys = { status = "planned", issue = "#1234" }
+no-vue-duplicate-keys = "implemented"
 no-vue-import-compiler-macros = "implemented"
 no-vue-options-api = "implemented"
-no-vue-ref-as-operand = { status = "planned", issue = "#1234" }
-no-vue-reserved-keys = { status = "planned", issue = "#1234" }
+no-vue-ref-as-operand = "implemented"
+no-vue-reserved-keys = "implemented"
 no-vue-reserved-props = "implemented"
-no-vue-setup-props-reactivity-loss = { status = "planned", issue = "#1234" }
+no-vue-setup-props-reactivity-loss = "implemented"
 no-xor-as-exponentiation = "implemented"
 use-alt-text = "implemented"
 use-anchor-content = "implemented"
@@ -263,8 +263,8 @@ use-valid-for-direction = "implemented"
 use-valid-lang = "implemented"
 use-valid-test-title = "implemented"
 use-vue-base-import = "implemented"
-use-vue-consistent-define-props-declaration = { status = "planned", issue = "#1234" }
-use-vue-define-macros-order = { status = "planned", issue = "#1234" }
+use-vue-consistent-define-props-declaration = "not-applicable"
+use-vue-define-macros-order = "implemented"
 use-vue-multi-word-component-names = "implemented"
 use-vue-next-tick-promise = "implemented"
 use-while = "implemented"

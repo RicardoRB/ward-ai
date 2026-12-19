@@ -1447,8 +1447,7 @@ biome = ["useVueBaseImport"]
 
 [[rule]]
 name = "use-vue-consistent-define-props-declaration"
-presets = ["strict"]
-category = "experimental"
+not-applicable = { javascript = "a type-based props declaration needs TypeScript type arguments, which JavaScript does not have" }
 biome = ["useVueConsistentDefinePropsDeclaration"]
 
 [[rule]]

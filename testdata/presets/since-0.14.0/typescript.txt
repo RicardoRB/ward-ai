@@ -475,9 +475,13 @@ ward:typescript/no-void-type-return
 ward:typescript/no-vue-arrow-func-in-watch
 ward:typescript/no-vue-data-object-declaration
 ward:typescript/no-vue-deprecated-scoped-slots
+ward:typescript/no-vue-duplicate-keys
 ward:typescript/no-vue-import-compiler-macros
 ward:typescript/no-vue-options-api
+ward:typescript/no-vue-ref-as-operand
+ward:typescript/no-vue-reserved-keys
 ward:typescript/no-vue-reserved-props
+ward:typescript/no-vue-setup-props-reactivity-loss
 ward:typescript/no-with
 ward:typescript/no-xor-as-exponentiation
 ward:typescript/non-empty-atclause-description
@@ -673,6 +677,7 @@ ward:typescript/use-valid-aria-values
 ward:typescript/use-valid-autocomplete
 ward:typescript/use-valid-lang
 ward:typescript/use-valid-test-title
+ward:typescript/use-vue-define-macros-order
 ward:typescript/use-vue-multi-word-component-names
 ward:typescript/use-vue-next-tick-promise
 ward:typescript/use-while

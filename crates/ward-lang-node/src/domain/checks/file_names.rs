@@ -80,7 +80,8 @@ fn follows(file: &str, source: &str) -> bool {
 /// A source file whose name breaks the convention, reported at the start of the file.
 #[must_use]
 pub fn filenaming_convention(_root: &SyntaxNode, unit: &SourceUnit) -> Vec<Span> {
-    if follows(file_name(unit.path()), unit.text()) {
+    // A Vue component is named as the component it defines, in PascalCase by the style guide.
+    if unit.path().to_ascii_lowercase().ends_with(".vue") || follows(file_name(unit.path()), unit.text()) {
         return Vec::new();
     }
     Span::new(1, 1, 1, 1, 0, 0).ok().into_iter().collect()
