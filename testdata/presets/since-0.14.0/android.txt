@@ -1,0 +1,15 @@
+# The rules that were in a preset when 0.14.0 added `preset-version`; their `preset-since` is 0.14.0 and the rule row names none.
+# A rule that enters a preset later names its release in `preset-since` and is not listed here. Checked by preset_contract.rs.
+ward:android/allow-backup
+ward:android/cleartext-transport
+ward:android/cleartext-url
+ward:android/debuggable-application
+ward:android/exported-content-provider
+ward:android/exported-receiver
+ward:android/exported-service
+ward:android/hard-coded-credential
+ward:android/hard-coded-password
+ward:android/hard-coded-secret
+ward:android/hardcoded-text
+ward:android/missing-content-description
+ward:android/unused-resources

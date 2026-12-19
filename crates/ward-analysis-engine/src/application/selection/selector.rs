@@ -4,7 +4,7 @@ use super::RuleConflict;
 use super::config_file::Select;
 use super::problems::{Problems, list};
 use crate::domain::language;
-use crate::domain::rule::{RuleCapability, RuleDefinition, RulePreset};
+use crate::domain::rule::{PresetVersion, RuleCapability, RuleDefinition, RulePreset};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 
@@ -21,11 +21,12 @@ pub(super) fn selected<'a>(
     problems: &mut Problems,
 ) -> Vec<&'a RuleDefinition> {
     let preset = preset(select, problems);
+    let pin = preset_version(select, problems);
     let languages = languages(select, problems);
     let categories = categories(select, catalog, problems);
     let mut chosen: Vec<&RuleDefinition> = catalog
         .iter()
-        .filter(|rule| keeps(rule, preset, &languages, &categories))
+        .filter(|rule| keeps(rule, preset, pin, &languages, &categories))
         .collect();
     for rule in known("include", &select.include, catalog, problems) {
         if !chosen.iter().any(|c| c.id() == rule.id()) {
@@ -42,11 +43,13 @@ pub(super) fn selected<'a>(
 fn keeps(
     rule: &RuleDefinition,
     preset: RulePreset,
+    pin: Option<PresetVersion>,
     languages: &BTreeSet<AnalysisLanguage>,
     categories: &BTreeSet<String>,
 ) -> bool {
     rule.capability() == RuleCapability::Text
         || (preset.selects(rule)
+            && pin.is_none_or(|version| rule.preset_since() <= version)
             && (languages.is_empty() || languages.iter().any(|l| rule.covers(*l)))
             && (categories.is_empty() || categories.contains(rule.category())))
 }
@@ -78,6 +81,26 @@ fn preset(select: &Select, problems: &mut Problems) -> RulePreset {
         );
         RulePreset::None
     })
+}
+
+/// The release `preset-version` pins the preset to; a value that is no version of a release that
+/// supports the key, or of one later than this binary, is a problem.
+fn preset_version(select: &Select, problems: &mut Problems) -> Option<PresetVersion> {
+    let text = select.preset_version.as_deref()?;
+    let (first, current) = (PresetVersion::FIRST, PresetVersion::current());
+    match PresetVersion::parse(text).filter(|version| (first..=current).contains(version)) {
+        Some(version) => {
+            log::debug!("event=preset-pinned version={version}");
+            Some(version)
+        }
+        None => {
+            let detail = format!(
+                "expected a Ward version from {first} to {current} written major.minor.patch, got \"{text}\""
+            );
+            problems.add(SELECT, "preset-version", &detail);
+            None
+        }
+    }
 }
 
 fn languages(select: &Select, problems: &mut Problems) -> BTreeSet<AnalysisLanguage> {

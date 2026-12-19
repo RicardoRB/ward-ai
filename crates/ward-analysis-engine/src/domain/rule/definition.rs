@@ -1,5 +1,5 @@
 //! One rule as the rule files declare it.
-use super::{RuleCapability, RuleOption, RulePreset};
+use super::{PresetVersion, RuleCapability, RuleOption, RulePreset};
 use crate::domain::language;
 use std::collections::BTreeSet;
 use std::fmt;
@@ -44,6 +44,7 @@ pub struct RuleDefinition {
     options: Vec<RuleOption>,
     min_target_version: u32,
     max_target_version: u32,
+    preset_since: Option<PresetVersion>,
 }
 
 fn prefix_of(languages: &BTreeSet<AnalysisLanguage>, text: bool) -> &'static str {
@@ -112,6 +113,7 @@ impl RuleDefinition {
             options: Vec::new(),
             min_target_version: 0,
             max_target_version: 0,
+            preset_since: None,
         })
     }
 
@@ -127,6 +129,26 @@ impl RuleDefinition {
         self.presets = presets.into_iter().collect();
         self.options = options.into_iter().collect();
         self
+    }
+
+    /// The same rule that entered its presets in `version`; none for a rule that entered them in
+    /// [`PresetVersion::FIRST`].
+    #[must_use]
+    pub const fn with_preset_since(mut self, version: Option<PresetVersion>) -> Self {
+        self.preset_since = version;
+        self
+    }
+
+    /// The release in which the rule entered its presets.
+    #[must_use]
+    pub fn preset_since(&self) -> PresetVersion {
+        self.preset_since.unwrap_or(PresetVersion::FIRST)
+    }
+
+    /// The `preset-since` the rule row records, none when it has no such key.
+    #[must_use]
+    pub const fn recorded_preset_since(&self) -> Option<PresetVersion> {
+        self.preset_since
     }
 
     /// The same rule that reports only in code whose target language version (see

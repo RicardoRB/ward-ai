@@ -66,6 +66,7 @@ fn select(definitions: &[RuleDefinition]) -> Value {
         "additionalProperties": false,
         "properties": {
             "preset": {"type": "string", "enum": presets},
+            "preset-version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$", "description": "The Ward release whose preset rules are kept, from 0.14.0 to the running release; rules that entered the preset later are not selected."},
             "languages": string_array(json!({"type": "string", "enum": languages})),
             "categories": string_array(json!({"type": "string", "enum": categories})),
             "include": string_array(enumeration(ids.clone())),

@@ -5,6 +5,7 @@ use crate::domain::command_type;
 use crate::domain::gate_definitions::{phase, Phase};
 use crate::domain::init::{marker, GateOption, Preset, WardArchitecture};
 use crate::domain::project::{BuildTool, Language, Project, Toolchain};
+use ward_analysis_engine::domain::rule::PresetVersion;
 use ward_native_gates::domain::build_policy::BuildRule;
 
 pub const WARD_FORMAT: &str = "ward-format";
@@ -182,7 +183,7 @@ pub fn ward_rules(preset: Option<Preset>, project: &Project, build_policy: bool)
     let hidden_field = if chosen == Preset::Strict && ids.contains(&"java") { "\n[rules.java.hidden-field]\nignore-constructor-parameter = true\nignore-setter = true\n" } else { "" };
     let jvm = ids.contains(&"java") || ids.contains(&"kotlin");
     let include = if build_policy && Preset::strict_gates(Some(chosen)) { build_rules(project.build_tool == BuildTool::Maven && jvm) } else { String::new() };
-    format!("{}version = 1\n\n[select]\npreset = \"{}\"\nlanguages = [{}]\n{include}{hidden_field}", marker(preset), chosen.id(), languages.join(", "))
+    format!("{}version = 1\n\n[select]\npreset = \"{}\"\npreset-version = \"{}\"\nlanguages = [{}]\n{include}{hidden_field}", marker(preset), chosen.id(), PresetVersion::current(), languages.join(", "))
 }
 
 /// The build rules a strict preset includes; only Maven reports the versions requested before
@@ -237,7 +238,7 @@ mod tests {
         assert!(text.contains("[checks.ward-format.paths]\nmatch = [\"**/*.py\"]\nfull = [\".editorconfig\"]\n"));
         assert!(text.ends_with("[checks.ward.cycles]\nroots = [\"x\"]\n"));
         assert!(editorconfig(&[Language::Python, Language::Java]).ends_with("[*.java]\nindent_size = 4\n\n[*.java]\nward_continuation_indent_size = 8\n\n[*.py]\nindent_size = 4\nward_max_blank_lines = 2\n"));
-        assert_eq!(ward_rules(None, &project, true), "# managed-by: ward\nversion = 1\n\n[select]\npreset = \"standard\"\nlanguages = [\"python\"]\n");
+        assert_eq!(ward_rules(None, &project, true), format!("# managed-by: ward\nversion = 1\n\n[select]\npreset = \"standard\"\npreset-version = \"{}\"\nlanguages = [\"python\"]\n", PresetVersion::current()));
         assert!(!ward_rules(Some(Preset::Strict), &project, false).contains("hidden-field"));
         let maven = Project { languages: vec![Language::Java], ..Project::new(PathBuf::from("/p"), Language::Java, BuildTool::Maven, Framework::None) };
         assert!(ward_rules(Some(Preset::Strict), &maven, false).ends_with("ignore-setter = true\n"));
