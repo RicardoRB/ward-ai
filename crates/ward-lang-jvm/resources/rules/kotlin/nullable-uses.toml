@@ -97,3 +97,27 @@ body = '''
 check = "kotlin-raw-string-indentation"
 message = "the indentation of this raw string contradicts itself; indent its lines the same way and keep the closing quotes no further right than the text"
 '''
+
+[[rules]]
+id = "ward:kotlin/can-be-non-nullable"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-can-be-non-nullable"
+message = "the function fails when {value} is null, so declare it non-nullable and let the compiler refuse a null"
+'''
+
+[[rules]]
+id = "ward:kotlin/deprecation"
+language = "kotlin"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "kotlin-deprecation"
+message = "this call reaches a deprecated declaration; use its replacement"
+'''

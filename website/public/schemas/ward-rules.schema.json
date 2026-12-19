@@ -53070,6 +53070,25 @@
         }
       }
     },
+    "ward:kotlin/can-be-non-nullable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/cascading-call-wrapping": {
       "type": "object",
       "additionalProperties": false,
@@ -53855,6 +53874,25 @@
       }
     },
     "ward:kotlin/deprecated-block-tag": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/deprecation": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -128864,6 +128902,7 @@
               "kotlin.boolean-expression-complexity",
               "kotlin.boolean-property-naming",
               "kotlin.braces-on-when-statements",
+              "kotlin.can-be-non-nullable",
               "kotlin.cascading-call-wrapping",
               "kotlin.cast-nullable-to-non-nullable-type",
               "kotlin.cast-to-nullable-type",
@@ -128903,6 +128942,7 @@
               "kotlin.data-class-contains-functions",
               "kotlin.data-class-should-be-immutable",
               "kotlin.deprecated-block-tag",
+              "kotlin.deprecation",
               "kotlin.destructuring-declaration-with-too-many-entries",
               "kotlin.dont-downcast-collection-types",
               "kotlin.double-mutability-for-collection",
@@ -135269,6 +135309,7 @@
               "kotlin.boolean-expression-complexity",
               "kotlin.boolean-property-naming",
               "kotlin.braces-on-when-statements",
+              "kotlin.can-be-non-nullable",
               "kotlin.cascading-call-wrapping",
               "kotlin.cast-nullable-to-non-nullable-type",
               "kotlin.cast-to-nullable-type",
@@ -135308,6 +135349,7 @@
               "kotlin.data-class-contains-functions",
               "kotlin.data-class-should-be-immutable",
               "kotlin.deprecated-block-tag",
+              "kotlin.deprecation",
               "kotlin.destructuring-declaration-with-too-many-entries",
               "kotlin.dont-downcast-collection-types",
               "kotlin.double-mutability-for-collection",
@@ -147158,6 +147200,9 @@
             "braces-on-when-statements": {
               "$ref": "#/$defs/ward:kotlin~1braces-on-when-statements"
             },
+            "can-be-non-nullable": {
+              "$ref": "#/$defs/ward:kotlin~1can-be-non-nullable"
+            },
             "cascading-call-wrapping": {
               "$ref": "#/$defs/ward:kotlin~1cascading-call-wrapping"
             },
@@ -147274,6 +147319,9 @@
             },
             "deprecated-block-tag": {
               "$ref": "#/$defs/ward:kotlin~1deprecated-block-tag"
+            },
+            "deprecation": {
+              "$ref": "#/$defs/ward:kotlin~1deprecation"
             },
             "destructuring-declaration-with-too-many-entries": {
               "$ref": "#/$defs/ward:kotlin~1destructuring-declaration-with-too-many-entries"
