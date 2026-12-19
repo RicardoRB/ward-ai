@@ -44,18 +44,17 @@ impl NamespaceExportCheck {
     }
 
     /// The members the project reads from `target`, or none when it reads it in a way that names no
-    /// member or never through a namespace import.
-    fn members_read(project: &Project<'_>, target: &str) -> Option<BTreeSet<String>> {
+    /// member or never through a namespace import. `readers` holds what each file that names
+    /// `target` writes of it.
+    fn members_read(project: &Project<'_>, target: &str, readers: &Readers<'_>) -> Option<BTreeSet<String>> {
         let mut members = BTreeSet::new();
         let mut namespaced = false;
-        for (from, tree) in project.trees.iter().filter(|(from, _)| *from != target) {
-            let writes = scan(tree).specifiers.iter().filter(|s| project.target(from, &s.specifier) == Some(target)).count();
-            let imports: Vec<ImportedName> =
-                imported_names(tree).into_iter().filter(|i| project.target(from, &i.specifier) == Some(target)).collect();
-            if writes != imports.len() {
+        for (from, read) in readers.get(target).into_iter().flatten().filter(|(from, _)| **from != target) {
+            if read.writes != read.imports.len() {
                 return None;
             }
-            for import in imports {
+            let tree = &project.trees[*from];
+            for import in &read.imports {
                 if import.member == NAMESPACE {
                     let usage = member_usage(tree, &import.local);
                     if usage.escaped {
@@ -64,15 +63,15 @@ impl NamespaceExportCheck {
                     namespaced = true;
                     members.extend(usage.members);
                 } else {
-                    members.insert(import.member);
+                    members.insert(import.member.clone());
                 }
             }
         }
         namespaced.then_some(members)
     }
 
-    fn unused_in(&self, path: &str, project: &Project<'_>) -> Vec<ProjectMatch> {
-        let Some(read) = Self::members_read(project, path) else { return Vec::new() };
+    fn unused_in(&self, path: &str, project: &Project<'_>, readers: &Readers<'_>) -> Vec<ProjectMatch> {
+        let Some(read) = Self::members_read(project, path, readers) else { return Vec::new() };
         let tree = &project.trees[path];
         let facts = scan(tree);
         let names = identifier_counts(tree);
@@ -97,8 +96,38 @@ impl ProjectCheck for NamespaceExportCheck {
         let project = Project::new(trees, files);
         let paths: BTreeSet<String> = trees.keys().cloned().collect();
         let public = public_files(trees, &crate::domain::dependency::ModuleResolver::of_project(paths.clone(), files), entry_paths(files, &paths));
-        trees.keys().filter(|path| !public.contains(*path)).flat_map(|path| self.unused_in(path, &project)).collect()
+        let readers = readers_of(&project);
+        trees.keys().filter(|path| !public.contains(*path)).flat_map(|path| self.unused_in(path, &project, &readers)).collect()
     }
+}
+
+/// What one file writes of another: how many specifiers resolve to it and the named imports that do.
+#[derive(Default)]
+struct Written {
+    writes: usize,
+    imports: Vec<ImportedName>,
+}
+
+/// For each project file, the files that write something that resolves to it, each with what it writes.
+type Readers<'t> = BTreeMap<&'t str, BTreeMap<&'t str, Written>>;
+
+/// The readers of every file, found once for the project: each file is scanned and its imports are
+/// resolved once, not once for each file that it might read.
+fn readers_of<'t>(project: &Project<'t>) -> Readers<'t> {
+    let mut readers: Readers<'t> = BTreeMap::new();
+    for (from, tree) in project.trees {
+        for specifier in scan(tree).specifiers {
+            if let Some(target) = project.target(from, &specifier.specifier) {
+                readers.entry(target).or_default().entry(from.as_str()).or_default().writes += 1;
+            }
+        }
+        for import in imported_names(tree) {
+            if let Some(target) = project.target(from, &import.specifier) {
+                readers.entry(target).or_default().entry(from.as_str()).or_default().imports.push(import);
+            }
+        }
+    }
+    readers
 }
 
 fn is_type(keyword: Option<&str>) -> bool {

@@ -20,7 +20,7 @@
 use super::guarded_calls::checked_parameters;
 use super::local::LocalMethod;
 use super::member_lookups::reads_whole_bodies;
-use super::shared::SiteIndex;
+use super::shared::{SiteIndex, SiteNames};
 use super::spans::{has_sink, has_source};
 use super::spec::TaintSpec;
 use super::summary::ProjectSummaries;

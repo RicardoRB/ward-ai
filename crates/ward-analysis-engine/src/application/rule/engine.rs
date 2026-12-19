@@ -295,7 +295,7 @@ impl RuleEngine {
         files: &ProjectFiles,
     ) -> Vec<AnalysisFinding> {
         let support = by_language(frontends);
-        super::project::run_project(self.matcher.as_ref(), units, &support, rules, files)
+        super::project::run_project(self.matcher.as_ref(), units, &support, rules, files, &self.limit)
     }
 
     /// The findings of the rules that read the summaries of the whole project (unused

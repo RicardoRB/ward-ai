@@ -18,7 +18,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSumm
 use ward_analysis_api::domain::port::DependencySupport;
 use crate::domain::check::RelatedFile;
 use crate::domain::flow::RelatedGraphs;
-use crate::domain::flow::taint::{ComponentShared, FileShared, GraphCatalog, FileSurface, ProjectCalls, may_vouch};
+use crate::domain::flow::taint::{ClosureSites, ComponentShared, DeclarationPostings, FileSet, FileShared, GraphCatalog, FileSurface, ProjectCalls, SitePostings, may_vouch};
 
 /// What one file gives the units that read it: the digest of its read surface for each language
 /// of those units, and whether a proof of its graphs reads whole bodies.
@@ -69,6 +69,10 @@ pub(super) struct Related {
     components: Vec<Members>,
     /// What each graph holds that no file changes, read by every file around it.
     catalog: Arc<GraphCatalog>,
+    /// The sites that each file names, read by every file that reaches it.
+    sites: Arc<SitePostings>,
+    /// The methods, subtypes and owners that each file declares, read by every file that reaches it.
+    declarations: Arc<DeclarationPostings>,
 }
 
 /// The files of a dependency component and its shared parts, built once.
@@ -133,8 +137,12 @@ impl Related {
         let mut texts: BTreeMap<&str, String> = units.iter().map(|unit| (unit.path(), sha256(unit.text()))).collect();
         let graphs: Vec<Vec<ControlFlowGraph>> = names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect();
         let catalog = Arc::new(GraphCatalog::of(&graphs.concat()));
+        let sites = Arc::new(SitePostings::of(&graphs));
+        let declarations = Arc::new(DeclarationPostings::of(&graphs, &catalog));
         Self {
             catalog,
+            sites,
+            declarations,
             texts: names.iter().map(|name| texts.remove(name.as_str())).collect(),
             languages: names.iter().map(|name| language.get(name.as_str()).copied()).collect(),
             graphs,
@@ -342,12 +350,14 @@ impl Related {
         }
         let closure = self.closure[id as usize].ids();
         let mut related = self.graphs_of(&closure);
-        if may_vouch(own) || may_vouch(&related) {
+        let around = may_vouch(own) || may_vouch(&related);
+        if around {
             let around = self.dependents_around(path, &closure);
             related.extend(self.graphs_of(&around));
         }
         let related = RelatedGraphs::new(related);
         let shared = FileShared::default().with_catalog(Arc::clone(&self.catalog));
+        let shared = if own == self.graphs[id as usize].as_slice() { self.reading_postings(shared, id, &closure, around) } else { shared };
         #[cfg(any(test, feature = "verify-shared"))]
         shared.verify(path, own, &related, &FileShared::default(), &RelatedGraphs::new(related.iter().cloned().collect()));
         (related, shared)
@@ -372,6 +382,22 @@ impl Related {
         let start: usize = files.ids().iter().take_while(|file| **file < id).map(|file| self.graphs[*file as usize].len()).sum();
         let skipped = start..start + own.len();
         Some((RelatedGraphs::around(component.shared.graphs().clone(), skipped), FileShared::within(component.shared.clone())))
+    }
+
+    /// `shared` reading the sites and the declarations of the file `id`, the files of its
+    /// `closure` and, with `around`, the files that depend on them, from the postings of the
+    /// project instead of from their graphs.
+    fn reading_postings(&self, shared: FileShared, id: u32, closure: &[u32], around: bool) -> FileShared {
+        let mut related = FileSet::default();
+        closure.iter().for_each(|file| related.insert(*file));
+        if around {
+            self.dependents_around(&self.names[id as usize], closure).iter().for_each(|file| related.insert(*file));
+        }
+        let mut with_own = related.clone();
+        with_own.insert(id);
+        shared
+            .with_sites(ClosureSites::new(Arc::clone(&self.sites), with_own.clone()))
+            .with_declarations(&self.declarations, with_own, related)
     }
 
     fn graphs_of(&self, files: &[u32]) -> Vec<ControlFlowGraph> {
@@ -717,6 +743,27 @@ mod tests {
         }
         let (_, alone) = related.of("C.java", &own(&related, "C.java"));
         assert!(!alone.in_component(), "C reads A and B, but neither reads C");
+    }
+
+    #[test]
+    fn files_that_reach_many_files_read_their_sites_and_declarations_from_the_project_postings() {
+        use crate::domain::flow::taint::{TaintEntry, TaintSpec, run_viewed};
+        use ward_analysis_api::domain::ir::FlowSiteKind;
+        let names: Vec<&'static str> = (0..30).map(|number| &*Box::leak(format!("F{number:02}.java").into_boxed_str())).collect();
+        let files: Vec<(&str, &str)> = names.iter().map(|name| (*name, "class X {}")).collect();
+        let edges: Vec<(&'static str, &'static str)> = names.windows(2).map(|pair| (pair[0], pair[1])).collect();
+        let related = lowered(&files, edges);
+        let entry = |name: &str, guarded: Vec<usize>| TaintEntry::new(FlowSiteKind::Call, name, None, None, guarded);
+        let spec = TaintSpec::new(vec![entry("callF29", Vec::new())], vec![entry("callF00", vec![0])], Vec::new(), Vec::new());
+        for name in &names {
+            let own = own(&related, name);
+            let (around, shared) = related.of(name, &own);
+            assert!(!shared.in_component(), "{name} is in a chain, not in a component");
+            let _ = run_viewed(&own, &around, &shared, None, &spec);
+            // The check of the shared parts builds the bound types, the reached methods and their facts; the sites,
+            // the known and the declared methods of the closure come from the postings, not from its graphs.
+            assert_eq!(shared.builds(), 3, "{name}");
+        }
     }
 
     #[test]

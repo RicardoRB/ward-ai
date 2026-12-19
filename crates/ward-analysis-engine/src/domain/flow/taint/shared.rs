@@ -9,6 +9,7 @@ use super::file::{call_keys, reach_through};
 use super::local::LocalMethod;
 use super::unfollowed::Declared;
 use super::bound_getters;
+use super::postings::{ClosureDeclarations, ClosureExternals, ClosureSites, DeclarationPostings, FileSet};
 use crate::domain::flow::RelatedGraphs;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Range;
@@ -133,6 +134,10 @@ pub struct FileShared {
     builds: AtomicUsize,
     /// What the project's graphs hold that no file changes, when the project built it.
     catalog: Option<Arc<GraphCatalog>>,
+    /// The sites of the file and the files around it, read from the project's postings.
+    closure_sites: Option<ClosureSites>,
+    /// What the file and the files around it declare, read from the project's postings.
+    closure_declared: Option<(Known, Declared, ClosureExternals)>,
 }
 
 impl FileShared {
@@ -167,14 +172,53 @@ impl FileShared {
 
     /// The methods and subtypes that the graphs and the related graphs declare.
     pub(super) fn known<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> &'a Known {
+        if let Some((known, ..)) = &self.closure_declared {
+            return known;
+        }
         let (parts, every) = self.parts(graphs, related);
         self.built(&parts.known, || dispatched::known(every.iter(), self.catalog.as_deref()))
     }
 
+    /// These parts reading the names of the sites of the graphs and the related graphs from
+    /// `sites`, which holds the sites of the file's graphs and of the graphs around it.
+    #[must_use]
+    pub fn with_sites(mut self, sites: ClosureSites) -> Self {
+        self.closure_sites = Some(sites);
+        self
+    }
+
+    /// These parts reading what the graphs and the related graphs declare from `postings`; `with_own`
+    /// holds the file and the files around it, `related` the files around it alone.
+    #[must_use]
+    pub fn with_declarations(mut self, postings: &Arc<DeclarationPostings>, with_own: FileSet, related: FileSet) -> Self {
+        self.closure_declared = Some((
+            Known::Closure(ClosureDeclarations::new(Arc::clone(postings), with_own.clone())),
+            Declared::Closure(ClosureDeclarations::new(Arc::clone(postings), with_own)),
+            ClosureExternals::new(Arc::clone(postings), related),
+        ));
+        self
+    }
+
     /// The names of the sites of the graphs and the related graphs.
-    pub(super) fn sites<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> &'a SiteIndex {
+    pub(super) fn sites<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> &'a dyn SiteNames {
+        match &self.closure_sites {
+            Some(sites) => sites,
+            None => self.site_index(graphs, related),
+        }
+    }
+
+    fn site_index<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> &'a SiteIndex {
         let (parts, every) = self.parts(graphs, related);
         self.built(&parts.sites, || SiteIndex::of(every.iter()))
+    }
+
+    /// The names of the sites, as an index, whichever way they are read.
+    #[cfg(any(test, feature = "verify-shared"))]
+    fn site_names(&self, graphs: &[ControlFlowGraph], related: &RelatedGraphs) -> SiteIndex {
+        match &self.closure_sites {
+            Some(sites) => sites.materialize(),
+            None => self.site_index(graphs, related).clone(),
+        }
     }
 
     /// The annotated parameter types of the graphs and the related graphs, by annotation.
@@ -185,6 +229,9 @@ impl FileShared {
 
     /// The methods and owners that the graphs and the related graphs declare.
     pub(super) fn declared<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> &'a Declared {
+        if let Some((_, declared, _)) = &self.closure_declared {
+            return declared;
+        }
         let (parts, every) = self.parts(graphs, related);
         self.built(&parts.declared, || Declared::of(every.iter(), self.catalog.as_deref()))
     }
@@ -194,6 +241,9 @@ impl FileShared {
     pub(super) fn reach(&self, graphs: &[ControlFlowGraph], related: &RelatedGraphs) -> &BTreeMap<String, LocalMethod> {
         self.built(&self.reach, || {
             let called = call_keys(graphs);
+            if let Some((_, _, externals)) = &self.closure_declared {
+                return reach_through(externals, |at| externals.graph_at(at), &(0..0), &called, graphs, self.catalog.as_deref());
+            }
             match &self.component {
                 Some(component) => {
                     let index = self.built(&component.external, || ExternalIndex::of(component.graphs.iter(), self.catalog.as_deref()));
@@ -235,7 +285,7 @@ impl FileShared {
         let same = |part: &str, equal: bool| assert!(equal, "shared taint part `{part}` of {path} differs from the part built for the file alone");
         same("related graphs", related.iter().eq(alone_related.iter()));
         same("known methods", self.known(graphs, related) == alone.known(graphs, alone_related));
-        same("site names", self.sites(graphs, related) == alone.sites(graphs, alone_related));
+        same("site names", self.site_names(graphs, related) == alone.site_names(graphs, alone_related));
         same("bound types", self.bound(graphs, related) == alone.bound(graphs, alone_related));
         same("declared methods", self.declared(graphs, related) == alone.declared(graphs, alone_related));
         let reached = |reach: &BTreeMap<String, LocalMethod>| reach.iter().map(|(key, method)| (key.clone(), method.graph.clone())).collect::<Vec<_>>();
@@ -277,6 +327,28 @@ pub(super) struct ExternalIndex {
     by_name: HashMap<Arc<str>, Vec<Arc<str>>, Quick>,
 }
 
+/// What `reach_through` reads of the methods of other files.
+pub(super) trait Externals {
+    /// The keys of `name_key`, in key order.
+    fn named(&self, name_key: &str) -> &[Arc<str>];
+
+    /// The place of the one graph outside `skipped` that declares `key`; none when no graph or
+    /// two graphs there declare it.
+    fn unique(&self, key: &str, skipped: &Range<usize>) -> Option<usize>;
+}
+
+impl Externals for ExternalIndex {
+    fn named(&self, name_key: &str) -> &[Arc<str>] {
+        self.by_name.get(name_key).map_or(&[], Vec::as_slice)
+    }
+
+    fn unique(&self, key: &str, skipped: &Range<usize>) -> Option<usize> {
+        let mut outside = self.keys.get(key)?.iter().filter(|at| !skipped.contains(at));
+        let first = *outside.next()?;
+        outside.next().is_none().then_some(first)
+    }
+}
+
 impl ExternalIndex {
     pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>, catalog: Option<&GraphCatalog>) -> Self {
         let mut keys: HashMap<Arc<str>, Vec<usize>, Quick> = HashMap::default();
@@ -306,24 +378,21 @@ impl ExternalIndex {
         by_name.values_mut().for_each(|named| named.sort_unstable());
         Self { keys, by_name }
     }
+}
 
-    /// The keys of `name_key`, in key order.
-    pub(super) fn named(&self, name_key: &str) -> &[Arc<str>] {
-        self.by_name.get(name_key).map_or(&[], Vec::as_slice)
-    }
+/// What the entries of a specification ask about the sites of a file and the files around it.
+pub(super) trait SiteNames {
+    /// Whether a parameter carries the annotation.
+    fn has_annotation(&self, annotation: &str) -> bool;
 
-    /// The place of the one graph outside `skipped` that declares `key`; none when no graph or
-    /// two graphs there declare it.
-    pub(super) fn unique(&self, key: &str, skipped: &Range<usize>) -> Option<usize> {
-        let mut outside = self.keys.get(key)?.iter().filter(|at| !skipped.contains(at));
-        let first = *outside.next()?;
-        outside.next().is_none().then_some(first)
-    }
+    /// Whether a site of `kind` is named `name`, or, for a name that ends in `*`, starts with
+    /// `prefix` and goes on.
+    fn has_name(&self, kind: FlowSiteKind, name: &str, prefix: Option<&str>) -> bool;
 }
 
 /// The names of the sites of a file and of the files around it, by kind, and the annotations of
 /// its parameters.
-#[derive(Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct SiteIndex {
     names: BTreeMap<FlowSiteKind, BTreeSet<String>>,
     annotations: BTreeSet<String>,
@@ -347,14 +416,26 @@ impl SiteIndex {
         index
     }
 
-    /// Whether a parameter carries the annotation.
-    pub(super) fn has_annotation(&self, annotation: &str) -> bool {
+    #[cfg(any(test, feature = "verify-shared"))]
+    pub(super) const fn from_parts(names: BTreeMap<FlowSiteKind, BTreeSet<String>>, annotations: BTreeSet<String>) -> Self {
+        Self { names, annotations }
+    }
+
+    pub(super) const fn names(&self) -> &BTreeMap<FlowSiteKind, BTreeSet<String>> {
+        &self.names
+    }
+
+    pub(super) const fn annotations(&self) -> &BTreeSet<String> {
+        &self.annotations
+    }
+}
+
+impl SiteNames for SiteIndex {
+    fn has_annotation(&self, annotation: &str) -> bool {
         self.annotations.contains(annotation)
     }
 
-    /// Whether a site of `kind` is named `name`, or, for a name that ends in `*`, starts with
-    /// `prefix` and goes on.
-    pub(super) fn has_name(&self, kind: FlowSiteKind, name: &str, prefix: Option<&str>) -> bool {
+    fn has_name(&self, kind: FlowSiteKind, name: &str, prefix: Option<&str>) -> bool {
         let Some(names) = self.names.get(&kind) else {
             return false;
         };
@@ -470,7 +551,7 @@ mod tests {
             let shared = FileShared::within(component.clone());
             assert_eq!(shared_related.iter().collect::<Vec<_>>(), alone_related.iter().collect::<Vec<_>>(), "file {index}: related graphs");
             assert_eq!(shared.known(own, &shared_related), alone.known(own, &alone_related), "file {index}: known methods");
-            assert_eq!(shared.sites(own, &shared_related), alone.sites(own, &alone_related), "file {index}: site names");
+            assert_eq!(shared.site_names(own, &shared_related), alone.site_names(own, &alone_related), "file {index}: site names");
             assert_eq!(shared.bound(own, &shared_related), alone.bound(own, &alone_related), "file {index}: bound types");
             assert_eq!(shared.declared(own, &shared_related), alone.declared(own, &alone_related), "file {index}: declared methods");
             let reached = |found: &BTreeMap<String, LocalMethod>| found.iter().map(|(key, method)| (key.clone(), method.graph.clone())).collect::<Vec<_>>();

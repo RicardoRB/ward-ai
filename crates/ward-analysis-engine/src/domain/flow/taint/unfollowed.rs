@@ -2,6 +2,7 @@
 //! body the analysis cannot read marks the flow through it as assumed.
 
 use super::catalog::{GraphCatalog, Quick};
+use super::postings::ClosureDeclarations;
 use super::shared::Reused;
 use super::local::{LocalMethod, Signature};
 use super::spans::contains;
@@ -34,33 +35,65 @@ pub(super) fn through(block: &BasicBlock, within: Span, span: Span) -> Vec<Strin
 }
 
 /// The methods (`name/arity`) and the owners (full and simple names) that a set of graphs declares.
-#[derive(Debug, Default, PartialEq)]
-pub(super) struct Declared {
-    methods: HashSet<Arc<str>, Quick>,
-    owners: HashSet<Arc<str>, Quick>,
+#[derive(Debug)]
+pub(super) enum Declared {
+    Built { methods: HashSet<Arc<str>, Quick>, owners: HashSet<Arc<str>, Quick> },
+    /// Read from what each file of the project declares, for the files of a closure.
+    Closure(ClosureDeclarations),
 }
 
 impl Declared {
-    pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>, catalog: Option<&GraphCatalog>) -> Self {
-        let (held, rest): (Vec<_>, Vec<_>) = graphs.partition(|graph| catalog.is_some_and(|catalog| catalog.get(graph).is_some()));
-        let mut found = Self::parsed(rest.into_iter());
-        for facts in held.iter().filter_map(|graph| catalog.and_then(|catalog| catalog.get(graph))) {
-            found.methods.extend(facts.declared.iter().cloned());
-            found.owners.extend(facts.owners.iter().cloned());
+    /// Whether a method `name/arity` is declared.
+    pub(super) fn has_method(&self, key: &str) -> bool {
+        match self {
+            Self::Built { methods, .. } => methods.contains(key),
+            Self::Closure(closure) => closure.declares_name(key),
         }
-        found
     }
 
-    fn parsed<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Self {
+    /// Whether a type is declared, by its full or its simple name.
+    pub(super) fn has_owner(&self, owner: &str) -> bool {
+        match self {
+            Self::Built { owners, .. } => owners.contains(owner),
+            Self::Closure(closure) => closure.declares_owner(owner),
+        }
+    }
+
+    #[cfg(any(test, feature = "verify-shared"))]
+    fn snapshot(&self) -> (BTreeSet<String>, BTreeSet<String>) {
+        match self {
+            Self::Built { methods, owners } => (methods.iter().map(|key| key.to_string()).collect(), owners.iter().map(|key| key.to_string()).collect()),
+            Self::Closure(closure) => closure.declared_snapshot(),
+        }
+    }
+
+    pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>, catalog: Option<&GraphCatalog>) -> Self {
+        let (held, rest): (Vec<_>, Vec<_>) = graphs.partition(|graph| catalog.is_some_and(|catalog| catalog.get(graph).is_some()));
+        let (mut methods, mut owners) = Self::parsed(rest.into_iter());
+        for facts in held.iter().filter_map(|graph| catalog.and_then(|catalog| catalog.get(graph))) {
+            methods.extend(facts.declared.iter().cloned());
+            owners.extend(facts.owners.iter().cloned());
+        }
+        Self::Built { methods, owners }
+    }
+
+    fn parsed<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> (HashSet<Arc<str>, Quick>, HashSet<Arc<str>, Quick>) {
         let parsed: Vec<Signature> = graphs.filter_map(LocalMethod::signature).collect();
-        Self {
-            methods: parsed.iter().map(|signature| Arc::from(signature.name_key())).collect(),
-            owners: parsed
+        (
+            parsed.iter().map(|signature| Arc::from(signature.name_key())).collect(),
+            parsed
                 .iter()
                 .filter(|method| !method.owner.is_empty())
                 .flat_map(|method| [Arc::from(method.owner.as_str()), Arc::from(simple_name(&method.owner))])
                 .collect(),
-        }
+        )
+    }
+}
+
+#[cfg(any(test, feature = "verify-shared"))]
+impl PartialEq for Declared {
+    fn eq(&self, other: &Self) -> bool {
+        self.snapshot() == other.snapshot()
     }
 }
 
@@ -131,7 +164,7 @@ impl<'a> Unfollowed<'a> {
             return false;
         }
         let key = LocalMethod::key_of(&site.name, site.arguments.len());
-        self.declared.methods.contains(key.as_str())
+        self.declared.has_method(&key)
             && site
                 .receiver_type
                 .as_deref()
@@ -150,7 +183,7 @@ impl<'a> Unfollowed<'a> {
     }
 
     fn is_project_type(&self, type_: &str) -> bool {
-        self.declared.owners.contains(type_) || self.declared.owners.contains(simple_name(type_))
+        self.declared.has_owner(type_) || self.declared.has_owner(simple_name(type_))
     }
 }
 

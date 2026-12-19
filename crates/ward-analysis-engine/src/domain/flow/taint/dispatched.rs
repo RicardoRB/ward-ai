@@ -10,6 +10,7 @@
 //! validator it names and its `ward:arity:` annotation.
 
 use super::catalog::{GraphCatalog, Quick};
+use super::postings::ClosureDeclarations;
 use super::local::LocalMethod;
 use super::spec::{Entries, TaintSpec};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -21,10 +22,44 @@ const SUPER_MARK: &str = "#ward:super:";
 const ARITY: &str = "ward:arity:";
 
 /// The methods the graphs declare, as `owner#name/arity`, and the subtypes of each type.
-#[derive(Debug, PartialEq)]
-pub(super) struct Known {
-    methods: HashSet<Arc<str>, Quick>,
-    subtypes: BTreeMap<String, BTreeSet<String>>,
+#[derive(Debug)]
+pub(super) enum Known {
+    Built { methods: HashSet<Arc<str>, Quick>, subtypes: BTreeMap<String, BTreeSet<String>> },
+    /// Read from what each file of the project declares, for the files of a closure.
+    Closure(ClosureDeclarations),
+}
+
+impl Known {
+    /// Whether the method `owner#name/arity` is declared.
+    pub(super) fn declares(&self, key: &str) -> bool {
+        match self {
+            Self::Built { methods, .. } => methods.contains(key),
+            Self::Closure(closure) => closure.declares_method(key),
+        }
+    }
+
+    /// The types declared as direct subtypes of `supertype`.
+    pub(super) fn subtypes_of(&self, supertype: &str) -> Vec<String> {
+        match self {
+            Self::Built { subtypes, .. } => subtypes.get(supertype).into_iter().flatten().cloned().collect(),
+            Self::Closure(closure) => closure.subtypes_of(supertype),
+        }
+    }
+
+    #[cfg(any(test, feature = "verify-shared"))]
+    fn snapshot(&self) -> (BTreeSet<String>, BTreeMap<String, BTreeSet<String>>) {
+        match self {
+            Self::Built { methods, subtypes } => (methods.iter().map(|key| key.to_string()).collect(), subtypes.clone()),
+            Self::Closure(closure) => closure.known_snapshot(),
+        }
+    }
+}
+
+#[cfg(any(test, feature = "verify-shared"))]
+impl PartialEq for Known {
+    fn eq(&self, other: &Self) -> bool {
+        self.snapshot() == other.snapshot()
+    }
 }
 
 /// `graphs` with each call through a receiver of a known class named by that class.
@@ -51,7 +86,7 @@ pub(super) fn known<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>, cata
             subtypes.entry(supertype).or_default().insert(subtype);
         }
     }
-    Known { methods, subtypes }
+    Known::Built { methods, subtypes }
 }
 
 pub(super) fn subtype_of(graph: &ControlFlowGraph) -> Option<(String, String)> {
@@ -104,7 +139,7 @@ fn owner_of(site: &FlowSite, known: &Known, spec: &TaintSpec) -> Option<String> 
         return site
             .receiver_type
             .clone()
-            .filter(|kind| known.methods.contains(format!("{kind}#{key}").as_str()));
+            .filter(|kind| known.declares(&format!("{kind}#{key}")));
     }
     direct_owner(site, known, &key).or_else(|| only_implementor(site, known, &key))
 }
@@ -131,14 +166,11 @@ fn direct_owner(site: &FlowSite, known: &Known, key: &str) -> Option<String> {
         .iter()
         .find_map(|annotation| annotation.strip_prefix(CREATED_AS).map(str::to_owned));
     let full = created.or_else(|| site.receiver_type.clone())?;
-    if known.methods.contains(format!("{full}#{key}").as_str()) {
+    if known.declares(&format!("{full}#{key}")) {
         return Some(full);
     }
     let simple = full.rsplit('.').next().unwrap_or(&full).to_owned();
-    known
-        .methods
-        .contains(format!("{simple}#{key}").as_str())
-        .then_some(simple)
+    known.declares(&format!("{simple}#{key}")).then_some(simple)
 }
 
 fn only_implementor(site: &FlowSite, known: &Known, key: &str) -> Option<String> {
@@ -146,15 +178,15 @@ fn only_implementor(site: &FlowSite, known: &Known, key: &str) -> Option<String>
     let mut found = BTreeSet::new();
     let mut pending = vec![declared.clone()];
     while let Some(next) = pending.pop() {
-        for sub in known.subtypes.get(&next).into_iter().flatten() {
+        for sub in known.subtypes_of(&next) {
             if found.insert(sub.clone()) {
-                pending.push(sub.clone());
+                pending.push(sub);
             }
         }
     }
     let owners: Vec<String> = found
         .into_iter()
-        .filter(|owner| known.methods.contains(format!("{owner}#{key}").as_str()))
+        .filter(|owner| known.declares(&format!("{owner}#{key}")))
         .collect();
     match owners.as_slice() {
         [only] => Some(only.clone()),

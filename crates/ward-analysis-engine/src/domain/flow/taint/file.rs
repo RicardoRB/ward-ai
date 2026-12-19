@@ -3,7 +3,7 @@
 use super::callers::{self, Callers};
 use super::fields::Fields;
 use super::local::LocalMethod;
-use super::shared::{ExternalIndex, FileShared, Reused};
+use super::shared::{ExternalIndex, Externals, FileShared, Reused};
 use super::member_lookups::Lookups;
 use super::spec::TaintSpec;
 use super::catalog::{GraphCatalog, Quick};
@@ -411,7 +411,7 @@ impl Reading<'_> {
 /// `owner#name/arity`: the graphs that `index` places, read through `graph_at`, except those at
 /// `skipped`, the file's own. A name that two of those graphs declare with one owner is left out.
 pub(super) fn reach_through<'g>(
-    index: &ExternalIndex,
+    index: &dyn Externals,
     graph_at: impl Fn(usize) -> &'g ControlFlowGraph,
     skipped: &Range<usize>,
     called: &BTreeSet<String>,

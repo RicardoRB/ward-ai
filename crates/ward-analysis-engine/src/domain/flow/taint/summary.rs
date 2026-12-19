@@ -12,7 +12,7 @@ use super::local::{LocalMethod, MARK};
 use super::overlay::{DerivedBase, Given, Members, Overlay};
 use super::returns::returns_value;
 use super::spans::{has_sink, has_source, may_reach_sink};
-use super::shared::{Reused, SiteIndex, site_count};
+use super::shared::{Reused, SiteNames, site_count};
 use super::spec::TaintSpec;
 use super::validating::{self, Validated};
 use std::collections::{HashMap, HashSet};
@@ -96,7 +96,7 @@ impl ProjectSummaries {
     /// Whether a file whose sites are `index` may read a source that only the project gives it: a
     /// read of a tainted field of a class, a call of a method that reads one, or a method that
     /// callers pass a tainted value to.
-    pub(super) fn feeds(&self, graphs: &[ControlFlowGraph], index: &SiteIndex) -> bool {
+    pub(super) fn feeds(&self, graphs: &[ControlFlowGraph], index: &dyn SiteNames) -> bool {
         self.fields.values().flatten().any(|name| index.has_name(FlowSiteKind::MemberRead, name, None))
             || self.readers.iter().any(|name| index.has_name(FlowSiteKind::Call, name, None))
             || (!self.callers.is_empty() && graphs.iter().any(|graph| key_of(graph).is_some_and(|key| self.callers_of(&key, graph).is_some())))
